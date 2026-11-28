@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Changed
+- **The S&N Publishing and S&N Operations templates now list after the shell's own.** Their sort keys are 40 and 50, after Commerce, Learning and Publishing (10, 20, 30); they were 1 and 2, which put them first. Test: `tests/desktop-mode-workspaces.php`.
+
 ## [2026.11.67] - 2026-11-28 — Two workspace templates split the desk: S&N Publishing and S&N Operations
 
 ### Added

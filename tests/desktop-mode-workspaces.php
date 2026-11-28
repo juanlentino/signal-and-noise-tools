@@ -35,6 +35,7 @@ foreach ( $registered as $id ) {
 ok( count( $placed ) === count( array_unique( $placed ) ), 'no card on both desks' );
 foreach ( $by_id as $p ) {
 	if ( 0 === strpos( $p['id'], 'sn-' ) ) {
+		ok( $p['order'] > 30, $p['id'] . ': listed after the shipped templates (10, 20, 30)' );
 		ok( array() === $p['apps'] && array() === $p['windows'] && 'free' === $p['layout'], $p['id'] . ': all apps, no windows, free layout' );
 	}
 }
