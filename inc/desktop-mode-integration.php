@@ -3,7 +3,7 @@
  * Signal & Noise Tools — WordPress/desktop-mode (OpenStation) integration.
  *
  * THIS FILE IS THE LOADER. Since v10.87.2 the integration lives in modules
- * beside it (nine as of v13.105.1); this file requires them in the order the
+ * beside it (the require_once list below is the count); this file requires them in the order the
  * hooks demand and carries the architectural notes that span them. Nothing else belongs
  * here — a new surface gets a new module, not another 200 lines in this file.
  *
@@ -127,6 +127,7 @@ require_once __DIR__ . '/desktop-mode-reading.php';
 require_once __DIR__ . '/desktop-mode-assets.php';
 require_once __DIR__ . '/desktop-mode-commands.php';
 require_once __DIR__ . '/desktop-mode-widgets.php';
+require_once __DIR__ . '/desktop-mode-workspaces.php'; // Two workspace templates that split the cards across two desks.
 require_once __DIR__ . '/desktop-mode-dock.php';
 require_once __DIR__ . '/desktop-mode-plugins-window.php';
 require_once __DIR__ . '/desktop-mode-ai.php';
