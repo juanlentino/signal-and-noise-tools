@@ -12,6 +12,7 @@
  * does not reach a desk already made. Empty `apps` keeps every app on the
  * rails; no `windows` opens nothing; `free` keeps the cards where you drag
  * them. Ids the site does not register are skipped by the shell.
+ * `order` 40 and 50 list them after the shell's own templates (10, 20, 30).
  *
  * Filter: `openstation_workspace_presets` (OpenStation 1.1.6+,
  * includes/workspaces.php).
@@ -47,7 +48,7 @@ function snt_workspace_presets( $presets ) {
 		'widgets'     => SNT_WORKSPACE_PUBLISHING_WIDGETS,
 		'windows'     => array(),
 		'layout'      => 'free',
-		'order'       => 1,
+		'order'       => 40,
 	);
 	$presets[] = array(
 		'id'          => 'sn-operations',
@@ -59,7 +60,7 @@ function snt_workspace_presets( $presets ) {
 		'widgets'     => SNT_WORKSPACE_OPERATIONS_WIDGETS,
 		'windows'     => array(),
 		'layout'      => 'free',
-		'order'       => 2,
+		'order'       => 50,
 	);
 	return $presets;
 }
