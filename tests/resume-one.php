@@ -81,10 +81,10 @@ $set['variants']['operations']['kicker'] = 'Founder & Operator · Music, Rights 
 $raw   = sn_resume_doc_normalize( $set );
 
 echo "Group: the music body stays where it is used\n";
-ok( '488a844f9c316d00c9925e0f5a451c3fab0fe794' === sha1( sn_resume_page_body( $plain ) ), 'no operations settings: the single music body, byte for byte as before' );
+ok( '07100b80007681e30846492084b80765d47682f4' === sha1( sn_resume_page_body( $plain ) ), 'no operations settings: the single music body, byte for byte as before' );
 sn_resume_lang( 'es' );
 $es_file = sn_resume_es_merge( json_decode( (string) file_get_contents( "$root/inc/seed-content/resume-data-es.json" ), true ), $plain, '' );
-ok( 'ab72ff0aee4e342f9e51e57b50822002ba6d49e1' === sha1( sn_resume_page_body( $plain ) ) && sn_resume_page_body( $es_file ) === sn_resume_body_html( $es_file ), 'Spanish with no operations settings (the bundled seed): the single body, byte for byte as before' );
+ok( '297927bfb77317c674618f8a9c74f1a9fc3c76be' === sha1( sn_resume_page_body( $plain ) ) && sn_resume_page_body( $es_file ) === sn_resume_body_html( $es_file ), 'Spanish with no operations settings (the bundled seed): the single body, byte for byte as before' );
 $GLOBALS['__music'] = true;
 $es_one = sn_resume_page_body( $raw, 'https://juanlentino.com/wp-content/uploads/resume/JuanLentino_CV.pdf?v=bbbbbbbb' );
 ok( false !== strpos( $es_one, '>CURRICULUM VITAE</h1>' ) && false !== strpos( $es_one, "LO QUE CONSTRUÍ" ) && false !== strpos( $es_one, 'Créditos verificados: <a href="https://juanlentino.com/musica/">juanlentino.com/musica</a>' ), 'Spanish with operations settings (/cv since 2026-11-12): the one résumé, in Spanish, credits to /musica' );
@@ -119,7 +119,7 @@ ok( strpos( $rb, 'INDEPENDENT PRACTICE' ) < strpos( $rb, 'PANACEA STUDIO' ), 'th
 ok( function_exists( 'snt_generated_page_guard' ) ? snt_generated_page_guard( 'resume', $body ) : ( false !== strpos( $body, 'sn-resume-hero-split' ) && 0 !== strpos( ltrim( $body ), '<!-- wp:html' ) ), 'the generated-page guard accepts it' );
 $phone = array_replace_recursive( $raw, array( 'pdf' => array( 'phone' => '+1 555 123 4567', 'phone_public' => true ) ) );
 ok( $body === sn_resume_page_body( $phone ) && false === strpos( $body, '555' ), 'the same body with a phone stored and public: no phone' );
-ok( 'c879443a2364dde6ae441f6fdc4755abf2e27cf5' === sha1( str_replace( '/resume/JuanLentino_Resume.pdf?', '/resume/JuanLentino_Resume_Operations.pdf?', $body ) ), 'the body is pinned (engine rev 7): a change to it is a deliberate one, with a rev bump; only the PDF\'s default name changed (2026-11-12), and the live body follows the stored name on Generate' );
+ok( '5ea9b549ceb4e55b4a48dbe25e18717c571fb1fe' === sha1( str_replace( '/resume/JuanLentino_Resume.pdf?', '/resume/JuanLentino_Resume_Operations.pdf?', $body ) ), 'the body is pinned (engine rev 7): a change to it is a deliberate one, with a rev bump; only the PDF\'s default name changed (2026-11-12), and the live body follows the stored name on Generate' );
 
 echo "\nGroup: well-formed\n";
 preg_match_all( '/<!--\s*(\/?)wp:([a-z][a-z0-9-]*)(\s+(\{.*?\}))?\s*(\/?)-->|<!--(.*?)-->/s', $body, $tok, PREG_SET_ORDER );

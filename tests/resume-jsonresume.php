@@ -128,7 +128,7 @@ $b = $r['basics'] ?? array();
 ok( 'Juan Lentino' === ( $b['name'] ?? '' ) && 'Founder & Music Executive' === ( $b['label'] ?? '' ), 'basics: name and the PDF headline as label' );
 ok( 'juan@example.com' === ( $b['email'] ?? '' ) && ! isset( $b['phone'] ), 'basics: the public email, and no phone' );
 ok( 0 === strpos( $b['summary'] ?? '', '15+ years building studios' ), 'basics: the page summary' );
-ok( array( 'city' => 'Orlando', 'region' => 'FL' ) === ( $b['location'] ?? null ), 'basics: Orlando, FL split into city and region' );
+ok( array( 'city' => 'Buenos Aires', 'region' => 'Argentina' ) === ( $b['location'] ?? null ), 'basics: the contact line split at its comma (the second part lands in region, a country included)' );
 $nets = array_column( $b['profiles'] ?? array(), 'network' );
 ok( array( 'X', 'LinkedIn', 'ORCID' ) === $nets, 'profiles: the schema sameAs list, LinkedIn not doubled' );
 ok( 'juanlentino' === ( $b['profiles'][1]['username'] ?? '' ), 'profiles: username from the URL' );

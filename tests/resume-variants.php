@@ -89,7 +89,7 @@ $order = array( 'PROFESSIONAL SUMMARY', "WHAT I'VE BUILT", 'PROFESSIONAL EXPERIE
 $pos   = array_map( static fn( $h ) => strpos( $ohtml, '<h2>' . $h ), $order );
 ok( ! in_array( false, $pos, true ) && $pos === array_values( array_unique( $pos ) ) && $pos == ( static function ( $p ) { sort( $p ); return $p; } )( $pos ), 'operations sections run in the appendix order' );
 ok( false === strpos( $ohtml, 'class="stats"' ) && false === strpos( $ohtml, 'CORE COMPETENCIES' ) && false === strpos( $ohtml, 'TECHNICAL TOOLKIT' ) && false === strpos( $ohtml, 'PUBLICATIONS' ), 'no key figures, competencies, toolkit or publications in operations' );
-ok( false !== strpos( $ohtml, 'FOUNDER AND OPERATOR' ) && false !== strpos( $ohtml, 'Orlando, FL (open to relocation)' ) && false !== strpos( $ohtml, '>github.com/juanlentino</a>' ), 'the operations headline, location and GitHub link' );
+ok( false !== strpos( $ohtml, 'FOUNDER AND OPERATOR' ) && false !== strpos( $ohtml, 'Buenos Aires, Argentina' ) && false !== strpos( $ohtml, '>github.com/juanlentino</a>' ), 'the operations headline, location and GitHub link' );
 $ccfg            = $cfg + array( 'credits' => 'https://juanlentino.com/musica/' );
 sn_resume_lang( 'es' );
 $es_html         = sn_resume_pdf_html( $opsv, 'Juan Lentino', $font, false, 'https://juanlentino.com/cv/', $ccfg );
@@ -103,7 +103,9 @@ ok( array( 'C', 'A', 'B' ) === array_column( $ord, 'org' ), 'experience order: n
 echo "\nGroup: held to main, not to itself (review of #2344)\n";
 // sha1 of main's template over main's normalize of the seed, computed with main's own code
 // (6c620798). A deliberate change to the music PDF updates this hash in the same commit.
-$main_sha = '222935a0924c3134587474ad4ddb9c40c5dabb90';
+// 2026-12-01: the seed's contact line moved from "Orlando, FL" to "Buenos Aires, Argentina";
+// the rendered HTML differs in that one line only (diffed before and after), template untouched.
+$main_sha = '2ee29d396ebe226398319f9c89bf3cb4fb3137b7';
 $seedn    = sn_resume_doc_normalize( sn_resume_seed_doc() );
 ok( $main_sha === sha1( sn_resume_pdf_html( sn_resume_doc_view( $seedn, 'music' ), 'Juan Lentino', '/fonts', false, 'https://juanlentino.com/', sn_resume_pdf_music_config( $seedn ) ) ), 'the music PDF HTML for the seed is main\'s, byte for byte' );
 $seeds    = sn_resume_doc_normalize( sn_resume_operations_setup( $seedn )['doc'] );
