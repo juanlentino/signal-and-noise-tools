@@ -124,7 +124,7 @@ function resume_operations( array $o ) {
 	return resume_text( $p . '[kicker]', __( 'Kicker: a short line that introduces the headline', 'signal-and-noise-tools' ), $o['kicker'] ?? '', 'Founder & Operator · Music, Rights & AI' )
 		. resume_text( $p . '[headline]', __( 'Headline', 'signal-and-noise-tools' ), $o['headline'] ?? '', 'Founder and Operator' )
 		. resume_text( $p . '[tagline]', __( 'Subhead', 'signal-and-noise-tools' ), $o['tagline'] ?? '', 'AI-Native Business Operations | Partnerships' )
-		. resume_text( $p . '[location]', __( 'Location', 'signal-and-noise-tools' ), $o['location'] ?? '', 'Orlando, FL (open to relocation)' )
+		. resume_text( $p . '[location]', __( 'Location', 'signal-and-noise-tools' ), $o['location'] ?? '', 'Buenos Aires, Argentina' )
 		. resume_lines( $p . '[links]', $o['links'] ?? array(), __( 'Extra contact links: one per line, after the website', 'signal-and-noise-tools' ), 'https://github.com/…', 2 )
 		. \snt_kit_field( 'textarea', $p . '[summary]', __( 'Summary', 'signal-and-noise-tools' ), (string) ( $o['summary'] ?? '' ), array( 'rows' => 4 ) )
 		. resume_lines(
