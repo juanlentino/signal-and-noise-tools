@@ -66,7 +66,11 @@ function sn_resume_markdown_front( array $resume, array $formats, array $w ) {
 		$out[] = 'label: ' . $y( $b['label'] );
 	}
 	if ( isset( $b['location'] ) ) {
-		$out[] = 'location: ' . $y( implode( ', ', $b['location'] ) . ( isset( $meta['x-locationNote'] ) ? ' (' . $meta['x-locationNote'] . ')' : '' ) );
+		$loc = $b['location'];
+		if ( isset( $loc['countryCode'] ) ) {
+			$loc['countryCode'] = sn_jsonresume_country_name( $loc['countryCode'] );
+		}
+		$out[] = 'location: ' . $y( implode( ', ', $loc ) . ( isset( $meta['x-locationNote'] ) ? ' (' . $meta['x-locationNote'] . ')' : '' ) );
 	}
 	$out[] = 'url: ' . $y( $meta['canonical'] ?? '' );
 	$out[] = 'updated: ' . $y( $meta['lastModified'] ?? '' );

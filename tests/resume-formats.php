@@ -61,6 +61,7 @@ $formats = array(
 
 echo "\nTest: the Markdown\n";
 $md = sn_resume_markdown( $en, $r, $formats, 'en' );
+ok( 1 === preg_match( '~^location: "?Buenos Aires, Argentina"?$~m', $md ), 'Markdown front matter names the country, not its code' );
 ok( 0 === strpos( $md, "---\n" ) && strlen( $md ) > 4 && false !== strpos( $md, "\n---\n", 4 ), 'opens with YAML front matter' );
 $end = strlen( $md ) > 4 ? strpos( $md, "\n---\n", 4 ) : false;
 $fm  = false === $end ? '' : substr( $md, 4, $end - 4 );
@@ -112,7 +113,7 @@ $vc = sn_resume_vcard( $r );
 ok( 0 === strpos( $vc, "BEGIN:VCARD\r\nVERSION:3.0\r\n" ) && "END:VCARD\r\n" === substr( $vc, -11 ), 'a vCard 3.0 with CRLF lines' );
 ok( false !== strpos( $vc, "\r\nFN:Juan Lentino\r\n" ) && false !== strpos( $vc, "\r\nN:Lentino;Juan;;;\r\n" ), 'name, formatted and structured' );
 ok( false !== strpos( $vc, "\r\nTITLE:Founder & Music Executive\r\n" ) && false !== strpos( $vc, "\r\nEMAIL;TYPE=INTERNET:juan@example.com\r\n" ), 'title and the public email' );
-ok( false !== strpos( $vc, "\r\nADR;TYPE=WORK:;;;Orlando;FL;;\r\n" ) && false === strpos( $vc, 'TEL' ), 'city and region; no phone' );
+ok( false !== strpos( $vc, "\r\nADR;TYPE=WORK:;;;Buenos Aires;;;Argentina\r\n" ) && false === strpos( $vc, 'TEL' ), 'city and country (the seventh ADR field), no region; no phone' );
 $en_ph = $en; $en_ph['pdf']['phone'] = '+1 555 867 5309'; $en_ph['pdf']['phone_public'] = true;
 $es_ph = sn_resume_es_merge( json_decode( (string) file_get_contents( __DIR__ . '/../inc/seed-content/resume-data-es.json' ), true ), $en_ph, '' );
 $cv_jr = sn_jsonresume_build( $es_ph, $ctx );

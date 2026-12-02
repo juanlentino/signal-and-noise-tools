@@ -69,6 +69,19 @@ function sn_jsonresume_where( array $doc ) {
 	return preg_match( '~^(.+?)\s*\(([^()]+)\)$~u', $where, $m ) ? array( $m[1], trim( $m[2] ) ) : array( $where, '' );
 }
 
+/**
+ * Countries a contact line may name, as JSON Resume's countryCode (ISO 3166-1
+ * alpha-2). "City, <a name here>" is a city and a country; any other second
+ * part stays a region ("Orlando, FL"). Add a name when the résumé moves.
+ */
+const SN_JSONRESUME_COUNTRIES = array( 'Argentina' => 'AR' );
+
+/** A countryCode's name as the contact line wrote it; the code itself when unknown. @param string $code @return string */
+function sn_jsonresume_country_name( $code ) {
+	$name = array_search( (string) $code, SN_JSONRESUME_COUNTRIES, true );
+	return false === $name ? (string) $code : $name;
+}
+
 /** A bullet's allowlisted HTML as plain text. @param string $s @return string */
 function sn_jsonresume_plain( $s ) {
 	return trim( html_entity_decode( strip_tags( (string) $s ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );

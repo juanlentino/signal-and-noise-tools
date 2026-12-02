@@ -66,7 +66,7 @@ function sn_resume_vcard( array $resume ) {
 		$out .= sn_resume_vcard_line( 'EMAIL;TYPE=INTERNET', $e( $b['email'] ) );
 	}
 	if ( isset( $b['location']['city'] ) ) {
-		$out .= sn_resume_vcard_line( 'ADR;TYPE=WORK', ';;;' . $e( $b['location']['city'] ) . ';' . $e( $b['location']['region'] ?? '' ) . ';;' );
+		$out .= sn_resume_vcard_line( 'ADR;TYPE=WORK', ';;;' . $e( $b['location']['city'] ) . ';' . $e( $b['location']['region'] ?? '' ) . ';;' . $e( sn_jsonresume_country_name( $b['location']['countryCode'] ?? '' ) ) );
 	}
 	if ( isset( $b['url'] ) ) {
 		$out .= sn_resume_vcard_line( 'URL', $b['url'] );
