@@ -7,7 +7,7 @@
  * apart, through the same sn_archive_push_run() a first publish uses.
  *
  * The push record on the post is the cursor: a note with any record (asked,
- * or failed and left to its own one retry) is not picked again, so a second
+ * or failed and left to its own retries) is not picked again, so a second
  * press asks for nothing twice. Any failed answer halts the run; the owner
  * resumes it. Nothing here starts by itself.
  *
@@ -169,7 +169,7 @@ function sn_archive_existing_run_line() {
 		return sprintf( 'Running: %d asked so far, %d to go, about one every five to ten minutes.', (int) ( $run['asked'] ?? 0 ), $pending );
 	}
 	if ( 'halted' === $state ) {
-		return sprintf( 'Halted after %d (%s). %d to go; the note that failed keeps its one retry and is not picked again.', (int) ( $run['asked'] ?? 0 ), (string) ( $run['reason'] ?? '' ), $pending );
+		return sprintf( 'Halted after %d (%s). %d to go; the note that failed keeps its own retries and is not picked again.', (int) ( $run['asked'] ?? 0 ), (string) ( $run['reason'] ?? '' ), $pending );
 	}
 	return 0 === $pending ? 'Every published note has a push on record.' : sprintf( '%d published notes have never been pushed.', $pending );
 }

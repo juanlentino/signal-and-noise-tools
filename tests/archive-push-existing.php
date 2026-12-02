@@ -76,7 +76,7 @@ $drop(); $GLOBALS['resp'] = array( $no );
 $t = sn_archive_existing_tick();
 ok( 'halted' === $t['state'] && 'HTTP 429 too many' === $run()['reason'] && 1 === $run()['asked'], 'a refusal halts the run and keeps the count' );
 $booked = array_column( $GLOBALS['cron'], 'hook' );
-ok( ! in_array( SN_ARCHIVE_EXISTING_HOOK, $booked, true ) && in_array( SN_ARCHIVE_PUSH_HOOK, $booked, true ), 'no further tick is booked; the failed note keeps its own one retry' );
+ok( ! in_array( SN_ARCHIVE_EXISTING_HOOK, $booked, true ) && in_array( SN_ARCHIVE_PUSH_HOOK, $booked, true ), 'no further tick is booked; the failed note keeps its own retries' );
 ok( null === sn_archive_existing_tick() && 2 === count( $GLOBALS['http'] ), 'a stray tick while halted asks nothing' );
 ok( array() === sn_archive_existing_pending() && 'nothing' === sn_archive_existing_start()['result'], 'the failed note has a record, so it is not picked again and there is nothing to resume' );
 ok( isset( $GLOBALS['opt'][ SN_ARCHIVE_PUSH_LAST_OPT ]['failures'][2] ), 'the failure is held where the watch reads it' );

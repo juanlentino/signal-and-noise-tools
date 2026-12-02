@@ -5,8 +5,9 @@
  *
  * On a `post` entering `publish` for the first time, one single cron event a
  * few minutes later POSTs the permalink to web.archive.org/save. Pages,
- * updates, private and password-protected posts are never pushed. One retry,
- * as a second single event; never a loop.
+ * updates, private and password-protected posts are never pushed. A failure
+ * is retried at 30 minutes, then once a day while the archive is out, each as
+ * its own single event up to SN_ARCHIVE_PUSH_MAX; never a loop.
  *
  * The keys are two keyring rows read from wp-config (SN_ARCHIVE_ACCESS_KEY,
  * SN_ARCHIVE_SECRET_KEY; archive.org/account/s3.php). With either missing the
@@ -36,6 +37,7 @@ const SN_ARCHIVE_PUSH_SEEN     = '_sn_archive_push_seen'; // per post: it has be
 const SN_ARCHIVE_PUSH_LAST_OPT = 'sn_archive_push_last'; // the last record, plus post_id and the unresolved failures (20 at most).
 const SN_ARCHIVE_PUSH_DELAY    = 5 * MINUTE_IN_SECONDS;  // let the publish-side purges settle first.
 const SN_ARCHIVE_PUSH_RETRY    = 30 * MINUTE_IN_SECONDS;
+const SN_ARCHIVE_PUSH_MAX      = 8; // attempts: the first, one at 30 minutes, then one a day for six days.
 
 /**
  * Both keys, or null when either is missing.
@@ -93,7 +95,7 @@ function sn_archive_push_wanted( $new_status, $old_status, $type, $password, $pu
  * @param string $body    Response body.
  * @param string $error   Transport error, '' when none.
  * @param int    $now     Unix time.
- * @param int    $attempt 1 or 2.
+ * @param int    $attempt 1 to SN_ARCHIVE_PUSH_MAX.
  * @return array<string,mixed>
  */
 function sn_archive_push_record( $code, $body, $error, $now, $attempt ) {
@@ -160,6 +162,24 @@ function sn_archive_push_store( $post_id, array $record, $on_post = true ) {
 }
 
 /**
+ * Seconds until the next attempt after a failed one, 0 for none. Attempt 1 is
+ * retried at 30 minutes whatever failed. After that an outage (a 5xx, a
+ * timeout, no answer) is retried once a day up to SN_ARCHIVE_PUSH_MAX, so the
+ * archive_push_failed watch clears itself when the archive comes back. A
+ * refusal (401, 403) is not: the keys are wrong and the owner has to act. PURE.
+ *
+ * @param int $attempt The attempt that just failed.
+ * @param int $status  Its HTTP status, 0 when the request never completed.
+ * @return int
+ */
+function sn_archive_push_next_delay( $attempt, $status ) {
+	if ( 1 === (int) $attempt ) {
+		return SN_ARCHIVE_PUSH_RETRY;
+	}
+	return (int) $attempt >= SN_ARCHIVE_PUSH_MAX || in_array( (int) $status, array( 401, 403 ), true ) ? 0 : DAY_IN_SECONDS;
+}
+
+/**
  * Cron callback: ask for one capture and record the answer. The post is read
  * again here, so one unpublished or locked in the meantime is not pushed, and
  * so is its record: an event run twice (Run now on the Cron leaf leaves the
@@ -167,7 +187,7 @@ function sn_archive_push_store( $post_id, array $record, $on_post = true ) {
  * request, is already recorded.
  *
  * @param int $post_id Post id.
- * @param int $attempt 1, or 2 for the one retry.
+ * @param int $attempt 1 to SN_ARCHIVE_PUSH_MAX (sn_archive_push_next_delay()).
  * @return array<string,mixed>|null The record, null when nothing was asked.
  */
 function sn_archive_push_run( $post_id, $attempt = 1 ) {
@@ -175,15 +195,18 @@ function sn_archive_push_run( $post_id, $attempt = 1 ) {
 	$keys = sn_archive_push_keys();
 	$had  = (array) get_post_meta( (int) $post_id, SN_ARCHIVE_PUSH_META, true );
 	$done = 'requested' === ( $had['state'] ?? '' ) || (int) ( $had['attempt'] ?? 0 ) >= (int) $attempt;
-	if ( null === $keys || ! $post || $done || (int) $attempt > 2 || ! sn_archive_push_wanted( $post->post_status, '', $post->post_type, $post->post_password, false ) ) {
+	// Past the first, only the attempt the last failure booked may run.
+	$due = 1 === (int) $attempt || ( (int) ( $had['attempt'] ?? 0 ) === (int) $attempt - 1 && sn_archive_push_next_delay( (int) $attempt - 1, (int) ( $had['status'] ?? 0 ) ) > 0 );
+	if ( null === $keys || ! $post || $done || ! $due || ! sn_archive_push_wanted( $post->post_status, '', $post->post_type, $post->post_password, false ) ) {
 		return null;
 	}
 	$resp   = wp_remote_post( SN_ARCHIVE_PUSH_ENDPOINT, sn_archive_push_request( (string) get_permalink( $post ), $keys[0], $keys[1] ) );
 	$failed = is_wp_error( $resp );
 	$record = sn_archive_push_record( $failed ? 0 : (int) wp_remote_retrieve_response_code( $resp ), $failed ? '' : (string) wp_remote_retrieve_body( $resp ), $failed ? $resp->get_error_message() : '', time(), (int) $attempt );
 	sn_archive_push_store( (int) $post_id, $record );
-	if ( 'failed' === $record['state'] && 1 === (int) $attempt ) {
-		wp_schedule_single_event( time() + SN_ARCHIVE_PUSH_RETRY, SN_ARCHIVE_PUSH_HOOK, array( (int) $post_id, 2 ) );
+	$delay = 'failed' === $record['state'] ? sn_archive_push_next_delay( (int) $attempt, (int) $record['status'] ) : 0;
+	if ( $delay > 0 ) {
+		wp_schedule_single_event( time() + $delay, SN_ARCHIVE_PUSH_HOOK, array( (int) $post_id, (int) $attempt + 1 ) );
 	}
 	return $record;
 }

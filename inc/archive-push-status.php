@@ -47,7 +47,8 @@ function snt_watch_ripe_archive_push( $watch, $now, $state = null ) {
 		if ( (int) ( $f['requested_at'] ?? 0 ) > (int) $now - 7 * DAY_IN_SECONDS ) {
 			// Status 0 is no response at all, never "HTTP 0" (unknown is not zero).
 			$status = (int) ( $f['status'] ?? 0 );
-			$open[] = sprintf( 'post %d, %s UTC, %s, attempt %d%s', (int) $id, gmdate( 'Y-m-d H:i', (int) $f['requested_at'] ), $status > 0 ? 'HTTP ' . $status : 'no response', (int) ( $f['attempt'] ?? 1 ), '' !== (string) ( $f['reason'] ?? '' ) ? ' (' . $f['reason'] . ')' : '' );
+			$open[] = sprintf( 'post %d, %s UTC, %s, attempt %d%s', (int) $id, gmdate( 'Y-m-d H:i', (int) $f['requested_at'] ), $status > 0 ? 'HTTP ' . $status : 'no response', (int) ( $f['attempt'] ?? 1 ), '' !== (string) ( $f['reason'] ?? '' ) ? ' (' . $f['reason'] . ')' : '' )
+				. ( function_exists( 'sn_archive_push_next_delay' ) && (int) ( $f['attempt'] ?? 1 ) >= 1 && sn_archive_push_next_delay( (int) ( $f['attempt'] ?? 1 ), $status ) > 0 ? ', a retry is booked' : '' ); // nothing to do while one is.
 		}
 	}
 	if ( $open ) {
