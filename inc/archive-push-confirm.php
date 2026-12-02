@@ -137,7 +137,7 @@ function sn_archive_confirm_run() {
 		if ( 'requested' !== ( $push['state'] ?? '' ) || '' === $job ) {
 			// A push the Archive never accepted has nothing to confirm. Say so on
 			// the note, or it would hold one of this pass's few places every hour.
-			// Its failure and its one retry live in the push record; a retry that
+			// Its failure and its retries live in the push record; a retry that
 			// is accepted clears this (sn_archive_push_store()).
 			update_post_meta( $id, SN_ARCHIVE_CAPTURE_META, array( 'state' => 'not_requested', 'timestamp' => '', 'reason' => '', 'checked_at' => time() ) );
 			continue;

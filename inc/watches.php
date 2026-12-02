@@ -144,7 +144,7 @@ function snt_watches() {
 		array(
 			'id'        => 'archive_push_failed',
 			'label'     => 'Internet Archive push failed',
-			'why'       => 'A note\'s first publish asks Save Page Now for a capture, with one retry. A 200 is recorded as requested, not captured: the crawl runs later and is not polled. Ripe for a week after a push failed and was not since accepted for that same note, whatever was pushed afterwards: read the status and reason, check the two archive.org keys in wp-config, and save the page by hand at web.archive.org/save if the capture matters.',
+			'why'       => 'A note\'s first publish asks Save Page Now for a capture, retried at 30 minutes and then once a day for six days unless the archive refused the keys (401, 403). A 200 is recorded as requested, not captured: the crawl runs later and is not polled. Ripe for a week after a push failed and was not since accepted for that same note, whatever was pushed afterwards: read the status and reason, check the two archive.org keys in wp-config, and save the page by hand at web.archive.org/save if the capture matters.',
 			'read'      => 'post meta _sn_archive_push; option sn_archive_push_last',
 			'date_only' => false,
 			'due'       => '',
