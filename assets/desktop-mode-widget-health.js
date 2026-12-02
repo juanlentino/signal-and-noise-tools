@@ -371,7 +371,7 @@
 	/** The watches due now (sn-status{watches}): a to-do, not a fault. */
 	function readWatches( list, tally ) {
 		tally.due += list.length;
-		var rows = list.slice( 0, LIST_CAP ).map( function( w ) { return { label: 'Watch due: ' + String( w.label ), value: '' }; } );
+		var rows = list.slice( 0, LIST_CAP ).map( function( w ) { return { label: 'Watch due: ' + String( w.label ), value: w.finding ? String( w.finding ) : '' }; } );
 		if ( list.length > LIST_CAP ) { rows.push( { label: '+' + ( list.length - LIST_CAP ) + ' more due', value: '' } ); }
 		return { rows: rows };
 	}

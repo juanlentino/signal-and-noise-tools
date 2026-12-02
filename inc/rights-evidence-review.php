@@ -166,13 +166,22 @@ function sn_rights_evidence_window_words( $until, $now ) {
  * The counts the jump rule compares, kept after the bytes leave for the ledger.
  *
  * @param array $payload A composed record.
- * @return array{reads:int,train:int}
+ * @return array{reads:int,train:int,train_verified?:int}
  */
 function sn_rights_evidence_summary( array $payload ) {
-	return array(
+	$out = array(
 		'reads' => (int) ( $payload['crawling']['reads'] ?? 0 ),
 		'train' => (int) ( $payload['crawling']['train'] ?? 0 ),
 	);
+	// How much of the train count Cloudflare verified (schema 2's identity
+	// block). Kept so a hold reason can say whether a move was in checked
+	// crawlers or in clients that only claimed the name. Absent, not 0, on a
+	// record that has no identity block, or whose month has days from before
+	// the sensor recorded verification (unverifiable is not unverified).
+	if ( isset( $payload['identity']['crawling']['train']['verified'] ) && 0 === (int) ( $payload['identity']['crawling']['train']['unverifiable'] ?? 0 ) ) {
+		$out['train_verified'] = (int) $payload['identity']['crawling']['train']['verified'];
+	}
+	return $out;
 }
 
 /**
@@ -215,7 +224,16 @@ function sn_rights_evidence_jump_reason( $ym, $family, array $summary ) {
 	if ( ! sn_rights_evidence_train_jump( $was, $now ) ) {
 		return '';
 	}
-	return sprintf( '%s crawling.train moved from %d in %s to %d, more than %dx', $family, $was, $prev_ym, $now, SN_RIGHTS_EVIDENCE_JUMP_FACTOR );
+	// The rule still compares the counts as collected (claimed user agent,
+	// owner ruling 2026-10-01). The verified part is said beside them, so the
+	// reader can tell crawlers changing from an impostor's volume changing.
+	$verified = '';
+	if ( isset( $summary['train_verified'] ) ) {
+		$verified = isset( $prev['summary']['train_verified'] )
+			? sprintf( ' (Cloudflare verified %d of %d then, %d of %d now)', (int) $prev['summary']['train_verified'], $was, (int) $summary['train_verified'], $now )
+			: sprintf( ' (Cloudflare verified %d of %d now)', (int) $summary['train_verified'], $now );
+	}
+	return sprintf( '%s crawling.train moved from %d in %s to %d, more than %dx', $family, $was, $prev_ym, $now, SN_RIGHTS_EVIDENCE_JUMP_FACTOR ) . $verified;
 }
 
 /**

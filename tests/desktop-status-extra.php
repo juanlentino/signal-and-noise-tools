@@ -161,6 +161,9 @@ ok( null === snt_desktop_analytics2_shape( null ) && null === snt_desktop_analyt
 echo "\nWatches due\n";
 ok( array( array( 'id' => 'a', 'label' => 'A watch' ) ) === snt_desktop_watches_shape( array( array( 'id' => 'a', 'label' => 'A watch', 'why' => 'long', 'note' => 'n' ), array( 'id' => 'b' ), 'junk' ) ), 'id and label only; a row without a label is left out' );
 ok( array() === snt_desktop_watches_shape( array() ), 'nothing due: an empty list, the card paints no line' );
+function snt_watch_finding_short( $row ) { return 'f' === ( $row['id'] ?? '' ) ? 'AI, Dec 2: Request indexing' : ''; }
+ok( array( array( 'id' => 'f', 'label' => 'F', 'finding' => 'AI, Dec 2: Request indexing' ) ) === snt_desktop_watches_shape( array( array( 'id' => 'f', 'label' => 'F' ) ) ), 'a watch with a current finding carries its one line; one without has no finding key' );
+ok( false !== strpos( (string) file_get_contents( __DIR__ . '/../assets/desktop-mode-widget-health.js' ), "value: w.finding ? String( w.finding ) : ''" ), 'and the card prints it beside the watch, as text' );
 
 echo "\nCredentials\n";
 $now = (int) strtotime( '2026-10-10 00:00:00 UTC' );

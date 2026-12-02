@@ -445,6 +445,7 @@ function sn_health_flagged_checks( $scan ) {
  * @param array|null $rows Rows.
  * @return array
  */
+function snt_watch_finding_short( $row ) { return (string) ( $GLOBALS['__finding_short'] ?? '' ); }
 function snt_watches_ripe( $now = null, $rows = null ) {
 	t_read( 'watches' );
 	$GLOBALS['__watches_now'] = $now;
@@ -712,6 +713,10 @@ t_fixtures();
 $rows = \SignalNoise\OpenStationApp\attention_watches();
 ok( 1 === count( $rows['rows'] ) && 'origin 503 recheck' === $rows['rows'][0]['title'] && '19 origin 503s in the last day' === $rows['rows'][0]['subtitle'], 'watches: a ripe watch is a row, carrying the evidence its own callback wrote' );
 ok( $now === $GLOBALS['__watches_now'], '   ...and the clock is THREADED into snt_watches_ripe(), never re-read inside it' );
+$GLOBALS['__finding_short'] = 'AI, Dec 2: Request indexing';
+$rows = \SignalNoise\OpenStationApp\attention_watches();
+ok( '19 origin 503s in the last day. AI, Dec 2: Request indexing' === $rows['rows'][0]['subtitle'], '   ...and a stored finding for this state follows the evidence, marked as AI: ' . $rows['rows'][0]['subtitle'] );
+$GLOBALS['__finding_short'] = '';
 ok( false !== strpos( $rows['rows'][0]['source'], 'sn-status{uptime}' ), '   ...its `read` string is its door: a watch has no leaf' );
 
 $rows = \SignalNoise\OpenStationApp\attention_readers();

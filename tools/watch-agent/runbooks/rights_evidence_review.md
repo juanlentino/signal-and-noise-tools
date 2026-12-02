@@ -9,6 +9,13 @@ retract. You find out why, and recommend.
    month and of the month before it. Those summaries are the counts the
    "moved more than 3x" rule compared; use them, not a new query.
 2. For each crawler a hold reason names, record its two counts and the ratio.
+   A reason written since 2026-12-02 ends with how much of each count
+   Cloudflare verified. When almost none was, the move is in clients that
+   only claimed the crawler's name: check `agent_networks` in
+   `signal-noise/get-machine-readers-crosstab` for one network carrying
+   many crawler names, and say so. That is a named cause for the move, not
+   by itself a reason to lift: whether such a month should post is the
+   owner's.
 3. Look for one cause on our side before believing the crawlers changed:
    - Did every named crawler move the same way by a similar factor? That
      points to us (a block rule, a robots change, a sensor or classification
