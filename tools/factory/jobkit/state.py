@@ -36,8 +36,8 @@ def shape_problem(j, job):
         return "its stage is not a stage"
     if type(j.get("round")) is not int or j["round"] < 1:
         return "its round is not a positive number"
-    if type(j.get("stopped", 0)) is not int or type(j.get("dry", False)) is not bool:
-        return "stopped or dry has the wrong type"
+    if type(j.get("stopped", 0)) is not int or type(j.get("dry", False)) is not bool or type(j.get("watch", False)) is not bool:
+        return "stopped, dry or watch has the wrong type"
     return ""
 
 

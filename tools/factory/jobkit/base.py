@@ -51,6 +51,21 @@ def gh_try(*args):
     return r.returncode, r.stdout, r.stderr
 
 
+def gh_api(*args):
+    """`gh api` on GitHub itself (it takes no -R). Returns stdout; a dry run
+    prints the command and returns ''."""
+    if DRY:
+        print("gh api " + " ".join(args))
+        return ""
+    try:
+        r = subprocess.run(["gh", "api", *args], capture_output=True, text=True)
+    except OSError as e:
+        die("could not run gh: %s" % e)
+    if r.returncode != 0:
+        die("gh api " + args[0] + " failed: " + r.stderr.strip())
+    return r.stdout
+
+
 def gh(*args):
     code, out, err = gh_try(*args)
     if code != 0:

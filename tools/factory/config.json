@@ -2,5 +2,48 @@
 	"repo": "juanlentino/signal-and-noise-tools",
 	"owner": "juanlentino",
 	"base": "main",
-	"max_rounds": 3
+	"max_rounds": 3,
+	"self_merge_label": "factory:watch",
+	"self_merge_refuse_surfaces": [
+		"public",
+		"security"
+	],
+	"self_merge_never": [
+		"tools/",
+		".github/",
+		".claude/",
+		".gitattributes",
+		".gitmodules",
+		".gitleaks",
+		".pre-commit-config",
+		"AI.md",
+		"CLAUDE.md",
+		"AGENTS.md",
+		"skills/",
+		"signal-and-noise-tools.php",
+		"composer.",
+		"vendor/",
+		"lib/",
+		"phpstan",
+		"phpcs",
+		"inc/mcp/",
+		"inc/watches.php",
+		"inc/watch-remedies.php",
+		"inc/abilities-watch",
+		"inc/wp-update-integration",
+		"inc/deploy-",
+		"tests/run.sh",
+		"tests/lib/",
+		"tests/factory-",
+		"tests/mcp-",
+		"tests/fixtures/mcp-",
+		".gitignore",
+		"data/family-drift/"
+	],
+	"self_merge_never_words": [
+		"watch"
+	],
+	"self_merge_add_only": [
+		"tests/"
+	]
 }
