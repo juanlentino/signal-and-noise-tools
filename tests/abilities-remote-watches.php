@@ -110,6 +110,8 @@ ok( $local['counts'] === $out['counts'] && 2 === $out['counts']['ripe'] && 4 ===
 echo "\nfailing closed\n";
 $bad = snt_remote_watches_shape( array( 'ripe' => array( array( 'id' => 'app_passwords', 'label' => 'l', 'note' => $SECRET, 'read' => 'r', 'why' => 'w', 'finding' => array( 'text' => $SECRET ) ) ), 'pending' => array(), 'counts' => array() ) );
 ok( true === $bad['ripe'][0]['withheld'] && false === strpos( json_encode( $bad ), 'SECRET-DETAIL' ), 'a row that arrives without a remedy is read from the map, never passed through' );
+$new = snt_remote_watches_shape( array( 'ripe' => array( array( 'id' => 'a_watch_nobody_mapped', 'label' => 'l', 'note' => $SECRET, 'read' => 'r', 'why' => 'w', 'key' => 'k', 'finding' => array( 'text' => $SECRET ) ) ), 'pending' => array(), 'counts' => array() ) );
+ok( true === $new['ripe'][0]['withheld'] && '' === $new['ripe'][0]['key'] && false === strpos( json_encode( $new ), 'SECRET-DETAIL' ), 'a watch missing from the remedy map is withheld until someone classifies it' );
 $err = new WP_Error( 'snt_watches_unavailable' );
 ok( $err === snt_remote_watches_shape( $err ), 'an error from the registry passes through untouched' );
 

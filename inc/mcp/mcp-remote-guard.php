@@ -172,9 +172,8 @@ function sn_mcp_remote_verdicts() {
 		// would widen the remote surface to serve a decision that can only be
 		// acted on locally.
 		'shape_stability'      => $out( false, 'The gate for freezing a payload shape into a remote twin — a pre-release check, acted on at a laptop. Nothing to do with the answer from a phone. Local only.' ),
-		// v13.90.0. NOT twinned: acting on a ripe watch means shipping a release
-		// or making an editorial call, neither of which happens from a phone. The
-		// morning brief already carries the same list to the owner's inbox.
+		// Twinned since contract 38 (it was local only from v13.90.0), with the
+		// account-security notes withheld: inc/abilities-remote-set-watches-parts.php.
 		'watches'              => $out( true, 'Owner ruling 2026-12-02 ("do the remote-door change too"), replacing the local-only verdict: an agent away from the owner\'s machine reads which watches are due so it can investigate one. Read-only, and not byte-identical: the notes of the account-security (owner) watches are withheld.', 'signal-noise/remote-watches' ),
 		// v13.92.0. NOT twinned YET, and the reason is the discipline this plugin
 		// built for exactly this: a twin copies its origin output_schema
