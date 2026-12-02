@@ -76,6 +76,9 @@ ok( 14 === SNT_GSC_INDEX_WATCH_DAYS, 'the line is 14 days: one weekly run past t
 $bing = array( '/about' => array( 'state' => 'crawled', 'crawled' => '2026-10-01', 'discovered' => '', 'error' => '', 'checked_at' => $now ) );
 $v = snt_watch_ripe_index_gap( array(), $now, $map, $pub, $prop, $bing );
 ok( true === $v['ripe'], 'ripe while a published page sits unindexed past the line' );
+ok( '/about|/notes/old' === ( $v['key'] ?? '' ), 'its state key is the stuck paths, sorted' );
+$later = snt_watch_ripe_index_gap( array(), $now + 3 * DAY_IN_SECONDS, $map, $pub, $prop, array() );
+ok( $later['note'] !== $v['note'] && ( $later['key'] ?? '' ) === $v['key'], 'three days on, with Bing unread, the note differs and the key does not' );
 foreach ( array( '/about', 'Crawled - currently not indexed', '400 days', 'resource_id=sc-domain%3Aexample.test', 'Bing crawled 2026-10-01', '/notes/old', 'Bing not read yet', 'Request indexing', 'cannot request' ) as $needle ) {
 	ok( false !== strpos( $v['note'], $needle ), 'the note carries "' . $needle . '"' );
 }

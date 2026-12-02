@@ -28,6 +28,11 @@ require_once __DIR__ . '/morning-brief-pointers.php';
  */
 function snt_morning_brief_watch_rows( array $watches ) {
 	foreach ( $watches as $k => $w ) {
+		// What an agent found about this state (inc/watch-remedies.php), if anything.
+		$finding = function_exists( 'snt_watch_finding' ) ? snt_watch_finding( (array) $w ) : null;
+		if ( null !== $finding ) {
+			$watches[ $k ]['finding'] = $finding;
+		}
 		if ( 'index_gap' !== ( $w['id'] ?? '' ) || ! function_exists( 'sn_indexing_report' ) ) {
 			continue;
 		}
@@ -102,6 +107,11 @@ function snt_morning_brief_watch_words( array $w ) {
 	);
 }
 
+/** A watch's stored finding as lines (AI-written, dated, then the recommendation); none when there is no finding. */
+function snt_morning_brief_finding_lines( array $w ) {
+	return function_exists( 'snt_watch_finding_lines' ) ? snt_watch_finding_lines( $w['finding'] ?? null ) : array();
+}
+
 /** One page as words: path, Google's state, days since publish, Bing. */
 function snt_morning_brief_row_words( array $r ) {
 	return sprintf( '%s: %s, %d %s since publish, %s', $r['path'], $r['coverage_state'], $r['days'], 1 === (int) $r['days'] ? 'day' : 'days', $r['bing'] );
@@ -124,10 +134,11 @@ function snt_morning_brief_watches_text( array $watches ) {
 				$lines[] = '  Inspect: ' . $r['inspect_url'];
 			}
 			$lines[] = $t['close'];
-			$out    .= "\n" . implode( "\n", array_filter( array_merge( $lines, array( sn_mail_text_links( $t['read'] ) ) ), 'strlen' ) ) . snt_morning_brief_pointers_text( $t ) . "\n";
+			$out    .= "\n" . implode( "\n", array_filter( array_merge( $lines, array( sn_mail_text_links( implode( "\n", array_filter( array_merge( snt_morning_brief_finding_lines( $w ), array( $t['read'] ) ), 'strlen' ) ) ) ) ), 'strlen' ) ) . snt_morning_brief_pointers_text( $t ) . "\n";
 			continue;
 		}
-		$out .= "\n" . $t['head'] . "\n" . sn_mail_text_links( sn_mail_sentences( array( (string) ( $w['note'] ?? '' ) ) ) . ( '' !== $t['read'] ? "\n" . $t['read'] : '' ) ) . snt_morning_brief_pointers_text( $t ) . "\n";
+		$found = snt_morning_brief_finding_lines( $w );
+		$out  .= "\n" . $t['head'] . "\n" . sn_mail_text_links( sn_mail_sentences( array( (string) ( $w['note'] ?? '' ) ) ) . ( array() !== $found ? "\n" . implode( "\n", $found ) : '' ) . ( '' !== $t['read'] ? "\n" . $t['read'] : '' ) ) . snt_morning_brief_pointers_text( $t ) . "\n";
 	}
 	return $out;
 }
@@ -153,6 +164,9 @@ function snt_morning_brief_compose_html( $data ) {
 			$body .= '</ul><p>' . esc_html( $t['close'] ) . '</p>';
 		} else {
 			$body .= '<p>' . sn_mail_html_links( sn_mail_sentences( array( (string) ( $w['note'] ?? '' ) ) ) ) . '</p>';
+		}
+		foreach ( snt_morning_brief_finding_lines( (array) $w ) as $line ) {
+			$body .= '<p>' . esc_html( $line ) . '</p>';
 		}
 		$body .= ( '' !== $t['read'] ? '<p>' . sn_mail_html_links( $t['read'] ) . '</p>' : '' ) . snt_morning_brief_pointers_html( $t );
 	}

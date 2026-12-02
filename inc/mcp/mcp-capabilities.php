@@ -412,6 +412,7 @@ function sn_mcp_rw_allowlist() {
 		'signal-noise/jev-tells-pass', // 16.7.0: the anti-tell pass over the corpus
 		'signal-noise/jev-tags-now', // 16.8.0: the tag-fit pass now
 		'signal-noise/rights-evidence-now', // 17.0.0: compose and post the last month now (publishes to the ledger)
+		'signal-noise/watch-finding-set', // an agent's finding on a ripe watch: text only, refused unless the watch is ripe at that key
 		// Theme (signal-and-noise/): none today (tests/mcp-capabilities.php pins 0).
 	);
 

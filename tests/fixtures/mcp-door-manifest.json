@@ -73,7 +73,8 @@
         "signal-noise/resume-es-apply",
         "signal-noise/rights-evidence-now",
         "signal-noise/sn-apply",
-        "signal-noise/unschedule-cron-event"
+        "signal-noise/unschedule-cron-event",
+        "signal-noise/watch-finding-set"
     ],
     "remote": [
         "signal-noise/remote-analytics-fields",

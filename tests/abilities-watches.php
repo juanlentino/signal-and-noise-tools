@@ -23,6 +23,12 @@ function add_action( $h, $c, $p = 10, $a = 1 ) {}
 function snt_watches() { return $GLOBALS['__all']; }
 function snt_watches_ripe( $now = null, $rows = null ) { return $GLOBALS['__ripe']; }
 
+$GLOBALS['__opt'] = array();
+function get_option( $k, $d = false ) { return $GLOBALS['__opt'][ $k ] ?? $d; }
+function update_option( $k, $v, $autoload = null ) { $GLOBALS['__opt'][ $k ] = $v; return true; }
+function sanitize_textarea_field( $s ) { return trim( strip_tags( (string) $s ) ); }
+function sanitize_text_field( $s ) { return trim( strip_tags( (string) $s ) ); }
+require __DIR__ . '/../inc/watch-remedies.php';
 require __DIR__ . '/../inc/abilities-watches.php';
 
 $pass = 0; $fail = 0;
@@ -74,6 +80,23 @@ ok( '2026-09-14' === $r['ripe'][1]['due'], 'and the date-only row carries its da
 // An empty result would read as "nothing is due", which is a claim this cannot
 // make when it could not look.
 ok( 0 === $r['counts']['total'] - 2, 'sanity: totals track the registry' );
+
+// --- who acts, the state key, and a stored finding ------------------------
+$C = array( 'id' => 'dompdf_bump', 'label' => 'Dompdf', 'read' => 'r', 'why' => 'w', 'date_only' => false, 'due' => '' );
+$D = array( 'id' => 'admin_2fa', 'label' => '2FA', 'read' => 'r', 'why' => 'w', 'date_only' => false, 'due' => '' );
+$ripe_c = array_merge( $C, array( 'note' => 'release 3.1.9 is newer, 4 days old' ) );
+$GLOBALS['__all']  = array( $C, $D );
+$GLOBALS['__ripe'] = array( $ripe_c );
+$r = snt_ability_watches( null );
+ok( 'code' === $r['ripe'][0]['remedy'] && 'owner' === $r['pending'][0]['remedy'], 'every row, ripe or pending, says who acts on it' );
+ok( snt_watch_state_key( $ripe_c ) === $r['ripe'][0]['key'] && ! array_key_exists( 'key', $r['pending'][0] ), 'a ripe row carries its state key; a pending one has no state to key' );
+ok( array_key_exists( 'finding', $r['ripe'][0] ) && null === $r['ripe'][0]['finding'], 'no stored finding reads null, never a missing field' );
+snt_watch_finding_set( 'dompdf_bump', $r['ripe'][0]['key'], 'Upstream shipped the Cpdf fix.', 'Bump and drop the patch' );
+$r = snt_ability_watches( null );
+$f = $r['ripe'][0]['finding'];
+ok( is_array( $f ) && 'Upstream shipped the Cpdf fix.' === $f['text'] && 'Bump and drop the patch' === $f['recommend'] && 1 === preg_match( '/^\d{4}-\d\d-\d\dT/', $f['at'] ), 'a stored finding rides its ripe row: text, recommend, and when as ISO 8601' );
+$GLOBALS['__ripe'] = array( array_merge( $C, array( 'note' => 'release 3.2.0 is newer, 1 day old' ) ) );
+ok( null === snt_ability_watches( null )['ripe'][0]['finding'], 'a finding for a state that has since changed is not shown' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

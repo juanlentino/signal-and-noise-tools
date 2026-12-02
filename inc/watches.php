@@ -425,7 +425,9 @@ function snt_watches_ripe( $now = null, $rows = null ) {
 		if ( ! is_array( $verdict ) || empty( $verdict['ripe'] ) ) {
 			continue;
 		}
-		$ripe[] = array_merge( $watch, array( 'note' => (string) ( $verdict['note'] ?? '' ) ) );
+		// A callback may name its own state key (inc/watch-remedies.php), for a note whose figures move while the state does not.
+		$key    = (string) ( $verdict['key'] ?? '' );
+		$ripe[] = array_merge( $watch, array( 'note' => (string) ( $verdict['note'] ?? '' ) ), '' !== $key ? array( 'key' => $key ) : array() );
 	}
 
 	return $ripe;

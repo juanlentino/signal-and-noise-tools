@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Added
+- **A ripe watch says who acts on it, and an agent can leave a finding under it.** `signal-noise/watches` now gives every watch a `remedy`: `code` (a change in this repository), `diagnose` (an agent investigates and writes a finding; the owner or a fixed rule decides) or `owner` (account security, never automated). The map is `SNT_WATCH_REMEDIES` in `inc/watch-remedies.php` (new), and a watch registered without one fails `tests/watch-remedies.php`. A ripe row also carries `key`, a stable key for its current state: day and hour counters in the note ("25 days since publish") do not change it, and `index_gap` keys on the pages that are out. New write-door ability `signal-noise/watch-finding-set` (`inc/abilities-watch-finding.php`) stores plain text (at most 2000 characters) and one recommended action (at most 300) against a ripe watch's id and key; it is refused when the watch is not ripe or the key is no longer current, and it changes no watch, clears none and lifts no hold. The finding rides its ripe row as `finding`, and the morning brief prints it under the watch as "AI finding, <date>" then "Recommended". A finding written for a state that has since changed is not shown. Stored in one option, `sn_watch_findings`, not autoloaded. The write door goes from 19 tools to 20; the remote door is unchanged. No admin screen changes. Tests: `tests/watch-remedies.php` and `tests/watch-finding-set.php` (new), `tests/abilities-watches.php`, `tests/morning-brief.php`, `tests/search-console-index-watch.php`.
+
 ## [2026.12.1] - 2026-12-02 — The résumé says Buenos Aires, and its JSON and vCard give the country as a country
 
 ### Changed
