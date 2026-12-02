@@ -84,7 +84,7 @@ git( $root, 'add -A' ); git( $root, 'commit -q -m base' ); git( $root, 'remote a
 @mkdir( "$copy/jobkit", 0777, true );
 foreach ( array_merge( array( 'job', 'gate', 'config.json' ), array_map( function ( $f ) { return 'jobkit/' . basename( $f ); }, glob( "$tool/jobkit/*.py" ) ) ) as $f ) { copy( "$tool/$f", "$copy/$f" ); }
 // The stand-in gh: answers reads from files beside it, logs every call, never contacts GitHub.
-file_put_contents( "$tmp/bin/gh", "#!/bin/sh\necho \"gh \$*\" >> \"\$GH_STUB_DIR/calls.log\"\ncase \"\$1 \$2\" in\n\t\"issue view\") cat \"\$GH_STUB_DIR/issue.json\";;\n\t\"pr view\") cat \"\$GH_STUB_DIR/pr.json\";;\n\t\"pr checks\") exit \"\$(cat \"\$GH_STUB_DIR/checks.rc\")\";;\nesac\nexit 0\n" );
+file_put_contents( "$tmp/bin/gh", "#!/bin/sh\necho \"gh \$*\" >> \"\$GH_STUB_DIR/calls.log\"\ncase \"\$1 \$2\" in\n\t\"issue view\") cat \"\$GH_STUB_DIR/issue.json\";;\n\t\"pr view\") cat \"\$GH_STUB_DIR/pr.json\";;\n\t\"pr checks\") exit \"\$(cat \"\$GH_STUB_DIR/checks.rc\")\";;\n\t\"api repos/\"*) cat \"\$GH_STUB_DIR/files.jsonl\";;\nesac\nexit 0\n" );
 chmod( "$tmp/bin/gh", 0755 );
 $e = ''; foreach ( live_env() as $k => $v ) { $e .= $k . '=' . escapeshellarg( $v ) . ' '; }
 $live_ok = "$tmp/bin/gh" === trim( sh( $e . 'sh -c ' . escapeshellarg( 'command -v gh' ) )[1] );
