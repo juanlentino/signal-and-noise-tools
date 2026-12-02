@@ -86,6 +86,12 @@ ok( 2000 === strlen( $f['text'] ) && 300 === strlen( $f['recommend'] ), 'text is
 snt_watch_finding_set( 'y', 'y:000000000000', 'second', '' );
 ok( 2 === count( get_option( SNT_WATCH_FINDINGS_OPT ) ) && is_array( snt_watch_finding( $row ) ), 'one finding per watch, the others kept' );
 
+// The rights note as the callback writes it: a month and counts are the state, the hours to post are a counter.
+$r1 = array( 'id' => 'rights_evidence_review', 'note' => '2026-11 held: anthropic crawling.train moved from 2275 in 2026-10 to 525, more than 3x; 2026-12 posts in 20 h' );
+$r2 = array( 'id' => 'rights_evidence_review', 'note' => str_replace( 'in 20 h', 'in 21 h', $r1['note'] ) );
+ok( snt_watch_state_key( $r1 ) === snt_watch_state_key( $r2 ), 'a real rights note: the hours left to post do not change the key' );
+ok( snt_watch_state_key( $r1 ) !== snt_watch_state_key( array( 'id' => 'rights_evidence_review', 'note' => str_replace( 'to 525', 'to 526', $r1['note'] ) ) ) && snt_watch_state_key( $r1 ) !== snt_watch_state_key( array( 'id' => 'rights_evidence_review', 'note' => str_replace( '2026-11 held', '2026-12 held', $r1['note'] ) ) ), 'its counts and its month do' );
+
 // --- the brief's lines -----------------------------------------------------
 ok( array() === snt_watch_finding_lines( null ), 'no finding, no lines' );
 $lines = snt_watch_finding_lines( array( 'text' => 'Sitemap lists all four.', 'recommend' => 'Click Request indexing', 'at' => gmmktime( 12, 0, 0, 12, 2, 2026 ) ) );
