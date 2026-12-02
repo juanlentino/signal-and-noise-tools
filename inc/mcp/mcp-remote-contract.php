@@ -152,7 +152,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 // 2026-11-17: '36' -> '37'. remote-get-insights and remote-get-narration retired:
 // both read caches only an admin run fills, so the door could only answer null.
 // Not additive: a client listing those two tools loses them.
-const SN_REMOTE_CONTRACT_VERSION = '37';
+// 2026-12-02 (owner: "do the remote-door change too"): '37' -> '38'. A
+// twentieth twin, remote-watches: which watches are due, with the notes of the
+// account-security (owner) watches withheld. Not byte-identical to the local
+// read, on purpose (inc/abilities-remote-set-watches-parts.php). Additive.
+const SN_REMOTE_CONTRACT_VERSION = '38';
 
 // version → sha256 over sn_remote_contract_shape_hash()'s canonical JSON of
 // the remote twins' output_schemas. Every version maps to a DISTINCT hash:
@@ -234,6 +238,8 @@ const SN_REMOTE_CONTRACT_VERSION_HASHES = array(
 	'36' => '2c8581c01458b127b68dd20bb639fff6e0d44d15395761052bf57de3b9b57fdf',
 	// RED-then-pin, 2026-11-17: 19-twin map, insights and narration retired.
 	'37' => '21ac7ac039f4550d616cc62d8869568d5c6f85be1257bf3b722901804fcbed62',
+	// RED-then-pin, 2026-12-02: 20-twin map, remote-watches joined.
+	'38' => '026299529b687895f44215e5337ea522d344e6fff27b6b80720ff1c4ffba937f',
 );
 
 /**

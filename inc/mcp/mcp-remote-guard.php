@@ -99,6 +99,9 @@ function sn_mcp_remote_slugs() {
 		// Contract 28, the same brief: sessions one by one, the Sessions tab's
 		// unit and its list; no visitor code, IP address or user agent.
 		'signal-noise/remote-analytics-sessions',
+		// Contract 38, owner 2026-12-02: which watches are due. Not
+		// byte-identical: the owner watches leave with their notes withheld.
+		'signal-noise/remote-watches',
 	);
 }
 
@@ -172,7 +175,7 @@ function sn_mcp_remote_verdicts() {
 		// v13.90.0. NOT twinned: acting on a ripe watch means shipping a release
 		// or making an editorial call, neither of which happens from a phone. The
 		// morning brief already carries the same list to the owner's inbox.
-		'watches'              => $out( false, 'What the site is waiting on. Acting on a due watch means a release or an editorial decision, not a phone-side action — and the morning brief already mails the same list. Local only.' ),
+		'watches'              => $out( true, 'Owner ruling 2026-12-02 ("do the remote-door change too"), replacing the local-only verdict: an agent away from the owner\'s machine reads which watches are due so it can investigate one. Read-only, and not byte-identical: the notes of the account-security (owner) watches are withheld.', 'signal-noise/remote-watches' ),
 		// v13.92.0. NOT twinned YET, and the reason is the discipline this plugin
 		// built for exactly this: a twin copies its origin output_schema
 		// BYTE-IDENTICALLY, so shipping one freezes the shape that day. This
