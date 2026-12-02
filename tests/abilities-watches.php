@@ -93,6 +93,7 @@ ok( snt_watch_state_key( $ripe_c ) === $r['ripe'][0]['key'] && ! array_key_exist
 ok( array_key_exists( 'finding', $r['ripe'][0] ) && null === $r['ripe'][0]['finding'], 'no stored finding reads null, never a missing field' );
 snt_watch_finding_set( 'dompdf_bump', $r['ripe'][0]['key'], 'Upstream shipped the Cpdf fix.', 'Bump and drop the patch' );
 $r = snt_ability_watches( null );
+ok( true === $r['ripe'][0]['public_note'] && ! array_key_exists( 'public_note', $r['pending'][0] ), 'a ripe row says whether its note may go to a public issue' );
 $f = $r['ripe'][0]['finding'];
 ok( is_array( $f ) && 'Upstream shipped the Cpdf fix.' === $f['text'] && 'Bump and drop the patch' === $f['recommend'] && 1 === preg_match( '/^\d{4}-\d\d-\d\dT/', $f['at'] ), 'a stored finding rides its ripe row: text, recommend, and when as ISO 8601' );
 $GLOBALS['__ripe'] = array( array_merge( $C, array( 'note' => 'release 3.2.0 is newer, 1 day old' ) ) );

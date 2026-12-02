@@ -46,6 +46,13 @@ const SNT_WATCH_REMEDIES = array(
 	'login_door_leak'             => 'owner',
 );
 
+/**
+ * The code watches whose note and why may be copied into a public issue: an
+ * upstream version, a date, a shape that settled. Everything else stays on
+ * the site, and a new watch is private until it is named here.
+ */
+const SNT_WATCH_PUBLIC_NOTES = array( 'dompdf_bump', 'mcp_adapter_read_door', 'wave4_telemetry', 'reader_anomalies_twin' );
+
 /** One option, not autoloaded: watch id => { key, text, recommend, at }. */
 const SNT_WATCH_FINDINGS_OPT = 'sn_watch_findings';
 
@@ -62,6 +69,17 @@ const SNT_WATCH_FINDING_RECOMMEND_MAX = 300;
  */
 function snt_watch_remedy( $id ) {
 	return SNT_WATCH_REMEDIES[ (string) $id ] ?? 'diagnose';
+}
+
+/**
+ * Whether a watch's note and why may go into a public issue. Only a listed
+ * watch that is still a code one.
+ *
+ * @param string $id Watch id.
+ * @return bool
+ */
+function snt_watch_public_note( $id ) {
+	return in_array( (string) $id, SNT_WATCH_PUBLIC_NOTES, true ) && 'code' === snt_watch_remedy( $id );
 }
 
 /**

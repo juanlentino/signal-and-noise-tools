@@ -1,23 +1,32 @@
 # Code watches
 
-A `code` watch is ripe when a change to this repository is due (a newer
-Dompdf, a missing CSP hash, a core API that arrived).
+A `code` watch is ripe when a change to this repository is due. One issue
+per watch, never one per run.
 
-1. Find the issue for this state: an open issue whose title is exactly
-   `Watch: <id> [<key>]`. If one exists and is labeled `factory:needs-human`
-   or `factory:ready`, it is waiting for the owner: skip the row. If one
-   exists and is closed, the state was handled: skip the row.
-2. Otherwise open it, as the owner, with the labels `factory` and
-   `factory:watch`:
-   - title: `Watch: <id> [<key>]`
-   - body: the row's `label`, `why`, `read` and `note`, each under its own
-     heading, and the line "Opened by the watch agent for a ripe watch."
-     Nothing else. Do not add a plan: the factory's intake decides scope.
+1. List this watch's issues by label, not by title (the factory never reads
+   raw issue text):
+   `gh issue list --label factory:watch --label "watch:<id>" --state all --json number,state,labels,closedAt`
+   - Any open issue, whatever its other labels: the watch already has its
+     job. If it is labeled `factory:ready`, run
+     `tools/factory/job merge <number>` only when this checkout has that job
+     (`tools/factory/job status <number>`); otherwise leave it. Then skip
+     the row.
+   - A closed issue that closed in the last 30 days: skip the row and say
+     the watch is still ripe after its issue closed.
+   - Otherwise go on.
+2. Create the label `watch:<id>` if it does not exist, then open the issue
+   as the owner (these are the owner's credentials; `job merge` checks that
+   the author is the owner), with the labels `factory`, `factory:watch` and
+   `watch:<id>`:
+   - title: `Watch: <the row's label>`
+   - body: the line "Opened by the watch agent for the ripe watch `<id>`.",
+     then the row's `read` under a heading. Add the row's `why` and `note`,
+     each under its own heading, only when the row says
+     `public_note: true`. Otherwise add: "The details are on the site: read
+     `signal-noise/watches`." Nothing else, and no plan: the factory's
+     intake decides scope.
 3. Run the factory on it exactly as `tools/factory/SKILL.md` says
-   (`/factory run <issue>`). Its rules are not yours to relax: a public
-   surface escalates, a failed round costs one, a blocked job escalates.
-4. When the job reaches `ready` and `job ready` has run, run
+   (`/factory run <issue>`). Its rules are not yours to relax.
+4. When the job reaches `ready` and `job ready` has run,
    `tools/factory/job merge <id>`. If it merges, done. If it refuses, report
-   the refusal word for word and leave the pull request for the owner.
-5. Never open a second issue for the same `id` and `key`, and never more
-   than two new issues in one run: the rest wait for the next run.
+   the refusal word for word; the pull request is the owner's.

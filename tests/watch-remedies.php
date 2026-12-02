@@ -103,6 +103,40 @@ foreach ( array_filter( $books, function ( $b ) { return '_' !== $b[0]; } ) as $
 	if ( 'owner' === snt_watch_remedy( $b ) ) { ok( false, "an owner watch ($b) has no runbook: it is never automated" ); }
 }
 
+// A note or a why goes into a public issue only for a watch listed as public-safe, and only a code one.
+foreach ( SNT_WATCH_PUBLIC_NOTES as $id ) {
+	ok( 'code' === snt_watch_remedy( $id ), "a public-safe note belongs to a code watch: $id" );
+}
+ok( snt_watch_public_note( 'dompdf_bump' ) && ! snt_watch_public_note( 'ipv6_build_ranges' ) && ! snt_watch_public_note( 'connector_key_wipe_65551' ) && ! snt_watch_public_note( 'secrets_api_keyring_storage' ), 'an upstream version bump is public-safe; the login guard and the key stores are not' );
+ok( ! snt_watch_public_note( 'index_gap' ) && ! snt_watch_public_note( 'app_passwords' ) && ! snt_watch_public_note( 'no_such_watch' ), 'a diagnose, an owner and an unknown watch are never public-safe' );
+
+// The two code watches whose note is a sentence from a gauge key on their decision, not on its wording.
+function sn_shape_stability( $subject, $now ) { return array( 'state' => 'settled', 'reason' => $GLOBALS['__shape_reason'] ); }
+function snt_ipv6_criterion_stored() { return array( 'decision' => 'build_ranges', 'reason' => $GLOBALS['__ipv6_reason'] ); }
+$keys = array();
+foreach ( array( 'first wording, share 12.4% over 9 observations', 'second wording, share 13.1% over 11 observations' ) as $reason ) {
+	$GLOBALS['__shape_reason'] = $reason;
+	$GLOBALS['__ipv6_reason']  = $reason;
+	$s = snt_watch_ripe_shape_settled( array(), 1 );
+	$i = snt_watch_ripe_ipv6_criterion( array(), 1 );
+	$keys[] = array( snt_watch_state_key( array( 'id' => 'reader_anomalies_twin' ) + $s ), snt_watch_state_key( array( 'id' => 'ipv6_build_ranges' ) + $i ) );
+}
+ok( $keys[0] === $keys[1], 'reader_anomalies_twin and ipv6_build_ranges keep one key while their gauge rewords its reason' );
+
+// Every ability a runbook names is registered somewhere in inc/.
+$named = array();
+foreach ( array_merge( glob( __DIR__ . '/../tools/watch-agent/runbooks/*.md' ), array( __DIR__ . '/../tools/watch-agent/RUNBOOK.md' ) ) as $file ) {
+	preg_match_all( '~signal-noise/[a-z0-9-]+~', (string) file_get_contents( $file ), $m );
+	$named = array_merge( $named, $m[0] );
+}
+$src = '';
+foreach ( glob( __DIR__ . '/../inc/{,*/}*.php', GLOB_BRACE ) as $file ) { $src .= file_get_contents( $file ); }
+$unknown = array();
+foreach ( array_unique( $named ) as $slug ) {
+	if ( false === strpos( $src, "'" . $slug . "'" ) ) { $unknown[] = $slug; }
+}
+ok( count( array_unique( $named ) ) >= 5 && array() === $unknown, 'every ability the runbooks name is registered' . ( $unknown ? '; unknown: ' . implode( ', ', $unknown ) : '' ) );
+
 // --- the brief's lines -----------------------------------------------------
 ok( array() === snt_watch_finding_lines( null ), 'no finding, no lines' );
 $lines = snt_watch_finding_lines( array( 'text' => 'Sitemap lists all four.', 'recommend' => 'Click Request indexing', 'at' => gmmktime( 12, 0, 0, 12, 2, 2026 ) ) );

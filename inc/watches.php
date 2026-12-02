@@ -324,7 +324,8 @@ function snt_watch_ripe_shape_settled( $watch, $now ) {
 	if ( 'settled' !== $state ) {
 		return array( 'ripe' => false, 'note' => (string) ( $v['reason'] ?? $state ) );
 	}
-	return array( 'ripe' => true, 'note' => (string) ( $v['reason'] ?? 'settled' ) );
+	// The key is the decision: the reason is a sentence the ledger may reword.
+	return array( 'ripe' => true, 'note' => (string) ( $v['reason'] ?? 'settled' ), 'key' => 'settled' );
 }
 
 /**
@@ -359,7 +360,8 @@ function snt_watch_ripe_ipv6_criterion( $watch, $now ) {
 	}
 	// Carry the gauge's OWN reason, not a restatement: it names the share, the
 	// window and the observations that crossed, which is what the build needs.
-	return array( 'ripe' => true, 'note' => (string) ( $v['reason'] ?? 'criterion met' ) );
+	// The key is the decision, so a share that moves by a point is the same state.
+	return array( 'ripe' => true, 'note' => (string) ( $v['reason'] ?? 'criterion met' ), 'key' => 'build_ranges' );
 }
 
 /**
