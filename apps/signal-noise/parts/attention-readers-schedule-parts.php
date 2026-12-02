@@ -240,6 +240,11 @@ function attention_watches() {
 				continue;
 			}
 			$note = trim( (string) ( $watch['note'] ?? '' ) );
+			// A finding an agent stored for this state follows the evidence, marked AI.
+			$finding = function_exists( 'snt_watch_finding_short' ) ? \snt_watch_finding_short( $watch ) : '';
+			if ( '' !== $finding ) {
+				$note = '' !== $note ? rtrim( $note, '.' ) . '. ' . $finding : $finding;
+			}
 			$rows[] = attention_row( array(
 				'kind'     => 'watches',
 				'key'      => (string) ( $watch['id'] ?? '' ),

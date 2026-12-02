@@ -143,5 +143,15 @@ $lines = snt_watch_finding_lines( array( 'text' => 'Sitemap lists all four.', 'r
 ok( 2 === count( $lines ) && 'AI finding, Dec 2: Sitemap lists all four.' === $lines[0] && 'Recommended: Click Request indexing' === $lines[1], 'a finding reads as its text, marked as AI-written and dated, then the recommendation' );
 ok( 1 === count( snt_watch_finding_lines( array( 'text' => 't', 'recommend' => '', 'at' => 1 ) ) ), 'no recommendation, no Recommended line' );
 
+// --- the one-line form the Systems card and the Attention row print -------
+$sr = array( 'id' => 'short', 'note' => 'a state' );
+ok( '' === snt_watch_finding_short( $sr ), 'no finding, no short line' );
+snt_watch_finding_set( 'short', snt_watch_state_key( $sr ), 'All four pages pass every check.', 'Request indexing for 4 pages' );
+ok( 1 === preg_match( '/^AI, [A-Z][a-z]{2} \d{1,2}: Request indexing for 4 pages$/', snt_watch_finding_short( $sr ) ), 'the short line is marked AI, dated, and is the recommendation: ' . snt_watch_finding_short( $sr ) );
+snt_watch_finding_set( 'short', snt_watch_state_key( $sr ), str_repeat( 'word ', 100 ), '' );
+$short = snt_watch_finding_short( $sr );
+ok( false !== strpos( $short, 'word word' ) && mb_strlen( $short ) <= 220 && '...' === substr( $short, -3 ), 'with no recommendation it is the start of the text, cut and marked as cut' );
+ok( '' === snt_watch_finding_short( array( 'id' => 'short', 'note' => 'another state' ) ), 'a finding for a state that changed prints nothing' );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

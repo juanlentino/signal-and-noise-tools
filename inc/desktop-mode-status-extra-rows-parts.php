@@ -68,16 +68,22 @@ function snt_desktop_analytics2_shape( $v ) {
 
 /**
  * The watches due now (snt_watches_ripe(), the sn-status{watches} read), as
- * id and label. PURE.
+ * id and label, with `finding` when an agent stored one for this state (one
+ * line, marked AI; inc/watch-remedies.php).
  *
  * @param array $ripe Ripe watch rows.
- * @return array<int,array{id:string,label:string}>
+ * @return array<int,array{id:string,label:string,finding?:string}>
  */
 function snt_desktop_watches_shape( array $ripe ) {
 	$out = array();
 	foreach ( $ripe as $w ) {
 		if ( is_array( $w ) && '' !== (string) ( $w['label'] ?? '' ) ) {
-			$out[] = array( 'id' => (string) ( $w['id'] ?? '' ), 'label' => (string) $w['label'] );
+			$row     = array( 'id' => (string) ( $w['id'] ?? '' ), 'label' => (string) $w['label'] );
+			$finding = function_exists( 'snt_watch_finding_short' ) ? snt_watch_finding_short( $w ) : '';
+			if ( '' !== $finding ) {
+				$row['finding'] = $finding;
+			}
+			$out[] = $row;
 		}
 	}
 	return $out;
