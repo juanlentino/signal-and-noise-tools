@@ -637,6 +637,8 @@ require_once __DIR__ . '/inc/abilities-edge-errors.php'; // 18.0.0: the 5xx roll
 require_once __DIR__ . '/inc/abilities-cloudflare-status.php'; // 14.9.0: the Cloudflare monitor on the read door (token, zone, firewall).
 require_once __DIR__ . '/inc/abilities-edge-sampling-probe.php'; // 17.9.2: live sampling + requestSource probe for #1002.
 require_once __DIR__ . '/inc/abilities-keyring-status.php';    // 15.2.0: every credential's source and verdict on the read door; never a value.
+require_once __DIR__ . '/inc/watch-remedies.php';  // who acts on a ripe watch, its state key, and the finding an agent stored for it.
+require_once __DIR__ . '/inc/abilities-watch-finding.php';  // signal-noise/watch-finding-set: the one write an agent has on a watch (text only).
 require_once __DIR__ . '/inc/abilities-watches.php';  // v13.90.0: the watch registry's agent reader — the brief mails it to a human, this answers "what is outstanding?".
 require_once __DIR__ . '/inc/abilities-shape-stability.php';  // v13.88.0: the shape ledger's FIRST reader. It had a writer since v13.85.0 and sn_shape_stability() was called only from tests.
 require_once __DIR__ . '/inc/abilities-purge-verification-log.php';  // v13.86.0: the purge-verification trail IN ROWS. The log had two render surfaces and no agent reader, so "the stale count is climbing — what do those probes share?" needed a screenshot and a guess.

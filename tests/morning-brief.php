@@ -84,6 +84,9 @@ $GLOBALS['__drift'] = array( 'has_drift' => false, 'count' => 0, 'changed' => ar
 function snt_config_drift_status() { return $GLOBALS['__drift']; }
 
 require_once __DIR__ . '/lib/admin-post-url-stub.php';
+if ( ! function_exists( 'sanitize_textarea_field' ) ) { function sanitize_textarea_field( $s ) { return trim( strip_tags( (string) $s ) ); } }
+if ( ! function_exists( 'sanitize_text_field' ) ) { function sanitize_text_field( $s ) { return trim( strip_tags( (string) $s ) ); } }
+require __DIR__ . '/../inc/watch-remedies.php';
 require __DIR__ . '/../inc/morning-brief.php';
 
 $pass = 0; $fail = 0;
@@ -215,6 +218,17 @@ ok( false !== strpos( $loud, 'Watch due: reader-anomalies remote twin' ), 'a rip
 ok( false !== strpos( $loud, '26 readings' ), 'with the evidence that ripened it, not a restatement of the label' );
 ok( false !== strpos( $loud, "\nFor agents: sn-status{shape_stability}" ) && false === strpos( $loud, 'Where to read it: sn-status' ), 'the tool slug rides on a "For agents" line, never in the human "Where to read it" line' );
 
+// A finding an agent stored for the watch's current state rides under it.
+$found = array_merge( $base, array( 'watches' => array(
+	array( 'id' => 'x', 'label' => 'reader-anomalies remote twin', 'note' => 'unchanged across 26 readings', 'read' => 'sn-status{shape_stability}', 'finding' => array( 'text' => 'The shape held for <b>26</b> readings.', 'recommend' => 'Build the twin', 'at' => gmmktime( 12, 0, 0, 12, 2, 2026 ) ) ),
+) ) );
+$ft = snt_morning_brief_compose( $found );
+ok( false !== strpos( $ft, "\nAI finding, Dec 2: The shape held for <b>26</b> readings.\nRecommended: Build the twin\n" ), 'TEXT: a stored finding sits under its watch, said to be AI-written and dated, then the recommendation' );
+ok( strpos( $ft, '26 readings' ) < strpos( $ft, 'AI finding' ) && strpos( $ft, 'AI finding' ) < strpos( $ft, 'For agents:' ), 'TEXT: after the evidence, before the pointers' );
+$fh = snt_morning_brief_compose_html( $found );
+ok( false !== strpos( $fh, '<p>AI finding, Dec 2: The shape held for &lt;b&gt;26&lt;/b&gt; readings.</p><p>Recommended: Build the twin</p>' ), 'HTML: the same two lines, escaped' );
+ok( false === strpos( $loud, 'AI finding' ) && false === strpos( $loud, 'Recommended:' ), 'a watch with no finding says nothing about one' );
+
 // One sentence per watch, so two ripe watches cannot collapse into one line.
 $two = snt_morning_brief_compose( array_merge( $base, array( 'watches' => array(
 	array( 'id' => 'a', 'label' => 'first', 'note' => 'n1', 'read' => 'r1' ),
@@ -246,6 +260,13 @@ $GLOBALS['__ripe'] = array( array( 'id' => 'index_gap', 'label' => 'a published 
 $gdata = snt_morning_brief_collect();
 ok( 3 === count( $gdata['watches'][0]['rows'] ?? array() ) && 3 === ( $gdata['watches'][0]['rows_total'] ?? 0 ), 'collect attaches the ranked request list to a ripe index_gap watch' );
 ok( 'Bing crawled 2026-10-01' === ( $gdata['watches'][0]['rows'][0]['bing'] ?? '' ), 'and keeps the Bing state the old note carried' );
+ok( ! isset( $gdata['watches'][0]['finding'] ), 'collect attaches no finding when none is stored' );
+snt_watch_finding_set( 'index_gap', snt_watch_state_key( $GLOBALS['__ripe'][0] ), 'All three are in the sitemap.', 'Click Request indexing' );
+$fdata = snt_morning_brief_collect();
+ok( 'All three are in the sitemap.' === ( $fdata['watches'][0]['finding']['text'] ?? '' ), 'collect attaches the stored finding for the watch\'s current state' );
+$ftext = snt_morning_brief_compose( $fdata );
+ok( false !== strpos( $ftext, "\nAI finding, " ) && false !== strpos( $ftext, "\nRecommended: Click Request indexing\n" ) && false !== strpos( snt_morning_brief_compose_html( $fdata ), '<p>Recommended: Click Request indexing</p>' ), 'and the index_gap block, which renders rows instead of its note, shows it too' );
+unset( $GLOBALS['__options'][ SNT_WATCH_FINDINGS_OPT ] );
 // 2026-10-31: a page the owner marked requested, with no crawl since, waits quietly: not in the brief.
 require_once __DIR__ . '/../inc/search-console-requested.php';
 $GLOBALS['__cov'] = array( 'entries' => array( '/about/' => array( 'coverage_state' => 'Discovered - currently not indexed', 'indexed' => false, 'last_crawl_time' => '' ) ) );

@@ -144,6 +144,7 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/unschedule-cron-event` | Unschedule cron event | maintenance | RW |
 | `signal-noise/update-post-surfaces` | Write reviewed excerpt / meta description / OG card title to a post | tools | — |
 | `signal-noise/uptime-status` | Get Better Stack uptime status | diagnostics | READ |
+| `signal-noise/watch-finding-set` | Watch finding set | maintenance | RW |
 | `signal-noise/watches` | Watches Due | diagnostics | READ |
 | `signal-noise/zenodo-status` | Zenodo DOI status | diagnostics | READ |
 | **REMOTE TWINS** (plugin, reached only through the sn-remote-mcp Worker) | | | |
@@ -376,6 +377,13 @@ The registered watches — decisions deferred to a later date or a later **state
 `date_only` distinguishes the two kinds and the distinction carries weight: a state-tested watch ripened because something **measurable changed**, a date-only one because a **clock passed and nothing was measured**. A watch that cannot be tested — its module absent, its reader unavailable — is never reported ripe, on the standing rule that absence of evidence is not a finding.
 
 Read-only; evaluates live state and stores nothing, so there is no cached verdict to go stale. The same registry is mailed to the owner each morning by the operations brief (`inc/morning-brief.php`), which stays silent when nothing is due. Added in v13.90.0.
+
+Since 2026-12-02 every row carries `remedy`, who acts once it is ripe: `code` (a change in the plugin repository), `diagnose` (an agent investigates and writes a finding; the owner or a fixed rule decides) or `owner` (account security, never automated). The map is `SNT_WATCH_REMEDIES` in `inc/watch-remedies.php`, and `tests/watch-remedies.php` fails while a registered watch is missing from it. A ripe row also carries `key`, a stable key for its current state (day and hour counters in the note do not change it), and `finding`: null, or `{text, recommend, at}` stored for that same state through `signal-noise/watch-finding-set`.
+
+#### `signal-noise/watch-finding-set`
+**Capability:** `manage_options` | **Category:** maintenance | **Door:** write only
+
+The one write an agent has on a watch: `text` (plain, at most 2000 characters) and an optional `recommend` (at most 300), stored against a ripe watch's `id` and `key` as read from `signal-noise/watches`. Refused unless that watch is ripe right now and the key is its current one (a stale key answers with the current key). One finding per watch; it stops showing when the watch's state changes. It changes no watch, clears none and lifts no hold. The morning brief prints it under the watch as "AI finding", then "Recommended".
 
 #### `signal-noise/shape-stability`
 **Capability:** `manage_options` | **Category:** diagnostics | **Output root:** object

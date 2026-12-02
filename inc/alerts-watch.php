@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param array      $watch The watch row.
  * @param int        $now   Unix time.
  * @param array|null $state Test seam: {sent, last}.
- * @return array{ripe:bool,note:string}
+ * @return array{ripe:bool,note:string,key?:string}
  */
 function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 	unset( $watch );
@@ -26,8 +26,14 @@ function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 	$last   = (array) $state['last'];
 	$recent = array_keys( array_filter( (array) $state['sent'], static fn( $at ) => (int) $at > (int) $now - DAY_IN_SECONDS ) );
 	$when   = empty( $last['at'] ) ? 'never evaluated' : 'last evaluated ' . gmdate( 'Y-m-d H:i', (int) $last['at'] ) . ' UTC (' . (string) ( $last['state'] ?? '' ) . ')';
+	// `key`: the state is what fired, never $when, which moves with every hourly evaluation (inc/watch-remedies.php).
+	$key = static function ( array $ids ) {
+		$ids = array_map( 'strval', $ids );
+		sort( $ids );
+		return implode( ',', $ids );
+	};
 	if ( 'read_failed' === ( $last['state'] ?? '' ) ) {
-		return array( 'ripe' => true, 'note' => 'NOT evaluated, ' . (string) $last['error'] . '; ' . $when );
+		return array( 'ripe' => true, 'note' => 'NOT evaluated, ' . (string) $last['error'] . '; ' . $when, 'key' => 'read_failed' );
 	}
 	if ( ! empty( $last['unread'] ) ) {
 		// Unread is not clean: a break on that day could not have been seen.
@@ -35,16 +41,16 @@ function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 		foreach ( (array) $last['unread'] as $day => $why ) {
 			$days[] = $day . ' ' . $why;
 		}
-		return array( 'ripe' => true, 'note' => '5xx NOT read for ' . implode( '; ', $days ) . ', so a break on that day cannot be seen; ' . $when );
+		return array( 'ripe' => true, 'note' => '5xx NOT read for ' . implode( '; ', $days ) . ', so a break on that day cannot be seen; ' . $when, 'key' => 'unread:' . implode( ',', array_keys( (array) $last['unread'] ) ) );
 	}
 	if ( ! empty( $last['capped'] ) ) {
 		$when .= '; the stored 5xx list was full on ' . implode( ', ', (array) $last['capped'] ) . ', so a quieter page may be missing from it';
 	}
 	if ( ! empty( $last['error'] ) && ! empty( $last['fired'] ) ) {
-		return array( 'ripe' => true, 'note' => 'fired but NOT mailed (' . $last['error'] . '): ' . implode( ', ', array_map( 'snt_alerts_clean', (array) $last['fired'] ) ) . '; ' . $when );
+		return array( 'ripe' => true, 'note' => 'fired but NOT mailed (' . $last['error'] . '): ' . implode( ', ', array_map( 'snt_alerts_clean', (array) $last['fired'] ) ) . '; ' . $when, 'key' => 'unmailed:' . $key( (array) $last['fired'] ) );
 	}
 	if ( $recent ) {
-		return array( 'ripe' => true, 'note' => 'mailed in the last 24 hours: ' . implode( ', ', array_map( 'snt_alerts_clean', array_slice( $recent, 0, 5 ) ) ) . '; ' . $when );
+		return array( 'ripe' => true, 'note' => 'mailed in the last 24 hours: ' . implode( ', ', array_map( 'snt_alerts_clean', array_slice( $recent, 0, 5 ) ) ) . '; ' . $when, 'key' => 'mailed:' . $key( $recent ) );
 	}
 	return array( 'ripe' => false, 'note' => 'nothing mailed in the last 24 hours; ' . $when );
 }

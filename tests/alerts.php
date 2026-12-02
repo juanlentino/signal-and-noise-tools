@@ -104,6 +104,10 @@ ok( 1 === count( $GLOBALS['mail'] ) && 'owner@example.com' === $GLOBALS['mail'][
 snt_alerts_run( $now + 3600 );
 ok( 1 === count( $GLOBALS['mail'] ), 'the next hour sends nothing for the same keys' );
 ok( array() === $GLOBALS['opt'][ SNT_ALERTS_LAST_OPT ]['fired'] && 'evaluated' === $GLOBALS['opt'][ SNT_ALERTS_LAST_OPT ]['state'], 'and the last evaluation says it ran and nothing new fired' );
+$ak = function ( $sent, $last ) use ( $now ) { return snt_watch_ripe_alerts( array(), $now, array( 'sent' => $sent, 'last' => $last ) )['key'] ?? null; };
+ok( null !== $ak( array( 'a' => $now - 60 ), array( 'at' => $now - 60, 'state' => 'ok' ) ) && $ak( array( 'a' => $now - 60 ), array( 'at' => $now - 60, 'state' => 'ok' ) ) === $ak( array( 'a' => $now - 60 ), array( 'at' => $now, 'state' => 'ok' ) ), 'the watch key is what fired: a later evaluation time does not change it' );
+ok( $ak( array( 'a' => $now - 60 ), array( 'at' => $now, 'state' => 'ok' ) ) !== $ak( array( 'a' => $now - 60, 'b' => $now - 60 ), array( 'at' => $now, 'state' => 'ok' ) ), 'another alert does' );
+ok( $ak( array(), array( 'at' => $now, 'state' => 'read_failed', 'error' => 'x' ) ) !== $ak( array( 'a' => $now - 60 ), array( 'at' => $now, 'state' => 'ok' ) ), 'and so does a different kind of trouble' );
 $w = snt_watch_ripe_alerts( array(), $now + 3600 );
 ok( $w['ripe'] && false !== strpos( $w['note'], 'spike|/a/|2026-10-03' ) && false !== strpos( $w['note'], 'last evaluated 2026-10-03 13:00 UTC' ), 'the watch is ripe for a day after a mail and names what fired and when' );
 ok( ! snt_watch_ripe_alerts( array(), $now + 2 * 86400 )['ripe'], 'and quiet again after 24 hours' );

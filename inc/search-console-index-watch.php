@@ -128,8 +128,11 @@ function snt_watch_ripe_index_gap( $watch, $now, $data = false, $published = nul
 		$b       = function_exists( 'sn_bing_url_info_label' ) ? sn_bing_url_info_label( $bing[ $r['path'] ] ?? null ) : null;
 		$parts[] = sprintf( '%s (%s, %d days since publish; %s): %s', $r['path'], $r['state'], $r['days'], null === $b ? 'Bing not read yet' : $b, snt_gsc_inspect_link( $property, $r['url'] ) );
 	}
+	$paths = array_column( $stuck, 'path' );
+	sort( $paths );
 	return array(
 		'ripe' => true,
+		'key'  => implode( '|', $paths ), // the state is which pages are out; the note also counts days and reads Bing.
 		'note' => sprintf( '%d published notes or pages not indexed after %d days: ', count( $stuck ), SNT_GSC_INDEX_WATCH_DAYS ) . implode( ' | ', $parts )
 			. '. The API cannot request indexing: open each link and click Request indexing.'
 			. ( $waiting > 0 ? sprintf( ' %d more waiting on Google after your request.', $waiting ) : '' ),
