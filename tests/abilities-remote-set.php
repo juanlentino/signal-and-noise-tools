@@ -82,6 +82,7 @@ $FULL_SET = array(
 	'signal-noise/remote-indexing-requests',        // contract 22
 	'signal-noise/remote-analytics-fields',         // contract 26
 	'signal-noise/remote-analytics-sessions',       // contract 28
+	'signal-noise/remote-watches',                  // contract 38
 );
 $GLOBALS['__remote_slugs'] = $FULL_SET;
 
@@ -191,6 +192,7 @@ $MAP = array(
 	$REMOTE_IR        => 'snt_ability_perm_remote_indexing_requests',
 	$REMOTE_AF        => 'snt_ability_perm_remote_analytics_fields',
 	$REMOTE_AS        => 'snt_ability_perm_remote_analytics_sessions',
+	'signal-noise/remote-watches' => 'snt_ability_perm_remote_watches', // contract 38; not byte-identical, pinned in tests/abilities-remote-watches.php.
 );
 
 $GLOBALS['__options'] = array( 'sn_mcp_remote_enabled' => true );
