@@ -5,14 +5,15 @@ nothing here ships. Modeled on OpenStation's software factory (GPL-2.0),
 cut down for one maintainer.
 
 It turns a GitHub issue labeled `factory` into a reviewed pull request and
-**stops at ready to merge**. It never merges and never cuts a release.
+**stops at ready to merge**. It never cuts a release, and it merges only a
+job opened for a ripe watch (`job merge`, below).
 
 | File | What it is |
 |---|---|
 | `SKILL.md` | The orchestrator a Claude Code session follows (`/factory run`). |
 | `job` | State and rules: one folder per job in `jobs/` (gitignored), a fixed table of legal stage moves, the evidence each move needs, and every GitHub side effect. The entry point; its code is the `jobkit/` package beside it. |
 | `gate` | The checks before review: clean tree, `php -l` on every changed PHP file, a bullet the diff adds inside CHANGELOG's one `## [Unreleased]` section, no em dash on an added line, a test added or modified, `tests/run.sh` untouched and no test deleted or renamed away, no change to any `.gitattributes`, and the sweep itself, run with the base branch's copy of `tests/run.sh`. The base is always `refs/remotes/origin/<base>`. |
-| `config.json` | Repository, owner, base branch, round limit. |
+| `config.json` | Repository, owner, base branch, round limit, and the self-merge rules: the watch label, the surfaces the owner keeps, the paths a self-merge may never touch. |
 
 ## Stages
 
@@ -120,3 +121,21 @@ mkdir -p ~/.claude/skills/factory && ln -sf "$PWD/tools/factory/SKILL.md" ~/.cla
 Then, in a session opened on this repository: `/factory run <issue>`.
 
 Test: `php tests/factory-job.php`.
+
+## Self-merge, for watch jobs only
+
+Owner, 2026-12-02: a job opened for a ripe watch may merge its own pull
+request. A watch job is one whose issue the owner opened and that carried the
+`factory:watch` label when `job new` ran; `job.json` records it as `watch`.
+`job merge <id>` is the only command that merges, and it refuses unless:
+
+- the job is at `ready` and `job ready` announced the current commit;
+- the issue is still open and still labeled `factory:watch`;
+- intake names none of `self_merge_refuse_surfaces` (`public`, `security`);
+- the pull request is open, not a draft, at that commit, with merge state
+  CLEAN and all checks green;
+- no changed path, in GitHub's list or in the branch's own diff with renames
+  off, starts with an entry of `self_merge_never`.
+
+It merges with `--squash --match-head-commit <sha>`. Everything else about a
+watch job is the same pipeline. Tests: `tests/lib/factory-job-merge.php`.

@@ -2,5 +2,21 @@
 	"repo": "juanlentino/signal-and-noise-tools",
 	"owner": "juanlentino",
 	"base": "main",
-	"max_rounds": 3
+	"max_rounds": 3,
+	"self_merge_label": "factory:watch",
+	"self_merge_refuse_surfaces": [
+		"public",
+		"security"
+	],
+	"self_merge_never": [
+		"tools/factory/",
+		".github/",
+		"inc/mcp/",
+		"inc/watch-remedies.php",
+		"inc/abilities-watch-finding.php",
+		"tests/factory-job.php",
+		"tests/lib/factory-",
+		"tests/mcp-door-manifest.php",
+		"tests/fixtures/mcp-door-manifest.json"
+	]
 }

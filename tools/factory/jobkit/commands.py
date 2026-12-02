@@ -5,6 +5,7 @@ from .base import CFG, DRY, JOBS, die, gh, gh_json, path
 from .evidence import evidence
 from .intake import surfaces
 from .issue import cmd_new, cmd_refresh
+from .merge import cmd_merge
 from .ready import cmd_ready
 from .state import MOVES, TERMINAL, WAITING, load, read, save
 from .worktree import cmd_where, cmd_worktree
@@ -89,7 +90,7 @@ def cmd_status(job=None):
 
 
 def main(argv, usage):
-    cmds = {"new": cmd_new, "refresh": cmd_refresh, "advance": cmd_advance, "escalate": cmd_escalate, "ready": cmd_ready,
+    cmds = {"new": cmd_new, "refresh": cmd_refresh, "advance": cmd_advance, "escalate": cmd_escalate, "ready": cmd_ready, "merge": cmd_merge,
             "worktree": cmd_worktree, "where": cmd_where, "status": cmd_status}
     if not argv or argv[0] not in cmds:
         die(usage.split("Usage:")[1].strip())

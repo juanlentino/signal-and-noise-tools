@@ -2,7 +2,8 @@
 /**
  * The factory's state keeper (tools/factory/job): it refuses an illegal
  * stage move, a move without its evidence file, and a public surface without
- * the owner; a failed round costs one; it stops at ready and never merges.
+ * the owner; a failed round costs one; it stops at ready, and merges only a
+ * job opened for a ripe watch (tests/lib/factory-job-merge.php).
  * The parts in tests/lib/factory-*.php cover the bypasses an audit reproduced
  * (factory-job-evidence, -live, -worktree, -seams) and the gate (factory-gate).
  * Run: php tests/factory-job.php
@@ -101,9 +102,10 @@ file_put_contents( "$jobs/8/spec.md", "1.\n" ); $GLOBALS['owner_ok'] = '0';
 ok( 0 === job( 'advance', '8', 'build' )[0], 'the owner\'s recorded yes carries that public job from spec to build' );
 ok( false === strpos( file_get_contents( "$jobs/8/issue.md" ), "\n# Issue 8: " ) && false !== strpos( file_get_contents( "$jobs/8/issue.md" ), "## Title\n\n> " ), 'the issue title is quoted as data too' );
 $src = file_get_contents( __DIR__ . '/../tools/factory/job' ) . file_get_contents( __DIR__ . '/../tools/factory/gate' ) . implode( '', array_map( 'file_get_contents', glob( __DIR__ . '/../tools/factory/jobkit/*.py' ) ) );
-ok( false === strpos( $src, 'pr", "merge' ) && false === strpos( $src, 'pr merge' ) && false === strpos( $src, '--admin' ) && false === strpos( $src, 'cut-' ), 'neither script can merge, use --admin or cut' );
+$merge_py = (string) @file_get_contents( __DIR__ . '/../tools/factory/jobkit/merge.py' );
+ok( 1 === substr_count( $src, '"pr", "merge"' ) && 1 === substr_count( $merge_py, '"pr", "merge", br, "--squash", "--match-head-commit", sha' ) && false === strpos( $src, '--admin' ) && false === strpos( $src, 'cut-' ), 'one place merges (jobkit/merge.py), only the reviewed commit; nothing uses --admin or cuts' );
 
-foreach ( array( 'evidence', 'live', 'worktree', 'seams' ) as $part ) { require __DIR__ . "/lib/factory-job-$part.php"; }
+foreach ( array( 'evidence', 'live', 'worktree', 'seams', 'merge' ) as $part ) { require __DIR__ . "/lib/factory-job-$part.php"; }
 require __DIR__ . '/lib/factory-gate.php';
 require __DIR__ . '/lib/factory-gate-rounds.php';
 

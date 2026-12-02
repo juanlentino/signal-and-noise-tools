@@ -11,7 +11,7 @@ STOP_LABELS = ("factory:needs-human", "factory:ready")
 def fetch(issue):
     if DRY:
         return {"title": "dry", "body": "dry", "state": "OPEN", "labels": [{"name": "factory"}], "comments": []}
-    return gh_json("issue", "view", issue, "--json", "title,body,state,labels,comments")
+    return gh_json("issue", "view", issue, "--json", "title,body,state,labels,comments,author")
 
 
 def owner_comments(data):
@@ -64,6 +64,9 @@ def cmd_new(issue):
         os.makedirs(tmp)
         write_atomic(os.path.join(tmp, "issue.md"), render(issue, data))
         born = {"dry": True} if DRY else {}  # a dry job stays one: a live run will not touch it
+        # A watch job may merge itself (jobkit/merge.py): the owner's own issue, labeled for a watch.
+        if not DRY and CFG["self_merge_label"] in labels and (data.get("author") or {}).get("login") == CFG["owner"]:
+            born["watch"] = True
         save(dict({"id": issue, "stage": "intake", "round": 1, "created": int(time.time())}, **born), tmp)
         os.rename(tmp, path(issue))
     except (OSError, ValueError) as e:
