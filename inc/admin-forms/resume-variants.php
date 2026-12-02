@@ -123,7 +123,7 @@ function sn_admin_render_resume_operations_section( $doc ) {
 	sn_rsm_input( 'resume[variants][operations][kicker]', (string) ( $o['kicker'] ?? '' ), 'Kicker: a short line that introduces the headline', 'Founder & Operator · Music, Rights & AI' );
 	sn_rsm_input( 'resume[variants][operations][headline]', (string) ( $o['headline'] ?? '' ), 'Headline', 'Founder and Operator' );
 	sn_rsm_input( 'resume[variants][operations][tagline]', (string) ( $o['tagline'] ?? '' ), 'Subhead', 'AI-Native Business Operations | Partnerships' );
-	sn_rsm_input( 'resume[variants][operations][location]', (string) ( $o['location'] ?? '' ), 'Location', 'Orlando, FL (open to relocation)' );
+	sn_rsm_input( 'resume[variants][operations][location]', (string) ( $o['location'] ?? '' ), 'Location', 'Buenos Aires, Argentina' );
 	sn_rsm_lines( 'resume[variants][operations][links]', (array) ( $o['links'] ?? array() ), 'Extra contact links: one per line, after the website', 'https://github.com/…', 2 );
 	echo '<label class="sn-rsm-field"><span class="sn-rsm-label">Summary</span><textarea rows="4" class="large-text" name="resume[variants][operations][summary]">' . esc_textarea( (string) ( $o['summary'] ?? '' ) ) . '</textarea></label>';
 	sn_rsm_lines( 'resume[variants][operations][sections]', (array) ( $o['sections'] ?? array() ), 'Sections, in order: one per line (' . implode( ', ', SN_RESUME_PDF_SECTION_KEYS ) . ')', 'summary', 6 );
