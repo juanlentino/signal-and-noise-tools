@@ -23,7 +23,7 @@ $to_ready = function ( $id, array $issue, $file = 'inc/change.php', $surfaces = 
 $pr = function ( $sha, array $over = array(), array $files = array( 'inc/change.php' ) ) {
 	stub( 'pr.json', $over + array( 'number' => 9, 'state' => 'OPEN', 'isDraft' => false, 'headRefOid' => $sha, 'mergeStateStatus' => 'CLEAN', 'changedFiles' => count( $files ) ) );
 	// GitHub's own list, as `gh api .../files` prints it: one object a line, a rename with its old name.
-	stub( 'files.jsonl', implode( "\n", array_map( function ( $p ) { return json_encode( is_array( $p ) ? $p : array( 'f' => $p, 'p' => '' ) ); }, $files ) ) . "\n" );
+	stub( 'files.jsonl', implode( "\n", array_map( function ( $p ) { return json_encode( ( is_array( $p ) ? $p : array( 'f' => $p ) ) + array( 'p' => '', 's' => 'modified' ) ); }, $files ) ) . "\n" );
 };
 $merged = function () { return false !== strpos( calls(), 'pr merge' ); };
 stub( 'checks.rc', '0' );
@@ -59,6 +59,10 @@ $bad = array(
 	'signal-and-noise-tools.php' => array( array(), array( 'inc/change.php', 'signal-and-noise-tools.php' ) ),
 	'Tools/Factory/job'      => array( array(), array( 'inc/change.php', 'Tools/Factory/job' ) ), // another case is the same file on the owner's disk
 	'tools/factory/gate'     => array( array(), array( 'inc/change.php', array( 'f' => 'docs/moved.md', 'p' => 'tools/factory/gate' ) ) ), // a rename out of a protected path
+	'inc/alerts-watch.php'   => array( array(), array( 'inc/change.php', 'inc/alerts-watch.php' ) ), // any file that defines a watch
+	'tests/resume-one.php'   => array( array(), array( 'inc/change.php', array( 'f' => 'tests/resume-one.php', 's' => 'modified' ) ) ), // an existing test may not be weakened
+	'tests/old.php'          => array( array(), array( 'inc/change.php', array( 'f' => 'tests/old.php', 's' => 'removed' ) ) ),
+	'tests/was.php'          => array( array(), array( 'inc/change.php', array( 'f' => 'inc/now.php', 'p' => 'tests/was.php', 's' => 'renamed' ) ) ),
 );
 foreach ( $bad as $says => $case ) {
 	$pr( $sha, $case[0], $case[1] ?? array( 'inc/change.php' ) );
@@ -77,9 +81,9 @@ ok( 0 !== $c && ! $merged(), 'merge refuses a closed issue' );
 issue( array( 'author' => array( 'login' => 'stranger' ) ) + $watch );
 list( $c, $o ) = live( 'merge', '263' );
 ok( 0 !== $c && false !== strpos( $o, 'opened by' ) && ! $merged(), 'merge reads the author again: the flag in job.json is not enough on an issue someone else opened' );
-issue( $watch );
+issue( $watch ); $pr( $sha, array(), array( 'inc/change.php', array( 'f' => 'tests/new-thing.php', 's' => 'added' ) ) );
 list( $c, $o ) = live( 'merge', '263' );
-ok( 0 === $c && false !== strpos( calls(), "pr merge factory/263 --squash --match-head-commit $sha" ) && false === strpos( calls(), '--admin' ) && 'merged' === state( '263' )['stage'], 'a watch job, announced, clean, green and outside the protected paths merges exactly the reviewed commit' );
+ok( 0 === $c && false !== strpos( calls(), "pr merge 9 --squash --match-head-commit $sha" ) && false === strpos( calls(), '--admin' ) && 'merged' === state( '263' )['stage'], 'a watch job, announced, clean, green, outside the protected paths and adding a test merges exactly the reviewed commit, by number' );
 ok( 1 === substr_count( calls(), 'issue comment 263' ), 'and says so on the issue, once' );
 ok( 0 !== live( 'merge', '263' )[0] && 1 === substr_count( calls(), 'pr merge' ), 'a merged job is not merged twice' );
 git( $root, 'remote set-url origin ' . escapeshellarg( $origin ) );

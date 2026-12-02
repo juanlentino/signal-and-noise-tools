@@ -37,15 +37,21 @@ def never(paths):
     """The paths a self-merge may not touch, of those given. An entry of
     `self_merge_never` is a prefix. Another case of a protected path is the
     same file on a case-insensitive disk, so the comparison ignores case."""
-    stop = [fold(n) for n in CFG["self_merge_never"]]
-    return sorted(p for p in set(paths) if any(fold(p).startswith(n) for n in stop))
+    stop, words = [fold(n) for n in CFG["self_merge_never"]], [fold(w) for w in CFG["self_merge_never_words"]]
+    return sorted(p for p in set(paths) if any(fold(p).startswith(n) for n in stop) or any(w in fold(p) for w in words))
 
 
 def changed_paths(number, expect):
     """Every path the pull request touches, from GitHub: each file's name and,
-    for a rename, the name it had. Refuses unless GitHub lists exactly the
-    number of files the pull request says it changes."""
-    out = gh_api("repos/%s/pulls/%d/files" % (CFG["repo"], number), "--paginate", "--jq", ".[] | {f: .filename, p: (.previous_filename // \"\")} | @json")
+    for a rename, the name it had. Returns (paths, kept): `kept` are the paths
+    under `self_merge_add_only` (the tests) that the pull request changed,
+    removed or renamed instead of adding, since an existing test may not be
+    weakened unattended. Refuses unless GitHub lists exactly the number of
+    files the pull request says it changes."""
+    out = gh_api("repos/%s/pulls/%d/files" % (CFG["repo"], number), "--paginate", "--jq",
+                 ".[] | {f: .filename, p: (.previous_filename // \"\"), s: .status} | @json")
+    only = [fold(n) for n in CFG["self_merge_add_only"]]
+    kept = []
     paths, rows = [], [l for l in out.splitlines() if l.strip()]
     for row in rows:
         try:
@@ -54,10 +60,13 @@ def changed_paths(number, expect):
             item = None
         if not isinstance(item, dict) or not isinstance(item.get("f"), str) or not item["f"] or not isinstance(item.get("p"), str):
             die("GitHub's list of changed files could not be read: the owner merges it")
-        paths += [item["f"]] + ([item["p"]] if item["p"] else [])
+        names = [item["f"]] + ([item["p"]] if item["p"] else [])
+        paths += names
+        if item.get("s") != "added":
+            kept += [n for n in names if any(fold(n).startswith(o) for o in only)]
     if not rows or len(rows) != expect:
         die("GitHub did not list every changed file (%d of %s): the owner merges it" % (len(rows), expect))
-    return paths
+    return paths, sorted(set(kept))
 
 
 def cmd_merge(job):
@@ -99,13 +108,16 @@ def cmd_merge(job):
         die("the pull request's merge state is %s, not CLEAN: a conflict, a missing check or a branch rule stands in the way" % pr.get("mergeStateStatus"))
     if type(pr.get("number")) is not int or type(pr.get("changedFiles")) is not int:
         die("GitHub did not say which pull request this is: the owner merges it")
-    hit = never(changed_paths(pr["number"], pr["changedFiles"]))
+    paths, kept = changed_paths(pr["number"], pr["changedFiles"])
+    hit = never(paths)
     if hit:
         die("the diff touches %s: a change there is the owner's to merge" % ", ".join(hit))
+    if kept:
+        die("the diff changes, removes or renames %s: a self-merge may add a test, never alter one" % ", ".join(kept))
     code = gh_try("pr", "checks", br)[0]
     if code != 0:
         die("the pull request's CI is not all green (`gh pr checks %s` exited %d)" % (br, code))
-    gh("pr", "merge", br, "--squash", "--match-head-commit", sha)
+    gh("pr", "merge", str(pr["number"]), "--squash", "--match-head-commit", sha)  # the pull request that was checked
     gh("issue", "comment", jid, "--body", "Factory: merged %s. This job was opened for a watch, so it merged on its own "
        "after the gate, the review and green checks on that commit. The factory does not cut." % sha[:8])
     j["stage"] = "merged"

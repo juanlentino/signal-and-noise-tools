@@ -139,9 +139,15 @@ request. A watch job is one whose issue the owner opened and that carried the
   from GitHub's own list of the pull request's files, each with the name it
   had before a rename, compared without regard to case, and the list must
   hold exactly as many files as the pull request says it changes.
+- no changed path contains a word of `self_merge_never_words` (`watch`: any
+  file that defines a watch);
+- under `self_merge_add_only` (`tests/`) the pull request only adds files. A
+  self-merge may add a test; changing, removing or renaming one is the
+  owner's to merge, because CI's green check is only as good as the tests.
 
-It merges with `--squash --match-head-commit <sha>`. Everything else about a
-watch job is the same pipeline. Tests: `tests/lib/factory-job-merge.php`.
+It merges the pull request it checked, by number, with `--squash
+--match-head-commit <sha>`. Everything else about a watch job is the same
+pipeline. Tests: `tests/lib/factory-job-merge.php`.
 
 **What this does not defend.** The gate, the review, the surfaces line and
 the `watch` flag are files the orchestrating session writes, and that session

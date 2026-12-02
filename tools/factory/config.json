@@ -36,6 +36,14 @@
 		"tests/lib/",
 		"tests/factory-",
 		"tests/mcp-",
-		"tests/fixtures/mcp-"
+		"tests/fixtures/mcp-",
+		".gitignore",
+		"data/family-drift/"
+	],
+	"self_merge_never_words": [
+		"watch"
+	],
+	"self_merge_add_only": [
+		"tests/"
 	]
 }

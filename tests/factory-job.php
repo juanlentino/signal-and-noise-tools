@@ -103,7 +103,7 @@ ok( 0 === job( 'advance', '8', 'build' )[0], 'the owner\'s recorded yes carries 
 ok( false === strpos( file_get_contents( "$jobs/8/issue.md" ), "\n# Issue 8: " ) && false !== strpos( file_get_contents( "$jobs/8/issue.md" ), "## Title\n\n> " ), 'the issue title is quoted as data too' );
 $src = file_get_contents( __DIR__ . '/../tools/factory/job' ) . file_get_contents( __DIR__ . '/../tools/factory/gate' ) . implode( '', array_map( 'file_get_contents', glob( __DIR__ . '/../tools/factory/jobkit/*.py' ) ) );
 $merge_py = (string) @file_get_contents( __DIR__ . '/../tools/factory/jobkit/merge.py' );
-ok( 1 === substr_count( $src, '"pr", "merge"' ) && 1 === substr_count( $merge_py, '"pr", "merge", br, "--squash", "--match-head-commit", sha' ) && false === strpos( $src, '--admin' ) && false === strpos( $src, 'cut-' ), 'one place merges (jobkit/merge.py), only the reviewed commit; nothing uses --admin or cuts' );
+ok( 1 === substr_count( $src, '"pr", "merge"' ) && 1 === substr_count( $merge_py, '"pr", "merge", str(pr["number"]), "--squash", "--match-head-commit", sha' ) && false === strpos( $src, '--admin' ) && false === strpos( $src, 'cut-' ), 'one place merges (jobkit/merge.py), only the reviewed commit; nothing uses --admin or cuts' );
 
 foreach ( array( 'evidence', 'live', 'worktree', 'seams', 'merge' ) as $part ) { require __DIR__ . "/lib/factory-job-$part.php"; }
 require __DIR__ . '/lib/factory-gate.php';
