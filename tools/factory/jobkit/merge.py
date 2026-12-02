@@ -7,10 +7,20 @@ label is read again here, so removing it stops the merge.
 
 It merges only the commit `job ready` announced (gate, review and green
 checks on that commit), never a surface the owner keeps, and never a diff
-that touches the factory's own rules, the workflows, the MCP doors or the
-map that says which watches are automated. It never bypasses a branch rule.
+that touches a path in `self_merge_never`. It never bypasses a branch rule.
+
+WHAT THIS DOES NOT DEFEND: the gate, the review, the surfaces line and the
+`watch` flag are files the orchestrating session writes, and that session
+holds the owner's credentials. A session set on merging could forge them, or
+merge by hand. What it cannot forge is read from GitHub here: who opened the
+issue, its label, the pull request's head, its checks and merge state, and
+the list of changed files. So the path list is the real limit on what lands
+unattended, and it is kept short of anything that decides the automation's
+own rules, runs with privilege, or ships third-party code.
 """
-from .base import BASE_REF, CFG, DRY, die, gh, gh_json, gh_try, git, head
+import json, unicodedata
+
+from .base import CFG, DRY, die, gh, gh_api, gh_json, gh_try, head
 from .evidence import ready_problem
 from .intake import surfaces
 from .issue import fetch
@@ -18,9 +28,36 @@ from .ready import origin_problem
 from .state import load, save
 
 
+def fold(p):
+    """A path as the owner's disk compares it: one case, one Unicode form."""
+    return unicodedata.normalize("NFC", p).casefold()
+
+
 def never(paths):
-    """The paths a self-merge may not touch, of those given."""
-    return sorted(p for p in set(paths) if any(p == n or p.startswith(n) for n in CFG["self_merge_never"]))
+    """The paths a self-merge may not touch, of those given. An entry of
+    `self_merge_never` is a prefix. Another case of a protected path is the
+    same file on a case-insensitive disk, so the comparison ignores case."""
+    stop = [fold(n) for n in CFG["self_merge_never"]]
+    return sorted(p for p in set(paths) if any(fold(p).startswith(n) for n in stop))
+
+
+def changed_paths(number, expect):
+    """Every path the pull request touches, from GitHub: each file's name and,
+    for a rename, the name it had. Refuses unless GitHub lists exactly the
+    number of files the pull request says it changes."""
+    out = gh_api("repos/%s/pulls/%d/files" % (CFG["repo"], number), "--paginate", "--jq", ".[] | {f: .filename, p: (.previous_filename // \"\")} | @json")
+    paths, rows = [], [l for l in out.splitlines() if l.strip()]
+    for row in rows:
+        try:
+            item = json.loads(row)
+        except ValueError:
+            item = None
+        if not isinstance(item, dict) or not isinstance(item.get("f"), str) or not item["f"] or not isinstance(item.get("p"), str):
+            die("GitHub's list of changed files could not be read: the owner merges it")
+        paths += [item["f"]] + ([item["p"]] if item["p"] else [])
+    if not rows or len(rows) != expect:
+        die("GitHub did not list every changed file (%d of %s): the owner merges it" % (len(rows), expect))
+    return paths
 
 
 def cmd_merge(job):
@@ -47,9 +84,11 @@ def cmd_merge(job):
     if why:
         die(why)
     issue = fetch(jid)
+    if (issue.get("author") or {}).get("login") != CFG["owner"]:  # read again: the watch flag is only a file
+        die("issue %s was not opened by %s: the owner merges it" % (jid, CFG["owner"]))
     if label not in [l.get("name") for l in issue.get("labels") or []] or str(issue.get("state")).upper() != "OPEN":
         die("issue %s is no longer open and labeled %s: the owner merges it" % (jid, label))
-    pr = gh_json("pr", "view", br, "--json", "state,isDraft,headRefOid,mergeStateStatus,changedFiles,files")
+    pr = gh_json("pr", "view", br, "--json", "number,state,isDraft,headRefOid,mergeStateStatus,changedFiles")
     if pr.get("state") != "OPEN":
         die("the pull request for %s is %s on GitHub, not OPEN" % (br, pr.get("state")))
     if pr.get("headRefOid") != sha:
@@ -58,15 +97,9 @@ def cmd_merge(job):
         die("the pull request for %s is a draft" % br)
     if pr.get("mergeStateStatus") != "CLEAN":
         die("the pull request's merge state is %s, not CLEAN: a conflict, a missing check or a branch rule stands in the way" % pr.get("mergeStateStatus"))
-    listed = [f.get("path") for f in pr.get("files") or [] if isinstance(f, dict)]
-    if not listed or len(listed) != pr.get("changedFiles") or not all(isinstance(p, str) and p for p in listed):
-        die("GitHub did not list every changed file (%d of %s): the owner merges it" % (len(listed), pr.get("changedFiles")))
-    # GitHub lists a renamed file under its new name only, so the branch's own
-    # diff is read too, with renames off. An unreadable diff is a refusal.
-    own = git(j["worktree"], "diff", "--name-only", "--no-renames", BASE_REF + "..." + sha).splitlines()
-    if not own:
-        die("the worktree's diff against %s could not be read: the owner merges it" % CFG["base"])
-    hit = never(listed + own)
+    if type(pr.get("number")) is not int or type(pr.get("changedFiles")) is not int:
+        die("GitHub did not say which pull request this is: the owner merges it")
+    hit = never(changed_paths(pr["number"], pr["changedFiles"]))
     if hit:
         die("the diff touches %s: a change there is the owner's to merge" % ", ".join(hit))
     code = gh_try("pr", "checks", br)[0]

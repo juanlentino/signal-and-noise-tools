@@ -21,7 +21,9 @@ $to_ready = function ( $id, array $issue, $file = 'inc/change.php', $surfaces = 
 	return $sha;
 };
 $pr = function ( $sha, array $over = array(), array $files = array( 'inc/change.php' ) ) {
-	stub( 'pr.json', $over + array( 'state' => 'OPEN', 'isDraft' => false, 'headRefOid' => $sha, 'mergeStateStatus' => 'CLEAN', 'changedFiles' => count( $files ), 'files' => array_map( function ( $p ) { return array( 'path' => $p ); }, $files ) ) );
+	stub( 'pr.json', $over + array( 'number' => 9, 'state' => 'OPEN', 'isDraft' => false, 'headRefOid' => $sha, 'mergeStateStatus' => 'CLEAN', 'changedFiles' => count( $files ) ) );
+	// GitHub's own list, as `gh api .../files` prints it: one object a line, a rename with its old name.
+	stub( 'files.jsonl', implode( "\n", array_map( function ( $p ) { return json_encode( is_array( $p ) ? $p : array( 'f' => $p, 'p' => '' ) ); }, $files ) ) . "\n" );
 };
 $merged = function () { return false !== strpos( calls(), 'pr merge' ); };
 stub( 'checks.rc', '0' );
@@ -53,6 +55,10 @@ $bad = array(
 	'.github/workflows/ci.yml' => array( array(), array( 'inc/change.php', '.github/workflows/ci.yml' ) ),
 	'inc/mcp/mcp-rw-guard.php' => array( array(), array( 'inc/change.php', 'inc/mcp/mcp-rw-guard.php' ) ),
 	'inc/watch-remedies.php' => array( array(), array( 'inc/change.php', 'inc/watch-remedies.php' ) ),
+	'tests/run.sh'           => array( array(), array( 'inc/change.php', 'tests/run.sh' ) ),
+	'signal-and-noise-tools.php' => array( array(), array( 'inc/change.php', 'signal-and-noise-tools.php' ) ),
+	'Tools/Factory/job'      => array( array(), array( 'inc/change.php', 'Tools/Factory/job' ) ), // another case is the same file on the owner's disk
+	'tools/factory/gate'     => array( array(), array( 'inc/change.php', array( 'f' => 'docs/moved.md', 'p' => 'tools/factory/gate' ) ) ), // a rename out of a protected path
 );
 foreach ( $bad as $says => $case ) {
 	$pr( $sha, $case[0], $case[1] ?? array( 'inc/change.php' ) );
@@ -65,6 +71,12 @@ ok( 0 !== $c && false !== strpos( $o, 'not all green' ) && ! $merged(), 'merge r
 stub( 'checks.rc', '0' ); issue( array( 'labels' => array( array( 'name' => 'factory' ) ) ) + $watch );
 list( $c, $o ) = live( 'merge', '263' );
 ok( 0 !== $c && false !== strpos( $o, 'factory:watch' ) && ! $merged(), 'merge refuses once the watch label is gone from the issue: removing it is the owner\'s stop' );
+issue( array( 'state' => 'CLOSED' ) + $watch );
+list( $c, $o ) = live( 'merge', '263' );
+ok( 0 !== $c && ! $merged(), 'merge refuses a closed issue' );
+issue( array( 'author' => array( 'login' => 'stranger' ) ) + $watch );
+list( $c, $o ) = live( 'merge', '263' );
+ok( 0 !== $c && false !== strpos( $o, 'opened by' ) && ! $merged(), 'merge reads the author again: the flag in job.json is not enough on an issue someone else opened' );
 issue( $watch );
 list( $c, $o ) = live( 'merge', '263' );
 ok( 0 === $c && false !== strpos( calls(), "pr merge factory/263 --squash --match-head-commit $sha" ) && false === strpos( calls(), '--admin' ) && 'merged' === state( '263' )['stage'], 'a watch job, announced, clean, green and outside the protected paths merges exactly the reviewed commit' );
@@ -72,11 +84,11 @@ ok( 1 === substr_count( calls(), 'issue comment 263' ), 'and says so on the issu
 ok( 0 !== live( 'merge', '263' )[0] && 1 === substr_count( calls(), 'pr merge' ), 'a merged job is not merged twice' );
 git( $root, 'remote set-url origin ' . escapeshellarg( $origin ) );
 
-// A protected path the branch touches is seen even when GitHub's list hides it (a rename shows only the new name).
-$sha = $to_ready( '264', $watch, 'tools/factory/extra.py' ); git( $root, 'remote set-url origin ' . escapeshellarg( $GITHUB ) );
-$pr( $sha ); live( 'ready', '264' ); file_put_contents( "$tmp/bin/calls.log", '' );
+// The flag alone is nothing: a stranger's issue with job.json edited by hand.
+$sha = $to_ready( '264', array( 'author' => array( 'login' => 'stranger' ) ) + $watch ); set_state( '264', array( 'watch' => true ) );
+git( $root, 'remote set-url origin ' . escapeshellarg( $GITHUB ) ); $pr( $sha ); live( 'ready', '264' ); file_put_contents( "$tmp/bin/calls.log", '' );
 list( $c, $o ) = live( 'merge', '264' );
-ok( 0 !== $c && false !== strpos( $o, 'tools/factory/extra.py' ) && ! $merged(), 'the worktree\'s own diff is read too: a protected file GitHub did not list still stops the merge' );
+ok( 0 !== $c && false !== strpos( $o, 'opened by' ) && ! $merged(), 'a job.json edited to watch on a stranger\'s issue is refused at merge' );
 git( $root, 'remote set-url origin ' . escapeshellarg( $origin ) );
 
 // A surface the owner keeps.

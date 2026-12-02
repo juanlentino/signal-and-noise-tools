@@ -134,8 +134,23 @@ request. A watch job is one whose issue the owner opened and that carried the
 - intake names none of `self_merge_refuse_surfaces` (`public`, `security`);
 - the pull request is open, not a draft, at that commit, with merge state
   CLEAN and all checks green;
-- no changed path, in GitHub's list or in the branch's own diff with renames
-  off, starts with an entry of `self_merge_never`.
+- the issue's author, read again from GitHub, is the owner;
+- no changed path starts with an entry of `self_merge_never`. The paths come
+  from GitHub's own list of the pull request's files, each with the name it
+  had before a rename, compared without regard to case, and the list must
+  hold exactly as many files as the pull request says it changes.
 
 It merges with `--squash --match-head-commit <sha>`. Everything else about a
 watch job is the same pipeline. Tests: `tests/lib/factory-job-merge.php`.
+
+**What this does not defend.** The gate, the review, the surfaces line and
+the `watch` flag are files the orchestrating session writes, and that session
+holds the owner's credentials: a session set on merging could forge them, or
+merge by hand. What it cannot forge is what `job merge` reads from GitHub:
+the issue's author and label, the pull request's head, checks and merge
+state, and the changed files. So `self_merge_never` is the real limit on what
+lands unattended. It covers everything that decides the automation's own
+rules (`tools/`, `.github/`, `.claude/`, the watch registry and remedy map,
+the MCP doors), the test runner and the factory's and doors' own tests, the
+plugin's main file and updater, and third-party code (`lib/`, `vendor/`,
+Composer). A watch job that needs one of those ends at ready, for the owner.

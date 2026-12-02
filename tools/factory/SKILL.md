@@ -124,8 +124,9 @@ Run every command from the repository root. `J=tools/factory/job`.
    - PASS and green CI: `$J advance <id> ready`, then `$J ready <id>`.
 7. **Merge, for a watch job only.** `$J merge <id>`. It refuses every other
    job, and a watch job whose intake names `public` or `security`, whose diff
-   touches a path in `self_merge_never` (the factory, `.github/`, the MCP
-   doors, the watch remedy map), or whose pull request is not open, clean,
+   touches a path in `self_merge_never` (`tools/`, `.github/`, the MCP
+   doors, the watch registry, the main file, vendored code, the test
+   runner), or whose pull request is not open, clean,
    green and at the announced commit.
 8. **Report.** Tell the owner: the issue, the pull request link, what
    changed, the rounds it took, and either that it merged on its own (a watch
@@ -151,10 +152,13 @@ the job at `ready` with `job ready` already run on the current commit, the
 `watch` flag set when the job was made, and the issue still open and still
 labeled `factory:watch` (removing the label is the owner's stop). It reads
 the pull request again (open, not a draft, GitHub's head equal to the
-commit, merge state CLEAN, every changed file listed), reads the branch's
-own diff with renames off, refuses a protected path in either list, checks
-CI once more, and merges with `--squash --match-head-commit <sha>`, so
-nothing but the reviewed commit can land. It cannot bypass a branch rule.
+commit, merge state CLEAN), reads the issue's author again, takes the changed
+files from GitHub (each with its name before a rename), refuses a path under
+`self_merge_never`, checks CI once more, and merges with `--squash
+--match-head-commit <sha>`, so nothing but the reviewed commit can land. It
+cannot bypass a branch rule. `self_merge_never` is wide on purpose (see the
+README): most code watches that touch the doors, the registry, the main file
+or vendored code will end at ready, and that is the intended outcome.
 
 Known limits (the full list is in `tools/factory/README.md`):
 
