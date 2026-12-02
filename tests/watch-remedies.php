@@ -38,7 +38,7 @@ ok( array() === $missing, 'every registered watch names its remedy in SNT_WATCH_
 $gone = array_values( array_diff( array_keys( SNT_WATCH_REMEDIES ), $ids ) );
 ok( array() === $gone, 'and the map names no watch that is not registered' . ( $gone ? '; left over: ' . implode( ', ', $gone ) : '' ) );
 ok( array() === array_diff( array_values( SNT_WATCH_REMEDIES ), array( 'code', 'diagnose', 'owner' ) ), 'a remedy is code, diagnose or owner, nothing else' );
-ok( 'code' === snt_watch_remedy( 'dompdf_bump' ) && 'code' === snt_watch_remedy( 'csp_hashes' ) && 'code' === snt_watch_remedy( 'connector_key_wipe_65551' ), 'a repo change is code' );
+ok( 'code' === snt_watch_remedy( 'dompdf_bump' ) && 'code' === snt_watch_remedy( 'connector_key_wipe_65551' ), 'a repo change is code' );
 foreach ( array( 'app_passwords', 'admin_2fa', 'public_username', 'login_door_leak' ) as $id ) {
 	ok( 'owner' === snt_watch_remedy( $id ), "account security stays with the owner: $id" );
 }
@@ -91,6 +91,17 @@ $r1 = array( 'id' => 'rights_evidence_review', 'note' => '2026-11 held: anthropi
 $r2 = array( 'id' => 'rights_evidence_review', 'note' => str_replace( 'in 20 h', 'in 21 h', $r1['note'] ) );
 ok( snt_watch_state_key( $r1 ) === snt_watch_state_key( $r2 ), 'a real rights note: the hours left to post do not change the key' );
 ok( snt_watch_state_key( $r1 ) !== snt_watch_state_key( array( 'id' => 'rights_evidence_review', 'note' => str_replace( 'to 525', 'to 526', $r1['note'] ) ) ) && snt_watch_state_key( $r1 ) !== snt_watch_state_key( array( 'id' => 'rights_evidence_review', 'note' => str_replace( '2026-11 held', '2026-12 held', $r1['note'] ) ) ), 'its counts and its month do' );
+
+// csp_hashes is a diagnosis, never a code change: the policy is a Cloudflare rule, and adding the hash of a script nobody recognizes is what the policy exists to prevent.
+ok( 'diagnose' === snt_watch_remedy( 'csp_hashes' ), 'csp_hashes is diagnosed, not automated' );
+// The watch agent's runbooks (tools/watch-agent): every one names a registered watch, and the three shared ones exist.
+$books = array_map( function ( $f ) { return basename( $f, '.md' ); }, glob( __DIR__ . '/../tools/watch-agent/runbooks/*.md' ) );
+$ids   = array_column( snt_watches(), 'id' );
+ok( array() === array_diff( array_filter( $books, function ( $b ) { return '_' !== $b[0]; } ), $ids ), 'every runbook is named after a registered watch' );
+ok( array() === array_diff( array( '_diagnose', '_code', '_cut' ), $books ) && is_file( __DIR__ . '/../tools/watch-agent/RUNBOOK.md' ), 'the main runbook and the three shared ones exist' );
+foreach ( array_filter( $books, function ( $b ) { return '_' !== $b[0]; } ) as $b ) {
+	if ( 'owner' === snt_watch_remedy( $b ) ) { ok( false, "an owner watch ($b) has no runbook: it is never automated" ); }
+}
 
 // --- the brief's lines -----------------------------------------------------
 ok( array() === snt_watch_finding_lines( null ), 'no finding, no lines' );
