@@ -5,12 +5,14 @@ per watch, never one per run.
 
 1. List this watch's issues by label, not by title (the factory never reads
    raw issue text):
-   `gh issue list --label factory:watch --label "watch:<id>" --state all --json number,state,labels,closedAt`
+   `gh issue list --label factory:watch --label "watch:<id>" --state all --json number,state,stateReason,labels,closedAt`
    - Any open issue, whatever its other labels: the watch already has its
      job. If it is labeled `factory:ready`, run
      `tools/factory/job merge <number>` only when this checkout has that job
      (`tools/factory/job status <number>`); otherwise leave it. Then skip
      the row.
+   - A closed issue whose `stateReason` is `NOT_PLANNED`: the owner said
+     no. Skip the row, always, and say so.
    - A closed issue that closed in the last 30 days: skip the row and say
      the watch is still ripe after its issue closed.
    - Otherwise go on.

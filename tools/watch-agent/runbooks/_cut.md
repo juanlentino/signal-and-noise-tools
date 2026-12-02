@@ -14,8 +14,8 @@ Run `git fetch --tags origin`. Read the `Version:` header of
 - No tag `v<that version>` exists: a cut merged and was never tagged. Run
   `gh workflow run release.yml -f version=<that version>`, confirm the tag
   now points at main's head, report, and stop. Do nothing else in this file.
-- `gh pr list --search "head:cut/" --state open --json number,headRefName`
-  lists an open cut pull request: do not make another. If every check on it
+- `gh pr list --state open --json number,headRefName` lists a pull request
+  whose branch starts with `cut/`: do not make another. If every check on it
   is green and its diff is what step 4 allows, go to step 4 with it.
   Otherwise report it and stop.
 
@@ -25,18 +25,26 @@ All of these, each from the command named; otherwise say which failed, stop:
 - the newest tag is at least seven days old:
   `git for-each-ref --sort=-creatordate --count=1 --format='%(refname:short) %(creatordate:iso8601)' refs/tags`;
 - `## [Unreleased]` in CHANGELOG.md on `origin/main` has at least one bullet;
-- a watch job merged since that tag:
-  `gh issue list --label factory:watch --state closed --json number,closedAt`
-  shows one closed after the tag's date;
+- everything on main since that tag came from a watch job. List the commits
+  with `git log <tag>..origin/main --format=%s`; each ends in its pull
+  request number. For each, `gh pr view <n> --json state,closingIssuesReferences`
+  must say MERGED and name an issue, and `gh issue view <issue> --json labels,author`
+  must show the label `factory:watch` and the owner as author. There must be
+  at least one. If any commit fails this, main holds work the owner has not
+  decided to ship: say "the cut is the owner's" and stop. The owner's ruling
+  covers what the watch agent merged, nothing else;
+- no bullet under `## [Unreleased]` sits under `### Security`, says BREAKING
+  or names a data migration;
 - main is green:
   `gh run list --branch main --limit 10 --json name,conclusion,headSha`
   shows no failure on main's head commit.
 
 ## The cut
 
-1. `git checkout -b cut/<next> origin/main`, where `<next>` is what
+1. On a clean checkout of `origin/main`, run
    `tools/cut-release.sh release "<headline>" --front-end=<yes|no> --dry-run`
-   prints. The headline is one plain sentence naming the most visible
+   and read the version it prints, `<next>`. Then
+   `git checkout -b cut/<next> origin/main`. The headline is one plain sentence naming the most visible
    change. `--front-end=yes` unless every Unreleased bullet is about the
    admin, `tools/`, tests or docs.
 2. Read the dry run. If the version is not the next one by the rule in
@@ -44,7 +52,8 @@ All of these, each from the command named; otherwise say which failed, stop:
 3. Run it for real, commit as `v<next>: <headline>`, push, and open the pull
    request with that title.
 4. Merge it with `gh pr merge <number> --squash --match-head-commit <sha>`
-   only when every check is green and its diff is exactly: in
+   only when `gh pr checks <number>` shows every check passed (pending is not
+   green; report and let the next run finish it) and its diff is exactly: in
    `signal-and-noise-tools.php` the `Version`, `Front-End Change` and
    `Front-End Baseline` header lines; `CHANGELOG.md`; and the archive file
    under `docs/changelog/`. Anything else in the diff: stop and report.

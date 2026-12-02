@@ -24,8 +24,10 @@ Run it from the repository root of `juanlentino/signal-and-noise-tools`.
    "nothing ripe". Otherwise one line per ripe watch saying what was done or
    why nothing was, and every refusal a tool gave, word for word.
 
-A run handles at most two `diagnose` rows and one `code` row; the rest wait
-for the next run and are named in the report. If a run has made forty tool
+A run handles at most two `diagnose` rows and one `code` row, taking first
+the rows the last run did not reach; a row skipped because it is already
+handled does not count. The rest wait for the next run and are named in the
+report. If a run has made forty tool
 calls on one row without finishing it, stop that row and report it.
 
 ## By remedy

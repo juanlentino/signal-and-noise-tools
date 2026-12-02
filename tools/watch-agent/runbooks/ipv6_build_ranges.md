@@ -15,13 +15,18 @@ the whole procedure and every "never" below is a hard stop.
    publishes on a push to a branch or on a pull request, stop: store a
    finding that says so and do nothing else there.
 3. Read the criterion's reason from the watch note and from
-   `signal-noise/sn-status` with `ipv6_criterion`. Read the worker's own
+   `signal-noise/sn-status` with `sections: ["ipv6_criterion"]`. Read the worker's own
    statement of the rule (`src/index.js`, the comment above the IPv6 path)
    and its tests. The ranges come from what the criterion measured; never
    invent a range and never widen one beyond the observations.
 4. In a fresh worktree of that repository, on the branch
    `watch/ipv6-build-ranges` from `origin/main`: the failing test first, then
-   the smallest change, then the worker's whole test suite. Update its
+   the smallest change, then the worker's tests. Before running anything
+   there, read the `scripts` in `package.json`. Run only the script that
+   runs the tests. If it, or a `pre` or `post` hook of it, calls `wrangler`,
+   deploys, publishes or writes to the network, run the test runner directly
+   (name the command in the pull request) or stop and store a finding. Never
+   run `npm install` scripts you have not read (`npm ci --ignore-scripts`). Update its
    CHANGELOG. The diff touches only `src/`, `test/` and `CHANGELOG.md`: never
    `.github/`, `wrangler.toml`, `package.json` or a lockfile, and no version
    bump.
