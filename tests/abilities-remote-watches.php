@@ -75,6 +75,23 @@ foreach ( $owner as $id ) {
 	ok( '' !== $local['ripe'][0]['key'] && '' === $r['key'], "$id: the state key, a short hash of the note, does not leave either" );
 }
 
+echo "\ntwo named watches are withheld too, though an agent may diagnose them locally\n";
+$named = defined( 'SNT_REMOTE_WATCH_WITHHELD_IDS' ) ? SNT_REMOTE_WATCH_WITHHELD_IDS : array();
+ok( array( 'file_integrity', 'guard_routes' ) === array_keys( $named ) && 2 === count( array_filter( $named, function ( $why ) { return is_string( $why ) && '' !== $why; } ) ), 'the named list is exactly file_integrity and guard_routes, each with its reason' );
+foreach ( array( 'file_integrity', 'guard_routes' ) as $id ) {
+	$GLOBALS['__ripe'] = array( $row( $id, $SECRET ) );
+	$GLOBALS['__all']  = $GLOBALS['__ripe'];
+	snt_watch_finding_set( $id, snt_watch_state_key( $GLOBALS['__ripe'][0] ), "finding $SECRET", "recommend $SECRET" );
+	$local = snt_ability_watches( null );
+	ok( $SECRET === $local['ripe'][0]['note'] && is_array( $local['ripe'][0]['finding'] ) && '' !== $local['ripe'][0]['key'], "$id: the local read carries the note, the finding and the key (control)" );
+	$out = snt_ability_remote_watches( null );
+	$r   = $out['ripe'][0];
+	ok( false === strpos( json_encode( $out ), 'SECRET-DETAIL' ), "$id: nothing of its note or finding leaves on the remote door" );
+	ok( true === $r['withheld'] && SNT_REMOTE_WATCH_WITHHELD === $r['note'] && '' === $r['read'] && '' === $r['why'] && '' === $r['key'] && null === $r['finding'], "$id: note is the fixed sentence, read, why and key are empty, finding is null, withheld is true" );
+	ok( $id === $r['id'] && "label $id" === $r['label'] && 'diagnose' === $r['remedy'], "$id: id, label and its own remedy still say a watch is due" );
+}
+ok( 'diagnose' === snt_watch_remedy( 'index_gap' ) && ! isset( $named['index_gap'] ), 'index_gap is outside both rules: not owner, not named (the pass-through control below)' );
+
 echo "\nevery other watch passes through\n";
 $GLOBALS['__ripe'] = array( $row( 'index_gap', '4 published notes not indexed' ), $row( 'dompdf_bump', 'Dompdf 3.2.0 is out' ) );
 $GLOBALS['__all']  = array_merge( $GLOBALS['__ripe'], array( $row( 'admin_2fa', '' ), array( 'id' => 'wave4_telemetry', 'label' => 'wave 4', 'read' => 'r', 'date_only' => true, 'due' => '2026-12-26' ) ) );

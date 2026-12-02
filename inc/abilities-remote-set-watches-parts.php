@@ -11,8 +11,12 @@
  * reachable beyond the owner's machine (the claude.ai connector, cloud
  * sessions), and the notes of the account-security watches name what to
  * attack: which application password is stale, which administrator has no
- * second factor, where the login address is published. So a row whose remedy
- * is `owner` (inc/watch-remedies.php) leaves with its note replaced by
+ * second factor, where the login address is published. Two more are withheld
+ * by name (SNT_REMOTE_WATCH_WITHHELD_IDS, a reason each): file_integrity,
+ * whose note names modified files, and guard_routes, the login guard's
+ * routes. An agent may still diagnose those two on the local door. So a row
+ * whose remedy is `owner` (inc/watch-remedies.php) or whose id is on that
+ * list leaves with its note replaced by
  * SNT_REMOTE_WATCH_WITHHELD, `read`, `why` and `key` empty, `finding` null
  * and `withheld` true. The key goes too: it is a short hash of the note, so a
  * reader could test guesses of the note against it, and nothing remote uses
@@ -32,6 +36,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 const SNT_REMOTE_WATCH_WITHHELD = 'Withheld on the remote door: read it in WordPress admin.';
+
+/** Watches withheld by name, whatever their remedy: id => the reason. */
+const SNT_REMOTE_WATCH_WITHHELD_IDS = array(
+	'file_integrity' => 'Its note names the files that differ from wordpress.org.',
+	'guard_routes'   => 'It is about the routes that guard the login address.',
+);
 
 /** Permission callback: its own slug as a LITERAL, like every twin's. @return bool */
 function snt_ability_perm_remote_watches() {
@@ -54,7 +64,7 @@ function snt_remote_watches_shape( $local ) {
 	foreach ( (array) ( $local['ripe'] ?? array() ) as $r ) {
 		$id     = (string) ( $r['id'] ?? '' );
 		$remedy = snt_watch_remedy( $id );
-		$held   = 'owner' === $remedy;
+		$held   = 'owner' === $remedy || isset( SNT_REMOTE_WATCH_WITHHELD_IDS[ $id ] );
 		$ripe[] = array(
 			'id'        => $id,
 			'label'     => (string) ( $r['label'] ?? '' ),
@@ -109,8 +119,8 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'Remote-scoped read of signal-noise/watches: the decisions deferred to a later date or a later state, and which have come due. '
 			. 'NOT byte-identical to the local read, on purpose. `ripe` rows carry id, label, remedy (code: a repository change; diagnose: investigate and report; owner: the owner acts in WordPress admin), '
 			. 'key (stable for one ripe state), date_only, due, note (the evidence), read (where to look), why (what acting means), finding (a stored AI finding {text, recommend, at} or null) and withheld. '
-			. 'Withheld: for an owner watch (application passwords, two-factor, public username, login address) note is a fixed sentence, read, why and key are empty, finding is null and withheld is true, '
-			. 'because the remote door is reachable beyond the owner\'s machine; say that it is due and that the owner reads it in WordPress admin. '
+			. 'Withheld: for an owner watch (application passwords, two-factor, public username, login address), and for file_integrity and guard_routes whatever their remedy, note is a fixed sentence, read, why and key are empty, finding is null and withheld is true, '
+			. 'because the remote door is reachable beyond the owner\'s machine; say that it is due and that it is read in WordPress admin. '
 			. '`pending` rows carry id, label, remedy, date_only and due. An empty ripe list is the normal state, not an error. A date_only watch ripened because a date passed and nothing was measured. '
 			. 'Evaluated on each call, stores nothing, changes no watch. Read-only. Reachable only by a principal holding the sn_read_remote_analytics capability, and only while the remote door is explicitly enabled.',
 		'category'            => 'diagnostics',
