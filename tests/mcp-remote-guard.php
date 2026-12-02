@@ -72,7 +72,9 @@ ok( array(
 	'signal-noise/remote-indexing-requests',        // contract 22, owner 2026-10-22.
 	'signal-noise/remote-analytics-fields',         // contract 26, owner 2026-10-31.
 	'signal-noise/remote-analytics-sessions',       // contract 28, owner 2026-10-31.
-) === sn_mcp_remote_slugs(), 'the remote list holds exactly the nineteen slugs: six from Increments 1+2 (insights and narration retired 2026-11-17), three ratified 2026-09-01, three Search Console twins, the 5xx rollup, bot signals, agent networks, analytics rows, indexing requests, analytics fields, analytics sessions' );
+	'signal-noise/remote-watches',                  // contract 38, owner 2026-12-02.
+) === sn_mcp_remote_slugs(), 'the remote list holds exactly the twenty slugs: six from Increments 1+2 (insights and narration retired 2026-11-17), three ratified 2026-09-01, three Search Console twins, the 5xx rollup, bot signals, agent networks, analytics rows, indexing requests, analytics fields, analytics sessions, watches' );
+ok( true === sn_mcp_remote_verdicts()['watches']['remote'] && 'signal-noise/remote-watches' === sn_mcp_remote_verdicts()['watches']['twin'], 'contract 38: the watches verdict is remote and names its twin (owner 2026-12-02)' );
 ok( true === sn_mcp_remote_verdicts()['indexing_requests']['remote'] && false === sn_mcp_remote_verdicts()['search_coverage']['remote'], 'contract 22: the narrow indexing read is remote, the broad coverage map stays local' );
 
 // Contract 14 kept two things LOCAL by owner ruling: the deploy runtime (pinned

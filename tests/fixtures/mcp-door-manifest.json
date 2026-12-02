@@ -95,6 +95,7 @@
         "signal-noise/remote-search-crossexam",
         "signal-noise/remote-search-drift",
         "signal-noise/remote-search-performance",
-        "signal-noise/remote-uptime-status"
+        "signal-noise/remote-uptime-status",
+        "signal-noise/remote-watches"
     ]
 }

@@ -132,3 +132,4 @@ require_once __DIR__ . '/abilities-remote-set-parts.php';
 require_once __DIR__ . '/abilities-remote-set-search-parts.php';
 require_once __DIR__ . '/abilities-remote-set-ratified-parts.php';
 require_once __DIR__ . '/abilities-remote-set-contract-parts.php';
+require_once __DIR__ . '/abilities-remote-set-watches-parts.php';
