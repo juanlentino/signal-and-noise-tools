@@ -64,7 +64,8 @@ function snt_remote_watches_shape( $local ) {
 	foreach ( (array) ( $local['ripe'] ?? array() ) as $r ) {
 		$id     = (string) ( $r['id'] ?? '' );
 		$remedy = snt_watch_remedy( $id );
-		$held   = 'owner' === $remedy || isset( SNT_REMOTE_WATCH_WITHHELD_IDS[ $id ] );
+		// A watch nobody classified is withheld too: unknown reads diagnose, and diagnose passes through.
+		$held   = 'owner' === $remedy || isset( SNT_REMOTE_WATCH_WITHHELD_IDS[ $id ] ) || ! isset( SNT_WATCH_REMEDIES[ $id ] );
 		$ripe[] = array(
 			'id'        => $id,
 			'label'     => (string) ( $r['label'] ?? '' ),
