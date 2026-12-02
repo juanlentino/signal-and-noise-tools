@@ -47,7 +47,8 @@ function sn_jsonresume_basics( array $doc, array $ctx ) {
 	$where = sn_jsonresume_where( $doc )[0]; // its note goes to meta.x-locationNote (sn_jsonresume_build()).
 	$parts = array_map( 'trim', explode( ',', $where ) );
 	if ( 2 === count( $parts ) && '' !== $parts[0] && '' !== $parts[1] ) {
-		$basic['location'] = array( 'city' => $parts[0], 'region' => $parts[1] );
+		$code              = SN_JSONRESUME_COUNTRIES[ $parts[1] ] ?? '';
+		$basic['location'] = '' !== $code ? array( 'city' => $parts[0], 'countryCode' => $code ) : array( 'city' => $parts[0], 'region' => $parts[1] );
 	} elseif ( '' !== trim( $where ) ) {
 		$basic['location'] = array( 'address' => trim( $where ) );
 	}
