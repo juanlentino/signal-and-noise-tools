@@ -71,7 +71,8 @@ foreach ( $owner as $id ) {
 	$r   = $out['ripe'][0];
 	ok( false === strpos( json_encode( $out ), 'SECRET-DETAIL' ), "$id: nothing of its note or finding leaves on the remote door" );
 	ok( true === $r['withheld'] && SNT_REMOTE_WATCH_WITHHELD === $r['note'] && '' === $r['read'] && '' === $r['why'] && null === $r['finding'], "$id: note is the fixed sentence, read and why are empty, finding is null, withheld is true" );
-	ok( $id === $r['id'] && "label $id" === $r['label'] && 'owner' === $r['remedy'] && $local['ripe'][0]['key'] === $r['key'], "$id: id, label, remedy and key still say a watch is due" );
+	ok( $id === $r['id'] && "label $id" === $r['label'] && 'owner' === $r['remedy'], "$id: id, label and remedy still say a watch is due" );
+	ok( '' !== $local['ripe'][0]['key'] && '' === $r['key'], "$id: the state key, a short hash of the note, does not leave either" );
 }
 
 echo "\nevery other watch passes through\n";

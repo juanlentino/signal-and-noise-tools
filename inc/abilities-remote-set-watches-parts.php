@@ -13,8 +13,11 @@
  * attack: which application password is stale, which administrator has no
  * second factor, where the login address is published. So a row whose remedy
  * is `owner` (inc/watch-remedies.php) leaves with its note replaced by
- * SNT_REMOTE_WATCH_WITHHELD, `read` and `why` empty, `finding` null and
- * `withheld` true. Its id, label, remedy and key still say a watch is due.
+ * SNT_REMOTE_WATCH_WITHHELD, `read`, `why` and `key` empty, `finding` null
+ * and `withheld` true. The key goes too: it is a short hash of the note, so a
+ * reader could test guesses of the note against it, and nothing remote uses
+ * it for a watch only the owner acts on. Its id, label and remedy still say a
+ * watch is due.
  * Every other row passes through as the local read gives it. Pending rows
  * carry id, label, remedy, date_only and due only.
  *
@@ -56,7 +59,7 @@ function snt_remote_watches_shape( $local ) {
 			'id'        => $id,
 			'label'     => (string) ( $r['label'] ?? '' ),
 			'remedy'    => $remedy,
-			'key'       => (string) ( $r['key'] ?? '' ),
+			'key'       => $held ? '' : (string) ( $r['key'] ?? '' ),
 			'date_only' => ! empty( $r['date_only'] ),
 			'due'       => (string) ( $r['due'] ?? '' ),
 			'note'      => $held ? SNT_REMOTE_WATCH_WITHHELD : (string) ( $r['note'] ?? '' ),
@@ -106,7 +109,7 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'Remote-scoped read of signal-noise/watches: the decisions deferred to a later date or a later state, and which have come due. '
 			. 'NOT byte-identical to the local read, on purpose. `ripe` rows carry id, label, remedy (code: a repository change; diagnose: investigate and report; owner: the owner acts in WordPress admin), '
 			. 'key (stable for one ripe state), date_only, due, note (the evidence), read (where to look), why (what acting means), finding (a stored AI finding {text, recommend, at} or null) and withheld. '
-			. 'Withheld: for an owner watch (application passwords, two-factor, public username, login address) note is a fixed sentence, read and why are empty, finding is null and withheld is true, '
+			. 'Withheld: for an owner watch (application passwords, two-factor, public username, login address) note is a fixed sentence, read, why and key are empty, finding is null and withheld is true, '
 			. 'because the remote door is reachable beyond the owner\'s machine; say that it is due and that the owner reads it in WordPress admin. '
 			. '`pending` rows carry id, label, remedy, date_only and due. An empty ripe list is the normal state, not an error. A date_only watch ripened because a date passed and nothing was measured. '
 			. 'Evaluated on each call, stores nothing, changes no watch. Read-only. Reachable only by a principal holding the sn_read_remote_analytics capability, and only while the remote door is explicitly enabled.',
