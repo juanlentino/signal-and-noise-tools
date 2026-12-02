@@ -105,7 +105,7 @@ $GLOBALS['cron'] = array(); // the event has fired and cleared.
 sn_archive_push_on_transition( 'publish', 'draft', $note() );
 ok( array() === $GLOBALS['cron'], 'unpublish then publish again: the recorded push stops a second one' );
 
-echo "\nFailure, and one retry at most\n";
+echo "\nA refusal: one retry, then it stops\n";
 $GLOBALS['meta'] = array(); $GLOBALS['cron'] = array(); $GLOBALS['opt'] = array();
 $GLOBALS['resp'] = array( 'code' => 401, 'body' => '{"message":"You need to be <i>logged in</i> to use Save Page Now."}' );
 $rec = sn_archive_push_run( 7, 1 );
@@ -116,7 +116,7 @@ ok( null === sn_archive_push_run( 7, 1 ) && $n === count( $GLOBALS['http'] ) && 
 $rec = sn_archive_push_run( 7, 2 );
 ok( 'failed' === $rec['state'] && 2 === $rec['attempt'] && 1 === count( $GLOBALS['cron'] ), 'the retry runs after a failed attempt 1, and failing schedules nothing more' );
 $n = count( $GLOBALS['http'] );
-ok( null === sn_archive_push_run( 7, 3 ) && null === sn_archive_push_run( 7, 2 ) && $n === count( $GLOBALS['http'] ), 'an attempt past 2, or attempt 2 again, is refused without a request: never a loop' );
+ok( null === sn_archive_push_run( 7, 3 ) && null === sn_archive_push_run( 7, 2 ) && $n === count( $GLOBALS['http'] ), 'after a refused retry (401), attempt 3 or attempt 2 again is refused without a request: never a loop' );
 echo "\nAn outage is retried once a day; a refusal is not\n";
 ok( SN_ARCHIVE_PUSH_RETRY === sn_archive_push_next_delay( 1, 503 ) && SN_ARCHIVE_PUSH_RETRY === sn_archive_push_next_delay( 1, 401 ), 'attempt 1 is always retried at 30 minutes' );
 ok( DAY_IN_SECONDS === sn_archive_push_next_delay( 2, 503 ) && DAY_IN_SECONDS === sn_archive_push_next_delay( 7, 0 ), 'a later failure with no refusal waits a day' );
@@ -162,6 +162,9 @@ ok( 20 === count( $many ) && array( 11, 30 ) === array( array_key_first( $many )
 
 echo "\nThe watch\n";
 $now = 1000000000;
+$say = function ( $f ) use ( $now ) { return snt_watch_ripe_archive_push( array(), $now, array( 'configured' => true, 'last' => array( 'failures' => array( 7 => $f + array( 'requested_at' => $now - 60, 'state' => 'failed', 'reason' => '' ) ) ) ) )['note']; };
+ok( false !== strpos( $say( array( 'status' => 503, 'attempt' => 2 ) ), 'a retry is booked' ), 'the watch note says a retry is booked while one is' );
+ok( false === strpos( $say( array( 'status' => 401, 'attempt' => 2 ) ), 'a retry is booked' ) && false === strpos( $say( array( 'status' => 503, 'attempt' => SN_ARCHIVE_PUSH_MAX ) ), 'a retry is booked' ) && false === strpos( $say( array( 'status' => 0, 'attempt' => 0 ) ), 'a retry is booked' ), 'and not after a refusal, the last attempt, or a push that was never scheduled' );
 $w = snt_watch_ripe_archive_push( array(), $now, array( 'configured' => false, 'last' => array() ) );
 ok( ! $w['ripe'] && 0 === strpos( $w['note'], 'not configured' ), 'no keys reads "not configured" and is not a finding' );
 ok( ! snt_watch_ripe_archive_push( array(), $now, array( 'configured' => true, 'last' => array() ) )['ripe'], 'configured and never pushed is not a finding' );
