@@ -4,6 +4,17 @@ Read 2026-09-18 from [Roadmap to 7.2](https://make.wordpress.org/core/2026/09/18
 
 The question for every item was the same: do we carry something that core will now carry, and if so, which half is ours to keep.
 
+## What 7.2.0 actually shipped (2026-12-08)
+
+Read against the 7.2.0 stubs (`php-stubs/wordpress-stubs` v7.2.0), the `7.2` branch of the core mirror and the live site, which updated to 7.2.0 the day it shipped.
+
+- **No Secrets API.** It was pulled at RC1 (r65538) and lives on as a feature plugin. Core 7.2.0 has no `wp_set_secret` and reads no `WP_SECRETS_KEY`. The live site has `wp_set_secret` from that plugin, which also paints the "Key Encryption" notice about `WP_SECRETS_KEY` on the Connectors screen. That made `secrets_api_keyring_storage` read ripe on 7.2.0; the watch now asks where the function is defined, and only core's `wp-includes` counts. The keyring move (#1625) waits for a release that carries the API.
+- **#65551 is not fixed.** `connectors.php` line 743 still clears a key whose validation is not exactly `true`. The watch stays pending, and its rule stands: do not re-save Connectors while TypeSafe is down.
+- **No `wp_knowledge`.** As the RC passes found, Guideline records have nothing to land in.
+- **Deprecated in 7.2:** `_print_scripts`, `_print_styles`, `_truncate_post_slug`, `compression_test`, `script_concat_settings`, `wp_add_crossorigin_attributes`, `wp_ajax_wp_compression_test`, `wp_kses_html_error`, `wp_start_cross_origin_isolation_output_buffer`, `WP_Block_Parser::next_token`, `WP_Dependencies::get_etag`, `WP_Scripts::in_default_dir`, `WP_Styles::in_default_dir`, `WP_REST_Abilities_V1_Run_Controller::sanitize_input_for_ability` and the sitemap stylesheet methods. Nothing here calls any of them; every `next_token()` here is the HTML API's, which is not deprecated.
+- **The AI Client builder moved, its calls did not.** `WP_AI_Client_Prompt_Builder` now extends a new `WP_AI_Client_Builder`, and `using_model_preference()` and the other `using_*` methods are reached through that base class. The snake_case calls this plugin makes are unchanged.
+- **Gates on 7.2:** the standalone sweep with the core files fetched from the `7.2` branch, and `tools/stub-parity.php` against the 7.2.0 stubs (0 failing). `tools/fetch-wp-test-core.sh` now defaults to `7.2`, so CI runs on what production runs.
+
 ## Drop or fold into core when it lands
 
 ### Secrets API, the keyring's storage half

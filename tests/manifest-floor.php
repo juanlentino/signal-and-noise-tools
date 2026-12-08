@@ -57,7 +57,7 @@ require_once $root . '/inc/wp-update-integration.php';
 preg_match( '/Tested up to:\s*([0-9.]+)/', $header, $t );
 preg_match( '/Requires PHP:\s*([0-9.]+)/', $header, $ph );
 $compat = sn_gh_plugin_compat();
-mf_check( ( $t[1] ?? '?' ) === $compat['tested'] && '7.1' === $compat['tested'], 'self-updater reports the header\'s Tested up to (' . $compat['tested'] . ') — the value core paints as "Compatibility with WordPress"' );
+mf_check( ( $t[1] ?? '?' ) === $compat['tested'] && '7.2' === $compat['tested'], 'self-updater reports the header\'s Tested up to (' . $compat['tested'] . ') — the value core paints as "Compatibility with WordPress"' );
 mf_check( ( $m[1] ?? '?' ) === $compat['requires'] && ( $ph[1] ?? '?' ) === $compat['requires_php'], 'self-updater requires / requires_php mirror the header (' . $compat['requires'] . ' / ' . $compat['requires_php'] . ')' );
 
 echo "\n$pass passed, $fail failed\n";

@@ -8,11 +8,11 @@
 # resolves to nothing, so PHPStan errors on it (undefined-symbol checks fire at
 # level 0+), before it can fatal in production.
 #
-# NOTE (2026-08-19, WP 7.1): php-stubs/wordpress-stubs has NO 7.1 release yet —
-# v7.0.1 (2026-07-10) is the newest. So a green run here is verified against the
-# 7.0 API surface, NOT 7.1. The `^7.0` constraint in composer.json will pick up
-# 7.1 stubs automatically once published; until then, 7.1 compatibility rests on
-# the field-guide audit recorded in the CHANGELOG, not on this gate.
+# NOTE (2026-12-08, WP 7.2): php-stubs/wordpress-stubs v7.2.0 is published, and
+# the `^7.0` constraint in composer.json resolves to it (no lock is committed),
+# so a green run here is verified against the 7.2 API surface, the version
+# production runs. When a WordPress release ships before its stubs, compatibility
+# rests on the audit recorded in the CHANGELOG until they publish, not on this gate.
 #
 # Architecture: we bootstrap php-stubs/wordpress-stubs DIRECTLY on phpstan core,
 # NOT via szepeviktor/phpstan-wordpress. That extension is abandoned (maintainer
