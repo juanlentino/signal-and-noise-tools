@@ -75,7 +75,7 @@ function snt_watches() {
 		array(
 			'id'        => 'connector_key_wipe_65551',
 			'label'     => 'Core connector wipes a key it cannot validate (Trac #65551)',
-			'why'       => 'Since 16.5.2 the TypeSafe key lives in Core\'s connector, and Core\'s settings save deletes a stored key whenever validation is not strictly true, INCLUDING null for "the provider did not answer". A Connectors-screen save during a TypeSafe blip erases the key with no notice. 2026-11-17: still there in WordPress 7.2 RC1 (connectors.php, `true !==` then update_option( $setting_name, \'\' )), so 7.2 does not fix it. Until it does: do not re-save Connectors while TypeSafe is down. Ripe when Core\'s settings save no longer has that line (read from Core\'s own code, not its version): then verify on the ticket and retire this.',
+			'why'       => 'Since 16.5.2 the TypeSafe key lives in Core\'s connector, and Core\'s settings save deletes a stored key whenever validation is not strictly true, INCLUDING null for "the provider did not answer". A Connectors-screen save during a TypeSafe blip erases the key with no notice. Still there in WordPress 7.2.0, the final release (2026-12-08: connectors.php line 743, `true !==` then update_option( $setting_name, \'\' )), so 7.2 does not fix it. Until it does: do not re-save Connectors while TypeSafe is down. Ripe when Core\'s settings save no longer has that line (read from Core\'s own code, not its version): then verify on the ticket and retire this.',
 			'read'      => 'https://core.trac.wordpress.org/ticket/65551',
 			'date_only' => false,
 			'due'       => '',
@@ -94,7 +94,7 @@ function snt_watches() {
 		array(
 			'id'        => 'secrets_api_keyring_storage',
 			'label'     => 'keyring storage onto the Secrets API (#1625)',
-			'why'       => 'Seventeen keyring rows are plain options and two live inside sn_settings. A Secrets API (wp_set_secret, encrypted at rest, hidden from options.php and /wp/v2/settings) was proposed for 7.2 but is not in 7.2 RC1 (2026-11-17: no wp_set_secret in core), so this waits for a later release. Ripe when wp_set_secret exists AND WordPress is a 7.2 release candidate or later (2026-10-25: build against the RC; on 2026-10-31 the function existed on a 7.1.4 site, from something other than core). Then: sn_keyring_stored() and sn_keyring_write() go through it behind function_exists, one upgrade import per option-backed row flagged for rotation; the registry, the probes, Verify all and the site-secret derivation stay ours. Issued rows do NOT become Core connectors (one paste surface).',
+			'why'       => 'Seventeen keyring rows are plain options and two live inside sn_settings. A Secrets API (wp_set_secret, encrypted at rest, hidden from options.php and /wp/v2/settings) was proposed for 7.2, pulled at RC1 (r65538) and is not in 7.2.0; it lives on as a feature plugin, which is where this site\'s wp_set_secret comes from (2026-12-08). So this waits for a later release. Ripe when wp_set_secret is defined in core\'s own wp-includes AND WordPress is a 7.2 release candidate or later; a plugin\'s copy never ripens it, whatever the version, and the note names the plugin directory it came from. Then: sn_keyring_stored() and sn_keyring_write() go through it behind function_exists, one upgrade import per option-backed row flagged for rotation; the registry, the probes, Verify all and the site-secret derivation stay ours. Issued rows do NOT become Core connectors (one paste surface).',
 			'read'      => 'Settings › Accounts and connections; https://github.com/juanlentino/signal-and-noise-tools/issues/1625',
 			'date_only' => false,
 			'due'       => '',
@@ -439,16 +439,23 @@ function snt_watches_ripe( $now = null, $rows = null ) {
  * #1625: ripe once Core's Secrets API exists on this site AND WordPress is a
  * 7.2 release candidate or later (2026-10-25: build against the RC, not a
  * proposal). On 2026-10-31 wp_set_secret existed on a 7.1.4 site, from
- * something other than core, and the function alone read ripe. Takes both
- * answers as parameters for tests; never reads the clock.
+ * something other than core, and the function alone read ripe. Takes every
+ * answer as a parameter for tests; never reads the clock.
+ *
+ * 2026-12-08: the version was a proxy for "core's", and it ran out. The
+ * Secrets API was pulled from 7.2 at RC1 (r65538) and 7.2.0 shipped without
+ * it, but the feature plugin kept wp_set_secret defined, so the live 7.2.0
+ * site read ripe. The watch now asks where the function is defined: only a
+ * definition inside core's wp-includes counts.
  *
  * @param array       $watch   The watch row (unused).
  * @param int         $now     Unix time (unused: a state, not a date).
  * @param bool|null   $exists  Whether wp_set_secret exists; null reads the site.
  * @param string|null $version Injected for tests; null reads the global.
+ * @param string|null $file    The file defining wp_set_secret; null reads it, '' when unreadable.
  * @return array{ripe:bool,note:string}
  */
-function snt_watch_ripe_secrets_api( $watch, $now, $exists = null, $version = null ) {
+function snt_watch_ripe_secrets_api( $watch, $now, $exists = null, $version = null, $file = null ) {
 	unset( $watch, $now );
 	if ( null === $exists ) {
 		$exists = function_exists( 'wp_set_secret' );
@@ -465,14 +472,25 @@ function snt_watch_ripe_secrets_api( $watch, $now, $exists = null, $version = nu
 	if ( version_compare( $version, '7.2-RC1', '<' ) ) {
 		return array( 'ripe' => false, 'note' => 'wp_set_secret exists, but on WordPress ' . $version . ', before a 7.2 release candidate: not core\'s yet, wait for the RC' );
 	}
+	if ( null === $file ) {
+		$file = snt_watch_function_file( 'wp_set_secret' );
+	}
+	if ( '' === $file ) {
+		return array( 'ripe' => false, 'note' => 'wp_set_secret exists on WordPress ' . $version . ', but where it is defined could not be read: check that it is core\'s before moving the keyring' );
+	}
+	$abspath = defined( 'ABSPATH' ) ? (string) ABSPATH : '';
+	$inc     = defined( 'WPINC' ) ? (string) WPINC : 'wp-includes';
+	if ( ! snt_watch_is_core_file( $file, $abspath, $inc ) ) {
+		return array( 'ripe' => false, 'note' => 'wp_set_secret exists on WordPress ' . $version . ', but from ' . snt_watch_file_label( $file, $abspath ) . ', not core: 7.2 shipped without the Secrets API (pulled at RC1, r65538), so the keyring stays where it is' );
+	}
 	return array( 'ripe' => true, 'note' => 'wp_set_secret exists on WordPress ' . $version . ': move keyring storage onto the Secrets API (#1625)' );
 }
 
 /**
  * #65551: ripe once Core's connectors settings save no longer blanks a key on
  * a validation answer that is not strictly true. Read from the source of
- * _wp_connectors_rest_settings_dispatch(), not the version: 7.2 RC1 still has
- * the line (2026-11-17). Ripe means that exact line is gone, not that the bug
+ * _wp_connectors_rest_settings_dispatch(), not the version: 7.2.0 (final) still has
+ * the line (RC1 2026-11-17, final 2026-12-08). Ripe means that exact line is gone, not that the bug
  * is fixed: a reshaped wipe also ripens it, so the note says verify. PURE given the source.
  *
  * @param array       $watch  The watch row (unused).
@@ -492,6 +510,62 @@ function snt_watch_ripe_65551( $watch, $now, $source = null ) {
 	return $wipes
 		? array( 'ripe' => false, 'note' => 'Core still blanks a key it could not validate (Trac #65551): do not re-save Connectors while TypeSafe is down' )
 		: array( 'ripe' => true, 'note' => 'Core\'s settings save no longer blanks an unvalidated key: verify Trac #65551 landed, then retire this watch' );
+}
+
+/**
+ * The file that defines a function, or '' when it does not exist or cannot be read.
+ *
+ * @param string $fn Function name.
+ * @return string
+ */
+function snt_watch_function_file( $fn ) {
+	if ( ! function_exists( $fn ) ) {
+		return '';
+	}
+	try {
+		$r = new ReflectionFunction( $fn );
+	} catch ( ReflectionException $e ) {
+		return '';
+	}
+	return (string) $r->getFileName();
+}
+
+/**
+ * Whether a file lives in core's wp-includes. PURE: ABSPATH and WPINC come in
+ * as parameters; slashes are normalized so a Windows path compares the same.
+ *
+ * @param string $file    Absolute path of the file.
+ * @param string $abspath The install root (ABSPATH); '' never matches.
+ * @param string $inc     Core's includes directory name (WPINC).
+ * @return bool
+ */
+function snt_watch_is_core_file( $file, $abspath, $inc = 'wp-includes' ) {
+	$norm = static fn( $p ) => preg_replace( '#/+#', '/', str_replace( '\\', '/', (string) $p ) );
+	if ( '' === (string) $abspath || '' === (string) $file ) {
+		return false;
+	}
+	$root = rtrim( $norm( $abspath ), '/' ); // '' for an install at the filesystem root.
+	return 0 === strpos( $norm( $file ), $root . '/' . trim( (string) $inc, '/' ) . '/' );
+}
+
+/**
+ * A short label for where a file lives: its first three path segments below
+ * the install root (wp-content/plugins/<slug>), enough to name the plugin
+ * without spelling out the server's layout. PURE.
+ *
+ * @param string $file    Absolute path of the file.
+ * @param string $abspath The install root (ABSPATH).
+ * @return string
+ */
+function snt_watch_file_label( $file, $abspath ) {
+	$norm = static fn( $p ) => preg_replace( '#/+#', '/', str_replace( '\\', '/', (string) $p ) );
+	$root = rtrim( $norm( $abspath ), '/' ) . '/';
+	$path = $norm( $file );
+	if ( '' === (string) $abspath || 0 !== strpos( $path, $root ) ) {
+		return 'outside the WordPress install';
+	}
+	$path = substr( $path, strlen( $root ) );
+	return implode( '/', array_slice( explode( '/', $path ), 0, 3 ) );
 }
 
 /**

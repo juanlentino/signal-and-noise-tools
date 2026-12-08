@@ -24,7 +24,8 @@
 # Usage:  bash tools/fetch-wp-test-core.sh <dir>
 #         SNT_WP_HTML_API=<dir>/wp-includes/html-api bash tests/run.sh
 #
-# WP_TEST_CORE_REF overrides the wordpress-develop branch or tag (default 7.1).
+# WP_TEST_CORE_REF overrides the wordpress-develop branch or tag (default 7.2,
+# the version production runs).
 #
 set -euo pipefail
 
@@ -34,7 +35,7 @@ if [ -z "$dir" ]; then
 	exit 2
 fi
 
-ref="${WP_TEST_CORE_REF:-7.1}"
+ref="${WP_TEST_CORE_REF:-7.2}"
 base="https://raw.githubusercontent.com/WordPress/wordpress-develop/$ref/src/wp-includes"
 dest="$dir/wp-includes"
 mkdir -p "$dest/html-api" "$dest/blocks" "$dest/abilities-api"

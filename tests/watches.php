@@ -158,13 +158,32 @@ ok( in_array( 'connector_key_wipe_65551', $ids, true ) && in_array( 'mcp_adapter
 // candidate (2026-10-25: wait for RC), never the clock. On 2026-10-31 the
 // function existed on a 7.1.4 site, from something other than core.
 ok( in_array( 'secrets_api_keyring_storage', $ids, true ), 'the Secrets API keyring watch is registered (#1625)' );
-$sec = static fn( $exists, $v ) => snt_watch_ripe_secrets_api( array(), 0, $exists, $v )['ripe'];
-ok( false === $sec( false, '7.2' ) && true === $sec( true, '7.2' ), 'it is pending without wp_set_secret and ripe with it on 7.2' );
+// 2026-12-08: the version stopped being proof. 7.2.0 shipped without the
+// Secrets API (pulled at RC1), the feature plugin kept wp_set_secret defined,
+// and the live 7.2.0 site read ripe. Only a definition in core's wp-includes
+// counts now. ABSPATH is '/' in this suite, so core's file is /wp-includes/....
+$core_file   = '/wp-includes/secrets.php';
+$plugin_file = '/wp-content/plugins/secrets-api/includes/functions.php';
+$sec = static fn( $exists, $v, $f = '/wp-includes/secrets.php' ) => snt_watch_ripe_secrets_api( array(), 0, $exists, $v, $f )['ripe'];
+ok( false === $sec( false, '7.2' ) && true === $sec( true, '7.2' ), 'it is pending without wp_set_secret and ripe with core\'s on 7.2' );
 ok( false === $sec( true, '7.1.4' ) && false === $sec( true, '7.2-beta1' ) && false === $sec( true, '7.2-alpha-61234' ), 'wp_set_secret before a 7.2 release candidate (7.1.4, a beta, trunk) is not ripe' );
-ok( true === $sec( true, '7.2-RC1' ) && true === $sec( true, '7.2.1' ), 'a 7.2 release candidate or later with wp_set_secret is ripe' );
+ok( true === $sec( true, '7.2-RC1' ) && true === $sec( true, '7.2.1' ), 'a 7.2 release candidate or later with core\'s wp_set_secret is ripe' );
 ok( false === $sec( true, '' ), 'an unreadable WordPress version is not ripe' );
 ok( false !== strpos( snt_watch_ripe_secrets_api( array(), 0, true, '7.1.4' )['note'], 'release candidate' ), 'the early case says why it waits' );
-ok( false === snt_watch_ripe_secrets_api( array(), 0 )['ripe'], 'on this machine (WordPress 7.1 shape, no wp_set_secret) it reads pending' );
+ok( false === snt_watch_ripe_secrets_api( array(), 0 )['ripe'], 'on this machine (no wp_set_secret) it reads pending' );
+$v = snt_watch_ripe_secrets_api( array(), 0, true, '7.2', $plugin_file );
+ok( false === $v['ripe'], 'the live 7.2.0 case: wp_set_secret from a plugin is NOT ripe, whatever the version' );
+ok( false !== strpos( $v['note'], 'wp-content/plugins/secrets-api' ) && false !== strpos( $v['note'], 'not core' ) && false === strpos( $v['note'], 'includes/functions.php' ), 'the note names the plugin directory, says it is not core, and stops there: ' . $v['note'] );
+ok( false === $sec( true, '7.2', '' ) && false !== strpos( snt_watch_ripe_secrets_api( array(), 0, true, '7.2', '' )['note'], 'could not be read' ), 'an unreadable definition site is not ripe, and says so' );
+ok( false === $sec( true, '7.2', '/wp-content/mu-plugins/wp-includes/secrets.php' ), 'a plugin path that merely contains wp-includes is not core' );
+ok( false === $sec( true, '7.2', '/srv/elsewhere/wp-includes/secrets.php' ) && 'outside the WordPress install' === snt_watch_file_label( '/srv/elsewhere/x.php', '/var/www/' ), 'a file outside the install is not core, and is labelled as outside' );
+echo "\nGroup: is_core_file (pure)\n";
+ok( true === snt_watch_is_core_file( '/var/www/html/wp-includes/secrets.php', '/var/www/html/' ), 'a file under ABSPATH . WPINC is core' );
+ok( true === snt_watch_is_core_file( 'C:\\www\\wp-includes\\secrets.php', 'C:\\www\\' ), 'Windows separators compare the same' );
+ok( false === snt_watch_is_core_file( '/var/www/html/wp-includes-old/secrets.php', '/var/www/html/' ), 'a sibling directory whose name starts with wp-includes is not core' );
+ok( false === snt_watch_is_core_file( '/var/www/html/wp-includes/secrets.php', '' ), 'an empty ABSPATH never matches' );
+ok( 'wp-content/plugins/secrets-api' === snt_watch_file_label( '/var/www/html/wp-content/plugins/secrets-api/a/b.php', '/var/www/html/' ), 'the label is three segments below the install root' );
+unset( $core_file, $plugin_file, $v );
 
 echo "\nGroup: rights evidence review window (Unreleased)\n";
 $t0 = strtotime( '2026-10-01T06:00:00Z' );

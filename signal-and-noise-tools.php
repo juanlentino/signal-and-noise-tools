@@ -7,7 +7,7 @@
  * Front-End Change: no
  * Front-End Baseline: 2026.11.60
  * Requires at least: 7.0
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires PHP: 8.3
  * Author:      Juan Lentino
  * Author URI:  https://juanlentino.com
