@@ -253,16 +253,16 @@ add_action( 'wp_abilities_api_init', function () {
 				// 23.5.0: present ONLY when the call passed series: "day".
 				'daily'                  => array(
 					'type'        => 'array',
-					'description' => 'Present only with series: "day". One entry per UTC date in the window, oldest first, zero-filled: a date with no reads is zeros and empty lists, not a gap. When `truncated` is true the breakdown was not read past some day: after it first_party, ai_training, purposes and ai_surfaces are null, never zero, and total stays exact; the last day with figures is a floor. The window is rolling (now minus `days`), so it touches days+1 dates and the first and last carry partial: true. Each field sums to its window figure. Dates before the sensor held data also read zero; days_covered says how many dates it holds. When `truncated` is true the per-day breakdowns may be partial, and the aggregate keeps its oldest rows first, so the newest days lose rows first. No response status is recorded by the sensor, so there is no per-status split.',
+					'description' => 'Present only with series: "day". One entry per UTC date in the window, oldest first, zero-filled: a date with no reads is zeros and empty lists, not a gap. The window is rolling (now minus `days`), so it touches days+1 dates and the first and last carry partial: true. Each field sums to its window figure. Dates before the sensor held data also read zero; days_covered says how many dates it holds. When `truncated` is true the per-day breakdowns may be partial, and the aggregate keeps its oldest rows first, so the newest days lose rows first. No response status is recorded by the sensor, so there is no per-status split.',
 					'items'       => array(
 						'type'       => 'object',
 						'properties' => array(
 							'day'         => array( 'type' => 'string' ),
 							'total'       => array( 'type' => 'integer' ),
 							'first_party' => array( 'type' => array( 'integer', 'null' ) ),
-							'ai_training' => array( 'type' => array( 'integer', 'null' ) ),
+							'ai_training' => array( 'type' => 'integer' ),
 							'purposes'    => array( 'type' => array( 'array', 'null' ) ),
-							'ai_surfaces' => array( 'type' => array( 'array', 'null' ) ),
+							'ai_surfaces' => array( 'type' => 'array' ),
 							'partial'     => array( 'type' => 'boolean' ),
 						),
 					),

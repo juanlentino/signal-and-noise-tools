@@ -8,9 +8,11 @@
  * dates and the first and last are partial; both say so. Days with no rows
  * are zeros, not gaps, unless the read was truncated: the sensor returns rows
  * oldest first under a cap, so after the day the rows stop the breakdown was
- * not read, and it is null there. The cut day keeps what was read, a floor,
- * so the fields still sum to the window figures (floors too when truncated). Counts only: no user agents, no paths, no
- * networks.
+ * not read. There first_party and purposes are null, and ai_training and
+ * ai_surfaces are left out (their remote schema types are a pinned contract,
+ * and absent is as far from zero as null). The cut day keeps what was read,
+ * a floor, so the fields still sum to the window figures. Counts only: no
+ * user agents, no paths, no networks.
  *
  * @package SignalNoiseTools
  */
@@ -99,7 +101,7 @@ function snt_mr_summary_daily( array $rows, $totals, $days, $now, $has_tax = tru
 			'ai_surfaces' => $list( snt_mr_sum_hits_by( $ai_rows, 'surface' ), 'surface' ),
 		);
 		if ( null !== $read_through && (string) $day > $read_through ) {
-			$entry = array_merge( $entry, array_fill_keys( array( 'first_party', 'ai_training', 'purposes', 'ai_surfaces' ), null ) );
+			$entry = array( 'day' => $entry['day'], 'total' => $entry['total'], 'first_party' => null, 'purposes' => null );
 		}
 		if ( 0 === $i || $last === $i ) {
 			$entry['partial'] = true;
