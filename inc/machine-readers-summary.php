@@ -260,7 +260,7 @@ function snt_mr_summary_payload( $days, $series = null ) {
 	if ( 'day' === $series && function_exists( 'snt_mr_summary_daily' ) ) {
 		// The daily breakdowns skip the control-token rows themselves
 		// (snt_mr_summary_daily), so each still sums to its window figure.
-		$payload['daily']             = snt_mr_summary_daily( $rows, null === $exact_total ? null : (array) $totals_read['rows'], $days, time(), $has_tax );
+		$payload['daily']             = snt_mr_summary_daily( $rows, null === $exact_total ? null : (array) $totals_read['rows'], $days, time(), $has_tax, $truncated );
 		$payload['daily_total_exact'] = null !== $exact_total;
 	}
 	return $payload;

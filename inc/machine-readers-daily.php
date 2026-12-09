@@ -6,7 +6,11 @@
  * instead, so every daily field sums to its window figure by construction.
  * The sensor's window is rolling (NOW() minus N days), so it touches N+1 UTC
  * dates and the first and last are partial; both say so. Days with no rows
- * are zeros, not gaps. Counts only: no user agents, no paths, no networks.
+ * are zeros, not gaps, unless the read was truncated: the sensor returns rows
+ * oldest first under a cap, so after the day the rows stop the breakdown was
+ * not read, and it is null there. The cut day keeps what was read, a floor,
+ * so the fields still sum to the window figures (floors too when truncated). Counts only: no user agents, no paths, no
+ * networks.
  *
  * @package SignalNoiseTools
  */
@@ -23,9 +27,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param int        $days    The window, 1-90.
  * @param int        $now     Unix time the window ends at.
  * @param bool       $has_tax Whether the window carries the purpose taxonomy (purposes / first_party are null otherwise).
+ * @param bool       $truncated Whether the aggregate read hit the sensor's row cap.
  * @return array<int,array> Oldest first.
  */
-function snt_mr_summary_daily( array $rows, $totals, $days, $now, $has_tax = true ) {
+function snt_mr_summary_daily( array $rows, $totals, $days, $now, $has_tax = true, $truncated = false ) {
 	$ai_set = snt_mr_ai_training_families();
 	// One credit context for the whole window, never per day: a rotator is a
 	// window's pattern, and a day's rows alone would see less of it.
@@ -38,6 +43,8 @@ function snt_mr_summary_daily( array $rows, $totals, $days, $now, $has_tax = tru
 	// still lands on its own date, so the sums hold. A row whose day the
 	// normalizer blanked joins the first date rather than becoming a date.
 	$first = (string) array_key_first( $by_day );
+	// Days after the last row's day were never read. No rows at all: every day.
+	$read_through = $truncated ? (string) max( array_merge( array( '' ), array_map( 'strval', array_column( $rows, 'day' ) ) ) ) : null;
 	foreach ( $rows as $r ) {
 		$k                        = (string) ( $r['day'] ?? '' ) ?: $first;
 		$by_day[ $k ]           ??= array( 'rows' => array(), 'total' => 0 );
@@ -91,6 +98,9 @@ function snt_mr_summary_daily( array $rows, $totals, $days, $now, $has_tax = tru
 			'purposes'    => $has_tax ? $list( $pu, 'purpose' ) : null,
 			'ai_surfaces' => $list( snt_mr_sum_hits_by( $ai_rows, 'surface' ), 'surface' ),
 		);
+		if ( null !== $read_through && (string) $day > $read_through ) {
+			$entry = array_merge( $entry, array_fill_keys( array( 'first_party', 'ai_training', 'purposes', 'ai_surfaces' ), null ) );
+		}
 		if ( 0 === $i || $last === $i ) {
 			$entry['partial'] = true;
 		}
