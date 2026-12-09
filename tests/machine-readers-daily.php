@@ -107,6 +107,24 @@ ok( 40 === $s[0]['total'] && 16 === $s[2]['total'], 'per-day total comes from th
 $blank = snt_mr_summary_daily( array( $row( '', 'openai', 'html', 'train', 4 ) ), null, 7, $fixed );
 ok( 8 === count( $blank ) && '2026-10-03' === $blank[0]['day'] && 4 === $blank[0]['ai_training'] && true === $blank[0]['partial'], 'a row with a blanked day joins the first date: no empty date, the sum holds' );
 
+echo "\nA truncated read: the days its rows never reached say so\n";
+// The sensor returns rows oldest first under a cap, so a cut read holds whole
+// early days, one cut day, and nothing after. Zeros there read as "no crawler came".
+$cut_rows = array( $row( '2026-10-04', 'openai', 'html', 'train', 5 ), $row( '2026-10-06', 'openai', 'html', 'train', 3 ) );
+$cut_tot  = array( array( 'day' => '2026-10-04', 'hits' => 5 ), array( 'day' => '2026-10-06', 'hits' => 9 ), array( 'day' => '2026-10-08', 'hits' => 7 ) );
+$cut      = array_column( snt_mr_summary_daily( $cut_rows, $cut_tot, 7, $fixed, true, true ), null, 'day' );
+ok( 5 === $cut['2026-10-04']['ai_training'] && 0 === $cut['2026-10-05']['ai_training'] && array() === $cut['2026-10-05']['purposes'], 'days before the cut keep their figures, a quiet one its zeros' );
+ok( 3 === $cut['2026-10-06']['ai_training'], 'the cut day keeps what was read (a floor), so the series still sums to the window figures' );
+foreach ( array( '2026-10-07', '2026-10-08', '2026-10-10' ) as $day ) {
+	$e = $cut[ $day ];
+	ok( null === $e['first_party'] && null === $e['purposes'] && ! array_key_exists( 'ai_training', $e ) && ! array_key_exists( 'ai_surfaces', $e ), "$day (after the cut): the breakdown is null or absent, never zero" );
+}
+ok( 9 === $cut['2026-10-06']['total'] && 7 === $cut['2026-10-08']['total'], 'the exact per-day total is kept on those days' );
+$whole = array_column( snt_mr_summary_daily( $cut_rows, $cut_tot, 7, $fixed, true, false ), null, 'day' );
+ok( 3 === $whole['2026-10-06']['ai_training'] && 0 === $whole['2026-10-08']['ai_training'] && array() === $whole['2026-10-08']['ai_surfaces'], 'a read that was not truncated is unchanged' );
+$sum_src = (string) file_get_contents( __DIR__ . '/../inc/machine-readers-summary.php' );
+ok( 1 === preg_match( '/snt_mr_summary_daily\([^;]*\$has_tax, \$truncated \)/', $sum_src ), 'the summary passes its truncated flag to the series' );
+
 echo "\nThrough the ability: daily fields sum to the window figures\n";
 foreach ( array( 'exact', 'fallback' ) as $name ) {
 	$out = $run( $name, array( 'days' => 7, 'series' => 'day' ) );
