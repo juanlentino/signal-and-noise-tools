@@ -9,8 +9,8 @@
  * credited counts and holds nothing: a swing that survives crediting is
  * written into the record as crawling.train_swing and the month posts when
  * its review window ends (owner ruling 2026-12-09). An aggregate read that
- * does not cover the month makes both counts wrong, and is the one thing here
- * that holds: sn_rights_evidence_read_fault().
+ * does not cover the month makes both counts wrong, and is the one thing that
+ * holds: sn_rights_evidence_read_fault() in inc/rights-evidence-dry-run.php.
  *
  * @package SignalNoiseTools
  * @since Unreleased
@@ -43,22 +43,6 @@ function sn_rights_evidence_train_credited( $family, array $month, array $rows, 
 		}
 	}
 	return $train;
-}
-
-/**
- * Why a composed record's crawling counts are short, '' when they are whole.
- * Such a record is never stored: the caller returns this as the compose error.
- * A rights stream at its cap is not this: those counts are a floor and the
- * record says so (rights_reads.complete false).
- *
- * @param array $payload A composed record.
- * @return string
- */
-function sn_rights_evidence_read_fault( array $payload ) {
-	if ( empty( $payload['crawling']['complete'] ) ) {
-		return sprintf( 'sensor: the aggregate read was truncated before %s ended; a month whose read is incomplete is not posted', $payload['month'] );
-	}
-	return '';
 }
 
 /**

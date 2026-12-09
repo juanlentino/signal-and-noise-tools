@@ -17,6 +17,7 @@ $real = static fn( $day, $hits ) => re_row( 'openai', $day, $hits, array( 'verif
 $read = static fn( array $rows, $truncated = false ) => array( 'ok' => true, 'truncated' => $truncated, 'rows' => $rows );
 $prev = static fn( array $summary ) => array( 'uuid' => 'p', 'content_hash' => 'h', 'status' => 'confirmed', 'block' => 1, 'ledger_path' => 'rights-evidence/p/v1.json', 'at' => 1, 'error' => '', 'summary' => $summary );
 $boot = static function ( array $opt, array $aggregate, array $by_days = array() ) {
+	unset( $GLOBALS['__k']['on_update'], $GLOBALS['__k']['on_fetch'] );
 	$GLOBALS['__k'] = array_merge( $GLOBALS['__k'], array( 'opt' => $opt + array( 'sn_rights_evidence_hold' => array() ), 'transients' => array(), 'posts' => array(), 'fetch' => array(), 'aggregate' => $aggregate, 'by_days' => $by_days, 'rights' => array( 'ok' => true, 'truncated' => false, 'rows' => array() ) ) );
 };
 $stored = static fn( $family = 'openai' ) => sn_rights_evidence_data()['2026-11'][ $family ] ?? array();
@@ -120,7 +121,47 @@ ok( str_contains( $r['error'], 'truncated' ) && $before[ SN_RIGHTS_EVIDENCE_OPTI
 $before = $with( $held( array( $jump ) ), array( 'openai', 'anthropic' ) );
 $boot( $before, $read( array( $real( '2026-11-11', 70 ) ) ), array( 71 => $read( $october ) ) );
 sn_rights_evidence_run( $now );
-ok( $before[ SN_RIGHTS_EVIDENCE_OPTION ] === sn_rights_evidence_data() && array( '2026-11' ) === sn_rights_evidence_held( false ), 'F5 a read that no longer shows a family with stored bytes replaces nothing: no record is dropped without its replacement' );
+$why = sn_rights_evidence_hold_reasons()['2026-11'] ?? array();
+ok( $before[ SN_RIGHTS_EVIDENCE_OPTION ] === sn_rights_evidence_data() && array( '2026-11' ) === sn_rights_evidence_held( false ) && 'rule' === sn_rights_evidence_hold_by( '2026-11' ) && array( $jump, 'the sensor no longer lists anthropic for 2026-11, so its stored record has no replacement and the month stays held; lift to post what is stored' ) === $why, 'F5 a read that no longer shows a family with stored bytes replaces nothing, and the hold says so in words the watch carries: ' . json_encode( $why ) );
+sn_rights_evidence_run( $now + DAY_IN_SECONDS );
+ok( $why === ( sn_rights_evidence_hold_reasons()['2026-11'] ?? array() ) && 'rule' === sn_rights_evidence_hold_by( '2026-11' ), 'F5b said once, and the hold is still the rule\'s' );
+
+// The cut-off edge, both sides: oldest first, so a cut read covers the month only when it reaches a later day.
+$boot( array(), $read( array( $real( '2026-11-11', 70 ), $real( '2026-11-30', 5 ), $real( '2026-12-01', 1 ) ), true ) );
+$r = sn_rights_evidence_run( $now );
+ok( 1 === $r['composed'] && array() === sn_rights_evidence_held( false ) && true === $record()['crawling']['complete'] && 75 === $record()['crawling']['train'], 'E6 a truncated read whose last row is after the month\'s last day composes the month as complete (E1 is the other side: a last row ON that day holds)' );
+
+// H: the swap survives an interruption, and the owner's Hold landing mid-pass.
+$two   = static fn() => $with( $held( array( $jump ) ), array( 'openai', 'anthropic' ) );
+$fresh = $read( array( $real( '2026-11-11', 70 ), re_row( 'anthropic', '2026-11-12', 30, array( 'verified_bot' => 'AI Crawler', 'network' => 'Anthropic' ) ) ) );
+$safe  = static function () use ( $now ) { // Held, or nothing of the month is old: an old record is never left free to post.
+	$old_left = array_filter( (array) ( sn_rights_evidence_data()['2026-11'] ?? array() ), static fn( $e ) => '{"old":1}' === ( $e['canonical'] ?? '' ) );
+	return in_array( '2026-11', sn_rights_evidence_held( false ), true ) || ! $old_left;
+};
+$broke = array();
+for ( $n = 1; $n <= 8; $n++ ) { // The pass dies at its n-th write, wherever that falls.
+	$boot( $two(), $fresh );
+	$k = 0;
+	$GLOBALS['__k']['on_update'] = static function () use ( &$k, $n ) { if ( ++$k === $n ) { throw new RuntimeException( 'died' ); } return true; };
+	try { sn_rights_evidence_run( $now ); } catch ( RuntimeException $e ) { unset( $e ); }
+	unset( $GLOBALS['__k']['on_update'] );
+	$GLOBALS['__k']['transients'] = array(); // the dead pass's lock, expired
+	$was_safe = $safe();
+	sn_rights_evidence_run( $now + DAY_IN_SECONDS );
+	if ( ! $was_safe || $GLOBALS['__k']['posts'] ) { $broke[] = $n; }
+}
+ok( array() === $broke, 'H1 a pass that dies at any write leaves the month held or wholly replaced, and the next pass posts nothing: broke at write ' . implode( ',', $broke ) );
+$boot( $two(), $fresh );
+$GLOBALS['__k']['on_update'] = static fn( $key ) => SN_RIGHTS_EVIDENCE_OPTION !== $key; // the records' write does not land
+sn_rights_evidence_run( $now );
+$r = sn_rights_evidence_run( $now + $W );
+ok( array( '2026-11' ) === sn_rights_evidence_held( false ) && '{"old":1}' === $stored()['canonical'] && array() === $GLOBALS['__k']['posts'], 'H2 when the records\' write does not land the hold is not released: the old records stay held and nothing posts' );
+$boot( $two(), $fresh );
+$GLOBALS['__k']['on_fetch'] = static function () { $GLOBALS['__k']['opt']['sn_rights_evidence_hold_by'] = array( '2026-11' => 'owner' ); }; // the owner's Hold lands during the sensor read
+sn_rights_evidence_run( $now );
+unset( $GLOBALS['__k']['on_fetch'] );
+$r = sn_rights_evidence_run( $now + $W );
+ok( array( '2026-11' ) === sn_rights_evidence_held( false ) && 'owner' === sn_rights_evidence_hold_by( '2026-11' ) && array() === $GLOBALS['__k']['posts'] && 0 === $r['posted'], 'H3 a hold the owner takes while the sensor is read is not released by that pass: still held, the owner\'s, nothing posts' );
 
 // G: the two paths the cases above do not walk.
 $jan = strtotime( '2027-01-05T22:00:00Z' ); // The current month is December; November is a backlog month, 66 days of read.

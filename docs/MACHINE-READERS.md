@@ -664,10 +664,16 @@ which it can be stopped.
 - **A rule's hold clears itself.** While the month is inside the sensor's
   window the daily pass composes it whole, its stored unposted records
   included. When that succeeds and every stored unposted record has its
-  replacement, the records are replaced, the hold and its reasons are
-  cleared, and the month waits in a new 72-hour window. Otherwise nothing
-  changes: the stored records, the hold and its reasons stay as they were and
-  the next pass tries again. A month past the window is not tried; it stays
+  replacement, the month's records are replaced in one write and then, last,
+  the hold and its reasons are cleared; the month waits in a new 72-hour
+  window. The release re-reads the store first: the write must have landed
+  and the hold must still be the rule's, so a pass that dies part way, or an
+  owner's Hold taken while the sensor was being read, leaves the month held.
+  Otherwise the stored records do not change, the hold stays and the next
+  pass tries again. When the sensor no longer lists a family that has a
+  stored record, the hold gains a reason that says so, and stays until the
+  owner lifts it. Machine Readers says who holds a month: a rule, the ledger
+  worker, or you. A month past the window is not tried; it stays
   held until the owner lifts it. The owner's hold and the worker's are never
   cleared by a pass: Lift is the only way out.
 - **A swing holds nothing** (owner ruling, 2026-12-09). The more-than-3x rule

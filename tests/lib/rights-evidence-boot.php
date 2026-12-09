@@ -23,7 +23,12 @@ function get_post_meta( $id, $k = '', $s = false ) { return ''; }
 function update_post_meta( $id, $k, $v ) { return true; }
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__k']['opt'] ) ? $GLOBALS['__k']['opt'][ $k ] : $d; }
 function add_option( $k, $v, $d = '', $a = null ) { if ( ! array_key_exists( $k, $GLOBALS['__k']['opt'] ) ) { $GLOBALS['__k']['opt'][ $k ] = $v; } return true; }
-function update_option( $k, $v, $a = null ) { $GLOBALS['__k']['opt'][ $k ] = $v; return true; }
+// on_update: a case's double for a write that dies (it throws) or does not land (it returns false).
+function update_option( $k, $v, $a = null ) {
+	if ( isset( $GLOBALS['__k']['on_update'] ) && false === ( $GLOBALS['__k']['on_update'] )( $k, $v ) ) { return false; }
+	$GLOBALS['__k']['opt'][ $k ] = $v;
+	return true;
+}
 function get_transient( $k ) { return $GLOBALS['__k']['transients'][ $k ] ?? false; }
 function set_transient( $k, $v, $t = 0 ) { $GLOBALS['__k']['transients'][ $k ] = $v; return true; }
 function delete_transient( $k ) { unset( $GLOBALS['__k']['transients'][ $k ] ); return true; }
@@ -41,6 +46,7 @@ const SNT_MR_RIGHTS_EXCLUDE = array( 'dev', 'ops' );
 // of the month and the longer read of the month before are different reads).
 function snt_mr_fetch( $days = 30, $view = 'aggregate', array $filter = array() ) {
 	$GLOBALS['__k']['fetch'][] = array( $days, $view );
+	if ( isset( $GLOBALS['__k']['on_fetch'] ) ) { ( $GLOBALS['__k']['on_fetch'] )(); } // what lands while the sensor is being read
 	return 'rights' === $view ? $GLOBALS['__k']['rights'] : ( $GLOBALS['__k']['by_days'][ $days ] ?? $GLOBALS['__k']['aggregate'] );
 }
 function sn_prov_integrity_ledger_base() { return 'https://raw.example/ledger/main/'; }

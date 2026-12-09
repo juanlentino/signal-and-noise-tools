@@ -37,6 +37,22 @@ function sn_rights_evidence_taxonomy( array $aggregate ) {
 }
 
 /**
+ * Why a composed record's crawling counts are short, '' when they are whole.
+ * Such a record is never stored: the caller returns this as the compose error.
+ * A rights stream at its cap is not this: those counts are a floor and the
+ * record says so (rights_reads.complete false).
+ *
+ * @param array $payload A composed record.
+ * @return string
+ */
+function sn_rights_evidence_read_fault( array $payload ) {
+	if ( empty( $payload['crawling']['complete'] ) ) {
+		return sprintf( 'sensor: the aggregate read was truncated before %s ended; a month whose read is incomplete is not posted', $payload['month'] );
+	}
+	return '';
+}
+
+/**
  * How many days a read from a month's first day to now asks the sensor for.
  *
  * @param string $start YYYY-MM-DD.

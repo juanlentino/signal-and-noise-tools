@@ -146,13 +146,25 @@ $board   = static function () use ( $waiting ) {
 	$GLOBALS['__re']['sent'] = array();
 };
 $board();
+$GLOBALS['__options']['sn_rights_evidence_hold_by'] = array( '2026-08' => 'worker' );
 $c = $classic(); $n = $native();
 foreach ( array( 'classic' => $c, 'native' => $n ) as $twin => $h ) {
 	ok( str_contains( $h, 'Held: 2026-08. In review: 2026-09. Backlog: none.' ), "F1 $twin: the status line names the month in review" );
 	ok( str_contains( $h, 'September 2026</strong>: Composed, not posted: posts after ' ) && str_contains( $h, '(41 h left), unless held.' ), "F2 $twin: (changed) a waiting month says when a pass may post it, the slack hour before review_until, and that a hold stops it" );
 	ok( str_contains( $h, 'View September 2026 payloads' ) && str_contains( $h, 'Hold September 2026' ) && str_contains( $h, 'sn_rights_evidence_hold' ) && str_contains( $h, 'Nothing of it posts until you lift the hold' ) && str_contains( $h, 'Post September 2026 now' ) && str_contains( $h, 'nonce-sn_rights_evidence_post_now' ) && str_contains( $h, 'cannot be edited, only retracted' ), "F3 $twin: View, Hold and Post now for the waiting month, each POST with its own nonce behind a confirm that says what it does" );
-	ok( str_contains( $h, 'August 2026</strong>: Held by a rule: the worker refused openai: reservation: v3 not in force.' ) && str_contains( $h, 'Lift August 2026 hold' ) && ! str_contains( $h, 'Hold August' ) && ! str_contains( $h, 'Post August' ), "F4 $twin: a month a rule held shows the reason and Lift, never Hold or Post now" );
+	ok( str_contains( $h, 'August 2026</strong>: Held by the ledger worker, until you lift it: the worker refused openai: reservation: v3 not in force.' ) && str_contains( $h, 'Lift August 2026 hold' ) && ! str_contains( $h, 'Hold August' ) && ! str_contains( $h, 'Post August' ), "F4 $twin: a month a rule held shows the reason and Lift, never Hold or Post now" );
 }
+// Who holds, by the stored mark; and a reason is external text (a worker's refusal), escaped on both twins.
+$GLOBALS['__options']['sn_rights_evidence_hold_by'] = array( '2026-08' => 'rule' );
+ok( str_starts_with( sn_rights_evidence_month_note( '2026-08', 'held' ), 'Held by a rule, released by the pass that reads the month completely: ' ), 'F4b a rule\'s hold says it releases itself' );
+$GLOBALS['__options']['sn_rights_evidence_hold_by'] = array( '2026-08' => 'owner' );
+ok( str_starts_with( sn_rights_evidence_month_note( '2026-08', 'held' ), 'Held by you, until you lift it; a rule also gave: ' ), 'F4c the owner\'s hold over a rule\'s reason says both' );
+$keep = $GLOBALS['__options']['sn_rights_evidence_hold_reasons'];
+$GLOBALS['__options']['sn_rights_evidence_hold_reasons'] = array( '2026-08' => array( 'the worker refused openai: x: <script>alert(1)</script>' ) );
+$raw = static function () { ob_start(); sn_admin_render_rights_evidence(); return (string) ob_get_clean() . \SignalNoise\OpenStationHost\Dashboard\Leaves\machine_readers_rights_evidence_html(); };
+ok( ! str_contains( $raw(), '<script>alert(1)' ) && 2 === substr_count( $raw(), '&lt;script&gt;alert(1)' ), 'F4d a reason is escaped at output on both twins' );
+$GLOBALS['__options']['sn_rights_evidence_hold_reasons'] = $keep;
+$GLOBALS['__options']['sn_rights_evidence_hold_by'] = array( '2026-08' => 'worker' );
 ok( snt_leaf_names( $c ) === snt_leaf_names( $n ) && array( 'month', 'sub', 'tab' ) === array_values( array_unique( array_diff( snt_leaf_names( $n ), array( 'action', '_wpnonce' ) ) ) ), 'F5 the native forms post the same names as the classic: ' . implode( ',', snt_leaf_names( $n ) ) );
 $GLOBALS['__re']['worker'] = '';
 ok( ! str_contains( $classic(), 'Post September' ) && ! str_contains( $native(), 'Post September' ) && str_contains( $classic(), 'Hold September 2026' ) && str_contains( $native(), 'Hold September 2026' ), 'F6 worker not set up: no Post now on either twin; Hold stays' );
