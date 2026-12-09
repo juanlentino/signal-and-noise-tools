@@ -114,7 +114,7 @@ function snt_watches() {
 		array(
 			'id'        => 'rights_evidence_review',
 			'label'     => 'rights evidence: a month waits to post, or a rule held one',
-			'why'       => 'A composed month posts on its own to the public, append-only ledger once its 72-hour review window passes, unless held: this is the time to View its payloads and Hold it, or Post now. A month a rule held (a compose or ledger-walk error, a train count that moved more than 3x, a worker refusal) never posts until the owner reads the reason and lifts it.',
+			'why'       => 'A composed month posts on its own to the public, append-only ledger once its 72-hour review window passes, unless held: this is the time to View its payloads and Hold it, or Post now. A month a rule held (a compose or ledger-walk error, a sensor read that does not cover the month, a worker refusal) does not post while it is held; the reason says which. A credited train count that moved more than 3x holds nothing: the record states it and posts on its window.',
 			'read'      => 'Measurement › Machine Readers › Rights evidence; signal-noise/rights-evidence{in_review,hold_reasons}',
 			'date_only' => false,
 			'due'       => '',

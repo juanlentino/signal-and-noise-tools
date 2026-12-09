@@ -277,7 +277,8 @@ function sn_rights_evidence_send( array $entry, $now ) {
  * post what is composed, past its review window and not held. Idempotent by
  * (month, family).
  *
- * Order: refresh stored records from the ledger (F5), queue a held month and
+ * Order: refresh stored records from the ledger (F5), release a month only the
+ * old jump rule held (inc/rights-evidence-rework.php), queue a held month and
  * any other month with unposted work,
  * readiness, the backlog target (yielding to the current month after a run of
  * failing passes; a month in its review window is skipped), the lock, send
@@ -292,6 +293,11 @@ function sn_rights_evidence_run( $now = null ) {
 	$out = array( 'ok' => false, 'month' => '', 'composed' => 0, 'posted' => 0, 'anchored' => 0, 'failed' => 0, 'refused' => 0, 'in_review' => 0, 'error' => '' );
 	// Read-only against the public ledger, so it runs held or not, ready or not.
 	sn_rights_evidence_refresh();
+	// A month only the old jump rule held is released when it can be composed
+	// again; the pass below then composes it into a new review window.
+	if ( sn_rights_evidence_is_ready() ) {
+		sn_rights_evidence_rework_swing_holds( $now );
+	}
 	// A held month is queued in the backlog FIRST, before readiness, so an
 	// outage on the day the month closes cannot drop it; a lifted backlog
 	// month goes first, one month per pass. rights-evidence-now runs this.
@@ -404,8 +410,9 @@ function sn_rights_evidence_run( $now = null ) {
 
 /**
  * Compose what the month lacks and store it with its review window; post
- * nothing. A compose error holds the month (auto-hold a), and so does a
- * family whose crawling.train jumped against last month's posted value (b).
+ * nothing. A compose error holds the month, a read that does not cover the
+ * month among them. A train count that moved more than 3x holds nothing: the
+ * record states it (inc/rights-evidence-credited.php) and posts on its window.
  *
  * @param array    $month   The month, in the sensor window.
  * @param int      $now     Unix time.
@@ -443,10 +450,6 @@ function sn_rights_evidence_compose_for_review( array $month, $now, array &$out,
 		);
 		$out['composed']++;
 		$out['in_review']++;
-		$jump = sn_rights_evidence_jump_reason( $ym, (string) $family, $summary );
-		if ( '' !== $jump ) {
-			sn_rights_evidence_hold_month( $ym, $jump );
-		}
 	}
 }
 
