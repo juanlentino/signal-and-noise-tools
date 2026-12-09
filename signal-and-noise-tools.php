@@ -449,6 +449,8 @@ require_once SNT_PATH . 'inc/analytics-view-reader-evidence.php';
 require_once SNT_PATH . 'inc/rights-evidence-ledger.php';  // Unreleased: rights-signal history and record refresh, read-only.
 require_once SNT_PATH . 'inc/rights-evidence-dry-run.php'; // Unreleased: compose from live reads, post nothing (shared with the pass).
 require_once SNT_PATH . 'inc/rights-evidence-review.php';  // Unreleased: the review window and the holds (no fetch, no post).
+require_once SNT_PATH . 'inc/rights-evidence-credited.php'; // Unreleased: credited train reads, the swing a record states, the read fault that holds.
+require_once SNT_PATH . 'inc/rights-evidence-hold-by.php'; // Unreleased: who placed a hold (rule, worker, owner); only a rule's clears itself.
 require_once SNT_PATH . 'inc/rights-evidence.php';         // 17.0.0: the daily pass that composes and posts it.
 require_once SNT_PATH . 'inc/rights-evidence-post-now.php'; // Unreleased: send stored bytes (the pass and Post now); a 422 holds.
 require_once SNT_PATH . 'inc/rights-evidence-retractions.php'; // Unreleased: the approved retraction text (pure data).

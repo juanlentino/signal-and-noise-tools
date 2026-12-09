@@ -197,6 +197,8 @@ $v = $re( array(), array( '2026-08' => array( 'openai crawling.train moved from 
 ok( true === $v['ripe'] && '2026-08 held: openai crawling.train moved from 60 in 2026-07 to 241, more than 3x' === $v['note'], 'a month a rule held ripens it with the reason (an owner hold has no reason and stays quiet)' );
 ok( false === snt_watch_ripe_rights_evidence( array(), $t0 )['ripe'] && str_contains( snt_watch_ripe_rights_evidence( array(), $t0 )['note'], 'not loaded' ), 'no module: never ripe, says why' );
 ok( in_array( 'rights_evidence_review', array_column( snt_watches(), 'id' ), true ), 'the rights evidence watch is registered' );
+$sw = static fn( $swings ) => snt_watch_ripe_rights_evidence( array(), $t0, array( 'pending' => array( '2026-11' => $t0 + 7200, '2026-12' => $t0 + 7200 ), 'swings' => $swings ) )['note'];
+ok( '2026-11 posts in 2 h unless held, stating a train swing | 2026-12 posts in 2 h unless held' === $sw( array( '2026-11', '2026-08' ) ) && ! str_contains( $sw( array() ), 'swing' ), 'a waiting month whose record states a swing says so, and only that month: ' . $sw( array( '2026-11', '2026-08' ) ) );
 
 // 2026-10-11: a watch's `read` that names an admin screen ("Tab › Leaf") names
 // one that exists: the top tab's label and a sub-tab label as they read today.

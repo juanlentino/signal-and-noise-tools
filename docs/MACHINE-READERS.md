@@ -569,6 +569,42 @@ count could be checked:
   `retrieval_reads`, `unlabelled_reads`) are by claimed user agent only. The
   rights stream records no verification.
 
+### Credited train reads and the swing
+
+A record composed under the owner ruling of 2026-12-09 carries the credited train count beside the
+claimed one. Records posted before it are unchanged.
+
+```json
+"crawling": {
+  "train": 525,
+  "train_credited": 61,
+  "train_swing": "anthropic credited crawling.train moved from 240 in 2026-10 to 61, more than 3x"
+},
+"identity": {
+  "credited": "crawling.train_credited is crawling.train less the reads the sensor could check that failed the check: ..."
+}
+```
+
+The numbers above are an example, not a measurement.
+
+- `crawling.train` is unchanged: the count by claimed user agent, the one the
+  identity triple sums to and the ledger's checker verifies. `schema` stays 2.
+- `crawling.train_credited` is the same reads less the impostors, by the credit
+  ladder Machine Readers uses (`snt_mr_is_credited()`, one credit context for
+  the whole read). A read that could not be checked stays credited.
+- `identity.credited` says in one sentence what the credited count leaves out.
+- `crawling.train_swing` is present only when the credited count moved more
+  than 3x either way against the previous month's posted record, both at 50
+  or more. It is the sentence, with both numbers. When the previous record
+  kept no credited count (every record posted before this rule), the count is
+  re-read from the sensor while the month is inside its window and the read
+  covers it, and the sentence says it was re-read and gives the claimed count
+  that record carries. When it cannot be re-read, the claimed counts are
+  compared and the sentence says so. The re-read builds its credit context
+  over its own, longer window.
+- Each stored entry's `summary` keeps `train_credited` and `train_swing` after
+  the bytes leave for the ledger.
+
 ### Schema and the rest
 
 - `schema: 2` rides the payload. v1 records carry no field and are implicitly 1.
@@ -605,16 +641,47 @@ which it can be stopped.
   waiting month has View, Hold and Post now; a held month has View and Lift.
   Post now (owner, behind a confirm) posts a composed, unheld month at once,
   bypassing the window; it never composes.
-- **Two rules hold a month on their own,** each storing a reason in
+- **A fault holds a month on its own,** storing a reason in
   `sn_rights_evidence_hold_reasons` (shown on both twins, in the watch and in
-  the `rights-evidence` read's `hold_reasons`; Lift clears it):
-  (a) a compose or ledger-walk error (a failed sensor read, an unreadable
-  ledger index or rights-signal history, no taxonomy) holds the month with the
-  error; (b) a family whose `crawling.train` moved more than 3x either way
-  against the previous month's posted value, both at 50 or more, holds it with
-  both numbers. The previous month's bytes are dropped once posted, which is
-  why each entry keeps its `summary`; the rule applies once the previous month
-  has one (the month after this shipped).
+  the `rights-evidence` read's `hold_reasons`): a compose or ledger-walk error
+  (a failed sensor read, an unreadable ledger index or rights-signal history,
+  no taxonomy), and an aggregate read that does not cover the month. The
+  aggregate comes oldest first, so a read cut off on or before the month's
+  last day leaves `crawling.train` and `crawling.train_credited` short:
+  nothing is composed from it and the month is held with the reason.
+- **A rights stream at its cap is not a fault.** The sensor returns a family's
+  newest 500 rights-file reads. A family with more than that since the month
+  began gets `rights_reads.complete: false` (and the same on `retrieval_reads`
+  and `unlabelled_reads`): those three `reads` counts are a floor, the record
+  says so, and it posts, as it always has. The crawling counts come from the
+  aggregate and are whole.
+- **Who placed a hold is stored** (`sn_rights_evidence_hold_by`, month =>
+  `rule`, `worker` or `owner`; the strongest wins, whichever came first). A
+  compose fault is the rule's; a worker refusal is the worker's; Hold on
+  Machine Readers is the owner's. A hold stored before this, with no mark, is
+  the rule's when every reason it carries is one the old jump rule wrote, and
+  the owner's otherwise.
+- **A rule's hold clears itself.** While the month is inside the sensor's
+  window the daily pass composes it whole, its stored unposted records
+  included. When that succeeds and every stored unposted record has its
+  replacement, the month's records are replaced in one write and then, last,
+  the hold and its reasons are cleared; the month waits in a new 72-hour
+  window. The release re-reads the store first: the write must have landed
+  and the hold must still be the rule's, so a pass that dies part way, or an
+  owner's Hold taken while the sensor was being read, leaves the month held.
+  Otherwise the stored records do not change, the hold stays and the next
+  pass tries again. When the sensor no longer lists a family that has a
+  stored record, the hold gains a reason that says so, and stays until the
+  owner lifts it. Machine Readers says who holds a month: a rule, the ledger
+  worker, or you. A month past the window is not tried; it stays
+  held until the owner lifts it. The owner's hold and the worker's are never
+  cleared by a pass: Lift is the only way out.
+- **A swing holds nothing** (owner ruling, 2026-12-09). The more-than-3x rule
+  compares credited train reads, the record states the move in
+  `crawling.train_swing`, and the month posts when its review window ends. A
+  move only in impostor reads is no swing. The watch's note names a waiting
+  month whose record states one. A month the earlier rule held for a swing
+  in the claimed count is a rule's hold, and clears itself as above.
 - **The worker can refuse.** A record the worker finds invalid is answered
   `422 {ok:false, error:"rights-evidence refused", divergences:[[block,
   message], ...]}`. The entry becomes `refused` with its `divergences`, its

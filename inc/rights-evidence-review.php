@@ -5,12 +5,14 @@
  * The first pass of a month composes and stores its records with
  * `review_until` (compose time + SN_RIGHTS_EVIDENCE_REVIEW) and posts
  * nothing; a later pass posts a composed month once its window has closed
- * (see sn_rights_evidence_window_closed()) when the month is not held. The hold list is the opt-out. Two rules hold a month
- * on their own, each with a stored reason: a compose or ledger-walk error,
- * and a per-family crawling.train that moved more than
- * SN_RIGHTS_EVIDENCE_JUMP_FACTOR times either way against the previous
- * month's posted value. The worker's 422 refusal holds too
- * (inc/rights-evidence-post-now.php). Nothing here fetches or posts.
+ * (see sn_rights_evidence_window_closed()) when the month is not held. The hold list is the opt-out. A compose or
+ * ledger-walk error holds a month on its own, with a stored reason: an
+ * aggregate read that does not cover the month is one. The worker's 422
+ * refusal holds too (inc/rights-evidence-post-now.php). Who placed a hold is
+ * stored, and a rule's clears itself (inc/rights-evidence-hold-by.php). A credited train count that moved
+ * more than SN_RIGHTS_EVIDENCE_JUMP_FACTOR times against the previous month
+ * holds nothing: the record states it (inc/rights-evidence-credited.php).
+ * Nothing here fetches or posts.
  *
  * @package SignalNoiseTools
  * @since 20.3.0
@@ -32,10 +34,10 @@ const SN_RIGHTS_EVIDENCE_REVIEW = 3 * DAY_IN_SECONDS;
  */
 const SN_RIGHTS_EVIDENCE_REVIEW_SLACK = HOUR_IN_SECONDS;
 
-/** A train count that moved more than this factor either way holds the month. */
+/** A credited train count that moved more than this factor either way is a swing the record states. */
 const SN_RIGHTS_EVIDENCE_JUMP_FACTOR = 3;
 
-/** Both counts must be at least this for the jump rule to apply. */
+/** Both counts must be at least this for a move to be a swing. */
 const SN_RIGHTS_EVIDENCE_JUMP_FLOOR = 50;
 
 /** A stored hold reason is cut to this many characters. */
@@ -57,15 +59,17 @@ function sn_rights_evidence_hold_reasons() {
  * queue it in the backlog so a lift is worked even after the calendar moves on.
  *
  * @param string $ym     YYYY-MM.
- * @param string $reason Why ('' for an owner's hold); cut at SN_RIGHTS_EVIDENCE_REASON_MAX bytes.
+ * @param string      $reason Why ('' for an owner's hold); cut at SN_RIGHTS_EVIDENCE_REASON_MAX bytes.
+ * @param string|null $by     Who holds (inc/rights-evidence-hold-by.php); null: the owner with no reason, a rule with one.
  */
-function sn_rights_evidence_hold_month( $ym, $reason = '' ) {
+function sn_rights_evidence_hold_month( $ym, $reason = '', $by = null ) {
+	$reason = trim( (string) $reason );
+	sn_rights_evidence_hold_mark( $ym, sn_rights_evidence_hold_by( $ym ), null === $by ? ( '' === $reason ? 'owner' : 'rule' ) : (string) $by );
 	$held = sn_rights_evidence_held();
 	if ( ! in_array( $ym, $held, true ) ) {
 		$held[] = $ym;
 		update_option( 'sn_rights_evidence_hold', array_values( $held ), false );
 	}
-	$reason = trim( (string) $reason );
 	// Cut at a byte limit without splitting a UTF-8 character.
 	$reason = function_exists( 'mb_strcut' ) ? mb_strcut( $reason, 0, SN_RIGHTS_EVIDENCE_REASON_MAX, 'UTF-8' ) : substr( $reason, 0, SN_RIGHTS_EVIDENCE_REASON_MAX );
 	if ( '' !== $reason ) {
@@ -163,10 +167,10 @@ function sn_rights_evidence_window_words( $until, $now ) {
 }
 
 /**
- * The counts the jump rule compares, kept after the bytes leave for the ledger.
+ * The counts kept after the bytes leave for the ledger.
  *
  * @param array $payload A composed record.
- * @return array{reads:int,train:int,train_verified?:int}
+ * @return array{reads:int,train:int,train_verified?:int,train_credited?:int,train_swing?:string}
  */
 function sn_rights_evidence_summary( array $payload ) {
 	$out = array(
@@ -181,14 +185,39 @@ function sn_rights_evidence_summary( array $payload ) {
 	if ( isset( $payload['identity']['crawling']['train']['verified'] ) && 0 === (int) ( $payload['identity']['crawling']['train']['unverifiable'] ?? 0 ) ) {
 		$out['train_verified'] = (int) $payload['identity']['crawling']['train']['verified'];
 	}
+	// The credited count next month's record is compared with, and the swing
+	// this record states (inc/rights-evidence-credited.php).
+	foreach ( array( 'train_credited' => 'intval', 'train_swing' => 'strval' ) as $key => $cast ) {
+		if ( isset( $payload['crawling'][ $key ] ) ) {
+			$out[ $key ] = $cast( $payload['crawling'][ $key ] );
+		}
+	}
 	return $out;
+}
+
+/**
+ * The months with a record that states a swing (its kept summary carries
+ * train_swing), for the watch's note.
+ *
+ * @return string[]
+ */
+function sn_rights_evidence_swing_months() {
+	$out = array();
+	foreach ( sn_rights_evidence_data() as $ym => $families ) {
+		foreach ( (array) $families as $e ) {
+			if ( isset( $e['summary']['train_swing'] ) ) {
+				$out[ (string) $ym ] = true;
+			}
+		}
+	}
+	return array_keys( $out );
 }
 
 /**
  * PURE. Did a train count move more than the factor either way, with both at
  * or above the floor? Exactly the factor is not a jump.
  *
- * @param int $prev The previous month's posted value.
+ * @param int $prev The previous month's value.
  * @param int $cur  This month's.
  * @return bool
  */
@@ -197,43 +226,6 @@ function sn_rights_evidence_train_jump( $prev, $cur ) {
 	$cur  = (int) $cur;
 	return $prev >= SN_RIGHTS_EVIDENCE_JUMP_FLOOR && $cur >= SN_RIGHTS_EVIDENCE_JUMP_FLOOR
 		&& ( $cur > SN_RIGHTS_EVIDENCE_JUMP_FACTOR * $prev || $prev > SN_RIGHTS_EVIDENCE_JUMP_FACTOR * $cur );
-}
-
-/**
- * The jump reason for one family's freshly composed summary, '' when none:
- * only against a previous-month entry that was posted (a ledger path, not a
- * conflict) and kept a summary.
- *
- * @param string $ym      YYYY-MM being composed.
- * @param string $family  Sensor family slug.
- * @param array  $summary {reads, train}.
- * @return string
- */
-function sn_rights_evidence_jump_reason( $ym, $family, array $summary ) {
-	$start = strtotime( $ym . '-01T00:00:00Z' );
-	if ( false === $start ) {
-		return '';
-	}
-	$prev_ym = gmdate( 'Y-m', gmmktime( 0, 0, 0, (int) gmdate( 'n', $start ) - 1, 1, (int) gmdate( 'Y', $start ) ) );
-	$prev    = sn_rights_evidence_data()[ $prev_ym ][ $family ] ?? null;
-	if ( ! is_array( $prev ) || '' === (string) ( $prev['ledger_path'] ?? '' ) || 'conflict' === (string) ( $prev['status'] ?? '' ) || ! isset( $prev['summary']['train'] ) ) {
-		return '';
-	}
-	$was = (int) $prev['summary']['train'];
-	$now = (int) ( $summary['train'] ?? 0 );
-	if ( ! sn_rights_evidence_train_jump( $was, $now ) ) {
-		return '';
-	}
-	// The rule still compares the counts as collected (claimed user agent,
-	// owner ruling 2026-10-01). The verified part is said beside them, so the
-	// reader can tell crawlers changing from an impostor's volume changing.
-	$verified = '';
-	if ( isset( $summary['train_verified'] ) ) {
-		$verified = isset( $prev['summary']['train_verified'] )
-			? sprintf( ' (Cloudflare verified %d of %d then, %d of %d now)', (int) $prev['summary']['train_verified'], $was, (int) $summary['train_verified'], $now )
-			: sprintf( ' (Cloudflare verified %d of %d now)', (int) $summary['train_verified'], $now );
-	}
-	return sprintf( '%s crawling.train moved from %d in %s to %d, more than %dx', $family, $was, $prev_ym, $now, SN_RIGHTS_EVIDENCE_JUMP_FACTOR ) . $verified;
 }
 
 /**

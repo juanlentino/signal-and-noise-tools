@@ -98,7 +98,7 @@ function sn_rights_evidence_control_months() {
 }
 
 /**
- * The line under a month's name: its window, or the reason a rule held it.
+ * The line under a month's name: its window, or who holds it and why.
  *
  * @param string $ym    YYYY-MM.
  * @param string $state 'held' or 'review'.
@@ -109,7 +109,14 @@ function sn_rights_evidence_month_note( $ym, $state ) {
 		return 'Composed, not posted: ' . sn_rights_evidence_window_words( (int) ( sn_rights_evidence_pending()[ $ym ] ?? 0 ), time() ) . ', unless held.';
 	}
 	$why = (array) ( sn_rights_evidence_hold_reasons()[ $ym ] ?? array() );
-	return $why ? 'Held by a rule: ' . implode( '; ', $why ) . '.' : '';
+	// Who holds, by the stored mark (inc/rights-evidence-hold-by.php). The
+	// reasons are external text (a worker's refusal): both twins escape the note.
+	$who = array(
+		'rule'   => 'Held by a rule, released by the pass that reads the month completely: ',
+		'worker' => 'Held by the ledger worker, until you lift it: ',
+		'owner'  => 'Held by you, until you lift it; a rule also gave: ',
+	);
+	return $why ? ( $who[ sn_rights_evidence_hold_by( $ym ) ] ?? 'Held: ' ) . implode( '; ', $why ) . '.' : '';
 }
 
 /**

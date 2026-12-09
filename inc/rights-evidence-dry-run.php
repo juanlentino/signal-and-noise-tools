@@ -37,8 +37,37 @@ function sn_rights_evidence_taxonomy( array $aggregate ) {
 }
 
 /**
+ * Why a composed record's crawling counts are short, '' when they are whole.
+ * Such a record is never stored: the caller returns this as the compose error.
+ * A rights stream at its cap is not this: those counts are a floor and the
+ * record says so (rights_reads.complete false).
+ *
+ * @param array $payload A composed record.
+ * @return string
+ */
+function sn_rights_evidence_read_fault( array $payload ) {
+	if ( empty( $payload['crawling']['complete'] ) ) {
+		return sprintf( 'sensor: the aggregate read was truncated before %s ended; a month whose read is incomplete is not posted', $payload['month'] );
+	}
+	return '';
+}
+
+/**
+ * How many days a read from a month's first day to now asks the sensor for.
+ *
+ * @param string $start YYYY-MM-DD.
+ * @param int    $now   Unix time.
+ * @return int
+ */
+function sn_rights_evidence_read_days( $start, $now ) {
+	return min( 90, (int) ceil( ( $now - strtotime( $start . 'T00:00:00Z' ) ) / DAY_IN_SECONDS ) + 1 );
+}
+
+/**
  * Payloads for one month: every AI-training family the aggregate saw in it,
- * minus $skip.
+ * minus $skip, each with its credited train count and its swing
+ * (inc/rights-evidence-credited.php). An aggregate read that does not cover
+ * the month is an error: nothing of the month is returned.
  *
  * @param array    $month From sn_rights_evidence_month() (or a backlog target).
  * @param int      $now   Unix time (composed_at, and the window's far edge).
@@ -47,7 +76,7 @@ function sn_rights_evidence_taxonomy( array $aggregate ) {
  */
 function sn_rights_evidence_compose_month( array $month, $now, array $skip = array() ) {
 	$none      = array( 'error' => '', 'payloads' => array() );
-	$days      = min( 90, (int) ceil( ( $now - strtotime( $month['start'] . 'T00:00:00Z' ) ) / DAY_IN_SECONDS ) + 1 );
+	$days      = sn_rights_evidence_read_days( $month['start'], $now );
 	$aggregate = snt_mr_fetch( $days );
 	if ( empty( $aggregate['ok'] ) ) {
 		return array( 'error' => 'sensor: ' . (string) ( $aggregate['error'] ?? 'unknown' ) ) + $none;
@@ -66,6 +95,9 @@ function sn_rights_evidence_compose_month( array $month, $now, array $skip = arr
 	$sensor['taxonomy'] = sn_rights_evidence_taxonomy( $aggregate );
 	$site               = home_url( '/' );
 	$payloads           = array();
+	$rows               = (array) ( $aggregate['rows'] ?? array() );
+	$ctx                = snt_mr_credit_context( $rows ); // One context for the whole read, never per family.
+	$prev_read          = null; // The previous month's re-read, fetched at most once.
 	foreach ( $families as $family ) {
 		$rights = snt_mr_fetch( $days, 'rights', array( 'family' => $family, 'exclude_purpose' => SNT_MR_RIGHTS_EXCLUDE ) );
 		if ( empty( $rights['ok'] ) ) {
@@ -75,7 +107,11 @@ function sn_rights_evidence_compose_month( array $month, $now, array $skip = arr
 		if ( null === $payload ) {
 			return array( 'error' => 'the sensor names no taxonomy; a record must say which classification it counted under' ) + $none;
 		}
-		$payloads[ $family ] = $payload;
+		$fault = sn_rights_evidence_read_fault( $payload );
+		if ( '' !== $fault ) {
+			return array( 'error' => $fault ) + $none; // An incomplete read composes nothing.
+		}
+		$payloads[ $family ] = sn_rights_evidence_with_credited( $payload, $month, $rows, $ctx, $now, $prev_read );
 	}
 	return array( 'error' => '', 'payloads' => $payloads );
 }

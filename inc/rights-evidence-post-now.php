@@ -44,7 +44,7 @@ function sn_rights_evidence_send_stored( $ym, $family, array $entry, $now ) {
 	list( $entry, $kind ) = sn_rights_evidence_send( $entry, $now );
 	sn_rights_evidence_store_entry( $ym, $family, $entry );
 	if ( 'refused' === $kind ) {
-		sn_rights_evidence_hold_month( $ym, sn_rights_evidence_refusal_reason( $family, $entry['divergences'] ?? array() ) );
+		sn_rights_evidence_hold_month( $ym, sn_rights_evidence_refusal_reason( $family, $entry['divergences'] ?? array() ), 'worker' );
 	}
 	return $kind;
 }

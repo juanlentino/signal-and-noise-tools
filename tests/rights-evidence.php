@@ -77,6 +77,9 @@ require __DIR__ . '/../inc/rights-evidence-compose.php';
 require __DIR__ . '/../inc/rights-evidence-ledger.php';
 require __DIR__ . '/../inc/rights-evidence-dry-run.php';
 require __DIR__ . '/../inc/rights-evidence-review.php';
+require __DIR__ . '/../inc/machine-readers-basis.php'; // the credit ladder the credited count runs on
+require __DIR__ . '/../inc/rights-evidence-credited.php';
+require __DIR__ . '/../inc/rights-evidence-hold-by.php';
 require __DIR__ . '/../inc/rights-evidence.php';
 require __DIR__ . '/../inc/rights-evidence-post-now.php';
 require __DIR__ . '/../inc/rights-evidence-retractions.php';
@@ -246,7 +249,7 @@ $GLOBALS['__k']['fetch'] = array(); $GLOBALS['__k']['filters'] = array();
 $r = sn_rights_evidence_run( $now );
 ok( $r['ok'] && '2026-08' === $r['month'] && 2 === $r['composed'] && 0 === $r['posted'] && 2 === $r['in_review'] && 0 === $r['anchored'] && array() === $GLOBALS['__k']['posts'], 'D1 the first pass composes one record per family seen, stores it and posts nothing: ' . json_encode( $r ) );
 $d = sn_rights_evidence_data();
-ok( 'composed' === $d['2026-08']['openai']['status'] && $now + 3 * DAY_IN_SECONDS === $d['2026-08']['openai']['review_until'] && array( 'reads' => 50, 'train' => 41 ) === $d['2026-08']['openai']['summary'] && '' !== $d['2026-08']['openai']['canonical'], 'D1b stored composed with review_until = compose time + 72 h and the summary (reads, train) the jump rule compares' );
+ok( 'composed' === $d['2026-08']['openai']['status'] && $now + 3 * DAY_IN_SECONDS === $d['2026-08']['openai']['review_until'] && array( 'reads' => 50, 'train' => 41, 'train_credited' => 41 ) === $d['2026-08']['openai']['summary'] && '' !== $d['2026-08']['openai']['canonical'], 'D1b stored composed with review_until = compose time + 72 h and the summary (reads, train, and the credited train count the next month is compared with)' );
 ok( array( array( 51, 'aggregate', '' ), array( 51, 'rights', 'anthropic' ), array( 51, 'rights', 'openai' ) ) === $GLOBALS['__k']['fetch'] && array( 'dev', 'ops' ) === $GLOBALS['__k']['filters'][1]['exclude_purpose'], 'D6 the window reaches back past the first of the month (51 days); the aggregate read ONCE, the rights stream once PER FAMILY, filtered to that family with ops,dev excluded' );
 ok( str_ends_with( $GLOBALS['__k']['index_url'], '/index.json' ), 'D7 the reservation starts from the ledger index' );
 $S = SN_RIGHTS_EVIDENCE_REVIEW_SLACK;
@@ -260,7 +263,7 @@ ok( 'rights-evidence' === $body['kind'] && 1 === $body['version'] && hash( 'sha2
 $dh = $GLOBALS['__k']['posts'][0]['args']['headers'];
 ok( hash_hmac( 'sha256', 'v2|' . ( $dh['X-SN-Sig-Ts'] ?? '' ) . '|' . ( $dh['X-SN-Sig-Nonce'] ?? '' ) . '|' . hash( 'sha256', $GLOBALS['__k']['posts'][0]['args']['body'] ), 's3' ) === ( $dh['X-SN-Sig'] ?? '' ) && 0 === $GLOBALS['__k']['posts'][0]['args']['redirection'], 'D4 v2 HMAC over the exact body with the site secret; no redirects' );
 $d = sn_rights_evidence_data();
-ok( 'pending' === $d['2026-08']['openai']['status'] && str_starts_with( $d['2026-08']['openai']['ledger_path'], 'rights-evidence/' ) && ! isset( $d['2026-08']['openai']['canonical'] ) && array( 'reads' => 50, 'train' => 41 ) === $d['2026-08']['openai']['summary'], 'D5 stored: status from the worker, the ledger path, the bytes dropped once the ledger has them, the summary kept' );
+ok( 'pending' === $d['2026-08']['openai']['status'] && str_starts_with( $d['2026-08']['openai']['ledger_path'], 'rights-evidence/' ) && ! isset( $d['2026-08']['openai']['canonical'] ) && array( 'reads' => 50, 'train' => 41, 'train_credited' => 41 ) === $d['2026-08']['openai']['summary'], 'D5 stored: status from the worker, the ledger path, the bytes dropped once the ledger has them, the summary kept' );
 $GLOBALS['__k']['posts'] = array(); $GLOBALS['__k']['fetch'] = array();
 $r = sn_rights_evidence_run( $now + $W + DAY_IN_SECONDS );
 ok( $r['ok'] && 0 === $r['composed'] && 0 === $r['posted'] && 2 === $r['anchored'] && array() === $GLOBALS['__k']['posts'] && array( array( 51 + 4, 'aggregate', '' ) ) === $GLOBALS['__k']['fetch'], 'D8 the next day: both on the ledger, nothing composed or posted, no rights read' );
@@ -473,28 +476,27 @@ ok( $r['ok'] && '2026-08' === $r['month'] && array() === sn_rights_evidence_back
 
 // R: the review window, the automatic holds, the worker's refusal and Post now (Unreleased).
 ok( sn_rights_evidence_train_jump( 50, 151 ) && sn_rights_evidence_train_jump( 151, 50 ) && ! sn_rights_evidence_train_jump( 50, 150 ) && ! sn_rights_evidence_train_jump( 150, 50 ) && ! sn_rights_evidence_train_jump( 49, 200 ) && ! sn_rights_evidence_train_jump( 200, 49 ) && sn_rights_evidence_train_jump( 300, 99 ), 'R1 the jump rule: more than 3x either way with both at 50 or more; exactly 3x is not a jump, a count under 50 never is' );
-$posted_prev = static fn( $train, $extra = array() ) => array_merge( array( 'uuid' => 'p', 'content_hash' => 'h', 'status' => 'confirmed', 'block' => 1, 'ledger_path' => 'rights-evidence/p/v1.json', 'at' => 1, 'error' => '', 'summary' => array( 'reads' => $train, 'train' => $train ) ), $extra );
+$posted_prev = static fn( $train, $extra = array() ) => array_merge( array( 'uuid' => 'p', 'content_hash' => 'h', 'status' => 'confirmed', 'block' => 1, 'ledger_path' => 'rights-evidence/p/v1.json', 'at' => 1, 'error' => '', 'summary' => array( 'reads' => $train, 'train' => $train, 'train_credited' => $train ) ), $extra );
 $big = $aggregate; $big['rows'][] = $agg( 'openai', '2026-08-04', 'html', 'train', 200 ); // openai train 241
 $GLOBALS['__k']['rows_aggregate'] = $big; $GLOBALS['__k']['post_reply'] = $pending_reply; $GLOBALS['__k']['transients'] = array(); $GLOBALS['__k']['posts'] = array();
 $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array(), SN_RIGHTS_EVIDENCE_OPTION => array( '2026-07' => array( 'openai' => $posted_prev( 60 ), 'anthropic' => $posted_prev( 60 ) ) ) );
 $r = sn_rights_evidence_run( $now );
-$why = sn_rights_evidence_hold_reasons()['2026-08'] ?? array();
-ok( 2 === $r['composed'] && 'held: 2026-08' === $r['error'] && in_array( '2026-08', sn_rights_evidence_held( false ), true ) && array( 'openai crawling.train moved from 60 in 2026-07 to 241, more than 3x' ) === $why && array( '2026-08' ) === sn_rights_evidence_backlog(), 'R2 auto-hold (b): openai\'s train 241 against July\'s posted 60 holds the month with the reason; anthropic (3, under the floor) adds none: ' . json_encode( $why ) );
-// The reason says how much of each count Cloudflare verified, so a swing in impostor volume reads as one.
+$swing = 'openai credited crawling.train moved from 60 in 2026-07 to 241, more than 3x';
+$rec   = static fn( $family ) => json_decode( (string) ( sn_rights_evidence_data()['2026-08'][ $family ]['canonical'] ?? '{}' ), true );
+ok( 2 === $r['composed'] && '' === $r['error'] && array() === sn_rights_evidence_held( false ) && array() === sn_rights_evidence_hold_reasons() && $swing === ( $rec( 'openai' )['crawling']['train_swing'] ?? null ) && ! isset( $rec( 'anthropic' )['crawling']['train_swing'] ) && recanon( sn_rights_evidence_data()['2026-08']['openai']['canonical'] ) === sn_rights_evidence_data()['2026-08']['openai']['canonical'], 'R2 a swing holds nothing: openai\'s 241 against July\'s 60 is stated in its record (worker-canonical still); anthropic (3, under the floor) states none: ' . json_encode( $r ) );
+// August 2026 is before the sensor recorded verification, so every read is credited: the two counts agree.
 ok( array( 'reads' => 9, 'train' => 7, 'train_verified' => 2 ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7 ), 'identity' => array( 'crawling' => array( 'train' => array( 'verified' => 2, 'unverified' => 5, 'unverifiable' => 0 ) ) ) ) ), 'R2c the kept summary carries the verified part of the train count' );
 ok( array( 'reads' => 9, 'train' => 7 ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7 ) ) ), 'R2d a record with no identity block keeps none: unknown is not zero' );
 ok( array( 'reads' => 9, 'train' => 7 ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7 ), 'identity' => array( 'crawling' => array( 'train' => array( 'verified' => 2, 'unverified' => 1, 'unverifiable' => 4 ) ) ) ) ), 'R2d2 nor does a month with days from before verification was recorded: unverifiable is not unverified' );
-$GLOBALS['__k']['opt'][ SN_RIGHTS_EVIDENCE_OPTION ] = array( '2026-07' => array( 'openai' => $posted_prev( 2275, array( 'summary' => array( 'reads' => 2416, 'train' => 2275, 'train_verified' => 40 ) ) ), 'meta-ai' => $posted_prev( 741 ) ) );
-ok( 'openai crawling.train moved from 2275 in 2026-07 to 525, more than 3x (Cloudflare verified 40 of 2275 then, 13 of 525 now)' === sn_rights_evidence_jump_reason( '2026-08', 'openai', array( 'reads' => 648, 'train' => 525, 'train_verified' => 13 ) ), 'R2e both months verified counts are in the reason when both are known' );
-ok( 'meta-ai crawling.train moved from 741 in 2026-07 to 170, more than 3x (Cloudflare verified 0 of 170 now)' === sn_rights_evidence_jump_reason( '2026-08', 'meta-ai', array( 'reads' => 318, 'train' => 170, 'train_verified' => 0 ) ), 'R2f an older month that kept no verified count is not given one' );
-ok( 'meta-ai crawling.train moved from 741 in 2026-07 to 170, more than 3x' === sn_rights_evidence_jump_reason( '2026-08', 'meta-ai', array( 'reads' => 318, 'train' => 170 ) ), 'R2g and with neither known the reason is the old one' );
+ok( array( 'reads' => 9, 'train' => 7, 'train_credited' => 5, 'train_swing' => 'x' ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7, 'train_credited' => 5, 'train_swing' => 'x' ) ) ), 'R2e the kept summary carries the credited count and the swing the record states' );
+ok( array( '2026-08' ) === sn_rights_evidence_swing_months(), 'R2f the watch can name the month whose record states a swing' );
 $r = sn_rights_evidence_run( $now + $W );
-ok( 0 === $r['posted'] && array() === $GLOBALS['__k']['posts'], 'R2b the jump-held month does not post when its window ends' );
+ok( 2 === $r['posted'] && 2 === count( $GLOBALS['__k']['posts'] ) && $r['ok'], 'R2b the month with a stated swing posts when its window ends: ' . json_encode( $r ) );
 foreach ( array( 'no summary' => array( 'summary' => null ), 'a conflict' => array( 'status' => 'conflict' ), 'never posted' => array( 'ledger_path' => '' ) ) as $case => $extra ) {
 	$prev = array_filter( $posted_prev( 60, $extra ), static fn( $v ) => null !== $v );
 	$GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array(), SN_RIGHTS_EVIDENCE_OPTION => array( '2026-07' => array( 'openai' => $prev ) ) );
 	sn_rights_evidence_run( $now );
-	ok( array() === sn_rights_evidence_held( false ) && array() === sn_rights_evidence_hold_reasons(), "R2c the jump rule needs last month's POSTED summary: none against $case" );
+	ok( array() === sn_rights_evidence_held( false ) && ! isset( $rec( 'openai' )['crawling']['train_swing'] ) && 241 === $rec( 'openai' )['crawling']['train_credited'], "R2c a swing needs last month's POSTED summary: none against $case" );
 }
 $GLOBALS['__k']['rows_aggregate'] = $aggregate;
 

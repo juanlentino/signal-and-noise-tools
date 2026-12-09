@@ -298,7 +298,8 @@ function sn_rights_evidence_compose( $family, array $month, array $aggregate, ar
 			'train'      => $train,
 			'by_day'     => (object) $days,
 			'by_surface' => (object) $by_surface,
-			'complete'   => empty( $aggregate['truncated'] ) || $max_day >= $month['end'],
+			// Oldest first: a read cut off on the month's last day may hold only part of that day.
+			'complete'   => empty( $aggregate['truncated'] ) || $max_day > $month['end'],
 		),
 		// Owner rulings 2026-10-01: crawling counts stay by claimed user
 		// agent; this says how much of each could be checked against

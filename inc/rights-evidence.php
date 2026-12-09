@@ -163,9 +163,10 @@ function sn_rights_evidence_backlog_target( $now, array $held ) {
 			continue;
 		}
 		$in_window = sn_rights_evidence_in_window( $start, $now );
-		// A held month is worked only to recompose a refused family (inside
-		// the sensor window); the pass never posts it.
-		if ( in_array( $ym, $held, true ) && ! ( $in_window && sn_rights_evidence_awaiting_recompose( $ym ) ) ) {
+		// A held month is worked only to recompose (inside the sensor window): a
+		// refused family, or the whole month when a rule holds it and a complete
+		// read would release it. The pass never posts it while it is held.
+		if ( in_array( $ym, $held, true ) && ! ( $in_window && ( sn_rights_evidence_awaiting_recompose( $ym ) || 'rule' === sn_rights_evidence_hold_by( $ym ) ) ) ) {
 			continue;
 		}
 		if ( $in_window || sn_rights_evidence_unposted( $ym ) ) {
@@ -282,7 +283,9 @@ function sn_rights_evidence_send( array $entry, $now ) {
  * readiness, the backlog target (yielding to the current month after a run of
  * failing passes; a month in its review window is skipped), the lock, send
  * stored bytes that are due, compose. A held month still composes (so View
- * shows the bytes that would post) but never posts.
+ * shows the bytes that would post) but never posts; a month a rule held is
+ * released by the pass that composes it completely
+ * (inc/rights-evidence-hold-by.php), into a new review window.
  *
  * @param int|null $now Unix time; null for time().
  * @return array{ok:bool,month:string,composed:int,posted:int,anchored:int,failed:int,refused:int,in_review:int,error:string}
@@ -373,7 +376,10 @@ function sn_rights_evidence_run( $now = null ) {
 		}
 	}
 	if ( ! empty( $month['in_window'] ) ) {
-		sn_rights_evidence_compose_for_review( $month, $now, $out, $refused );
+		// A rule's hold the compose released is over: nothing was sent this
+		// pass (sends come first), and the month now waits in its window. A
+		// Lift landing mid-pass is not that: the month stays held for the pass.
+		$held_pass = ! sn_rights_evidence_compose_for_review( $month, $now, $out, $refused ) && $held_pass;
 	}
 	delete_transient( 'sn_rights_evidence_lock' );
 	$compose_error = $out['error'];
@@ -404,50 +410,76 @@ function sn_rights_evidence_run( $now = null ) {
 
 /**
  * Compose what the month lacks and store it with its review window; post
- * nothing. A compose error holds the month (auto-hold a), and so does a
- * family whose crawling.train jumped against last month's posted value (b).
+ * nothing. A compose error holds the month as a rule's hold, an aggregate
+ * read that does not cover the month among them. A month a rule already holds
+ * is composed whole, its unposted records included: when that succeeds and
+ * every one of them has its replacement, they are replaced in one write and
+ * then, last, the hold is released, if it is still the rule's; the month
+ * waits in a new window. Otherwise the records do not change and the hold
+ * stays. A train count that moved more than 3x
+ * holds nothing: the record states it (inc/rights-evidence-credited.php).
  *
  * @param array    $month   The month, in the sensor window.
  * @param int      $now     Unix time.
  * @param array    $out     The pass's tallies, updated.
  * @param string[] $refused Families the worker refused this pass.
+ * @return bool Whether this call released a rule's hold.
  */
 function sn_rights_evidence_compose_for_review( array $month, $now, array &$out, array $refused = array() ) {
 	$ym = $month['month'];
 	// Skip what holds bytes or a ledger path, and what was refused this pass;
 	// an entry with neither (never composed, or refused before) is recomposed.
-	$skip         = array_merge( $refused, array_keys( array_filter( (array) ( sn_rights_evidence_data()[ $ym ] ?? array() ), static fn( $e ) => is_array( $e ) && ( '' !== (string) ( $e['canonical'] ?? '' ) || '' !== (string) ( $e['ledger_path'] ?? '' ) ) ) ) );
+	// Under a rule's hold the stored bytes are recomposed too.
+	$rework       = 'rule' === sn_rights_evidence_hold_by( $ym );
+	$skip         = array_merge( $refused, array_keys( array_filter( (array) ( sn_rights_evidence_data()[ $ym ] ?? array() ), static fn( $e ) => is_array( $e ) && ( '' !== (string) ( $e['ledger_path'] ?? '' ) || ( ! $rework && '' !== (string) ( $e['canonical'] ?? '' ) ) ) ) ) );
 	$composed     = sn_rights_evidence_compose_month( $month, $now, $skip );
 	$out['error'] = (string) $composed['error'];
-	if ( '' !== $out['error'] ) {
+	$orphans      = $rework && '' === $out['error'] ? array_diff( sn_rights_evidence_unposted( $ym ), array_keys( $composed['payloads'] ) ) : array();
+	if ( $orphans ) {
+		// Held on purpose, and said, so the watch carries why it will not clear.
+		sn_rights_evidence_hold_month( $ym, sprintf( 'the sensor no longer lists %s for %s, so its stored record has no replacement and the month stays held; lift to post what is stored', implode( ', ', $orphans ), $ym ), 'rule' );
+	}
+	if ( $rework && ( '' !== $out['error'] || $orphans ) ) {
+		return false; // Not whole: the stored records stay exactly as they are, and the hold stays.
+	}
+	if ( ! $rework && '' !== $out['error'] ) {
 		sn_rights_evidence_hold_month( $ym, $out['error'] );
 	}
-	$site = home_url( '/' );
+	$site    = home_url( '/' );
+	$entries = array();
 	foreach ( $composed['payloads'] as $family => $payload ) {
-		$canonical = sn_prov_canonical_json( $payload );
-		$summary   = sn_rights_evidence_summary( $payload );
-		sn_rights_evidence_store_entry(
-			$ym,
-			(string) $family,
-			array(
-				'uuid'         => sn_rights_evidence_uuid( $family, $ym, $site ),
-				'content_hash' => hash( 'sha256', $canonical ),
-				'canonical'    => $canonical,
-				'status'       => 'composed',
-				'ledger_path'  => '',
-				'at'           => $now,
-				'review_until' => $now + SN_RIGHTS_EVIDENCE_REVIEW,
-				'summary'      => $summary,
-				'error'        => '',
-			)
+		$canonical                   = sn_prov_canonical_json( $payload );
+		$entries[ (string) $family ] = array(
+			'uuid'         => sn_rights_evidence_uuid( $family, $ym, $site ),
+			'content_hash' => hash( 'sha256', $canonical ),
+			'canonical'    => $canonical,
+			'status'       => 'composed',
+			'ledger_path'  => '',
+			'at'           => $now,
+			'review_until' => $now + SN_RIGHTS_EVIDENCE_REVIEW,
+			'summary'      => sn_rights_evidence_summary( $payload ),
+			'error'        => '',
 		);
-		$out['composed']++;
-		$out['in_review']++;
-		$jump = sn_rights_evidence_jump_reason( $ym, (string) $family, $summary );
-		if ( '' !== $jump ) {
-			sn_rights_evidence_hold_month( $ym, $jump );
-		}
 	}
+	// The month's records in ONE write: a pass that dies leaves all of them old
+	// or all of them new, never a month half replaced.
+	if ( $entries ) {
+		$data        = sn_rights_evidence_data();
+		$data[ $ym ] = array_merge( (array) ( $data[ $ym ] ?? array() ), $entries );
+		update_option( SN_RIGHTS_EVIDENCE_OPTION, $data, false );
+		$out['composed']  += count( $entries );
+		$out['in_review'] += count( $entries );
+	}
+	// The release comes LAST, so an interruption anywhere above leaves the month
+	// held. Both are read again here, not trusted from before the sensor read:
+	// the write must have landed (no old record left unposted), and the hold
+	// must still be the rule's (the owner's Hold may have landed meanwhile).
+	$landed = ! array_diff_key( $entries, array_filter( (array) ( sn_rights_evidence_data()[ $ym ] ?? array() ), static fn( $e ) => is_array( $e ) && $now === ( $e['at'] ?? null ) ) );
+	if ( ! $rework || ! $landed || 'rule' !== sn_rights_evidence_hold_by( $ym ) ) {
+		return false;
+	}
+	sn_rights_evidence_release_hold( $ym );
+	return true;
 }
 
 add_action( SN_RIGHTS_EVIDENCE_HOOK, 'sn_rights_evidence_run' );
