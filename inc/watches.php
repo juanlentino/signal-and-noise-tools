@@ -114,7 +114,7 @@ function snt_watches() {
 		array(
 			'id'        => 'rights_evidence_review',
 			'label'     => 'rights evidence: a month waits to post, or a rule held one',
-			'why'       => 'A composed month posts on its own to the public, append-only ledger once its 72-hour review window passes, unless held: this is the time to View its payloads and Hold it, or Post now. A month a rule held (a compose or ledger-walk error, a sensor read that does not cover the month, a worker refusal) does not post while it is held; the reason says which. A credited train count that moved more than 3x holds nothing: the record states it and posts on its window.',
+			'why'       => 'A composed month posts on its own to the public, append-only ledger once its 72-hour review window passes, unless held: this is the time to View its payloads and Hold it, or Post now. A month a rule held (a compose or ledger-walk error, an aggregate read that does not cover the month, a worker refusal) does not post while it is held; the reason says which. A hold a compose fault placed is released by the pass that reads the month completely; a hold the owner placed, or a refusal, needs a Lift. A credited train count that moved more than 3x holds nothing: the record states it and posts on its window.',
 			'read'      => 'Measurement › Machine Readers › Rights evidence; signal-noise/rights-evidence{in_review,hold_reasons}',
 			'date_only' => false,
 			'due'       => '',
@@ -629,7 +629,7 @@ function snt_watch_ripe_mcp_adapter( $watch, $now, $version = null ) {
  *
  * @param array      $watch The watch row.
  * @param int        $now   Unix time.
- * @param array|null $state Injected for tests: {pending: month => review_until, reasons: month => string[]}; null reads the module.
+ * @param array|null $state Injected for tests: {pending: month => review_until, reasons: month => string[], swings: months with a record that states a swing}; null reads the module.
  * @return array{ripe:bool,note:string}
  */
 function snt_watch_ripe_rights_evidence( $watch, $now, $state = null ) {
@@ -640,13 +640,15 @@ function snt_watch_ripe_rights_evidence( $watch, $now, $state = null ) {
 		}
 		$state = array(
 			'pending' => sn_rights_evidence_pending(),
+			'swings'  => sn_rights_evidence_swing_months(),
 			'reasons' => array_intersect_key( sn_rights_evidence_hold_reasons(), array_flip( sn_rights_evidence_held( false ) ) ),
 		);
 	}
 	$parts = array();
 	foreach ( (array) ( $state['pending'] ?? array() ) as $ym => $until ) {
 		$left    = (int) $until - (int) $now;
-		$parts[] = $ym . ( $left > 0 ? sprintf( ' posts in %d h unless held', (int) ceil( $left / 3600 ) ) : ' is past its window and posts at the next pass' );
+		$parts[] = $ym . ( $left > 0 ? sprintf( ' posts in %d h unless held', (int) ceil( $left / 3600 ) ) : ' is past its window and posts at the next pass' )
+			. ( in_array( $ym, (array) ( $state['swings'] ?? array() ), true ) ? ', stating a train swing' : '' );
 	}
 	foreach ( (array) ( $state['reasons'] ?? array() ) as $ym => $reasons ) {
 		$parts[] = $ym . ' held: ' . implode( '; ', (array) $reasons );

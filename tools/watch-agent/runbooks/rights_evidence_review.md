@@ -8,7 +8,9 @@ Under the owner ruling of 2026-12-09 a train count that moved more than 3x holds
 rule compares credited train reads (impostors left out), the record states
 the move in `crawling.train_swing`, and the month posts when its 72-hour
 window ends. What holds a month now is a fault: a compose or ledger-walk
-error, a sensor read that does not cover the month, or a worker refusal.
+error, an aggregate read that does not cover the month, or a worker refusal.
+A hold a compose fault placed clears itself on the pass that reads the month
+completely; a refusal's hold and the owner's own need the owner's Lift.
 
 1. Call `signal-noise/rights-evidence` with no input (it takes none). Read
    `in_review`, `hold_reasons`, and in `months` the `summary` of the month
@@ -30,16 +32,18 @@ error, a sensor read that does not cover the month, or a worker refusal.
      trailing window, at most 90). Use it only for the recent trend, and
      call what it gives an estimate; it cannot read a calendar month.
 3. A month in `hold_reasons`: read the reason.
-   - "truncated" or "sensor": the read did not cover the month. Nothing of
-     it was stored. Check the sensor (`signal-noise/get-deploy-status`,
-     `signal-noise/edge-errors-summary`) and say whether today's read would
-     cover it. The hold stays until the owner lifts it.
+   - "truncated", "sensor" or "ledger": a compose fault. Nothing changed in
+     what is stored. The daily pass tries the month again while it is inside
+     the sensor's 90-day window and releases the hold itself when the read
+     covers the month, into a new 72-hour window. Check the sensor
+     (`signal-noise/get-deploy-status`, `signal-noise/edge-errors-summary`)
+     and say whether the month is still inside the window.
    - "the worker refused": name the divergences. The next pass recomposes
      the family; the hold stays until the owner lifts it.
    - "crawling.train moved from" with no "credited" or "claimed" in it: a
-     hold the old rule placed. The daily pass releases it and composes the
-     month again once the sensor read covers it; say whether that has
-     happened, and if not, which read fails.
+     hold the earlier rule placed. It clears itself the same way as a
+     compose fault; say whether that has happened, and if not, which read
+     fails.
    - No reason: the owner's own hold. Report it and stop.
 4. The finding: the month, each crawler's counts (claimed and credited),
    the swing sentence or the hold reason as stored, and the cause with its
@@ -49,6 +53,7 @@ error, a sensor read that does not cover the month, or a worker refusal.
    - "Hold <month> before <when>: <the cause on our side>, so its counts
      are not right as collected." Only with a named cause that a read
      confirms.
-   - "Keep the hold: <the fault>, the read still does not cover the month."
-   - "Lift the hold: today's read covers <month>." Only for a fault hold
-     whose read you confirmed.
+   - "Nothing to do: <month> is held by a compose fault and the pass retries
+     it daily until <the day it leaves the sensor's window>."
+   - "Lift the hold: <the cause> is fixed." Only for a refusal's hold, or a
+     month past the sensor's window, with a read that confirms it.

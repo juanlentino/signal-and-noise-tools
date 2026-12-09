@@ -115,10 +115,7 @@ function sn_handle_rights_evidence_lift( $post ) {
 	if ( ! sn_rights_evidence_can_compose() ) {
 		return 'rights_evidence_lift_refused';
 	}
-	update_option( 'sn_rights_evidence_hold', array_values( array_diff( sn_rights_evidence_held( false ), array( $ym ) ) ), false );
-	$reasons = sn_rights_evidence_hold_reasons();
-	unset( $reasons[ $ym ] );
-	update_option( 'sn_rights_evidence_hold_reasons', $reasons, false );
+	sn_rights_evidence_release_hold( $ym );
 	return 'rights_evidence_lifted';
 }
 

@@ -643,25 +643,39 @@ which it can be stopped.
   bypassing the window; it never composes.
 - **A fault holds a month on its own,** storing a reason in
   `sn_rights_evidence_hold_reasons` (shown on both twins, in the watch and in
-  the `rights-evidence` read's `hold_reasons`; Lift clears it): a compose or
-  ledger-walk error (a failed sensor read, an unreadable ledger index or
-  rights-signal history, no taxonomy), and a sensor read that does not cover
-  the month. An aggregate read cut off on or before the month's last day, or a
-  family's rights stream cut off inside the month, composes nothing: no record
-  of the month is stored from it, and the month is held with the reason. A
-  fault hold stays until the owner lifts it.
+  the `rights-evidence` read's `hold_reasons`): a compose or ledger-walk error
+  (a failed sensor read, an unreadable ledger index or rights-signal history,
+  no taxonomy), and an aggregate read that does not cover the month. The
+  aggregate comes oldest first, so a read cut off on or before the month's
+  last day leaves `crawling.train` and `crawling.train_credited` short:
+  nothing is composed from it and the month is held with the reason.
+- **A rights stream at its cap is not a fault.** The sensor returns a family's
+  newest 500 rights-file reads. A family with more than that since the month
+  began gets `rights_reads.complete: false` (and the same on `retrieval_reads`
+  and `unlabelled_reads`): those three `reads` counts are a floor, the record
+  says so, and it posts, as it always has. The crawling counts come from the
+  aggregate and are whole.
+- **Who placed a hold is stored** (`sn_rights_evidence_hold_by`, month =>
+  `rule`, `worker` or `owner`; the strongest wins, whichever came first). A
+  compose fault is the rule's; a worker refusal is the worker's; Hold on
+  Machine Readers is the owner's. A hold stored before this, with no mark, is
+  the rule's when every reason it carries is one the old jump rule wrote, and
+  the owner's otherwise.
+- **A rule's hold clears itself.** While the month is inside the sensor's
+  window the daily pass composes it whole, its stored unposted records
+  included. When that succeeds and every stored unposted record has its
+  replacement, the records are replaced, the hold and its reasons are
+  cleared, and the month waits in a new 72-hour window. Otherwise nothing
+  changes: the stored records, the hold and its reasons stay as they were and
+  the next pass tries again. A month past the window is not tried; it stays
+  held until the owner lifts it. The owner's hold and the worker's are never
+  cleared by a pass: Lift is the only way out.
 - **A swing holds nothing** (owner ruling, 2026-12-09). The more-than-3x rule
   compares credited train reads, the record states the move in
   `crawling.train_swing`, and the month posts when its review window ends. A
-  move only in impostor reads is no swing. The owner's Hold still holds.
-- **A month the old rule held is composed again.** Under the earlier rule a swing in
-  the claimed count held the month until the owner lifted it. A held month
-  whose every stored reason is one of those is released by the daily pass once
-  it can be composed under the credited rule: its unposted bytes are dropped,
-  the hold and its reasons are cleared, and the same pass composes it into a
-  new 72-hour window. A month past the sensor's window, or whose read fails,
-  is left as it is and tried again at the next pass. A hold with no reason
-  (the owner's) or with any other reason is never released.
+  move only in impostor reads is no swing. The watch's note names a waiting
+  month whose record states one. A month the earlier rule held for a swing
+  in the claimed count is a rule's hold, and clears itself as above.
 - **The worker can refuse.** A record the worker finds invalid is answered
   `422 {ok:false, error:"rights-evidence refused", divergences:[[block,
   message], ...]}`. The entry becomes `refused` with its `divergences`, its

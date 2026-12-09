@@ -53,13 +53,13 @@ function sn_prov_integrity_http_fetch( $url ) {
 	if ( str_contains( $url, '/api/block/' ) ) { return $j( array( 'height' => 100, 'timestamp' => strtotime( '2026-07-01T00:00:00Z' ) ) ); }
 	return array( 'code' => 404, 'body' => '' );
 }
-function wp_remote_post( $url, $args ) { $GLOBALS['__k']['posts'][] = json_decode( $args['body'], true ); return array( 'code' => 200, 'body' => json_encode( array( 'ok' => true, 'ots_status' => 'pending', 'ledger_path' => 'rights-evidence/x/v1.json' ) ) ); }
+function wp_remote_post( $url, $args ) { $GLOBALS['__k']['posts'][] = json_decode( $args['body'], true ); return $GLOBALS['__k']['reply'] ?? array( 'code' => 200, 'body' => json_encode( array( 'ok' => true, 'ots_status' => 'pending', 'ledger_path' => 'rights-evidence/x/v1.json' ) ) ); }
 function is_wp_error( $t ) { return false; }
 function wp_remote_retrieve_response_code( $r ) { return $r['code']; }
 function wp_remote_retrieve_body( $r ) { return $r['body']; }
 
 $inc = __DIR__ . '/../../inc/';
-foreach ( array( 'provenance-core', 'machine-readers-taxonomy', 'rights-evidence-compose', 'machine-readers-render', 'machine-readers-basis', 'rights-evidence-ledger', 'rights-evidence-dry-run', 'rights-evidence-review', 'rights-evidence-credited', 'rights-evidence-rework', 'rights-evidence', 'rights-evidence-post-now' ) as $f ) {
+foreach ( array( 'provenance-core', 'machine-readers-taxonomy', 'rights-evidence-compose', 'machine-readers-render', 'machine-readers-basis', 'rights-evidence-ledger', 'rights-evidence-dry-run', 'rights-evidence-review', 'rights-evidence-credited', 'rights-evidence-hold-by', 'rights-evidence', 'rights-evidence-post-now' ) as $f ) {
 	require $inc . $f . '.php';
 }
 

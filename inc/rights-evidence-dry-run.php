@@ -50,8 +50,8 @@ function sn_rights_evidence_read_days( $start, $now ) {
 /**
  * Payloads for one month: every AI-training family the aggregate saw in it,
  * minus $skip, each with its credited train count and its swing
- * (inc/rights-evidence-credited.php). A family whose read does not cover the
- * month is an error: nothing of the month is returned.
+ * (inc/rights-evidence-credited.php). An aggregate read that does not cover
+ * the month is an error: nothing of the month is returned.
  *
  * @param array    $month From sn_rights_evidence_month() (or a backlog target).
  * @param int      $now   Unix time (composed_at, and the window's far edge).

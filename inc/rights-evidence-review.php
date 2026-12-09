@@ -6,9 +6,10 @@
  * `review_until` (compose time + SN_RIGHTS_EVIDENCE_REVIEW) and posts
  * nothing; a later pass posts a composed month once its window has closed
  * (see sn_rights_evidence_window_closed()) when the month is not held. The hold list is the opt-out. A compose or
- * ledger-walk error holds a month on its own, with a stored reason: a sensor
- * read that does not cover the month is one. The worker's 422 refusal holds
- * too (inc/rights-evidence-post-now.php). A credited train count that moved
+ * ledger-walk error holds a month on its own, with a stored reason: an
+ * aggregate read that does not cover the month is one. The worker's 422
+ * refusal holds too (inc/rights-evidence-post-now.php). Who placed a hold is
+ * stored, and a rule's clears itself (inc/rights-evidence-hold-by.php). A credited train count that moved
  * more than SN_RIGHTS_EVIDENCE_JUMP_FACTOR times against the previous month
  * holds nothing: the record states it (inc/rights-evidence-credited.php).
  * Nothing here fetches or posts.
@@ -58,15 +59,17 @@ function sn_rights_evidence_hold_reasons() {
  * queue it in the backlog so a lift is worked even after the calendar moves on.
  *
  * @param string $ym     YYYY-MM.
- * @param string $reason Why ('' for an owner's hold); cut at SN_RIGHTS_EVIDENCE_REASON_MAX bytes.
+ * @param string      $reason Why ('' for an owner's hold); cut at SN_RIGHTS_EVIDENCE_REASON_MAX bytes.
+ * @param string|null $by     Who holds (inc/rights-evidence-hold-by.php); null: the owner with no reason, a rule with one.
  */
-function sn_rights_evidence_hold_month( $ym, $reason = '' ) {
+function sn_rights_evidence_hold_month( $ym, $reason = '', $by = null ) {
+	$reason = trim( (string) $reason );
+	sn_rights_evidence_hold_mark( $ym, sn_rights_evidence_hold_by( $ym ), null === $by ? ( '' === $reason ? 'owner' : 'rule' ) : (string) $by );
 	$held = sn_rights_evidence_held();
 	if ( ! in_array( $ym, $held, true ) ) {
 		$held[] = $ym;
 		update_option( 'sn_rights_evidence_hold', array_values( $held ), false );
 	}
-	$reason = trim( (string) $reason );
 	// Cut at a byte limit without splitting a UTF-8 character.
 	$reason = function_exists( 'mb_strcut' ) ? mb_strcut( $reason, 0, SN_RIGHTS_EVIDENCE_REASON_MAX, 'UTF-8' ) : substr( $reason, 0, SN_RIGHTS_EVIDENCE_REASON_MAX );
 	if ( '' !== $reason ) {
@@ -190,6 +193,24 @@ function sn_rights_evidence_summary( array $payload ) {
 		}
 	}
 	return $out;
+}
+
+/**
+ * The months with a record that states a swing (its kept summary carries
+ * train_swing), for the watch's note.
+ *
+ * @return string[]
+ */
+function sn_rights_evidence_swing_months() {
+	$out = array();
+	foreach ( sn_rights_evidence_data() as $ym => $families ) {
+		foreach ( (array) $families as $e ) {
+			if ( isset( $e['summary']['train_swing'] ) ) {
+				$out[ (string) $ym ] = true;
+			}
+		}
+	}
+	return array_keys( $out );
 }
 
 /**

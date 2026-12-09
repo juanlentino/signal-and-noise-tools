@@ -61,29 +61,36 @@ $boot( $old, $read( array( $real( '2026-11-11', 241 ) ) ), array( 71 => $cut ) )
 sn_rights_evidence_run( $now );
 ok( 'openai claimed crawling.train moved from 2275 in 2026-10 to 241, more than 3x; no credited count for 2026-10 was kept or could be re-read, so the claimed counts are compared' === ( $record()['crawling']['train_swing'] ?? null ), 'D3 a re-read cut off inside October is not used: claimed against claimed, and the record says so: ' . json_encode( $record()['crawling']['train_swing'] ?? null ) );
 
-// E: a sensor fault never posts.
+// E: a sensor fault never posts, and its hold clears itself when a later read covers the month.
 $boot( array(), $read( array( $real( '2026-11-11', 70 ), $real( '2026-11-30', 5 ) ), true ) );
 $r   = sn_rights_evidence_run( $now );
-$why = implode( ' ', sn_rights_evidence_hold_reasons()['2026-11'] ?? array() );
-ok( 0 === $r['composed'] && array( '2026-11' ) === sn_rights_evidence_held( false ) && str_contains( $why, 'truncated' ) && array() === $stored(), 'E1 an aggregate read cut off on the month\'s last day composes nothing and holds the month, with the reason: ' . $why );
+$why = sn_rights_evidence_hold_reasons();
+ok( 0 === $r['composed'] && array( '2026-11' ) === sn_rights_evidence_held( false ) && str_contains( implode( ' ', $why['2026-11'] ?? array() ), 'truncated' ) && array() === $stored() && 'rule' === sn_rights_evidence_hold_by( '2026-11' ), 'E1 an aggregate read cut off on the month\'s last day composes nothing and holds the month, by the rule, with the reason: ' . json_encode( $why ) );
 $r = sn_rights_evidence_run( $now + $W );
-ok( 0 === $r['posted'] && array() === $GLOBALS['__k']['posts'] && array( '2026-11' ) === sn_rights_evidence_held( false ), 'E2 and it stays held: nothing posts when a window would have ended' );
+ok( 0 === $r['posted'] && array() === $GLOBALS['__k']['posts'] && array( '2026-11' ) === sn_rights_evidence_held( false ) && $why === sn_rights_evidence_hold_reasons(), 'E2 and it stays held while the read stays cut off: nothing posts, the reason is as it was' );
+$GLOBALS['__k']['aggregate'] = $read( array( $real( '2026-11-11', 70 ), $real( '2026-11-30', 5 ) ) );
+$later = $now + $W + DAY_IN_SECONDS;
+$r     = sn_rights_evidence_run( $later );
+ok( 1 === $r['composed'] && $r['ok'] && array() === sn_rights_evidence_held( false ) && array() === sn_rights_evidence_hold_reasons() && '' === sn_rights_evidence_hold_by( '2026-11' ) && $later + $W === ( $stored()['review_until'] ?? null ) && array() === $GLOBALS['__k']['posts'], 'E4 a later pass that reads the month completely releases the rule\'s hold with no Lift and composes into a new window: ' . json_encode( $r ) );
+$r = sn_rights_evidence_run( $later + $W );
+ok( 1 === $r['posted'] && 75 === ( json_decode( (string) ( $GLOBALS['__k']['posts'][0]['canonical'] ?? '{}' ), true )['crawling']['train_credited'] ?? null ), 'E5 and it posts when that window ends' );
 $boot( array(), $read( array( $real( '2026-11-11', 70 ) ) ) );
 $GLOBALS['__k']['rights'] = array( 'ok' => true, 'truncated' => true, 'rows' => array( array( 'family' => 'openai', 'observed_at' => '2026-11-05T00:00:00Z', 'path' => '/license.xml', 'hits' => 1, 'purpose' => 'train' ) ) );
-sn_rights_evidence_run( $now );
-$why = implode( ' ', sn_rights_evidence_hold_reasons()['2026-11'] ?? array() );
-ok( array( '2026-11' ) === sn_rights_evidence_held( false ) && str_contains( $why, 'rights stream' ) && str_contains( $why, 'truncated' ) && array() === $stored(), 'E3 a rights stream cut off inside the month holds it too: ' . $why );
+$r = sn_rights_evidence_run( $now );
+ok( 1 === $r['composed'] && array() === sn_rights_evidence_held( false ) && false === $record()['rights_reads']['complete'] && true === $record()['crawling']['complete'] && 70 === $record()['crawling']['train_credited'], 'E3 a rights stream at its cap is no fault: the record says rights_reads.complete false, as before, and the crawling counts are whole: ' . json_encode( $r ) );
 
 // F: a month the old rule held (November 2026 as the live site stores it) is worked again.
 $jump = 'openai crawling.train moved from 2275 in 2026-10 to 182, more than 3x';
 $held = static fn( array $reasons ) => $old + array( 'sn_rights_evidence_hold' => array( '2026-11' ), 'sn_rights_evidence_backlog' => array( '2026-11' ), 'sn_rights_evidence_hold_reasons' => $reasons ? array( '2026-11' => $reasons ) : array() );
-$with = static function ( array $opt ) use ( $now ) {
-	$opt[ SN_RIGHTS_EVIDENCE_OPTION ]['2026-11'] = array( 'openai' => array( 'uuid' => 'u', 'content_hash' => 'h', 'canonical' => '{"old":1}', 'status' => 'composed', 'ledger_path' => '', 'at' => 1, 'review_until' => $now - 9 * DAY_IN_SECONDS, 'summary' => array( 'reads' => 887, 'train' => 182 ), 'error' => '' ) );
+$bytes = static fn( $c ) => array( 'uuid' => 'u', 'content_hash' => 'h', 'canonical' => $c, 'status' => 'composed', 'ledger_path' => '', 'at' => 1, 'review_until' => $now - 9 * DAY_IN_SECONDS, 'summary' => array( 'reads' => 887, 'train' => 182 ), 'error' => '' );
+$with  = static function ( array $opt, array $families = array( 'openai' ) ) use ( $bytes ) {
+	foreach ( $families as $family ) { $opt[ SN_RIGHTS_EVIDENCE_OPTION ]['2026-11'][ $family ] = $bytes( '{"old":1}' ); }
 	return $opt;
 };
+ok( 'rule' === ( $boot( $with( $held( array( $jump ) ) ), $read( array() ) ) ?? sn_rights_evidence_hold_by( '2026-11' ) ) && 'owner' === ( $boot( $with( $held( array() ) ), $read( array() ) ) ?? sn_rights_evidence_hold_by( '2026-11' ) ) && 'owner' === ( $boot( $with( $held( array( $jump, 'sensor: timeout' ) ) ), $read( array() ) ) ?? sn_rights_evidence_hold_by( '2026-11' ) ) && '' === sn_rights_evidence_hold_by( '2026-10' ), 'F0 a hold stored before holds were marked: the rule\'s when every reason is an old jump reason, the owner\'s otherwise; a month not held has none' );
 $boot( $with( $held( array( $jump ) ) ), $read( array( $real( '2026-11-11', 70 ) ) ), array( 71 => $read( $october ) ) );
 $r = sn_rights_evidence_run( $now );
-ok( array() === $GLOBALS['__k']['posts'] && array() === sn_rights_evidence_held( false ) && array() === sn_rights_evidence_hold_reasons() && 70 === ( $stored()['summary']['train_credited'] ?? null ) && $now + $W === ( $stored()['review_until'] ?? null ) && ! isset( $record()['crawling']['train_swing'] ), 'F1 the old jump hold is released, the bytes composed under the old rule are never sent, and the month is recomposed into a fresh window: ' . json_encode( $r ) );
+ok( array() === $GLOBALS['__k']['posts'] && $r['ok'] && array() === sn_rights_evidence_held( false ) && array() === sn_rights_evidence_hold_reasons() && 70 === ( $stored()['summary']['train_credited'] ?? null ) && $now + $W === ( $stored()['review_until'] ?? null ) && ! isset( $record()['crawling']['train_swing'] ) && 1 === count( array_filter( $GLOBALS['__k']['fetch'], static fn( $c ) => array( 40, 'aggregate' ) === $c ) ), 'F1 the old jump hold is released, the bytes composed under the old rule are never sent, and the month is recomposed into a fresh window from one read: ' . json_encode( $r ) );
 $r = sn_rights_evidence_run( $now + $W );
 ok( 1 === $r['posted'] && 70 === ( json_decode( (string) ( $GLOBALS['__k']['posts'][0]['canonical'] ?? '{}' ), true )['crawling']['train_credited'] ?? null ) && array() === sn_rights_evidence_backlog(), 'F2 then posts on its own and leaves the backlog: ' . json_encode( $r ) );
 foreach ( array( 'the owner\'s own hold' => array(), 'a hold with another reason' => array( $jump, 'the worker refused openai: crawling: x' ) ) as $case => $reasons ) {
@@ -92,8 +99,40 @@ foreach ( array( 'the owner\'s own hold' => array(), 'a hold with another reason
 	sn_rights_evidence_run( $now + $W );
 	ok( array( '2026-11' ) === sn_rights_evidence_held( false ) && '{"old":1}' === ( $stored()['canonical'] ?? null ) && array() === $GLOBALS['__k']['posts'], "F3 $case still holds: nothing released, nothing recomposed, nothing posted" );
 }
-$boot( $with( $held( array( $jump ) ) ), $read( array( $real( '2026-11-11', 70 ), $real( '2026-11-30', 5 ) ), true ) );
+// Who placed a hold is stored, not read off the reason: the owner's outranks a rule's, whichever came first.
+foreach ( array( 'the owner holds, then a rule adds a reason' => array( '', 'sensor: timeout' ), 'a rule holds, then the owner does' => array( 'sensor: timeout', '' ) ) as $case => $order ) {
+	$boot( $with( $old ), $read( array( $real( '2026-11-11', 70 ) ) ), array( 71 => $read( $october ) ) );
+	foreach ( $order as $reason ) { sn_rights_evidence_hold_month( '2026-11', $reason ); }
+	sn_rights_evidence_run( $now );
+	ok( 'owner' === sn_rights_evidence_hold_by( '2026-11' ) && array( '2026-11' ) === sn_rights_evidence_held( false ) && '{"old":1}' === ( $stored()['canonical'] ?? null ), "F3b $case: the owner's, and only a Lift releases it" );
+}
+$boot( $with( $old ), $read( array( $real( '2026-11-11', 70 ) ) ) );
+sn_rights_evidence_hold_month( '2026-11', 'the worker refused openai: crawling: x', 'worker' );
 sn_rights_evidence_run( $now );
-ok( array( '2026-11' ) === sn_rights_evidence_held( false ) && '{"old":1}' === ( $stored()['canonical'] ?? null ), 'F4 a read that does not cover the month releases nothing: the stored bytes are kept until it can be recomposed' );
+ok( 'worker' === sn_rights_evidence_hold_by( '2026-11' ) && array( '2026-11' ) === sn_rights_evidence_held( false ), 'F3c a hold the worker\'s refusal placed is not released by a re-read: the bytes were wrong, not the read' );
+sn_rights_evidence_release_hold( '2026-11' );
+ok( array() === sn_rights_evidence_held( false ) && array() === sn_rights_evidence_hold_reasons() && '' === sn_rights_evidence_hold_by( '2026-11' ) && array() === get_option( 'sn_rights_evidence_hold_by' ), 'F3d a release takes the month off the hold with its reasons and its mark' );
+// Atomic: when the replacement does not compose, the old records and the old hold are exactly as they were.
+$before = $with( $held( array( $jump ) ) );
+$boot( $before, $read( array( $real( '2026-11-11', 70 ), $real( '2026-11-30', 5 ) ), true ) );
+$r = sn_rights_evidence_run( $now );
+ok( str_contains( $r['error'], 'truncated' ) && $before[ SN_RIGHTS_EVIDENCE_OPTION ] === sn_rights_evidence_data() && array( '2026-11' ) === sn_rights_evidence_held( false ) && array( '2026-11' => array( $jump ) ) === sn_rights_evidence_hold_reasons(), 'F4 a read that does not cover the month changes nothing: the stored records, the hold and its reasons are as they were: ' . json_encode( $r ) );
+$before = $with( $held( array( $jump ) ), array( 'openai', 'anthropic' ) );
+$boot( $before, $read( array( $real( '2026-11-11', 70 ) ) ), array( 71 => $read( $october ) ) );
+sn_rights_evidence_run( $now );
+ok( $before[ SN_RIGHTS_EVIDENCE_OPTION ] === sn_rights_evidence_data() && array( '2026-11' ) === sn_rights_evidence_held( false ), 'F5 a read that no longer shows a family with stored bytes replaces nothing: no record is dropped without its replacement' );
+
+// G: the two paths the cases above do not walk.
+$jan = strtotime( '2027-01-05T22:00:00Z' ); // The current month is December; November is a backlog month, 66 days of read.
+$boot( $with( $held( array( $jump ) ) ), $read( array( $real( '2026-11-11', 70 ), $real( '2026-12-11', 9 ) ) ) );
+$r = sn_rights_evidence_run( $jan );
+ok( '2026-11' === $r['month'] && 1 === $r['composed'] && array() === sn_rights_evidence_held( false ) && $jan + $W === ( $stored()['review_until'] ?? null ), 'G1 a rule-held month that is no longer the current one is still worked from the backlog and released: ' . json_encode( $r ) );
+$boot( array(), $read( array( $real( '2026-11-11', 70 ) ) ) );
+sn_rights_evidence_run( $now );
+$GLOBALS['__k']['reply'] = array( 'code' => 422, 'body' => json_encode( array( 'ok' => false, 'error' => 'rights-evidence refused', 'divergences' => array( array( 'crawling', 'x' ) ) ) ) );
+$r = sn_rights_evidence_run( $now + $W );
+unset( $GLOBALS['__k']['reply'] );
+$r2 = sn_rights_evidence_run( $now + $W + DAY_IN_SECONDS );
+ok( 1 === $r['refused'] && 'worker' === sn_rights_evidence_hold_by( '2026-11' ) && 1 === $r2['composed'] && array( '2026-11' ) === sn_rights_evidence_held( false ) && 1 === count( $GLOBALS['__k']['posts'] ), 'G2 a worker refusal holds as the worker: the family is recomposed, and no pass releases the hold or sends again: ' . json_encode( $r2 ) );
 
 echo "Result: $pass passed, $fail failed.\n";

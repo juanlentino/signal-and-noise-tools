@@ -35,6 +35,7 @@ function sn_rights_evidence_backlog_set( array $m ) { $m = array_values( array_u
 $GLOBALS['__re']['sent'] = array();
 function sn_rights_evidence_send( array $entry, $now ) { $GLOBALS['__re']['sent'][] = $entry['uuid']; unset( $entry['canonical'] ); return array( array( 'status' => 'pending', 'ledger_path' => 'rights-evidence/' . $entry['uuid'] . '/v1.json' ) + $entry, 'posted' ); }
 require SNT_PATH . 'inc/rights-evidence-review.php';
+require SNT_PATH . 'inc/rights-evidence-hold-by.php';
 require SNT_PATH . 'inc/rights-evidence-post-now.php';
 require SNT_PATH . 'inc/admin-post-actions/rights-evidence-post-now.php';
 require SNT_PATH . 'inc/rights-evidence-retractions.php';

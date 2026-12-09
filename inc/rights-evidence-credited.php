@@ -8,8 +8,9 @@
  * uses (inc/machine-readers-basis-ladder.php). The more-than-3x rule compares
  * credited counts and holds nothing: a swing that survives crediting is
  * written into the record as crawling.train_swing and the month posts when
- * its review window ends (owner ruling 2026-12-09). A read that does not cover
- * the month is the one thing that holds: sn_rights_evidence_read_fault().
+ * its review window ends (owner ruling 2026-12-09). An aggregate read that
+ * does not cover the month makes both counts wrong, and is the one thing here
+ * that holds: sn_rights_evidence_read_fault().
  *
  * @package SignalNoiseTools
  * @since Unreleased
@@ -45,9 +46,10 @@ function sn_rights_evidence_train_credited( $family, array $month, array $rows, 
 }
 
 /**
- * Why a composed record's reads do not cover its month, '' when they do. Such
- * a record is never stored or posted: the caller returns this as the compose
- * error, which holds the month with it.
+ * Why a composed record's crawling counts are short, '' when they are whole.
+ * Such a record is never stored: the caller returns this as the compose error.
+ * A rights stream at its cap is not this: those counts are a floor and the
+ * record says so (rights_reads.complete false).
  *
  * @param array $payload A composed record.
  * @return string
@@ -55,11 +57,6 @@ function sn_rights_evidence_train_credited( $family, array $month, array $rows, 
 function sn_rights_evidence_read_fault( array $payload ) {
 	if ( empty( $payload['crawling']['complete'] ) ) {
 		return sprintf( 'sensor: the aggregate read was truncated before %s ended; a month whose read is incomplete is not posted', $payload['month'] );
-	}
-	foreach ( array( 'rights_reads', 'retrieval_reads', 'unlabelled_reads' ) as $block ) {
-		if ( empty( $payload[ $block ]['complete'] ) ) {
-			return sprintf( 'sensor rights stream: the %s read was truncated inside %s; a month whose read is incomplete is not posted', $payload['family'], $payload['month'] );
-		}
 	}
 	return '';
 }
@@ -93,10 +90,9 @@ function sn_rights_evidence_reread_credited( $family, array $prev, $now, &$read 
 }
 
 /**
- * The swing for one family, '' when none: its train count against the
- * previous month's posted record, credited against credited. A previous
- * record that kept no credited count is re-read from the sensor; when that
- * cannot be done the claimed counts are compared, and the sentence says so.
+ * The swing for one family, '' when none: credited against the previous
+ * month's posted record (re-read when it kept no credited count, else the
+ * claimed counts, and the sentence says which).
  *
  * @param string     $family   Sensor family slug.
  * @param string     $ym       YYYY-MM being composed.
@@ -134,9 +130,8 @@ function sn_rights_evidence_swing( $family, $ym, $claimed, $credited, $now, &$re
 }
 
 /**
- * A composed record with its credited train count, what that count leaves
- * out, and the swing when there is one. crawling.train, the identity triple
- * and the schema are untouched: the worker checks all three.
+ * A composed record with its credited count, what it leaves out, and its
+ * swing. crawling.train, the identity triple and the schema stay: the worker checks them.
  *
  * @param array      $payload From sn_rights_evidence_compose().
  * @param array      $month   {month, start, end}.

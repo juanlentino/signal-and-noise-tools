@@ -79,7 +79,7 @@ require __DIR__ . '/../inc/rights-evidence-dry-run.php';
 require __DIR__ . '/../inc/rights-evidence-review.php';
 require __DIR__ . '/../inc/machine-readers-basis.php'; // the credit ladder the credited count runs on
 require __DIR__ . '/../inc/rights-evidence-credited.php';
-require __DIR__ . '/../inc/rights-evidence-rework.php';
+require __DIR__ . '/../inc/rights-evidence-hold-by.php';
 require __DIR__ . '/../inc/rights-evidence.php';
 require __DIR__ . '/../inc/rights-evidence-post-now.php';
 require __DIR__ . '/../inc/rights-evidence-retractions.php';
@@ -489,6 +489,7 @@ ok( array( 'reads' => 9, 'train' => 7, 'train_verified' => 2 ) === sn_rights_evi
 ok( array( 'reads' => 9, 'train' => 7 ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7 ) ) ), 'R2d a record with no identity block keeps none: unknown is not zero' );
 ok( array( 'reads' => 9, 'train' => 7 ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7 ), 'identity' => array( 'crawling' => array( 'train' => array( 'verified' => 2, 'unverified' => 1, 'unverifiable' => 4 ) ) ) ) ), 'R2d2 nor does a month with days from before verification was recorded: unverifiable is not unverified' );
 ok( array( 'reads' => 9, 'train' => 7, 'train_credited' => 5, 'train_swing' => 'x' ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7, 'train_credited' => 5, 'train_swing' => 'x' ) ) ), 'R2e the kept summary carries the credited count and the swing the record states' );
+ok( array( '2026-08' ) === sn_rights_evidence_swing_months(), 'R2f the watch can name the month whose record states a swing' );
 $r = sn_rights_evidence_run( $now + $W );
 ok( 2 === $r['posted'] && 2 === count( $GLOBALS['__k']['posts'] ) && $r['ok'], 'R2b the month with a stated swing posts when its window ends: ' . json_encode( $r ) );
 foreach ( array( 'no summary' => array( 'summary' => null ), 'a conflict' => array( 'status' => 'conflict' ), 'never posted' => array( 'ledger_path' => '' ) ) as $case => $extra ) {
