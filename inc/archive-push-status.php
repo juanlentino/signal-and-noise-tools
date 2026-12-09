@@ -42,21 +42,24 @@ function snt_watch_ripe_archive_push( $watch, $now, $state = null ) {
 	unset( $watch );
 	$state = is_array( $state ) ? $state : array( 'configured' => null !== sn_archive_push_keys(), 'last' => get_option( SN_ARCHIVE_PUSH_LAST_OPT, array() ) );
 	$last  = (array) $state['last'];
-	$open = array();
-	$ids  = array();
+	$open   = array();
+	$ids    = array();
+	$booked = false;
 	foreach ( (array) ( $last['failures'] ?? array() ) as $id => $f ) {
 		if ( (int) ( $f['requested_at'] ?? 0 ) > (int) $now - 7 * DAY_IN_SECONDS ) {
 			$ids[] = (int) $id;
 			// Status 0 is no response at all, never "HTTP 0" (unknown is not zero).
 			$status = (int) ( $f['status'] ?? 0 );
+			$retry    = function_exists( 'sn_archive_push_next_delay' ) && (int) ( $f['attempt'] ?? 1 ) >= 1 && sn_archive_push_next_delay( (int) ( $f['attempt'] ?? 1 ), $status ) > 0;
+			$booked   = $booked || $retry;
 			$open[] = sprintf( 'post %d, %s UTC, %s, attempt %d%s', (int) $id, gmdate( 'Y-m-d H:i', (int) $f['requested_at'] ), $status > 0 ? 'HTTP ' . $status : 'no response', (int) ( $f['attempt'] ?? 1 ), '' !== (string) ( $f['reason'] ?? '' ) ? ' (' . $f['reason'] . ')' : '' )
-				. ( function_exists( 'sn_archive_push_next_delay' ) && (int) ( $f['attempt'] ?? 1 ) >= 1 && sn_archive_push_next_delay( (int) ( $f['attempt'] ?? 1 ), $status ) > 0 ? ', a retry is booked' : '' ); // nothing to do while one is.
+				. ( $retry ? ', a retry is booked' : '' ); // nothing to do while one is.
 		}
 	}
 	if ( $open ) {
 		sort( $ids );
-		// The state is which notes are failing: the note also carries the time and the attempt, which move with each retry.
-		return array( 'ripe' => true, 'note' => 'push FAILED and not since accepted: ' . implode( '; ', array_slice( $open, -5 ) ), 'key' => 'failed:' . implode( ',', $ids ) );
+		// The state is which notes are failing and whether a retry is still booked (it heals by itself) or none is left (it needs a hand): the note also carries the time and the attempt, which move with each retry.
+		return array( 'ripe' => true, 'note' => 'push FAILED and not since accepted: ' . implode( '; ', array_slice( $open, -5 ) ), 'key' => ( $booked ? 'retrying:' : 'failed:' ) . implode( ',', $ids ) );
 	}
 	// The quiet states come AFTER the failures: keys removed since a failed
 	// push do not make that note captured.
