@@ -36,6 +36,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * list-cron-events, get-cron-history, run-insights-scan,
  * get-insights, unschedule-cron-event, get-audit-log, run-audit-prune.
  *
+ * A registration that uses this callback also declares
+ * `'required_capabilities' => array( 'manage_options' )` on the next line
+ * (core 7.2). Core checks the list first and this callback second, so the
+ * answer is the same; the declaration is what core's REST record and
+ * `wp_get_abilities( has_required_capabilities )` read. Keep this body one
+ * capability check: tests/abilities-required-capabilities.php rests on it.
+ *
  * @return bool
  */
 function snt_ability_perm_manage_options() {

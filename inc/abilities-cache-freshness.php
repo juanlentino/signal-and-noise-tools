@@ -39,6 +39,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Reports whether the edge is serving the current render, from the same derive layer the Classic Admin cell and the OpenStation tile render — so all three surfaces cannot disagree. `last` is the verdict of the most recent purge: `fresh` (the edge served the current render), `stale` (it did not), `pending` (a purge fired and its deferred verification has not run yet — an auto purge, which is what a plugin or theme update triggers, writes no verdict until its cron verify lands about 75 seconds later), or `unknown` (no usable report at all). READ `pending` AS A KNOWN STATE, not a failure: a purge demonstrably happened and `last_time` says when. `post_save` counts POST-SAVE probes only — manual purges do not write there, so those figures cannot be moved by pressing Purge, and a rising `stale` there means a per-post purge genuinely failed to clear the edge. `state: never_probed` means no verdict has ever been recorded, which is an absence of evidence and never a clean edge. Read-only; triggers no probe, because a reader that measured would change what it reports by being asked.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_cache_freshness',
 		'input_schema'        => array(
 			'type'                 => 'object',

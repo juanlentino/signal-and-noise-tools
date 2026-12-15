@@ -93,6 +93,7 @@ add_action( 'wp_abilities_api_init', function () {
 			'description'         => $def[2] . ' Read-only.',
 			'category'            => 'analytics',
 			'permission_callback' => 'snt_ability_perm_manage_options',
+			'required_capabilities' => array( 'manage_options' ),
 			'execute_callback'    => $def[1],
 			'input_schema'        => array( 'type' => 'object', 'default' => array(), 'properties' => $props, 'additionalProperties' => false ),
 			'output_schema'       => 'signal-noise/get-analytics-vitals' === $slug ? snt_metrics_vitals_output_schema() : array( 'type' => 'object' ),

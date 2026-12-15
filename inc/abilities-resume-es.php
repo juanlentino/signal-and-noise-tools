@@ -130,6 +130,7 @@ add_action(
 				'description'         => __( 'The Spanish CV (/cv/) as stored text, in the English résumé document\'s shape (hero, pdf, experience, earlier, education, affiliations, publications, skills, stats, built, variants.operations for the one-résumé layout, translated_from). Without document: returns the current document, its source (stored or the bundled seed), the English version code and the stale diff. With document: refuses a phone anywhere and a document that does not render, then returns the line diff; dry_run false stores it and re-renders /cv/ and JuanLentino_CV.pdf. Contact details always come from the English résumé. No plugin release is needed for a Spanish update.', 'signal-and-noise-tools' ),
 				'category'            => 'content',
 				'permission_callback' => 'snt_ability_perm_manage_options',
+				'required_capabilities' => array( 'manage_options' ),
 				'execute_callback'    => 'snt_resume_es_apply',
 				'input_schema'        => array(
 					'type'                 => 'object',

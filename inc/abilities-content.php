@@ -68,6 +68,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns the most recent RSS feed request timestamp + 24h / 7d / 30d totals + unique visitor counts, plus feed opens (7d / 30d totals and top notes, a floor: "at least"). Backed by the sn_rss_tracker module. Use to verify RSS feed traffic before changing feed structure or auditing crawler activity.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_rss_stats_local',
 		'input_schema'        => array(
 			// See the purge-all-caches comment: a bodyless call arrives as null and
@@ -184,6 +185,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Folds one or more source post tags into a canonical tag: reassigns every post to the canonical tag, deletes the sources, and 301-redirects the old /notes/tag/ archives. Destructive and not idempotent. Use to consolidate near-duplicate tags (e.g. "AI-Generated Music" + "AI Generated Music").',
 		'category'            => 'content',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_merge_tags',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -227,6 +229,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Deletes every post_tag term that has zero posts. Destructive. Use to clear tag cruft after merges/imports.',
 		'category'            => 'content',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_prune_unused_tags',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -254,6 +257,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Drafts the one-sentence description for undescribed, in-use tags, in the house voice — the few-shot examples are the owner-approved seed sentences (v13.23.0), so the register is pinned to signed-off prose. Named tags only, or every undescribed in-use tag when tags is omitted; zero-post tags are refused with reason unused_prune_instead (their fix is pruning, the tag_hygiene rule). AI-billed (feature tag_describe in the monthly itemization), capped at 10 drafts per call (over-cap targets return over_per_run_cap). Read-only: returns drafts; apply-tag-description writes one.',
 		'category'            => 'content',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_describe_tags',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -289,6 +293,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Writes ONE tag description, only where the term\'s description is still empty — the seed\'s never-clobber rule, so an owner edit in wp-admin always wins the race (a non-empty description returns status skipped_nonempty, not an error). No AI call: pair with describe-tags, or pass a hand-written sentence.',
 		'category'            => 'content',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_apply_tag_description',
 		'input_schema'        => array(
 			'type'                 => 'object',

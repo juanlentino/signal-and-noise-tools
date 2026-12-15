@@ -8,17 +8,18 @@
 # resolves to nothing, so PHPStan errors on it (undefined-symbol checks fire at
 # level 0+), before it can fatal in production.
 #
-# NOTE (2026-12-08, WP 7.2): php-stubs/wordpress-stubs v7.2.0 is published, and
-# the `^7.0` constraint in composer.json resolves to it (no lock is committed),
-# so a green run here is verified against the 7.2 API surface, the version
-# production runs. When a WordPress release ships before its stubs, compatibility
+# NOTE (2026-12-15, WP 7.2 floor): the plugin requires WordPress 7.2 and calls
+# its API unguarded (WP_Ability::prepare_input(), wp_prepare_json_value_for_client()),
+# so composer.json asks for php-stubs/wordpress-stubs `^7.2`: an older stub set
+# can no longer resolve (no lock is committed) and a green run here is verified
+# against the 7.2 API surface, the version production runs. When a WordPress release ships before its stubs, compatibility
 # rests on the audit recorded in the CHANGELOG until they publish, not on this gate.
 #
 # Architecture: we bootstrap php-stubs/wordpress-stubs DIRECTLY on phpstan core,
 # NOT via szepeviktor/phpstan-wordpress. That extension is abandoned (maintainer
 # stepped away from the WP ecosystem) and its stable release capped stubs at
-# <7.0. Dropping it lets us pin stubs to ^7.0 to match production (Cloudways: WP
-# 7.0.x) AND removes the abandoned dependency. The unknown-symbol gate is
+# <7.0. Dropping it lets us pin stubs to the WordPress production runs (^7.2
+# since 2026-12) AND removes the abandoned dependency. The unknown-symbol gate is
 # unaffected — it comes from the stubs + phpstan core, not the extension. What we
 # give up (WP-specific dynamic return types + hook-callback rules) is marginal at
 # level 1; the load-bearing bits are replicated below:
@@ -52,7 +53,7 @@ parameters:
 	scanDirectories:
 		- lib/pdf/vendor/dompdf/dompdf/src
 	bootstrapFiles:
-		# WordPress core function/class signatures (^7.0 — matches production).
+		# WordPress core function/class signatures (^7.2, matches production).
 		- vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
 		# Core WP constants the stubs omit; see the file header for why.
 		- phpstan-bootstrap.php

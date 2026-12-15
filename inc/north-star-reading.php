@@ -232,6 +232,7 @@ add_action(
 				'description'         => __( 'Weekly engaged readers: human visitor-days with at least one core page read past the scroll or dwell floor, over four rolling weeks, with the supporting metrics (deep readers, intent actions, resume/contact visits, RSS readers, search clicks, notes published). layers.quality.likely_automated_share is OBSERVE-ONLY: the percent of human visitor-days (all pages, the bot-signals window) the beacon signals score as likely automated; it is never subtracted from value. calibration (28 days) counts core-page visitor-days per device that reached each scroll and dwell floor; calibration.by_score splits the same visitor-days into three cohorts by the beacon bot-signal score (presumed_human: scored under the threshold, likely_automated: scored at it, not_scored: carried no signals), side by side and never subtracted, basis inferred; its cohorts are null with a reason when the signals cannot be read whole. Cached for an hour.', 'signal-and-noise-tools' ),
 				'category'            => 'diagnostics',
 				'permission_callback' => 'snt_ability_perm_manage_options',
+				'required_capabilities' => array( 'manage_options' ),
 				'execute_callback'    => 'snt_ability_north_star',
 				'input_schema'        => array(
 					'type'                 => 'object',

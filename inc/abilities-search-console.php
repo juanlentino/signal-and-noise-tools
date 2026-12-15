@@ -404,6 +404,7 @@ add_action( 'wp_abilities_api_init', function () {
 			'description'         => $def['description'],
 			'category'            => 'diagnostics',
 			'permission_callback' => 'snt_ability_perm_manage_options',
+			'required_capabilities' => array( 'manage_options' ),
 			'execute_callback'    => $def['execute'],
 			'input_schema'        => array(
 				'type'                 => 'object',

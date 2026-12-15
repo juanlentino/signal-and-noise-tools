@@ -64,7 +64,7 @@ function snt_ai_official_feature_open_to_user( $id ) {
 	if ( ! class_exists( 'WordPress\\AI\\Access_Control\\Feature_Access' ) ) {
 		return true;
 	}
-	return current_user_can( 'wpai_use_feature', $id ); // phpcs:ignore WordPress.WP.Capabilities.Unknown -- the AI plugin's meta capability, mapped by Feature_Access::map_meta_cap().
+	return current_user_can( 'wpai_use_feature', $id ); // The AI plugin's meta capability, mapped by Feature_Access::map_meta_cap().
 }
 
 /**

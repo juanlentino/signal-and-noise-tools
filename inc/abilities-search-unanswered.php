@@ -35,6 +35,7 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'Queries with 5+ impressions and 0 clicks in the synced Search Console window (28 days ending ~3 days back), summed across the pages Google showed: most shown first, capped at 25 with `more` counting the rest ("the list is capped, not complete"). Each row: query, impressions, impression-weighted average position, the page Google showed most, and no_note:true when that page is the home page or an index. state: never_synced | awaiting_sync (synced before the query x page rows existed) | fetch_failed | measured; measured with no rows is the real zero. fetch_capped:true means the sync read only its top 500 query x page rows. Arithmetic over the stored rows, never a model. Read-only.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_search_unanswered',
 		'input_schema'        => array(
 			'type'                 => 'object',

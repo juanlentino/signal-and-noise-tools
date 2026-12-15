@@ -39,6 +39,7 @@ add_action( 'wp_abilities_api_init', function () {
 			. '`unnamed` answers "what is inside agent \'\'": the top 20 of {ua_sample, hits, verified_hits, not_measured, networks, basis} from the edge\'s own list of user agents that matched no taxonomy entry (a sanitized sample the edge keeps only on a miss), folded per sample, hits descending; networks is the top 5 {network, hits}. When the edge cannot split that list by verification and network (rights-signals before 1.30.0), verified_hits is null and basis unmeasured, never 0. That list carries no day, so hits less verified_hits is unverified OR unverifiable: a read from before the edge recorded verification (2026-09-27 15:49:59 UTC, SN_RIGHTS_EVIDENCE_VERIFIED_SINCE) counts as not verified there. null means that list could not be read; [] means every read matched. A sample is what the client sent (basis claimed), not an identity. Read-only.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_machine_readers_crosstab',
 		// Spelled out per registration: tests/abilities-categories.php reads the
 		// input_schema off the source, and a shared variable is invisible to it.
@@ -84,6 +85,7 @@ add_action( 'wp_abilities_api_init', function () {
 			. '`truncated: true` means the stream hit the edge\'s 500-row cap and the OLDEST reads in the window are missing. `ok: false` carries the sensor `error` and no rows. Read-only.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_rights_reads',
 		// Spelled out per registration: tests/abilities-categories.php reads the
 		// input_schema off the source, and a shared variable is invisible to it.

@@ -66,6 +66,7 @@ function snt_abilities_zenodo_register() {
 		'description'         => 'Whether the site\'s signed documents (notes and pillar essays) carry Zenodo DOIs: the environment (sandbox or production), whether a token is set, every document\'s state counted (minted, ready, anchor-pending, sandbox, or a failed deposit with its error), and the rows not yet minted. Read-only; deposits run from the anchor confirmation and the hourly pass.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_zenodo_status',
 		'input_schema'        => array(
 			'type'                 => 'object',

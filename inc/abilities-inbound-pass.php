@@ -37,6 +37,7 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'Every published note with ZERO inbound links, the older notes already judged ready to link to it, and every scheduled note with its outbound link count. PAST: for each published post with no inbound link in the link graph, however old, the pass takes its top related published notes and runs the pair-suggest judgment (older → new); a link verdict with a valid anchor is listed under notes[].pairs[] as outcome:ready with the anchor — the same verdict the link_opportunities worklist reads, so Apply (ai-link-apply, source=older note, target=the unlinked note) is one call. A per-run pair budget bounds model calls; deferred counts what waits for the next run. PRESENT: a publish schedules a run minutes later. FUTURE: scheduled[] lists future posts with outbound (their note links); a scheduled note with outbound:0 is fixable before it publishes. state:unavailable means the AI provider did not answer — fail-closed, never zero pairs; artifact:unbuilt on a note means the ML related artifact had not indexed it yet. Read-only over the stored option; never calls the model.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_inbound_pass',
 		'input_schema'        => array(
 			'type'                 => 'object',

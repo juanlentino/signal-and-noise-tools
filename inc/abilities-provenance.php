@@ -173,6 +173,7 @@ function snt_abilities_provenance_register() {
 		// silently refused the ability (owner-caught live via Query Monitor).
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_anchor_status',
 		'input_schema'        => array(
 			// The top-level default, per the house rule for READ abilities
@@ -212,6 +213,7 @@ function snt_abilities_provenance_register() {
 		'description'         => 'Asks the provenance Worker to upgrade pending OpenTimestamps proofs now instead of waiting for the hourly cron. Idempotent: only genuinely Bitcoin-confirmed proofs flip.',
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_anchor_sweep',
 		'input_schema'        => array(
 			'type'                 => 'object',

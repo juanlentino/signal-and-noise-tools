@@ -30,6 +30,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'QUEUES a fresh weekly analytics narration — a short prose "what happened this week" digest (headline + 2-3 paragraphs + terse numeric highlights) over the last 7 days of first-party analytics: totals, week-over-week deltas, engagement, top pages/sources/events, and (when present) non-human edge traffic. Generation runs in the BACKGROUND (a large AI call that would exceed a request timeout inline), so this returns immediately with a queued status — read the finished digest with get-narration a moment later. Cookieless: only aggregate counts, never sessions or per-visitor journeys. Cached for 7 days; if a digest is already cached this reports so instead of regenerating — pass force=true to regenerate anyway.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_run_narration',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -68,6 +69,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns the cached weekly analytics digest (headline + paragraphs + highlights + metadata) with state:ready; null when none has been generated yet; or state:unavailable with reason/message/failed_at when the last generation FAILED — a dead provider is reported as a fault, never as an empty digest. Read-only — never triggers an AI call.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_narration',
 		'input_schema'        => array(
 			'type'                 => 'object',

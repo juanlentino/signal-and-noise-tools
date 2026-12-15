@@ -24,6 +24,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Emergency refresh of the page caches: transients and the Cloudflare edge. NOT needed after a deploy or a post save; both refresh the caches on their own (20.9.0), and a failed refresh is mailed by the alert run. Use it only when a page is visibly wrong and stays wrong. Redis (the object cache) is left alone unless flush_object_cache is true. The response reports whether the Cloudflare zone purge was actually confirmed (v10.4.1); ok is false when the CF leg could not run or was rejected.',
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_purge_all_caches',
 		'input_schema'        => array(
 			// The abilities REST controller passes null when a GET or DELETE
@@ -83,6 +84,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns current theme version, current plugin version, latest available versions from GitHub, and whether updates are available — plus a `workers` array for the five owned Cloudflare workers (live probe vs latest GitHub tag; unprobeable/unknown rows stay visible). Pass force_refresh=true to clear the GitHub-tag + update_themes/update_plugins + worker probe transients first so the answer is freshly fetched (replaces the removed force-check-updates ability; clears caches only, never user data). Read-only; safe to call anytime.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_deploy_status',
 		'input_schema'        => array(
 			// See the purge-all-caches comment: a bodyless call arrives as null and
@@ -199,6 +201,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Removes the active theme\'s wp_template and wp_template_part rows the Site Editor has saved that override the theme files (navigation menus and other themes\' rows are kept). Returns the count cleared. Use this if Site Editor edits have introduced regressions.',
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_clear_template_overrides',
 		'input_schema'        => array(
 			// See the purge-all-caches comment: a bodyless call arrives as null and
@@ -233,6 +236,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns the slugs and post types of the active theme\'s wp_template / wp_template_part rows currently overriding theme files (the set clear-template-overrides removes). Read-only inspection before the destructive clear-template-overrides.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_list_template_overrides',
 		'input_schema'        => array(
 			// v2.5.4: see purge-all-caches comment.
@@ -278,6 +282,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Runs the full site-health check suite immediately instead of waiting on the 24h cache, and stores the scan for the Health tab, widget, and attention badge.',
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_run_health_scan',
 		'input_schema'        => array(
 			'type'                 => 'object',
