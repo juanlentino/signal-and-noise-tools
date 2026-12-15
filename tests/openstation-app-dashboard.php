@@ -222,7 +222,9 @@ namespace {
 	class SNT_Test_Ability {
 		private $a;
 		public function __construct( array $a ) { $this->a = $a; }
-		public function check_permissions( $in ) { $GLOBALS['__perm_asked']++; return call_user_func( $this->a['permission_callback'], $in ); }
+		// Core 7.2: the caller prepares first. This one refuses a marked hook, as a schema would.
+		public function prepare_input( $in ) { $GLOBALS['__order'][] = 'prepare'; return '__schema_refused__' === ( $in['hook'] ?? '' ) ? new WP_Error( 'ability_invalid_input', 'Ability has invalid input.' ) : $in; }
+		public function check_permissions( $in ) { $GLOBALS['__order'][] = 'permission'; $GLOBALS['__perm_asked']++; return call_user_func( $this->a['permission_callback'], $in ); }
 		public function execute( $in ) { return call_user_func( $this->a['execute_callback'], $in ); }
 	}
 	$GLOBALS['__got'] = array();
@@ -250,6 +252,11 @@ namespace {
 	// ability is resolved, so the resolved list and the impl log stay as they
 	// were. Deleting either guard in the app file turns one of these red.
 	ok( $has_cron && 4 === $GLOBALS['__perm_asked'] && 4 === count( $GLOBALS['__got'] ), 'every resolved ability was asked check_permissions() once, not trusted from the menu (' . $GLOBALS['__perm_asked'] . ' asks for ' . count( $GLOBALS['__got'] ) . ' resolutions)' );
+	// Core 7.2's order (prepare, then permission, then execute): input the ability
+	// refuses reaches neither its permission callback nor its impl.
+	ok( $has_cron && array( 'prepare', 'permission', 'prepare', 'permission', 'prepare', 'permission', 'prepare', 'permission' ) === ( $GLOBALS['__order'] ?? array() ), 'each dispatch prepared its input before it asked for permission' );
+	if ( $has_cron ) { $app->actions['cron_run']( $st5, $os5, array( 'hook' => '__schema_refused__', 'args' => '[]' ) ); }
+	ok( $has_cron && 'Ability has invalid input.' === end( $os5->toasts ) && 4 === $GLOBALS['__perm_asked'] && 1 === count( $GLOBALS['__ran'] ), 'refused input is toasted in the ability`s own words; no permission callback is asked and nothing runs' );
 	$GLOBALS['__can'] = false;
 	$got_before = $GLOBALS['__got']; $ran_before = $GLOBALS['__ran']; $cleared_before = $GLOBALS['__cleared'];
 	if ( $has_cron ) { $app->actions['cron_run']( $st5, $os5, array( 'hook' => 'other_plugin_cron', 'args' => '[]' ) ); }

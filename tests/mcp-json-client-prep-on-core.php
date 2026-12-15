@@ -90,10 +90,19 @@ foreach ( $roots as $rl => $schema ) {
 		$r = sn_mcp_call_tool( $tool, array() );
 		$want = json_encode( $old_wrap( $v, $schema ) );
 		$got  = isset( $r['result']['structuredContent'] ) ? json_encode( $r['result']['structuredContent'] ) : json_encode( $r );
-		// A value its own schema refuses is an output-schema error either way; only served values are compared.
-		ok( $want === $got || ! empty( $r['result']['isError'] ), "$rl, $vl: $got (unchanged)" );
+		// The one pair its own schema refuses (an object under a list root) is an output error before and after.
+		$refused = 'a list root' === $rl && 'an object with an empty member' === $vl;
+		ok( $refused ? ! empty( $r['result']['isError'] ) : $want === $got, "$rl, $vl: " . ( $refused ? 'refused by its own output schema, as before' : "$got (unchanged)" ) );
 	}
 }
+// With a schema that DESCRIBES the nested property: this is the case that moves
+// the day the helper is handed the real schema, at either site.
+$described = array( 'type' => array( 'object', 'null' ), 'properties' => array( 'by_tool' => array( 'type' => 'object' ), 'rows' => array( 'type' => 'array' ) ) );
+jp_ability( $slug, $described, array( 'by_tool' => array(), 'rows' => array() ) );
+ok( '{"result":{"by_tool":[],"rows":[]}}' === json_encode( sn_mcp_call_tool( $tool, array() )['result']['structuredContent'] ?? null ), 'a wrapped root whose schema describes an empty object-typed property: {"result":{"by_tool":[],"rows":[]}} (unchanged)' );
+$described['type'] = 'object';
+jp_ability( $slug, $described, array( 'by_tool' => array(), 'rows' => array() ) );
+ok( '{"by_tool":[],"rows":[]}' === json_encode( sn_mcp_call_tool( $tool, array() )['result']['structuredContent'] ?? null ), 'the same under an unwrapped object root: {"by_tool":[],"rows":[]} (unchanged)' );
 jp_ability( $slug, array( 'type' => 'array' ), array() );
 ok( '{"result":[]}' === json_encode( sn_mcp_call_tool( $tool, array() )['result']['structuredContent'] ), 'an empty LIST stays {"result":[]}: the list rule is ours, kept on top of core\'s cast' );
 jp_ability( $slug, array( 'type' => array( 'object', 'null' ) ), array() );
