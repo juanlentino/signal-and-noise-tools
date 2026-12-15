@@ -191,7 +191,10 @@ function sn_mcp_list_tools( $door = SN_MCP_DOOR_READ ) {
  * @return array<string,mixed>
  */
 function sn_mcp_success_result( $data ) {
-	$structured = ( is_array( $data ) && empty( $data ) ) ? (object) array() : $data;
+	// Core's cast (7.2), told only that the value is an object: an empty array
+	// becomes {} and nothing nested is touched, byte for byte what the hand
+	// cast did (tests/mcp-json-client-prep-on-core.php).
+	$structured = is_array( $data ) ? wp_prepare_json_value_for_client( $data, array( 'type' => 'object' ) ) : $data;
 	return array(
 		'content'           => array(
 			array( 'type' => 'text', 'text' => (string) wp_json_encode( $data, JSON_UNESCAPED_SLASHES ) ),

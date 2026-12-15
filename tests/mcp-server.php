@@ -20,6 +20,10 @@ if ( ! function_exists( 'apply_filters' ) ) { function apply_filters( $h, $v ) {
 if ( ! function_exists( 'get_bloginfo' ) ) { function get_bloginfo( $k = '' ) { return 'name' === $k ? 'Signal & Noise' : ''; } }
 if ( ! function_exists( 'wp_json_encode' ) ) { function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); } }
 
+// Core 7.2's client prep, for the one case the doors hand it (an object, no property schemas).
+// The real function is measured in tests/mcp-json-client-prep-on-core.php.
+function wp_prepare_json_value_for_client( $v, array $s ) { return ( array() === $v && 'object' === ( $s['type'] ?? null ) ) ? (object) array() : $v; }
+
 class SN_Test_Ability {
 	private $n, $result, $out;
 	// output_schema defaults to array() (unchanged prior behavior) unless a test

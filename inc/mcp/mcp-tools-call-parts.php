@@ -207,7 +207,8 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 		// 21.1.0: unless the schema root is a LIST. get-cron-history returns []
 		// for a hook that never fired; cast to {} it failed its own "array"
 		// schema and the read errored exactly when the answer was "none yet".
-		$out = array( 'result' => ( is_array( $out ) && array() === $out && ! sn_mcp_schema_root_is_list( $ability->get_output_schema() ) ) ? (object) array() : $out );
+		// 2026-12: the cast itself is core's (7.2); the list rule stays ours, on top.
+		$out = array( 'result' => ( is_array( $out ) && ! sn_mcp_schema_root_is_list( $ability->get_output_schema() ) ) ? wp_prepare_json_value_for_client( $out, array( 'type' => 'object' ) ) : $out );
 	}
 
 	// v13.51.0: the advertised-schema re-check. Runs on the WRAPPED value

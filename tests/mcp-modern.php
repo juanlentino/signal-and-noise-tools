@@ -33,6 +33,10 @@ if ( ! function_exists( 'rest_url' ) ) { function rest_url( $p = '' ) { return '
 if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false ) { return $d; } }
 if ( ! function_exists( 'rest_get_authenticated_app_password' ) ) { function rest_get_authenticated_app_password() { return null; } }
 
+// Core 7.2's client prep, for the one case the doors hand it (an object, no property schemas).
+// The real function is measured in tests/mcp-json-client-prep-on-core.php.
+function wp_prepare_json_value_for_client( $v, array $s ) { return ( array() === $v && 'object' === ( $s['type'] ?? null ) ) ? (object) array() : $v; }
+
 class SN_Test_Ability {
 	private $n, $result;
 	public function __construct( $n, $r ) { $this->n = $n; $this->result = $r; }

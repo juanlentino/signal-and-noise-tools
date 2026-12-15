@@ -53,6 +53,10 @@ if ( ! function_exists( 'set_transient' ) ) { function set_transient( $k, $v, $t
 if ( ! function_exists( 'wp_salt' ) ) { function wp_salt( $s = 'auth' ) { return 'test-salt'; } }
 
 // A lightweight WP_Ability stand-in + a registry wp_get_ability() reads.
+// Core 7.2's client prep, for the one case the doors hand it (an object, no property schemas).
+// The real function is measured in tests/mcp-json-client-prep-on-core.php.
+function wp_prepare_json_value_for_client( $v, array $s ) { return ( array() === $v && 'object' === ( $s['type'] ?? null ) ) ? (object) array() : $v; }
+
 class SN_Test_Ability {
 	private $n, $label, $desc, $in, $out, $perm, $result, $meta;
 	public function __construct( $n, $args ) {
