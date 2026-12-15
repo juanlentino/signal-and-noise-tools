@@ -23,6 +23,47 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Pre-flight: a WordPress older than the header's `Requires at least` loads
+ * nothing. The header alone does not keep this code off an old core: the
+ * self-updater's offer carries the INSTALLED copy's `requires`, and core's
+ * single-plugin update does not check the package's header (only install and
+ * bulk update do), so a release that raises the floor can land on a core
+ * below it and stay active. The modules call core functions with no
+ * fallback, so the choice is this notice or a fatal. The floor is read from
+ * the header, the one place it is declared. Nothing else loads, the updater
+ * included, which is why the notice says to update WordPress first.
+ *
+ * @since Unreleased
+ */
+$snt_requires_wp = function_exists( 'get_file_data' )
+	? (string) get_file_data( __FILE__, array( 'RequiresWP' => 'Requires at least' ), 'plugin' )['RequiresWP']
+	: '';
+if ( '' !== $snt_requires_wp && function_exists( 'is_wp_version_compatible' ) && ! is_wp_version_compatible( $snt_requires_wp ) ) {
+	add_action(
+		'admin_notices',
+		static function () use ( $snt_requires_wp ) {
+			if ( ! current_user_can( 'update_core' ) ) {
+				return;
+			}
+			$snt_floor_text = sprintf(
+				'Signal & Noise Tools is not running. It requires WordPress %1$s or later and this site runs WordPress %2$s. Update WordPress first: the plugin starts again by itself once WordPress is %1$s or later. Until then none of its features run and it cannot check for its own updates.',
+				$snt_requires_wp,
+				get_bloginfo( 'version' )
+			);
+			wp_admin_notice(
+				esc_html( $snt_floor_text ),
+				array(
+					'type'       => 'error',
+					'attributes' => array( 'role' => 'alert' ),
+				)
+			);
+		}
+	);
+	return; // Skip everything below: no constant, no module, no other hook.
+}
+unset( $snt_requires_wp );
+
 // v3.8.2: derive SNT_VERSION from the docblock Version header above so future
 // version bumps need only edit the docblock (single source of truth). Previously
 // hardcoded as a literal string, which drifted: bumping the docblock to 3.8.0 then
