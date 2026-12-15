@@ -28,6 +28,7 @@ class SN_Test_Ability {
 	public function get_name() { return $this->n; } public function get_label() { return 'L'; }
 	public function get_description() { return 'D'; } public function get_input_schema() { return array(); }
 	public function get_output_schema() { return $this->out; }
+	public function prepare_input( $i = null ) { return $i; } // core 7.2: the doors prepare before they ask for permission.
 	public function check_permissions( $i = null ) { return true; } public function execute( $i = null ) { return $this->result; }
 }
 $GLOBALS['__abilities'] = array( 'signal-noise/get-health-scan' => new SN_Test_Ability( 'signal-noise/get-health-scan', array( 'result' => array( 'status' => 'green' ) ) ) );

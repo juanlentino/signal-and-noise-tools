@@ -249,7 +249,12 @@ function snt_sn_site_facts_dispatch( $ability_slug, $args ) {
 	if ( ! $ability ) {
 		return array( 'error' => 'unavailable' ); // Theme absent, or the source ability was retired/unregistered.
 	}
-	$perm = $ability->check_permissions( $args );
+	// Core 7.2's order: prepare, then permission, then execute.
+	$input = $ability->prepare_input( $args );
+	if ( is_wp_error( $input ) ) {
+		return array( 'error' => 'unavailable' );
+	}
+	$perm = $ability->check_permissions( $input );
 	if ( is_wp_error( $perm ) || false === $perm ) {
 		return array( 'error' => 'unavailable' );
 	}
