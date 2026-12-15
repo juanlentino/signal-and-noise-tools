@@ -144,7 +144,7 @@ function sn_gh_plugin_compat() {
 	};
 	$compat = array(
 		'requires'     => $read( 'Requires at least', '7.2' ),
-		'tested'       => $read( 'Tested up to', '7.0' ),
+		'tested'       => $read( 'Tested up to', '7.2' ),
 		'requires_php' => $read( 'Requires PHP', '8.3' ),
 	);
 	return $compat;

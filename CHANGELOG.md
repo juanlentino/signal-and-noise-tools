@@ -12,6 +12,24 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Requirements
+
+- **WordPress 7.2 is now the minimum (was 7.0).** `Requires at least: 7.2`, mirrored in the self-updater's fallback values and the README. A site on 7.0 or 7.1 is no longer offered this update; update WordPress first. The plugin now calls two things core added in 7.2 without a fallback (`WP_Ability::prepare_input()` and `wp_prepare_json_value_for_client()`) and declares `required_capabilities` on its abilities. The live site runs 7.2.0. The tooling follows: PHPStan's WordPress stubs are `^7.2` and phpcs's `minimum_wp_version` is 7.2 (the tree is clean at that floor).
+
+### Changed
+
+- **An MCP call's input is checked before its caller's permission, the order core 7.2 uses.** Core 7.2 added `WP_Ability::prepare_input()` and stopped preparing input inside `check_permissions()`: a caller that checks permissions itself is expected to prepare first and stop on an error. The read door, the write door, the resource reads and `sn-site-facts` asked for permission on raw arguments first, so a permission callback could be handed input its own schema refuses. Each now prepares, then asks, then runs. What a client sees for a refused call is the same (`-32602 Invalid arguments: ...` on `tools/call`, `Unavailable: ...` on a resource, `{error:"unavailable"}` for a fact), with one difference: a call that is both invalid and not permitted is now reported as invalid, where it used to say `Permission denied`, and the write door's audit row records `invalid_input` for it. Nothing that was refused before runs now. The door's own check of the advertised schema stays, on top of core's. `tests/mcp-input-order-on-core.php` runs it on core's real `WP_Ability`.
+- **Abilities gated on `manage_options` alone declare it to core.** Core 7.2 added `required_capabilities` to `wp_register_ability()`, checked before the permission callback, with both required to pass. 94 registrations in 57 files now carry `'required_capabilities' => array( 'manage_options' )` beside `snt_ability_perm_manage_options`, which is exactly `current_user_can( 'manage_options' )`, so who may run each ability is unchanged. Two things core does with the declaration are new: the ability's record at `/wp-abilities/v1/abilities` lists the capability, and `wp_get_abilities( array( 'has_required_capabilities' => true ) )` leaves these abilities out for a user without it. The remote twins and every callback that checks more than one thing are untouched. `tests/abilities-required-capabilities.php` holds every such registration to it.
+- **The MCP doors' empty-object cast is core's.** An empty result must leave as `{}`, never `[]`, and two places cast it by hand. Both now call `wp_prepare_json_value_for_client()` (7.2) for that one job; the rule that an empty list stays `[]` is the plugin's and stays on top. The bytes on the wire are the same, value by value (`tests/mcp-json-client-prep-on-core.php`). Handing the helper each ability's real output schema, which would also turn an empty object-typed property from `[]` into `{}`, changes bytes and is not part of this.
+
+### Fixed
+
+- **A user the AI plugin keeps a feature from gets S&N's button back.** AI 1.6.0 lets the owner limit each feature to roles and users, and shows a feature's buttons only to a user it is open to. S&N stood its own excerpt and meta-description buttons down whenever the official feature was on, whoever was editing, so a user outside the setting had neither button. S&N now asks the AI plugin's own question (`current_user_can( 'wpai_use_feature', <feature> )`) and keeps no list of its own. On AI versions before 1.6.0 nothing changes. On a site with one administrator and no limit set, nothing changes either.
+
+### Tests
+
+- **What each MCP surface serves when an MCP Access override is saved is now written down.** The AI plugin's MCP Access screen writes its saved choice at priority 100 on `wp_register_ability_args`, after this plugin's default at 10. So marking one of this plugin's abilities "exposed" there puts it on the MCP Adapter's default server even when it is off this plugin's read door. That is the owner's choice in the AI plugin's own screen and the plugin does not undo it: the exposure floor is a default, not a lock. The plugin's own doors serve from their allowlists whatever the override says. `tests/mcp-access-override-order.php` records all of it and goes red if the default is ever moved to outrank the override. No code changed.
+
 ## [2026.12.6] - 2026-12-09 — A rights-evidence hold resolves itself, and records carry credited train reads
 
 ### Fixed
