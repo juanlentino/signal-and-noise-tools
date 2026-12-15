@@ -2,7 +2,7 @@
 /**
  * v5.0.0 manifest-floor guard.
  *
- * Pins the WP 7.0 hard-raise + the 5.0.0 version across the plugin header
+ * Pins the WordPress floor (7.2 since 2026-12, for required_capabilities and prepare_input) + the 5.0.0 version across the plugin header
  * AND the self-updater's mirrored values (inc/wp-update-integration.php),
  * so the "View Details" modal + the WP updates page can never drift back
  * below the enforced floor.
@@ -27,7 +27,7 @@ $root   = dirname( __DIR__ );
 $header = (string) file_get_contents( $root . '/signal-and-noise-tools.php' );
 
 preg_match( '/Requires at least:\s*([0-9.]+)/', $header, $m );
-mf_check( isset( $m[1] ) && '7.0' === $m[1], 'plugin header "Requires at least: 7.0" (got ' . ( $m[1] ?? '?' ) . ')' );
+mf_check( isset( $m[1] ) && '7.2' === $m[1], 'plugin header "Requires at least: 7.2" (got ' . ( $m[1] ?? '?' ) . ')' );
 
 preg_match( '/Version:\s*([0-9.]+)/', $header, $v );
 mf_check( isset( $v[1] ) && version_compare( $v[1], '5.0.0', '>=' ), 'plugin Version >= 5.0.0 (got ' . ( $v[1] ?? '?' ) . ')' );

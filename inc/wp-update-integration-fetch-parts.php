@@ -143,7 +143,7 @@ function sn_gh_plugin_compat() {
 		return preg_match( '/^\s*\*\s*' . preg_quote( $label, '/' ) . ':\s*([0-9.]+)/mi', $head, $m ) ? $m[1] : $fallback;
 	};
 	$compat = array(
-		'requires'     => $read( 'Requires at least', '7.0' ),
+		'requires'     => $read( 'Requires at least', '7.2' ),
 		'tested'       => $read( 'Tested up to', '7.0' ),
 		'requires_php' => $read( 'Requires PHP', '8.3' ),
 	);
