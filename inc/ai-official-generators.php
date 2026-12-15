@@ -24,7 +24,7 @@
  * These calls are the AI plugin's and are listed under Other AI (owner call
  * 2026-10-24 A: the cap stays plugin-only). S&N's own two buttons stand down
  * while the official feature is on, and come back if it is switched off or the
- * AI plugin is absent. Hook names read at ai/ai 1.5.0; the access question at 1.6.0.
+ * AI plugin is absent. Hook names read at ai/ai 1.5.0.
  *
  * @package SignalNoiseTools
  */
@@ -50,24 +50,6 @@ function snt_ai_official_feature_on( $id ) {
 }
 
 /**
- * Whether the AI plugin lets the current user use a feature. Since ai/ai
- * 1.6.0 the owner can limit a feature to roles and users, and the plugin
- * shows a feature's buttons only to a user who holds its `wpai_use_feature`
- * meta capability (Features\Loader, read at tag 1.6.0). S&N asks the same
- * question and keeps no list of its own. Before 1.6.0 the class is absent,
- * nothing maps the capability, and no feature is limited: true.
- *
- * @param string $id Feature id.
- * @return bool
- */
-function snt_ai_official_feature_open_to_user( $id ) {
-	if ( ! class_exists( 'WordPress\\AI\\Access_Control\\Feature_Access' ) ) {
-		return true;
-	}
-	return current_user_can( 'wpai_use_feature', $id ); // The AI plugin's meta capability, mapped by Feature_Access::map_meta_cap().
-}
-
-/**
  * S&N as the SEO plugin in charge of the description. PURE.
  *
  * @param array $plugins Map of slug to {file, meta_key}.
@@ -86,15 +68,18 @@ function snt_ai_official_seo_plugins( $plugins ) {
  * S&N's own may stand down. The official buttons are greyed under a content
  * floor (250 characters) and cannot write for an empty body; S&N's generators
  * have no floor and handle contentless template pages. Below the floor S&N's
- * button stays, so the author is never left with none. The same holds for a
- * user the AI plugin's access setting keeps the feature from.
+ * button stays, so the author is never left with none. One case is left
+ * with none on purpose: since ai/ai 1.6.0 the owner can keep a user out of a
+ * feature, and S&N does not hand that user its own button in its place. The
+ * check below never asks who the user is, so the feature being on is enough
+ * to stand S&N down (tests/ai-official-generators.php pins it).
  *
  * @param string $id      Feature id.
  * @param string $content The post's saved content.
  * @return bool
  */
 function snt_ai_official_generator_takes( $id, $content ) {
-	if ( ! snt_ai_official_feature_on( $id ) || ! apply_filters( 'wpai_features_enabled', true ) || ! snt_ai_official_feature_open_to_user( $id ) ) {
+	if ( ! snt_ai_official_feature_on( $id ) || ! apply_filters( 'wpai_features_enabled', true ) ) {
 		return false;
 	}
 	// By name: the AI plugin is optional, so its function is not known to static analysis.

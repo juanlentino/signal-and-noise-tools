@@ -45,18 +45,20 @@ $GLOBALS['f']['wpai_feature_excerpt-generation_enabled'] = array();
 ok( false === snt_ai_official_generator_takes( 'excerpt-generation', '' ) && false === snt_ai_official_generator_takes( 'excerpt-generation', '<p>short</p>' ), 'an empty or short post: the official button cannot write it, so S&N\'s button stays' );
 ok( true === snt_ai_official_generator_takes( 'excerpt-generation', '<p>' . str_repeat( 'word ', 80 ) . '</p>' ), 'a post over the floor: the official button takes it' );
 // AI 1.6.0 lets the owner limit a feature to roles and users (Feature_Access,
-// WordPress/ai #1297). The AI plugin shows its button only to a user who holds
-// its meta capability, so S&N asks the same question, on top of today's check.
-$GLOBALS['can'] = false; $GLOBALS['asked'] = array();
-function current_user_can( $cap, ...$args ) { $GLOBALS['asked'][] = array( $cap, $args ); return $GLOBALS['can']; }
+// WordPress/ai #1297) and hides its own button from a user it keeps out. S&N
+// defers to that answer and never routes around it: while the official feature
+// is on, S&N's button stays hidden for every user, the restricted one too. A
+// change that shows S&N's button to a restricted user turns the pin below red.
+$GLOBALS['can'] = false;
+function current_user_can( $cap, ...$args ) { return $GLOBALS['can']; }
 $long = '<p>' . str_repeat( 'word ', 80 ) . '</p>';
-ok( true === snt_ai_official_generator_takes( 'excerpt-generation', $long ) && array() === $GLOBALS['asked'], 'AI plugin before 1.6.0 (no Feature_Access class): today\'s check decides alone, and the capability it would not map is never asked' );
+ok( true === snt_ai_official_generator_takes( 'excerpt-generation', $long ), 'AI plugin before 1.6.0 (no Feature_Access class), feature on: the official button takes it, S&N\'s is hidden, as today' );
 eval( 'namespace WordPress\AI\Access_Control; final class Feature_Access { const CAPABILITY = "wpai_use_feature"; }' );
-ok( false === snt_ai_official_generator_takes( 'excerpt-generation', $long ), 'AI 1.6.0, the feature is not open to this user: the official button is not theirs, so S&N\'s button stays' );
-ok( array( array( 'wpai_use_feature', array( 'excerpt-generation' ) ) ) === $GLOBALS['asked'], 'the question is the AI plugin\'s own: its meta capability, with the feature id' );
 $GLOBALS['can'] = true;
-ok( true === snt_ai_official_generator_takes( 'excerpt-generation', $long ), 'AI 1.6.0, the feature is open to this user: the official button takes it' );
-ok( false === snt_ai_official_generator_takes( 'excerpt-generation', '<p>short</p>' ) && false === snt_ai_official_generator_takes( 'title-generation', $long ), 'holding the capability never switches on what today\'s check refuses: a short post, or a feature that is off' );
+ok( true === snt_ai_official_generator_takes( 'excerpt-generation', $long ), 'AI 1.6.0, feature on, user allowed: the official button takes it, S&N\'s is hidden' );
+$GLOBALS['can'] = false;
+ok( true === snt_ai_official_generator_takes( 'excerpt-generation', $long ), 'AI 1.6.0, feature on, user RESTRICTED (wpai_use_feature denied): S&N\'s button stays hidden as well; core\'s access answer is not routed around' );
+ok( false === snt_ai_official_generator_takes( 'title-generation', $long ) && false === snt_ai_official_generator_takes( 'excerpt-generation', '<p>short</p>' ), 'feature off, or a post the official button cannot write: S&N\'s button is shown, as today' );
 add_filter( 'wpai_features_enabled', static fn() => false );
 ok( false === snt_ai_official_generator_takes( 'excerpt-generation', str_repeat( 'word ', 80 ) ), 'all AI plugin features switched off by filter: S&N\'s button stays' );
 
