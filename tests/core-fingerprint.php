@@ -66,6 +66,7 @@ $GLOBALS['__cf_file_mods']  = true;
 $GLOBALS['__cf_installing'] = false;
 function wp_is_file_mod_allowed( $c ) { return (bool) apply_filters( 'file_mod_allowed', $GLOBALS['__cf_file_mods'], $c ); }
 function wp_installing( $i = null ) { return $GLOBALS['__cf_installing']; }
+if ( ! function_exists( 'untrailingslashit' ) ) { function untrailingslashit( $v ) { return rtrim( (string) $v, '/\\' ); } }
 $cf_core_updater = getenv( 'SNT_WP_HTML_API' ) ? dirname( getenv( 'SNT_WP_HTML_API' ), 2 ) . '/wp-admin/includes/class-wp-automatic-updater.php' : '';
 if ( '' !== $cf_core_updater && is_readable( $cf_core_updater ) ) {
 	require $cf_core_updater;
@@ -73,6 +74,9 @@ if ( '' !== $cf_core_updater && is_readable( $cf_core_updater ) ) {
 	class WP_Automatic_Updater {
 		public function is_disabled() {
 			return ! wp_is_file_mod_allowed( 'automatic_updater' ) || wp_installing() || apply_filters( 'automatic_updater_disabled', false );
+		}
+		public function is_vcs_checkout( $context ) {
+			return apply_filters( 'automatic_updates_is_vcs_checkout', false, $context );
 		}
 	}
 }
@@ -244,6 +248,26 @@ cf_ok( 'off' === snt_core_auto_updates(), 'the automatic_updater_disabled filter
 array_pop( $GLOBALS['__cf_hooks']['automatic_updater_disabled'] );
 $GLOBALS['__cf_hooks']['allow_minor_auto_core_updates'][] = array( '__return_false', 10 );
 cf_ok( 'off' === snt_core_auto_updates(), 'the allow_minor_auto_core_updates filter is honoured' );
+array_pop( $GLOBALS['__cf_hooks']['allow_minor_auto_core_updates'] );
+
+// 2026-12-16: core refuses to auto-update a version-control checkout
+// (should_update() asks is_vcs_checkout( ABSPATH ); 7.2 counts a .git FILE
+// too). The word said minor where core would not update. Asked of core, and
+// said in the reason, on every state.
+$GLOBALS['__cf_vcs_seen'] = array();
+$cf_vcs = static function ( $checkout, $context ) { $GLOBALS['__cf_vcs_seen'][] = $context; return true; };
+$c = cf_core( (object) array( 'updates' => array( cf_offer( 'latest', '7.1.2' ) ) ) );
+cf_ok( 'minor' === ( $c['auto_updates'] ?? '' ) && '' === ( $c['reason'] ?? 'x' ), 'no checkout: minor, and an ok row carries no reason' );
+$GLOBALS['__cf_hooks']['automatic_updates_is_vcs_checkout'][] = array( $cf_vcs, 10 );
+cf_ok( 'off' === snt_core_auto_updates(), 'a version-control checkout: off, because core will not update one' );
+cf_ok( in_array( ABSPATH, $GLOBALS['__cf_vcs_seen'], true ), 'core is asked about ABSPATH, the context it checks for a core update' );
+$c = cf_core( (object) array( 'updates' => array( cf_offer( 'latest', '7.1.2' ) ) ) );
+cf_ok( 'ok' === ( $c['state'] ?? '' ) && 'off' === ( $c['auto_updates'] ?? '' ) && SNT_CORE_VCS_REASON === ( $c['reason'] ?? '' ), 'checkout, up to date: off, and the reason says why' );
+cf_ok( array( 'current', 'latest', 'state', 'offer', 'auto_updates', 'reason' ) === array_keys( $c ), 'checkout: still exactly the six keys' );
+$c = cf_core( (object) array( 'updates' => array( cf_offer( 'autoupdate', '7.1.3' ) ) ) );
+cf_ok( SNT_CORE_POINT_REASON . ' ' . SNT_CORE_VCS_REASON === ( $c['reason'] ?? '' ), 'checkout with a point release waiting: both reasons, the release first' );
+array_pop( $GLOBALS['__cf_hooks']['automatic_updates_is_vcs_checkout'] );
+$GLOBALS['__cf_hooks']['allow_minor_auto_core_updates'][] = array( '__return_false', 10 );
 
 // Remote twin: core rides, runtime does not.
 $remote = $GLOBALS['__ab']['signal-noise/remote-get-deploy-status'] ?? array();

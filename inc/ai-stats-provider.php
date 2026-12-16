@@ -1,0 +1,94 @@
+<?php
+/**
+ * Signal & Noise Tools: Search Console queries for the Core AI plugin's
+ * Content Gap Suggestions.
+ *
+ * AI 1.6.0 reads "what people search for" from a stats provider
+ * (`WordPress\AI\Stats\Stats_Provider_Interface`, listed on the
+ * `wpai_stats_providers` filter) and ships one, for Jetpack Stats. This site
+ * runs no Jetpack; it already stores Google's own answer to that question
+ * (inc/search-console-store.php). This adds that store as a second provider,
+ * AFTER the plugin's own: the registry takes the first provider that is
+ * available, so a site with Jetpack Stats connected keeps using it.
+ *
+ * WHAT A ROW IS: `{term, count}`, where count is the query's IMPRESSIONS in
+ * the stored window: how many times a search for it showed this site. Not
+ * clicks: a gap is exactly a query that is searched and not clicked. Jetpack's
+ * count is visits that arrived from the term, so the two providers do not
+ * count the same thing, and the feature only ranks and thresholds on it.
+ *
+ * REAL DATA ONLY. The store holds ONE window (28 days, ending 3 days back),
+ * not a per-day series, so a caller's `days` cannot be cut to size. The rows
+ * are returned only when the stored window is no longer than the period asked
+ * for and ended inside it; otherwise the list is empty. A cold store is an
+ * empty list and an unavailable provider.
+ *
+ * The unanswered-queries list (inc/search-console-unanswered.php) is NOT
+ * blended in: its rows are query x page pairs under a cap, a different count
+ * of the same searches, and adding them would count a query twice.
+ *
+ * Nothing here is personal data: Search Console reports aggregate query text
+ * and withholds rare queries itself; no page, position, click or visitor
+ * leaves with a row.
+ *
+ * @package SignalAndNoiseTools
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The stored queries as provider rows. Pure.
+ *
+ * @param array|null $data  snt_gsc_data().
+ * @param int        $limit Most rows to return.
+ * @param int        $days  Trailing days the caller asked about.
+ * @param int        $now   Unix time.
+ * @return array<int,array{term:string,count:int}>
+ */
+function snt_ai_stats_queries( $data, $limit, $days, $now ) {
+	if ( ! is_array( $data ) || empty( $data['queries'] ) || ! is_array( $data['queries'] ) ) {
+		return array();
+	}
+	$start = strtotime( (string) ( $data['window']['start'] ?? '' ) . ' UTC' );
+	$end   = strtotime( (string) ( $data['window']['end'] ?? '' ) . ' UTC' );
+	$days  = max( 1, (int) $days );
+	if ( false === $start || false === $end
+		|| ( $end - $start ) / DAY_IN_SECONDS + 1 > $days
+		|| $end < $now - $days * DAY_IN_SECONDS ) {
+		return array();
+	}
+	$rows = array();
+	foreach ( $data['queries'] as $row ) {
+		$term  = is_array( $row ) ? trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) ( $row['key'] ?? '' ) ) ) ) : '';
+		$count = is_array( $row ) ? (int) ( $row['impressions'] ?? 0 ) : 0;
+		if ( '' !== $term && $count > 0 ) {
+			$rows[] = array( 'term' => $term, 'count' => $count );
+		}
+	}
+	usort( $rows, static function ( $a, $b ) { return $b['count'] <=> $a['count']; } );
+	return array_slice( $rows, 0, max( 1, (int) $limit ) );
+}
+
+/**
+ * Add the provider class after the AI plugin's own. The class implements an
+ * interface that exists only while the AI plugin is loaded, so its file is
+ * required here, behind that check, and never at plugin load.
+ *
+ * @param mixed $classes Provider class names, tried in order.
+ * @return mixed
+ */
+function snt_ai_stats_register_provider( $classes ) {
+	if ( ! is_array( $classes ) || ! interface_exists( 'WordPress\\AI\\Stats\\Stats_Provider_Interface' ) ) {
+		return $classes;
+	}
+	require_once __DIR__ . '/ai-stats-provider-class.php';
+	if ( ! in_array( 'SNT_AI_Stats_Provider', $classes, true ) ) {
+		$classes[] = 'SNT_AI_Stats_Provider';
+	}
+	return $classes;
+}
+if ( function_exists( 'add_filter' ) ) {
+	add_filter( 'wpai_stats_providers', 'snt_ai_stats_register_provider' );
+}

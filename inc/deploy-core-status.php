@@ -38,12 +38,10 @@ function snt_core_auto_updates_mode( $updater_disabled, $allow_major, $allow_min
  * definition, loaded here, on the read, and nowhere else. Core asks the
  * major/minor question per offered version (should_update_to_version), so the
  * branch-level answer below stays ours, from the same inputs and filters.
+ * A version-control checkout reads off too: core will not update one.
  */
 function snt_core_auto_updates() {
-	if ( ! class_exists( 'WP_Automatic_Updater', false ) ) {
-		require_once ABSPATH . 'wp-admin/includes/class-wp-automatic-updater.php';
-	}
-	$disabled = ( new WP_Automatic_Updater() )->is_disabled();
+	$disabled = snt_core_updater()->is_disabled() || snt_core_is_vcs_checkout();
 	$major    = false;
 	$minor    = true;
 	if ( defined( 'WP_AUTO_UPDATE_CORE' ) ) {
@@ -57,6 +55,29 @@ function snt_core_auto_updates() {
 	$minor = (bool) apply_filters( 'allow_minor_auto_core_updates', $minor );
 	return snt_core_auto_updates_mode( (bool) $disabled, $major, $minor );
 }
+
+/** Core's updater. The class file is a bare class definition, loaded on the read. */
+function snt_core_updater() {
+	if ( ! class_exists( 'WP_Automatic_Updater', false ) ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-automatic-updater.php';
+	}
+	return new WP_Automatic_Updater();
+}
+
+/**
+ * Whether core refuses to auto-update this install as a version-control
+ * checkout. Core's own answer, WP_Automatic_Updater::is_vcs_checkout(), for
+ * the context should_update() passes for a core update (ABSPATH): a .svn,
+ * .git, .hg or .bzr entry there or in any directory above it, and since
+ * WordPress 7.2 a .git FILE (a worktree or submodule) as well as a directory.
+ * The automatic_updates_is_vcs_checkout filter is core's and is honored.
+ */
+function snt_core_is_vcs_checkout() {
+	return (bool) snt_core_updater()->is_vcs_checkout( ABSPATH );
+}
+
+/** Reason text for a version-control checkout. Added to any other reason. */
+const SNT_CORE_VCS_REASON = 'WordPress will not auto-update core here: it found a version-control checkout (.git, .svn, .hg or .bzr) at or above the install directory.';
 
 /** Reason text for a waiting point release. */
 const SNT_CORE_POINT_REASON = 'A point release is waiting (WordPress ships security fixes as point releases but does not flag them).';
@@ -84,6 +105,15 @@ function snt_core_cached_check() {
  * means only an 'upgrade' offer; '' when ok or unknown. Point wins.
  */
 function snt_core_status() {
+	$row = snt_core_status_row();
+	if ( snt_core_is_vcs_checkout() ) {
+		$row['reason'] = trim( $row['reason'] . ' ' . SNT_CORE_VCS_REASON );
+	}
+	return $row;
+}
+
+/** The row before core's checkout refusal is added to its reason. */
+function snt_core_status_row() {
 	$current = isset( $GLOBALS['wp_version'] ) ? (string) $GLOBALS['wp_version'] : '';
 	$row     = array( 'current' => $current, 'latest' => $current, 'state' => 'unknown', 'offer' => '', 'auto_updates' => snt_core_auto_updates(), 'reason' => '' );
 	$cached  = snt_core_cached_check();
