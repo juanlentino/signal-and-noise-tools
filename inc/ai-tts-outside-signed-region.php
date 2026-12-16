@@ -28,7 +28,9 @@
  *
  * The player is only taken while a post-content block is being rendered: the
  * hold is armed on `pre_render_block` for that block and disarmed when the
- * block's own filter runs. Anywhere else `the_content` runs in the main loop
+ * block's own filter runs. It is a count, not a flag: a post-content block for
+ * another post inside the note's own content (a query loop) arms and disarms
+ * while the note's block is still open. Anywhere else `the_content` runs in the main loop
  * (a note's own content feed, /<note>/feed/?withoutcomments=1, is one), there
  * is no element to place the player by, so the AI plugin's output stands as it
  * wrote it. The same holds on a theme without blocks.
@@ -64,7 +66,7 @@ function snt_tts_hold_player( $player, $post_id = 0 ) {
  * @return string
  */
 function snt_tts_place_player( $html, $block = array(), $instance = null ) {
-	unset( $GLOBALS['snt_tts_armed'] );
+	$GLOBALS['snt_tts_armed'] = max( 0, (int) ( $GLOBALS['snt_tts_armed'] ?? 0 ) - 1 );
 	$held = $GLOBALS['snt_tts_held'] ?? null;
 	if ( ! is_array( $held ) || sn_cit_block_queried_post_id( $instance ) !== $held[0] ) {
 		return $html;
@@ -84,7 +86,7 @@ function snt_tts_place_player( $html, $block = array(), $instance = null ) {
  */
 function snt_tts_arm_hold( $pre, $block = array() ) {
 	if ( null === $pre && 'core/post-content' === ( $block['blockName'] ?? '' ) ) {
-		$GLOBALS['snt_tts_armed'] = true;
+		$GLOBALS['snt_tts_armed'] = (int) ( $GLOBALS['snt_tts_armed'] ?? 0 ) + 1;
 	}
 	return $pre;
 }
