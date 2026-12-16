@@ -176,6 +176,28 @@ function sn_mcp_project_output_schema( $out ) {
 }
 
 /**
+ * A schema as core's validator can read it: arrays all the way down.
+ *
+ * The projections these checks are handed are wire-ready, so an empty
+ * `properties` (or a nested one) is an object: `{}` for the client where PHP's
+ * array() would encode to `[]`. rest_validate_value_from_schema() indexes
+ * `properties` as an array, so an object there is an uncaught Error the moment
+ * a value carries any key, which is what a no-argument tool sent an argument
+ * did (2026-12-16). One JSON round trip turns every object back into an array
+ * and changes nothing else a validator reads.
+ *
+ * @param mixed $schema A projected schema.
+ * @return array<string,mixed> Empty when the schema is not a non-empty array.
+ */
+function sn_mcp_schema_for_core( $schema ) {
+	if ( ! is_array( $schema ) || array() === $schema ) {
+		return array();
+	}
+	$flat = json_decode( (string) wp_json_encode( $schema ), true );
+	return is_array( $flat ) ? $flat : array();
+}
+
+/**
  * First input-schema violation for a WRITE-door call, or null.
  *
  * The schemas already DECLARE `additionalProperties: false`; nothing enforced
@@ -204,7 +226,8 @@ function sn_mcp_project_output_schema( $out ) {
  * @return string|null First violation message, or null (valid OR unverifiable).
  */
 function sn_mcp_input_schema_violation( $args, $schema ) {
-	if ( ! function_exists( 'rest_validate_value_from_schema' ) || ! is_array( $schema ) || array() === $schema ) {
+	$schema = sn_mcp_schema_for_core( $schema );
+	if ( ! function_exists( 'rest_validate_value_from_schema' ) || array() === $schema ) {
 		return null;
 	}
 	$value = json_decode( (string) wp_json_encode( $args ), true );
@@ -249,7 +272,8 @@ function sn_mcp_input_schema_violation( $args, $schema ) {
  * @return string|null First violation message, or null (valid OR unverifiable).
  */
 function sn_mcp_output_schema_violation( $out, $schema ) {
-	if ( ! function_exists( 'rest_validate_value_from_schema' ) || ! is_array( $schema ) || array() === $schema ) {
+	$schema = sn_mcp_schema_for_core( $schema );
+	if ( ! function_exists( 'rest_validate_value_from_schema' ) || array() === $schema ) {
 		return null;
 	}
 	// structuredContent casts a top-level empty array to (object); the
