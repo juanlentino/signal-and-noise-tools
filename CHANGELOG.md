@@ -10,6 +10,11 @@ A pull request does not bump `Version` and does not tag — it closes an issue a
 adds a bullet below. A release is a separate, deliberate act:
 `tools/cut-release.sh`.
 
+### Fixed
+
+- **A tool that takes no arguments no longer breaks when it is sent one.** A call such as `signal-noise/get-health-scan` with `{"x":1}` raised an uncaught error on the MCP doors where an answer was owed. The doors publish an empty `properties` as `{}`, an object, and the input check handed that same wire-ready schema to core's `rest_validate_value_from_schema()`, which reads `properties` as an array. Both schema checks ([inc/mcp/mcp-tools-schema-parts.php](inc/mcp/mcp-tools-schema-parts.php)) now give core plain arrays through one helper, `sn_mcp_schema_for_core()`, so the verdict is core's: an extra argument is accepted where the schema allows extras and refused with core's message where it does not. Only a signed-in administrator could reach it. What a client is sent in `tools/list` is unchanged. Test: `tests/mcp-no-arg-tool-on-core.php` (new, on core's real validator).
+
+
 ## [Unreleased]
 
 ### Requirements
