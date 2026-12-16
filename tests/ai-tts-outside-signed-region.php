@@ -84,6 +84,7 @@ function render_post_content( $post_id ) {
 	$parsed   = array( 'blockName' => 'core/post-content', 'attrs' => array() );
 	$instance = (object) array( 'context' => array( 'postId' => $post_id ) );
 	$GLOBALS['loop'] = 7 === $post_id ? null : $post_id;
+	if ( null !== apply_filters( 'pre_render_block', null, $parsed, null ) ) { return 'SHORT-CIRCUITED'; }
 	$html = render_block_core_post_content( array(), '', $instance );
 	$html = apply_filters( 'render_block', $html, $parsed, $instance );
 	$html = apply_filters( 'render_block_core/post-content', $html, $parsed, $instance );
@@ -120,18 +121,27 @@ ok( $signed === signed_region( $on ), 'the region the ledger checker reads holds
 ok( sn_prov_integrity_flatten( $signed ) === sn_prov_integrity_flatten( (string) signed_region( $on ) ), 'flattened as the integrity sweep flattens it, the region equals the signed text' );
 ok( region_hash( $signed ) === region_hash( signed_region( $on ) ) && region_hash( $signed ) === region_hash( signed_region( $off ) ), 'the content hash recomputed from the served region is the hash with the feature off' );
 ok( 1 === substr_count( $on, 'wpai-tts-player"' ) && false !== strpos( $on, 'Listen to this post' ), 'the player is still served, once, with its label: moved, not hidden' );
-ok( $signed === apply_filters( 'the_content', $signed ), 'every other reader of the_content for the note (the theme\'s table of contents, our filters at 20 to 22) sees the signed bytes' );
+ok( ! isset( $GLOBALS['snt_tts_held'] ) && ! isset( $GLOBALS['snt_tts_armed'] ), 'after the block nothing is held and the hold is disarmed' );
+
+echo "Outside a post-content block the AI plugin's output stands\n";
+// A note's own content feed (/<note>/feed/?withoutcomments=1) runs the_content in the main loop with no post-content block.
+ok( $player . $signed === apply_filters( 'the_content', $signed ) && ! isset( $GLOBALS['snt_tts_held'] ), 'the_content in the main loop with no post-content block (a content feed): the player stays where the AI plugin put it, and nothing is taken' );
+ok( $player . $before === render_post_content( 7 ), 'and the next post-content block for the note still gets its player before the element' );
+$sn_short = static fn() => '';
+add_filter( 'pre_render_block', $sn_short, 5 );
+$short = render_post_content( 7 );
+remove_filter( 'pre_render_block', $sn_short, 5 );
+ok( 'SHORT-CIRCUITED' === $short && ! isset( $GLOBALS['snt_tts_armed'] ) && $player . $signed === apply_filters( 'the_content', $signed ), 'a block another filter short-circuits never arms the hold, so a later the_content loses no player' );
 
 echo "Only the note the page is for\n";
-apply_filters( 'the_content', $signed ); // The player is now held for post 7.
+$GLOBALS['snt_tts_held'] = array( 7, $player ); // As if a player were held for post 7 when a query loop renders post 9.
 $other = render_post_content( 9 );
-ok( '<div class="entry-content wp-block-post-content"><p>Another note.</p></div>' === $other, 'a query-loop post-content block for another post gets no player, even while one is held' );
-ok( $player . $before === render_post_content( 7 ), 'and the held player still lands before its own note, once, though the_content ran twice for it' );
+ok( '<div class="entry-content wp-block-post-content"><p>Another note.</p></div>' === $other, 'a query-loop post-content block for another post gets no player, even while one is held for the queried note' );
+unset( $GLOBALS['snt_tts_held'] );
+ok( $player . $before === render_post_content( 7 ) && ! isset( $GLOBALS['snt_tts_armed'] ), 'and after that query-loop block the queried note still gets its own player, once' );
 
 echo "Where nothing can be moved, nothing is taken\n";
-$GLOBALS['block'] = false;
-ok( $player . $signed === apply_filters( 'the_content', $signed ), 'on a theme without blocks there is no post-content block to place it by, so the AI plugin\'s own output stands' );
-$GLOBALS['block'] = true;
+ok( $player . $signed === apply_filters( 'the_content', $signed ), 'on a theme without blocks no post-content block ever arms the hold, so the AI plugin\'s own output stands' );
 ok( '' === apply_filters( 'wpai_tts_player_markup', '', 7, 55 ) && $before === apply_filters( 'render_block_core/post-content', $before, array(), (object) array( 'context' => array( 'postId' => 7 ) ) ), 'an empty player (another plugin emptied it) is passed through and nothing is placed' );
 $GLOBALS['in_loop'] = false;
 ok( $signed === apply_filters( 'the_content', $signed ), 'outside the loop (the JSON twin, REST) the AI plugin adds no player and nothing is held' );

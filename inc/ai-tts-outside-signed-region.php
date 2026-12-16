@@ -26,11 +26,12 @@
  * Every singular view is treated alike, signed or not, so a page that is
  * signed later is already covered.
  *
- * ponytail: on a theme without blocks nothing is moved, because there is no
- * post-content block to place the player by (the "Cited by" aside has the same
- * limit). On a block theme a template that runs `the_content` in the main loop
- * and has no post-content block would show no player; give the hold a window
- * (pre_render_block to this filter) if a template like that ever exists.
+ * The player is only taken while a post-content block is being rendered: the
+ * hold is armed on `pre_render_block` for that block and disarmed when the
+ * block's own filter runs. Anywhere else `the_content` runs in the main loop
+ * (a note's own content feed, /<note>/feed/?withoutcomments=1, is one), there
+ * is no element to place the player by, so the AI plugin's output stands as it
+ * wrote it. The same holds on a theme without blocks.
  *
  * @package SignalNoiseTools
  */
@@ -47,7 +48,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return mixed '' when the player is held, else what came in.
  */
 function snt_tts_hold_player( $player, $post_id = 0 ) {
-	if ( ! is_string( $player ) || '' === $player || (int) $post_id <= 0 || ! function_exists( 'wp_is_block_theme' ) || ! wp_is_block_theme() ) {
+	if ( empty( $GLOBALS['snt_tts_armed'] ) || ! is_string( $player ) || '' === $player || (int) $post_id <= 0 ) {
 		return $player;
 	}
 	$GLOBALS['snt_tts_held'] = array( (int) $post_id, $player );
@@ -63,6 +64,7 @@ function snt_tts_hold_player( $player, $post_id = 0 ) {
  * @return string
  */
 function snt_tts_place_player( $html, $block = array(), $instance = null ) {
+	unset( $GLOBALS['snt_tts_armed'] );
 	$held = $GLOBALS['snt_tts_held'] ?? null;
 	if ( ! is_array( $held ) || sn_cit_block_queried_post_id( $instance ) !== $held[0] ) {
 		return $html;
@@ -70,6 +72,23 @@ function snt_tts_place_player( $html, $block = array(), $instance = null ) {
 	unset( $GLOBALS['snt_tts_held'] );
 	return $held[1] . $html;
 }
+
+/**
+ * Arm the hold for one post-content block. Not when another filter has already
+ * answered for the block: core then skips the block's own filters, and nothing
+ * would disarm it.
+ *
+ * @param string|null $pre   A short-circuit render, or null.
+ * @param array       $block The parsed block.
+ * @return string|null
+ */
+function snt_tts_arm_hold( $pre, $block = array() ) {
+	if ( null === $pre && 'core/post-content' === ( $block['blockName'] ?? '' ) ) {
+		$GLOBALS['snt_tts_armed'] = true;
+	}
+	return $pre;
+}
+add_filter( 'pre_render_block', 'snt_tts_arm_hold', PHP_INT_MAX, 2 );
 
 // Last on both: the hold sees the markup after any other filter has shaped it,
 // and the player is added after every filter that reads the element's own tag.
