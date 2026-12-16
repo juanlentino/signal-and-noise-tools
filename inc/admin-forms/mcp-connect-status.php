@@ -232,6 +232,10 @@ function sn_admin_mcp_status_state() {
 	$adapter_offered = $adapter_active && function_exists( 'wp_get_abilities' )
 		? sn_mcp_adapter_offered( (array) wp_get_abilities(), is_callable( $adapter_rule ) ? $adapter_rule : null )
 		: null;
+	// The adapter builds no default server when this filter of its own says no (McpAdapter.php:174).
+	if ( null !== $adapter_offered && ! apply_filters( 'mcp_adapter_create_default_server', true ) ) {
+		$adapter_offered = array( 'count' => 0, 'by' => 'off' );
+	}
 
 	$rw_name      = '';
 	$rw_last_used = 0;

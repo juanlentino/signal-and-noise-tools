@@ -45,6 +45,7 @@ $by_meta    = sn_mcp_adapter_offered( $all, null );
 $expected   = array_filter( $all, static function ( $a ) { return WP\MCP\Abilities\McpAbilityExposure::is_public( $a ); } );
 $outside    = array_diff( array_map( static function ( $a ) { return $a->get_name(); }, $expected ), sn_mcp_allowlist() );
 ok( count( $all ) > count( sn_mcp_allowlist() ) && count( $expected ) > 0, count( $all ) . ' real registrations were read, and the adapter\'s rule offers ' . count( $expected ) . ' of them' );
+ok( count( $GLOBALS['__skipped'] ?? array() ) <= 2 && array() === array_diff( sn_mcp_allowlist(), array_keys( $GLOBALS['__ab'] ) ), 'not every registration: ' . count( $GLOBALS['__skipped'] ?? array() ) . ' registration callbacks need more of the plugin than this process loads and are skipped (at most 2, so the reach cannot shrink unseen); every read-allowlist ability is among those read' );
 ok( array( 'count' => count( $expected ), 'by' => 'adapter' ) === $by_adapter, 'the count is the adapter\'s own rule, run for real, and says so' );
 ok( $by_adapter['count'] === $by_meta['count'] && 'meta' === $by_meta['by'], 'the fallback reads the same meta keys to the same number over every real registration, and says it is the fallback' );
 ok( array() === $outside, 'nothing outside the read allowlist is counted: the floor holds (' . implode( ',', $outside ) . ')' );
@@ -87,6 +88,11 @@ ok( ! isset( $on['pill'] ) && 'Present' === $on['value'], 'the line adds no pill
 $GLOBALS['__all_abilities'] = $fixtures;
 $state                      = sn_admin_mcp_status_state();
 ok( true === $state['adapter_active'] && array( 'count' => 3, 'by' => 'adapter' ) === $state['adapter_offered'], 'the live state counts wp_get_abilities() by the adapter\'s rule when the adapter class is there' );
+// The adapter builds no default server when its own filter says no (McpAdapter.php:174): then nothing is offered.
+add_filter( 'mcp_adapter_create_default_server', static function () { return false; } );
+$off_state = sn_admin_mcp_status_state();
+$off_line  = sn_admin_mcp_adapter_offered_line( $off_state['adapter_offered'] );
+ok( array( 'count' => 0, 'by' => 'off' ) === $off_state['adapter_offered'] && 0 === strpos( $off_line, 'None of this plugin’s abilities are offered' ) && false !== strpos( $off_line, 'default server is switched off' ) && false === stripos( $off_line, 'public' ), 'default server switched off by the adapter\'s own filter: the line says none are offered, and why' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

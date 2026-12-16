@@ -62,7 +62,7 @@ ok( 'ran' === $answer( $theirs ) && 'ran' === $answer( 'sn_mcp_read_permission' 
 $as( 1, $admin, false );
 $mine = $answer( 'sn_mcp_read_permission' );
 ok( array( 403, 'sn_mcp_read_disabled', 'The MCP read door is currently disabled.' ) === $mine, 'KILL SWITCH, ours: an administrator is told 403 sn_mcp_read_disabled, the door naming why it is closed' );
-ok( array( 403, 'rest_forbidden', 'Sorry, you are not allowed to do that.' ) === $answer( $theirs ), 'KILL SWITCH FLATTENED (blocks a live move of the write door, whose guard codes are its contract): the adapter turns our WP_Error into a bare false, so the same administrator is told 403 rest_forbidden, the answer a wrong password gets; the code and the sentence are gone' );
+ok( array( 403, 'rest_forbidden', 'Sorry, you are not allowed to do that.' ) === $answer( $theirs ), 'KILL SWITCH FLATTENED (blocks a live move of the write door, whose guard codes are its contract): the adapter turns our WP_Error into a bare false, so the same administrator is told 403 rest_forbidden, the answer anyone refused gets; the code and the sentence are gone' );
 $as( 0, array(), false );
 ok( 403 === $answer( 'sn_mcp_read_permission' )[0] && array( 401, 'rest_forbidden', 'Sorry, you are not allowed to do that.' ) === $answer( $theirs ), 'KILL SWITCH, NO USER: ours answers 403 sn_mcp_read_disabled to everyone; through the adapter the status follows the sign-in instead (401), not the switch' );
 ok( 'ran' !== $answer( $theirs ), 'the flattening still fails CLOSED: a closed door is never opened by it' );

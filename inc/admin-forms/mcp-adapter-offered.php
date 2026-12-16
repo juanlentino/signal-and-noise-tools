@@ -57,12 +57,15 @@ function sn_mcp_adapter_offered( array $abilities, $rule = null ) {
 /**
  * The line both twins print. Empty when there is no count (adapter absent).
  *
- * @param array|null $offered From sn_mcp_adapter_offered(), or null.
+ * @param array|null $offered From sn_mcp_adapter_offered(), or null. by 'off': the adapter builds no default server.
  * @return string Plain text, unescaped.
  */
 function sn_admin_mcp_adapter_offered_line( $offered ) {
 	if ( ! is_array( $offered ) || ! isset( $offered['count'] ) ) {
 		return '';
+	}
+	if ( 'off' === ( $offered['by'] ?? '' ) ) {
+		return __( 'None of this plugin’s abilities are offered: the adapter’s default server is switched off on this site.', 'signal-and-noise-tools' );
 	}
 	$count = (int) $offered['count'];
 	$what  = 0 === $count

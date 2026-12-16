@@ -107,7 +107,15 @@ ok( '{}' === json_encode( $ro->structuredContent ) && ! property_exists( $ra, 's
 list( $a, $o ) = $modern( 'tools/call', array( 'name' => 'signal-noise__uptime-status', 'arguments' => (object) array() ), 'signal-noise__uptime-status' );
 ok( '[]' === json_encode( json_decode( $a['raw'] )->result->structuredContent ?? null ) && '{}' === json_encode( json_decode( $o['raw'] )->result->structuredContent ?? null ), 'EMPTY OBJECT ON 2026-07-28 (blocks): there the adapter answers structuredContent [], a JSON list where the protocol asks for an object; ours answers {}' );
 
-// 11. HTTP status for a protocol error, and what the door says about caching.
+// 11. The other way to build the server: McpTool::fromAbility(), what the default server does.
+$backed        = WP\MCP\Domain\Tools\McpTool::fromAbility( wp_get_ability( 'signal-noise/uptime-status' ) );
+$named         = is_wp_error( $backed ) ? '' : $backed->get_name();
+$other         = snt_test_adapter_server( is_wp_error( $backed ) ? array() : array( $backed ) );
+$a             = snt_test_adapter( $other, 'POST', $tool( $named, (object) array() ), snt_test_adapter_session( $other ) );
+ok( 'signal-noise-uptime-status' === $named && 'signal-noise__uptime-status' === sn_mcp_tool_name_from_slug( 'signal-noise/uptime-status' ), 'ABILITY-BACKED TOOL NAMES (blocks a live move by that path): registered from the ability itself, the tool is named signal-noise-uptime-status, not our signal-noise__uptime-status, so every client configuration and allow rule would see new names' );
+ok( 200 === $a[0] && ! property_exists( json_decode( $a['raw'] )->result, 'structuredContent' ) && '[]' === ( $a[1]['result']['content'][0]['text'] ?? '' ), 'EMPTY OBJECT, ABILITY-BACKED (blocks): the same loss on that path, so it is the adapter\'s behavior and not our handler\'s: no structuredContent, "[]" as text' );
+
+// 12. HTTP status for a protocol error, and what the door says about caching.
 list( $a, $o )   = $both( $rpc( 'nope/nope' ) );
 list( $pa, $po ) = $both( '{nope' );
 ok( 404 === $a[0] && 200 === $o[0] && -32601 === $err( $a )['code'] && -32601 === $err( $o )['code'] && 400 === $pa[0] && 200 === $po[0] && -32700 === $err( $pa )['code'] && -32700 === $err( $po )['code'], 'HTTP STATUS (does not block): the same JSON-RPC codes for an unknown method (-32601) and a parse error (-32700); the adapter maps them to 404 and 400, ours answers both at 200 on the legacy path' );

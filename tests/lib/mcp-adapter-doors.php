@@ -66,7 +66,7 @@ function snt_test_register_read_door() {
 			try {
 				call_user_func( $hooked['function'] );
 			} catch ( Throwable $e ) {
-				continue; // a registration that needs more of the plugin; the count pin catches a read-door one.
+				$GLOBALS['__skipped'][] = $e->getMessage(); // needs more of the plugin; the count pins catch a read-door one.
 			}
 		}
 	}
