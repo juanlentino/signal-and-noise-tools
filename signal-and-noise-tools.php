@@ -3,7 +3,7 @@
  * Plugin Name: Signal & Noise Tools
  * Plugin URI:  https://github.com/juanlentino/signal-and-noise-tools
  * Description: Companion plugin for the Signal & Noise theme. The site's operational layer: first-party edge analytics with insights and narration, content health scans, SEO + OG cards, Note provenance and anchoring, AI editor assists exposed as WP Abilities (no bespoke REST routes), cron/uptime monitoring, and GitHub-driven self-updates. Security headers are delegated to the Cloudflare edge (drift-probed here).
- * Version:     2026.12.6
+ * Version:     2026.12.7
  * Front-End Change: no
  * Front-End Baseline: 2026.11.60
  * Requires at least: 7.2
@@ -644,6 +644,8 @@ require_once __DIR__ . '/inc/ai-bootstrap.php';
 require_once __DIR__ . '/inc/object-cache-groups.php'; // 2026-10-17: wp_ai_client is non-prefetchable under Object Cache Pro (its notice filled the error log).
 require_once __DIR__ . '/inc/ai-cache-probe.php'; // v10.50.0: read-only http_response probe — the cache-token split the AI Client's TokenUsage DTO flattens away
 require_once __DIR__ . '/inc/ai-tool-invocation-log.php';
+require_once SNT_PATH . 'inc/ai-workspace-tools.php'; // A short list of read-only abilities declares itself to the Core AI plugin's AI Workspace (open_world false + meta['ai-workspace']). Declares only: admission is the AI plugin's switch.
+require_once SNT_PATH . 'inc/ai-stats-provider.php'; // Search Console queries as a stats provider for the Core AI plugin's Content Gap Suggestions (wpai_stats_providers), after its own Jetpack provider.
 require_once __DIR__ . '/inc/ai-copilot-spend.php'; // #1597, item 16: Copilot, agent and other AI calls priced from core's wp_ai_client_after_generate_result, buckets beside the cap
 require_once __DIR__ . '/inc/ai-alt-text-suggest.php';   // primary: owns the shared SNT_AI_ALT_BASE_RULES — must load first
 require_once __DIR__ . '/inc/ai-alt-inline-suggest.php'; // sibling: composes its prompt from that base
@@ -779,6 +781,7 @@ require_once __DIR__ . '/inc/discography-notes.php';   // Owner notes on release
 require_once __DIR__ . '/inc/seo-schema-music.php';    // v4.13.0: Music Identity — MusicAlbum/MusicRecording JSON-LD on /music
 require_once __DIR__ . '/inc/music-featured.php';      // v4.14.0: settings-driven featured release (sn_music_featured filter)
 require_once __DIR__ . '/inc/post-settings.php';
+require_once SNT_PATH . 'inc/entity-fields.php'; // The post-settings and Spanish pair meta as read-only fields in core 7.2's Entity Fields API (wp_entity_fields_api_init).
 require_once __DIR__ . '/inc/pillar-meta-seed.php'; // v9.79.1: one-time flag+designation seed for the three known essays
 require_once __DIR__ . '/inc/post-evergreen.php'; // v8.11.0 (B5): evergreen flag accessor + Posts list column
 require_once __DIR__ . '/inc/sitemap.php';
