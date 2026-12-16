@@ -55,13 +55,15 @@ function mcp_connect_status() {
 function mcp_connect_tiles_html( array $state, array $cards ) {
 	list( $read, $write, $adapter, $remote ) = array_pad( $cards, 4, array() );
 	$tools = static fn( $n ) => is_int( $n ) ? sprintf( /* translators: %d: tools. */ _n( '%d tool: changes and AI-billed drafts', '%d tools: changes and AI-billed drafts', $n, 'signal-and-noise-tools' ), $n ) : __( 'tools not readable', 'signal-and-noise-tools' );
+	// The adapter tile says how many of our abilities its default server would serve, the classic card's line.
+	$served = ! empty( $state['adapter_active'] ) && function_exists( 'sn_admin_mcp_adapter_offered_line' ) ? sn_admin_mcp_adapter_offered_line( $state['adapter_offered'] ?? null ) : '';
 	$tile  = static fn( array $card, $label, $caption ) => \snt_kit_stat( (string) ( $card['value'] ?? '' ), $label, $caption, (string) ( $card['pill']['kind'] ?? '' ) );
 	return \snt_kit_grid(
 		array(
 			$tile( $read, __( 'Read door', 'signal-and-noise-tools' ), __( 'read-only, behind an Application Password', 'signal-and-noise-tools' ) ),
 			$tile( $write, __( 'Write door', 'signal-and-noise-tools' ), $tools( $state['rw_count'] ?? null ) ),
 			$tile( $remote, __( 'Remote door', 'signal-and-noise-tools' ), __( 'through the Cloudflare Worker', 'signal-and-noise-tools' ) ),
-			$tile( $adapter, __( 'Core MCP adapter', 'signal-and-noise-tools' ), __( 'a separate WordPress plugin', 'signal-and-noise-tools' ) ),
+			$tile( $adapter, __( 'Core MCP adapter', 'signal-and-noise-tools' ), '' !== $served ? $served : __( 'a separate WordPress plugin', 'signal-and-noise-tools' ) ),
 		),
 		160,
 		12

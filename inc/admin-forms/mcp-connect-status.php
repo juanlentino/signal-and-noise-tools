@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/mcp-connect-parts.php'; // the write door's off reason and picker, the remote door, the adapter sentence (2026-10-12).
+require_once __DIR__ . '/mcp-adapter-offered.php'; // how many of our abilities the adapter's default server would serve (2026-12-16).
 
 /**
  * PURE: three glance cards from injected state. Unknown counts stay unknown
@@ -34,6 +35,7 @@ require_once __DIR__ . '/mcp-connect-parts.php'; // the write door's off reason 
  *     @type int      $rw_last_used   Unix timestamp; 0 = never used.
  *     @type bool     $adapter_active Whether WP\MCP\Core\McpAdapter is loaded.
  *     @type string   $adapter_url    Adapter default-server REST URL.
+ *     @type array|null $adapter_offered sn_mcp_adapter_offered(), or null when the adapter is absent.
  *     @type string   $remote_state   constant_killed|option_off|secret_missing|bridge_ready.
  * }
  * @return array<int,array<string,mixed>> Exactly four cards for sn_admin_glance_grid().
@@ -48,6 +50,7 @@ function sn_admin_mcp_status_cards( array $state ) {
 	$rw_last_used   = isset( $state['rw_last_used'] ) ? (int) $state['rw_last_used'] : 0;
 	$adapter_active = ! empty( $state['adapter_active'] );
 	$adapter_url    = isset( $state['adapter_url'] ) ? (string) $state['adapter_url'] : '';
+	$adapter_line   = $adapter_active ? sn_admin_mcp_adapter_offered_line( $state['adapter_offered'] ?? null ) : '';
 	$remote_state   = isset( $state['remote_state'] ) ? (string) $state['remote_state'] : 'option_off';
 
 	$read_card = array(
@@ -138,7 +141,7 @@ function sn_admin_mcp_status_cards( array $state ) {
 		'value'     => $adapter_active
 			? __( 'Present', 'signal-and-noise-tools' )
 			: __( 'Not installed', 'signal-and-noise-tools' ),
-		'meta_html' => '<code>' . esc_url( $adapter_url ) . '</code>',
+		'meta_html' => '<code>' . esc_url( $adapter_url ) . '</code>' . ( '' !== $adapter_line ? '<br>' . esc_html( $adapter_line ) : '' ),
 	);
 
 	// The bridge endpoint answers 404 for a closed switch, an undefined
@@ -224,6 +227,11 @@ function sn_admin_mcp_status_state() {
 	$adapter_url    = function_exists( 'rest_url' )
 		? (string) rest_url( 'mcp/mcp-adapter-default-server' )
 		: '';
+	// Read-only: how many of our abilities the adapter's default server would serve.
+	$adapter_rule    = array( 'WP\\MCP\\Abilities\\McpAbilityExposure', 'is_public' );
+	$adapter_offered = $adapter_active && function_exists( 'wp_get_abilities' )
+		? sn_mcp_adapter_offered( (array) wp_get_abilities(), is_callable( $adapter_rule ) ? $adapter_rule : null )
+		: null;
 
 	$rw_name      = '';
 	$rw_last_used = 0;
@@ -279,6 +287,7 @@ function sn_admin_mcp_status_state() {
 		'rw_last_used'   => $rw_last_used,
 		'adapter_active' => $adapter_active,
 		'adapter_url'    => $adapter_url,
+		'adapter_offered' => $adapter_offered,
 		'remote_state'   => $remote_state,
 	);
 }
