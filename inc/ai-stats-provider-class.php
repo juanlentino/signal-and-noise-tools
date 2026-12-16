@@ -28,7 +28,7 @@ final class SNT_AI_Stats_Provider implements \WordPress\AI\Stats\Stats_Provider_
 	public function get_search_queries( array $args = array() ) {
 		return snt_ai_stats_queries(
 			function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null,
-			(int) ( $args['limit'] ?? 50 ),
+			$args['limit'] ?? null,
 			(int) ( $args['days'] ?? 30 ),
 			time()
 		);

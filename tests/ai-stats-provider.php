@@ -61,6 +61,21 @@ foreach ( array(
 ) as $label => $bad ) {
 	ok( array() === snt_ai_stats_queries( array_merge( array( 'queries' => $data['queries'], 'synced_at' => $now ), $bad ), 50, 30, $now ), "$label: an empty list (an empty date must not read as now)" );
 }
+foreach ( array(
+	'an end date in the future'             => array( 'start' => '2026-11-25', 'end' => '2026-12-20' ),
+	'an impossible date that rolls forward' => array( 'start' => '2026-11-31', 'end' => '2026-12-13' ),
+	'a date with a trailing newline'        => array( 'start' => '2026-11-16', 'end' => "2026-12-13\n" ),
+) as $label => $w ) {
+	ok( array() === snt_ai_stats_queries( array_merge( $data, array( 'window' => $w ) ), 50, 30, $now ), "$label: an empty list" );
+}
+foreach ( array( 0, -5, 'lots', null ) as $bad_limit ) {
+	ok( 3 === count( snt_ai_stats_queries( $data, $bad_limit, 30, $now ) ), 'limit ' . var_export( $bad_limit, true ) . ' falls to the documented default (50), not to one row' );
+}
+$many            = $data;
+$many['queries'] = array();
+for ( $i = 0; $i < 100; $i++ ) { $many['queries'][] = array( 'key' => "term $i", 'impressions' => 100 - $i ); }
+ok( defined( 'SNT_AI_STATS_MAX_LIMIT' ) && SNT_AI_STATS_MAX_LIMIT === count( snt_ai_stats_queries( $many, 100000, 30, $now ) ), 'limit has an upper bound' );
+ok( 50 === count( snt_ai_stats_queries( $many, 0, 30, $now ) ), 'the default really is 50' );
 ok( 3 === count( snt_ai_stats_queries( $data, 50, 28, $now ) ), 'a window exactly as long as the period asked for is used' );
 
 echo "\n-- the filter --\n";

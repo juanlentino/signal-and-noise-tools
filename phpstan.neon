@@ -51,8 +51,8 @@ parameters:
 		- inc
 	# One class implements an interface that exists only while the Core AI plugin
 	# is loaded (WordPress\AI\Stats\Stats_Provider_Interface), which PHPStan
-	# cannot discover and reports as a non-ignorable error. The file is 37 lines
-	# of delegation, required at runtime only behind interface_exists(); its
+	# cannot discover and reports as a non-ignorable error. The file is
+	# delegation only, required at runtime only behind interface_exists(); its
 	# rules live in snt_ai_stats_queries() (inc/ai-stats-provider.php), which IS
 	# analyzed. Remove this once the AI plugin ships stubs.
 	excludePaths:

@@ -25,9 +25,11 @@
  *    outward), get-analytics-summary (queries the analytics store), anything
  *    about keys or accounts, and every write.
  *
- * tests/ai-workspace-tools.php holds the deny-list and refuses any ability
- * whose remote twin is a wrapper; tests/cron-dashboard.php pins every field
- * the listed ability returns.
+ * tests/ai-workspace-tools.php pins this list to its exact set, so adding a
+ * name fails until its fields are read and a field test is written; a
+ * deny-list and a remote-twin wrapper check stand behind that.
+ * tests/cron-dashboard.php runs the registered callback on a fixture with a
+ * missing and an overdue job and fails on any field name off the read list.
  *
  * @package SignalAndNoiseTools
  */

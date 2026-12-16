@@ -47,6 +47,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 const SNT_AI_STATS_MAX_AGE_DAYS = 7;
 
+/** The interface's documented default, and the most rows ever returned (the store keeps 100). */
+const SNT_AI_STATS_DEFAULT_LIMIT = 50;
+const SNT_AI_STATS_MAX_LIMIT     = 100;
+
 /**
  * The stored queries as provider rows. Pure.
  *
@@ -63,13 +67,16 @@ function snt_ai_stats_queries( $data, $limit, $days, $now ) {
 	// A date is YYYY-MM-DD or it is nothing: strtotime( '' . ' UTC' ) is NOW,
 	// which would pass an absent window as a fresh one.
 	$window = is_array( $data['window'] ?? null ) ? $data['window'] : array();
+	// \z, not $, so a trailing newline fails; the round trip rejects a date
+	// PHP would roll forward (November 31 is not December 1).
 	$date   = static function ( $v ) {
-		return is_string( $v ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) ? strtotime( $v . ' UTC' ) : false;
+		$t = is_string( $v ) && 1 === preg_match( '/\A\d{4}-\d{2}-\d{2}\z/', $v ) ? strtotime( $v . ' UTC' ) : false;
+		return false !== $t && gmdate( 'Y-m-d', $t ) === $v ? $t : false;
 	};
 	$start  = $date( $window['start'] ?? null );
 	$end    = $date( $window['end'] ?? null );
 	$days   = max( 1, (int) $days );
-	if ( false === $start || false === $end || $end < $start
+	if ( false === $start || false === $end || $end < $start || $end > $now
 		|| ( $end - $start ) / DAY_IN_SECONDS + 1 > $days
 		|| $end < $now - SNT_AI_STATS_MAX_AGE_DAYS * DAY_IN_SECONDS ) {
 		return array();
@@ -83,7 +90,8 @@ function snt_ai_stats_queries( $data, $limit, $days, $now ) {
 		}
 	}
 	usort( $rows, static function ( $a, $b ) { return $b['count'] <=> $a['count']; } );
-	return array_slice( $rows, 0, max( 1, (int) $limit ) );
+	$limit = is_numeric( $limit ) && (int) $limit > 0 ? (int) $limit : SNT_AI_STATS_DEFAULT_LIMIT;
+	return array_slice( $rows, 0, min( $limit, SNT_AI_STATS_MAX_LIMIT ) );
 }
 
 /**

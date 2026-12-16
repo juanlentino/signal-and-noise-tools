@@ -33,6 +33,11 @@ ok( true === ( $out['meta']['ai-workspace']['public'] ?? null ), 'the Workspace 
 ok( ! array_key_exists( 'public', $out['meta'] ), 'meta.public is NOT set: that is every public channel, and the MCP adapter falls back to it' );
 ok( $safe['meta']['mcp'] === $out['meta']['mcp'] && false === $out['meta']['annotations']['openWorldHint'], 'MCP exposure and the existing annotations are left as they were' );
 
+$closed = $safe;
+$closed['meta']['mcp']['public'] = false;
+$out2 = snt_ai_workspace_declare( $closed, $name );
+ok( true === ( $out2['meta']['ai-workspace']['public'] ?? null ) && array( 'public' => false ) === $out2['meta']['mcp'], 'an ability closed to MCP (meta.mcp.public false) stays closed to MCP when it is declared to the Workspace' );
+
 echo "\n-- translate, never assert --\n";
 foreach ( array(
 	'no openWorldHint declared'  => array( 'readonly' => true, 'destructive' => false ),
@@ -53,6 +58,7 @@ ok( 'x' === snt_ai_workspace_declare( 'x', $name ), 'args that are not an array 
 
 echo "\n-- the list --\n";
 $list = snt_ai_workspace_tools();
+ok( array( 'signal-noise/cron-health-summary' ) === array_keys( $list ), 'the list is EXACTLY this set. Adding an ability here requires reading every field its callback returns (what is admitted goes to the model provider) and adding a field test like the one in tests/cron-dashboard.php; got: ' . implode( ', ', array_keys( $list ) ) );
 ok( count( $list ) <= 6, 'the list is short (' . count( $list ) . '); an empty list is allowed' );
 ok( array_key_exists( $name, $list ), 'the ability the cases above use is on the list, so they test the listed path' );
 $src = '';

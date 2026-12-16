@@ -761,7 +761,22 @@ assert_eq( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON, $sum['disable_wp_cro
 echo "\ncron-health-summary: every returned field is on the verified list\n";
 $sn_ws_allowed = array( 'ok', 'status', 'checked_at', 'recurring', 'on_schedule', 'overdue', 'job', 'cadence', 'overdue_by', 'missing', 'cron_disabled_constant', 'cron_stalled_no_runner', 'disable_wp_cron', 'summary' );
 unset( $GLOBALS['__test_next_scheduled']['sn_health_scan_daily'] );
-$sum = snt_cron_health_summary_impl( time() );
+// One overdue job, so a BUILT overdue row is walked, not just read from the code:
+// scheduled, on a 5 minute cadence, last fired 1000 s ago (more than twice it).
+$sn_ws_od_hook = '';
+foreach ( snt_cron_site_health_hooks() as $sn_ws_h ) {
+	if ( ! snt_cron_hook_is_on_demand( $sn_ws_h ) && snt_cron_hook_is_expected( $sn_ws_h ) && 'sn_health_scan_daily' !== $sn_ws_h ) { $sn_ws_od_hook = $sn_ws_h; break; }
+}
+$GLOBALS['__test_schedules']['sn_test_5min']                                 = array( 'interval' => 300 );
+$GLOBALS['__test_schedule_slug'][ $sn_ws_od_hook ]                           = 'sn_test_5min';
+$GLOBALS['__test_next_scheduled'][ $sn_ws_od_hook ]                          = time() + 300;
+$GLOBALS['__test_options'][ 'snt_cron_last_fired_' . md5( $sn_ws_od_hook ) ] = time() - 1000;
+// Through the REGISTERED execute callback, the function the Workspace would run.
+require_once __DIR__ . '/../inc/abilities-cron.php';
+assert_true( 1 === preg_match( "/wp_register_ability\( 'signal-noise\/cron-health-summary'.{0,2500}?'execute_callback'\s*=>\s*'snt_ability_cron_health_summary'/s", (string) file_get_contents( __DIR__ . '/../inc/abilities-cron.php' ) ), 'the registration names snt_ability_cron_health_summary as its execute callback' );
+$sum = snt_ability_cron_health_summary( null );
+assert_true( is_array( $sum ) && 1 === count( $sum['overdue'] ) && $sn_ws_od_hook === $sum['overdue'][0]['job'], 'the fixture has one overdue job, so a built overdue row was walked' );
+assert_eq( array( 'job', 'cadence', 'overdue_by' ), array_keys( $sum['overdue'][0] ?? array() ), 'the built overdue row is exactly job, cadence, overdue_by' );
 $sn_ws_keys = array();
 $sn_ws_walk = static function ( $v, $key ) use ( &$sn_ws_walk, &$sn_ws_keys ) {
 	if ( ! is_array( $v ) ) { $sn_ws_keys[ $key ] = true; return; }
@@ -773,9 +788,6 @@ assert_true( count( $sum['missing'] ) > 0, 'the fixture has a missing job, so th
 $sn_ws_names = array_merge( $sum['missing'], array_column( $sum['overdue'], 'job' ) );
 assert_eq( array(), array_values( array_filter( $sn_ws_names, static function ( $n ) { return 1 !== preg_match( '/^[A-Za-z0-9_]+$/', (string) $n ); } ) ), 'every job named is a cron hook identifier, not free text' );
 assert_true( 1 === preg_match( '/^(All \d+ recurring jobs are firing on schedule\.|\d+ of \d+ recurring jobs on schedule; (\d+ overdue|\d+ expected but not scheduled|DISABLE_WP_CRON is set, nothing fired recently, and no system cron is declared)(, (\d+ expected but not scheduled|DISABLE_WP_CRON is set, nothing fired recently, and no system cron is declared))*\.)$/', $sum['summary'] ), 'the summary sentence is counts and fixed words: ' . $sum['summary'] );
-preg_match( '/\$overdue\[\] = array\((.*?)\);/s', (string) file_get_contents( __DIR__ . '/../inc/cron-dashboard-health-parts.php' ), $sn_ws_od );
-preg_match_all( "/'([a-z_]+)'\s*=>/", $sn_ws_od[1] ?? '', $sn_ws_odk );
-assert_eq( array( 'job', 'cadence', 'overdue_by' ), $sn_ws_odk[1], 'an overdue row is exactly job, cadence, overdue_by (read from the code: the fixture may hold no overdue job)' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
