@@ -1,7 +1,7 @@
 <?php
 /**
- * Tests for inc/ai-ai-dedupe.php — the two wpai_feature_*_enabled filters
- * that disable ai/ai's duplicate meta-description + excerpt-generation panels.
+ * Tests for inc/ai-ai-dedupe.php: the wpai_feature_*_enabled filters that lock
+ * three of the AI plugin's features off, and the ones that are left to it.
  *
  * @package SignalNoiseTools
  */
@@ -54,12 +54,22 @@ dd_true(
 	true === apply_filters( 'wpai_feature_excerpt-generation_enabled', true ),
 	'ai/ai excerpt-generation is no longer switched off either'
 );
-foreach ( array( 'editorial-updates', 'editorial-notes', 'webmcp', 'text-to-speech' ) as $id ) {
+foreach ( array( 'editorial-updates', 'editorial-notes', 'webmcp' ) as $id ) {
 	dd_true(
 		false === apply_filters( "wpai_feature_{$id}_enabled", true ),
 		"ai/ai {$id} is locked off: it can change a signed note outside sn-apply"
 	);
 }
+// 2026-12-16: text-to-speech is protected in place, no longer locked. The AI
+// plugin's own setting decides, in both directions; its stored default is off.
+dd_true(
+	true === apply_filters( 'wpai_feature_text-to-speech_enabled', true ),
+	'ai/ai text-to-speech is no longer locked: switched on in the AI plugin, it stays on'
+);
+dd_true(
+	false === apply_filters( 'wpai_feature_text-to-speech_enabled', false ),
+	'and left off in the AI plugin, it stays off: removing the lock turns nothing on'
+);
 dd_true(
 	true === apply_filters( 'wpai_feature_title-generation_enabled', true ),
 	'ai/ai features that touch nothing signed are left untouched'
@@ -70,6 +80,10 @@ dd_true(
 // since it landed (read at the 0.7.0 and 1.0.2 tags). Docblock only; the two
 // filters above are the behavior and stay as they are.
 $dd_src = (string) file_get_contents( __DIR__ . '/../inc/ai-ai-dedupe.php' );
+dd_true(
+	3 === substr_count( $dd_src, "add_filter( 'wpai_feature_" ) && false !== strpos( $dd_src, 'inc/ai-tts-outside-signed-region.php' ),
+	'three locks are wired, and the docblock says where text-to-speech is protected instead'
+);
 dd_true(
 	false === strpos( $dd_src, 'or an existing-vocab tag mode, revisit' ) && false !== strpos( $dd_src, 'Only suggest existing terms' ),
 	'the docblock names the existing-terms strategy as shipped, not as a future revisit trigger'

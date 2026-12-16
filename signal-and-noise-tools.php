@@ -659,6 +659,7 @@ require_once __DIR__ . '/inc/ai-tag-describe.php'; // v13.25.0: draft the one-se
 require_once __DIR__ . '/inc/ai-meta-description.php';
 require_once __DIR__ . '/inc/ai-og-card-title.php';
 require_once __DIR__ . '/inc/ai-ai-dedupe.php';
+require_once __DIR__ . '/inc/ai-tts-outside-signed-region.php'; // 2026-12-16: the AI plugin's Text to Speech player is placed before the post-content element, outside the signed region
 require_once __DIR__ . '/inc/ai-official-generators.php'; // excerpt and meta description: the official generators, S&N's voice and storage attached
 require_once __DIR__ . '/inc/ai-official-complement.php'; // the official AI plugin, trimmed where a surface skips review or doubles a link
 require_once __DIR__ . '/inc/block-fingerprint-engine.php'; // v7.7.1: shared fingerprint locate/replace/sanitize/apply engine behind both surfaces below.

@@ -5,7 +5,14 @@
  * 2026-11-09: THE TWO DUPLICATE BLOCKS BELOW ARE GONE. The official excerpt
  * and meta description generators run again, with S&N's storage and voice
  * attached by hook (inc/ai-official-generators.php). What follows about those
- * two is history; the four locks further down are live.
+ * two is history; the three locks further down are live.
+ *
+ * 2026-12-16: TEXT TO SPEECH IS NO LONGER LOCKED. It is protected in place
+ * (inc/ai-tts-outside-signed-region.php): its player is printed before the
+ * post-content element, outside the signed region, and the AI plugin's own
+ * setting decides whether the feature runs. Owner rule: never switch a core or
+ * Core AI feature off, even for safety; protect it and surface it. The other
+ * three locks wait their turn.
  *
  * The upstream "AI" plugin (folder/file ai/ai; all six ids below re-read at
  * 1.5.0 on 2026-11-09) ships two editor
@@ -37,10 +44,17 @@
  *   - editorial-updates rewrites content from pending Notes, and saves.
  *   - editorial-notes feeds it.
  *   - webmcp lets an agent browser edit and publish in the block editor.
- *   - text-to-speech adds its player on the_content, the filter that put
- *     MailPoet's slide-in inside the signed region of all 50 notes.
  * A Settings checkbox was the only thing keeping them off. Ids verified at
  * ai/ai 1.5.0; remove a line to allow one.
+ *
+ * Locked with them until 2026-12-16, now protected instead:
+ *   - text-to-speech adds its player on the_content, the filter that put
+ *     MailPoet's slide-in inside the signed region of all 50 notes. Re-read at
+ *     ai/ai 1.6.0 (only this one): it is off unless its Settings checkbox is
+ *     on (the stored option defaults to false, and a feature that is off is
+ *     never registered: Features/Loader.php), it never writes a post's
+ *     content, excerpt or title, and what it does write is its own post meta
+ *     and one audio attachment, none of which provenance signs.
  *
  * COUPLING CAVEAT: the two duplicate ids below were first verified against
  * ai/ai 1.0.x (audit HEAD c71c9c9, 2026-06-05) and all six again at 1.5.0
@@ -86,4 +100,3 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_filter( 'wpai_feature_editorial-updates_enabled', '__return_false' );
 add_filter( 'wpai_feature_editorial-notes_enabled', '__return_false' );
 add_filter( 'wpai_feature_webmcp_enabled', '__return_false' );
-add_filter( 'wpai_feature_text-to-speech_enabled', '__return_false' );

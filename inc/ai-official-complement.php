@@ -6,8 +6,9 @@
  *
  * Owner rule (restated 2026-11-09): S&N complements and enhances what core and
  * the official plugins do. Each trim here is the smallest one: the feature
- * stays, one surface of it goes. The four whole-feature locks, with their
- * reasons, are in inc/ai-ai-dedupe.php. Read at ai/ai 1.5.0.
+ * stays, one surface of it goes. The three whole-feature locks, with their
+ * reasons, are in inc/ai-ai-dedupe.php (a fourth, Text to Speech, is protected
+ * in place since 2026-12-16). Read at ai/ai 1.5.0.
  *
  * @package SignalNoiseTools
  */

@@ -182,13 +182,21 @@ function sn_cit_render_after_content( $html, $block = array(), $instance = null 
 	if ( ! is_singular( 'post' ) ) {
 		return $html;
 	}
-	// Only the note the page is for: a query loop on the same page renders
-	// other posts through this block too.
+	$post_id = sn_cit_block_queried_post_id( $instance );
+	return $post_id ? $html . sn_cit_public_html( $post_id ) : $html;
+}
+
+/**
+ * The post a core/post-content block renders, when it is the one the page is
+ * for: a query loop on the same page renders other posts through this block
+ * too. Shared with inc/ai-tts-outside-signed-region.php.
+ *
+ * @param object|null $instance The WP_Block.
+ * @return int The post id, or 0 for any other post.
+ */
+function sn_cit_block_queried_post_id( $instance = null ) {
 	$post_id = is_object( $instance ) && isset( $instance->context['postId'] ) ? (int) $instance->context['postId'] : (int) get_the_ID();
-	if ( $post_id <= 0 || (int) get_queried_object_id() !== $post_id ) {
-		return $html;
-	}
-	return $html . sn_cit_public_html( $post_id );
+	return $post_id > 0 && (int) get_queried_object_id() === $post_id ? $post_id : 0;
 }
 
 if ( ! defined( 'SN_CIT_TEST' ) || ! SN_CIT_TEST ) {
