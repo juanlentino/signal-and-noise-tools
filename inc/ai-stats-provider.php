@@ -20,8 +20,10 @@
  * REAL DATA ONLY. The store holds ONE window (28 days, ending 3 days back),
  * not a per-day series, so a caller's `days` cannot be cut to size. The rows
  * are returned only when the stored window is no longer than the period asked
- * for and ended inside it; otherwise the list is empty. A cold store is an
- * empty list and an unavailable provider.
+ * for and ended within the last week (a sync that stopped is not "the last 30
+ * days"); otherwise the list is empty. A cold store is an empty list and an
+ * unavailable provider. The counts are the stored window's, so a 30-day ask
+ * is answered with 28 days of impressions: fewer days, never more.
  *
  * The unanswered-queries list (inc/search-console-unanswered.php) is NOT
  * blended in: its rows are query x page pairs under a cap, a different count
@@ -37,6 +39,13 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+/**
+ * How long ago the stored window may have ended and still be "the trailing
+ * days". Search Console lags 3 days and the sync is daily; a week leaves room
+ * for a few missed runs and no more.
+ */
+const SNT_AI_STATS_MAX_AGE_DAYS = 7;
 
 /**
  * The stored queries as provider rows. Pure.
@@ -56,7 +65,7 @@ function snt_ai_stats_queries( $data, $limit, $days, $now ) {
 	$days  = max( 1, (int) $days );
 	if ( false === $start || false === $end
 		|| ( $end - $start ) / DAY_IN_SECONDS + 1 > $days
-		|| $end < $now - $days * DAY_IN_SECONDS ) {
+		|| $end < $now - SNT_AI_STATS_MAX_AGE_DAYS * DAY_IN_SECONDS ) {
 		return array();
 	}
 	$rows = array();

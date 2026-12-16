@@ -48,7 +48,9 @@ echo "\n-- real data only --\n";
 ok( array() === snt_ai_stats_queries( null, 50, 30, $now ), 'a cold store: an empty list' );
 ok( array() === snt_ai_stats_queries( array( 'synced_at' => $now ), 50, 30, $now ), 'a store with no queries: an empty list' );
 ok( array() === snt_ai_stats_queries( $data, 50, 7, $now ), 'a 28-day stored window cannot answer for 7 days: an empty list, never a 28-day count under a 7-day label' );
-ok( array() === snt_ai_stats_queries( $data, 50, 30, $now + 60 * 86400 ), 'a window that ended before the period asked for began: an empty list' );
+ok( array() === snt_ai_stats_queries( $data, 50, 30, $now + 60 * 86400 ), 'a window that ended two months ago: an empty list' );
+ok( array() === snt_ai_stats_queries( $data, 50, 30, $now + 5 * 86400 ), 'a sync that stopped (the window ended more than a week ago): an empty list, never old counts as the last 30 days' );
+ok( 3 === count( snt_ai_stats_queries( $data, 50, 30, $now + 3 * 86400 ) ), 'a few missed daily syncs are tolerated (the window ended within a week)' );
 ok( 3 === count( snt_ai_stats_queries( $data, 50, 28, $now ) ), 'a window exactly as long as the period asked for is used' );
 
 echo "\n-- the filter --\n";

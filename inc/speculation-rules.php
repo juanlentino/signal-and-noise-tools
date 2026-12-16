@@ -84,12 +84,14 @@ add_filter( 'wp_speculation_rules_configuration', 'sn_speculation_configuration'
  *
  * Core 7.2's random redirect (/random/, $wp_rewrite->get_random_base()) is
  * deliberately NOT listed either (2026-12-16). Core does not exclude it, and
- * nothing on the site links to it, so an exclusion would protect nothing;
- * and this list is printed into every public page as an inline script whose
- * hash the strict Content-Security-Policy pins (inc/csp-hash-parts.php; the
- * policy lives in a Cloudflare Transform Rule), so one more path here is a
- * hash change owed in Cloudflare first. If a link to it is ever published,
- * add the base here and the new hash there, in that order of deploy.
+ * this plugin prints no link to it, so until a link is published an
+ * exclusion protects nothing. It is not free either: this list is printed
+ * into every public page as an inline script, and the theme's strict
+ * Content-Security-Policy lists that script's hash (inc/csp-hash-parts.php;
+ * the policy is a Cloudflare Transform Rule, checked daily by
+ * inc/csp-hash-check.php). One more path here changes that hash, so the new
+ * hash is owed in Cloudflare with it. If a link to /random/ is published,
+ * add the base here and the hash there, the hash first.
  *
  * @param array  $paths Existing exclude paths (URL-path glob patterns).
  * @param string $mode  Speculation mode ('prefetch' or 'prerender'); unused but

@@ -17,6 +17,10 @@
  * WHICH CALLS: the MCP doors only (`read`, `rw`, `remote`). A `direct`
  * execution is not an MCP tool call, and it includes the AI plugin's own
  * Workspace agent runs, which that plugin already logs as type `agent`.
+ * A call for a name that is not a registered ability (a typo, a probe) is
+ * not forwarded: that name is the caller's text, not a tool. It stays in our
+ * own table, which the owner alone reads. The telemetry kill switch
+ * (`sn_mcp_telemetry_enabled`) silences this copy with the original.
  *
  * The AI plugin absent, or its logging experiment off: nothing happens. The
  * helper returns false when logging is off and is never loaded when the plugin
@@ -67,7 +71,7 @@ function sn_mcp_telemetry_ai_log_row( $tool_name, $door, $outcome, $latency_ms )
  * @return void
  */
 function sn_mcp_telemetry_ai_log( $tool_name, $door, $outcome, $latency_ms ) {
-	if ( ! function_exists( 'WordPress\\AI\\log_ai_request' ) ) {
+	if ( ! function_exists( 'WordPress\\AI\\log_ai_request' ) || ! function_exists( 'wp_has_ability' ) ) {
 		return;
 	}
 	$row = sn_mcp_telemetry_ai_log_row( $tool_name, $door, $outcome, $latency_ms );
@@ -75,6 +79,12 @@ function sn_mcp_telemetry_ai_log( $tool_name, $door, $outcome, $latency_ms ) {
 		return;
 	}
 	try {
+		// A door records a call before it knows the tool exists (rate limit,
+		// not found), so the name can be whatever the caller typed. Only the
+		// name of a registered ability is a name; anything else is not sent.
+		if ( ! wp_has_ability( str_replace( '__', '/', $tool_name ) ) ) {
+			return;
+		}
 		\WordPress\AI\log_ai_request( $row );
 	} catch ( \Throwable $e ) {
 		return;
