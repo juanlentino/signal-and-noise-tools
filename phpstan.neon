@@ -49,6 +49,15 @@ parameters:
 	paths:
 		- signal-and-noise-tools.php
 		- inc
+	# One class implements an interface that exists only while the Core AI plugin
+	# is loaded (WordPress\AI\Stats\Stats_Provider_Interface), which PHPStan
+	# cannot discover and reports as a non-ignorable error. The file is
+	# delegation only, required at runtime only behind interface_exists(); its
+	# rules live in snt_ai_stats_queries() (inc/ai-stats-provider.php), which IS
+	# analyzed. Remove this once the AI plugin ships stubs.
+	excludePaths:
+		analyse:
+			- inc/ai-stats-provider-class.php
 	# Dompdf (lib/pdf, the resume PDF) is scanned for class discovery only, never analysed.
 	scanDirectories:
 		- lib/pdf/vendor/dompdf/dompdf/src

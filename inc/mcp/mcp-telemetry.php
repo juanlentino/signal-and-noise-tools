@@ -150,4 +150,5 @@ add_action( 'init', 'sn_mcp_telemetry_maybe_install' );
 // loaded in the order it always ran so every hook registration keeps its place.
 require_once __DIR__ . '/mcp-telemetry-shape-parts.php';
 require_once __DIR__ . '/mcp-telemetry-classify-parts.php';
+require_once __DIR__ . '/mcp-telemetry-ai-log.php';
 require_once __DIR__ . '/mcp-telemetry-live-parts.php';

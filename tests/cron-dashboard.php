@@ -753,5 +753,75 @@ assert_true( array_key_exists( 'disable_wp_cron', $sum ) && array_key_exists( 'c
 assert_eq( $sum['cron_stalled_no_runner'], $sum['cron_disabled_constant'], 'the deprecated field keeps the alarm value' );
 assert_eq( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON, $sum['disable_wp_cron'], 'disable_wp_cron is the constant, nothing else' );
 
+// 2026-12-16: cron-health-summary is declared to the AI Workspace
+// (inc/ai-workspace-tools-data.php), so its output can go to a model
+// provider. Every field it returns is pinned here: a count, a status word, a
+// timestamp, a flag, a cron hook name, or the sentence built from counts. A
+// new field fails this until someone reads what it carries.
+echo "\ncron-health-summary: every returned field is on the verified list\n";
+$sn_ws_allowed = array( 'ok', 'status', 'checked_at', 'recurring', 'on_schedule', 'overdue', 'job', 'cadence', 'overdue_by', 'missing', 'cron_disabled_constant', 'cron_stalled_no_runner', 'disable_wp_cron', 'summary' );
+$sn_ws_top     = array( 'ok', 'status', 'checked_at', 'recurring', 'on_schedule', 'overdue', 'missing', 'cron_disabled_constant', 'cron_stalled_no_runner', 'disable_wp_cron', 'summary' );
+// One pattern each, held in a variable, so the pattern asserted on is the pattern applied.
+$sn_ws_id_re   = '/\\A[A-Za-z0-9_]+\\z/';
+$sn_ws_sum_re  = '/\\A(All \\d+ recurring jobs are firing on schedule\\.|\\d+ of \\d+ recurring jobs on schedule; (\\d+ overdue|\\d+ expected but not scheduled|DISABLE_WP_CRON is set, nothing fired recently, and no system cron is declared)(, (\\d+ expected but not scheduled|DISABLE_WP_CRON is set, nothing fired recently, and no system cron is declared))*\\.)\\z/';
+$sn_ws_typed   = static function ( $s ) {
+	foreach ( $s['overdue'] as $row ) {
+		if ( ! is_string( $row['job'] ?? null ) || ! is_int( $row['cadence'] ?? null ) || ! is_int( $row['overdue_by'] ?? null ) ) { return false; }
+	}
+	return is_bool( $s['ok'] ) && is_bool( $s['cron_disabled_constant'] ) && is_bool( $s['cron_stalled_no_runner'] ) && is_bool( $s['disable_wp_cron'] )
+		&& is_int( $s['checked_at'] ) && is_int( $s['recurring'] ) && is_int( $s['on_schedule'] )
+		&& in_array( $s['status'], array( 'good', 'recommended', 'critical' ), true )
+		&& is_string( $s['summary'] ) && array() === array_filter( $s['missing'], static function ( $n ) { return ! is_string( $n ); } );
+};
+$sn_ws_named   = static function ( $s ) use ( $sn_ws_id_re ) {
+	return array_values( array_filter( array_merge( $s['missing'], array_column( $s['overdue'], 'job' ) ), static function ( $n ) use ( $sn_ws_id_re ) { return 1 !== preg_match( $sn_ws_id_re, (string) $n ); } ) );
+};
+unset( $GLOBALS['__test_next_scheduled']['sn_health_scan_daily'] );
+// One overdue job, so a BUILT overdue row is walked, not just read from the code:
+// scheduled, on a 5 minute cadence, last fired 1000 s ago (more than twice it).
+$sn_ws_od_hook = '';
+foreach ( snt_cron_site_health_hooks() as $sn_ws_h ) {
+	if ( ! snt_cron_hook_is_on_demand( $sn_ws_h ) && snt_cron_hook_is_expected( $sn_ws_h ) && 'sn_health_scan_daily' !== $sn_ws_h ) { $sn_ws_od_hook = $sn_ws_h; break; }
+}
+$GLOBALS['__test_schedules']['sn_test_5min']                                 = array( 'interval' => 300 );
+$GLOBALS['__test_schedule_slug'][ $sn_ws_od_hook ]                           = 'sn_test_5min';
+$GLOBALS['__test_next_scheduled'][ $sn_ws_od_hook ]                          = time() + 300;
+$GLOBALS['__test_options'][ 'snt_cron_last_fired_' . md5( $sn_ws_od_hook ) ] = time() - 1000;
+// Through the REGISTERED execute callback, the function the Workspace would run.
+require_once __DIR__ . '/../inc/abilities-cron.php';
+assert_true( 1 === preg_match( "/wp_register_ability\( 'signal-noise\/cron-health-summary'.{0,2500}?'execute_callback'\s*=>\s*'snt_ability_cron_health_summary'/s", (string) file_get_contents( __DIR__ . '/../inc/abilities-cron.php' ) ), 'the registration names snt_ability_cron_health_summary as its execute callback' );
+$sum = snt_ability_cron_health_summary( null );
+assert_true( is_array( $sum ) && 1 === count( $sum['overdue'] ) && $sn_ws_od_hook === $sum['overdue'][0]['job'], 'the fixture has one overdue job, so a built overdue row was walked' );
+assert_eq( array( 'job', 'cadence', 'overdue_by' ), array_keys( $sum['overdue'][0] ?? array() ), 'the built overdue row is exactly job, cadence, overdue_by' );
+assert_eq( $sn_ws_top, array_keys( $sum ), 'the payload has exactly these top-level keys, in this order: a new key fails here even when it holds nothing' );
+assert_true( $sn_ws_typed( $sum ), 'status is one of three fixed words, the flags are booleans, the counts and timestamp are integers, an overdue row is a hook name and two integers, summary is a string and missing is a list of strings' );
+$sn_ws_keys = array();
+$sn_ws_walk = static function ( $v, $key ) use ( &$sn_ws_walk, &$sn_ws_keys ) {
+	if ( ! is_array( $v ) ) { $sn_ws_keys[ $key ] = true; return; }
+	foreach ( $v as $k => $child ) { $sn_ws_walk( $child, is_int( $k ) ? $key : $k ); }
+};
+$sn_ws_walk( $sum, '' );
+assert_eq( array(), array_values( array_diff( array_keys( $sn_ws_keys ), $sn_ws_allowed ) ), 'no leaf value sits under a key that is not on the list' );
+assert_true( count( $sum['missing'] ) > 0, 'the fixture has missing jobs (' . count( $sum['missing'] ) . '), so the list branch was walked' );
+assert_true( 1 !== preg_match( $sn_ws_id_re, "sn_hook\n" ) && 1 === preg_match( $sn_ws_id_re, 'sn_hook' ), 'the identifier pattern takes a hook name and refuses one with a trailing newline' );
+assert_eq( array(), $sn_ws_named( $sum ), 'every job named is a cron hook identifier, not free text' );
+assert_true( 1 !== preg_match( $sn_ws_sum_re, $sum['summary'] . "\n" ), 'the summary pattern refuses a trailing newline' );
+assert_true( 1 === preg_match( $sn_ws_sum_re, $sum['summary'] ), 'the summary sentence is counts and fixed words: ' . $sum['summary'] );
+
+// The `good` branch builds its own sentence and could grow its own key: the
+// same pins on a fixture with nothing overdue and nothing missing.
+echo "\ncron-health-summary: the good branch is pinned to the same list\n";
+fix4_reset_healthy_fixture();
+$GLOBALS['__test_apply_filters']['sn_cron_system_cron_configured'] = true;
+$sum_good = snt_ability_cron_health_summary( null );
+assert_true( is_array( $sum_good ) && 'good' === $sum_good['status'] && true === $sum_good['ok'] && array() === $sum_good['overdue'] && array() === $sum_good['missing'], 'the fixture is good: nothing overdue, nothing missing' );
+assert_eq( $sn_ws_top, array_keys( $sum_good ), 'the good payload has exactly the same top-level keys, in the same order' );
+assert_true( $sn_ws_typed( $sum_good ), 'the good payload has the same types' );
+assert_eq( array(), $sn_ws_named( $sum_good ), 'the good payload names no job that is not a hook identifier' );
+$sn_ws_keys = array();
+$sn_ws_walk( $sum_good, '' );
+assert_eq( array(), array_values( array_diff( array_keys( $sn_ws_keys ), $sn_ws_allowed ) ), 'no leaf value of the good payload sits under a key that is not on the list' );
+assert_true( 1 === preg_match( $sn_ws_sum_re, $sum_good['summary'] ) && 0 === strpos( $sum_good['summary'], 'All ' ), 'the good summary is the fixed sentence with one count: ' . $sum_good['summary'] );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
