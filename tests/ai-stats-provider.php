@@ -51,6 +51,16 @@ ok( array() === snt_ai_stats_queries( $data, 50, 7, $now ), 'a 28-day stored win
 ok( array() === snt_ai_stats_queries( $data, 50, 30, $now + 60 * 86400 ), 'a window that ended two months ago: an empty list' );
 ok( array() === snt_ai_stats_queries( $data, 50, 30, $now + 5 * 86400 ), 'a sync that stopped (the window ended more than a week ago): an empty list, never old counts as the last 30 days' );
 ok( 3 === count( snt_ai_stats_queries( $data, 50, 30, $now + 3 * 86400 ) ), 'a few missed daily syncs are tolerated (the window ended within a week)' );
+foreach ( array(
+	'no window at all'        => array(),
+	'empty dates'             => array( 'window' => array( 'start' => '', 'end' => '' ) ),
+	'no end date'             => array( 'window' => array( 'start' => '2026-11-16' ) ),
+	'dates that do not parse' => array( 'window' => array( 'start' => 'soon', 'end' => 'later-ish' ) ),
+	'a window that is not an array' => array( 'window' => 'x' ),
+	'an end before its start' => array( 'window' => array( 'start' => '2026-12-20', 'end' => '2026-12-13' ) ),
+) as $label => $bad ) {
+	ok( array() === snt_ai_stats_queries( array_merge( array( 'queries' => $data['queries'], 'synced_at' => $now ), $bad ), 50, 30, $now ), "$label: an empty list (an empty date must not read as now)" );
+}
 ok( 3 === count( snt_ai_stats_queries( $data, 50, 28, $now ) ), 'a window exactly as long as the period asked for is used' );
 
 echo "\n-- the filter --\n";

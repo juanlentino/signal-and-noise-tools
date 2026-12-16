@@ -60,10 +60,16 @@ function snt_ai_stats_queries( $data, $limit, $days, $now ) {
 	if ( ! is_array( $data ) || empty( $data['queries'] ) || ! is_array( $data['queries'] ) ) {
 		return array();
 	}
-	$start = strtotime( (string) ( $data['window']['start'] ?? '' ) . ' UTC' );
-	$end   = strtotime( (string) ( $data['window']['end'] ?? '' ) . ' UTC' );
-	$days  = max( 1, (int) $days );
-	if ( false === $start || false === $end
+	// A date is YYYY-MM-DD or it is nothing: strtotime( '' . ' UTC' ) is NOW,
+	// which would pass an absent window as a fresh one.
+	$window = is_array( $data['window'] ?? null ) ? $data['window'] : array();
+	$date   = static function ( $v ) {
+		return is_string( $v ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $v ) ? strtotime( $v . ' UTC' ) : false;
+	};
+	$start  = $date( $window['start'] ?? null );
+	$end    = $date( $window['end'] ?? null );
+	$days   = max( 1, (int) $days );
+	if ( false === $start || false === $end || $end < $start
 		|| ( $end - $start ) / DAY_IN_SECONDS + 1 > $days
 		|| $end < $now - SNT_AI_STATS_MAX_AGE_DAYS * DAY_IN_SECONDS ) {
 		return array();

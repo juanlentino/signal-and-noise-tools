@@ -621,18 +621,17 @@ Both plugin doors share the same JSON-RPC plumbing, wrap rule and envelope contr
 
 ## AI Workspace declaration (2026-12-16)
 
-The Core AI plugin's AI Workspace (AI 1.6.0) offers its assistant an ability only when the ability declares `readonly` true, `destructive` false and `open_world` false, and is exposed on `meta['ai-workspace']['public']` (or `meta.public`). `inc/ai-workspace-tools.php` adds `open_world => false` and the Workspace key to the list in `inc/ai-workspace-tools-data.php`, and only where the ability's own registration already says readonly, not destructive and `openWorldHint` false. `meta.public` is never set, so neither MCP door and no adapter exposure changes.
+The Core AI plugin's AI Workspace (AI 1.6.0) offers its assistant an ability only when the ability declares `readonly` true, `destructive` false and `open_world` false, and is exposed on `meta['ai-workspace']['public']` (or `meta.public`). `open_world` is the key the AI plugin and the MCP Adapter read; our registrations spell it `openWorldHint`. `inc/ai-workspace-tools.php` adds `open_world => false` and the Workspace key to the list in `inc/ai-workspace-tools-data.php`, and only where the ability's own registration already says readonly, not destructive and `openWorldHint` false. `meta.public` is never set, so neither MCP door and no adapter exposure changes.
 
-| Slug | What it returns | Why it is on the list |
-|---|---|---|
-| `signal-noise/get-health-scan` | The last stored Content-Health scan: finding total, flagged checks with label, count and fix hint, the passed tally, skipped checks with the reason. Null when no scan ran. | Stored summary, counts only. Never starts a scan. |
-| `signal-noise/cron-health-summary` | A status word, a summary sentence, overdue job names with cadence, expected jobs that are not scheduled, whether WP-Cron is disabled. | Local schedule state. No input. |
-| `signal-noise/cache-freshness` | The verdict of the last purge (fresh, stale, pending, unknown), its time, and the post-save probe tallies. | Reads the purge log. Probes nothing. |
-| `signal-noise/watches` | The registered watches and which have come due, each with its label, note, the read that answers it and why. | The plugin's own to-do list, from stored state. |
+**One ability is declared.** What an admitted ability returns is sent to the model provider, so the bar is the output, field by field: a count, a status word, a timestamp, a flag, or a name the plugin itself defines. Anything that can carry a URL, a path, a title, free text, a remote error string, a user, an IP or a token stays off.
 
-Not on the list, on purpose: anything that reaches out (`uptime-status` and `get-deploy-status` take `force_refresh`; `get-analytics-summary` queries the analytics store), anything about keys or accounts, `get-cron-history` (a handler's free-text error message), and every write.
+| Slug | Every field it returns |
+|---|---|
+| `signal-noise/cron-health-summary` | `ok`, `status`, `checked_at`, `recurring`, `on_schedule`, `overdue[]` (`job`, `cadence`, `overdue_by`), `missing[]` (cron hook names), `cron_disabled_constant`, `cron_stalled_no_runner`, `disable_wp_cron`, `summary` (a sentence built from the counts). |
 
-**It declares; it does not admit.** AI 1.6.0 ships declaration-based admission off (`wpai_workspace_tool_admission_enabled` or `WPAI_WORKSPACE_TOOL_ADMISSION`, temporary until WordPress/ai#354), so the Abilities Explorer reads these four as awaiting that switch. The switch is site-wide and admits every plugin's declared abilities, so the plugin does not turn it. `tests/ai-workspace-tools.php` pins the list against each ability's registration.
+Read and left off, with the reason: `watches` (ripe notes name stale application passwords, administrators with no second factor, where the login address is published, modified file paths, Cloudflare error text and agent-written findings; the remote twin withholds the same); `get-health-scan` (partial and failed rows carry post ids, post titles that may be unpublished, and a reason); `cache-freshness` (`purges.rows` are open-ended ledger rows); `get-cron-history` (a handler's free-text error); `list-cron-events` (event arguments); `uptime-status` and `get-deploy-status` (`force_refresh` fetches outward); `get-analytics-summary` (queries the analytics store); anything about keys or accounts; every write.
+
+**It declares; it does not admit.** AI 1.6.0 ships declaration-based admission off (`wpai_workspace_tool_admission_enabled` or `WPAI_WORKSPACE_TOOL_ADMISSION`, temporary until WordPress/ai#354), so nothing reaches the Workspace until the owner turns that switch on. The switch is site-wide and admits every plugin's declared abilities, so the plugin does not turn it. `tests/ai-workspace-tools.php` holds a deny-list and refuses any ability whose remote twin runs a different callback (a wrapper that redacts); `tests/cron-dashboard.php` pins every field the declared ability returns.
 
 ## Cross-references
 

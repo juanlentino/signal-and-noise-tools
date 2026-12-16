@@ -753,5 +753,29 @@ assert_true( array_key_exists( 'disable_wp_cron', $sum ) && array_key_exists( 'c
 assert_eq( $sum['cron_stalled_no_runner'], $sum['cron_disabled_constant'], 'the deprecated field keeps the alarm value' );
 assert_eq( defined( 'DISABLE_WP_CRON' ) && DISABLE_WP_CRON, $sum['disable_wp_cron'], 'disable_wp_cron is the constant, nothing else' );
 
+// 2026-12-16: cron-health-summary is declared to the AI Workspace
+// (inc/ai-workspace-tools-data.php), so its output can go to a model
+// provider. Every field it returns is pinned here: a count, a status word, a
+// timestamp, a flag, a cron hook name, or the sentence built from counts. A
+// new field fails this until someone reads what it carries.
+echo "\ncron-health-summary: every returned field is on the verified list\n";
+$sn_ws_allowed = array( 'ok', 'status', 'checked_at', 'recurring', 'on_schedule', 'overdue', 'job', 'cadence', 'overdue_by', 'missing', 'cron_disabled_constant', 'cron_stalled_no_runner', 'disable_wp_cron', 'summary' );
+unset( $GLOBALS['__test_next_scheduled']['sn_health_scan_daily'] );
+$sum = snt_cron_health_summary_impl( time() );
+$sn_ws_keys = array();
+$sn_ws_walk = static function ( $v, $key ) use ( &$sn_ws_walk, &$sn_ws_keys ) {
+	if ( ! is_array( $v ) ) { $sn_ws_keys[ $key ] = true; return; }
+	foreach ( $v as $k => $child ) { $sn_ws_walk( $child, is_int( $k ) ? $key : $k ); }
+};
+$sn_ws_walk( $sum, '' );
+assert_eq( array(), array_values( array_diff( array_keys( $sn_ws_keys ), $sn_ws_allowed ) ), 'no leaf value sits under a key that is not on the list' );
+assert_true( count( $sum['missing'] ) > 0, 'the fixture has a missing job, so the list branch was walked' );
+$sn_ws_names = array_merge( $sum['missing'], array_column( $sum['overdue'], 'job' ) );
+assert_eq( array(), array_values( array_filter( $sn_ws_names, static function ( $n ) { return 1 !== preg_match( '/^[A-Za-z0-9_]+$/', (string) $n ); } ) ), 'every job named is a cron hook identifier, not free text' );
+assert_true( 1 === preg_match( '/^(All \d+ recurring jobs are firing on schedule\.|\d+ of \d+ recurring jobs on schedule; (\d+ overdue|\d+ expected but not scheduled|DISABLE_WP_CRON is set, nothing fired recently, and no system cron is declared)(, (\d+ expected but not scheduled|DISABLE_WP_CRON is set, nothing fired recently, and no system cron is declared))*\.)$/', $sum['summary'] ), 'the summary sentence is counts and fixed words: ' . $sum['summary'] );
+preg_match( '/\$overdue\[\] = array\((.*?)\);/s', (string) file_get_contents( __DIR__ . '/../inc/cron-dashboard-health-parts.php' ), $sn_ws_od );
+preg_match_all( "/'([a-z_]+)'\s*=>/", $sn_ws_od[1] ?? '', $sn_ws_odk );
+assert_eq( array( 'job', 'cadence', 'overdue_by' ), $sn_ws_odk[1], 'an overdue row is exactly job, cadence, overdue_by (read from the code: the fixture may hold no overdue job)' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

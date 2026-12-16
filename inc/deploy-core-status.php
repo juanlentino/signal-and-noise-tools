@@ -40,8 +40,8 @@ function snt_core_auto_updates_mode( $updater_disabled, $allow_major, $allow_min
  * branch-level answer below stays ours, from the same inputs and filters.
  * A version-control checkout reads off too: core will not update one.
  */
-function snt_core_auto_updates() {
-	$disabled = snt_core_updater()->is_disabled() || snt_core_is_vcs_checkout();
+function snt_core_auto_updates( $vcs = null ) {
+	$disabled = snt_core_updater()->is_disabled() || ( null === $vcs ? snt_core_is_vcs_checkout() : (bool) $vcs );
 	$major    = false;
 	$minor    = true;
 	if ( defined( 'WP_AUTO_UPDATE_CORE' ) ) {
@@ -105,17 +105,18 @@ function snt_core_cached_check() {
  * means only an 'upgrade' offer; '' when ok or unknown. Point wins.
  */
 function snt_core_status() {
-	$row = snt_core_status_row();
-	if ( snt_core_is_vcs_checkout() ) {
+	$vcs = snt_core_is_vcs_checkout(); // Asked of core once per read.
+	$row = snt_core_status_row( $vcs );
+	if ( $vcs ) {
 		$row['reason'] = trim( $row['reason'] . ' ' . SNT_CORE_VCS_REASON );
 	}
 	return $row;
 }
 
 /** The row before core's checkout refusal is added to its reason. */
-function snt_core_status_row() {
+function snt_core_status_row( $vcs = null ) {
 	$current = isset( $GLOBALS['wp_version'] ) ? (string) $GLOBALS['wp_version'] : '';
-	$row     = array( 'current' => $current, 'latest' => $current, 'state' => 'unknown', 'offer' => '', 'auto_updates' => snt_core_auto_updates(), 'reason' => '' );
+	$row     = array( 'current' => $current, 'latest' => $current, 'state' => 'unknown', 'offer' => '', 'auto_updates' => snt_core_auto_updates( $vcs ), 'reason' => '' );
 	$cached  = snt_core_cached_check();
 	if ( '' === $current || null === $cached ) {
 		// Object-cache flushes empty it: the theme's purge after an update (refilled

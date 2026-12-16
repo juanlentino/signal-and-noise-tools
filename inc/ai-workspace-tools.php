@@ -11,7 +11,7 @@
  *
  * Our abilities already say readonly and destructive, and spell the third
  * `openWorldHint` (the MCP word). This ONE filter, the shape of
- * sn_mcp_adapter_public_floor(), adds core's spelling `open_world` and the
+ * sn_mcp_adapter_public_floor(), adds the spelling the AI plugin and the MCP Adapter read, `open_world`, and the
  * Workspace's own key for the short list in inc/ai-workspace-tools-data.php.
  *
  * TRANSLATE, NEVER ASSERT: `open_world` false is written only where the
@@ -28,7 +28,8 @@
  * declaration-based admission switched OFF (`wpai_workspace_tool_admission_
  * enabled`, temporary until WordPress/ai#354), and that switch is site-wide:
  * it admits every plugin's declared abilities, so it is the owner's to turn,
- * not this plugin's. The owner's removals in the Abilities Explorer and each
+ * not this plugin's. Once it is on, what an admitted ability returns is sent
+ * to the model provider, which is why the list is judged on output. The owner's removals in the Abilities Explorer and each
  * ability's own permission check apply after admission either way.
  *
  * The AI plugin absent: the registration is untouched.

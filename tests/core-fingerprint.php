@@ -263,6 +263,9 @@ cf_ok( 'off' === snt_core_auto_updates(), 'a version-control checkout: off, beca
 cf_ok( in_array( ABSPATH, $GLOBALS['__cf_vcs_seen'], true ), 'core is asked about ABSPATH, the context it checks for a core update' );
 $c = cf_core( (object) array( 'updates' => array( cf_offer( 'latest', '7.1.2' ) ) ) );
 cf_ok( 'ok' === ( $c['state'] ?? '' ) && 'off' === ( $c['auto_updates'] ?? '' ) && SNT_CORE_VCS_REASON === ( $c['reason'] ?? '' ), 'checkout, up to date: off, and the reason says why' );
+$GLOBALS['__cf_vcs_seen'] = array();
+$c = cf_core( (object) array( 'updates' => array( cf_offer( 'latest', '7.1.2' ) ) ) );
+cf_ok( 1 === count( $GLOBALS['__cf_vcs_seen'] ), 'core is asked once per status read, not once for the word and again for the reason' );
 cf_ok( array( 'current', 'latest', 'state', 'offer', 'auto_updates', 'reason' ) === array_keys( $c ), 'checkout: still exactly the six keys' );
 $c = cf_core( (object) array( 'updates' => array( cf_offer( 'autoupdate', '7.1.3' ) ) ) );
 cf_ok( SNT_CORE_POINT_REASON . ' ' . SNT_CORE_VCS_REASON === ( $c['reason'] ?? '' ), 'checkout with a point release waiting: both reasons, the release first' );

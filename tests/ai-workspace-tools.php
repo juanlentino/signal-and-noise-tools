@@ -19,7 +19,7 @@ function add_filter( $h, $cb, $p = 10, $a = 1 ) { $GLOBALS['__filters'][ $h ][] 
 require __DIR__ . '/../inc/ai-workspace-tools.php';
 
 $safe = array( 'meta' => array( 'mcp' => array( 'public' => true ), 'annotations' => array( 'readonly' => true, 'destructive' => false, 'idempotent' => true, 'openWorldHint' => false ) ) );
-$name = 'signal-noise/get-health-scan';
+$name = 'signal-noise/cron-health-summary';
 
 echo "\n-- the AI plugin absent --\n";
 ok( $safe === snt_ai_workspace_declare( $safe, $name ), 'no AI Workspace on the site: the registration is untouched' );
@@ -53,7 +53,8 @@ ok( 'x' === snt_ai_workspace_declare( 'x', $name ), 'args that are not an array 
 
 echo "\n-- the list --\n";
 $list = snt_ai_workspace_tools();
-ok( count( $list ) >= 1 && count( $list ) <= 6, 'the list is short (' . count( $list ) . ')' );
+ok( count( $list ) <= 6, 'the list is short (' . count( $list ) . '); an empty list is allowed' );
+ok( array_key_exists( $name, $list ), 'the ability the cases above use is on the list, so they test the listed path' );
 $src = '';
 require_once __DIR__ . '/lib/inc-population.php';
 foreach ( snt_test_inc_files() as $f ) { $src .= file_get_contents( $f ); }
@@ -65,9 +66,43 @@ foreach ( $list as $ability => $why ) {
 	ok( 1 === preg_match( "/'readonly'\s*=>\s*true/", $body ) && 1 === preg_match( "/'destructive'\s*=>\s*false/", $body ) && 1 === preg_match( "/'openWorldHint'\s*=>\s*false/", $body ), "$ability's own registration declares readonly, not destructive, openWorldHint false" );
 	ok( 0 === preg_match( "/force_refresh|wp_remote_|wp_safe_remote_/", $body ), "$ability takes no force_refresh and makes no HTTP call in its registration" );
 }
-foreach ( array( 'signal-noise/get-analytics-summary', 'signal-noise/uptime-status', 'signal-noise/get-deploy-status', 'signal-noise/keyring-status' ) as $out_name ) {
-	ok( ! array_key_exists( $out_name, $list ), "$out_name is not on the list" );
+
+echo "\n-- what must never be declared --\n";
+// An admitted ability's output goes to the model provider. Each name here
+// returns something that must not: a reason each.
+$deny = array(
+	'signal-noise/watches'               => 'notes name stale application passwords, administrators without a second factor, where the login address is published, modified file paths, and agent-written text',
+	'signal-noise/get-health-scan'       => 'partial and failed rows carry post ids, post titles (possibly unpublished) and a reason',
+	'signal-noise/cache-freshness'       => 'purges.rows are open-ended ledger rows (a trigger the caller names, whatever a writer merges in)',
+	'signal-noise/get-cron-history'      => 'a handler\'s free-text error message',
+	'signal-noise/list-cron-events'      => 'cron event arguments',
+	'signal-noise/keyring-status'        => 'keyring material',
+	'signal-noise/get-deploy-status'     => 'force_refresh fetches outward; versions and runtime are exploit-selection data',
+	'signal-noise/uptime-status'         => 'force_refresh fetches outward',
+	'signal-noise/get-analytics-summary' => 'queries the analytics store',
+	'signal-noise/get-analytics-events'  => 'analytics rows',
+	'signal-noise/analytics-rows'        => 'analytics rows',
+);
+foreach ( $deny as $out_name => $reason ) {
+	ok( ! array_key_exists( $out_name, $list ), "$out_name is not on the list ($reason)" );
 }
+// A remote twin that runs anything but the local ability's own callback is a
+// wrapper: the repo already decided some of that output must not leave the
+// owner's machine. Such an ability is never declared.
+$twins = 0;
+foreach ( array_keys( $list ) as $ability ) {
+	$twin = str_replace( 'signal-noise/', 'signal-noise/remote-', $ability );
+	$cb   = static function ( $n ) use ( $src ) {
+		$at = strpos( $src, "wp_register_ability( '$n'" );
+		return false !== $at && preg_match( "/'execute_callback'\s*=>\s*'([a-z_0-9]+)'/", substr( $src, $at, 6000 ), $m ) ? $m[1] : null;
+	};
+	if ( null !== $cb( $twin ) ) {
+		$twins++;
+		ok( $cb( $twin ) === $cb( $ability ), "$ability's remote twin runs the same callback (" . $cb( $twin ) . '): nothing is redacted or withheld for a remote reader' );
+	}
+}
+ok( null === ( static function () use ( $src ) { $at = strpos( $src, "wp_register_ability( 'signal-noise/remote-watches'" ); return false !== $at && preg_match( "/'execute_callback'\s*=>\s*'snt_ability_watches'/", substr( $src, $at, 6000 ) ) ? 1 : null; } )(), 'the twin guard can see a wrapper: remote-watches does not run the local watches callback' );
+echo "  (twins compared: $twins; every returned field of a listed ability is pinned in tests/cron-dashboard.php)\n";
 
 echo "\n-- the hook --\n";
 $hook = $GLOBALS['__filters']['wp_register_ability_args'][0] ?? array();

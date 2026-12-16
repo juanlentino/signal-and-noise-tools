@@ -3,15 +3,31 @@
  * Signal & Noise Tools: the abilities declared to the Core AI plugin's AI
  * Workspace. Data only; the rule is in inc/ai-workspace-tools.php.
  *
- * One line per ability, saying what it returns and why that is safe to hand to
- * the owner's assistant. Every one answers from what this site already stored
- * or from local state: no input that triggers a fetch, no secret, no keyring
- * material, no visitor row, no per-code number.
+ * WHAT ADMISSION MEANS: once the owner turns on the AI plugin's admission
+ * switch, an ability listed here is offered to the Workspace assistant, and
+ * what it returns is sent to the model provider. So the bar is the output,
+ * field by field, not the annotations: an ability stays only when every field
+ * is a count, a status word, a timestamp, a flag, or a name the plugin itself
+ * defines. A URL, a path, a title, free text, a remote service's error
+ * string, a user, an IP or a token anywhere in the payload keeps it off.
  *
- * Deliberately NOT here: anything that reaches out (uptime-status and
- * get-deploy-status take force_refresh; get-analytics-summary queries the
- * analytics store), anything about keys or accounts, get-cron-history (a
- * handler's free-text error message), and every write.
+ * One ability passes (2026-12-16). Read and left off, with the reason:
+ *  - watches: ripe notes name stale application passwords, administrators
+ *    with no second factor, where the login address is published, modified
+ *    file paths, Cloudflare error text and agent-written findings. The remote
+ *    twin withholds the same (inc/abilities-remote-set-watches-parts.php).
+ *  - get-health-scan: partial and failed rows carry post ids, post titles
+ *    (possibly unpublished) and a reason.
+ *  - cache-freshness: `purges.rows` are open-ended ledger rows, with a
+ *    trigger the caller names and whatever a writer merges in.
+ *  - get-cron-history (a handler's free-text error), list-cron-events (event
+ *    arguments), uptime-status and get-deploy-status (force_refresh fetches
+ *    outward), get-analytics-summary (queries the analytics store), anything
+ *    about keys or accounts, and every write.
+ *
+ * tests/ai-workspace-tools.php holds the deny-list and refuses any ability
+ * whose remote twin is a wrapper; tests/cron-dashboard.php pins every field
+ * the listed ability returns.
  *
  * @package SignalAndNoiseTools
  */
@@ -25,9 +41,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function snt_ai_workspace_tools() {
 	return array(
-		'signal-noise/get-health-scan'     => 'The last stored Content-Health scan as counts per check, with each check\'s label and fix hint. Never starts a scan.',
-		'signal-noise/cron-health-summary' => 'Whether scheduled jobs are healthy: a status word, overdue and unscheduled job names, and whether WP-Cron is disabled. Local schedule state only.',
-		'signal-noise/cache-freshness'     => 'The stored verdict of the last cache purge and the post-save probe tallies. Reads the purge log; probes nothing.',
-		'signal-noise/watches'             => 'The registered watches (deferred decisions) and which have come due, with their own notes. The plugin\'s to-do list, read from stored state.',
+		// Returns: ok, status, checked_at, recurring, on_schedule, overdue[] { job, cadence, overdue_by },
+		// missing[], cron_disabled_constant, cron_stalled_no_runner, disable_wp_cron, summary.
+		'signal-noise/cron-health-summary' => 'Whether scheduled jobs are healthy: a status word, counts, flags, a timestamp, cron hook names, and one sentence built from the counts. Local schedule state; its remote twin serves it unchanged.',
 	);
 }
