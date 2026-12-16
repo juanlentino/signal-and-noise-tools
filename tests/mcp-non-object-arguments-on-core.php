@@ -4,9 +4,10 @@
  * WP_Ability, never a stub, through the real request decode on both doors.
  *
  * The MCP specification defines `arguments` as an object. The doors took a
- * string, a number, a boolean or a non-empty list and ran the tool with no
- * arguments (the list was refused only by a schema that forbids extras), so
- * a caller who sent a malformed call was told it had succeeded.
+ * string, a number or a boolean and ran the tool with no arguments, so a
+ * caller who sent a malformed call was told it had succeeded. A non-empty
+ * list was handed to the tool as integer-keyed input: refused with an
+ * unrelated message by a schema that forbids extras, run by an open one.
  *
  * Pinned here: each of those is refused with -32602 before the permission
  * callback and before execute, recorded the way the existing input refusal

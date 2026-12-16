@@ -85,9 +85,11 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 
 	$args = is_array( $arguments ) ? $arguments : array();
 
-	// MCP defines `arguments` as an object. A string, a number, a boolean or a
-	// non-empty list used to run the tool with no arguments, so a malformed
-	// call read as a success. Refused the way the schema refusal below is:
+	// MCP defines `arguments` as an object. A string, a number or a boolean
+	// used to run the tool with no arguments, so a malformed call read as a
+	// success. A non-empty list was handed on as integer-keyed input, which a
+	// schema that forbids extras refused with an unrelated message and an open
+	// one let through. Refused the way the schema refusal below is:
 	// same code, same audit row, same telemetry, before permission and execute.
 	// Null and absent still mean "no arguments". So does an EMPTY list: the
 	// body is decoded to associative arrays (sn_mcp_dispatch_body()), where {}

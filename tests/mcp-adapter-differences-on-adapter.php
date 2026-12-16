@@ -52,7 +52,11 @@ list( $a, $o ) = $both( $tool( 'signal-noise__uptime-status', array( 'force_refr
 ok( -32602 === $err( $o )['code'] && 0 === strpos( $err( $o )['message'], 'Invalid arguments: ' ) && ! isset( $o[1]['result'] ), 'INVALID INPUT: ours answers JSON-RPC -32602 "Invalid arguments: ..." and no result' );
 ok( 200 === $a[0] && ! isset( $a[1]['error'] ) && true === ( $a[1]['result']['isError'] ?? null ) && $err( $o )['message'] === ( $a[1]['result']['content'][0]['text'] ?? '' ), 'NO PROTOCOL ERROR FROM A HANDLER (blocks a live move of the write door): the same refusal, returned by the handler as a WP_Error carrying code -32602, comes back as an isError RESULT (ToolsHandler.php:245), so a client that tells a bad request from a failed run by the error code no longer can' );
 list( $a, $o ) = $both( $tool( 'signal-noise__uptime-status', 'not-an-object' ) );
-ok( 200 === $a[0] && -32602 === $err( $a )['code'] && 0 === strpos( $err( $a )['message'], 'Invalid params' ) && -32602 === $err( $o )['code'] && 'Invalid arguments: arguments must be an object.' === $err( $o )['message'] && ! isset( $o[1]['result'] ), 'ARGUMENTS NOT AN OBJECT (does not block): both refuse with -32602 and no result. The adapter refuses the request itself with "Invalid params" before any handler runs, the one place it does answer -32602; ours answers "Invalid arguments: arguments must be an object." Only the wording differs' );
+ok( 200 === $a[0] && -32602 === $err( $a )['code'] && 0 === strpos( $err( $a )['message'], 'Invalid params' ) && -32602 === $err( $o )['code'] && 'Invalid arguments: arguments must be an object.' === $err( $o )['message'] && ! isset( $o[1]['result'] ), 'ARGUMENTS NOT AN OBJECT (does not block): both refuse with -32602 and no result. The adapter refuses the request itself with "Invalid params" before any handler runs; ours answers "Invalid arguments: arguments must be an object." For a string, only the wording differs' );
+foreach ( array( 'null' => null, 'an empty list' => array() ) as $sn_label => $sn_value ) {
+	list( $a, $o ) = $both( $tool( 'signal-noise__uptime-status', $sn_value ) );
+	ok( -32602 === $err( $a )['code'] && 0 === strpos( $err( $a )['message'], 'Invalid params' ) && ! isset( $o[1]['error'] ) && isset( $o[1]['result'] ), 'ARGUMENTS ' . strtoupper( $sn_label ) . ' (does not block): the adapter refuses with -32602 "Invalid params"; ours reads it as no arguments and runs the call' );
+}
 
 // 3. Unknown tool.
 list( $a, $o ) = $both( $tool( 'signal-noise__nope', (object) array() ) );
