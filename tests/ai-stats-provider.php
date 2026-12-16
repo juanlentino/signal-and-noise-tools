@@ -96,7 +96,14 @@ ok( 'signal-noise-search-console' === $p->get_id(), 'id' );
 ok( false === $p->is_available() && array() === $p->get_search_queries(), 'cold store: not available, and an empty list if asked anyway' );
 $GLOBALS['__gsc'] = array_merge( $data, array( 'window' => array( 'start' => gmdate( 'Y-m-d', time() - 30 * 86400 ), 'end' => gmdate( 'Y-m-d', time() - 3 * 86400 ) ) ) );
 ok( true === $p->is_available(), 'warm store: available' );
-ok( 2 === count( $p->get_search_queries( array( 'limit' => 2 ) ) ), 'the class passes limit through; days defaults to 30 as the interface says' );
+ok( 2 === count( $p->get_search_queries( array( 'limit' => 2 ) ) ), 'the class passes limit through' );
+// days defaults to exactly 30: a 30 day window is served and a 31 day one is not.
+$sn_win = static function ( $len ) { return array( 'start' => gmdate( 'Y-m-d', time() - ( $len + 2 ) * 86400 ), 'end' => gmdate( 'Y-m-d', time() - 3 * 86400 ) ); };
+$GLOBALS['__gsc']['window'] = $sn_win( 30 );
+ok( 3 === count( $p->get_search_queries() ), 'no days given: a 30 day window is served, so the default is not under 30' );
+$GLOBALS['__gsc']['window'] = $sn_win( 31 );
+ok( array() === $p->get_search_queries(), 'no days given: a 31 day window is refused, so the default is not over 30' );
+$GLOBALS['__gsc']['window'] = $sn_win( 28 );
 $GLOBALS['__gsc']['queries'] = $many['queries'];
 ok( 50 === count( $p->get_search_queries() ) && 50 === count( $p->get_search_queries( array( 'days' => 30 ) ) ), 'the class with no limit returns the interface\'s default of 50' );
 $GLOBALS['__gsc']['queries'] = $data['queries'];
