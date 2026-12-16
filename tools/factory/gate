@@ -84,11 +84,14 @@ no_emdash()   { local a; [ -n "$DIFF" ] && a="$(added)" && ! grep -qiE "$EMDASH|
 has_tests()   { [ -n "$TOUCHED" ]; } # added or modified: a deletion is not a test
 tests_kept()  { echo "deleted: ${GONE:-none}; runner changed: ${RUNNER:-no}"; [ -z "$GONE" ] && [ -z "$RUNNER" ]; }
 no_attrs()    { echo "changed: ${ATTR:-none}"; [ -z "$ATTR" ]; } # an attribute can change what git shows of a file
-sweep()       { # core's HTML API, fetched once and shared by every job, as CI does
-	local core="$JOBS/.wp-core"
-	[ -d "$core/wp-includes/html-api" ] || bash tools/fetch-wp-test-core.sh "$core" || return 1
+sweep()       { # core's files and the MCP Adapter, fetched once and shared by every job, as CI does
+	local core="$JOBS/.wp-core" adapter="$JOBS/.mcp-adapter"
+	# Keyed on the newest file the list holds, so a copy fetched from a shorter list is fetched again.
+	[ -f "$core/wp-includes/rest-api/class-wp-rest-server.php" ] || bash tools/fetch-wp-test-core.sh "$core" || return 1
+	# A branch cut before the on-adapter suites has neither the fetch script nor a suite that asks for it.
+	[ ! -f tools/fetch-mcp-adapter-test.sh ] || [ -d "$adapter/mcp-adapter/includes" ] || bash tools/fetch-mcp-adapter-test.sh "$adapter" || return 1
 	# The base's runner, sourced under the name tests/run.sh so it finds the repository from $0 as usual.
-	SNT_WP_HTML_API="$core/wp-includes/html-api" FACTORY_RUNNER="$TMP/run.sh" bash -c 'source "$FACTORY_RUNNER"' tests/run.sh
+	SNT_WP_HTML_API="$core/wp-includes/html-api" SNT_MCP_ADAPTER="$adapter/mcp-adapter" FACTORY_RUNNER="$TMP/run.sh" bash -c 'source "$FACTORY_RUNNER"' tests/run.sh
 }
 
 DIFF=""; MB=""; GONE=""; RUNNER=""; TOUCHED=""; ATTR=""; NOTES=""

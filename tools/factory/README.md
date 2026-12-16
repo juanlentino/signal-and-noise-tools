@@ -103,7 +103,8 @@ old gate or review can stand in for a new one. `job refresh <id>` rewrites
 - **A gutted test that still prints its summary passes the gate.** The gate
   runs the branch's own suites and helpers (with the base branch's runner),
   and, when the shared `.wp-core` copy is missing, the branch's own
-  `tools/fetch-wp-test-core.sh`. A reviewer reads the test changes.
+  `tools/fetch-wp-test-core.sh` (the same for the shared `.mcp-adapter` copy
+  and `tools/fetch-mcp-adapter-test.sh`). A reviewer reads the test changes.
 - `FACTORY_DRY=1`, `FACTORY_OWNER_OK=1` and `FACTORY_ROOT` are test seams.
   `FACTORY_DRY` is exactly `1` or unset; any other value is refused.
   A dry run refuses the real jobs folder; a job made in a dry run is marked
