@@ -183,6 +183,7 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'Observe-only readout of the beacon bot signals over the last 90 days (since the signals began on 2026-09-29, up to the Analytics Engine retention), per visitor-day that carried them: human.visitor_days (presumed human, not flagged) and human.likely_automated (score = sum of weights of fired bits >= threshold; NOT subtracted from any count), and per cohort (relay, intent, stored_bot, over_cap, hosting) n, fired and rate (percent of that cohort\'s visitor-days) for each signal: webdriver, no_input, ua_mismatch, headless, tz_mismatch. days_present counts UTC days carrying any signal row; truncated means the visitor-day list hit its row limit. measured:false means nothing has been stored yet. Read-only; stored nightly. Read it through sn-status{bot_signals}.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_bot_signals',
 		'input_schema'        => array( 'type' => 'object', 'default' => array(), 'properties' => array(), 'additionalProperties' => false ),
 		'output_schema'       => snt_bot_signals_output_schema(),

@@ -32,6 +32,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns a compact summary of the last cached Content-Health scan: the total finding count, the flagged checks ranked by count (each with its label, count, and fix hint), the passed/total check tally, and every skipped check with the reason it could not run. Returns null when no scan has run yet. Read-only — never triggers a scan (a scan walks all posts and probes links).',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_health_scan',
 		'input_schema'        => array(
 			'type'                 => 'object',

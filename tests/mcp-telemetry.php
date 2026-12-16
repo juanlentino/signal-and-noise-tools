@@ -76,6 +76,10 @@ if ( ! function_exists( 'wp_rand' ) ) { function wp_rand( $min, $max ) { return 
 $_SERVER['REMOTE_ADDR'] = '203.0.113.9';
 
 // --- ability stand-in (same shape as tests/mcp-tools.php's SN_Test_Ability) ---
+// Core 7.2's client prep, for the one case the doors hand it (an object, no property schemas).
+// The real function is measured in tests/mcp-json-client-prep-on-core.php.
+function wp_prepare_json_value_for_client( $v, array $s ) { return ( array() === $v && 'object' === ( $s['type'] ?? null ) ) ? (object) array() : $v; }
+
 class SN_Test_Ability {
 	private $n, $label, $desc, $in, $out, $perm, $result, $meta;
 	public function __construct( $n, $args ) {
@@ -90,6 +94,7 @@ class SN_Test_Ability {
 	public function get_input_schema() { return $this->in; }
 	public function get_output_schema() { return $this->out; }
 	public function get_meta() { return $this->meta; }
+	public function prepare_input( $i = null ) { return $i; } // core 7.2: the doors prepare before they ask for permission.
 	public function check_permissions( $i = null ) { return $this->perm; }
 	public function execute( $i = null ) { return $this->result; }
 }

@@ -60,6 +60,7 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'What the site earns in Bing search over the last synced window (28 days ending on the newest day Bing reports): totals (clicks, impressions, days counted) and the top queries (clicks, impressions, CTR, average impression position). source is always "bing" so a consumer holding the Search Console reading beside it never confuses the two. synced:false with null totals means nothing has synced: that is not a zero. Read-only over data the daily sync already stores.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_bing_search_performance',
 		'input_schema'        => array(
 			'type'                 => 'object',

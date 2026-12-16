@@ -551,6 +551,7 @@ function snt_abilities_404_log_register() {
 		'description'         => 'Returns the recent actionable front-end 404 log (bot/probe noise filtered): each row carries the broken path, hit count, first/last seen timestamps, the latest referring host, and a deterministic redirect-target suggestion from published slugs when one clears the similarity floor. Read-only; redirects are still created through the audited admin form.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_404_log',
 		'input_schema'        => array(
 			// The top-level default: readonly ⇒ GET run-path ⇒ an omitted ?input=

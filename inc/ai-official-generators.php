@@ -68,7 +68,11 @@ function snt_ai_official_seo_plugins( $plugins ) {
  * S&N's own may stand down. The official buttons are greyed under a content
  * floor (250 characters) and cannot write for an empty body; S&N's generators
  * have no floor and handle contentless template pages. Below the floor S&N's
- * button stays, so the author is never left with none.
+ * button stays, so the author is never left with none. One case is left
+ * with none on purpose: since ai/ai 1.6.0 the owner can keep a user out of a
+ * feature, and S&N does not hand that user its own button in its place. The
+ * check below never asks who the user is, so the feature being on is enough
+ * to stand S&N down (tests/ai-official-generators.php pins it).
  *
  * @param string $id      Feature id.
  * @param string $content The post's saved content.

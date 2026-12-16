@@ -103,6 +103,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns one view of the login-audit log. view=summary: last-24h totals + 7-day trend + unique attackers + the login guard 7-day lockouts and throttles (guard.state ok, unavailable or unconfigured; a failed read is never zeros). view=counters: per-day event counters for the last N days. view=logins: recent successful login rows (timestamp + username, no IP). Exactly one of the summary/counters/logins output keys is non-null — the one matching the requested view. Read-only. Replaces get-audit-summary / get-audit-counters / get-audit-login-successes.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_audit_log',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -162,6 +163,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns the full login-audit log (per-day counters + successful-login rows over the retention window) as a downloadable CSV or JSON payload. v9.51.0: usernames are masked by default (first char + stars) and login rows are capped independent of the retention window — pass include_pii:true for real plaintext. Read-only.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_export_audit_log',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -208,6 +210,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Manually drops counter buckets, login_success rows and account/site change rows older than the retention window (default 90 days). Destructive of historical data and not idempotent — run only on an explicit operator request.',
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_run_audit_prune',
 		'input_schema'        => array(
 			'type'                 => 'object',

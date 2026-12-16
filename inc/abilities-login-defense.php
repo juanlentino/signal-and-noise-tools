@@ -152,6 +152,7 @@ function sn_abilities_login_defense_register() {
 			. 'share_pct is null when unmeasured; never-measured is not 0%. Read-only.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'sn_ability_login_defense_ipv6_criterion',
 		'input_schema'        => array(
 			'type'                 => 'object',

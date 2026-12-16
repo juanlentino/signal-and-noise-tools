@@ -55,6 +55,7 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'Top pages by first-party pageviews over a window, highest first, on the site\'s own day. `range` (7|14|30|90|365|all) wins over `days` (1-90, default 7); `limit` 1-100 (default 5); `class` human|suspect|bot (default human). Each page carries views, visits, scroll_avg, time_avg (milliseconds), and impressions and position from Search Console, whose own window is search_window (it does not follow range); null when Google has no row for the page. Paths are site-relative. Read-only.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_analytics_top_content',
 		'input_schema'        => array(
 			// A readonly ability (GET) receives null when the caller omits
@@ -112,6 +113,7 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'Returns top custom events (name → events/visitors) for a window. Read-only; historical Plausible-imported data.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'sn_ability_get_analytics_events',
 		'input_schema'        => array(
 			'type'       => 'object',
@@ -163,6 +165,7 @@ add_action( 'wp_abilities_api_init', function () {
 			. '`strict` (class human only, null otherwise) is a second human figure beside the presumed-human totals, never in their place: `human` is not changed and nothing is subtracted from it. visitor_days and views are the totals above less what strict rule v2 (`rule`: strict_v2) takes out, for two reasons counted apart and never folded together: `removed`, automation signals (' . SNT_STRICT_HUMAN_REASON . ') and `removed_no_engagement`, no engagement recorded (' . SNT_STRICT_NO_ENGAGEMENT_REASON . ' Automation wins where both apply, so a visitor-day is removed once; null when no UTC day of the range has that reading, never 0). Removals are read from the nightly per-day bot-signal store, so they are counted over UTC days (as likely_automated is) and over the visitor-days that carried the signals; `window` (and `window_no_engagement`) is the first and last UTC day of the range with that reading stored, and partial when that is narrower than the range (fewer days\' removals). Null when no UTC day of the range has it (not measured, never 0). Basis inferred.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'sn_ability_get_analytics_summary_local',
 		'input_schema'        => array(
 			// A readonly ability (GET) receives null when the caller omits

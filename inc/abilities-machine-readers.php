@@ -62,6 +62,7 @@ add_action( 'wp_abilities_api_init', function() {
 			. 'When the sensor is unconfigured or unreachable the response is `ok: false` with a machine-readable `error` (not_configured, blocked, network, bad_schema, http_NNN) and NO counts at all: an absent total means "we never asked", which is not the same claim as zero crawlers. Read-only.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_machine_readers_summary',
 		'input_schema'        => array(
 			// A readonly ability (GET) receives null when the caller omits

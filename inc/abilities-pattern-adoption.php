@@ -33,6 +33,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Walks every published post + page, identifying blocks that match the heuristic templates for signal-noise/pull-quote or signal-noise/steps-enumerated. Returns the candidate list. Caches the result in a user-scoped transient (`snt_pattern_adoption_candidates_<user_id>`).',
 		'category'            => 'tools',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_pattern_adoption_scan',
 		'input_schema'        => array(
 			'type'                 => 'object',

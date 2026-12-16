@@ -32,6 +32,7 @@ class SN_Test_Ability {
 	public function get_label() { return $this->label; }
 	public function get_description() { return $this->desc; }
 	public function get_meta() { return $this->meta; }
+	public function prepare_input( $i = null ) { return $i; } // core 7.2: the doors prepare before they ask for permission.
 	public function check_permissions( $i = null ) { return $this->perm; }
 	public function execute( $i = null ) { return $this->result; }
 }

@@ -129,6 +129,7 @@ add_action( 'wp_abilities_api_init', function () {
 		// Written out in both registrations for the static readers (tests/abilities-categories.php).
 		'input_schema'        => array( 'type' => 'object', 'default' => array(), 'properties' => array(), 'additionalProperties' => false ),
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'meta'                => array(
 			'show_in_rest' => true,
 			'mcp'          => array( 'public' => false, 'type' => 'tool' ), // reached locally as sn-metrics{analytics_fields}.

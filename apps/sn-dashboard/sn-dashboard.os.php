@@ -156,9 +156,10 @@ function refusal_text( $reason, $detail = '' ) {
 /**
  * One registered ability, run for a leaf's control (#1604): the way the
  * classic buttons, the MCP door and `snt_sn_site_facts_dispatch()` all reach
- * it. `wp_get_ability()` resolves the slug, `check_permissions()` is the
- * ability's own capability gate (asked again here, not trusted from the
- * menu), `execute()` carries every refusal the impl owns. The verdict is the
+ * it. `wp_get_ability()` resolves the slug, `prepare_input()` is the
+ * ability's own schema, `check_permissions()` is its own capability gate
+ * (asked again here, not trusted from the menu, on the prepared input),
+ * `execute()` carries every refusal the impl owns. The verdict is the
  * one line a toast can show.
  *
  * @param string              $slug  The registered slug, e.g. `signal-noise/run-cron-event`.
@@ -177,7 +178,13 @@ function ability_verdict( $slug, array $input ) {
 			$slug
 		);
 	}
-	$perm = $ability->check_permissions( $input );
+	// Core 7.2's order: prepare, then permission, then execute. Input the
+	// ability refuses reaches neither callback and reads as execute() said it.
+	$prepared = $ability->prepare_input( $input );
+	if ( \is_wp_error( $prepared ) ) {
+		return (string) $prepared->get_error_message();
+	}
+	$perm = $ability->check_permissions( $prepared );
 	if ( \is_wp_error( $perm ) || false === $perm ) {
 		return refusal_text( 'capability' );
 	}

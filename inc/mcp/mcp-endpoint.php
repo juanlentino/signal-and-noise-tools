@@ -86,6 +86,12 @@ if ( function_exists( 'add_filter' ) ) { // suites that require this file bare s
  * registration, for this plugin's and the theme's namespaces; the read-door
  * allowlist is the source of truth.
  *
+ * A default, not a lock (owner call, 2026-12-15). It runs at priority 10. The
+ * AI plugin's MCP Access screen writes the owner's saved choice at priority
+ * 100 (Exposure_Overrides, read at ai 1.6.0), so an ability the owner marks
+ * "exposed" there is served by the adapter whatever this says. Do not move
+ * this later to win: tests/mcp-access-override-order.php holds the order.
+ *
  * @param array<string,mixed> $args Ability registration args.
  * @param string              $name Ability name.
  * @return array<string,mixed>

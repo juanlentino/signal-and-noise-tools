@@ -38,6 +38,7 @@ if ( ! function_exists( 'add_action' ) ) {
 class SN_Test_Fact_Ability {
 	private $perm; private $result; private $calls_with = array();
 	public function __construct( $perm, $result ) { $this->perm = $perm; $this->result = $result; }
+	public function prepare_input( $args = null ) { return $args; } // core 7.2: the doors prepare before they ask for permission.
 	public function check_permissions( $args = null ) { return $this->perm; }
 	public function execute( $args = null ) { $this->calls_with[] = $args; return $this->result; }
 	public function last_call_args() { return end( $this->calls_with ); }
@@ -64,6 +65,7 @@ class SN_Test_Theme_Active_Template_Ability {
 	public function __construct( $success, $target_post_type = 'page' ) {
 		$this->success = $success; $this->target_post_type = $target_post_type;
 	}
+	public function prepare_input( $args = null ) { return $args; } // core 7.2: the doors prepare before they ask for permission.
 	public function check_permissions( $args = null ) { return true; }
 	public function execute( $args = null ) {
 		$this->calls_with[] = $args;

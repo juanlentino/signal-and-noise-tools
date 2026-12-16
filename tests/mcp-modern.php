@@ -33,11 +33,16 @@ if ( ! function_exists( 'rest_url' ) ) { function rest_url( $p = '' ) { return '
 if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false ) { return $d; } }
 if ( ! function_exists( 'rest_get_authenticated_app_password' ) ) { function rest_get_authenticated_app_password() { return null; } }
 
+// Core 7.2's client prep, for the one case the doors hand it (an object, no property schemas).
+// The real function is measured in tests/mcp-json-client-prep-on-core.php.
+function wp_prepare_json_value_for_client( $v, array $s ) { return ( array() === $v && 'object' === ( $s['type'] ?? null ) ) ? (object) array() : $v; }
+
 class SN_Test_Ability {
 	private $n, $result;
 	public function __construct( $n, $r ) { $this->n = $n; $this->result = $r; }
 	public function get_name() { return $this->n; } public function get_label() { return 'L'; } public function get_description() { return 'D'; }
 	public function get_input_schema() { return array(); } public function get_output_schema() { return array(); }
+	public function prepare_input( $i = null ) { return $i; } // core 7.2: the doors prepare before they ask for permission.
 	public function check_permissions( $i = null ) { return true; } public function execute( $i = null ) { return $this->result; }
 }
 $GLOBALS['__abilities'] = array( 'signal-noise/get-health-scan' => new SN_Test_Ability( 'signal-noise/get-health-scan', array( 'status' => 'green' ) ) );

@@ -90,6 +90,7 @@ add_action( 'wp_abilities_api_init', function () {
 		'description'         => 'Owner-only, read-only: every visitor-day the bot-signals readout counts as human (presumed human, not over the page-view cap) whose bot-signal score is at or above the threshold (flagged), and apart those scoring exactly one below it (near_miss), over the trailing `days` (default 30, at most 90). The list a "strict human" figure would take out, so the decision can be made on rows. Each row: day (site-local), source (the first page view\'s, as the dashboard labels it), country, region, city, device, browser, os, network (the ASN organization), views, time_ms (visible time, null when not read), signals (which of webdriver, no_input, ua_mismatch, headless, tz_mismatch fired), score, relay and intent (the cohort flags). read_visitor_days and human_visitor_days say how many it read and scored; window_visitor_days is how many the window holds, and truncated is true when the read stopped at its row limit or returned fewer than that. Nothing is subtracted from any count (subtracted: false). Read from Analytics Engine on each call; no visitor code, IP address or user agent is returned.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_bot_signals_flagged',
 		'input_schema'        => array(
 			'type'                 => 'object',

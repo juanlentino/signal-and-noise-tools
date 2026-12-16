@@ -31,6 +31,7 @@ add_action(
 				'description'         => __( 'Store what you found about one ripe watch: `text` (plain text, at most 2000 characters) and an optional `recommend`, the one action you recommend (at most 300). `id` and `key` come from signal-noise/watches (a ripe row\'s id and key): the write is refused unless that watch is ripe right now and `key` is its current key, so a finding is never attached to a state that has moved; a stale key answers with the current one. One finding per watch, a newer one replaces it, and it stops showing once the watch\'s state changes. It stores text and nothing else: it changes no watch, clears none and lifts no hold. The morning brief and signal-noise/watches show it as AI-written.', 'signal-and-noise-tools' ),
 				'category'            => 'maintenance',
 				'permission_callback' => 'snt_ability_perm_manage_options',
+				'required_capabilities' => array( 'manage_options' ),
 				'execute_callback'    => 'snt_ability_watch_finding_set',
 				'input_schema'        => array(
 					'type'                 => 'object',

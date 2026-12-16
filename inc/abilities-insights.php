@@ -30,6 +30,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Triggers a cross-system synthesis scan that reads Plausible analytics, publish history, webhook delivery patterns, and cron freshness, then surfaces zero or more unexplored open questions worth developing for the site\'s Notes. The recommendations array may be empty when nothing clears the bar (recommend nothing is a valid result). It does not prescribe posts. Cached for 7 days. Pass force=true to bypass the cache.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_run_insights_scan',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -91,6 +92,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns the cached result of the last synthesis scan (open-questions array + metadata). The recommendations array may be empty (recommend nothing). Returns null when no scan has run yet.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_insights',
 		'input_schema'        => array(
 			'type'                 => 'object',

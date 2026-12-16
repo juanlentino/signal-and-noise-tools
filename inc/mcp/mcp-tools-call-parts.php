@@ -94,30 +94,12 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 		unset( $args['include_template_overrides'] );
 	}
 
-	$perm = $ability->check_permissions( $args );
-	if ( is_wp_error( $perm ) || false === $perm ) {
-		// v9.51.0 (lane SEC-B, R4): rw-gated audit write, AFTER the permission
-		// check resolves, BEFORE returning. Read door ($door === SN_MCP_DOOR_READ)
-		// never reaches this — the read door's audit-log behavior is byte-frozen.
-		if ( SN_MCP_DOOR_RW === $door && function_exists( 'sn_mcp_rw_audit_record' ) ) {
-			sn_mcp_rw_audit_record( $slug, $args, 'denied', $perm );
-		}
-		if ( function_exists( 'sn_mcp_telemetry_record' ) ) {
-			sn_mcp_telemetry_record( $tool_name, $args, $door, 'refused', 'permission', sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ) );
-		}
-		return array( 'result' => sn_mcp_error_result( 'Permission denied for ' . $slug ) );
-	}
-
-	// v10.38.0 (WP 7.1 prep): bracket execute() with the MCP-dispatch depth
-	// flag so the wp_ability_* lifecycle observers in
-	// inc/abilities-lifecycle-guard.php stand down — this wrapper already
-	// records telemetry + rw audit for the call; without the flag every MCP
-	// call would be double-logged once core starts firing those hooks.
 	// SEC: reject arguments that violate the advertised input schema BEFORE
 	// execute(), so a caller who believes they constrained a call is told they
-	// did not. Ordered ahead of the depth flag and the try/finally deliberately:
-	// nothing has been mutated or logged as an attempt yet, and a rejected call
-	// must not consume the lifecycle bracket.
+	// did not. Ordered ahead of the permission check (2026-12, core 7.2's
+	// order: no callback sees input the schema refuses), the depth flag and the
+	// try/finally: nothing has been mutated or logged as an attempt yet, and a
+	// rejected call must not consume the lifecycle bracket.
 	//
 	// v13.96.1 (#986): this ran on the WRITE door only, which left the estate
 	// enforcing one declaration three different ways:
@@ -153,14 +135,46 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 		}
 	}
 
-	if ( function_exists( 'sn_ability_guard_mcp_depth' ) ) {
-		sn_ability_guard_mcp_depth( 1 );
-	}
-	try {
-		$out = $ability->execute( $args );
-	} finally {
+	// Core 7.2's order: prepare the input, then ask for permission, then
+	// execute (WP_Ability::execute(), read at tag 7.2.0). check_permissions()
+	// stopped preparing its input in 7.2, so a caller that checks permissions
+	// itself hands it prepared input and stops on a WP_Error. The refusal above
+	// stays on top of core's: it is the advertised projection, and the -32602
+	// clients are told. prepare_input() is the ability's own schema, with what
+	// the projection drops (a top-level anyOf), and its failure leaves by the
+	// branch execute()'s failure always left by. execute() is handed the raw
+	// arguments and prepares them itself, so a normalize filter runs on raw
+	// input both times.
+	$out = $ability->prepare_input( $args );
+	if ( ! is_wp_error( $out ) ) {
+		$perm = $ability->check_permissions( $out );
+		if ( is_wp_error( $perm ) || false === $perm ) {
+			// v9.51.0 (lane SEC-B, R4): rw-gated audit write, AFTER the permission
+			// check resolves, BEFORE returning. Read door ($door === SN_MCP_DOOR_READ)
+			// never reaches this: the read door's audit-log behavior is byte-frozen.
+			if ( SN_MCP_DOOR_RW === $door && function_exists( 'sn_mcp_rw_audit_record' ) ) {
+				sn_mcp_rw_audit_record( $slug, $args, 'denied', $perm );
+			}
+			if ( function_exists( 'sn_mcp_telemetry_record' ) ) {
+				sn_mcp_telemetry_record( $tool_name, $args, $door, 'refused', 'permission', sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ) );
+			}
+			return array( 'result' => sn_mcp_error_result( 'Permission denied for ' . $slug ) );
+		}
+
+		// v10.38.0 (WP 7.1 prep): bracket execute() with the MCP-dispatch depth
+		// flag so the wp_ability_* lifecycle observers in
+		// inc/abilities-lifecycle-guard.php stand down: this wrapper already
+		// records telemetry + rw audit for the call; without the flag every MCP
+		// call would be double-logged.
 		if ( function_exists( 'sn_ability_guard_mcp_depth' ) ) {
-			sn_ability_guard_mcp_depth( -1 );
+			sn_ability_guard_mcp_depth( 1 );
+		}
+		try {
+			$out = $ability->execute( $args );
+		} finally {
+			if ( function_exists( 'sn_ability_guard_mcp_depth' ) ) {
+				sn_ability_guard_mcp_depth( -1 );
+			}
 		}
 	}
 	if ( is_wp_error( $out ) ) {
@@ -193,7 +207,8 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 		// 21.1.0: unless the schema root is a LIST. get-cron-history returns []
 		// for a hook that never fired; cast to {} it failed its own "array"
 		// schema and the read errored exactly when the answer was "none yet".
-		$out = array( 'result' => ( is_array( $out ) && array() === $out && ! sn_mcp_schema_root_is_list( $ability->get_output_schema() ) ) ? (object) array() : $out );
+		// 2026-12: the cast itself is core's (7.2); the list rule stays ours, on top.
+		$out = array( 'result' => ( is_array( $out ) && ! sn_mcp_schema_root_is_list( $ability->get_output_schema() ) ) ? wp_prepare_json_value_for_client( $out, array( 'type' => 'object' ) ) : $out );
 	}
 
 	// v13.51.0: the advertised-schema re-check. Runs on the WRAPPED value

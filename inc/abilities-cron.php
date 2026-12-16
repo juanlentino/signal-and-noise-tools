@@ -33,6 +33,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns scheduled WP-Cron events with next-run, recurrence, last-fired, args, has_handler flag, and is_sn_owned flag. Pass sn_only=true to filter to the SN-owned hooks (e.g. the RSS subscriber-prune hook). Pass hook (and optionally args_signature, which requires hook) to narrow to a single hook\'s events — this replaces the removed get-cron-event ability; no match returns an empty array, but args_signature without hook is an input error.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_list_cron_events',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -89,6 +90,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Returns the most recent N firings of a cron hook with elapsed time, success/failure, and any error message. Backed by the snt_cron_history table populated since plugin v3.2.0; retention is a rolling 30 days OR 1000 rows per hook, whichever is shorter.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_get_cron_history',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -144,6 +146,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => "Permanently removes a scheduled WP-Cron event (single OR recurring) by hook + args. Signal & Noise's own LIVE recurring hooks (analytics + edge rollups, audit + cron-history prune, insights, uptime heartbeat, discography, RSS) are refused with a clear error so the dashboard's data pipeline can't be killed by one call; retired or orphaned hooks stay removable (that is the point of cleanup). The matching event is identified by exact args match — pass [] for events scheduled without args. Returns the count cleared (0 if no match). Useful for pruning orphaned cron events left by uninstalled plugins.",
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_unschedule_cron_event',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -189,6 +192,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => "Is cron healthy? One answer: status (good|recommended|critical), a derived summary sentence, and the evidence — overdue jobs (with cadence and how far behind), expected-but-unscheduled jobs, and whether DISABLE_WP_CRON is starving the trigger. The MODEL the 2026-08-11 remote partition asked for: it says whether anything is WRONG, where list-cron-events says only what exists. Shares its overdue rule (last firing older than 2x cadence) with the Site Health check — one derivation, two consumers. Detail (args, next-run times, full rows) stays on list-cron-events. Read-only.",
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_cron_health_summary',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -237,6 +241,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => "Books ONE future run of a Signal & Noise cron hook and returns immediately, without running it. The inverse of unschedule-cron-event, and bounded by the same allow-list with the polarity flipped: unscheduling REFUSES SN-owned hooks, scheduling accepts ONLY them, because booking a third-party hook is deferred dispatch of code this plugin does not own. Exists for work too slow to survive an HTTP request — the health scan runs roughly 35s, up to ~105s when something is down, against a ~100s edge cap — so this books it and lets WP-Cron run it out of band; read the result later through get-health-scan. A hook with no registered handler is refused rather than booked, and an identical pending event is reported rather than duplicated. NOT a dispatcher: it never reports what the hook did, only that a run was booked.",
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_schedule_cron_event',
 		'input_schema'        => array(
 			'type'                 => 'object',
@@ -290,6 +295,7 @@ add_action( 'wp_abilities_api_init', function() {
 		'description'         => 'Synchronously dispatches the named cron event by calling do_action() on its hook. DESTRUCTIVE — runs the hook callbacks immediately. Refuses SN-internal hooks (sn_*) for safety; use the dedicated abilities for those.',
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_run_cron_event',
 		'input_schema'        => array(
 			'type'                 => 'object',

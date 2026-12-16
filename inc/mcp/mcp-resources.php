@@ -216,7 +216,14 @@ function sn_mcp_resource_ability_passthrough( $slug, $uri, $mime, $extract_key =
 		return sn_mcp_resource_content( $uri, 'text/plain', 'Unavailable: ability not registered (' . $slug . ').' );
 	}
 
-	$perm = $ability->check_permissions( array() );
+	// Core 7.2's order: prepare, then permission, then execute. Input the
+	// ability's schema refuses reaches no callback, and reads as it always
+	// did when execute() refused it.
+	$input = $ability->prepare_input( array() );
+	if ( is_wp_error( $input ) ) {
+		return sn_mcp_resource_content( $uri, 'text/plain', 'Unavailable: ' . $input->get_error_message() );
+	}
+	$perm = $ability->check_permissions( $input );
 	if ( is_wp_error( $perm ) || false === $perm ) {
 		return sn_mcp_resource_content( $uri, 'text/plain', 'Unavailable: permission denied for ' . $slug . '.' );
 	}
