@@ -29,6 +29,13 @@
  * blended in: its rows are query x page pairs under a cap, a different count
  * of the same searches, and adding them would count a query twice.
  *
+ * THE TERMS ARE PASSED THROUGH UNCHANGED (markup and line breaks aside).
+ * This provider drops no term for what it says. The AI plugin does that on
+ * its side: Content Gap Suggestions hands every provider's rows to
+ * `Search_Term_Filter::filter()` (Content_Gap_Suggestions.php:117 at 1.6.0),
+ * which drops terms that look like emails or long digit runs before anything
+ * reaches the model.
+ *
  * Nothing here is personal data: Search Console reports aggregate query text
  * and withholds rare queries itself; no page, position, click or visitor
  * leaves with a row.

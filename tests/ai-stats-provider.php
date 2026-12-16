@@ -73,8 +73,10 @@ foreach ( array( 0, -5, 'lots', null ) as $bad_limit ) {
 }
 $many            = $data;
 $many['queries'] = array();
-for ( $i = 0; $i < 100; $i++ ) { $many['queries'][] = array( 'key' => "term $i", 'impressions' => 100 - $i ); }
-ok( defined( 'SNT_AI_STATS_MAX_LIMIT' ) && SNT_AI_STATS_MAX_LIMIT === count( snt_ai_stats_queries( $many, 100000, 30, $now ) ), 'limit has an upper bound' );
+for ( $i = 0; $i < 150; $i++ ) { $many['queries'][] = array( 'key' => "term $i", 'impressions' => 1000 - $i ); }
+ok( 100 === SNT_AI_STATS_MAX_LIMIT && 150 === count( $many['queries'] ), 'the fixture (150 rows) is larger than the cap (100), so the cap is what is measured' );
+ok( 100 === count( snt_ai_stats_queries( $many, 1000000, 30, $now ) ), 'limit 1000000: exactly 100 rows come back' );
+ok( 100 === count( snt_ai_stats_queries( $many, '1e3', 30, $now ) ), 'limit "1e3": exactly 100 rows come back' );
 ok( 50 === count( snt_ai_stats_queries( $many, 0, 30, $now ) ), 'the default really is 50' );
 ok( 3 === count( snt_ai_stats_queries( $data, 50, 28, $now ) ), 'a window exactly as long as the period asked for is used' );
 
@@ -95,6 +97,9 @@ ok( false === $p->is_available() && array() === $p->get_search_queries(), 'cold 
 $GLOBALS['__gsc'] = array_merge( $data, array( 'window' => array( 'start' => gmdate( 'Y-m-d', time() - 30 * 86400 ), 'end' => gmdate( 'Y-m-d', time() - 3 * 86400 ) ) ) );
 ok( true === $p->is_available(), 'warm store: available' );
 ok( 2 === count( $p->get_search_queries( array( 'limit' => 2 ) ) ), 'the class passes limit through; days defaults to 30 as the interface says' );
+$GLOBALS['__gsc']['queries'] = $many['queries'];
+ok( 50 === count( $p->get_search_queries() ) && 50 === count( $p->get_search_queries( array( 'days' => 30 ) ) ), 'the class with no limit returns the interface\'s default of 50' );
+$GLOBALS['__gsc']['queries'] = $data['queries'];
 ok( array() === $p->get_search_queries( array( 'days' => 7 ) ), 'the class passes days through' );
 
 echo "\nResult: $pass passed, $fail failed.\n";

@@ -777,6 +777,12 @@ assert_true( 1 === preg_match( "/wp_register_ability\( 'signal-noise\/cron-healt
 $sum = snt_ability_cron_health_summary( null );
 assert_true( is_array( $sum ) && 1 === count( $sum['overdue'] ) && $sn_ws_od_hook === $sum['overdue'][0]['job'], 'the fixture has one overdue job, so a built overdue row was walked' );
 assert_eq( array( 'job', 'cadence', 'overdue_by' ), array_keys( $sum['overdue'][0] ?? array() ), 'the built overdue row is exactly job, cadence, overdue_by' );
+assert_eq( array( 'ok', 'status', 'checked_at', 'recurring', 'on_schedule', 'overdue', 'missing', 'cron_disabled_constant', 'cron_stalled_no_runner', 'disable_wp_cron', 'summary' ), array_keys( $sum ), 'the payload has exactly these top-level keys, in this order: a new key fails here even when it holds nothing' );
+assert_true( in_array( $sum['status'], array( 'good', 'recommended', 'critical' ), true ), 'status is one of the three fixed words' );
+assert_true( is_bool( $sum['ok'] ) && is_bool( $sum['cron_disabled_constant'] ) && is_bool( $sum['cron_stalled_no_runner'] ) && is_bool( $sum['disable_wp_cron'] ), 'ok and the three cron flags are booleans' );
+assert_true( is_int( $sum['checked_at'] ) && is_int( $sum['recurring'] ) && is_int( $sum['on_schedule'] ), 'checked_at, recurring and on_schedule are integers' );
+assert_true( is_string( $sum['overdue'][0]['job'] ?? null ) && is_int( $sum['overdue'][0]['cadence'] ?? null ) && is_int( $sum['overdue'][0]['overdue_by'] ?? null ), 'an overdue row is a hook name and two integers' );
+assert_true( is_string( $sum['summary'] ) && array() === array_filter( $sum['missing'], static function ( $n ) { return ! is_string( $n ); } ), 'summary is a string and missing is a list of strings' );
 $sn_ws_keys = array();
 $sn_ws_walk = static function ( $v, $key ) use ( &$sn_ws_walk, &$sn_ws_keys ) {
 	if ( ! is_array( $v ) ) { $sn_ws_keys[ $key ] = true; return; }
@@ -784,9 +790,10 @@ $sn_ws_walk = static function ( $v, $key ) use ( &$sn_ws_walk, &$sn_ws_keys ) {
 };
 $sn_ws_walk( $sum, '' );
 assert_eq( array(), array_values( array_diff( array_keys( $sn_ws_keys ), $sn_ws_allowed ) ), 'no leaf value sits under a key that is not on the list' );
-assert_true( count( $sum['missing'] ) > 0, 'the fixture has a missing job, so the list branch was walked' );
+assert_true( count( $sum['missing'] ) > 0, 'the fixture has missing jobs (' . count( $sum['missing'] ) . '), so the list branch was walked' );
+assert_true( 1 !== preg_match( '/\\A[A-Za-z0-9_]+\\z/', "sn_hook\n" ), 'the identifier pattern refuses a trailing newline' );
 $sn_ws_names = array_merge( $sum['missing'], array_column( $sum['overdue'], 'job' ) );
-assert_eq( array(), array_values( array_filter( $sn_ws_names, static function ( $n ) { return 1 !== preg_match( '/^[A-Za-z0-9_]+$/', (string) $n ); } ) ), 'every job named is a cron hook identifier, not free text' );
+assert_eq( array(), array_values( array_filter( $sn_ws_names, static function ( $n ) { return 1 !== preg_match( '/\\A[A-Za-z0-9_]+\\z/', (string) $n ); } ) ), 'every job named is a cron hook identifier, not free text' );
 assert_true( 1 === preg_match( '/^(All \d+ recurring jobs are firing on schedule\.|\d+ of \d+ recurring jobs on schedule; (\d+ overdue|\d+ expected but not scheduled|DISABLE_WP_CRON is set, nothing fired recently, and no system cron is declared)(, (\d+ expected but not scheduled|DISABLE_WP_CRON is set, nothing fired recently, and no system cron is declared))*\.)$/', $sum['summary'] ), 'the summary sentence is counts and fixed words: ' . $sum['summary'] );
 
 echo "\nResult: $pass passed, $fail failed.\n";

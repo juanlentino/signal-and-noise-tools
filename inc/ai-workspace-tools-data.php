@@ -28,8 +28,9 @@
  * tests/ai-workspace-tools.php pins this list to its exact set, so adding a
  * name fails until its fields are read and a field test is written; a
  * deny-list and a remote-twin wrapper check stand behind that.
- * tests/cron-dashboard.php runs the registered callback on a fixture with a
- * missing and an overdue job and fails on any field name off the read list.
+ * tests/cron-dashboard.php runs the registered callback on a fixture with
+ * missing jobs and one overdue job, and pins the exact top-level keys, the
+ * exact keys of an overdue row, and the type of every value.
  *
  * @package SignalAndNoiseTools
  */
