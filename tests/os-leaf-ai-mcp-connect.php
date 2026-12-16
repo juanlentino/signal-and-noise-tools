@@ -357,6 +357,13 @@ foreach ( array( 'Door 1', 'Door 2', 'door below', 'door above', 'tools above', 
 ok( false !== strpos( $tools_leaf, 'heading="Read door: ' ) && false !== strpos( $tools_leaf, 'heading="Write door: ' ) && false !== strpos( $tools_leaf, 'heading="Core MCP adapter: ' ), 'Agent tools heads each door with the name its MCP Clients tile uses' );
 ok( false !== strpos( $mcp, 'Four MCP doors can answer for this site' ) && false !== strpos( $mcp, 'That inbound grant is the Application Password each client signs in with.' ), 'the intro counts the four doors the tiles show, and the footnote points at the grant it means' );
 ok( 4 === substr_count( $mcp, '<os-stat ' ) && false !== strpos( $mcp, 'label="Read door"' ) && false !== strpos( $mcp, 'label="Write door"' ) && false !== strpos( $mcp, 'label="Remote door"' ) && false !== strpos( $mcp, 'label="Core MCP adapter"' ), 'the four doors are four tiles' );
+// 2026-12-16: the adapter tile carries the classic card's one read-only line, and only when the adapter is active.
+$__st    = \SignalNoise\OpenStationHost\Dashboard\Leaves\mcp_connect_status();
+$__offer = array( 'adapter_offered' => array( 'count' => 53, 'by' => 'adapter' ) );
+$__tiles = static function ( array $more ) use ( $__st ) { return \SignalNoise\OpenStationHost\Dashboard\Leaves\mcp_connect_tiles_html( $more + $__st['state'], $__st['cards'] ); };
+$__line  = sn_admin_mcp_adapter_offered_line( $__offer['adapter_offered'] );
+ok( false !== strpos( $__line, '53 of this plugin' ) && false !== strpos( html_entity_decode( $__tiles( array( 'adapter_active' => true ) + $__offer ), ENT_QUOTES ), $__line ) && false === strpos( $__tiles( array( 'adapter_active' => true ) + $__offer ), 'a separate WordPress plugin' ), 'adapter active: its tile says how many of our abilities its default server would serve, the classic card\'s sentence' );
+ok( false === strpos( $__tiles( array( 'adapter_active' => false ) + $__offer ), 'offered' ) && false !== strpos( $__tiles( array( 'adapter_active' => false ) + $__offer ), 'a separate WordPress plugin' ) && false === strpos( $mcp, 'offered by the adapter' ), 'adapter absent: the tile keeps its caption and prints no count' );
 // 2026-11: the row of three controls paints on Settings › AI; the same row, read off the call the pane makes.
 $row = \SignalNoise\OpenStationHost\Dashboard\Leaves\mcp_connect_controls_html( \SignalNoise\OpenStationHost\Dashboard\Leaves\mcp_connect_status() );
 $ctl = strpos( $row, '<os-section heading="Write door"' );

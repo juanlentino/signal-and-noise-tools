@@ -172,9 +172,15 @@ jobs:
         # tools/fetch-wp-test-core.sh is the one list of core files the sweep
         # needs, shared with a local sweep. Two lines, no pipe: the default
         # run shell has no pipefail, so a failed fetch must not be masked.
+        # The MCP Adapter rides the same step: tools/fetch-mcp-adapter-test.sh
+        # fetches one pinned release, checks its sha256 before unpacking, and
+        # unpacks under RUNNER_TEMP only. The on-adapter suites load its
+        # classes in the test process; nothing else runs it.
         run: |
           bash tools/fetch-wp-test-core.sh "$RUNNER_TEMP"
           echo "SNT_WP_HTML_API=$RUNNER_TEMP/wp-includes/html-api" >> "$GITHUB_ENV"
+          bash tools/fetch-mcp-adapter-test.sh "$RUNNER_TEMP"
+          echo "SNT_MCP_ADAPTER=$RUNNER_TEMP/mcp-adapter" >> "$GITHUB_ENV"
       # Standalone fixture tests — each stubs its own WP functions, so no WP
       # install or DB is needed. contracts-smoke.php is EXCLUDED: it requires a
       # live WP env (wp-load.php) and is a manual `wp eval-file` run only — in CI
@@ -287,9 +293,15 @@ jobs:
         # tools/fetch-wp-test-core.sh is the one list of core files the sweep
         # needs, shared with a local sweep. Two lines, no pipe: the default
         # run shell has no pipefail, so a failed fetch must not be masked.
+        # The MCP Adapter rides the same step: tools/fetch-mcp-adapter-test.sh
+        # fetches one pinned release, checks its sha256 before unpacking, and
+        # unpacks under RUNNER_TEMP only. The on-adapter suites load its
+        # classes in the test process; nothing else runs it.
         run: |
           bash tools/fetch-wp-test-core.sh "$RUNNER_TEMP"
           echo "SNT_WP_HTML_API=$RUNNER_TEMP/wp-includes/html-api" >> "$GITHUB_ENV"
+          bash tools/fetch-mcp-adapter-test.sh "$RUNNER_TEMP"
+          echo "SNT_MCP_ADAPTER=$RUNNER_TEMP/mcp-adapter" >> "$GITHUB_ENV"
       - name: Run standalone test sweep
         continue-on-error: ${{ matrix.experimental }}
         # The same committed tests/run.sh every other sweep uses, so a lane

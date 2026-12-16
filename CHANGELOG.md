@@ -12,6 +12,15 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Changed
+
+- **The Core MCP adapter card says how many of this plugin's abilities the adapter would serve.** On AI › MCP Clients, and on the same tile in the OpenStation desktop, one read-only line appears when the adapter is active: "53 of this plugin's abilities are offered by the adapter's default server to MCP clients that have already signed in as an administrator", counted by the adapter's own rule (`McpAbilityExposure::is_public()`), or from the same meta keys when that rule cannot be called, and the line says which. It reads "None" at zero, and says so with the reason when the adapter's default server is switched off (`mcp_adapter_create_default_server`). No setting and no button come with it, and nothing shows while the adapter is absent.
+- **The `mcp_adapter_read_door` watch records why the live move waits.** Its ripeness rule is the same. Its text now states, dated 2026-12-16 against adapter 0.7.3, that parity is tested in CI and that the move waits on what the adapter does to the transport the write door shares: it flattens a `WP_Error` from the permission callback, requires a session for legacy calls, and cannot return a protocol error from a tool handler.
+
+### Tests
+
+- **Parity with the official MCP Adapter is tested in CI, in a test process only.** `tools/fetch-mcp-adapter-test.sh` fetches the adapter at 0.7.3 (the WordPress.org ZIP, checked against a pinned sha256 before it is unpacked, never inside the repository) and both sweep jobs point `SNT_MCP_ADAPTER` at it. `tests/mcp-adapter-parity-on-adapter.php` builds an adapter server from the real read allowlist and sends the same calls through our door and through the adapter's request handler: the tool list, all 53 input and output schemas, the annotations and a call's `structuredContent` are equal. `tests/mcp-adapter-differences-on-adapter.php` pins each place they differ, one assertion each, saying whether it blocks a live move (sessions for legacy calls, an invalid input answered as a failed run where ours answers `-32602`, an empty-object output that loses its `structuredContent`, ability-backed tools renamed `signal-noise-x`) or does not (the unknown-tool sentence, `2025-03-26`, batches, GET and DELETE, `ttlMs`, slash escaping in the text block, HTTP statuses). `tests/mcp-adapter-anon-on-adapter.php` pins who gets in: a request with no user gets core's 401 `rest_forbidden` on both; with the read kill switch on, ours answers 403 `sn_mcp_read_disabled` and the adapter flattens that to `rest_forbidden`; and the adapter's WP-CLI transport asks no transport permission at all. No server is registered on any site, no route is added, and no door answers anything differently: `tests/mcp-adapter-absent.php` holds that line. The suites fail, never skip, when the adapter is not on disk. The factory's gate fetches the adapter the way it fetches core, and fetches core again when its shared copy predates the REST classes these suites load.
+
 ## [2026.12.7] - 2026-12-16 — Requires WordPress 7.2 and builds on core's Abilities API and the AI plugin
 
 ### Requirements
