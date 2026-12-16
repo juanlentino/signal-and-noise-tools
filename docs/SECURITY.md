@@ -134,6 +134,9 @@ auto_updates, reason} and `runtime` {php, register_argc_argv}
   Operations leaf show "behind (point)" or "behind (major)".
 - `auto_updates` describes WordPress's own updater (DISALLOW_FILE_MODS,
   AUTOMATIC_UPDATER_DISABLED, WP_AUTO_UPDATE_CORE and the core filters).
+  A version-control checkout at or above the install directory reads `off`
+  too, with a sentence in `reason`: core will not auto-update one
+  (`WP_Automatic_Updater::is_vcs_checkout()`, asked directly).
   A host that updates core outside it (Cloudways can) is not visible here.
 - `runtime` stays on the local door. The remote twin
   (`sn_remote_deploy_status`) runs a wrapper that drops it: PHP version and

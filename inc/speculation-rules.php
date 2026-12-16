@@ -82,6 +82,17 @@ add_filter( 'wp_speculation_rules_configuration', 'sn_speculation_configuration'
  * on every page; and nothing public links to the door, while speculation
  * rules only act on links on the page, so the exclusion protected nothing.
  *
+ * Core 7.2's random redirect (/random/, $wp_rewrite->get_random_base()) is
+ * deliberately NOT listed either (2026-12-16). Core does not exclude it, and
+ * this plugin prints no link to it, so until a link is published an
+ * exclusion protects nothing. It is not free either: this list is printed
+ * into every public page as an inline script, and the theme's strict
+ * Content-Security-Policy lists that script's hash (inc/csp-hash-parts.php;
+ * the policy is a Cloudflare Transform Rule, checked daily by
+ * inc/csp-hash-check.php). One more path here changes that hash, so the new
+ * hash is owed in Cloudflare with it. If a link to /random/ is published,
+ * add the base here and the hash there, the hash first.
+ *
  * @param array  $paths Existing exclude paths (URL-path glob patterns).
  * @param string $mode  Speculation mode ('prefetch' or 'prerender'); unused but
  *                       part of the 2-arg filter signature.

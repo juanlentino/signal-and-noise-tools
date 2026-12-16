@@ -349,5 +349,8 @@ function sn_mcp_telemetry_record( $tool_name, $arguments, $door, $outcome, $refu
 		sn_mcp_telemetry_maybe_prune();
 	} catch ( \Throwable $e ) {
 		return;
+	} finally {
+		// The Core AI plugin's request log, name and outcome only (inc/mcp/mcp-telemetry-ai-log.php).
+		sn_mcp_telemetry_ai_log( (string) $tool_name, (string) $door, (string) $outcome, (int) $latency_ms );
 	}
 }

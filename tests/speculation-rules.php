@@ -138,6 +138,13 @@ assertNotContains( '/my-secret-login/*', $result_custom, 'nor its wildcard' );
 assertEq( 0, count( array_filter( $result_custom, static function ( $p ) { return false !== strpos( $p, 'my-secret-login' ); } ) ), 'no rule mentions the slug at all' );
 $GLOBALS['__login_slug'] = 'sn-login';
 
+// ── 7. Core 7.2's /random/ is not listed (2026-12-16) ──
+// The list is an inline script on every public page, and the theme's strict
+// CSP (a Cloudflare Transform Rule) lists its hash; this plugin prints no
+// link to /random/, so listing it would change that hash and protect
+// nothing. Exactly one path is ours.
+assertEq( array( '/contact/*' ), sn_speculation_href_exclude_paths( array(), 'prerender' ), 'the list S&N adds is /contact/* and nothing else: /random/ is not in it' );
+
 // ── 7. Settings roundtrip: saving Identity preserves a pre-existing perf subtree ──
 sn_setting_update( 'perf.speculative_loading', false );
 sn_setting_reset_cache();
