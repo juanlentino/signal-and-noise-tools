@@ -51,7 +51,8 @@
  *   - text-to-speech adds its player on the_content, the filter that put
  *     MailPoet's slide-in inside the signed region of all 50 notes. Re-read at
  *     ai/ai 1.6.0 (only this one): it is off unless its Settings checkbox is
- *     on (the stored option defaults to false), it never writes a post's
+ *     on (the stored option defaults to false, and a feature that is off is
+ *     never registered: Features/Loader.php), it never writes a post's
  *     content, excerpt or title, and what it does write is its own post meta
  *     and one audio attachment, none of which provenance signs.
  *

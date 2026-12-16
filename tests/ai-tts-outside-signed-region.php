@@ -10,7 +10,8 @@
  * `the_content` at the default priority 10 (line 68), with the guards, the
  * markup, the `wpai_tts_player_markup` filter and the PREPEND of
  * render_audio_player() (lines 268 to 315). With the feature off the AI plugin
- * never calls register(), so "off" here is that callback not being hooked.
+ * never calls register() (includes/Features/Loader.php, lines 223 to 228), so
+ * "off" here is that callback not being hooked.
  *
  * The region is read the way the public ledger's checker reads it
  * (signal-and-noise-provenance, normalize/extract-content.mjs,
