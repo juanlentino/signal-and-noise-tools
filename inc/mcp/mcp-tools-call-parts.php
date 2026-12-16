@@ -85,6 +85,26 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 
 	$args = is_array( $arguments ) ? $arguments : array();
 
+	// MCP defines `arguments` as an object. A string, a number or a boolean
+	// used to run the tool with no arguments, so a malformed call read as a
+	// success. A non-empty list was handed on as integer-keyed input, which a
+	// schema that forbids extras refused with an unrelated message and an open
+	// one let through. Refused the way the schema refusal below is:
+	// same code, same audit row, same telemetry, before permission and execute.
+	// Null and absent still mean "no arguments". So does an EMPTY list: the
+	// body is decoded to associative arrays (sn_mcp_dispatch_body()), where {}
+	// and [] are the same value. The cost of that decode: an object keyed
+	// exactly "0".."n-1" reads as a list and is refused too.
+	if ( is_scalar( $arguments ) || ( array() !== $args && array_is_list( $args ) ) ) {
+		if ( SN_MCP_DOOR_RW === $door && function_exists( 'sn_mcp_rw_audit_record' ) ) {
+			sn_mcp_rw_audit_record( $slug, $args, 'denied', 'invalid_input' );
+		}
+		if ( function_exists( 'sn_mcp_telemetry_record' ) ) {
+			sn_mcp_telemetry_record( $tool_name, $arguments, $door, 'invalid_input', null, sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ) );
+		}
+		return array( 'error' => array( 'code' => -32602, 'message' => 'Invalid arguments: arguments must be an object.' ) );
+	}
+
 	// v9.88.0 (hardening gate): clear-template-overrides is deliberately held off
 	// BOTH doors, but purge-all-caches advertises include_template_overrides,
 	// which reaches the same irreversible wp_delete_post sweep of every
