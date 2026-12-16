@@ -139,6 +139,10 @@ if [ "$fail" -gt 0 ]; then
 		echo "   SNT_WP_HTML_API is unset: suites that run core's HTML API or kses fail without it."
 		echo "   Fetch it with: bash tools/fetch-wp-test-core.sh <dir>, then SNT_WP_HTML_API=<dir>/wp-includes/html-api bash tests/run.sh"
 	fi
+	if [ -z "${SNT_MCP_ADAPTER:-}" ]; then
+		echo "   SNT_MCP_ADAPTER is unset: the suites that run the official MCP Adapter (tests/mcp-adapter-*-on-adapter.php) fail without it."
+		echo "   Fetch it with: bash tools/fetch-mcp-adapter-test.sh <dir>, then add SNT_MCP_ADAPTER=<dir>/mcp-adapter"
+	fi
 	# Exit 1, not $fail: now that it is a count, exiting with it would report 3
 	# broken suites as status 3 — and anything above 125 wraps into the shell's
 	# signal range. The count belongs in the sentence, not the exit code.
