@@ -154,6 +154,13 @@ ok( true === $ad( '0.7.0' )['ripe'] && true === $ad( '1.0.0' )['ripe'], '0.7.0, 
 ok( false === $ad( '0.7.0-beta1' )['ripe'], 'a 0.7.0 pre-release does not count' );
 $ids = array_column( snt_watches(), 'id' );
 ok( in_array( 'connector_key_wipe_65551', $ids, true ) && in_array( 'mcp_adapter_read_door', $ids, true ), 'both watches are registered' );
+// 2026-12-16: the watch records, as dated facts, why the live move waits. The
+// ripeness rule is unchanged (the four $ad assertions above still hold).
+$mcp_why = (string) array_column( snt_watches(), 'why', 'id' )['mcp_adapter_read_door'];
+ok( false !== strpos( $mcp_why, 'As of 2026-12-16, against adapter 0.7.3' ) && false !== strpos( $mcp_why, 'parity is tested in CI against the pinned adapter' ), 'the adapter watch dates its facts and names the pinned version CI tests parity against' );
+ok( false !== strpos( $mcp_why, '(a) flattens a WP_Error from the transport permission callback' ) && false !== strpos( $mcp_why, '(b) requires a session for every legacy call' ) && false !== strpos( $mcp_why, '(c) cannot return a protocol error from a tool handler' ) && false !== strpos( $mcp_why, 'the write door shares the transport' ), 'it names the three things the live move waits on, and that the write door is why they matter' );
+ok( false !== strpos( $mcp_why, 'Worth revisiting when any of these changes upstream' ) && is_file( __DIR__ . '/mcp-adapter-parity-on-adapter.php' ) && is_file( __DIR__ . '/mcp-adapter-differences-on-adapter.php' ) && false !== strpos( $mcp_why, 'tests/mcp-adapter-differences-on-adapter.php' ), 'it says when to look again, and the two suites it names exist' );
+ok( false !== strpos( $mcp_why, 'Ripe when the adapter is active on this site at 0.7.0 or later' ) && 'snt_watch_ripe_mcp_adapter' === array_column( snt_watches(), 'ripe', 'id' )['mcp_adapter_read_door'], 'and the ripeness rule and its sentence are the ones it had' );
 // #1625: the Secrets API watch ripens on the function AND a 7.2 release
 // candidate (2026-10-25: wait for RC), never the clock. On 2026-10-31 the
 // function existed on a 7.1.4 site, from something other than core.
