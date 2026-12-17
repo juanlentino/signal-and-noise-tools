@@ -5,7 +5,7 @@
  * 2026-11-09: THE TWO DUPLICATE BLOCKS BELOW ARE GONE. The official excerpt
  * and meta description generators run again, with S&N's storage and voice
  * attached by hook (inc/ai-official-generators.php). What follows about those
- * two is history; the two locks further down are live.
+ * two is history; the one lock further down is live.
  *
  * 2026-12-16: TEXT TO SPEECH IS NO LONGER LOCKED. It is protected in place
  * (inc/ai-tts-outside-signed-region.php): its player is printed before the
@@ -22,9 +22,34 @@
  * block delimiter, which the signing normalizer drops, so the signed text and
  * the version built from it do not move: tests/ai-editorial-notes-signed-text.php
  * pins that on the real normalizer and core's own block parser. It was locked
- * only because it feeds Editorial Updates, which stays locked, so its
- * suggestions are advice the owner applies by hand. The other two locks wait
- * their turn.
+ * only because it feeds Editorial Updates.
+ *
+ * 2026-12-17: EDITORIAL UPDATES IS NO LONGER LOCKED. Read at ai/ai 1.6.0
+ * (src/experiments/editorial-updates/hooks/useEditorialUpdates.ts): on a click
+ * in the editor it rewrites the text of each block that carries a pending
+ * Note, marks those Notes resolved, and then calls the editor's own
+ * `savePost()`. That save runs core's `editor.preSavePost` filter like any
+ * other, so the change-label step (inc/editor-change-label.php) holds it: the
+ * dialog shows what the rewrite removes and adds, marks house-style slips in
+ * the added lines, and nothing is written unless the owner picks a label and
+ * saves. The lock was there because the rewrite would have minted an unlabeled
+ * version. Now its save is held whenever that script is loaded (the post
+ * editor and the Site Editor) and the note or page is already published. Not
+ * held, as for any editor save: a post that is not published at the time (a
+ * note unpublished, rewritten and published again gets its version with no
+ * dialog), a failure of that script, which fails open, and a pick of "No
+ * label", which is the owner's choice. Known
+ * rough edges, all the AI plugin's own behavior and left as it is: the Notes
+ * are resolved before the save, so after Cancel they stay resolved while the
+ * rewrite stays unsaved in the editor; its "blocks refined with AI" message
+ * appears while the save is still held; and its "Review in Revisions" link
+ * then points at the revision before the rewrite. One provider request is made
+ * for each block with a pending Note, four at a time, with no cap in the
+ * source. Resolving a Note updates a comment, and core may email the post's
+ * author about a Note written by someone else (`wp_notes_notify`); not seen
+ * here, and with one author there is no one else. An image description it
+ * rewrites is not signed text, so that save is not held. The webmcp lock
+ * waits its turn.
  *
  * The upstream "AI" plugin (folder/file ai/ai; all six ids below re-read at
  * 1.5.0 on 2026-11-09) ships two editor
@@ -51,12 +76,12 @@
  * deliberately left alone.
  *
  * LOCKED OFF (owner, 2026-11-06), a different reason from the duplicates above:
- * these can change a signed note outside sn-apply, so its gates and change_class
+ * this can change a signed note outside sn-apply, so its gates and change_class
  * never see the edit and provenance mints an unlabeled version.
- *   - editorial-updates rewrites content from pending Notes, and saves.
  *   - webmcp lets an agent browser edit and publish in the block editor.
- * A Settings checkbox was the only thing keeping them off. Ids verified at
- * ai/ai 1.5.0; remove a line to allow one.
+ * (editorial-updates was locked with it until 2026-12-17: see above.)
+ * A Settings checkbox was the only thing keeping it off. Id verified at
+ * ai/ai 1.5.0; remove the line to allow it.
  *
  * Locked with them until 2026-12-16, now protected instead:
  *   - text-to-speech adds its player on the_content, the filter that put
@@ -108,5 +133,4 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // 2026-11-09: meta-description and excerpt-generation are no longer switched
 // off. The official generators run with S&N attached (inc/ai-official-generators.php).
-add_filter( 'wpai_feature_editorial-updates_enabled', '__return_false' );
 add_filter( 'wpai_feature_webmcp_enabled', '__return_false' );
