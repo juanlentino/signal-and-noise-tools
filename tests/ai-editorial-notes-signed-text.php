@@ -44,7 +44,8 @@ require_once SNT_PATH . 'inc/provenance-core.php';
 function en_note( $p = '', $h = '', $s = '' ) {
 	return "<!-- wp:heading$h -->\n<h2 class=\"wp-block-heading\">A heading</h2>\n<!-- /wp:heading -->\n\n"
 		. "<!-- wp:paragraph$p -->\n<p>Signed words, <em>in order</em>, long enough to be reviewed.</p>\n<!-- /wp:paragraph -->\n\n"
-		. '<!-- wp:signal-noise/sidenote {"text":"A side remark."' . $s . "} /-->";
+		. '<!-- wp:signal-noise/sidenote {"content":"A side remark."' . $s . "} /-->\n\n"
+		. '<!-- wp:signal-noise/pull-quote {"body":"A pulled line.","attribution":"Notes, 2026"' . $s . "} /-->";
 }
 $plain  = en_note();
 $single = en_note( ' {"metadata":{"noteId":412}}', ' {"level":2,"metadata":{"noteId":413}}' );
@@ -52,10 +53,10 @@ $list   = en_note( ' {"metadata":{"noteId":[412,418]}}', ' {"metadata":{"noteId"
 $side   = en_note( '', '', ',"metadata":{"noteId":419}' );
 $signed = sn_prov_normalize_v2( $plain );
 
-ok( "A heading\n\nSigned words, in order, long enough to be reviewed.\n\nA side remark." === $signed, 'the fixture signs as its prose, the sidenote text included' );
+ok( "A heading\n\nSigned words, in order, long enough to be reviewed.\n\nA side remark.\n\nA pulled line.\n\nNotes, 2026" === $signed, 'the fixture signs as its prose, the sidenote and pull-quote text included' );
 ok( $signed === sn_prov_normalize_v2( $single ), 'a single note id on a paragraph and a heading leaves the signed text byte-identical' );
 ok( $signed === sn_prov_normalize_v2( $list ), 'the list form core writes for several notes on one block leaves it byte-identical too' );
-ok( $signed === sn_prov_normalize_v2( $side ), 'a note id on the theme\'s void sidenote block adds nothing to the signed text' );
+ok( $signed === sn_prov_normalize_v2( $side ), 'a note id on the theme\'s void sidenote and pull-quote blocks adds nothing to the signed text' );
 ok( hash( 'sha256', $signed ) === hash( 'sha256', sn_prov_normalize_v2( $single ) ), 'so the content the version hash is built from does not move, and no new version is minted' );
 ok( $signed !== sn_prov_normalize_v2( str_replace( 'Signed words', 'Changed words', $single ) ), 'a real edit to the words still changes the signed text (the check can fail)' );
 
@@ -66,7 +67,7 @@ $parse = static function ( $doc ) {
 $a = $parse( $plain );
 $b = $parse( $single );
 $c = $parse( $list );
-ok( 3 === count( $a ) && 3 === count( $b ) && 3 === count( $c ), 'core parses three blocks in each version' );
+ok( 4 === count( $a ) && 4 === count( $b ) && 4 === count( $c ), 'core parses four blocks in each version' );
 ok( 412 === ( $b[1]['attrs']['metadata']['noteId'] ?? null ) && array( 412, 418 ) === ( $c[1]['attrs']['metadata']['noteId'] ?? null ), 'core reads the note id, single or list, as a block attribute' );
 $html = static function ( $blocks ) { return implode( '|', array_column( $blocks, 'innerHTML' ) ); };
 ok( $html( $a ) === $html( $b ) && $html( $a ) === $html( $c ), 'the HTML each block carries is byte-identical with and without a note id' );
