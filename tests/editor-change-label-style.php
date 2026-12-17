@@ -52,6 +52,8 @@ ok( ! isset( $marks( array( 'A pediatric estrogen dose by the curb of a gray two
 ok( 1 === ( $marks( array( "The colour's hue." ) )['not_american']['count'] ?? 0 ), 'a possessive is read by its word' );
 
 ok( ! isset( $marks( array( 'A likeable imposter in an oversized coat okayed the omelette and the whisky.' ) )['not_american'] ), 'a spelling the dictionary rates as an equal American variant is not marked' );
+$m = $marks( array( 'The cancelled catalogue, sombre and ageing, was cataloguing cancellations.' ) );
+ok( 5 === ( $m['not_american']['count'] ?? 0 ) && 'cancelled, catalogue, sombre, ageing, cataloguing' === $m['not_american']['detail'], 'four families the dictionary rates as equal variants are marked all the same, by the house list; "cancellations" is American and is not' );
 ok( 2 === ( $marks( array( 'A grey flyer.' ) )['not_american']['count'] ?? 0 ), 'a lesser variant still is' );
 ok( ! isset( $marks( array( "Un texto organis\u{e9} y colour\u{e1}, en https://example.com/." ) )['not_american'] ), 'a word with an accented letter is read whole, never as the British stem inside it' );
 ok( 1 === ( $marks( array( "It\u{2019}s worth noting." ) )['banned_phrase']['count'] ?? 0 ), 'a banned phrase typed with a curly apostrophe is still found' );

@@ -24,8 +24,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** In the American dictionary too, but the house prefers "while" and "among". */
-const SNT_CHANGE_LABEL_NOT_AMERICAN_EXTRA = array( 'whilst', 'amongst' );
+/**
+ * Marked by the owner's word (2026-12-17) though a dictionary passes them: two the
+ * American dictionary accepts outright, then four families it rates as equal variants.
+ */
+const SNT_CHANGE_LABEL_NOT_AMERICAN_EXTRA = array(
+	'whilst', 'amongst',
+	'cancelled', 'cancelling', 'catalogue', 'catalogued', 'catalogues', 'cataloguing',
+	'sombre', 'sombrely', 'sombreness', 'ageing', 'ageings',
+);
 
 /**
  * The words another English dictionary accepts and the American one does not

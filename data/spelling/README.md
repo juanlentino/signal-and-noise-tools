@@ -16,7 +16,7 @@ for d in en_GB-ise-w_accents en_GB-ize-w_accents en_CA-w_accents; do aspell -d $
 
 The last filter drops the 118 words the dictionary source itself rates as equal American variants (its variant level 0, shipped as `en_US-variant_0`): "likeable", "oversized", "omelette", "whisky", and also "cancelled", "catalogue", "sombre" and "ageing". Levels 1 and 2 are not dropped, so "grey", "travelling", "programme" and "judgement" stay in the list.
 
-A word the American dictionary accepts outright is not here, whatever its flavor: "whilst", "towards" and "gaol" are in `en_US`. The module adds "whilst" and "amongst" by hand.
+A word the American dictionary accepts outright is not here, whatever its flavor: "whilst", "towards" and "gaol" are in `en_US`. The module adds a short house list by hand: "whilst" and "amongst", and the "cancelled", "catalogue", "sombre" and "ageing" families from the dropped level 0.
 
 ## Source and license
 
