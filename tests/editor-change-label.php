@@ -47,6 +47,7 @@ function _n( $one, $many, $n, $d = null ) { return 1 === (int) $n ? $one : $many
 require_once SNT_PATH . 'inc/jev-tells.php';
 require_once SNT_PATH . 'inc/sn-validate-checks.php';
 require_once SNT_PATH . 'inc/editor-change-label-style.php';
+require_once SNT_PATH . 'inc/editor-change-label-excerpt.php';
 require_once SNT_PATH . 'inc/editor-change-label.php';
 
 $p     = static function ( $text, $attrs = '' ) { return "<!-- wp:paragraph$attrs -->\n<p>$text</p>\n<!-- /wp:paragraph -->"; };
@@ -108,6 +109,12 @@ $long = array( 'post_content' => $body . "\n\n" . $p( str_repeat( 'word ', 60 ) 
 $d = run( 7, $long, 'ask' )->get_error_data();
 ok( false === strpos( $d['added'][0], "\u{2014}" ) && 'em_dash' === ( $d['style'][0]['mark'] ?? '' ), 'a mark is read from the whole line, even past the 240 characters the dialog shows' );
 ok( 'copy' === ( run( 7, $styled, 'copy' ) ? sn_prov_change_class_pending( 7 ) : '' ), 'a style mark never refuses a save or a label' );
+$para = str_repeat( 'A long signed sentence that does not change. ', 8 ) . 'The last words.';
+$post_long = array( 'post_content' => $p( 'First signed line.' ) . "\n\n" . $p( $para ) );
+$GLOBALS['posts'][7]->post_content = $post_long['post_content'];
+$d = run( 7, array( 'post_content' => $p( 'First signed line.' ) . "\n\n" . $p( $para . ' One more.' ) ), 'ask' )->get_error_data();
+ok( $d['removed'][0] !== $d['added'][0] && false !== strpos( $d['added'][0], 'One more.' ) && false === strpos( $d['removed'][0], 'One more.' ), 'a word added at the end of a long paragraph is what the hold shows, on the added side only' );
+$GLOBALS['posts'][7]->post_content = $body;
 $json = new WP_REST_Request( 'PUT', '/wp/v2/posts/7' );
 $json->set_header( 'Content-Type', 'application/json' );
 $json->set_body( '{"id":7,"content":"x","sn_change_label":"ask"}' );

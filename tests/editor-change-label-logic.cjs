@@ -21,7 +21,7 @@ ok( 'unclassified,reading_aid,correction,claim' === offered.join( ',' ), 'the pa
 ok( 'Reading aid' === logic.choices( hold, 'No label' )[ 1 ].label, 'labels read with a capital' );
 
 // The real panel script against a fake wp.
-const seen = { filter: null, middleware: null, render: null, saved: 0, removed: [] };
+const seen = { filter: null, middleware: null, render: null, saved: 0, removed: [], notices: [], tick: null };
 const flat = ( n, out = [] ) => { if ( Array.isArray( n ) ) { n.forEach( ( c ) => flat( c, out ) ); } else if ( n && n.type ) { out.push( n ); flat( n.children, out ); } return out; };
 global.window = {
 	sntChangeLabelLogic: logic,
@@ -32,7 +32,7 @@ global.window = {
 		components: { Modal: 'Modal', RadioControl: 'RadioControl', Button: 'Button', Flex: 'Flex' },
 		i18n: { __: ( s ) => s },
 		element: { createElement: ( type, props, ...children ) => ( { type, props: props || {}, children } ), useState: ( v ) => [ v, () => {} ], useEffect: () => {} },
-		data: { dispatch: ( store ) => ( 'core/notices' === store ? { removeNotice: ( id ) => seen.removed.push( id ) } : { savePost: () => { seen.saved++; } } ) },
+		data: { subscribe: ( fn ) => { seen.tick = fn; }, select: () => ( { getNotices: () => seen.notices } ), dispatch: ( store ) => ( 'core/notices' === store ? { removeNotice: ( id ) => seen.removed.push( id ) } : { savePost: () => { seen.saved++; } } ) },
 	},
 };
 require( path.join( __dirname, '../assets/editor-change-label.js' ) );
@@ -46,6 +46,11 @@ const heldError = { code: 'sn_change_label_needed', data: { removed: [ 'old line
 	ok( heldError === rethrown, 'the held request still fails for core, so core does not report a save that did not happen' );
 	let other = null;
 	await seen.middleware( {}, () => Promise.reject( { code: 'x' } ) ).catch( ( e ) => { other = e; } );
+	seen.notices = [ { id: 'editor-save', status: 'error' } ]; seen.tick(); seen.tick();
+	ok( 1 === seen.removed.length && 'editor-save' === seen.removed[ 0 ], 'core\'s "Updating failed" notice for the held save is taken down, once' );
+	seen.removed.length = 0; seen.tick();
+	ok( 0 === seen.removed.length, 'and a later save failure that is not a hold keeps its notice' );
+	seen.notices = [];
 	const tree = flat( seen.render() );
 	const modal = tree.find( ( n ) => 'Modal' === n.type );
 	const radio = tree.find( ( n ) => 'RadioControl' === n.type );

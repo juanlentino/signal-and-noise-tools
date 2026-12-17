@@ -26,7 +26,7 @@
 	var c  = wp.components;
 
 	// One hold at a time: what the server said, and what the author has picked.
-	var state     = { hold: null, pick: logic.NONE, choice: '' };
+	var state     = { hold: null, pick: logic.NONE, choice: '', quiet: false };
 	var listeners = [];
 	function update( next ) {
 		Object.keys( next ).forEach( function ( k ) { state[ k ] = next[ k ]; } );
@@ -47,11 +47,23 @@
 		return next( options ).catch( function ( err ) {
 			var hold = logic.holdFrom( err );
 			if ( hold ) {
-				update( { hold: hold, pick: logic.NONE } );
+				update( { hold: hold, pick: logic.NONE, quiet: true } );
 			}
 			throw err;
 		} );
 	} );
+
+	// Core reports the held save as "Updating failed". It did not fail: the dialog
+	// says what happened, so that one notice is taken down once, when it appears.
+	if ( wp.data.subscribe && wp.data.select ) {
+		wp.data.subscribe( function () {
+			var notices = state.quiet ? wp.data.select( 'core/notices' ).getNotices() : [];
+			if ( notices.some( function ( n ) { return 'editor-save' === n.id && 'error' === n.status; } ) ) {
+				state.quiet = false;
+				wp.data.dispatch( 'core/notices' ).removeNotice( 'editor-save' );
+			}
+		} );
+	}
 
 	function saveWithChoice() {
 		update( { hold: null, choice: state.pick } );
