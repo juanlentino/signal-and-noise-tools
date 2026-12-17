@@ -816,6 +816,7 @@ require_once __DIR__ . '/inc/migrate-orphan-options.php';  // v5.0.0: one-time o
 require_once __DIR__ . '/inc/command-palette.php';
 require_once __DIR__ . '/inc/pre-publish-gate.php';      // v4.11.0: editor pre-publish advisory gate (client-side, no AI)
 require_once __DIR__ . '/inc/editor-change-label.php';   // 2026-12-17: an editor save that changes published signed text is held for a change label
+require_once __DIR__ . '/inc/editor-change-label-style.php'; // 2026-12-17: style marks (em dashes, tells, banned phrases, British spellings) for the lines a held save adds
 require_once SNT_PATH . 'inc/cron-dashboard.php';
 require_once SNT_PATH . 'inc/cron-history.php';
 require_once SNT_PATH . 'inc/cron-dashboard-admin.php';

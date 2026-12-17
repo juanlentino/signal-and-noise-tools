@@ -43,6 +43,10 @@ function sn_prov_subject_post_types() { return array( 'post', 'page' ); }
 function sn_prov_subject_kind( $post ) { if ( 6 === (int) $post->ID ) { throw new Error( 'a bug' ); } return 5 === (int) $post->ID ? '' : 'note'; }
 require_once SNT_PATH . 'inc/provenance-core-normalize-parts.php';
 require_once SNT_PATH . 'inc/provenance-change-class.php';
+function _n( $one, $many, $n, $d = null ) { return 1 === (int) $n ? $one : $many; }
+require_once SNT_PATH . 'inc/jev-tells.php';
+require_once SNT_PATH . 'inc/sn-validate-checks.php';
+require_once SNT_PATH . 'inc/editor-change-label-style.php';
 require_once SNT_PATH . 'inc/editor-change-label.php';
 
 $p     = static function ( $text, $attrs = '' ) { return "<!-- wp:paragraph$attrs -->\n<p>$text</p>\n<!-- /wp:paragraph -->"; };
@@ -96,6 +100,14 @@ ok( is_object( $r ) && ! is_wp_error( $r ) && 6 === $r->ID, 'an error thrown ins
 $moved = array( 'post_content' => $p( 'Second signed line.' ) . "\n\n" . $p( 'First signed line.' ) );
 $d = run( 7, $moved, 'ask' )->get_error_data();
 ok( array() === $d['removed'] && array() === $d['added'] && false === $d['title_changed'], 'reordered paragraphs are held with no lines to list, which the panel says in words' );
+$styled = array( 'post_content' => $body . "\n\n" . $p( "A new line \u{2014} with the colour of a rewrite." ) );
+$d = run( 7, $styled, 'ask' )->get_error_data();
+ok( array( 'em_dash', 'not_american' ) === array_column( $d['style'], 'mark' ) && 'colour' === $d['style'][1]['detail'], 'the hold carries style marks for the added lines: here an em dash and a spelling that is not American' );
+ok( array() === run( 7, $edited, 'ask' )->get_error_data()['style'], 'and none when the added lines are clean' );
+$long = array( 'post_content' => $body . "\n\n" . $p( str_repeat( 'word ', 60 ) . "then a late dash \u{2014} past the cut." ) );
+$d = run( 7, $long, 'ask' )->get_error_data();
+ok( false === strpos( $d['added'][0], "\u{2014}" ) && 'em_dash' === ( $d['style'][0]['mark'] ?? '' ), 'a mark is read from the whole line, even past the 240 characters the dialog shows' );
+ok( 'copy' === ( run( 7, $styled, 'copy' ) ? sn_prov_change_class_pending( 7 ) : '' ), 'a style mark never refuses a save or a label' );
 $json = new WP_REST_Request( 'PUT', '/wp/v2/posts/7' );
 $json->set_header( 'Content-Type', 'application/json' );
 $json->set_body( '{"id":7,"content":"x","sn_change_label":"ask"}' );

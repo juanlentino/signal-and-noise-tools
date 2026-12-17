@@ -68,6 +68,11 @@ const heldError = { code: 'sn_change_label_needed', data: { removed: [ 'old line
 	ok( undefined === seen.filter( edits, { isAutosave: true } ).sn_change_label && 'claim' === seen.filter( edits, {} ).sn_change_label, 'an autosave that fires first does not use up the choice' );
 	await seen.middleware( {}, () => Promise.reject( { code: 'sn_change_label_needed', data: { removed: [], added: [], blocked: [], title_changed: false, labels: {} } } ) ).catch( () => {} );
 	ok( flat( seen.render() ).some( ( n ) => 'p' === n.type && /different order or number/.test( String( n.children[ 0 ] ) ) ), 'a hold with no lines to list says the order or number of lines changes' );
+	await seen.middleware( {}, () => Promise.reject( { code: 'sn_change_label_needed', data: { removed: [], added: [ 'x' ], blocked: [], title_changed: false, labels: {}, style: [ { mark: 'em_dash', label: 'Em dash', count: 2, detail: '' }, { mark: 'not_american', label: 'Spelling that is not American', count: 1, detail: 'colour' }, { label: '', count: 3 }, { label: 'Hedge cluster', count: 0 }, null ] } } ) ).catch( () => {} );
+	const t3 = flat( seen.render() );
+	const items = t3.filter( ( n ) => 'li' === n.type ).map( ( n ) => n.children[ 0 ] );
+	ok( t3.some( ( n ) => 'h3' === n.type && 'Style marks in the added lines' === n.children[ 0 ] ) && items.includes( 'Em dash: 2' ) && items.includes( 'Spelling that is not American: 1 (colour)' ) && 3 === items.length, 'style marks are listed under their own heading as plain text, and a mark with no label or a zero count is dropped' );
+	ok( 0 === logic.holdFrom( heldError ).style.length, 'a hold with no style marks shows no such section' );
 	console.log( `\nResult: ${ pass } passed, ${ fail } failed.` );
 	process.exit( fail ? 1 : 0 );
 } )();

@@ -66,7 +66,13 @@
 			blocked:      list( d.blocked ),
 			titleChanged: !! d.title_changed,
 			labels:       d.labels && 'object' === typeof d.labels ? d.labels : {},
+			style:        ( Array.isArray( d.style ) ? d.style : [] ).filter( function ( m ) { return m && m.label && m.count > 0; } ).map( styleLine ),
 		};
+	}
+
+	/** One style mark as a line of text: "Em dash: 2" or "Spelling that is not American: 2 (colour, centre)". */
+	function styleLine( m ) {
+		return String( m.label ) + ': ' + String( m.count ) + ( m.detail ? ' (' + String( m.detail ) + ')' : '' );
 	}
 
 	/** The choices the panel offers: "No label" first, then every label this save may carry. */

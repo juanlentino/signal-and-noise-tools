@@ -89,6 +89,7 @@
 			lines( __( 'Removed', 'signal-and-noise-tools' ), hold.removed ),
 			lines( __( 'Added', 'signal-and-noise-tools' ), hold.added ),
 			! hold.titleChanged && ! hold.removed.length && ! hold.added.length ? el( 'p', null, __( 'The same lines are kept, in a different order or number.', 'signal-and-noise-tools' ) ) : null,
+			lines( __( 'Style marks in the added lines', 'signal-and-noise-tools' ), hold.style ),
 			el( c.RadioControl, {
 				label:    __( 'Kind of change', 'signal-and-noise-tools' ),
 				help:     __( 'The label is shown beside this version. It is your description of the edit, not something the signature proves.', 'signal-and-noise-tools' ),
