@@ -117,13 +117,18 @@ function snt_change_label_decide( $prepared, $request ) {
 			$blocked[] = $class;
 		}
 	}
+	try { // the part of each line around the change; on any failure, its first 240 characters as before.
+		$shown = snt_change_label_excerpts( snt_change_label_lines_only_in( $old_text, $new_text, false ), snt_change_label_lines_only_in( $new_text, $old_text, false ), SNT_CHANGE_LABEL_MAX_LINES );
+	} catch ( \Throwable $e ) {
+		$shown = array( snt_change_label_lines_only_in( $old_text, $new_text ), snt_change_label_lines_only_in( $new_text, $old_text ) );
+	}
 	return new WP_Error(
 		'sn_change_label_needed',
 		__( 'Not saved yet: this change needs a label.', 'signal-and-noise-tools' ),
 		array(
 			'status'        => 409,
-			'removed'       => snt_change_label_lines_only_in( $old_text, $new_text ),
-			'added'         => snt_change_label_lines_only_in( $new_text, $old_text ),
+			'removed'       => $shown[0],
+			'added'         => $shown[1],
 			'title_changed' => $old_title !== $new_title,
 			'style'         => function_exists( 'snt_change_label_style_marks' ) ? snt_change_label_style_marks( snt_change_label_lines_only_in( $new_text, $old_text, false ) ) : array(),
 			'labels'        => $labels,
