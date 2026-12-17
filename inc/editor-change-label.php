@@ -42,11 +42,15 @@ const SNT_CHANGE_LABEL_MAX_LINES = 12; // lines shown per side in the panel.
  *
  * @param string $from Normalized text.
  * @param string $to   Normalized text.
+ * @param bool   $cut  False for every line, uncut.
  * @return string[]
  */
-function snt_change_label_lines_only_in( $from, $to ) {
+function snt_change_label_lines_only_in( $from, $to, $cut = true ) {
 	$split = static function ( $s ) { return array_values( array_filter( explode( "\n", (string) $s ), 'strlen' ) ); };
 	$lines = array_values( array_diff( $split( $from ), $split( $to ) ) );
+	if ( ! $cut ) {
+		return $lines; // every line, whole: what the style marks read.
+	}
 	return array_map(
 		static function ( $line ) { return function_exists( 'mb_substr' ) ? mb_substr( $line, 0, 240 ) : substr( $line, 0, 240 ); },
 		array_slice( $lines, 0, SNT_CHANGE_LABEL_MAX_LINES )
@@ -121,6 +125,7 @@ function snt_change_label_decide( $prepared, $request ) {
 			'removed'       => snt_change_label_lines_only_in( $old_text, $new_text ),
 			'added'         => snt_change_label_lines_only_in( $new_text, $old_text ),
 			'title_changed' => $old_title !== $new_title,
+			'style'         => function_exists( 'snt_change_label_style_marks' ) ? snt_change_label_style_marks( snt_change_label_lines_only_in( $new_text, $old_text, false ) ) : array(),
 			'labels'        => $labels,
 			'blocked'       => $blocked,
 		)

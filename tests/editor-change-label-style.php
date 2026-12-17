@@ -1,0 +1,63 @@
+<?php
+/**
+ * The style marks the change-label dialog shows for the lines a save adds
+ * (inc/editor-change-label-style.php), on the plugin's own detectors: the
+ * anti-tell pass's regex counter (inc/jev-tells.php, sn_jev_tells_deterministic)
+ * and the banned-phrase lexicon (inc/sn-validate-checks.php).
+ *
+ * Advisory only: a mark never holds, refuses or changes a save.
+ *
+ * Run: php tests/editor-change-label-style.php
+ */
+if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
+if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
+if ( ! defined( 'SNT_PATH' ) ) { define( 'SNT_PATH', dirname( __DIR__ ) . '/' ); }
+
+$pass = 0; $fail = 0;
+function ok( $cond, $label ) {
+	global $pass, $fail;
+	if ( $cond ) { $pass++; echo "  ok  - $label\n"; } else { $fail++; echo "  FAIL - $label\n"; }
+}
+function add_action() { return true; }
+function add_filter() { return true; }
+function __( $s, $d = null ) { return $s; }
+function _n( $one, $many, $n, $d = null ) { return 1 === (int) $n ? $one : $many; }
+require_once SNT_PATH . 'inc/jev-tells.php';
+require_once SNT_PATH . 'inc/sn-validate-checks.php';
+require_once SNT_PATH . 'inc/editor-change-label-style.php';
+
+$marks = static function ( array $lines ) {
+	$out = array();
+	foreach ( snt_change_label_style_marks( $lines ) as $m ) { $out[ $m['mark'] ] = $m; }
+	return $out;
+};
+
+ok( array() === snt_change_label_style_marks( array( 'A plain line in American English, with nothing to flag.' ) ), 'clean added lines carry no marks' );
+ok( array() === snt_change_label_style_marks( array() ), 'no added lines, no marks' );
+
+$m = $marks( array( "One clause \u{2014} then another.", "A second \u{2014} and a third \u{2014} dash." ) );
+ok( 3 === ( $m['em_dash']['count'] ?? 0 ) && 'Em dash' === $m['em_dash']['label'], 'em dashes are counted across every added line, by the anti-tell pass\'s own counter' );
+ok( ! isset( $marks( array( 'A hyphen-ated word and an en dash 1990–1995.' ) )['em_dash'] ), 'a hyphen and an en dash are not em dashes' );
+
+$m = $marks( array( 'The colour of the centre was organised by the programme, whilst travelling.' ) );
+ok( 6 === ( $m['british_spelling']['count'] ?? 0 ), 'British spellings are counted' );
+ok( 'colour, centre, organised, programme, whilst, travelling' === ( $m['british_spelling']['detail'] ?? '' ), 'and named, in the order they appear, so the author can find them' );
+ok( ! isset( $marks( array( 'The color of the center was organized by the program while traveling. Our hour of flour.' ) )['british_spelling'] ), 'American spellings, and words that merely end like British ones, are not marked' );
+ok( ! isset( $marks( array( 'An analysis by an optimistic analyst put the emphasis on one organism and a cancellation.' ) )['british_spelling'] ), 'words that share a stem with a British spelling but are spelled the same in both are not marked' );
+$m = $marks( array( 'Colour here.', 'More COLOUR there, and behaviours too.' ) );
+ok( 3 === $m['british_spelling']['count'] && 'Colour, behaviours' === $m['british_spelling']['detail'], 'a repeated word is counted each time and named once; case and plural are kept as written' );
+
+$m = $marks( array( 'We delve into the landscape. It is not just a test but a crucial one.' ) );
+ok( 3 === ( $m['banned_phrase']['count'] ?? 0 ) && 'delve, landscape, crucial' === $m['banned_phrase']['detail'], 'the house banned phrases are counted and named from the existing lexicon' );
+ok( 1 === ( $m['not_just']['count'] ?? 0 ) && false === strpos( $m['banned_phrase']['detail'], 'not just' ), '"not just X but Y" is reported once, by the tells counter, not twice' );
+ok( isset( $marks( array( 'It could perhaps work, and might possibly hold.' ) )['hedge_cluster'] ), 'a hedge cluster is marked' );
+ok( isset( $marks( array( 'The change landed quietly.' ) )['quietly'] ), '"quietly" is marked' );
+
+foreach ( snt_change_label_style_marks( array( "A colour \u{2014} quietly." ) ) as $row ) {
+	$shape = isset( $row['mark'], $row['label'], $row['count'], $row['detail'] ) && is_string( $row['label'] ) && '' !== $row['label'] && is_int( $row['count'] );
+	if ( ! $shape ) { break; }
+}
+ok( ! empty( $shape ), 'every mark has a key, a reader-facing label, a count and a detail string' );
+
+echo "\nResult: $pass passed, $fail failed.\n";
+exit( $fail > 0 ? 1 : 0 );
