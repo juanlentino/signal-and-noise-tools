@@ -122,6 +122,20 @@ if ( $excerpt_throws ) {
 	ok( 0 === $code && 1 === preg_match( '/^Result: \\d+ passed, 0 failed\\./m', implode( "\n", $sub ) ), 'and with the excerpt throwing, every assertion in this file still passes: the hold is not lost' );
 }
 $GLOBALS['posts'][7]->post_content = $body;
+// Editorial Updates (AI plugin 1.6.0, src/experiments/editorial-updates/hooks/useEditorialUpdates.ts):
+// it rewrites the `content` of a block that carries a Note, keeps the note id in
+// the block's metadata, then calls the editor's savePost, so the save asks.
+$noted   = $p( 'First signed line.' ) . "\n\n" . $p( 'Second signed line.', ' {"metadata":{"noteId":41}}' );
+$refined = $p( 'First signed line.' ) . "\n\n" . $p( 'Second line, rewritten from its Note.', ' {"metadata":{"noteId":41}}' );
+$GLOBALS['posts'][7]->post_content = $noted;
+$r = run( 7, array( 'post_content' => $refined ), 'ask' );
+ok( is_wp_error( $r ) && array( 'Second line, rewritten from its Note.' ) === $r->get_error_data()['added'] && array( 'Second signed line.' ) === $r->get_error_data()['removed'], 'a block rewritten from its Note, saved the way Editorial Updates saves, is held and shown like a hand edit' );
+ok( 'copy' === ( run( 7, array( 'post_content' => $refined ), 'copy' ) ? sn_prov_change_class_pending( 7 ) : '' ), 'and the label picked in the dialog rides the save that follows' );
+$img = static function ( $alt ) { return "<!-- wp:image {\"id\":9,\"metadata\":{\"noteId\":42}} -->\n<figure class=\"wp-block-image\"><img src=\"a.jpg\" alt=\"$alt\" class=\"wp-image-9\"/></figure>\n<!-- /wp:image -->"; };
+$GLOBALS['posts'][7]->post_content = $noted . "\n\n" . $img( 'An old description' );
+$r = run( 7, array( 'post_content' => $noted . "\n\n" . $img( 'A rewritten description' ) ), 'ask' );
+ok( ! is_wp_error( $r ) && '' === sn_prov_change_class_pending( 7 ), 'an image description it rewrites is not signed text: that save passes, and no version is minted to label' );
+$GLOBALS['posts'][7]->post_content = $body;
 $json = new WP_REST_Request( 'PUT', '/wp/v2/posts/7' );
 $json->set_header( 'Content-Type', 'application/json' );
 $json->set_body( '{"id":7,"content":"x","sn_change_label":"ask"}' );

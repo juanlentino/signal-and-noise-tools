@@ -12,6 +12,12 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Changed
+- **Editorial Updates is no longer locked off.** The AI plugin's Editorial Updates rewrites each block that carries a pending Note and then saves through the editor's own `savePost()` (read at AI 1.6.0). That save is held by the change-label step like a hand edit: the dialog shows what the rewrite removes and adds, lists house-style marks for the added lines, and nothing is written until a label is picked and saved, or the dialog is canceled. The lock in [inc/ai-ai-dedupe.php](inc/ai-ai-dedupe.php) is removed; the AI plugin's own setting decides whether the feature runs, and it is off until switched on there. WebMCP stays locked. Known rough edges, all the AI plugin's behavior and left alone: Notes are resolved before the save, so after Cancel they stay resolved while the rewrite sits unsaved in the editor; its "blocks refined with AI" message appears while the save is held; its "Review in Revisions" link then points at the revision before the rewrite. Cost: one provider request for each block with a pending Note, four at a time, with no cap in its source. Limits: the hold exists only while the change-label script is loaded in the block editor; an image description the feature rewrites is not signed text, so that save is not held and mints no version. Not run on the live site.
+
+### Tests
+- `tests/ai-ai-dedupe.php` (12): Editorial Updates follows the AI plugin's setting in both directions, and one lock remains. `tests/editor-change-label.php` (31): a block rewritten from its Note and saved as the feature saves is held and shown; the picked label rides the next save; a rewritten image description passes.
+
 ## [2026.12.12] - 2026-12-17 — The label dialog shows what changed and marks house-style slips
 
 ### Added

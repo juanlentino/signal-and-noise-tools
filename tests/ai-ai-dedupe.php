@@ -54,12 +54,21 @@ dd_true(
 	true === apply_filters( 'wpai_feature_excerpt-generation_enabled', true ),
 	'ai/ai excerpt-generation is no longer switched off either'
 );
-foreach ( array( 'editorial-updates', 'webmcp' ) as $id ) {
-	dd_true(
-		false === apply_filters( "wpai_feature_{$id}_enabled", true ),
-		"ai/ai {$id} is locked off: it can change a signed note outside sn-apply"
-	);
-}
+dd_true(
+	false === apply_filters( 'wpai_feature_webmcp_enabled', true ),
+	'ai/ai webmcp is locked off: it can change a signed note outside sn-apply'
+);
+// 2026-12-17: editorial-updates is no longer locked. Its save goes through the
+// editor's savePost, which the change-label step holds (inc/editor-change-label.php;
+// the held save is pinned in tests/editor-change-label.php).
+dd_true(
+	true === apply_filters( 'wpai_feature_editorial-updates_enabled', true ),
+	'ai/ai editorial-updates is no longer locked: switched on in the AI plugin, it stays on'
+);
+dd_true(
+	false === apply_filters( 'wpai_feature_editorial-updates_enabled', false ),
+	'and left off in the AI plugin, it stays off: removing the lock turns nothing on'
+);
 // 2026-12-16: text-to-speech is protected in place, no longer locked. The AI
 // plugin's own setting decides, in both directions; its stored default is off.
 dd_true(
@@ -92,8 +101,8 @@ dd_true(
 // filters above are the behavior and stay as they are.
 $dd_src = (string) file_get_contents( __DIR__ . '/../inc/ai-ai-dedupe.php' );
 dd_true(
-	2 === substr_count( $dd_src, "add_filter( 'wpai_feature_" ) && false !== strpos( $dd_src, 'inc/ai-tts-outside-signed-region.php' ) && false !== strpos( $dd_src, 'tests/ai-editorial-notes-signed-text.php' ),
-	'two locks are wired, and the docblock says where text-to-speech is protected and where editorial notes is proven harmless'
+	1 === substr_count( $dd_src, "add_filter( 'wpai_feature_" ) && false !== strpos( $dd_src, 'inc/ai-tts-outside-signed-region.php' ) && false !== strpos( $dd_src, 'tests/ai-editorial-notes-signed-text.php' ) && false !== strpos( $dd_src, 'inc/editor-change-label.php' ),
+	'one lock is wired, and the docblock says where text-to-speech is protected, where editorial notes is proven harmless and what holds an editorial update'
 );
 dd_true(
 	false === strpos( $dd_src, 'or an existing-vocab tag mode, revisit' ) && false !== strpos( $dd_src, 'Only suggest existing terms' ),
