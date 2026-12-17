@@ -40,12 +40,22 @@ ok( 3 === ( $m['em_dash']['count'] ?? 0 ) && 'Em dash' === $m['em_dash']['label'
 ok( ! isset( $marks( array( 'A hyphen-ated word and an en dash 1990–1995.' ) )['em_dash'] ), 'a hyphen and an en dash are not em dashes' );
 
 $m = $marks( array( 'The colour of the centre was organised by the programme, whilst travelling.' ) );
-ok( 6 === ( $m['british_spelling']['count'] ?? 0 ), 'British spellings are counted' );
-ok( 'colour, centre, organised, programme, whilst, travelling' === ( $m['british_spelling']['detail'] ?? '' ), 'and named, in the order they appear, so the author can find them' );
-ok( ! isset( $marks( array( 'The color of the center was organized by the program while traveling. Our hour of flour.' ) )['british_spelling'] ), 'American spellings, and words that merely end like British ones, are not marked' );
-ok( ! isset( $marks( array( 'An analysis by an optimistic analyst put the emphasis on one organism and a cancellation.' ) )['british_spelling'] ), 'words that share a stem with a British spelling but are spelled the same in both are not marked' );
+ok( 6 === ( $m['not_american']['count'] ?? 0 ) && 'Spelling that is not American' === $m['not_american']['label'], 'spellings that are not American are counted' );
+ok( 'colour, centre, organised, programme, whilst, travelling' === ( $m['not_american']['detail'] ?? '' ), 'and named, in the order they appear, so the author can find them' );
+ok( ! isset( $marks( array( 'The color of the center was organized by the program while traveling. Our hour of flour.' ) )['not_american'] ), 'American spellings, and words that merely end like British ones, are not marked' );
+ok( ! isset( $marks( array( 'An analysis by an optimistic analyst put the emphasis on one organism and a cancellation.' ) )['not_american'] ), 'words that share a stem with a British spelling but are spelled the same in both are not marked' );
 $m = $marks( array( 'Colour here.', 'More COLOUR there, and behaviours too.' ) );
-ok( 3 === $m['british_spelling']['count'] && 'Colour, behaviours' === $m['british_spelling']['detail'], 'a repeated word is counted each time and named once; case and plural are kept as written' );
+ok( 3 === $m['not_american']['count'] && 'Colour, behaviours' === $m['not_american']['detail'], 'a repeated word is counted each time and named once; case and plural are kept as written' );
+$m = $marks( array( 'A paediatric oestrogen dose by the kerb of a grey two-storey house: mould, a plough, cosy pyjamas, sound judgement, and the tyre he must practise on.' ) );
+ok( 12 === ( $m['not_american']['count'] ?? 0 ), 'the list is the dictionaries\' own difference, not a hand-picked few: twelve unrelated British spellings in one line are all marked' );
+ok( ! isset( $marks( array( 'A pediatric estrogen dose by the curb of a gray two-story house: mold, a plow, cozy pajamas, sound judgment, and the tire he must practice on.' ) )['not_american'] ), 'and their twelve American forms are not' );
+ok( 1 === ( $marks( array( "The colour's hue." ) )['not_american']['count'] ?? 0 ), 'a possessive is read by its word' );
+
+$list = file( SNT_PATH . 'data/spelling/not-american.txt', FILE_IGNORE_NEW_LINES );
+$sorted = $list; sort( $sorted, SORT_STRING );
+ok( count( $list ) > 2000 && $list === array_values( array_unique( $sorted ) ) && array() === preg_grep( '/^[a-z]{4,}$/', $list, PREG_GREP_INVERT ), 'the shipped list holds over two thousand words: lowercase, four letters or more, sorted, no duplicates' );
+ok( array() === array_intersect( array( 'color', 'center', 'organize', 'while', 'among', 'towards', 'gray', 'program', 'analysis', 'practice' ), $list ), 'and none of ten common American words is in it' );
+ok( false !== strpos( (string) file_get_contents( SNT_PATH . 'data/spelling/README.md' ), 'Copyright 2000-2026 by Kevin Atkinson' ), 'the dictionary source\'s copyright notice travels with the list, as its license asks' );
 
 $m = $marks( array( 'We delve into the landscape. It is not just a test but a crucial one.' ) );
 ok( 3 === ( $m['banned_phrase']['count'] ?? 0 ) && 'delve, landscape, crucial' === $m['banned_phrase']['detail'], 'the house banned phrases are counted and named from the existing lexicon' );

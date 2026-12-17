@@ -70,7 +70,7 @@
 		};
 	}
 
-	/** One style mark as a line of text: "Em dash: 2" or "British spelling: 2 (colour, centre)". */
+	/** One style mark as a line of text: "Em dash: 2" or "Spelling that is not American: 2 (colour, centre)". */
 	function styleLine( m ) {
 		return String( m.label ) + ': ' + String( m.count ) + ( m.detail ? ' (' + String( m.detail ) + ')' : '' );
 	}

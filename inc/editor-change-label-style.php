@@ -4,17 +4,18 @@
  *
  * When an editor save is held (inc/editor-change-label.php), the lines it adds
  * are read for the house style: em dashes and the other tells a regex can see,
- * the banned phrases, and British spellings. The dialog lists what was found.
+ * the banned phrases, and spellings that are not American. The dialog lists what was found.
  *
  * Advisory only. A mark never holds, refuses or changes a save; it is there so
  * a rewrite, by hand or by a tool, is read before it is published.
  *
  * Two of the three readers already exist and are reused as they are: the
  * anti-tell pass's counter (inc/jev-tells.php, sn_jev_tells_deterministic) and
- * the banned-phrase lexicon (inc/sn-validate-checks.php). The British spelling
- * list is new and deliberately short: whole words only, so "our", "hour" and
- * "analysis" are never marked. A quoted British source is marked too; the
- * author is the judge.
+ * the banned-phrase lexicon (inc/sn-validate-checks.php). Spelling is read
+ * against a word list built from the spelling dictionaries themselves: every
+ * word the British or Canadian dictionary accepts and the American one does
+ * not (data/spelling/). A quoted British source is marked too; the author is
+ * the judge.
  *
  * @package SignalNoiseTools
  */
@@ -23,15 +24,52 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** British spellings with an American form, as one case-insensitive pattern of whole words. */
-const SNT_CHANGE_LABEL_BRITISH = '/\b(?:'
-	. '(?:colour|favour|behaviour|honour|labour|neighbour|flavour|humour|rumour|harbour|endeavour|vigour|rigour|odour|armour)\w*'
-	. '|(?:organis|realis|recognis|apologis|criticis|emphasis|summaris|prioritis|optimis|minimis|maximis|standardis|normalis|categoris|characteris|specialis|generalis|utilis|authoris|customis|capitalis|centralis|finalis|memoris|modernis|visualis)(?:e|es|ed|ing|ation|ations)'
-	. '|analys(?:e|es|ed|ing)'
-	. '|(?:centre|theatre|metre|litre|fibre|defence|offence|licence|programme|cheque|tyre|artefact)s?|centred|calibre|sombre|pretence'
-	. '|(?:travell|cancell|modell|labell|signall|fuell|levell|counsell)(?:ed|ing|er|ers|or|ors)'
-	. '|marvellous|jewellery|whilst|amongst|aluminium|ageing|judgement|acknowledgement|fulfil|fulfilment|enrol|enrolment|skilful|wilful|learnt|maths|manoeuvr\w+|sceptic\w*'
-	. ')\b/iu';
+/** In the American dictionary too, but the house prefers "while" and "among". */
+const SNT_CHANGE_LABEL_NOT_AMERICAN_EXTRA = array( 'whilst', 'amongst' );
+
+/**
+ * The words another English dictionary accepts and the American one does not
+ * (data/spelling/not-american.txt, built from the Aspell dictionaries: see the
+ * README beside it), as a lookup. Read once per request, and only when a save
+ * is held.
+ *
+ * @return array<string,bool>
+ */
+function snt_change_label_not_american_words() {
+	static $words = null;
+	if ( null === $words ) {
+		$file  = SNT_PATH . 'data/spelling/not-american.txt';
+		$list  = is_readable( $file ) ? file( $file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) : array();
+		$words = array_fill_keys( array_merge( (array) $list, SNT_CHANGE_LABEL_NOT_AMERICAN_EXTRA ), true );
+	}
+	return $words;
+}
+
+/**
+ * The words in the lines whose spelling is not American: how many, and each
+ * distinct word once, as first written, in the order found.
+ *
+ * @param string[] $lines
+ * @return array{0:int,1:string}
+ */
+function snt_change_label_not_american_hits( array $lines ) {
+	$known = snt_change_label_not_american_words();
+	$count = 0;
+	$seen  = array();
+	foreach ( $lines as $line ) {
+		if ( ! preg_match_all( '/[a-z]{4,}/i', (string) $line, $m ) ) {
+			continue;
+		}
+		foreach ( $m[0] as $word ) {
+			$key = strtolower( $word );
+			if ( isset( $known[ $key ] ) ) {
+				++$count;
+				$seen[ $key ] = $seen[ $key ] ?? $word;
+			}
+		}
+	}
+	return array( $count, implode( ', ', $seen ) );
+}
 
 /**
  * Every match of a pattern across the lines: how many, and each distinct word
@@ -83,9 +121,9 @@ function snt_change_label_style_marks( array $added ) {
 		}
 	}
 
-	list( $n, $words ) = snt_change_label_word_hits( SNT_CHANGE_LABEL_BRITISH, $added );
+	list( $n, $words ) = snt_change_label_not_american_hits( $added );
 	if ( $n > 0 ) {
-		$marks[] = array( 'mark' => 'british_spelling', 'label' => __( 'British spelling', 'signal-and-noise-tools' ), 'count' => $n, 'detail' => $words );
+		$marks[] = array( 'mark' => 'not_american', 'label' => __( 'Spelling that is not American', 'signal-and-noise-tools' ), 'count' => $n, 'detail' => $words );
 	}
 
 	// "not just" is the tells counter's to report, with its "but"; never twice.

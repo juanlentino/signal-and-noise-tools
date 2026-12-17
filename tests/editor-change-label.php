@@ -102,7 +102,7 @@ $d = run( 7, $moved, 'ask' )->get_error_data();
 ok( array() === $d['removed'] && array() === $d['added'] && false === $d['title_changed'], 'reordered paragraphs are held with no lines to list, which the panel says in words' );
 $styled = array( 'post_content' => $body . "\n\n" . $p( "A new line \u{2014} with the colour of a rewrite." ) );
 $d = run( 7, $styled, 'ask' )->get_error_data();
-ok( array( 'em_dash', 'british_spelling' ) === array_column( $d['style'], 'mark' ) && 'colour' === $d['style'][1]['detail'], 'the hold carries style marks for the added lines: here an em dash and a British spelling' );
+ok( array( 'em_dash', 'not_american' ) === array_column( $d['style'], 'mark' ) && 'colour' === $d['style'][1]['detail'], 'the hold carries style marks for the added lines: here an em dash and a spelling that is not American' );
 ok( array() === run( 7, $edited, 'ask' )->get_error_data()['style'], 'and none when the added lines are clean' );
 $long = array( 'post_content' => $body . "\n\n" . $p( str_repeat( 'word ', 60 ) . "then a late dash \u{2014} past the cut." ) );
 $d = run( 7, $long, 'ask' )->get_error_data();
