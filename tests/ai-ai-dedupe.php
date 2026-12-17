@@ -1,7 +1,7 @@
 <?php
 /**
  * Tests for inc/ai-ai-dedupe.php: the wpai_feature_*_enabled filters that lock
- * three of the AI plugin's features off, and the ones that are left to it.
+ * two of the AI plugin's features off, and the ones that are left to it.
  *
  * @package SignalNoiseTools
  */
@@ -54,7 +54,7 @@ dd_true(
 	true === apply_filters( 'wpai_feature_excerpt-generation_enabled', true ),
 	'ai/ai excerpt-generation is no longer switched off either'
 );
-foreach ( array( 'editorial-updates', 'editorial-notes', 'webmcp' ) as $id ) {
+foreach ( array( 'editorial-updates', 'webmcp' ) as $id ) {
 	dd_true(
 		false === apply_filters( "wpai_feature_{$id}_enabled", true ),
 		"ai/ai {$id} is locked off: it can change a signed note outside sn-apply"
@@ -70,6 +70,17 @@ dd_true(
 	false === apply_filters( 'wpai_feature_text-to-speech_enabled', false ),
 	'and left off in the AI plugin, it stays off: removing the lock turns nothing on'
 );
+// 2026-12-17: editorial-notes is no longer locked either. It writes comments of
+// type `note` and a note id in a block's delimiter, never the signed words
+// (tests/ai-editorial-notes-signed-text.php).
+dd_true(
+	true === apply_filters( 'wpai_feature_editorial-notes_enabled', true ),
+	'ai/ai editorial-notes is no longer locked: switched on in the AI plugin, it stays on'
+);
+dd_true(
+	false === apply_filters( 'wpai_feature_editorial-notes_enabled', false ),
+	'and left off in the AI plugin, it stays off'
+);
 dd_true(
 	true === apply_filters( 'wpai_feature_title-generation_enabled', true ),
 	'ai/ai features that touch nothing signed are left untouched'
@@ -81,8 +92,8 @@ dd_true(
 // filters above are the behavior and stay as they are.
 $dd_src = (string) file_get_contents( __DIR__ . '/../inc/ai-ai-dedupe.php' );
 dd_true(
-	3 === substr_count( $dd_src, "add_filter( 'wpai_feature_" ) && false !== strpos( $dd_src, 'inc/ai-tts-outside-signed-region.php' ),
-	'three locks are wired, and the docblock says where text-to-speech is protected instead'
+	2 === substr_count( $dd_src, "add_filter( 'wpai_feature_" ) && false !== strpos( $dd_src, 'inc/ai-tts-outside-signed-region.php' ) && false !== strpos( $dd_src, 'tests/ai-editorial-notes-signed-text.php' ),
+	'two locks are wired, and the docblock says where text-to-speech is protected and where editorial notes is proven harmless'
 );
 dd_true(
 	false === strpos( $dd_src, 'or an existing-vocab tag mode, revisit' ) && false !== strpos( $dd_src, 'Only suggest existing terms' ),

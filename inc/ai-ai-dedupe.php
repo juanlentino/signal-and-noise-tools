@@ -5,14 +5,26 @@
  * 2026-11-09: THE TWO DUPLICATE BLOCKS BELOW ARE GONE. The official excerpt
  * and meta description generators run again, with S&N's storage and voice
  * attached by hook (inc/ai-official-generators.php). What follows about those
- * two is history; the three locks further down are live.
+ * two is history; the two locks further down are live.
  *
  * 2026-12-16: TEXT TO SPEECH IS NO LONGER LOCKED. It is protected in place
  * (inc/ai-tts-outside-signed-region.php): its player is printed before the
  * post-content element, outside the signed region, and the AI plugin's own
  * setting decides whether the feature runs. Owner rule: never switch a core or
- * Core AI feature off, even for safety; protect it and surface it. The other
- * three locks wait their turn.
+ * Core AI feature off, even for safety; protect it and surface it.
+ *
+ * 2026-12-17: EDITORIAL NOTES IS NO LONGER LOCKED. Read at ai/ai 1.6.0
+ * (src/experiments/editorial-notes/utils/index.ts, createNote): it runs only
+ * on a click in the editor, saves each suggestion as a comment of type `note`
+ * (held, which core keeps out of public comment queries and counts), and
+ * writes that comment's id into the block's `metadata.noteId`, as core does
+ * for a Note added by hand. It never saves the post. A note id lives in the
+ * block delimiter, which the signing normalizer drops, so the signed text and
+ * the version built from it do not move: tests/ai-editorial-notes-signed-text.php
+ * pins that on the real normalizer and core's own block parser. It was locked
+ * only because it feeds Editorial Updates, which stays locked, so its
+ * suggestions are advice the owner applies by hand. The other two locks wait
+ * their turn.
  *
  * The upstream "AI" plugin (folder/file ai/ai; all six ids below re-read at
  * 1.5.0 on 2026-11-09) ships two editor
@@ -42,7 +54,6 @@
  * these can change a signed note outside sn-apply, so its gates and change_class
  * never see the edit and provenance mints an unlabeled version.
  *   - editorial-updates rewrites content from pending Notes, and saves.
- *   - editorial-notes feeds it.
  *   - webmcp lets an agent browser edit and publish in the block editor.
  * A Settings checkbox was the only thing keeping them off. Ids verified at
  * ai/ai 1.5.0; remove a line to allow one.
@@ -98,5 +109,4 @@ if ( ! defined( 'ABSPATH' ) ) {
 // 2026-11-09: meta-description and excerpt-generation are no longer switched
 // off. The official generators run with S&N attached (inc/ai-official-generators.php).
 add_filter( 'wpai_feature_editorial-updates_enabled', '__return_false' );
-add_filter( 'wpai_feature_editorial-notes_enabled', '__return_false' );
 add_filter( 'wpai_feature_webmcp_enabled', '__return_false' );
