@@ -815,6 +815,7 @@ require_once SNT_PATH . 'inc/abilities-remote-set.php'; // R3 §3D Increment 2: 
 require_once __DIR__ . '/inc/migrate-orphan-options.php';  // v5.0.0: one-time orphan-option cleanup
 require_once __DIR__ . '/inc/command-palette.php';
 require_once __DIR__ . '/inc/pre-publish-gate.php';      // v4.11.0: editor pre-publish advisory gate (client-side, no AI)
+require_once __DIR__ . '/inc/editor-change-label.php';   // 2026-12-17: an editor save that changes published signed text is held for a change label
 require_once SNT_PATH . 'inc/cron-dashboard.php';
 require_once SNT_PATH . 'inc/cron-history.php';
 require_once SNT_PATH . 'inc/cron-dashboard-admin.php';
