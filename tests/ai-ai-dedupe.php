@@ -54,9 +54,16 @@ dd_true(
 	true === apply_filters( 'wpai_feature_excerpt-generation_enabled', true ),
 	'ai/ai excerpt-generation is no longer switched off either'
 );
+// 2026-12-17: webmcp is no longer locked, the last of the four. Its two write
+// tools end in the editor's savePost (inc/editor-change-label.php holds a change
+// to published signed text; publishing a draft is not held, by design).
 dd_true(
-	false === apply_filters( 'wpai_feature_webmcp_enabled', true ),
-	'ai/ai webmcp is locked off: it can change a signed note outside sn-apply'
+	true === apply_filters( 'wpai_feature_webmcp_enabled', true ),
+	'ai/ai webmcp is no longer locked: switched on in the AI plugin, it stays on'
+);
+dd_true(
+	false === apply_filters( 'wpai_feature_webmcp_enabled', false ),
+	'and left off in the AI plugin, it stays off: removing the lock turns nothing on'
 );
 // 2026-12-17: editorial-updates is no longer locked. Its save goes through the
 // editor's savePost, which the change-label step holds (inc/editor-change-label.php;
@@ -101,8 +108,8 @@ dd_true(
 // filters above are the behavior and stay as they are.
 $dd_src = (string) file_get_contents( __DIR__ . '/../inc/ai-ai-dedupe.php' );
 dd_true(
-	1 === substr_count( $dd_src, "add_filter( 'wpai_feature_" ) && false !== strpos( $dd_src, 'inc/ai-tts-outside-signed-region.php' ) && false !== strpos( $dd_src, 'tests/ai-editorial-notes-signed-text.php' ) && false !== strpos( $dd_src, 'inc/editor-change-label.php' ),
-	'one lock is wired, and the docblock says where text-to-speech is protected, where editorial notes is proven harmless and what holds an editorial update'
+	0 === substr_count( $dd_src, "add_filter( 'wpai_feature_" ) && false !== strpos( $dd_src, 'inc/ai-tts-outside-signed-region.php' ) && false !== strpos( $dd_src, 'tests/ai-editorial-notes-signed-text.php' ) && false !== strpos( $dd_src, 'inc/editor-change-label.php' ) && false !== strpos( $dd_src, 'WEBMCP IS NO LONGER LOCKED' ),
+	'no lock is wired any more, and the docblock says where text-to-speech is protected, where editorial notes is proven harmless, what holds an editorial update and what does and does not hold a WebMCP save'
 );
 dd_true(
 	false === strpos( $dd_src, 'or an existing-vocab tag mode, revisit' ) && false !== strpos( $dd_src, 'Only suggest existing terms' ),

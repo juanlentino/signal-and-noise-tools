@@ -12,6 +12,12 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Changed
+- **WebMCP is no longer locked off; no AI plugin experiment is locked any more.** This is the AI plugin's editor experiment, which gives an agent browser 14 tools in the block editor (read the post, set the title, insert, edit, move and remove blocks, undo, save, publish), not this site's public WebMCP bridge. Read at AI 1.6.0: it loads only on the post editor's two screens for a signed-in user, has no server route and nothing an anonymous caller can reach. The lock in [inc/ai-ai-dedupe.php](inc/ai-ai-dedupe.php) is removed, with the publish tool kept (owner decision, 2026-12-17); the AI plugin's own setting decides whether it runs, and it is off until switched on there. Both writing tools end in the editor's `savePost()`, so a change to a published note's signed words is held by the change-label step like a hand save: the tool reports a failed save and the dialog opens. Not covered, and accepted: the publish tool on a draft is not held, because a first publication has no earlier signed text, so an agent can make a draft public with no dialog, and upstream's only guard is the tool's description asking it to confirm with the person; an agent browser drives the page and can answer the dialog itself, so the dialog prevents a silent version but does not prove a person chose the label; and the lock never stopped an agent browser signed in to the admin from typing in the editor and pressing Publish. What leaves the site when a tool is called: the title, the status and a short text preview of each block go to the model the agent browser uses, drafts included. Not run on the live site or in any browser.
+
+### Tests
+- `tests/ai-ai-dedupe.php` (13): WebMCP follows the AI plugin's setting in both directions, and no lock is wired. `tests/editor-change-label.php` (33): the save tool's save on a published note is held; the publish tool's save on a draft is not, which pins the stated limit.
+
 ## [2026.12.13] - 2026-12-17 — Editorial Updates is unlocked, held by the label step
 
 ### Changed

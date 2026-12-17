@@ -5,7 +5,7 @@
  * 2026-11-09: THE TWO DUPLICATE BLOCKS BELOW ARE GONE. The official excerpt
  * and meta description generators run again, with S&N's storage and voice
  * attached by hook (inc/ai-official-generators.php). What follows about those
- * two is history; the one lock further down is live.
+ * two is history; no lock remains.
  *
  * 2026-12-16: TEXT TO SPEECH IS NO LONGER LOCKED. It is protected in place
  * (inc/ai-tts-outside-signed-region.php): its player is printed before the
@@ -48,8 +48,33 @@
  * source. Resolving a Note updates a comment, and core may email the post's
  * author about a Note written by someone else (`wp_notes_notify`); not seen
  * here, and with one author there is no one else. An image description it
- * rewrites is not signed text, so that save is not held. The webmcp lock
- * waits its turn.
+ * rewrites is not signed text, so that save is not held.
+ *
+ * 2026-12-17: WEBMCP IS NO LONGER LOCKED (owner decision, with its publish
+ * tool). This is the AI plugin's editor experiment, not this site's public
+ * WebMCP bridge. Read at ai/ai 1.6.0 (src/experiments/webmcp/editor-tools.ts,
+ * includes/Experiments/WebMCP/WebMCP.php): it registers 14 tools on
+ * `document.modelContext` for an agent browser, on post.php and post-new.php
+ * only, for a signed-in user; it has no server route and nothing an anonymous
+ * caller can reach. Its two writing tools, `editor-save` and `editor-publish`,
+ * both end in the editor's own `savePost()` and nothing else persists
+ * content, so a change to a published note's signed words is held by the
+ * change-label step (inc/editor-change-label.php) like a hand save: the tool
+ * reports that the save failed and the dialog opens on the page.
+ * What that does NOT cover, and is accepted:
+ *   - `editor-publish` on a draft is not held, as no save of an unpublished
+ *     post is: there is no earlier signed text to compare. An agent can make
+ *     a draft public with no dialog; upstream's only guard is the tool's own
+ *     description asking the agent to confirm with the person first.
+ *   - an agent browser drives the page, so it can answer the dialog itself.
+ *     The dialog prevents a silent version; it does not prove a person chose
+ *     the label.
+ *   - the lock never stopped an agent browser signed in to the admin from
+ *     typing in the editor and pressing Update or Publish. It removed the
+ *     tools, not the ability.
+ * What leaves the site: the title, the status and a short text preview of
+ * each block go to the model the agent browser uses, drafts included.
+ * Nothing is sent to this site's own AI provider.
  *
  * The upstream "AI" plugin (folder/file ai/ai; all six ids below re-read at
  * 1.5.0 on 2026-11-09) ships two editor
@@ -75,13 +100,12 @@
  * NON-duplicated features (summary, suggest cats/tags, title gen) are
  * deliberately left alone.
  *
- * LOCKED OFF (owner, 2026-11-06), a different reason from the duplicates above:
- * this can change a signed note outside sn-apply, so its gates and change_class
- * never see the edit and provenance mints an unlabeled version.
- *   - webmcp lets an agent browser edit and publish in the block editor.
- * (editorial-updates was locked with it until 2026-12-17: see above.)
- * A Settings checkbox was the only thing keeping it off. Id verified at
- * ai/ai 1.5.0; remove the line to allow it.
+ * LOCKED OFF from 2026-11-06 to 2026-12-17, for a different reason from the
+ * duplicates above: four experiments (editorial-updates, editorial-notes,
+ * webmcp, text-to-speech) could change or reach a signed note outside
+ * sn-apply, so its gates and change_class never saw the edit and provenance
+ * minted an unlabeled version. Each has since been protected in place and
+ * unlocked: see the dated notes above. No lock remains.
  *
  * Locked with them until 2026-12-16, now protected instead:
  *   - text-to-speech adds its player on the_content, the filter that put
@@ -133,4 +157,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // 2026-11-09: meta-description and excerpt-generation are no longer switched
 // off. The official generators run with S&N attached (inc/ai-official-generators.php).
-add_filter( 'wpai_feature_webmcp_enabled', '__return_false' );
+// 2026-12-17: the last lock, on webmcp, is gone too (see the docblock). This file
+// now switches nothing off; it stays as the record of why, and as the place a
+// future lock would be read against.
