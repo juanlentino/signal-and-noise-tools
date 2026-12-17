@@ -47,7 +47,8 @@ function _n( $one, $many, $n, $d = null ) { return 1 === (int) $n ? $one : $many
 require_once SNT_PATH . 'inc/jev-tells.php';
 require_once SNT_PATH . 'inc/sn-validate-checks.php';
 require_once SNT_PATH . 'inc/editor-change-label-style.php';
-require_once SNT_PATH . 'inc/editor-change-label-excerpt.php';
+$excerpt_throws = (bool) getenv( 'SNT_EXCERPT_THROWS' ); // the same suite, run again below with the excerpt failing.
+if ( $excerpt_throws ) { function snt_change_label_excerpts() { throw new Error( 'a bug' ); } } else { require_once SNT_PATH . 'inc/editor-change-label-excerpt.php'; }
 require_once SNT_PATH . 'inc/editor-change-label.php';
 
 $p     = static function ( $text, $attrs = '' ) { return "<!-- wp:paragraph$attrs -->\n<p>$text</p>\n<!-- /wp:paragraph -->"; };
@@ -113,7 +114,13 @@ $para = str_repeat( 'A long signed sentence that does not change. ', 8 ) . 'The 
 $post_long = array( 'post_content' => $p( 'First signed line.' ) . "\n\n" . $p( $para ) );
 $GLOBALS['posts'][7]->post_content = $post_long['post_content'];
 $d = run( 7, array( 'post_content' => $p( 'First signed line.' ) . "\n\n" . $p( $para . ' One more.' ) ), 'ask' )->get_error_data();
-ok( $d['removed'][0] !== $d['added'][0] && false !== strpos( $d['added'][0], 'One more.' ) && false === strpos( $d['removed'][0], 'One more.' ), 'a word added at the end of a long paragraph is what the hold shows, on the added side only' );
+if ( $excerpt_throws ) {
+	ok( mb_substr( $para, 0, 240 ) === $d['removed'][0] && $d['removed'][0] === $d['added'][0], 'with the excerpt failing, the hold shows the first 240 characters of each line, as before' );
+} else {
+	ok( $d['removed'][0] !== $d['added'][0] && false !== strpos( $d['added'][0], 'One more.' ) && false === strpos( $d['removed'][0], 'One more.' ), 'a word added at the end of a long paragraph is what the hold shows, on the added side only' );
+	exec( 'SNT_EXCERPT_THROWS=1 ' . escapeshellarg( PHP_BINARY ) . ' ' . escapeshellarg( __FILE__ ), $sub, $code );
+	ok( 0 === $code && 1 === preg_match( '/^Result: \\d+ passed, 0 failed\\./m', implode( "\n", $sub ) ), 'and with the excerpt throwing, every assertion in this file still passes: the hold is not lost' );
+}
 $GLOBALS['posts'][7]->post_content = $body;
 $json = new WP_REST_Request( 'PUT', '/wp/v2/posts/7' );
 $json->set_header( 'Content-Type', 'application/json' );

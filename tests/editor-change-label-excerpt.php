@@ -37,7 +37,14 @@ ok( array() === $rm && 241 === mb_strlen( $ad[0] ) && "\u{2026}" === mb_substr( 
 
 $acc = str_repeat( "canci\u{f3}n ", 50 ) . "ac\u{e1}";
 list( $rm, $ad ) = snt_change_label_excerpts( array( $acc ), array( $acc . " tambi\u{e9}n" ), 12 );
-ok( 1 === preg_match( '//u', $ad[0] ) && false !== strpos( $ad[0], "tambi\u{e9}n" ), 'accented text is cut between characters, never inside one' );
+ok( 1 === preg_match( '//u', $ad[0] ) && false !== strpos( $ad[0], "tambi\u{e9}n" ), 'accented text is cut between code points, never inside one' );
+
+list( $rm, $ad ) = snt_change_label_excerpts( array( str_repeat( 'x', 300 ) ), array( str_repeat( 'x', 301 ) ), 12 );
+ok( mb_strlen( $rm[0] ) > 50 && mb_strlen( $ad[0] ) > 50, 'one more of a repeated character: the shared start and the shared end are not counted twice' );
+list( $rm, $ad ) = snt_change_label_excerpts( array( str_repeat( 'n', 100 ) . 'q' . str_repeat( 'n', 100 ) ), array( str_repeat( 'n', 100 ) . str_repeat( 'Z', 400 ) . str_repeat( 'n', 100 ) ), 12 );
+ok( 242 === mb_strlen( $ad[0] ) && false !== strpos( $ad[0], 'ZZZ' ), 'a change longer than 240 characters is cut to 240, with a mark at each end' );
+list( $rm, $ad ) = snt_change_label_excerpts( array( "bad \xff " . str_repeat( 'y', 300 ) ), array( str_repeat( "\u{e9}", 200 ) ), 12 );
+ok( str_repeat( "\u{e9}", 200 ) === $ad[0], 'a line that fits is shown whole even when its counterpart is broken bytes' );
 
 list( $rm, $ad ) = snt_change_label_excerpts( array_fill( 0, 20, 'x' ), array( "bad \xff\xfe bytes " . str_repeat( 'y', 300 ) ), 12 );
 ok( 12 === count( $rm ) && 1 === count( $ad ) && strlen( $ad[0] ) <= 244, 'at most twelve lines a side, and broken bytes are cut plainly instead of failing' );

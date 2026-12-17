@@ -66,12 +66,12 @@
 	}
 
 	function saveWithChoice() {
-		update( { hold: null, choice: state.pick } );
+		update( { hold: null, choice: state.pick, quiet: false } );
 		wp.data.dispatch( 'core/notices' ).removeNotice( 'editor-save' );
 		wp.data.dispatch( 'core/editor' ).savePost();
 	}
 	function cancel() {
-		update( { hold: null } );
+		update( { hold: null, quiet: false } ); // the hold is over: a later failure is not ours to hide.
 	}
 
 	function lines( heading, items ) {

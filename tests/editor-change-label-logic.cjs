@@ -46,6 +46,8 @@ const heldError = { code: 'sn_change_label_needed', data: { removed: [ 'old line
 	ok( heldError === rethrown, 'the held request still fails for core, so core does not report a save that did not happen' );
 	let other = null;
 	await seen.middleware( {}, () => Promise.reject( { code: 'x' } ) ).catch( ( e ) => { other = e; } );
+	seen.notices = [ { id: 'other', status: 'error' }, { id: 'editor-save', status: 'success' } ]; seen.tick();
+	ok( 0 === seen.removed.length, 'another notice, or a save notice that is not an error, is left alone' );
 	seen.notices = [ { id: 'editor-save', status: 'error' } ]; seen.tick(); seen.tick();
 	ok( 1 === seen.removed.length && 'editor-save' === seen.removed[ 0 ], 'core\'s "Updating failed" notice for the held save is taken down, once' );
 	seen.removed.length = 0; seen.tick();
@@ -65,6 +67,8 @@ const heldError = { code: 'sn_change_label_needed', data: { removed: [ 'old line
 	await seen.middleware( {}, () => Promise.reject( heldError ) ).catch( () => {} );
 	flat( seen.render() ).find( ( n ) => 'Modal' === n.type ).props.onRequestClose();
 	ok( 1 === seen.saved && null === seen.render() && 'ask' === seen.filter( edits, {} ).sn_change_label, 'Cancel (or Escape) closes the dialog and saves nothing' );
+	seen.removed.length = 0; seen.notices = [ { id: 'editor-save', status: 'error' } ]; seen.tick(); seen.notices = [];
+	ok( 0 === seen.removed.length, 'after Cancel the hold is over: a save failure that follows keeps its notice' );
 	seen.filter( edits, {} );
 	await seen.middleware( {}, () => Promise.reject( heldError ) ).catch( () => {} );
 	const t2 = flat( seen.render() );

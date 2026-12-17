@@ -33,9 +33,10 @@ const SNT_CHANGE_LABEL_CONTEXT = 60;  // unchanged characters kept on each side 
 function snt_change_label_excerpt( $line, $other ) {
 	$a = preg_split( '//u', (string) $line, -1, PREG_SPLIT_NO_EMPTY );
 	$b = preg_split( '//u', (string) $other, -1, PREG_SPLIT_NO_EMPTY );
-	if ( false === $a || false === $b ) {
+	if ( false === $a ) {
 		return substr( (string) $line, 0, SNT_CHANGE_LABEL_SHOWN ); // not UTF-8: a plain cut.
 	}
+	$b = false === $b ? array() : $b; // a counterpart that is not UTF-8 is no counterpart.
 	$len = count( $a );
 	if ( $len <= SNT_CHANGE_LABEL_SHOWN ) {
 		return (string) $line;
