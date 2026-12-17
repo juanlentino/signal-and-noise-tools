@@ -138,10 +138,15 @@ ok( ! is_wp_error( $r ) && '' === sn_prov_change_class_pending( 7 ), 'an image d
 $GLOBALS['posts'][7]->post_content = $body;
 // WebMCP (AI plugin 1.6.0, src/experiments/webmcp/editor-tools.ts): `editor-save`
 // calls savePost as it stands; `editor-publish` sets status to publish first.
-$r = run( 7, $edited, 'ask' );
-ok( is_wp_error( $r ) && 409 === $r->get_error_data()['status'], 'the save tool on a published note whose signed words changed is held, like a hand save' );
+$r = run( 7, array_merge( $edited, array( 'post_status' => 'publish' ) ), 'ask' );
+ok( is_wp_error( $r ) && 409 === $r->get_error_data()['status'], 'the publish tool on a note that is already published keeps it published, so its changed words are held like a hand save' );
 $r = run( 8, array_merge( $edited, array( 'post_status' => 'publish' ) ), 'ask' );
 ok( ! is_wp_error( $r ) && '' === sn_prov_change_class_pending( 8 ), 'the publish tool on a draft is NOT held: a first publication has no earlier signed text to compare, so no dialog stands between an agent and a public note' );
+foreach ( array( 'private', 'pending', 'future' ) as $i => $status ) {
+	$GLOBALS['posts'][ 20 + $i ] = $post( 20 + $i, $status );
+	$r = run( 20 + $i, array_merge( $edited, array( 'post_status' => 'publish' ) ), 'ask' );
+	ok( ! is_wp_error( $r ), "nor on a $status post: whatever is not published at the time goes public with no dialog" );
+}
 $json = new WP_REST_Request( 'PUT', '/wp/v2/posts/7' );
 $json->set_header( 'Content-Type', 'application/json' );
 $json->set_body( '{"id":7,"content":"x","sn_change_label":"ask"}' );

@@ -62,16 +62,22 @@
  * change-label step (inc/editor-change-label.php) like a hand save: the tool
  * reports that the save failed and the dialog opens on the page.
  * What that does NOT cover, and is accepted:
- *   - `editor-publish` on a draft is not held, as no save of an unpublished
- *     post is: there is no earlier signed text to compare. An agent can make
- *     a draft public with no dialog; upstream's only guard is the tool's own
- *     description asking the agent to confirm with the person first.
+ *   - `editor-publish` on a post that is not published at the time (a
+ *     draft, or a private, pending or scheduled post) is not held, as no
+ *     such save is: there is no published signed text to compare. An agent
+ *     can make any of them public with no dialog; upstream's only guard is
+ *     the tool's own description asking the agent to confirm with the person
+ *     first. A password-protected post is not held either.
  *   - an agent browser drives the page, so it can answer the dialog itself.
  *     The dialog prevents a silent version; it does not prove a person chose
  *     the label.
  *   - the lock never stopped an agent browser signed in to the admin from
  *     typing in the editor and pressing Update or Publish. It removed the
  *     tools, not the ability.
+ * Who gets the tools: anyone signed in who can open the post editor, not only
+ * an administrator (upstream can restrict by role; here there is one user).
+ * Any other admin script can add tools of its own through upstream's
+ * `wpai.webmcp` registry, up to its cap of 30.
  * What leaves the site: the title, the status and a short text preview of
  * each block go to the model the agent browser uses, drafts included.
  * Nothing is sent to this site's own AI provider.
