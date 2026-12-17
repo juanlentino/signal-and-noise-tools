@@ -60,6 +60,14 @@ const heldError = { code: 'sn_change_label_needed', data: { removed: [ 'old line
 	await seen.middleware( {}, () => Promise.reject( heldError ) ).catch( () => {} );
 	flat( seen.render() ).find( ( n ) => 'Modal' === n.type ).props.onRequestClose();
 	ok( 1 === seen.saved && null === seen.render() && 'ask' === seen.filter( edits, {} ).sn_change_label, 'Cancel (or Escape) closes the dialog and saves nothing' );
+	seen.filter( edits, {} );
+	await seen.middleware( {}, () => Promise.reject( heldError ) ).catch( () => {} );
+	const t2 = flat( seen.render() );
+	t2.find( ( n ) => 'RadioControl' === n.type ).props.onChange( 'claim' );
+	t2.find( ( n ) => 'Button' === n.type && 'primary' === n.props.variant ).props.onClick();
+	ok( undefined === seen.filter( edits, { isAutosave: true } ).sn_change_label && 'claim' === seen.filter( edits, {} ).sn_change_label, 'an autosave that fires first does not use up the choice' );
+	await seen.middleware( {}, () => Promise.reject( { code: 'sn_change_label_needed', data: { removed: [], added: [], blocked: [], title_changed: false, labels: {} } } ) ).catch( () => {} );
+	ok( flat( seen.render() ).some( ( n ) => 'p' === n.type && /different order or number/.test( String( n.children[ 0 ] ) ) ), 'a hold with no lines to list says the order or number of lines changes' );
 	console.log( `\nResult: ${ pass } passed, ${ fail } failed.` );
 	process.exit( fail ? 1 : 0 );
 } )();

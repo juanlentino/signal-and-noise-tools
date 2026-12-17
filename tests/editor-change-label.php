@@ -40,7 +40,7 @@ function wp_is_json_media_type( $m ) { return 1 === preg_match( '#(^|\\s|,)appli
 function is_wp_error( $t ) { return $t instanceof WP_Error; }
 function get_post( $id ) { return $GLOBALS['posts'][ (int) $id ] ?? null; }
 function sn_prov_subject_post_types() { return array( 'post', 'page' ); }
-function sn_prov_subject_kind( $post ) { return 5 === (int) $post->ID ? '' : 'note'; }
+function sn_prov_subject_kind( $post ) { if ( 6 === (int) $post->ID ) { throw new Error( 'a bug' ); } return 5 === (int) $post->ID ? '' : 'note'; }
 require_once SNT_PATH . 'inc/provenance-core-normalize-parts.php';
 require_once SNT_PATH . 'inc/provenance-change-class.php';
 require_once SNT_PATH . 'inc/editor-change-label.php';
@@ -50,7 +50,7 @@ $body  = $p( 'First signed line.' ) . "\n\n" . $p( 'Second signed line.' );
 $post  = static function ( $id, $status = 'publish', $pw = '' ) use ( $body ) {
 	return (object) array( 'ID' => $id, 'post_status' => $status, 'post_password' => $pw, 'post_title' => 'A title', 'post_content' => $body );
 };
-$GLOBALS['posts'] = array( 7 => $post( 7 ), 5 => $post( 5 ), 8 => $post( 8, 'draft' ), 9 => $post( 9, 'publish', 'secret' ) );
+$GLOBALS['posts'] = array( 7 => $post( 7 ), 6 => $post( 6 ), 5 => $post( 5 ), 8 => $post( 8, 'draft' ), 9 => $post( 9, 'publish', 'secret' ) );
 
 /** Run the filter as core's posts controller would: $change is what the save alters, $mode the editor's request. */
 function run( $id, array $change, $mode = null, $route = '' ) {
@@ -91,6 +91,11 @@ $r = run( 7, $notice, 'correction' );
 ok( ! is_wp_error( $r ) && 'correction' === sn_prov_change_class_pending( 7 ), 'the correction label on that same save is stored' );
 $d = run( 7, $notice, 'ask' )->get_error_data();
 ok( array( 'reading_aid', 'copy' ) === $d['blocked'], 'and the hold tells the panel which labels that save cannot carry' );
+$r = run( 6, $edited, 'ask' );
+ok( is_object( $r ) && ! is_wp_error( $r ) && 6 === $r->ID, 'an error thrown inside the check fails open: the save is written as if nothing had asked' );
+$moved = array( 'post_content' => $p( 'Second signed line.' ) . "\n\n" . $p( 'First signed line.' ) );
+$d = run( 7, $moved, 'ask' )->get_error_data();
+ok( array() === $d['removed'] && array() === $d['added'] && false === $d['title_changed'], 'reordered paragraphs are held with no lines to list, which the panel says in words' );
 $json = new WP_REST_Request( 'PUT', '/wp/v2/posts/7' );
 $json->set_header( 'Content-Type', 'application/json' );
 $json->set_body( '{"id":7,"content":"x","sn_change_label":"ask"}' );

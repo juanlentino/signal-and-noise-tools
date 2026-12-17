@@ -61,6 +61,15 @@ function snt_change_label_lines_only_in( $from, $to ) {
  * @return stdClass|WP_Error
  */
 function snt_change_label_on_rest_save( $prepared, $request ) {
+	try {
+		return snt_change_label_decide( $prepared, $request );
+	} catch ( \Throwable $e ) {
+		return $prepared; // fail open: a bug here must never stop a save.
+	}
+}
+
+/** The decision behind snt_change_label_on_rest_save(), which catches anything this throws. */
+function snt_change_label_decide( $prepared, $request ) {
 	$mode = is_object( $request ) ? $request->get_param( 'sn_change_label' ) : null;
 	if ( ! is_string( $mode ) || '' === $mode || ! is_object( $prepared ) || is_wp_error( $prepared ) || empty( $prepared->ID ) ) {
 		return $prepared;

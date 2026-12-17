@@ -35,9 +35,11 @@
 
 	// Every editor save asks to be checked, or carries the choice just made.
 	wp.hooks.addFilter( 'editor.preSavePost', 'signal-noise/change-label', logic.failOpen( function ( edits, options ) {
-		var choice = state.choice;
-		state.choice = '';
-		return logic.tagEdits( edits, options, choice );
+		var out = logic.tagEdits( edits, options, state.choice );
+		if ( out !== edits ) {
+			state.choice = ''; // used once, and only by a save that carried it.
+		}
+		return out;
 	} ) );
 
 	// The server's hold arrives as a failed request; any other failure is not ours.
@@ -86,6 +88,7 @@
 			hold.titleChanged ? el( 'p', null, __( 'The title changes.', 'signal-and-noise-tools' ) ) : null,
 			lines( __( 'Removed', 'signal-and-noise-tools' ), hold.removed ),
 			lines( __( 'Added', 'signal-and-noise-tools' ), hold.added ),
+			! hold.titleChanged && ! hold.removed.length && ! hold.added.length ? el( 'p', null, __( 'The same lines are kept, in a different order or number.', 'signal-and-noise-tools' ) ) : null,
 			el( c.RadioControl, {
 				label:    __( 'Kind of change', 'signal-and-noise-tools' ),
 				help:     __( 'The label is shown beside this version. It is your description of the edit, not something the signature proves.', 'signal-and-noise-tools' ),
