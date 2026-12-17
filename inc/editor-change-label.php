@@ -151,9 +151,9 @@ function snt_change_label_release( $post_id ) {
 }
 add_action( 'wp_after_insert_post', 'snt_change_label_release', 99 );
 
-/** Load the panel on the block editor's post screens. */
+/** Load the panel wherever the editor's savePost can save a signed subject: the post editor and the Site Editor. */
 function snt_change_label_enqueue( $hook_suffix ) {
-	if ( ( 'post.php' !== $hook_suffix && 'post-new.php' !== $hook_suffix ) || ! current_user_can( 'edit_posts' ) || ! sn_prov_active() ) {
+	if ( ! in_array( $hook_suffix, array( 'post.php', 'post-new.php', 'site-editor.php' ), true ) || ! current_user_can( 'edit_posts' ) || ! sn_prov_active() ) {
 		return;
 	}
 	$base = plugins_url( 'assets/', SNT_PATH . 'signal-and-noise-tools.php' );

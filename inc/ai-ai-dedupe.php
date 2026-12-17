@@ -31,17 +31,25 @@
  * `savePost()`. That save runs core's `editor.preSavePost` filter like any
  * other, so the change-label step (inc/editor-change-label.php) holds it: the
  * dialog shows what the rewrite removes and adds, marks house-style slips in
- * the added lines, and nothing is written until the owner picks a label and
- * saves, or cancels. The lock was there because the rewrite would have minted
- * an unlabeled version; it no longer can while that script is loaded. Known
+ * the added lines, and nothing is written unless the owner picks a label and
+ * saves. The lock was there because the rewrite would have minted an unlabeled
+ * version. Now its save is held whenever that script is loaded (the post
+ * editor and the Site Editor) and the note or page is already published. Not
+ * held, as for any editor save: a post that is not published at the time (a
+ * note unpublished, rewritten and published again gets its version with no
+ * dialog), a failure of that script, which fails open, and a pick of "No
+ * label", which is the owner's choice. Known
  * rough edges, all the AI plugin's own behavior and left as it is: the Notes
  * are resolved before the save, so after Cancel they stay resolved while the
  * rewrite stays unsaved in the editor; its "blocks refined with AI" message
  * appears while the save is still held; and its "Review in Revisions" link
  * then points at the revision before the rewrite. One provider request is made
  * for each block with a pending Note, four at a time, with no cap in the
- * source. An image description it rewrites is not signed text, so that save
- * is not held. The webmcp lock waits its turn.
+ * source. Resolving a Note updates a comment, and core may email the post's
+ * author about a Note written by someone else (`wp_notes_notify`); not seen
+ * here, and with one author there is no one else. An image description it
+ * rewrites is not signed text, so that save is not held. The webmcp lock
+ * waits its turn.
  *
  * The upstream "AI" plugin (folder/file ai/ai; all six ids below re-read at
  * 1.5.0 on 2026-11-09) ships two editor
