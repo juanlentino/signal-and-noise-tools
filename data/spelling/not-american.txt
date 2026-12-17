@@ -1,5 +1,3 @@
-abetter
-abetters
 abridgement
 abridgements
 absinth
@@ -12,13 +10,6 @@ acclimatise
 acclimatised
 acclimatises
 acclimatising
-accoutre
-accoutred
-accoutrements
-accoutres
-accoutring
-acknowledgement
-acknowledgements
 actualisation
 actualise
 actualised
@@ -26,15 +17,11 @@ actualises
 actualising
 adaptor
 adaptors
-aeon
-aeons
 aerofoil
 aerofoils
 aeroplane
 aeroplanes
 aetiology
-ageing
-ageings
 aggrandise
 aggrandised
 aggrandisement
@@ -58,9 +45,6 @@ alphabetisers
 alphabetises
 alphabetising
 aluminium
-ambience
-ambiences
-amidst
 amongst
 amortisable
 amortisation
@@ -185,8 +169,6 @@ automatises
 automatising
 backpedalled
 backpedalling
-bandana
-bandanas
 baptise
 baptised
 baptiser
@@ -197,10 +179,6 @@ barbarise
 barbarised
 barbarises
 barbarising
-barque
-barques
-barrelled
-barrelling
 bastardisation
 bastardisations
 bastardise
@@ -233,10 +211,6 @@ belabours
 bevelled
 bevelling
 bevellings
-blameable
-blowsier
-blowsiest
-blowsy
 bowdlerisation
 bowdlerisations
 bowdlerise
@@ -249,8 +223,6 @@ breathalyser
 breathalysers
 breathalyses
 breathalysing
-briar
-briars
 brutalisation
 brutalise
 brutalised
@@ -280,10 +252,8 @@ canalise
 canalised
 canalises
 canalising
-cancelled
 canceller
 cancellers
-cancelling
 cancellous
 candour
 cannibalisation
@@ -321,12 +291,8 @@ carolled
 caroller
 carollers
 carolling
-catalogue
-catalogued
 cataloguer
 cataloguers
-catalogues
-cataloguing
 catalyse
 catalysed
 catalysing
@@ -382,8 +348,6 @@ channelises
 channelising
 channelled
 channelling
-chaperone
-chaperones
 characterisation
 characterisations
 characterise
@@ -404,11 +368,6 @@ cheques
 chequing
 chilli
 chillies
-chiselled
-chiseller
-chisellers
-chiselling
-chocolatey
 cicatrice
 circularise
 circularised
@@ -425,8 +384,6 @@ clamoured
 clamouring
 clamours
 clangour
-clarinettist
-clarinettists
 coenobite
 coenobites
 coenobitic
@@ -434,8 +391,6 @@ cognisable
 cognisance
 cognisant
 collateralise
-collectable
-collectables
 collectivisation
 collectivise
 collectivised
@@ -548,8 +503,6 @@ criticiser
 criticisers
 criticises
 criticising
-crozier
-croziers
 crueller
 cruellest
 crystallisation
@@ -637,7 +590,6 @@ denationalise
 denationalised
 denationalises
 denationalising
-dentine
 denuclearise
 denuclearised
 denuclearises
@@ -759,7 +711,6 @@ draughtswoman
 draughtswomen
 draughty
 dreamt
-drily
 drivelled
 driveller
 drivellers
@@ -792,10 +743,8 @@ emotionalise
 emotionalised
 emotionalises
 emotionalising
-empanel
 empanelled
 empanelling
-empanels
 empathise
 empathised
 empathises
@@ -888,7 +837,6 @@ factorises
 factorising
 faecal
 faeces
-faggoting
 familiarisation
 familiarise
 familiarised
@@ -957,12 +905,6 @@ flyer
 flyers
 fogey
 fogeys
-fontanelle
-fontanelles
-foregather
-foregathered
-foregathering
-foregathers
 formalisation
 formalise
 formalised
@@ -996,7 +938,6 @@ galvanises
 galvanising
 gambolled
 gambolling
-gemmology
 generalisation
 generalisations
 generalise
@@ -1019,7 +960,6 @@ globalise
 globalised
 globalises
 globalising
-glycerine
 gobbledegook
 goitre
 goitres
@@ -1074,7 +1014,6 @@ haemorrhages
 haemorrhaging
 haemorrhoid
 haemorrhoids
-hanky
 harbour
 harboured
 harbouring
@@ -1171,8 +1110,6 @@ impanelled
 impanelling
 imperilled
 imperilling
-imposter
-imposters
 individualisation
 individualise
 individualised
@@ -1246,7 +1183,6 @@ jewellers
 jewellery
 jewelling
 judgement
-judgemental
 judgements
 kaftan
 kaftans
@@ -1307,9 +1243,6 @@ liberalises
 liberalising
 licence
 licences
-likeability
-likeable
-likeableness
 lionisation
 lionise
 lionised
@@ -1500,8 +1433,6 @@ moisturiser
 moisturisers
 moisturises
 moisturising
-mollusc
-molluscs
 monetisation
 monetise
 monetised
@@ -1547,8 +1478,6 @@ moustached
 moustaches
 multicoloured
 mums
-mynah
-mynahes
 mythologise
 mythologised
 mythologises
@@ -1592,7 +1521,6 @@ neutralisers
 neutralises
 neutralising
 nitre
-nitroglycerine
 nonsympathiser
 normalisation
 normalise
@@ -1604,8 +1532,6 @@ notarise
 notarised
 notarises
 notarising
-nought
-noughts
 novelisation
 novelisations
 novelise
@@ -1613,8 +1539,6 @@ novelised
 novelises
 novelising
 novenae
-numbskull
-numbskulls
 ochre
 odour
 odoured
@@ -1633,9 +1557,6 @@ oestrus
 oestruses
 offence
 offences
-okayed
-omelette
-omelettes
 onwards
 optimisation
 optimisations
@@ -1679,7 +1600,6 @@ overgeneralise
 overgeneralised
 overgeneralises
 overgeneralising
-oversized
 overspecialisation
 overspecialise
 overspecialised
@@ -1855,8 +1775,6 @@ pressurises
 pressurising
 pretence
 pretences
-preterite
-preterites
 prev
 prioritisation
 prioritise
@@ -1913,8 +1831,6 @@ quarrelled
 quarreller
 quarrellers
 quarrelling
-racquet
-racquets
 radicalisation
 radicalise
 radicalised
@@ -2056,10 +1972,6 @@ rumouring
 rumourmonger
 rumourmongers
 rumours
-sabre
-sabres
-saki
-saleable
 saltpetre
 sanitise
 sanitised
@@ -2138,8 +2050,6 @@ sermonise
 sermonised
 sermonises
 sermonising
-sheik
-sheiks
 shovelled
 shovelling
 shrivelled
@@ -2154,7 +2064,6 @@ signaller
 signallers
 signalling
 simonise
-sizeable
 skilful
 skilfully
 skilfulness
@@ -2162,12 +2071,6 @@ slenderise
 slenderised
 slenderises
 slenderising
-slyer
-slyest
-smoulder
-smouldered
-smouldering
-smoulders
 snivelled
 sniveller
 snivellers
@@ -2195,9 +2098,6 @@ soliloquise
 soliloquised
 soliloquises
 soliloquising
-sombre
-sombrely
-sombreness
 specialisation
 specialisations
 specialise
@@ -2210,8 +2110,6 @@ spectre
 spectres
 spelt
 spilt
-spiraea
-spiraeas
 spiralled
 spiralling
 spirochaete
@@ -2346,9 +2244,6 @@ theorise
 theorised
 theorises
 theorising
-thraldom
-throughway
-throughways
 tinselled
 tinselling
 titbit
@@ -2370,7 +2265,6 @@ tranquilliser
 tranquillisers
 tranquillises
 tranquillising
-tranquillity
 tranquillize
 tranquillized
 tranquillizer
@@ -2404,8 +2298,6 @@ trowelling
 tsar
 tsars
 tularaemia
-tumbril
-tumbrils
 tumour
 tumours
 tunnelled
@@ -2423,7 +2315,6 @@ unappetising
 unarmoured
 unauthorised
 unbaptised
-unbeknown
 uncivilised
 uncoloured
 underutilised
@@ -2459,7 +2350,6 @@ unrecognisably
 unrecognised
 unrivalled
 unsavoury
-unshakeable
 untrammelled
 updraught
 updraughts
@@ -2541,9 +2431,6 @@ vulgariser
 vulgarisers
 vulgarises
 vulgarising
-wainscotted
-wainscotting
-wainscottings
 watercolour
 watercolours
 weaselled
@@ -2559,12 +2446,7 @@ westernises
 westernising
 whirr
 whirrs
-whiskies
-whisky
-whizz
-wilful
 wilfully
-wilfulness
 winterise
 winterised
 winterises

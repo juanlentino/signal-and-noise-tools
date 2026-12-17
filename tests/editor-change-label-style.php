@@ -51,6 +51,12 @@ ok( 12 === ( $m['not_american']['count'] ?? 0 ), 'the list is the dictionaries\'
 ok( ! isset( $marks( array( 'A pediatric estrogen dose by the curb of a gray two-story house: mold, a plow, cozy pajamas, sound judgment, and the tire he must practice on.' ) )['not_american'] ), 'and their twelve American forms are not' );
 ok( 1 === ( $marks( array( "The colour's hue." ) )['not_american']['count'] ?? 0 ), 'a possessive is read by its word' );
 
+ok( ! isset( $marks( array( 'A likeable imposter in an oversized coat okayed the omelette and the whisky.' ) )['not_american'] ), 'a spelling the dictionary rates as an equal American variant is not marked' );
+ok( 2 === ( $marks( array( 'A grey flyer.' ) )['not_american']['count'] ?? 0 ), 'a lesser variant still is' );
+ok( ! isset( $marks( array( "Un texto organis\u{e9} y colour\u{e1}, en https://example.com/." ) )['not_american'] ), 'a word with an accented letter is read whole, never as the British stem inside it' );
+ok( 1 === ( $marks( array( "It\u{2019}s worth noting." ) )['banned_phrase']['count'] ?? 0 ), 'a banned phrase typed with a curly apostrophe is still found' );
+ok( array() === snt_change_label_style_marks( array( new stdClass() ) ), 'a failure while reading returns no marks instead of throwing, so the hold that carries them survives' );
+
 $list = file( SNT_PATH . 'data/spelling/not-american.txt', FILE_IGNORE_NEW_LINES );
 $sorted = $list; sort( $sorted, SORT_STRING );
 ok( count( $list ) > 2000 && $list === array_values( array_unique( $sorted ) ) && array() === preg_grep( '/^[a-z]{4,}$/', $list, PREG_GREP_INVERT ), 'the shipped list holds over two thousand words: lowercase, four letters or more, sorted, no duplicates' );

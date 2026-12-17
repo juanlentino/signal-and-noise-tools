@@ -11,10 +11,12 @@ GNU Aspell 0.60.8.2 with the English dictionaries Homebrew ships with it:
 ```bash
 for d in en_GB-ise-w_accents en_GB-ize-w_accents en_CA-w_accents; do aspell -d $d dump master; done \
   | grep -E '^[a-z]{4,}$' | sort -u \
-  | aspell -d en_US-w_accents list | sort -u > not-american.txt
+  | aspell -d en_US-w_accents list | aspell -d en_US-variant_0 list | sort -u > not-american.txt
 ```
 
-A word the American dictionary also accepts is not here, whatever its flavor: "whilst", "towards" and "gaol" are in `en_US`. The module adds "whilst" and "amongst" by hand.
+The last filter drops the 118 words the dictionary source itself rates as equal American variants (its variant level 0, shipped as `en_US-variant_0`): "likeable", "oversized", "omelette", "whisky", and also "cancelled", "catalogue", "sombre" and "ageing". Levels 1 and 2 are not dropped, so "grey", "travelling", "programme" and "judgement" stay in the list.
+
+A word the American dictionary accepts outright is not here, whatever its flavor: "whilst", "towards" and "gaol" are in `en_US`. The module adds "whilst" and "amongst" by hand.
 
 ## Source and license
 
@@ -45,3 +47,5 @@ The Aspell English dictionaries are built from the English Speller Database (ESD
 > addition, he gave me an incredible amount of feedback and created a number of
 > special lists in order to help improve the overall quality of ESDB.
 > 
+
+That is the notice up to the `===` line of the source's `Copyright` file, which says that for a plain word list without Australian English the notice before that line is sufficient.

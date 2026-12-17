@@ -14,7 +14,7 @@
  * the banned-phrase lexicon (inc/sn-validate-checks.php). Spelling is read
  * against a word list built from the spelling dictionaries themselves: every
  * word the British or Canadian dictionary accepts and the American one does
- * not (data/spelling/). A quoted British source is marked too; the author is
+ * not, less the words it rates as equal American variants (data/spelling/). A quoted British source is marked too; the author is
  * the judge.
  *
  * @package SignalNoiseTools
@@ -57,7 +57,7 @@ function snt_change_label_not_american_hits( array $lines ) {
 	$count = 0;
 	$seen  = array();
 	foreach ( $lines as $line ) {
-		if ( ! preg_match_all( '/[a-z]{4,}/i', (string) $line, $m ) ) {
+		if ( ! preg_match_all( '/\p{L}{4,}/u', (string) $line, $m ) ) { // whole words, so "organisé" is not read as "organis".
 			continue;
 		}
 		foreach ( $m[0] as $word ) {
@@ -103,6 +103,15 @@ function snt_change_label_word_hits( $pattern, array $lines ) {
  * @return array<int,array{mark:string,label:string,count:int,detail:string}>
  */
 function snt_change_label_style_marks( array $added ) {
+	try {
+		return snt_change_label_style_read( $added );
+	} catch ( \Throwable $e ) {
+		return array(); // advice must never cost the hold that carries it.
+	}
+}
+
+/** The reading behind snt_change_label_style_marks(). */
+function snt_change_label_style_read( array $added ) {
 	$added = array_values( array_filter( array_map( 'strval', $added ), 'strlen' ) );
 	if ( ! $added ) {
 		return array();
@@ -130,7 +139,7 @@ function snt_change_label_style_marks( array $added ) {
 	$phrases = defined( 'SNT_SN_VALIDATE_BANNED_PHRASES' ) ? array_diff( SNT_SN_VALIDATE_BANNED_PHRASES, array( 'not just' ) ) : array();
 	if ( $phrases ) {
 		$pattern = '/\b(?:' . implode( '|', array_map( static function ( $p ) { return preg_quote( $p, '/' ); }, $phrases ) ) . ')\b/iu';
-		list( $n, $words ) = snt_change_label_word_hits( $pattern, $added );
+		list( $n, $words ) = snt_change_label_word_hits( $pattern, str_replace( "\u{2019}", "'", $added ) ); // the lexicon is typed with straight apostrophes.
 		if ( $n > 0 ) {
 			$marks[] = array( 'mark' => 'banned_phrase', 'label' => __( 'Banned phrase', 'signal-and-noise-tools' ), 'count' => $n, 'detail' => $words );
 		}
