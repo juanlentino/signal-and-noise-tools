@@ -12,6 +12,12 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Changed
+- **The AI plugin's Editorial Notes is no longer locked off.** Since 2026-11-06 this plugin forced that feature off along with Editorial Updates, because its suggestions feed the feature that rewrites a note and saves it. Read at the AI plugin 1.6.0, Editorial Notes changes no signed words: it runs only when the owner clicks "Generate Editorial Notes" in the editor, saves each suggestion as a core Note (a held comment of type `note`, which core keeps out of public comment queries and counts) and writes that Note's id into the block's delimiter, as core does for a Note added by hand. It never saves the post. The lock is removed and the feature answers to its own checkbox in the AI plugin again, which is off unless the owner turns it on. **What a visitor sees: nothing changes**, on or off. With it on, each click sends the reviewed blocks' text to the AI provider, one request per block and at most 25 a run, and the suggestions are advice to apply by hand, because Editorial Updates stays locked, as does WebMCP. Not yet run with the real AI plugin on the live site.
+
+### Tests
+- **A note id leaves the signed text alone, tested on the real normalizer and core's block parser.** `tests/ai-editorial-notes-signed-text.php` (new) signs one note body with and without note ids, in the single and the list form core writes, on a paragraph, a heading and the theme's void sidenote block: the signed text and its hash are byte-identical, and a real edit to the words still changes them. Core's own `WP_Block_Parser` reads the id as a block attribute, and the HTML each block carries is byte-identical with and without it. Not covered here: what a dynamic block's own render does with its attributes, which belongs to that block. `tests/ai-ai-dedupe.php` now pins two locks and that Editorial Notes passes through in both directions.
+
 ## [2026.12.9] - 2026-12-17 — MCP calls refuse non-object arguments, and Text to Speech is protected instead of locked
 
 ### Changed
