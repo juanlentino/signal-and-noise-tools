@@ -116,12 +116,16 @@ PREVIOUS_CUT="$(awk '
 # ## [x.y.z] — released, tagged — so the squash-merge drops the bullet under
 # a version that has already shipped without it. The next cut would archive
 # it there, silently. The guard compares the previous cut's section as it is
-# NOW against the same section as of its own tag: any line present now and
-# absent then is a bullet that belongs under Unreleased.
+# NOW against the same section as of its own tag: any bullet present now and
+# absent then belongs under Unreleased.
 #
 # Measured against the tag, not the version commit, because the tag is what
 # a reader's site installed. If the tag is not fetched, the guard cannot
 # measure and says so — loudly, as a NOTE, never as a pass.
+# A bullet's lead: its bold title, or its first 60 characters without one.
+bullet_leads() {
+  awk '/^- / { print ( match( $0, /^- \*\*[^*]*\*\*/ ) ? substr( $0, 1, RLENGTH ) : substr( $0, 1, 60 ) ) }' | sort -u
+}
 cut_grew_since_tag() {
   local tag="v${CURRENT}"
   if ! git rev-parse -q --verify "refs/tags/${tag}" >/dev/null 2>&1; then
@@ -134,10 +138,12 @@ cut_grew_since_tag() {
     inside && /^## \[/          { exit }
     inside                       { print }
   ')"
-  # Lines in the section now that were not in it at the tag. Blank lines and
-  # subsection headings are shape, not content — only bullets count.
-  comm -13 <(printf '%s\n' "$at_tag" | grep -E '^- ' | sort -u) \
-           <(printf '%s\n' "$PREVIOUS_CUT" | grep -E '^- ' | sort -u)
+  # Bullets in the section now that were not in it at the tag. Blank lines and
+  # subsection headings are shape, not content: only bullets count. A bullet is
+  # known by its lead, so one that was reworded after the tag is still the
+  # bullet that shipped, and one under a new lead is new.
+  comm -13 <(printf '%s\n' "$at_tag" | bullet_leads) \
+           <(printf '%s\n' "$PREVIOUS_CUT" | bullet_leads)
 }
 if [ -n "$PREVIOUS_CUT" ]; then
   GROWN="$(cut_grew_since_tag)" || true
