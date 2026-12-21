@@ -24,7 +24,7 @@ require __DIR__ . '/lib/mcp-adapter-doors.php';
 
 echo "MCP Adapter parity: what both doors answer the same\n\n";
 
-ok( '0.7.3' === WP\MCP\Core\McpAdapter::VERSION, 'the adapter under test is the pinned 0.7.3 (it reads ' . WP\MCP\Core\McpAdapter::VERSION . ')' );
+ok( '0.7.4' === WP\MCP\Core\McpAdapter::VERSION, 'the adapter under test is the pinned 0.7.4 (it reads ' . WP\MCP\Core\McpAdapter::VERSION . ')' );
 
 snt_test_register_read_door();
 $allow = sn_mcp_allowlist();

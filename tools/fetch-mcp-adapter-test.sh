@@ -22,8 +22,8 @@
 #
 set -euo pipefail
 
-version="0.7.3"
-sha256="54706fd2f73d6e2fa3eef02172f8bf699633eeb3f75aeb30bd563c9d1cc9a0f6"
+version="0.7.4"
+sha256="60d0b724a97690823324cb2251259dfa855bfeb51edc3f97c8a4e2eefc310cc9"
 
 dir="${1:-}"
 if [ -z "$dir" ]; then
