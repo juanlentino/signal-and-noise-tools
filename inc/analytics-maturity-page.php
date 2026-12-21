@@ -23,7 +23,7 @@ const SN_MATURITY_FORMATS = array( 'full', 'table', 'principles', 'compact' );
 /**
  * The tier rows: slug → [label, question, engine]. The slugs mirror the shared
  * badge component's whitelist (snt_analytics_tier_badge). Every engine claim is
- * verifiable against docs/analytics-integrity-design.md + the CHANGELOG.
+ * verifiable against the CHANGELOG.
  * @return array<string,array{0:string,1:string,2:string}>
  */
 function sn_analytics_maturity_tiers() {

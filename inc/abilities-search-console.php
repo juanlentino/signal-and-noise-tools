@@ -1,7 +1,7 @@
 <?php
 /**
  * Signal & Noise Tools — Abilities API: Search Console on the read door
- * (measurement weave, Phase 1 — docs/proposals/measurement-weave-2026-08-31.md).
+ * (measurement weave, Phase 1).
  *
  * Before this file, Search Console appeared in ZERO abilities-*.php and ZERO
  * inc/mcp/* files: six derives were built and readable only by the admin

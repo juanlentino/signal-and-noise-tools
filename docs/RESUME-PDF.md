@@ -25,7 +25,7 @@ Phase 2.
    the `sn_resume_pdf` option, re-renders /resume so the Download link reads
    `…/resume/JuanLentino_Resume_Music.pdf?v=<first 8 of the hash>`, and purges only what changed: the
    page save purges /resume/ as any page save does (the cache-tag purge, or the per-URL list with
-   an older theme; Breeze through its own save handler), and the
+   an older theme; the page cache through its own save handler), and the
    file's bare URL plus every `?v=` URL issued so far go through the per-URL Cloudflare purge.
    It no longer runs **Purge All Caches**.
 
@@ -77,8 +77,7 @@ control characters (U+0000 to U+001F but tab, newline and form feed), ligature
 code points (U+FB00 to U+FB06), a phone number in the text or the metadata, an operations PDF over
 two pages, and an operations file without `X-Robots-Tag: noindex`.
 
-**The operations file's noindex.** A static file's headers belong to the web server, and the owner
-was unsure a Cloudflare rule was available for one (2026-11-01), so the operations PDF is not a file in
+**The operations file's noindex.** A static file's headers belong to the web server, so the operations PDF is not a file in
 uploads. Its bytes live in an option, and WordPress serves them at `/resume/<file name>` with
 `X-Robots-Tag: noindex, nofollow` (`sn_resume_ops_pdf_maybe_serve()`); before the first generation
 that address is the ordinary 404. Every generation reads the header back and flags it if missing.
@@ -187,9 +186,8 @@ the same with the phone set and public.
 
 ## Renderer: Dompdf
 
-- **Why:** pure PHP, runs on Cloudways PHP 8.4 with no binary, writes real selectable text
-  (applicant tracking systems read the text layer). Headless Chrome is not guaranteed on the host
-  and would be new infrastructure.
+- **Why:** pure PHP with no binary, writes real selectable text
+  (applicant tracking systems read the text layer). Headless Chrome would be new infrastructure.
 - **Where:** `lib/pdf/`, its own Composer project (`dompdf/dompdf` ^3.1, platform PHP 8.3). Its
   `vendor/` is **committed**: the self-updater installs the tag archive and the root `vendor/` is
   gitignored (now `/vendor/`, root only). `lib/pdf/composer.json` and `.lock` are export-ignored.

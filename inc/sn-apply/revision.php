@@ -4,7 +4,7 @@
  * consolidation session 6a).
  *
  * Builds the `mode: "revision"` half of the sn_apply PR-pattern in isolation,
- * per docs/mcp-consolidation/FINDINGS.md #5: every existing apply ability
+ * because every existing apply ability
  * (block-migrations-apply, pattern-adoption-apply, ai-*-apply,
  * update-post-surfaces) writes live via wp_update_post() only — "revision"
  * in their descriptions means WordPress's automatic post-save revision, not

@@ -352,8 +352,7 @@ function sn_mcp_telemetry_error_status_allowed( $status ) {
 
 /**
  * sha256 of the JSON-encoded arguments. Never reversible into the source
- * values by design (session 1's corrected deviation from the spec's original
- * base64 prefix — see docs/mcp-consolidation/FINDINGS.md #0).
+ * values by design (a hash, not the spec's original base64 prefix).
  *
  * @param mixed $args
  * @return string

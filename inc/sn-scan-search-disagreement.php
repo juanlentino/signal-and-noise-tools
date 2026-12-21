@@ -1,7 +1,7 @@
 <?php
 /**
  * Signal & Noise Tools — sn-scan scan_type "search_disagreement"
- * (measurement weave, Phase 3 — docs/proposals/measurement-weave-2026-08-31.md).
+ * (measurement weave, Phase 3).
  *
  * The instrument neither the corpus nor Search Console can build alone:
  * TF-IDF keyword candidates say what a post IS ABOUT; Google says what it IS

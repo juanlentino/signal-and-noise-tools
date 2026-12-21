@@ -67,8 +67,8 @@ function sn_mcp_remote_slugs() {
 		'signal-noise/remote-get-health-scan',
 		'signal-noise/remote-get-rss-stats',
 		'signal-noise/remote-get-deploy-status',
-		// v13.52.0 — the three ratified twins (rulings in docs/BACKLOG.md's
-		// plan section). anchor is deliberately absent: RULED LOCAL (D1).
+		// v13.52.0: the three ratified twins (owner rulings).
+		// anchor is deliberately absent: RULED LOCAL (D1).
 		'signal-noise/remote-provenance-integrity-status',
 		'signal-noise/remote-machine-readers-summary',
 		'signal-noise/remote-cron-health-summary',

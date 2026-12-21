@@ -11,7 +11,7 @@
 The notes corpus carries **83 distinct tags across 42 notes, 47 of them used exactly once** — a
 57% singleton rate, measured 2026-08-15. `Provenance` (15 posts) and `Music Provenance` (12) were
 splitting the primary archive between two names for the same thing. The remediation plan is
-`docs/ops/tag-merge-map.md`: 83 terms → 23, via 53 merges and 7 deletions.
+83 terms → 23, via 53 merges and 7 deletions.
 
 **There is no MCP path to execute it.** `suggest-tags` is read-only. `prune-unused-tags` only
 deletes terms that already have zero posts. The single place tags appear in a write payload is
@@ -99,7 +99,7 @@ before the change type may run outside `dry_run`.
 
 `sn-validate` already performs a tag-vocabulary-membership check. **Confirm its severity on the
 `create_draft` path**; if it is a WARNING rather than an ERROR, raise it to ERROR against the
-23-term vocabulary in `docs/ops/tag-merge-map.md`.
+23-term vocabulary.
 
 This is a smaller change than the merge engine and it addresses the cause rather than the symptom.
 Sequenced the other way round, the merge tool gets run again in six months against a fresh crop of
@@ -111,10 +111,10 @@ The consolidation program is telemetry-first: surfaces are retired on measured e
 baseline window. A change type that cannot be measured cannot participate, so this is a
 precondition, not a follow-up.
 
-**What `tag_merge` inherits for free.** Per FINDINGS.md (c), the rw door already carries the
+**What `tag_merge` inherits for free.** The rw door already carries the
 kill switch (`SN_MCP_RW_DISABLED` + `sn_mcp_rw_enabled`), credential split, rate limiting, and
 audit logging (`sn_mcp_rw_audit_record()`), all door-level and automatic for anything on the rw
-allowlist. Layer B (v10.25.0) inserts one `{$prefix}sn_tool_call` row per `tools/call`, fail-open,
+allowlist. Layer B (v10.25.0) inserts one `{$prefix}sn_tool_call` row per `tools/call`, never blocking the call,
 one INSERT on the hot path, retention by probabilistic prune, kill switch
 `sn_mcp_telemetry_enabled`. **None of this should be reimplemented.**
 

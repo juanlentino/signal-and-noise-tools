@@ -195,9 +195,9 @@ wp ability run <slug>
 wp ability run <slug> --input='{"post_id": 42}'
 ```
 
-**REST API** — POST to `/wp-json/wp-abilities/v1/abilities/<slug>/run` with `wordpress_logged_in_*` session cookie and `X-WP-Nonce` header for write operations. The MCP doors expose subsets of these abilities via their respective allowlists.
+**REST API**: POST to `/wp-json/wp-abilities/v1/abilities/<slug>/run` as an authenticated WordPress user, through core's REST authentication. The MCP doors expose subsets of these abilities via their respective allowlists.
 
-**MCP client** — Query the `sn://abilities-catalog` resource on either door for the live registry snapshot. The read door's tools are read-only; the write door's are state-modifying ( behind a kill switch, a bound application password, a rate limit and its own audit log).
+**MCP client**: Query the `sn://abilities-catalog` resource on either door for the live registry snapshot. The read door's tools are read-only; the write door's are state-modifying (behind a kill switch, its own credential, a rate limit and its own audit log).
 
 ## Analytics rows: the remote query tool (contract 15)
 
@@ -205,7 +205,7 @@ wp ability run <slug> --input='{"post_id": 42}'
 
 `signal-noise/analytics-sessions` (local, as `sn-metrics{analytics_sessions}`) and its remote twin `signal-noise/remote-analytics-sessions` (the Worker's `sn_remote_analytics_sessions`, contract 28) list sessions one by one: the Sessions tab's unit, a within-day visit split at the idle gap, with at least one page view. A visitor-day is a day in America/New_York, where the visitor code rotates (`SN_ANALYTICS_SPLIT_TZ`), so the read takes the whole New York days the window touches (`sn_analytics_visitor_day_bounds()`) and lists the sessions that START in the window, each whole: returning counts earlier sessions of the same visitor-day even outside the window. Owner brief 2026-10-31, which asked for the list on the Sessions tab too: the tab's "Sessions, one by one" panel calls the same callback for the view's window, so the tab and both doors show the same rows (owner test 7a). Each session carries `start` and `end` (ISO 8601, site time), `duration_s`, `pageviews`, `entry`, `exit`, `pages` in order (each view with its own `time_ms` and `scroll_pct`, null when not measured), `source` (the dashboard's label of the first page view's referrer; an internal click is `(internal)`), `country`, `region`, `city`, `device`, `class`, `returning` (a second or later session of the same visitor-day), `link_code`, `engaged` and `goals` (custom event names; anything that is not an identifier-shaped name (letters, digits and `_ . : -`, up to 64) reads `(invalid)`; the source is `(direct)`, `(internal)`, a known source label or a clean hostname, else `(invalid)`). Place and device read `(unknown)` when not sent, as in the rows read. Arguments: `from` and `to` (site days, default today) or `hours` (1 to 72), `class`, `page`, `per_page` (1 to 200, default 50). Newest first. Analytics Engine keeps about 90 days, so an older start is refused with the first day it holds (the tab moves its start up and says so). No visitor code, IP address or user agent is returned, and paths pass the rows read's allowlist. Since contract 34 (2026-11-17) each session also carries `pageviews_stored` and `pageviews_est` (the views the kept rows stand for; on a sampled visitor-day the tab reads "about N, from M stored") `paired` (observe only: a `(direct)` human session that overlaps, or starts or ends within 60 seconds of, a bot- or suspect-class page view, joined by time only; null when not read) and `contact_direct` (observe only: a `(direct)` human session that enters on a contact page, or reaches one second after an entry view under 10 seconds, with no AllTerrain Forms entry created in its time; null when the entries were not read), and the answer carries `flags_by_day` (`inc/analytics-pairing.php`, `inc/analytics-contact-direct.php`). Code: `inc/analytics-sessions-list.php` (the rows), `inc/abilities-analytics-sessions.php` (the window and both registrations), `inc/analytics-view-sessions-list.php` (the tab's panel). Tests: `tests/analytics-sessions-read.php`, `tests/analytics-sessions-paired.php`, `tests/analytics-pairing.php`, `tests/analytics-contact-direct.php`.
 
-`signal-noise/remote-watches` (the Worker's `sn_remote_watches`, contract 38, owner 2026-12-02; no arguments) is the remote read of `signal-noise/watches`: which deferred decisions have come due. It is not byte-identical to the local read, on purpose. `ripe` rows carry `id`, `label`, `remedy` (`code`, `diagnose` or `owner`), `key`, `date_only`, `due`, `note`, `read`, `why`, `finding` (a stored AI finding or null) and `withheld`; `pending` rows carry `id`, `label`, `remedy`, `date_only` and `due`; `counts` is unchanged. For a watch whose remedy is `owner` (`app_passwords`, `admin_2fa`, `public_username`, `login_door_leak`), and for the two named in `SNT_REMOTE_WATCH_WITHHELD_IDS` whatever their remedy (`file_integrity`, whose note names modified files, and `guard_routes`, the login guard's routes), `note` is the fixed sentence "Withheld on the remote door: read it in WordPress admin.", `read`, `why` and `key` are empty (the key is a short hash of the note), `finding` is null and `withheld` is true: those notes name what to attack, and the remote door is reachable beyond the owner's machine. The remedy is read from `SNT_WATCH_REMEDIES` again in the twin, never trusted from the row. Read-only: it stores no finding (`watch-finding-set` stays on the local write door). Code: `inc/abilities-remote-set-watches-parts.php`. Tests: `tests/abilities-remote-watches.php`.
+`signal-noise/remote-watches` (the Worker's `sn_remote_watches`, contract 38, owner 2026-12-02; no arguments) is the remote read of `signal-noise/watches`: which deferred decisions have come due. It is not byte-identical to the local read, on purpose. `ripe` rows carry `id`, `label`, `remedy` (`code`, `diagnose` or `owner`), `key`, `date_only`, `due`, `note`, `read`, `why`, `finding` (a stored AI finding or null) and `withheld`; `pending` rows carry `id`, `label`, `remedy`, `date_only` and `due`; `counts` is unchanged. For a watch whose remedy is `owner`, and for those named in `SNT_REMOTE_WATCH_WITHHELD_IDS` whatever their remedy, `note` is the fixed sentence "Withheld on the remote door: read it in WordPress admin.", `read`, `why` and `key` are empty (the key is a short hash of the note), `finding` is null and `withheld` is true. The remedy is read from `SNT_WATCH_REMEDIES` again in the twin, never trusted from the row. Read-only: it stores no finding (`watch-finding-set` stays on the local write door). Code: `inc/abilities-remote-set-watches-parts.php`. Tests: `tests/abilities-remote-watches.php`.
 
 `signal-noise/bot-signals-flagged` (local only, as `sn-metrics{bot_signals_flagged}`, owner-only, 2026-11-11) lists the visitor-days a "strict human" figure would take out, so the owner can decide on rows whether to build one (built the same day as `strict` on `get-analytics-summary`, which removes a stricter subset of `flagged`): every visitor-day the bot-signals readout counts as human (presumed human, not over the page-view cap) whose score reaches the threshold (`flagged`), and apart those one point below it (`near_miss`), over the trailing `days` (default 30, at most 90; sn-metrics passes `range`). Each row: site-local `day`, the first page view's `source` (the dashboard's label), `country`, `region`, `city`, `device`, `browser`, `os`, `network` (the ASN organization, cleaned as the place names are), `views`, `time_ms`, the `signals` that fired, `score`, `relay` and `intent`. It reuses the readout's own read (`sn_bot_signals_sql()`) unchanged; a second read over the same visitor-days names the details, and a third counts the window's visitor-days, so `truncated` is true at the row limit or whenever fewer came back than the window holds. Read on each call, nothing stored, nothing subtracted, no visitor code, IP address or user agent. No remote twin (`mcp-remote-guard.php` says why). Code: `inc/analytics-bot-signals-flagged.php`, `inc/abilities-bot-signals-flagged.php`. Tests: `tests/analytics-bot-signals-flagged.php`.
 
@@ -350,7 +350,7 @@ Fetches the analytics worker's public `/_sn/version` and evaluates NAMED invaria
 #### `signal-noise/get-insights`
 **Capability:** `manage_options` | **Category:** diagnostics | **Output root:** object|null
 
-Cached synthesis scan: Plausible analytics + publish history + webhook delivery + cron freshness → 5 actionable recommendations. Returns null if never scanned.
+Cached synthesis scan: analytics + publish history + webhook delivery + cron freshness → 5 actionable recommendations. Returns null if never scanned.
 
 #### `signal-noise/ai-cache-probe-status`
 **Capability:** `manage_options` | **Category:** diagnostics | **Output root:** object
@@ -366,7 +366,7 @@ Is the edge serving the current render? Reads the same derive layer the Classic 
 
 `post_save` counts **post-save probes only**. Manual purges do not write there, so those figures cannot be moved by pressing Purge, and a rising `stale` means a per-post purge genuinely failed to clear the edge.
 
-`state: never_probed` is an absence of evidence and never a clean edge — the 2026-08-15 failure was a green readout over a 27-hour-old render.
+`state: never_probed` is an absence of evidence and never a clean edge.
 
 Read-only, and triggers no probe: a reader that measured would change what it reports by being asked. Added in v13.92.0 — the summary had two renderers and no machine reader since v11.29.0, so six releases correcting it were each verified by asking a human to read a widget. Also available as the `cache` section of `sn-status`.
 
@@ -457,7 +457,7 @@ RSS feed request totals + unique counts (24h/7d/30d). Detect subscriber base siz
 #### `signal-noise/uptime-status`
 **Capability:** `manage_options` | **Category:** diagnostics
 
-Better Stack monitor status + heartbeat response time. Detect degradation before customers report it.
+Uptime monitor status + heartbeat response time. Detect degradation before customers report it.
 
 #### `signal-and-noise/get-latest-theme-tag`
 **Capability:** `read` | **Category:** diagnostics
@@ -514,7 +514,7 @@ Full audit-log export (CSV or JSON). Contains plaintext usernames in bulk. Requi
 
 ### Selected RW-DOOR abilities (state-modifying, AI-billed)
 
-These abilities spend AI budget and/or modify content. Exposed on write door only (owner-credentials required).
+These abilities spend AI budget and/or modify content. Exposed on the write door only.
 
 #### AI Alt Text (2-ability pair)
 - `signal-noise/ai-alt-suggest` | `edit_post` — Suggest alt text for attachment
@@ -563,7 +563,7 @@ These abilities spend AI budget and/or modify content. Exposed on write door onl
 #### Template + Cache Maintenance
 - `signal-noise/list-template-overrides` | `manage_options` — Inspect DB template overrides
 - `signal-noise/clear-template-overrides` | **⛔ EXCLUDED** — Delete template overrides (Site Editor regression risk)
-- `signal-noise/purge-all-caches` | `manage_options` — Object cache + Breeze + Varnish + CF purge (v10.4.1: CF leg runs verified/blocking; response carries a `cloudflare` verdict and `ok:false` when the CF purge could not run or was rejected)
+- `signal-noise/purge-all-caches` | `manage_options` : object cache, page cache and CDN purge (v10.4.1: CF leg runs verified/blocking; response carries a `cloudflare` verdict and `ok:false` when the CF purge could not run or was rejected)
 
 #### Content Scans (2 abilities)
 - `signal-noise/run-audit-prune` | `manage_options` — Drop old audit counters (destructive)
@@ -571,8 +571,8 @@ These abilities spend AI budget and/or modify content. Exposed on write door onl
 - `signal-noise/run-narration` | `manage_options` — Generate weekly analytics digest (AI call, cached)
 
 #### Health + Provenance Actions (2 abilities, v9.78.0)
-- `signal-noise/run-health-scan` | `manage_options` — Run the full site-health check suite now (bypasses the 24h cache; stores the scan for the Health tab, widget, and attention badge; returns `{ok,total,flagged}`). **Off both doors on purpose:** MCP dispatches synchronously with no execution budget, the scan runs ~35s (up to ~105s during an outage), and Cloudflare's ~100s edge cap would kill the request — so an agent would get a hang and then a 524. Read the cached result through `get-health-scan` instead; the scan runs on cron regardless.
-- `signal-noise/anchor-sweep` | `manage_options` — Ask the provenance Worker to upgrade pending OpenTimestamps proofs now instead of waiting for the hourly cron (idempotent: only genuinely Bitcoin-confirmed proofs flip). On the **read-write door** since v9.82.0 — one bounded `wp_remote_post` (timeout 20) inside the rw door's kill switch, app-password binding, rate limit, and audit trail.
+- `signal-noise/run-health-scan` | `manage_options`: Run the full site-health check suite now (skips the 24h cache; stores the scan for the Health tab, widget, and attention badge; returns `{ok,total,flagged}`). **Off both doors on purpose:** the scan is long-running and runs on cron. Read the cached result through `get-health-scan` instead; the scan runs on cron regardless.
+- `signal-noise/anchor-sweep` | `manage_options`: Ask the provenance Worker to upgrade pending OpenTimestamps proofs now instead of waiting for the hourly cron (idempotent: only genuinely Bitcoin-confirmed proofs flip). On the **read-write door** since v9.82.0: one bounded `wp_remote_post` (timeout 20) inside the rw door's kill switch, credential binding, rate limit, and audit trail.
 
 #### Post Metadata Maintenance (1 ability)
 - `signal-noise/dismiss-candidate` | `edit_post` — Dismiss a scan candidate (idempotent postmeta write)
@@ -629,7 +629,7 @@ The Core AI plugin's AI Workspace (AI 1.6.0) offers its assistant an ability onl
 |---|---|
 | `signal-noise/cron-health-summary` | `ok`, `status`, `checked_at`, `recurring`, `on_schedule`, `overdue[]` (`job`, `cadence`, `overdue_by`), `missing[]` (cron hook names), `cron_disabled_constant`, `cron_stalled_no_runner`, `disable_wp_cron`, `summary` (a sentence built from the counts). |
 
-Read and left off, with the reason: `watches` (ripe notes name stale application passwords, administrators with no second factor, where the login address is published, modified file paths, Cloudflare error text and agent-written findings; the remote twin withholds the same); `get-health-scan` (partial and failed rows carry post ids, post titles that may be unpublished, and a reason); `cache-freshness` (`purges.rows` are open-ended ledger rows); `get-cron-history` (a handler's free-text error); `list-cron-events` (event arguments); `uptime-status` and `get-deploy-status` (`force_refresh` fetches outward); `get-analytics-summary` (queries the analytics store); anything about keys or accounts; every write.
+Read and left off, with the reason: `watches` (its notes are written for the owner; the remote twin withholds the same); `get-health-scan` (partial and failed rows carry post ids, post titles that may be unpublished, and a reason); `cache-freshness` (`purges.rows` are open-ended ledger rows); `get-cron-history` (a handler's free-text error); `list-cron-events` (event arguments); `uptime-status` and `get-deploy-status` (`force_refresh` fetches outward); `get-analytics-summary` (queries the analytics store); anything about keys or accounts; every write.
 
 **It declares; it does not admit.** AI 1.6.0 ships declaration-based admission off (`wpai_workspace_tool_admission_enabled` or `WPAI_WORKSPACE_TOOL_ADMISSION`, temporary until WordPress/ai#354), so nothing reaches the Workspace until the owner turns that switch on. The switch is site-wide and admits every plugin's declared abilities, so the plugin does not turn it. `tests/ai-workspace-tools.php` pins the list to its exact set (adding a name fails until its fields are read and a field test exists), with a deny-list and a remote-twin wrapper check behind it; `tests/cron-dashboard.php` runs the registered callback on a fixture with missing jobs and one overdue job, and pins the exact top-level keys, the exact keys of an overdue row, and the type of every value.
 

@@ -206,7 +206,7 @@ const SNT_OS_ATTENTION_LAST_OPT  = 'snt_os_attention_last';
  * What the Posts window's Attention pill reads: the app's LAST composition,
  * never a new one.
  *
- * THE DECISION (docs/plans/2026-09-12-posts-window-moves.md, phase 2): the
+ * THE DECISION: the
  * pill never pays for a composition. attention_rows() runs nine readers and
  * caches them for 60 s; the app window pays that when it opens, and the pill
  * shows what the app last knew. No transient → `count: null, stale: true`,

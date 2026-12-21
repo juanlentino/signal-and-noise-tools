@@ -6,8 +6,7 @@
  * The ratio pins are HAND-DERIVED from the WCAG 2.x formula (or are the
  * spec's own published examples), never recomputed with the code under
  * test — a test that recomputes its expectation with the SUT passes on
- * identical garbage (docs/r2-prep.md §2C, and the determinism-tests
- * lesson).
+ * identical garbage.
  *
  * Run: php tests/health-contrast-tokens.php
  */

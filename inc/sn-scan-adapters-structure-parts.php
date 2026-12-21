@@ -227,7 +227,7 @@ function snt_sn_scan_adapter_duplicate_body( $allowed_ids ) {
 		'posts_examined' => (int) ( $result['posts_scanned'] ?? 0 ),
 		// The underlying scan doesn't expose a skip breakdown (empty-body
 		// posts are silently excluded from grouping, not counted) — never
-		// fabricated here; documented limitation, see FINDINGS.md.
+		// fabricated here; a documented limitation.
 		'posts_skipped'  => 0,
 		'truncated'      => ! empty( $result['truncated'] ),
 	);

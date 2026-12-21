@@ -23,7 +23,7 @@
  * wp-config.php is readable by no web request. Same reasoning as
  * SN_MCP_READ_DISABLED and SN_MCP_REMOTE_DISABLED. 15.2.0 let the keyring fill
  * an empty constant from an option or the site secret, against this rule;
- * 2026-10-26 took that back (docs/audits/2026-10-26-mcp-doors.md, F5). Do not
+ * 2026-10-26 took that back. Do not
  * re-add a filter or a fallback here: a database read must not open the bridge.
  *
  * Prior art for verifying an INBOUND Worker credential is

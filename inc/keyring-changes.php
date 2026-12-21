@@ -7,8 +7,7 @@
  * the value written, and the context that wrote it. Hooked on the option
  * actions, not the save handler, so a writer nobody expected is caught too.
  * Never the value, nor any part of it: until 2026-10-26 each line carried the
- * value's last four characters, which the read door then served to agents
- * (docs/audits/2026-10-26-mcp-doors.md, N3). Lines from then are scrubbed on
+ * value's last four characters, which the read door then served to agents. Lines from then are scrubbed on
  * read and on the next write.
  * Read through `signal-noise/keyring-status` (`changes`).
  *

@@ -2,7 +2,7 @@
 /**
  * Signal & Noise Tools — the cross-instrument path JOIN KEY.
  *
- * Phase 0 of docs/proposals/measurement-weave-2026-08-31.md.
+ * Phase 0 of the measurement weave.
  *
  * THE PROBLEM, MEASURED 2026-09-01. Four path spellings live in this codebase,
  * and they disagree on 5 of 10 realistic inputs:

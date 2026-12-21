@@ -12,8 +12,6 @@
  * anonymous-only except the headers. Every route decision is delegated to
  * inc/rest-hardening-policy.php; nothing here hardcodes a route.
  *
- * @see docs/REST-HARDENING.md Rationale, hook order, verification matrix.
- *
  * @package SignalNoise
  * @since 9.83.0
  */

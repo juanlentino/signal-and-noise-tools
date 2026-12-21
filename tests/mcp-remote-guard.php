@@ -56,7 +56,7 @@ ok( array(
 	'signal-noise/remote-get-health-scan',
 	'signal-noise/remote-get-rss-stats',
 	'signal-noise/remote-get-deploy-status',
-	// v13.52.0 — the three ratified twins (D-rulings, docs/BACKLOG.md).
+	// v13.52.0: the three ratified twins (owner rulings).
 	// anchor is deliberately absent: RULED LOCAL (D1).
 	'signal-noise/remote-provenance-integrity-status',
 	'signal-noise/remote-machine-readers-summary',

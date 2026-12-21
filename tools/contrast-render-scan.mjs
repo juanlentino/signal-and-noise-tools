@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The RENDERED-PAIR contrast tier (r3-prep §3C).
+ * The RENDERED-PAIR contrast tier.
  *
  * The third and last tier. The other two live in inc/health-contrast-tokens.php
  * and inc/health-contrast-usage.php, and both are honest about what they cannot

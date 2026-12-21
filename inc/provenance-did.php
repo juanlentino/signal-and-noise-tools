@@ -95,7 +95,7 @@ function sn_prov_did_document() {
 	// Fed by sn_prov_key_history(), the SAME validated producer the keys
 	// mirror consumes — a malformed row is dropped in one place, not two.
 	// Note this path is exercised by fixtures only: nothing yet WRITES
-	// sn_prov_key_history (see docs/ops/key-rotation-runbook.md), so its
+	// sn_prov_key_history, so its
 	// first live use will be the first real rotation.
 	foreach ( sn_prov_key_history() as $retired ) {
 		$bytes = base64_decode( (string) $retired['public_key_base64'], true );

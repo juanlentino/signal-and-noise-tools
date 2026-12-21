@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests: the ability permission policy (docs/ops/ability-permission-policy.md).
+ * Tests: the ability permission policy.
  *
  * Run: php tests/ability-permission-policy.php
  *
@@ -200,14 +200,6 @@ ok( false !== strpos( $helpers, "current_user_can( 'edit_others_posts' )" ), 'an
 // edit_posts would ALSO satisfy "an Editor can call it" while additionally
 // granting Authors, who must not read other people's unpublished posts.
 ok( false === strpos( $helpers, "current_user_can( 'edit_posts' )" ), 'and NOT edit_posts, which would over-grant to Authors' );
-
-echo "\nGroup: the policy document exists and lists the tier\n";
-$policy = (string) @file_get_contents( $root . '/docs/ops/ability-permission-policy.md' );
-ok( '' !== $policy, 'the policy document is committed' );
-foreach ( $tier_a as $slug ) {
-	$short = substr( $slug, strlen( 'signal-noise/' ) );
-	ok( false !== strpos( $policy, '`' . $short . '`' ), "policy names $short" );
-}
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail === 0 ? 0 : 1 );

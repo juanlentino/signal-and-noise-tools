@@ -18,8 +18,7 @@
  * ~/.claude/session-data/SN-MCP-new/sn-scan-spec.md is the contract this
  * file implements (deterministic candidate IDs, targets[]/evidence/
  * apply_hint shape, confidence-DESC/candidate_id-ASC ordering, opaque
- * cursor pagination). docs/mcp-consolidation/FINDINGS.md's session-4
- * section records every deviation from the spec and why.
+ * cursor pagination).
  *
  * THIN WRAPPER, not an ability-to-ability proxy: every adapter in
  * inc/sn-scan-adapters.php calls the SAME internal PHP functions the five
@@ -31,7 +30,7 @@
  * six sources (near_duplicate, link_candidates) share inc/ml-kernel.php's
  * TF-IDF/cosine primitives (the ML-kernel family); the other four are pure
  * structural detectors that never touch the kernel — the "two scan
- * families" finding from FINDINGS.md #5.
+ * families" finding.
  *
  * Zero AI anywhere in this file or its adapters. sn_scan itself never
  * calls a model — the orphan_media adapter deliberately wraps the SQL

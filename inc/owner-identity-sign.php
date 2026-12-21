@@ -3,8 +3,8 @@
  * Signal & Noise Tools: the owner identity signer (SN Traffic Lanes, Phase 1).
  *
  * Two bearer formats, one HMAC construction, shared byte for byte with the
- * analytics Worker and the rights-signals Worker (build contract and test
- * vectors: docs/plans/traffic-lanes-2026-10-15.md):
+ * analytics Worker and the rights-signals Worker (test vectors:
+ * tests/owner-identity-sign.php):
  *
  *   device marker  cookie `sn_owner_dev` = v1.<device_id>.<YYYYMMDD>.<sig>,
  *                  sig over `v1|dev|<device_id>|<YYYYMMDD>`.

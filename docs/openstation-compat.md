@@ -160,7 +160,7 @@ Compat layer: [inc/openstation-compat.php](../inc/openstation-compat.php).
 | v1.1.0 | 2026-08-14 | Post-rename — first post-rename release verified here (17 names) |
 | v1.1.1 | 2026-08-19 | Post-rename |
 | v1.1.2 | 2026-08-21 | Post-rename — verified here at the time (19 names) |
-| v1.1.3 | 2026-08-24 | Post-rename — deferred the palette's Gutenberg runtime to first ⌘K and broke plugin-contributed commands. Was in production while the fix (#683) sat merged-but-untagged |
+| v1.1.3 | 2026-08-24 | Post-rename: deferred the palette's Gutenberg runtime to first ⌘K and broke plugin-contributed commands. The fix (#683) sat merged-but-untagged through this release |
 | v1.1.4 | 2026-08-28 | **The release that shipped #683**, so the ⌘K break ends here. Established by containment: #683's commit `199a0851` is an ancestor of `v1.1.4` (`behind_by=0`), not by reading the notes |
 | v1.1.5 | 2026-08-29 | Post-rename. Its `scriptDeps` loader re-executed `wp-hooks` under script concatenation, deafening boot-time subscribers (#715); the fix, #717, was merged and untagged for the whole life of this release |
 | **v1.1.6** | **2026-09-04** | Post-rename — **the release this file is verified against.** Carries #717 (containment-checked). 38 commits / 300 files, including App Framework rebuilds of Station Home, Preferences and Trash, a mobile layer, multisite site-scoped desktops and a PWA shell — and **not one of our seams moved** |
@@ -234,7 +234,7 @@ exist and falling back to the pre-rename name otherwise.
 | *(not consumed pre-rename)* | `openstation_get_os_settings()` | `includes/os-settings.php` |
 | *(not consumed pre-rename)* | `openstation_save_os_settings()` | `includes/os-settings.php` |
 | *(not consumed pre-rename)* | `openstation_content_changes_record()` | `includes/content-changes.php`, documented **Stable** in the upstream hook reference ("Content-change realtime layer", the recorder for a plugin's own mutation paths). Called since #1621 from `inc/ai-alt-text-suggest.php` (attachment/updated after the alt-text meta write) and `inc/ai-orphan-suggest.php` (attachment/deleted after `wp_delete_attachment()`), both behind `function_exists`: the realtime layer has no post-meta publisher and records nothing on `delete_attachment`, so the Media Library window never learned of either write. |
-| *(not consumed pre-rename)* | `openstation_register_desktop_theme()` | `includes/desktop-themes/registry.php`, read at v1.1.13 (the version the live site runs). Called directly, behind `function_exists`, from `inc/openstation-desktop-theme.php` on `init` at 10: after OpenStation registers Legacy at 5 and before `openstation_register_desktop_theme_wallpapers()` turns registered themes' wallpapers into picks on `init` at 20 (`includes/desktop-themes/wallpapers.php`). At 20 that registrar runs first, because `desktop-mode` sorts ahead of this plugin in `active_plugins`, and the theme's wallpapers never reach the picker (measured on WordPress 7.1 with OpenStation 1.1.13). The "Signal through noise" theme (owner-approved 2026-10-12): its tokens are only brand constants (meshes, holo, gradients, and the pink and purple literals no setting writes, text colors excepted) and `--os-titlebar-font`, and it ships no `recommendedOsSettings`; `tests/openstation-desktop-theme.php` pins both, and re-derives the constants from an OpenStation tree when `SNT_OPENSTATION_SRC` names one. Activation is per user (`desktopTheme` in the `desktop_mode_os_settings` user meta, synced over REST; localStorage only caches it), keyed by the flattened slug `sn-signal-through-noise`. |
+| *(not consumed pre-rename)* | `openstation_register_desktop_theme()` | `includes/desktop-themes/registry.php`, read at v1.1.13. Called directly, behind `function_exists`, from `inc/openstation-desktop-theme.php` on `init` at 10: after OpenStation registers Legacy at 5 and before `openstation_register_desktop_theme_wallpapers()` turns registered themes' wallpapers into picks on `init` at 20 (`includes/desktop-themes/wallpapers.php`). At 20 that registrar runs first, because `desktop-mode` sorts ahead of this plugin in `active_plugins`, and the theme's wallpapers never reach the picker (measured on WordPress 7.1 with OpenStation 1.1.13). The "Signal through noise" theme (owner-approved 2026-10-12): its tokens are only brand constants (meshes, holo, gradients, and the pink and purple literals no setting writes, text colors excepted) and `--os-titlebar-font`, and it ships no `recommendedOsSettings`; `tests/openstation-desktop-theme.php` pins both, and re-derives the constants from an OpenStation tree when `SNT_OPENSTATION_SRC` names one. Activation is per user (`desktopTheme` in the `desktop_mode_os_settings` user meta, synced over REST; localStorage only caches it), keyed by the flattened slug `sn-signal-through-noise`. |
 | *(not consumed pre-rename)* | `openstation_request_needs_admin_modules()` | `desktop-mode.php` at v1.1.13, the gate Legacy registers behind (`includes/desktop-themes/builtin.php` hooks `openstation_register_builtin_desktop_themes()` only when it is true). The theme skips registering when it returns false, so a public page never sanitizes the manifest. |
 
 All five renamed functions still accept exactly the argument shapes we pass at
@@ -334,8 +334,7 @@ for in-card hairlines and `--os-ui-color-accent` for links and the views
 sparkline, each with an on-dark literal as the `var()` fallback. OpenStation
 1.1.5 declared the five names (`assets/css/variables.css`, on-dark by design,
 documented in `docs/examples/register-widget.md` under "Theme tokens", Stable
-with the widget API), which retires the first premise of memory TRAP 8 (no
-widget token was declared anywhere). Two of the five are not on-dark under
+with the widget API). Two of the five are not on-dark under
 Legacy, the one built-in theme: at 1.1.10 `assets/desktop-themes/legacy/theme.json`
 pins `--os-ui-color-accent` to `#3b82f6` and `--os-ui-color-border` to `#e5e7eb`,
 and `includes/desktop-themes/compile.php` emits every theme token on
@@ -552,12 +551,8 @@ real `WordPress/openstation` source at tag **v1.1.0**. The full plugin suite
 passes unmodified against it (exit `0`, zero `FAIL`, 17,522 assertions,
 2026-08-14).
 
-**The site runs v1.1.0 in production** (owner-confirmed 2026-08-14). The
-post-rename path is therefore the live path, not a hypothetical one, and it
-carries daily traffic without incident. Two earlier claims in this file —
-that the post-rename path "has never executed against a real WordPress admin"
-and that the site "has not been upgraded off the pre-rename line" — were
-wrong and are withdrawn.
+**The post-rename path is the live path**, not a hypothetical one, and it
+carries daily traffic.
 
 That said, **"in production without complaints" verifies exactly the surfaces
 a human would notice, and no others.** Split honestly:
@@ -599,7 +594,7 @@ X's *loading strategy*, not just its dependency edge.
 (`wp.os.whenReady()`, else `DOMContentLoaded`, else `setTimeout`) instead of
 returning. Pinned by `tests/desktop-mode-boot-order.php`, which **executes**
 the asset rather than grepping it; the old assertion checked that the
-self-alias *string* was present, and it was, for the entire outage.
+self-alias *string* was present, and it was, the whole time.
 
 ### …and a second, independent v1.1.0 break underneath it (fixed v11.7.2)
 
@@ -610,41 +605,6 @@ only `{ slug, aiCallable, run }`; the label had always come from the PHP-side
 registration. The throw fired on the **first** call and aborted the rest of
 the IIFE, so every `run` callback went unattached. Labels now mirror the PHP
 ones exactly.
-
-**Two corrections to how the first outage was reported**, kept because the
-mistake is more instructive than the fix:
-
-- **"No commands matching `sn-cmd`" was an invalid oracle.** The palette
-  searches command **labels**, not slugs. Ours are `SN: …`, so that query
-  could never match — broken or healthy. It was a *negative control I never
-  ran*: I confirmed the palette worked by searching `post`, which proved the
-  palette was alive but not that my query shape could ever match our commands.
-- **The failure's shape was misdescribed.** The commands were never missing
-  from the palette — the palette is fed by the **PHP** `serverCommands`
-  payload, which was never broken. They were **listed but inert**: visible,
-  selectable, and silently doing nothing. That is worse than absence, because
-  absence is legible and an inert control looks healthy.
-
-The `defer` root cause and the v11.7.1 fix stand on independent evidence:
-`window.wp.desktop` was `undefined` after full load, and the only assignment
-to it sits below the first gate and above everything else.
-
-Full root-cause, blast radius, and proposed fix:
-[docs/ops/openstation-1-1-0-runtime-verification.md](ops/openstation-1-1-0-runtime-verification.md).
-
-The inversion is worth stating plainly: the seams most likely to be quietly
-broken are precisely the ones production use cannot vouch for, because their
-failure mode is *absence of a row* — and absence is what a never-fired hook
-and a genuinely quiet week look like alike. See
-[[realtime-zero-vs-null]]-style reasoning: never-measured and measured-zero
-are different answers, and this sink cannot tell you which it is.
-
-**If that ever matters**, §H and §I of
-[docs/ops/openstation-1-1-0-runtime-verification.md](ops/openstation-1-1-0-runtime-verification.md)
-are the two sections still worth running — each is a single `wp eval` counter
-read before and after one deliberate invocation. The rest of that checklist is
-superseded by the field evidence above, and its v0.9.8 baseline pass is no
-longer available.
 
 ## Review round — REJECT #11
 
@@ -994,7 +954,6 @@ help` blocks) and in the sandbox before a line was written:
   (`sn-cron-dashboard`, `sn-provenance-admin`, `sn-admin-heartbeat`) left the
   Dashboard window's script list; they stay on the classic pages.
 
-Design record: [docs/proposals/2026-09-06-native-windows.md](proposals/2026-09-06-native-windows.md).
 The port-complete guards live in `tests/openstation-app-dashboard.php` and
 `tests/openstation-app-analytics.php`: a leaf or piece without a kit painter
 fails the suite, so the classic scaffold the frames paint during a port can

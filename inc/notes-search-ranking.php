@@ -13,8 +13,6 @@
  * the evidence snippet through one filter, sn_notes_search_snippet. With the
  * plugin off, both are inert: today's search, byte for byte.
  *
- * Spec: docs/proposals/2026-09-11-notes-search-kernel-design.md.
- *
  * @package SignalNoiseTools
  * @since 14.0.0
  */

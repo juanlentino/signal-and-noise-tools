@@ -89,7 +89,7 @@ function snt_sn_scan_adapter_link_candidates( $allowed_ids ) {
 					'score'      => (float) ( $t['score'] ?? 0.0 ),
 					'source_url' => $src_row['url'],
 				),
-				// Deliberately null — see the ability description + FINDINGS.md:
+				// Deliberately null (see the ability description):
 				// ai-link-apply validates a positional fingerprint that only
 				// an AI-mediated suggest call (ai-link-suggest/ai-pair-suggest)
 				// can produce; this deterministic scan has no anchor/position
@@ -111,8 +111,7 @@ function snt_sn_scan_adapter_link_candidates( $allowed_ids ) {
 /* ════════════════════════════════════════════════════════════════════════
  * 6. orphan_media — structural, no ML kernel. NEW absorption: wraps the
  *    pure-SQL detector (sn_health_check_orphaned_media), never the
- *    AI-gated ai-orphan-suggest path. See FINDINGS.md session-4 for the
- *    verdict on why this qualified.
+ *    AI-gated ai-orphan-suggest path.
  * ════════════════════════════════════════════════════════════════════════ */
 
 /**
@@ -166,7 +165,7 @@ function snt_sn_scan_adapter_orphan_media( $allowed_ids ) {
 			// shared through sn_health_reference_sets(). (An earlier draft of
 			// this comment wrongly called the pre-v10.28.1 impl
 			// "TOCTOU-checked"; the adversarial review corrected it, and the
-			// gap itself was then closed in v10.28.1 — see FINDINGS.md.)
+			// gap itself was then closed in v10.28.1.)
 			// This apply_hint still bypasses the optional AI verdict step
 			// (ai-orphan-suggest); that is a product judgment call for the
 			// caller, not something apply_hint's own contract (its

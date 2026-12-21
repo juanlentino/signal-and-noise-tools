@@ -31,7 +31,7 @@
  * moment the instrument broke. The last good report is kept beside it, with
  * its age, so a reader sees both facts.
  *
- * Rows the report carries (Appendix: docs/proposals/measurement-weave-2026-08-31.md):
+ * Rows the report carries:
  *   mirror_parity     plugin enum vs deployed worker enum — unequal is RED
  *   ours_unmatched    worker families that classify ZERO upstream entries
  *   upstream_unmapped upstream tags no family of ours claims (counts, not hits —

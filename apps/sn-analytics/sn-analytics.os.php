@@ -26,8 +26,6 @@
  * Sessions, Quality, Search, Events, Traffic & edge, Login defense). Each tab is
  * its own server session painted by the frame.
  *
- * Spec: docs/proposals/2026-09-06-native-windows.md.
- *
  * @package SignalNoiseTools
  */
 

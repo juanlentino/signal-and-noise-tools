@@ -20,8 +20,7 @@
  * file's schema_error-vs-server_error split (see
  * sn_mcp_telemetry_classify_wp_error()) needs the real code, so the call
  * sites live inside sn_mcp_call_tool() itself, at the same tail positions
- * inc/mcp/mcp-rw-audit.php already uses — see FINDINGS.md for the deviation
- * note.
+ * inc/mcp/mcp-rw-audit.php already uses.
  *
  * FAIL-OPEN, always: sn_mcp_telemetry_record()'s entire body is inside a
  * try/catch, and a failed/missing table is simply a $wpdb->insert() that

@@ -19,6 +19,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - **The adapter suites run against MCP Adapter 0.7.4.** The test pin in `tools/fetch-mcp-adapter-test.sh` moves from 0.7.3 to 0.7.4 (version and sha256). Every parity and difference assertion holds unchanged on 0.7.4. Tests only: nothing the plugin ships changes.
 
 ### Documentation
+- **Internal working papers are no longer part of the public repository.** The developer documentation stays under `docs/`.
 - **Security reporting has a root SECURITY.md.** It says how to report a vulnerability privately and what is in scope. Internal security notes are no longer part of the public repository, and the README, AI.md and the three most recent changelog entries are reworded to say what each control does. The colophon's Code and Hosting rows are shortened to match.
 - **The README's label step line says what the step does.** One sentence in the "Built on core" section was shortened; nothing in the plugin changes.
 - **The README says how the plugin builds on core.** A new "Built on core" section lists what the plugin uses from WordPress 7.2 (Abilities API, AI client, Entity Fields, the MCP Adapter's filters), what it hands to the AI plugin (a stats provider, request-log rows, Workspace declarations, house voice, Markdown sections), and that it switches none of the AI plugin's experiments off, each with the file to open. README only: nothing the plugin does changes.

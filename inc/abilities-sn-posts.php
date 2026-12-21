@@ -23,7 +23,7 @@
  * Cursor: the spec (sn-mcp-consolidation.md's "shared conventions") never
  * defines a concrete cursor ENCODING, only that one exists — an opaque
  * base64(offset) is used here (see snt_sn_posts_encode_cursor /
- * _decode_cursor). Noted as a deviation-by-necessity in FINDINGS.md.
+ * _decode_cursor), a deviation by necessity.
  *
  * @package SignalNoiseTools
  * @since 10.26.0

@@ -182,7 +182,7 @@ function sn_mcp_list_tools( $door = SN_MCP_DOOR_READ ) {
  * to [] via wp_json_encode, so it must be cast to an object here to encode as
  * {}. The text block is unaffected: it stays the JSON-encoded $data, compact.
  *
- * Compact since 2026-10-26 (docs/audits/2026-10-26-mcp-doors.md, F4): pretty
+ * Compact since 2026-10-26: pretty
  * printing cost 28-34% of every text block in tokens (sn-posts 80,475 B →
  * 57,670 B) and structuredContent already carries the same data. Slashes stay
  * unescaped so paths and URLs read as written.

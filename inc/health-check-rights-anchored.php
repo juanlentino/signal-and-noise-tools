@@ -128,8 +128,7 @@ function snt_rights_anchor_targets() {
 		'license-xml'   => home_url( '/license.xml' ),
 		'tdm-policy'    => home_url( '/tdm-policy/' ),
 		// v5 (2026-08): the WebMCP bridge — the one script agents execute,
-		// anchored like the terms it acts under. Design:
-		// docs/webmcp-native-design.md.
+		// anchored like the terms it acts under.
 		'webmcp-bridge' => home_url( '/webmcp/bridge.js' ),
 	);
 }

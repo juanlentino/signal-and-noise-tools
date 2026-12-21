@@ -1,7 +1,6 @@
 <?php
 /**
  * Trailing-90d analytics backfill re-roll — Phase A Task 6
- * (plan: docs/analytics-integrity-plan.md; spec §8 in docs/analytics-integrity-design.md).
  *
  * OWNER-RUN, DEV-ONLY. Never bundled (tools/ is export-ignored), never
  * registered by the plugin loader, excluded from the CI test sweep (which

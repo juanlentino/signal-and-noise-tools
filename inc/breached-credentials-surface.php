@@ -1,7 +1,6 @@
 <?php
 /**
  * Signal & Noise Tools — breached-credential rejection, Phase 3: THE SURFACE
- * (docs/proposals/breached-credential-check-2026-08-31.md).
  *
  * Modes A (v13.58.0) and B (v13.59.0) decide; nothing yet says how they are
  * doing. Two readers, one derivation:

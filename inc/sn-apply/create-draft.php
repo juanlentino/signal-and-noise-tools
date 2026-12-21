@@ -14,8 +14,7 @@
  *
  * ── Origin (B5c) ──
  *
- * docs/mcp-consolidation session file 2026-07-30-ml-surface-adoption
- * addendum 2: the owner's ask — "put it in the drafts" — was IMPOSSIBLE
+ * The owner's ask, "put it in the drafts", was IMPOSSIBLE
  * with the tool surface as it stood (no create-post ability existed at
  * all). The constraint that shaped every decision in this file: DRAFT
  * status ONLY, never publish/future/schedule. The owner schedules by hand —

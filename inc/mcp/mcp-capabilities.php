@@ -81,8 +81,7 @@ function sn_mcp_allowlist() {
 		// Same contract as wave 1 (v12.0.0): removed here, NOT deleted — every
 		// ability stays registered, still answers wp_get_ability()->execute(),
 		// still serves its internal callers and stays REST-reachable behind its
-		// own permission_callback. Verdicts + evidence:
-		// docs/mcp-consolidation/retirement-verdicts-2026-08-25.md.
+		// own permission_callback.
 		//
 		// Absorbed, absorber live and proven:
 		//   pattern-adoption-scan -> sn-scan{pattern_adoption}
@@ -228,8 +227,7 @@ function sn_mcp_allowlist() {
 		// v14.6.1 — the Posts tab as data: per-note signals + the three flags,
 		// derived once; never inspects, syncs or probes on read.
 		'signal-noise/posts-signals',
-		// v13.1.0 — read-door coherence (owner-reopened consolidation, see the
-		// wave-3 decision amendment in retirement-verdicts-2026-08-25.md). Two
+		// v13.1.0: read-door coherence (owner-reopened consolidation). Two
 		// SECTIONED-BATCH readouts on the sn-site-facts pattern — each answers
 		// one coherent question, each section keeps its source's exact shape.
 		// PURE-READ by construction: both only dispatch to already-registered
@@ -361,7 +359,6 @@ function sn_mcp_rw_allowlist() {
 		//   regenerate-og-card        -> sn-apply{change.type:og_card}
 		// ── v13.0.0 — WAVE 2 RETIRED FROM THE DOOR ─────────────────────────
 		// Same contract as wave 1: door-only removal, nothing deleted.
-		// Verdicts: docs/mcp-consolidation/retirement-verdicts-2026-08-25.md.
 		//   block-migrations-suggest -> sn-scan{block_migrations} +
 		//     sn-apply{block_migration} (44% of its 219 windowed calls were
 		//     schema_error/refused — the consolidated path carries the

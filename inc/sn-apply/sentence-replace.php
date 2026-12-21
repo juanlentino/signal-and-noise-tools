@@ -8,7 +8,7 @@
  * is minted by its own scan/suggest pipeline (drift's is
  * md5(phrase|window), inc/ai-drift-phrase-suggest.php), so a caller
  * composing its OWN edit can never produce one — fingerprint parity, the
- * same rule FINDINGS.md records for why link_candidates carries no
+ * same rule that explains why link_candidates carries no
  * apply_hint. sentence_replace swaps the concurrency proof for one a
  * composing caller CAN legitimately produce: the LIVE post's
  * content_hash (snt_corpus_content_hash(), the exact value

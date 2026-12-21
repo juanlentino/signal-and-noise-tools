@@ -7,7 +7,6 @@
  * and the flow that deposits it after the anchor confirms. The DOI flows
  * back through sn_zenodo_doi_for() into the schema, the citation tool, the
  * site map and llms-full.txt. The papers stay with SSRN (owner, 2026-09-17).
- * See docs/zenodo-doi-design.md.
  *
  * @package SignalNoiseTools
  * @since 15.11.0

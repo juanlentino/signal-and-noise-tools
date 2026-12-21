@@ -74,8 +74,8 @@ the input and the tag does not exist yet. It finds the commit that set the
 header (the squash commit, never main's head) and tags it. It creates no
 GitHub release: the site's updater reads tags, and nothing reads a release.
 
-The cut is a PR because direct pushes to `main` are refused (ruleset, admin
-bypass is PR-only since 2026-09-11). `cut-release.sh` refuses a dirty tree,
+The cut is a PR because `main` takes changes through pull requests only.
+`cut-release.sh` refuses a dirty tree,
 an empty Unreleased, a next version that does not sort above the current one,
 and a previous release whose section grew after its tag (a branch opened
 before that cut lands its bullet under a released heading; the guard names
@@ -93,7 +93,6 @@ headline starts with `BREAKING:`.
 ## See also
 
 - The theme's [docs/VERSIONING.md](https://github.com/juanlentino/signal-and-noise/blob/main/docs/VERSIONING.md): the same scheme, the same day.
-- [proposals/2026-09-11-versioning-scheme.md](proposals/2026-09-11-versioning-scheme.md): the research behind the WordPress shape, including what CalVer projects do.
 - `.github/workflows/ci.yml` "CHANGELOG entry present": a bump needs its heading, and shippable code needs an Unreleased bullet.
 - `.github/workflows/version-tag-parity.yml`: the header must have a tag on `main`, daily.
 - The workers and the provenance verifier keep SemVer: the verifier is downloaded by strangers, and the workers are versioned in their own repositories.

@@ -74,7 +74,7 @@ Pinned by `tests/workflow-page.php` and `tests/os-leaf-content-workflow.php`.
 
 ## Known limits
 
-- **Hiding is from now on, not a retraction.** A row that was public and is later unchecked leaves the Page, but it stays in the Page's older revisions (readable only by editors), in anything that copied the page while it was public (search caches, archives, a provenance signature if the page was signed), and in edge caches until their purge. Delete the revisions by hand if a row must leave the site's own history too.
+- **Hiding applies from the next save.** Unchecking a row removes it from the Page from that save on. To remove it from the Page's earlier revisions too, delete those revisions by hand.
 - **The sample is verbatim up to core's own filters.** WordPress's `capital_P_dangit` runs over page content and does not skip code blocks, so a sample containing "Wordpress" shows "WordPress".
 - **The generated markup assumes an administrator saves it.** A user without `unfiltered_html` gets the page through kses, which drops `tabindex` from the sample block and leaves it unreachable by keyboard.
 - **Only the Content form regenerates the page.** Editing the option by other means (WP-CLI, an import) does not.

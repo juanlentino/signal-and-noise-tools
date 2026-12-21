@@ -249,7 +249,7 @@ eq( 500, $GLOBALS['__posts'][ $rev_id ]['post_parent'] ?? null, 'Test 6.9: the s
 $expected_new_content = $replacement_500; // The one block, spliced in place.
 eq( $expected_new_content, $GLOBALS['__posts'][ $rev_id ]['post_content'] ?? null, 'Test 6.10: the staged revision post_content holds the REPLACED tree' );
 ok( isset( $r6['rollback'] ) && 'restore_revision' === ( $r6['rollback']['method'] ?? '' ), 'Test 6.11: rollback.method = restore_revision' );
-eq( $rev_id, $r6['rollback']['revision_id'] ?? null, 'Test 6.12: rollback.revision_id = the staged revision (mode:"revision" never touches the live post, so there is no separate PRE-apply revision to point at — see FINDINGS.md session 6b for this deviation from the spec\'s own illustrative example)' );
+eq( $rev_id, $r6['rollback']['revision_id'] ?? null, 'Test 6.12: rollback.revision_id = the staged revision (mode:"revision" never touches the live post, so there is no separate PRE-apply revision to point at, a deviation from the spec\'s own illustrative example)' );
 
 /* ════════════════════════════════════════════════════════════════════════
  * ACCEPTANCE TEST 8 (run right after 6, while the revision from test 6 is

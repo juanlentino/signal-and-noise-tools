@@ -87,9 +87,7 @@
  * resolved), latency_ms is always 0 — neither seam has a timing start point
  * (the runner passes no start time through either hook), and the
  * `latency_ms INT NOT NULL DEFAULT 0` column cannot hold NULL regardless;
- * storing a fabricated duration would be worse than an honest zero. See
- * docs/mcp-consolidation/FINDINGS.md for this deviation from the original
- * "leave it NULL" brief.
+ * storing a fabricated duration would be worse than an honest zero.
  *
  * Fail-open + kill switch: identical to the MCP layer, for BOTH seams. The
  * same `sn_mcp_telemetry_enabled` filter gates this file too — one switch

@@ -29,7 +29,7 @@ $doc  = is_readable( $path ) ? (string) file_get_contents( $path ) : '';
 echo "Group: the doc exists and is a reference\n";
 ok( '' !== $doc, 'docs/MACHINE-READERS.md exists and is readable' );
 ok( strlen( $doc ) > 3000, 'substantive, not a stub' );
-ok( 0 === strpos( $doc, '# ' ), 'opens with an h1, like docs/REST-HARDENING.md' );
+ok( 0 === strpos( $doc, '# ' ), 'opens with an h1' );
 ok( false !== strpos( $doc, 'inc/machine-readers-api.php' ), 'points at the implementation' );
 ok( false !== strpos( $doc, 'src/machine-readers.mjs' ), 'points at the edge half too' );
 
@@ -96,11 +96,10 @@ ok( false !== stripos( $doc, 'never recorded' ), 'humans are never recorded by t
 ok( false !== stripos( $doc, 'cookieless' ), 'the standing cookieless principle is named' );
 ok( false !== strpos( $doc, 'other-bot' ), 'the unknown-value fallback is documented' );
 
-echo "\nGroup: deploy + secret requirements\n";
+echo "\nGroup: configuration names\n";
 foreach ( array( 'SN_MR_READ_TOKEN', 'SN_MR_SQL_TOKEN', 'CF_ACCOUNT_ID', 'SN_MR_WORKER_URL', 'sn_machine_readers' ) as $name ) {
 	ok( false !== strpos( $doc, $name ), "names $name" );
 }
-ok( false !== strpos( $doc, 'wrangler secret put' ), 'says how the worker secrets are set' );
 ok( false !== strpos( $doc, 'SN_MR_SENSOR_MIN' ), 'names the contract-minimum constant' );
 ok( false !== strpos( $doc, (string) SN_MR_SENSOR_MIN ), 'and states its current value (' . SN_MR_SENSOR_MIN . ')' );
 

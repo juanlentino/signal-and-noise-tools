@@ -48,8 +48,8 @@
  * re-verify against the PINNED Abilities API version before citing this
  * layer as a control). The layer this repo DOES prove is the edge gate,
  * mutation-verified in the Worker suite, plus the strip pins here proving
- * the twins never declare the key. Spec: remote-mcp-increments-2-and-4.md
- * §3. Each stripped twin below carries the strip comment inline.
+ * the twins never declare the key.
+ * Each stripped twin below carries the strip comment inline.
  *
  * @package SignalNoiseTools
  * @since 11.1.0

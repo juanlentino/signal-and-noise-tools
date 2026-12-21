@@ -285,7 +285,7 @@ $l_at = strpos( $html3, 'Reads stylesheet declarations at rest' );
 he_assert( is_int( $h_at ) && is_int( $d_at ) && $h_at < $d_at, 'the failing-count HEADLINE renders before (outside) the fold' );
 he_assert( is_int( $l_at ) && $l_at < $d_at, 'the limits sentence renders before (outside) the fold — a reader who trusts the headline still meets the caveat' );
 // The limits sentence used to defer its three blind spots to "the headless
-// render tier (r3-prep §3C)" — a surface that is now DECIDED AGAINST, not
+// render tier", a surface that is now DECIDED AGAINST, not
 // pending. Deferring a known gap to something nobody will build tells the
 // reader to wait instead of to act. Pin the CLAIM, not the wording: no promise
 // of a future tier, and the hand-run instrument named so the next step is

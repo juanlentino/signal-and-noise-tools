@@ -3,7 +3,7 @@
  * Signal & Noise — admin POST handlers: Cloudflare credentials and manual purge.
  *
  * Split out of inc/admin-post-actions.php in v12.21.2, which had grown to
- * 1,682 lines (see docs/REFACTOR-admin-post-actions.md). Nothing about the
+ * 1,682 lines. Nothing about the
  * contract changed: each handler is still fn( array $post ): string returning
  * a ?sn_flash=… code, and sn_admin_post_handlers() in inc/admin-post-handler.php
  * still reaches it BY NAME, which is why the move is invisible to dispatch.

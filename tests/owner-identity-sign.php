@@ -2,7 +2,7 @@
 /**
  * The owner identity signer (SN Traffic Lanes, Phase 1): the device marker
  * and the agent token, pinned byte for byte to the build contract's test
- * vectors (docs/plans/traffic-lanes-2026-10-15.md, checkpoint 2), plus the
+ * vectors, plus the
  * tampered, expired, too-far-future, too-old and previous-key cases.
  * Run: php tests/owner-identity-sign.php
  */

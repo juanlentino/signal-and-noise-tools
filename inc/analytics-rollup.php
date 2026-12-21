@@ -39,7 +39,7 @@
  * SELECT — scroll_sum/scroll_events/time_sum/time_events, every one
  * _sample_interval-weighted — and a SECOND query for pageview_visits (distinct
  * visitor-days with ≥1 pv), merged per (day, path, class) in PHP, because the
- * single-query gated distinct 422s on live AE (P0.1, docs/analytics-integrity-plan.md).
+ * single-query gated distinct 422s on live AE.
  * The stored scroll_avg/time_avg now come from the weighted ratio sum/events
  * (identical to avgIf at sample interval 1; correct under sampling).
  *
