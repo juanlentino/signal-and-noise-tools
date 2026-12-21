@@ -33,8 +33,6 @@
  * is its own server session painted by the frame, while `sub` and parameters
  * live in tab session state.
  *
- * Spec: docs/proposals/2026-09-06-native-windows.md.
- *
  * @package SignalNoiseTools
  */
 

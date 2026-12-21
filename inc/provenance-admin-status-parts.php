@@ -147,8 +147,8 @@ function sn_prov_admin_system_status() {
 		// returns a DEFINED constant even when blank and never reads the option,
 		// so "constant", "option" and "default" all serve values that look
 		// identical on the page. During a rotation that ambiguity is the whole
-		// problem. Read-only by design: see docs/ops/key-rotation-runbook.md for
-		// why rotation is a ceremony with a mandatory order and not a form field.
+		// problem. Read-only by design: rotation is a ceremony with a
+		// mandatory order and not a form field.
 		'signing_key' => array(
 			'id'                   => sn_prov_key_id(),
 			'introduced_at'        => sn_prov_key_introduced_at(),

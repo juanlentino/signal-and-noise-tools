@@ -5,8 +5,7 @@
  * The ledger (every signed document with its DOI state), the status and one
  * action. The environment switch, the ledger concept DOI and the downloads
  * line are on Settings › Accounts and connections since 2026-11, with the
- * tokens (keyring rows); this leaf keeps one line saying so. See
- * docs/zenodo-doi-design.md.
+ * tokens (keyring rows); this leaf keeps one line saying so.
  *
  * @package SignalNoiseTools
  */

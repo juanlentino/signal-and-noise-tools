@@ -7,7 +7,7 @@
  * minted, with their reasons. Read-only: it never deposits. The deposit runs
  * from the anchor confirmation, the hourly pass and the Connections › Zenodo
  * leaf; an MCP write for it would be an sn-apply change type, deliberately
- * not built until asked for (docs/zenodo-doi-design.md).
+ * not built until asked for.
  *
  * @package SignalNoiseTools
  * @since 15.11.0

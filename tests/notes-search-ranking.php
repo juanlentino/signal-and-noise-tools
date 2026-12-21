@@ -2,8 +2,7 @@
 /**
  * Tests: notes search served by the kernel (v14.0.0).
  *
- * The spec: docs/proposals/2026-09-11-notes-search-kernel-design.md. Three
- * groups — ranking, the posts_clauses shaping, the snippet — plus the
+ * Three groups (ranking, the posts_clauses shaping, the snippet) plus the
  * ACCEPTANCE FIXTURE: a two-word query where core's every-word LIKE misses
  * the note the kernel ranks first. Asserted red against the unhooked clauses
  * before green, so the guard is proven able to fail.

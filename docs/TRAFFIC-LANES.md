@@ -2,8 +2,7 @@
 
 The lanes themselves (nine lanes, the beacon and machine sensors, the nightly
 rollup into `wp_sn_analytics_lanes`) are described in `inc/analytics-lanes.php`
-and `inc/analytics-lanes-beacon.php`. The plan those files cite,
-`docs/plans/traffic-lanes-2026-10-15.md`, is not in this repository. This page
+and `inc/analytics-lanes-beacon.php`. This page
 covers the two follow-ups of 2026-10-16.
 
 ## Live snapshots

@@ -37,7 +37,7 @@ the page, not just here.
 | --- | --- |
 | **S&N Analytics, Machine readers** (view; native painter `apps/sn-analytics/parts/painters/view-machine-readers.php`, classic body `inc/analytics-view-machine-readers.php`) | Who reads, and for what. Its own 7/14/30/90-day window (a longer page range opens at 90 days and says so). A hero band: the evidence legend, the headline tiles, and one finding built from the payload (training reads claimed, the control-token reads taken out, how many Cloudflare verified and from whose network), linking to Reader evidence. Then the family delta cards (readers only); Who reads and What for (each family and purpose with its evidence strip) and Rights files and Feed fetches, each pair side by side only when within 1.5x of each other's height; and the reference bands (observed vs declared, AI-training counted both ways, agent by purpose, surfaces), each capped with a "+N more" line. No folds. Both machine views read the edge sensor with its own credentials, so they open with Analytics Engine unconfigured. |
 | **S&N Analytics, Reader evidence** (view; `view-reader-evidence.php`, `inc/analytics-view-reader-evidence.php`) | How each count is known. Claim against proof (two tiles, the strip, the since line); Signed beside Verified, and the line that tells them apart; the split by family and by purpose; control tokens; "Is this crawler real" (named agents with reads Cloudflare did not verify, each with its top network); the unnamed samples with their verified reads and networks; and reader anomalies (a two-series verified and unverified day histogram on the native surface, a day table on the classic one, then the co-movement verdicts). |
-| **Monitoring, Machine Readers** (S&N Dashboard leaf and wp-admin tab) | Configuration only since the evidence-basis arc: the sensor status pills with the two links "Machine readers in S&N Analytics" and "Reader evidence in S&N Analytics", the two Site Health verdicts (crawler-list drift, reader anomalies), the Edge sensor readout beside the read token's state (the Worker URL form, `sn_action=machine_readers_save`, unchanged, is on Settings › Analytics since 2026-11, and the leaf says so in one line), and the monthly rights evidence, which stays here because it posts forms. Before the arc this leaf was the MIXED composition of v12.22.0 (`docs/proposals/admin-leaf-composition-2026-08-23.md`); every reading it carried now lives in one of the two views above. |
+| **Monitoring, Machine Readers** (S&N Dashboard leaf and wp-admin tab) | Configuration only since the evidence-basis arc: the sensor status pills with the two links "Machine readers in S&N Analytics" and "Reader evidence in S&N Analytics", the two Site Health verdicts (crawler-list drift, reader anomalies), the Edge sensor readout beside the read token's state (the Worker URL form, `sn_action=machine_readers_save`, unchanged, is on Settings › Analytics since 2026-11, and the leaf says so in one line), and the monthly rights evidence, which stays here because it posts forms. Before the arc this leaf was the MIXED composition of v12.22.0; every reading it carried now lives in one of the two views above. |
 | **SN Provenance** (Desktop Mode tile; SN Machine Readers from v10.1.0, folded into it on 2026-10-04) | A glance under the anchors: machine reads in the window, the identity split (this site’s own tools a part of their own, not readership), the parts of the bar as rows with what sits inside each nested under it (verified by Cloudflare and by the vendor's published ranges; reads that failed a check, by reason, and control tokens under "Named themselves, not verified"), AI-training reads as the verified figure with the claimed figure in the row's title and a small evidence strip, the top reader family (first-party and control tokens out), and the crawler-list verdict only when it is not in sync, served by `/wp-json/signal-noise/v1/desktop/machine-readers`. Its link opens Machine readers in S&N Analytics. |
 | **Content Health, Rights signals** | A separate drift probe ([`inc/health-check-rights-signals.php`](../inc/health-check-rights-signals.php)) that verifies the rights surfaces themselves are still standing. It is a sibling of this surface, not part of it. |
 
@@ -59,44 +59,25 @@ surface).
 
 Notes that matter when reading the responses:
 
-- **The aggregate read is CAPPED, and the cap is now declared.** The aggregate
+- **The aggregate read is CAPPED, and the cap is declared.** The aggregate
   groups by eleven dimensions crossed with day, so its row count scales with the
-  window. Until Worker v1.23.0 it declared no `LIMIT` and inherited the SQL API's
-  own silently while reporting `limit: null`. Because a consumer derives a total
-  by summing the returned rows, a truncated read did not look degraded, it looked
-  like less traffic: a 60-day read once summed to barely more than a 30-day read,
-  and a derived prior period reported a 15x surge that never happened.
+  window. Since Worker v1.23.0 it declares its `LIMIT`. A consumer derives a total
+  by summing the returned rows, so the sum of a truncated read is a floor, never
+  the total.
 - **`view=totals` is the figure to trust.** It groups by day alone, so a 90-day
   window returns at most 90 rows and the sum is exact however wide the window
   gets. `snt_mr_summary_payload()` reads it for `total` and falls back to the
   aggregate sum against an older edge, reporting which it used in `total_exact`.
   Every response also carries `rows` and `truncated`.
-### Why the numbers are the size they are (2026-08-29)
+### Why the numbers are the size they are
 
-Two figures on this surface look alarming and are not. Both were investigated to a
-definite answer, and both are recorded here so the investigation is not repeated.
-
-**Coverage is 33 days because the sensor is 32 days old.** A 60-day read returns
-about 33 day-rows, so a derived prior period over days 31 to 60 sees roughly two
-days of traffic and reports it as a collapse or a surge depending on direction.
-The cause is neither retention nor truncation nor sampling: the machine-readership
-sensor shipped in Worker **v1.4.0 on 2026-07-28**, and the dataset holds exactly
-what has been written since. Analytics Engine's own retention is far longer, so
-coverage grows by one day per day with no action required.
+**Coverage is as long as the sensor is old.** The dataset holds what has been
+written since the machine-readership sensor shipped, and Analytics Engine's own
+retention is longer, so coverage grows by one day per day with no action required.
 
 - `days_covered` reports it, counted from the totals view's day-rows.
-- The dashboard widget refuses to derive a delta while the requested baseline
-  window exceeds it, showing "33d of data" in place of a comparison.
-- **REVISIT CONDITION: the 30-day-over-30-day delta becomes honest on 2026-09-26**,
-  when the sensor reaches 60 days. Nothing needs changing then; the guard stops
-  firing on its own. If a delta is still suppressed after that date, the cause is
-  new and worth investigating.
-
-The separate `LIMIT` work in Worker v1.23.0 stands on its own terms. The aggregate
-view really did inherit the SQL API's row cap while reporting `limit: null`, which
-is a defect whether or not it had fired yet. It was not, however, the cause of the
-delta, and the `totals` view added alongside it is what made the real cause
-measurable.
+- The dashboard widget derives a delta only when the requested baseline window is
+  covered, and shows the days of data it has in place of a comparison otherwise.
 
 **The `unknown` purpose share is a maturity curve, not a gap in the code.** About
 a third of third-party reads carry `purpose = unknown`, which means the taxonomy's
@@ -258,8 +239,8 @@ survives can carry markup even before escaping.
 - **`agent` names the exact crawler** (v10.80.0). vendor plus purpose already
   separates GPTBot from ChatGPT-User, but the agent id says so outright, and it
   is stored for Analytics Engine's 90 days rather than Workers Logs' 7.
-- **`first_party` flags the site's own monitoring.** At v1.11.0 the owner's
-  Better Stack monitor was 6,403 of 17,463 reads (37%): the site measuring
+- **`first_party` flags the site's own monitoring.** At v1.11.0 the site's own
+  uptime monitor was 6,403 of 17,463 reads (37%): the site measuring
   itself rather than readership. Purpose totals exclude it and say so.
 
 **12 surface classes** (`snt_mr_valid_surfaces()`), coarse on purpose so that no
@@ -548,7 +529,7 @@ count could be checked:
 
 - `verification.source`: the verified-bot category Cloudflare sets on a request
   it has matched to a known bot operator (`verified_bot` on an aggregate row,
-  Worker v1.27.0, set by a zone Transform Rule, so a client cannot set it).
+  Worker v1.27.0; the edge sets it, a client cannot).
 - `verification.since`: when the sensor began recording it, the first
   aggregate row with a non-empty `verified_bot`
   (`SN_RIGHTS_EVIDENCE_VERIFIED_SINCE`).
@@ -640,7 +621,7 @@ which it can be stopped.
   post at the next pass if their window has passed. On Machine Readers a
   waiting month has View, Hold and Post now; a held month has View and Lift.
   Post now (owner, behind a confirm) posts a composed, unheld month at once,
-  bypassing the window; it never composes.
+  without waiting for the window; it never composes.
 - **A fault holds a month on its own,** storing a reason in
   `sn_rights_evidence_hold_reasons` (shown on both twins, in the watch and in
   the `rights-evidence` read's `hold_reasons`): a compose or ledger-walk error
@@ -789,28 +770,21 @@ outbound request that must be gated.
 - **The token is write-only in the UI.** It is stored under the
   `machine_readers` subtree with `autoload=no`, never echoed back into the form,
   and preserved byte for byte by `sn_settings_save()` (pinned in
-  [`tests/settings-save-preserves-subtrees.php`](../tests/settings-save-preserves-subtrees.php)
-  after v9.88.0 found an Identity save destroying it).
+  [`tests/settings-save-preserves-subtrees.php`](../tests/settings-save-preserves-subtrees.php)).
 - **Only the two public endpoints are fixed constants.**
   `SN_MR_VERSION_ENDPOINT` and `SN_MR_CRAWLER_STATUS_URL` are never derived from
   settings, so no configuration value can retarget them.
-- **Transients are display-only.** Fifteen minutes, volatile-OK under Breeze.
+- **Transients are display-only.** Fifteen minutes.
   Nothing durable lives in them.
 
-## Deploy and secret requirements
+## Configuration
 
 ### Worker side (`sn-rights-signals`)
 
-Secrets are set at deploy and never live in the repo:
-
-```bash
-wrangler secret put SN_MR_READ_TOKEN   # the Bearer the plugin presents
-wrangler secret put SN_MR_SQL_TOKEN    # a Cloudflare API token with Analytics Engine read
-```
-
-`CF_ACCOUNT_ID` is a var, not a secret, and supplies the account id in the
-Analytics Engine SQL API URL. Without any one of the three, the read endpoint
-answers `503 { "error": "not_configured" }` instead of guessing.
+The Worker reads two secrets, `SN_MR_READ_TOKEN` (the Bearer the plugin
+presents) and `SN_MR_SQL_TOKEN` (the Analytics Engine read), and one var,
+`CF_ACCOUNT_ID`. None of them lives in the repo. Without any one of the three,
+the read endpoint answers `503 { "error": "not_configured" }` instead of guessing.
 
 The dataset binding is declared in `wrangler.jsonc`:
 
@@ -820,9 +794,8 @@ The dataset binding is declared in `wrangler.jsonc`:
 ]
 ```
 
-Ingress is locked to the zone (`workers_dev: false`, `preview_urls: false`, one
-`juanlentino.com/*` route). The weekly crawler-list drift check runs on the
-`23 7 * * 1` cron and is what fills `last_check`.
+The Worker answers on the site's own domain only. The weekly crawler-list drift
+check is what fills `last_check`.
 
 ### WordPress side
 
@@ -842,8 +815,7 @@ contract with the shared nonce and capability check.
 
 ## How to verify
 
-End to end, from the edge inward. Replace the token with the real one; do not
-paste it into a shell history you keep.
+End to end, from the edge inward.
 
 **1. The sensor is deployed and new enough.**
 
@@ -872,8 +844,8 @@ curl -s -o /dev/null -w '%{http_code}\n' \
   https://juanlentino.com/_sn/rights-signals/machine-readers?days=7
 ```
 
-Expect `401`. That 401 is the observable proof the Bearer gate is doing its job;
-an anonymous 200 here would be the incident.
+Expect `401`: the read endpoint answers only a request that carries the read
+token.
 
 **4. The authenticated read returns the documented shape.**
 
@@ -916,26 +888,8 @@ php tests/machine-readers-docs.php
 ## The hourly smoke test
 
 The site's hourly live probe is `.github/workflows/smoke-test.yml` in the
-**theme repo** (`signal-and-noise`), not in this plugin repo, so nothing in this
-repository can add a check to it. That is a deliberate split: the smoke test
+**theme repo** (`signal-and-noise`), not in this plugin repo: the smoke test
 probes the live site, which is theme-shaped, and it runs on the theme's cron.
-
-Two of the three sensor endpoints are good candidates for a check there, and one
-is not:
-
-- `/_sn/rights-signals/version` and `/_sn/rights-signals/crawler-list-status`
-  are public, cheap, and answer JSON, so a `check` block asserting HTTP 200 plus
-  a `sn-rights-signals` marker would catch a Worker that stopped being deployed.
-  They need an explicit block rather than the workflow's manifest-driven loop:
-  that loop enumerates `/.well-known/agents.json`, and these are operational
-  diagnostics, not advertised content surfaces, so they do not belong in the
-  manifest.
-- `/_sn/rights-signals/machine-readers` must **not** go in. The smoke runner has
-  no read token, the correct anonymous answer is 401, and a workflow that
-  carried the token would put a live secret in a job that logs response
-  excerpts.
-
-Until that block lands in the theme repo, steps 1 through 3 above are the manual
-equivalent, and the Content Health rights-signals probe covers the adjacent
-question (are the rights surfaces themselves still standing) on the site's own
-scan schedule.
+For the sensor, steps 1 through 3 above are the checks, and the Content Health
+rights-signals probe covers the adjacent question (are the rights surfaces
+themselves still standing) on the site's own scan schedule.

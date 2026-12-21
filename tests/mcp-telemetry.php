@@ -447,8 +447,7 @@ if ( ! defined( 'SNT_SN_APPLY_CHANGE_TYPES' ) ) {
 // --- status 409 → conflict, grounded on REAL constructions ---
 // All four cited below were found by a paren-balanced (perl -0777) sweep of
 // every `new WP_Error(` under inc/ carrying array('status'=>409) — 24 sites.
-// A single-line grep would have missed the multi-line ones, per the standing
-// lesson recorded twice in docs/mcp-consolidation/FINDINGS.md.
+// A single-line grep would have missed the multi-line ones.
 $cf1 = sn_mcp_telemetry_classify_wp_error( new WP_Error( 'snt_sn_apply_anchor_not_found', 'No <a> element with exactly this inner text exists.', array( 'status' => 409 ) ) );
 ok( 'conflict' === $cf1['outcome'], 'classify: snt_sn_apply_anchor_not_found (409, inc/sn-apply/link-reshape.php:117) → conflict' );
 $cf2 = sn_mcp_telemetry_classify_wp_error( new WP_Error( 'snt_orphan_no_longer', 'Attachment is now referenced and was not deleted.', array( 'status' => 409 ) ) );

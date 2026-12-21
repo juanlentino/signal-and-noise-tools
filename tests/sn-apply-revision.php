@@ -466,8 +466,8 @@ _sar_reset();
 _sar_post( 8 );
 $before_snapshot = $GLOBALS['__test_posts'][8];
 // Deliberately-wrong mechanism: stage by writing straight to the live row,
-// the exact anti-pattern every existing apply ability uses today per
-// FINDINGS.md #5. This function is local to the test file — never shipped.
+// the exact anti-pattern every existing apply ability uses today.
+// This function is local to the test file, never shipped.
 function _sar_wrong_mechanism_stage( $post_id, array $proposed ) {
 	foreach ( $proposed as $field => $value ) {
 		$GLOBALS['__test_posts'][ $post_id ][ $field ] = $value;

@@ -17,7 +17,7 @@
  * standalone name field — there is no seam to special-case a bare tool name
  * without forking that mapper for two slugs only. Registered as
  * `signal-noise/sn-site-facts`, which projects to the MCP tool name
- * `signal-noise__sn-site-facts`. Noted in FINDINGS.md.
+ * `signal-noise__sn-site-facts`.
  *
  * CRITICAL property this file is built around: 9 of the original 10 fact
  * sources are THEME abilities (`signal-and-noise/*`) that this plugin's MCP
@@ -37,8 +37,7 @@
  * theme slugs are read from inc/mcp/mcp-capabilities.php's sn_mcp_allowlist()
  * — the theme's own source is not in this repo, so most of its exact
  * input_schemas could not be independently confirmed at write time; see the
- * per-fact dispatch args below and docs/mcp-consolidation/FINDINGS.md's
- * session-3-review-round-2 note on the seo_route_meta argument-name
+ * per-fact dispatch args below; the seo_route_meta argument name is an
  * assumption that remains open):
  *
  *   theme_version      -> signal-and-noise/get-theme-version           (no args)

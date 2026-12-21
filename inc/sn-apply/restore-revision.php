@@ -3,8 +3,7 @@
  * Signal & Noise Tools — sn_apply change.type "restore_revision" (MCP
  * consolidation session 7 — the acceptance path).
  *
- * docs/mcp-consolidation/FINDINGS.md's "Session 7 pre-design" section is the
- * spec this file builds: `mode:"revision"` responses advertise
+ * What this file builds: `mode:"revision"` responses advertise
  * `rollback:{method:'restore_revision', revision_id}`, but before this file
  * no MCP path could EXECUTE a restore — accepting a staged revision meant
  * classic wp-admin or WP-CLI. Worse, the staged-META queue
@@ -30,8 +29,7 @@
  * executors.php) grants only 'publish'; a routine credential (granted
  * 'revision' only, snt_sn_apply_granted_modes()) is refused at gate 3 by the
  * SAME identity grant every other publish-only call already goes through —
- * no new identity code, no new capability check. See FINDINGS.md's "Trust-
- * posture analysis" for the fuller argument: og_card/anchor_sweep are
+ * no new identity code, no new capability check. og_card/anchor_sweep are
  * ALREADY publish-only live side effects the owner credential can execute
  * today, so this change type inherits an existing split, it does not widen
  * one.
@@ -123,7 +121,7 @@
  *
  * ── The apply_staged_meta default: TRUE, and why ──
  *
- * FINDINGS.md's "decisive fact" is the whole reason this change type exists:
+ * One fact is the whole reason this change type exists:
  * a human restoring via classic wp-admin CANNOT apply the staged-meta queue
  * — the Restore button knows nothing about it, so meta strands in
  * wp_options forever no matter how careful the human is. If this flag

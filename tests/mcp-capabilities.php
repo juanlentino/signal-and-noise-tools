@@ -290,7 +290,7 @@ $retired_to_absorber = array(
 	'signal-noise/regenerate-og-card'                => 'signal-noise/sn-apply',
 	'signal-noise/ai-alt-apply'                      => 'signal-noise/sn-apply',
 	'signal-noise/ai-drift-apply'                    => 'signal-noise/sn-apply',
-	// ── v13.0.0 — wave 2 (verdicts: docs/mcp-consolidation/retirement-verdicts-2026-08-25.md) ──
+	// ── v13.0.0: wave 2 ──
 	'signal-noise/pattern-adoption-scan'             => 'signal-noise/sn-scan',
 	'signal-noise/list-posts'                        => 'signal-noise/sn-posts',
 	'signal-noise/get-post-content'                  => 'signal-noise/sn-posts',
@@ -458,8 +458,8 @@ ok( in_array( 'signal-noise/ai-pair-suggest', $all_doors, true ) && in_array( 's
 /* ════════════════════════════════════════════════════════════════════════
  * READ DOOR = READONLY ANNOTATION (enforcement audit 2026-09-11, Phase 3).
  *
- * docs/ops/ability-permission-policy.md says the readonly annotation "is a
- * CLAIM; the execute callback is the evidence" — and nothing checked the
+ * The permission policy says the readonly annotation "is a
+ * CLAIM; the execute callback is the evidence", and nothing checked the
  * claim against the doors. Two consumers now key on it: the MCP tool
  * projection (readOnlyHint) and the rw run-route guard
  * (sn_mcp_rw_guard_run_route steps aside for readonly => true). A write

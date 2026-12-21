@@ -11,7 +11,7 @@
  *
  * The five planted cases are each a way an earlier tier was blind:
  *   1.83 rest   translucent black    — needs alpha compositing, not the declared value
- *   3.29 hover  hover-only link      — r3-prep §3C's own worked example
+ *   3.29 hover  hover-only link      (the worked example)
  *   3.49 rest   chip green on white  — the live provenance-chip defect
  *   3.49 rest   inherited colour     — no `color` declaration on the element at all
  *   3.80 rest   blood on asphalt     — passes at root, fails under the served palette
@@ -68,7 +68,7 @@ const at = ( ratio, state ) => found.filter( ( f ) => f.ratio === ratio && f.sta
 
 console.log( '\nGroup 1: every planted failure is found' );
 ok( at( 1.83, 'rest' ).length === 1, 'translucent black composites to 1.83:1 (declared value would say 21:1)' );
-ok( at( 3.29, 'hover' ).length === 1, 'HOVER-ONLY link at 3.29:1 — r3-prep §3C\'s example, unreachable by any declaration scan' );
+ok( at( 3.29, 'hover' ).length === 1, 'HOVER-ONLY link at 3.29:1, unreachable by any declaration scan' );
 ok( at( 3.49, 'rest' ).length === 2, 'both 3.49:1 greens found — the chip, and the INHERITED undeclared one' );
 ok( at( 3.8, 'rest' ).length === 1, 'blood on served asphalt at 3.80:1' );
 

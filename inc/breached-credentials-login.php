@@ -1,8 +1,7 @@
 <?php
 /**
  * Signal & Noise Tools — breached-credential rejection, Mode B: LOGIN-TIME,
- * ADVISORY, FAIL-OPEN, MEMOIZED (Phase 2 of
- * docs/proposals/breached-credential-check-2026-08-31.md).
+ * ADVISORY, FAIL-OPEN, MEMOIZED (Phase 2).
  *
  * Mode A (v13.58.0) cannot see a password set before it shipped, which on day
  * one is every password on the site. The stored value is a hash and can never

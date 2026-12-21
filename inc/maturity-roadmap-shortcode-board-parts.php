@@ -224,8 +224,8 @@ function sn_maturity_roadmap_static_board() {
 				// rewrite of its "never estimated" clause.
 				// 2026-09-08: the considering cell fell to one row after the scheduled-agent
 				// demotion. These two refill it from machinery that ALREADY EXISTS — neither
-				// asks for new collection, and both clear the denied perimeter in
-				// proposals/2026-08-27-roadmap-brainstorm.md. The first is the deliberate
+				// asks for new collection, and both clear the denied perimeter.
+				// The first is the deliberate
 				// companion to the shipped spend ledger in this family's done column.
 				// 2026-10-16: "The refusals, counted" shipped and moved to done.
 				__( 'The hand on the edit, named: an accepted change carries whether a machine proposed it and a person accepted, inside the version the chain already re-anchors; custody is untouched, the author still signs (a thread shared with Proof of origin)', 'signal-and-noise-tools' ),

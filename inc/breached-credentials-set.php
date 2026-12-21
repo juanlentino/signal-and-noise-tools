@@ -1,8 +1,7 @@
 <?php
 /**
  * Signal & Noise Tools — breached-credential rejection, Mode A: SET-TIME,
- * BLOCKING, FAIL-CLOSED (Phase 1 of
- * docs/proposals/breached-credential-check-2026-08-31.md).
+ * BLOCKING, FAIL-CLOSED (Phase 1).
  *
  * The one auth surface neither the edge guard nor two-factor can see: a
  * password that is already in a breach corpus, being SET. Plaintext exists

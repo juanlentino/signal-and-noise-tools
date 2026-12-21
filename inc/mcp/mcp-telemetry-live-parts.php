@@ -21,8 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Live: resolve the 'actor' column. The rw door's bound app-password UUID
  * resolver is door-agnostic in practice (it only reads
  * rest_get_authenticated_app_password() for the CURRENT request) so it is
- * reused for both doors here — a deviation from the letter of the task brief
- * ("the rw door's... resolver"), noted in FINDINGS.md: app-password
+ * reused for both doors here: app-password
  * attribution is equally meaningful on the read door, and there is no
  * separate read-door resolver to prefer instead.
  *

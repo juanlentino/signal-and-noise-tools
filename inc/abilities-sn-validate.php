@@ -19,8 +19,7 @@
  *
  * STATELESS + ZERO WRITES: every check is a pure read + compute, proven by
  * a write-recorder guard in tests/abilities-sn-validate.php (same pattern
- * as sn_scan's zero-writes guard, docs/mcp-consolidation/FINDINGS.md
- * session-4). ZERO MODEL CALLS: this file and both checks files never
+ * as sn_scan's zero-writes guard). ZERO MODEL CALLS: this file and both checks files never
  * reference an AI transport — pinned by a source-scan structural test
  * (acceptance test 6).
  *
@@ -31,7 +30,7 @@
  * SCOPE CUT (session 5): sn_apply does not exist yet (sessions 6-7). This
  * session pins ready_to_apply SEMANTICS only — it does not wire an actual
  * apply-time enforcement call, because there is no apply tool to enforce
- * from yet. See docs/mcp-consolidation/FINDINGS.md session-5.
+ * from yet.
  *
  * @package SignalNoiseTools
  * @since 10.30.0
@@ -43,7 +42,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Surface tokens accepted in `checks`. 'brand_voice' is not a literal
 // proposed-content field (see the input_schema below) but IS a valid
-// checks token — session-5 decision, documented in FINDINGS.md: it applies
+// checks token: it applies
 // evidence-only checks to whichever text surfaces (excerpt/meta_description/
 // og_card_title/note_summary/body) are actually resolved.
 const SNT_SN_VALIDATE_SURFACES = array(

@@ -12,7 +12,7 @@
  *
  * ── Gate 3: mode capability ──
  *
- * Per docs/mcp-consolidation/FINDINGS.md #5(c): the rw door's own hardening
+ * The rw door's own hardening
  * (kill switch, credential-split, rate limit, audit — inc/mcp/mcp-rw-guard.php,
  * inc/mcp/mcp-rw-audit.php) is DOOR-level and already gates every rw-door
  * tool call before this ability ever runs. Gate 3 is an ABILITY-level layer
@@ -86,8 +86,7 @@ function snt_sn_apply_is_owner_credential() {
  * snt_sn_apply_mode_support() in inc/sn-apply/executors.php for that second,
  * independent restriction). Default: the owner's bound credential gets both
  * modes; every other identity gets 'revision' only — a routine credential
- * does not exist yet (docs/mcp-consolidation/sn-apply-spec.md's migration
- * path step 6), so this default is a forward-looking floor, not dead code.
+ * does not exist yet, so this default is a forward-looking floor, not dead code.
  *
  * @return string[]
  */

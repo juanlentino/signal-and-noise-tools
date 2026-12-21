@@ -54,7 +54,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // switches on this list, never a hardcoded count; the
 // tests/abilities-sn-apply-delegation-sweep.php ALL-TYPES sweep loops this
 // same constant, so it REDs on its own count pin the moment a type is added
-// here without a matching sweep-table entry (watched RED, see FINDINGS.md).
+// here without a matching sweep-table entry (watched RED).
 const SNT_SN_APPLY_CHANGE_TYPES = array(
 	'block_migration', 'pattern_adoption', 'alt_text', 'link_insert',
 	'drift_replace', 'surfaces', 'og_card', 'anchor_sweep', 'create_draft',

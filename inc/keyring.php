@@ -239,6 +239,6 @@ function sn_keyring_generate_options() {
 add_filter( 'sn_server_token', static function ( $token ) { return '' !== (string) $token ? $token : sn_credential( 'srv_token' ); } );
 add_filter( 'sn_analytics_refresh_secret', static function ( $token ) { return '' !== (string) $token ? $token : sn_credential( 'srv_token' ); } );
 // No sn_bridge_secret fallback: the bridge secret is SN_BRIDGE_TOKEN or nothing
-// (inc/mcp/mcp-bridge-route.php; docs/audits/2026-10-26-mcp-doors.md, F5).
+// (inc/mcp/mcp-bridge-route.php).
 add_filter( 'sn_prov_hmac_secret', static function ( $secret ) { return '' !== (string) $secret ? $secret : sn_credential( 'prov_hmac_secret' ); } );
 add_filter( 'sn_mr_read_token', static function ( $token ) { return '' !== (string) $token ? $token : sn_credential( 'mr_read_token' ); } );

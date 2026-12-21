@@ -38,8 +38,6 @@
  * read out of its own URL; a die's message is the refusal text, word for word,
  * instead of a guess about what went wrong.
  *
- * Spec: docs/proposals/2026-09-06-openstation-hosts.md.
- *
  * @package SignalNoiseTools
  * @since 13.104.0
  */

@@ -9,8 +9,7 @@
  * tokens with its WCAG 2.2 contrast ratio and the AA verdicts at both
  * thresholds (4.5:1 body text, 3:1 large text / UI components).
  *
- * THE COVERAGE HONESTY (docs/r2-prep.md §2C, and the trap that already bit
- * this repo — a rule's presence is not its application): this is the
+ * THE COVERAGE HONESTY (a rule's presence is not its application): this is the
  * ARITHMETIC tier. It answers "which token pairs would fail if rendered
  * together", not "which failing pairs a reader actually sees" — block
  * templates inline their own colours, so the rendered-pair tier needs

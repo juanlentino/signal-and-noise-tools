@@ -11,7 +11,7 @@
  * 10.5072 DOIs that resolve nowhere and never flow into public surfaces;
  * production mints 10.5281. Every call is a bearer request with a 15 s cap,
  * no redirects followed, and every answer comes back as {ok, code, body};
- * nothing here throws. See docs/zenodo-doi-design.md.
+ * nothing here throws.
  *
  * @package SignalNoiseTools
  * @since 15.11.0

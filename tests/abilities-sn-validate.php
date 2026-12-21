@@ -5,8 +5,8 @@
  *
  * Acceptance tests from ~/.claude/session-data/SN-MCP-new/sn-validate-spec.md,
  * pinned explicitly below (search "ACCEPTANCE TEST"). Tests 2 and 3's
- * sn_apply halves are DEFERRED — sn_apply does not exist yet (sessions
- * 6-7, docs/mcp-consolidation/FINDINGS.md session-5) — this suite pins
+ * sn_apply halves are DEFERRED: sn_apply does not exist yet (sessions
+ * 6-7), so this suite pins
  * ready_to_apply SEMANTICS only.
  */
 
@@ -262,7 +262,7 @@ ok( json_encode( $run1['findings'] ) === json_encode( $run2['findings'] ), 'ACCE
 
 /* ════════════════════════════════════════════════════════════════════════
  * ACCEPTANCE TESTS 2/3 — ready_to_apply semantics (sn_apply half DEFERRED;
- * see file header + FINDINGS.md session-5).
+ * see file header).
  * ════════════════════════════════════════════════════════════════════════ */
 
 $err_case = snt_ability_sn_validate( array(

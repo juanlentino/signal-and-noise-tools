@@ -2,7 +2,7 @@
 /**
  * Signal & Noise Tools — Abilities API: sn_apply (MCP consolidation,
  * session 6b). The consolidated write tool — the only tool on the surface
- * that mutates post content, per docs/mcp-consolidation/SN-MCP-new/sn-apply-spec.md.
+ * that mutates post content.
  *
  * Registered NEW alongside every ability it absorbs (block-migrations-apply,
  * pattern-adoption-apply, ai-alt-apply, ai-drift-apply, ai-link-apply,

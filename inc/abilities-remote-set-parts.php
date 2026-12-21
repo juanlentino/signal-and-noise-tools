@@ -80,7 +80,6 @@ add_action( 'wp_abilities_api_init', function () {
 			// a phone caller must not spend the origin's upstream quotas, and the
 			// 2am case needs the last known answer, not a fresh probe. The edge
 			// gate refuses the key too — two layers, deliberately redundant.
-			// Spec: remote-mcp-increments-2-and-4.md §3.
 			'type'                 => 'object',
 			'default'              => array(),
 			'properties'           => array(),
@@ -365,7 +364,6 @@ add_action( 'wp_abilities_api_init', function () {
 			// a phone caller must not spend the origin's upstream quotas, and the
 			// 2am case needs the last known answer, not a fresh probe. The edge
 			// gate refuses the key too — two layers, deliberately redundant.
-			// Spec: remote-mcp-increments-2-and-4.md §3.
 			'type'                 => 'object',
 			'default'              => array(),
 			'properties'           => array(),

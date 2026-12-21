@@ -12,8 +12,6 @@
  * Heartbeat client) precisely because the list lived next to code about
  * something else.
  *
- * Spec: docs/proposals/2026-09-06-openstation-hosts.md.
- *
  * @package SignalNoiseTools
  * @since 13.104.0
  */

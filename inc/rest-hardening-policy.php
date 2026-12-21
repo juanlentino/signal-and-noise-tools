@@ -6,8 +6,6 @@
  * standalone harness can drive the real functions rather than stub them. The
  * wiring that consumes these decisions lives in inc/rest-hardening.php.
  *
- * @see docs/REST-HARDENING.md Rationale, hook order, verification matrix.
- *
  * @package SignalNoise
  * @since 9.83.0
  */

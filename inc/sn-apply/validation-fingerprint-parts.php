@@ -500,7 +500,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// passed fingerprint:'' for a blanked post could never reach the
 			// comparison at all — every explicit '' was silently reinterpreted
 			// as "missing" (422), making the disaster-recovery restore (this
-			// gate's own advertised use, FINDINGS.md's "decisive fact")
+			// gate's own advertised use)
 			// structurally impossible. array_key_exists() is this codebase's
 			// documented present-vs-null idiom; using it here lets an
 			// explicitly-passed '' reach hash_equals() like any other value,

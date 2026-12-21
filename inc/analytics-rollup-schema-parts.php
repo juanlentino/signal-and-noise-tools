@@ -173,8 +173,7 @@ function sn_analytics_rollup_sql( $days, $tz = '', $fold = true ) {
 	list( $day_col, $lower ) = sn_analytics_rollup_window_exprs( $days, $tz );
 
 	// The four weighted engagement columns beside the kept avgIf pair are the
-	// EXACT P0.2 shape live AE parsed on 2026-07-17 (docs/analytics-integrity-plan.md,
-	// "P0 results"). Event counts are the WEIGHTED sumIf(_sample_interval, cond)
+	// EXACT shape live AE parsed on 2026-07-17. Event counts are the WEIGHTED sumIf(_sample_interval, cond)
 	// — never a raw countIf: under sampling a count is sum(_sample_interval).
 	// pageview_visits deliberately does NOT live here: the gated single-query
 	// form count(DISTINCT if(...)) 422s on live AE (P0.1) — it comes from the

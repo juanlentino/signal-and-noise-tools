@@ -86,8 +86,8 @@ require __DIR__ . '/../inc/mcp/mcp-tools.php';
 
 // The five CONSOLIDATED tools (inc/mcp/mcp-capabilities.php's own comment:
 // sn-apply is "the fifth CONSOLIDATED tool" — there is no sixth registered
-// anywhere in inc/; sn_dismiss is still unbuilt per docs/mcp-consolidation/
-// FINDINGS.md). Each file is self-contained at registration time (own
+// anywhere in inc/; sn_dismiss is still unbuilt). Each file is
+// self-contained at registration time (own
 // top-of-file constants only) — verified by reading every one before this
 // test was written, not assumed.
 require __DIR__ . '/../inc/abilities-sn-posts.php';

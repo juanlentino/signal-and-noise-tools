@@ -251,7 +251,7 @@ function sn_health_render_contrast_report( $report ) {
  * BECAUSE THIS IS NOW THE HEADLINE, its limits have to be stated where the
  * headline is read, not only in the card's coverage sentence. A stylesheet scan
  * reads DECLARATIONS, not computed styles, so three things are invisible to it:
- * non-resting states (docs/r3-prep.md §3C's own example is a :hover link that
+ * non-resting states (one example is a :hover link that
  * measured 3.29:1), colours inlined in block markup, and the computed cascade.
  * This scan is the part answerable without a browser, and it found four real
  * defects on its own.
@@ -261,8 +261,7 @@ function sn_health_render_contrast_report( $report ) {
  * :hover / :focus-visible, which is §3C's own criterion — but it is a HAND-RUN
  * laptop instrument, and the workflow is find-then-pin: run it, pin what it
  * finds in tests/*.php (as v10.90.1 did with the 3.29:1 hover). A recurring
- * rendered census and a Health-panel ingest were scoped and DECLINED
- * (docs/proposals/render-scan-deterministic.md, Increments 1-6). So the limits
+ * rendered census and a Health-panel ingest were scoped and DECLINED. So the limits
  * line below must not defer to a coming tier — there isn't one. It names the
  * instrument instead, because telling a reader to wait for a surface nobody
  * will build is worse than telling them nothing.

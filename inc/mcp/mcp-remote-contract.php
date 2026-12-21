@@ -11,8 +11,7 @@
  * they are authored: every remote twin ability's `output_schema` (tests/mcp-remote-guard.php pins the count), which the
  * parity suite already holds byte-identical to their admin registrations.
  *
- * THE COUPLING (design doc: sn-remote-mcp-worker
- * docs/plans/2026-08-27-versioned-contract-design.md, open question 2):
+ * THE COUPLING:
  *
  * - CI direction: SN_REMOTE_CONTRACT_VERSION_HASHES pins (version → sha256
  *   over the canonical JSON of the twins' output_schemas). A change to any remote
@@ -107,7 +106,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 // Request and stuck rows gain chrome (boolean) and template[]; publish_check
 // gains chrome_paths, template_paths and graph_render, and each failure an
 // inbound_source (chrome | template | body) and template[]. Additive keys. The worker's own CONTRACT_VERSION bump is a separate PR.
-// Contract 24 (2026-10-26, docs/audits/2026-10-26-mcp-doors.md F2): the Worker
+// Contract 24 (2026-10-26): the Worker
 // declares every bridge tool's outputSchema, so structuredContent changes shape:
 // the five twins whose root is not exactly an object (analytics-events' list,
 // the four nullable reports) arrive wrapped as {result: …}, the laptop doors'

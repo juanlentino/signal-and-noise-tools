@@ -9,12 +9,11 @@
 
 Third-party agent-skill directories (skills.sh, skilld.dev, agenticskills.io) have made it
 trivial to install community-authored `SKILL.md` files into Claude Code, Cursor, and similar
-agents. A skill is markdown that an agent reads as instructions, executing inside repos that
-hold Supabase service credentials, Vercel deploy rights, and a GitHub PAT.
+agents. A skill is markdown that an agent reads as instructions, executing inside the
+repository it is installed in, with whatever access that agent has.
 
-We evaluated the skills.sh directory (~944K installs) against our stack: Next.js 15 + Supabase
-+ Vercel and Laravel + Railway (private product repos), WordPress FSE
-(juanlentino.com).
+We evaluated the skills.sh directory (~944K installs) against the kinds of projects we
+build: JavaScript and PHP web applications, and a WordPress block theme.
 
 Findings that drove the decision:
 
@@ -38,7 +37,7 @@ Findings that drove the decision:
 
 5. **The real exposure is update-time, not install-time.** A reviewed SKILL.md can be silently
    changed by its author after installation. The agent then follows instructions nobody read,
-   inside a repo with live credentials. No audit badge covers this.
+   inside the repository. No audit badge covers this.
 
 6. **Dependency chains defeat single-file vetting.** `improve-codebase-architecture` spawns
    subagents, walks `git log`, writes to `CONTEXT.md` and `docs/adr/` inline (creating files
@@ -96,7 +95,7 @@ Findings that drove the decision:
 - Extraction costs an hour per source instead of one `npx` command.
 
 **Benefits**
-- No silent-update channel into repos holding live credentials.
+- No silent-update channel into our repositories.
 - Always-on context stays lean, so our own custom skill layer keeps its trigger space instead of
   competing with thirty imported skill descriptions.
 - Rules arrive already phrased in our vocabulary and merged with our non-negotiables, which

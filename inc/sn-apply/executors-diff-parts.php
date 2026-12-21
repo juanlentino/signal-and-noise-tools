@@ -237,8 +237,8 @@ function snt_sn_apply_dry_run_diff( $type, array $resolved, array $change, array
 			// fields_changed is the more honest, more useful preview here.
 			// The output_schema's `diff` property is an open object
 			// (type:[object,null], no fixed properties), so this shape
-			// difference is not a schema violation — documented in
-			// FINDINGS.md session 7 as a deliberate, minor deviation.
+			// difference is not a schema violation: a deliberate,
+			// minor deviation.
 			$revision_id = (int) ( $payload['revision_id'] ?? 0 );
 			$diff        = $revision_id > 0 ? snt_sn_apply_revision_diff( $revision_id ) : null;
 			$diff        = is_array( $diff ) ? $diff : array( 'before' => null, 'after' => null, 'fields_changed' => array() );

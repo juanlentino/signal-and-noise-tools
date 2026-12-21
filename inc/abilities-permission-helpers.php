@@ -52,7 +52,7 @@ function snt_ability_perm_manage_options() {
 /**
  * `edit_others_posts` — the corpus READ tier (v11.21.0).
  *
- * Policy: docs/ops/ability-permission-policy.md. Every ability using this reads
+ * Every ability using this reads
  * post bodies, titles or corpus statistics and writes nothing.
  *
  * WHY NOT `edit_posts`, which the arc's scaffold proposed: these abilities read

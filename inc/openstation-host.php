@@ -36,7 +36,7 @@
  *      builders; it lives in inc/openstation-host-assets.php.
  *
  * Shared by both hosts (S&N Dashboard, S&N Analytics); nothing here knows
- * which page it is painting. Spec: docs/proposals/2026-09-06-openstation-hosts.md.
+ * which page it is painting.
  *
  * @package SignalNoiseTools
  * @since 13.104.0

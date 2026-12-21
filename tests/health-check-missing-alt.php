@@ -2,7 +2,7 @@
 /**
  * Missing-alt check — inline-SVG coverage + alt-text quality (R1).
  *
- * Two gaps this pins, both from docs/r1-prep.md:
+ * Two gaps this pins:
  *
  *   1. COVERAGE. Before R1 the check saw inline <img> only. A post whose only
  *      graphic is an inline <svg> was never even SELECTED, because the content

@@ -2,9 +2,9 @@
 /**
  * Signal & Noise — remote analytics door observability (R3 §3D Increment 4).
  *
- * Nothing recorded that the remote door was used, so every control in
- * docs/ops/remote-mcp-revoke-runbook.md assumed the owner already suspected
- * something. This module is the trigger those controls were missing.
+ * Nothing recorded that the remote door was used, so every revoke control
+ * assumed the owner already suspected something. This module is the
+ * trigger those controls were missing.
  *
  * IT IS OBSERVATIONAL, AND THAT IS A HARD CONSTRAINT. The bridge calls into
  * this file only behind function_exists(), and a test pins that the door
