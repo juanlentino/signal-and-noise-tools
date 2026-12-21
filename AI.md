@@ -6,7 +6,7 @@ What every model does in this ecosystem, what none of them is allowed to do, and
 
 A model can read, relate or judge, and it can suggest. A human clicks before anything a model said reaches a published note. Notes are never edited after publication, so the whole apparatus sits before the publish button, not after it. No model call is made on a reader's page load: every reading below is computed on a schedule or on a click in wp-admin, stored, and painted from the store.
 
-[Google's guidance on generative AI content](https://developers.google.com/search/docs/fundamentals/using-gen-ai-content), as revised on 2026-10-01, asks for the same step: a manual review of AI-generated content before publishing, including titles, meta descriptions, structured data and image alt text. This rule has been in place here since 2026-07-30. Since 2026-10-05 every one of those fields is reviewed by a person before it is published.
+[Google's guidance on generative AI content](https://developers.google.com/search/docs/fundamentals/using-gen-ai-content), as revised on 2026-10-01, asks for the same step: a manual review of AI-generated content before publishing, including titles, meta descriptions, structured data and image alt text. This rule has been in place here since 2026-07-30. Since 2026-10-05 a model fills a meta description, OG card title or excerpt only as a suggestion a person reviews.
 
 ## Three kinds of model, one job each
 
