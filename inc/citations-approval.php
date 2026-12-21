@@ -18,7 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Whether a row is on its note, in words. The state is read from the tier AND
- * the approval: an approved row whose tier is no longer public is not shown.
+ * the approval: an approved row whose tier is no longer public is not shown,
+ * and one approved at another public tier waits for the owner again.
  *
  * @param object $r A row of the citations table.
  * @return string
@@ -27,14 +28,16 @@ function sn_cit_approval_state( $r ) {
 	if ( ! sn_cit_tier_is_public( (string) ( $r->tier ?? '' ) ) ) {
 		return __( 'Not shown', 'signal-and-noise-tools' );
 	}
-	return 1 === (int) ( $r->approved ?? 0 )
+	return sn_cit_row_is_shown( $r )
 		? __( 'Shown on the note', 'signal-and-noise-tools' )
 		: __( 'Waiting for you', 'signal-and-noise-tools' );
 }
 
 /**
- * The one action a row offers the owner: hide an approved row (on any tier),
- * or show a public-tier row that is waiting. Null when there is nothing to do.
+ * The one action a row offers the owner: hide a row that is shown, show a
+ * public-tier row that is waiting (never approved, or approved at another
+ * tier), or hide an approved row whose tier is no longer public. Null when
+ * there is nothing to do.
  *
  * @param object $r A row of the citations table.
  * @return array{approved:int,label:string,name:string}|null `approved` is the value to post;
@@ -44,12 +47,13 @@ function sn_cit_approval_action( $r ) {
 	if ( (int) ( $r->id ?? 0 ) < 1 ) {
 		return null;
 	}
-	$is_approved = 1 === (int) ( $r->approved ?? 0 );
-	if ( ! $is_approved && ! sn_cit_tier_is_public( (string) ( $r->tier ?? '' ) ) ) {
+	$is_public = sn_cit_tier_is_public( (string) ( $r->tier ?? '' ) );
+	if ( ! $is_public && 1 !== (int) ( $r->approved ?? 0 ) ) {
 		return null;
 	}
-	$label  = $is_approved ? __( 'Hide from the note', 'signal-and-noise-tools' ) : __( 'Show on the note', 'signal-and-noise-tools' );
-	$source = (string) preg_replace( '#^https?://#i', '', (string) ( $r->source_url ?? '' ) );
+	$is_approved = sn_cit_row_is_shown( $r ) || ! $is_public; // what Hide undoes.
+	$label       = $is_approved ? __( 'Hide from the note', 'signal-and-noise-tools' ) : __( 'Show on the note', 'signal-and-noise-tools' );
+	$source      = (string) preg_replace( '#^https?://#i', '', (string) ( $r->source_url ?? '' ) );
 	return array(
 		'approved' => $is_approved ? 0 : 1,
 		'label'    => $label,

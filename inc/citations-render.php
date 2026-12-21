@@ -4,7 +4,8 @@
  *
  * Places a "Cited by" aside after a single note's content (outside the
  * post-content element the public ledger checks), listing ONLY citations the
- * owner approved (Integrity > Citations) whose tier the site can vouch for
+ * owner approved (Integrity > Citations) at the tier they have now, a tier the
+ * site can vouch for
  * (`verified` and `unattributed`). An `asserted` claim,
  * one whose link has since gone, is recorded and visible in the admin and shown
  * to nobody else, because publishing it would be exactly the conflation this
@@ -91,9 +92,10 @@ function sn_cit_public_html( $post_id ) {
 		if ( ! function_exists( 'sn_cit_tier_is_public' ) || ! sn_cit_tier_is_public( $tier ) ) {
 			continue;
 		}
-		// The same for the owner's approval: the query asks for approved = 1, and
-		// a row that reaches this loop without it is still not printed.
-		if ( 1 !== (int) ( $row->approved ?? 0 ) ) {
+		// The same for the owner's approval: the query asks for approved = 1 at
+		// the row's current tier, and a row that reaches this loop without it is
+		// still not printed.
+		if ( ! sn_cit_row_is_shown( $row ) ) {
 			continue;
 		}
 		$url = isset( $row->source_url ) ? (string) $row->source_url : '';

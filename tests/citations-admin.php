@@ -142,7 +142,7 @@ $wpdb->rows = array(
 	$row( 'asserted',     'https://gone.example/p',        '',               'https://juanlentino.com/notes/a/', 7, '2026-09-05 13:00:00', 200 ),
 );
 $wpdb->rows[0]->id = 11; $wpdb->rows[0]->approved = '0';
-$wpdb->rows[1]->id = 12; $wpdb->rows[1]->approved = '1';
+$wpdb->rows[1]->id = 12; $wpdb->rows[1]->approved = '1'; $wpdb->rows[1]->approved_tier = 'unattributed';
 $wpdb->rows[2]->id = 13; $wpdb->rows[2]->approved = '0';
 ob_start();
 sn_admin_render_citations_section();
