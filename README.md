@@ -18,7 +18,7 @@ The plugin requires WordPress 7.2 and is written to add to what core and the [Wo
 
 **Uses from core**
 
-- **Abilities API.** Every tool an agent gets is a registered ability. Guards sit on core's own lifecycle filters, `wp_pre_execute_ability`, `wp_ability_permission_result` and `wp_ability_execute_result`: [`inc/abilities-lifecycle-guard.php`](inc/abilities-lifecycle-guard.php).
+- **Abilities API.** Every tool the MCP doors serve is a registered ability. Guards sit on core's own lifecycle filters, `wp_pre_execute_ability`, `wp_ability_permission_result` and `wp_ability_execute_result`: [`inc/abilities-lifecycle-guard.php`](inc/abilities-lifecycle-guard.php).
 - **AI client.** All text generation goes through `wp_ai_client_prompt()`: [`inc/ai-bootstrap/generate.php`](inc/ai-bootstrap/generate.php). Spend is metered on the client's generate actions: [`inc/ai-copilot-spend.php`](inc/ai-copilot-spend.php).
 - **Entity Fields API (7.2).** The per-post settings and the Spanish pair are declared once, read-only, and added to core's own fields: [`inc/entity-fields.php`](inc/entity-fields.php).
 - **MCP Adapter.** The site keeps its own MCP doors and holds the adapter's default server to the same permission floor through the adapter's own filters: [`inc/mcp/mcp-endpoint.php`](inc/mcp/mcp-endpoint.php). CI runs the read door against the adapter and compares the two: [`tests/mcp-adapter-parity-on-adapter.php`](tests/mcp-adapter-parity-on-adapter.php).
@@ -31,7 +31,9 @@ The plugin requires WordPress 7.2 and is written to add to what core and the [Wo
 - **House voice in the official generators** (excerpt and meta description) through `wpai_system_instruction`: [`inc/ai-official-generators.php`](inc/ai-official-generators.php).
 - **Markdown.** The résumé's sections go to the AI plugin's Markdown output through `wpai_markdown_singular_sections`: [`inc/resume-formats-route.php`](inc/resume-formats-route.php).
 
-**Switches none of the AI plugin's experiments off.** Editorial Notes, Editorial Updates, text to speech and WebMCP each follow their own setting in the AI plugin, and a test fails if a lock comes back: [`tests/ai-ai-dedupe.php`](tests/ai-ai-dedupe.php). What stands between an AI edit and a signed note is a label step in front of core's save: when the words or the title of a published, signed note change, the server refuses the save until the change is classed ([`inc/editor-change-label.php`](inc/editor-change-label.php)). It holds a save only when the note is published before and after it; a draft, or a private, pending, scheduled or password-protected post, is not held.
+**Switches none of the AI plugin's experiments off.** Editorial Notes, Editorial Updates, text to speech and WebMCP each follow their own setting in the AI plugin, and a test fails if a lock comes back: [`tests/ai-ai-dedupe.php`](tests/ai-ai-dedupe.php). Those experiments work in the block editor, and a label step sits in front of its save: when a save from the block editor changes the words or the title of a published, signed note, the server refuses it until the change is classed ([`inc/editor-change-label.php`](inc/editor-change-label.php)). It holds a save only when the note is published before and after it. A draft, or a private, pending, scheduled or password-protected post, is not held, and neither is a save made outside the block editor, such as Quick Edit or a direct REST call.
+
+The same account, with the site's own pages on what each system does and proves, is at [juanlentino.com/built-on-core](https://juanlentino.com/built-on-core/).
 
 ## What it does
 
