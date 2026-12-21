@@ -339,8 +339,7 @@ function snt_sn_apply_ensure_rollback_snapshot( $post_id ) {
 /**
  * Enumerate the staged-meta queue for $post_id WITHOUT touching it — the
  * read-only twin of snt_sn_apply_apply_staged_meta_for_post() below, added
- * v10.64.0 for the threat model's R1 (docs/security/agent-surface-threat-
- * model.md): acceptance co-publishes this queue, so the dry-run review
+ * v10.64.0: acceptance co-publishes this queue, so the dry-run review
  * must SHOW it, or the owner accepts meta they never saw. Same per-post
  * index, same pre-index blind spot ("the enumeration problem, honestly
  * bounded" above), zero writes.
