@@ -47,6 +47,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 /**
  * Render callback for the sn/scheduled dynamic block.
  *
@@ -100,10 +102,9 @@ function sn_scheduled_block_render( array $attrs, $content ) {
  * 'wp is undefined'. Registering the handle here with explicit deps is the
  * proven pattern from the sibling theme's inc/blocks-register.php.
  *
- * The asset URL derives from SNT_URL (plugin_dir_url, with a trailing slash) and
- * the version from SNT_VERSION (read from the plugin docblock at bootstrap), both
- * defined in signal-and-noise-tools.php. The cache-buster therefore tracks every
- * plugin release with no second source of truth.
+ * The asset URL derives from SNT_URL (plugin_dir_url, with a trailing slash),
+ * defined in signal-and-noise-tools.php, and the version from the file's own
+ * modification time (snt_asset_ver()), so the URL changes when the file does.
  */
 function sn_scheduled_register_editor_script() {
 	wp_register_script(
@@ -112,7 +113,7 @@ function sn_scheduled_register_editor_script() {
 		// wp-data added v8.0.0: the version-swap panel reads the block tree
 		// (partner lookup) and writes the partner's boundary via dispatch.
 		array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-data' ),
-		SNT_VERSION,
+		snt_asset_ver( SNT_PATH . 'blocks/scheduled/editor.js' ),
 		true
 	);
 }

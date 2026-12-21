@@ -28,6 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 const SN_ANALYTICS_LIVE_CACHE_CONTROL = 'public, max-age=0, s-maxage=30';
 
 /**
@@ -182,7 +184,8 @@ add_action( 'rest_api_init', 'sn_analytics_live_register_routes' );
  */
 function sn_analytics_live_register_scripts() {
 	$src = SNT_URL . 'assets/live-now.js';
-	wp_register_script( 'sn-live-now', $src, array(), SNT_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
-	wp_register_script( 'sn-live-now-admin', $src, array( 'wp-api-fetch' ), SNT_VERSION, true );
+	$ver = snt_asset_ver( SNT_PATH . 'assets/live-now.js' );
+	wp_register_script( 'sn-live-now', $src, array(), $ver, array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	wp_register_script( 'sn-live-now-admin', $src, array( 'wp-api-fetch' ), $ver, true );
 }
 add_action( 'init', 'sn_analytics_live_register_scripts', 4 );

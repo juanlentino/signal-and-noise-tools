@@ -304,6 +304,10 @@ function sn_remote_analytics_allows( $slug ) {
  * all — which is the same single-route gap F2 was closed to eliminate, rebuilt
  * one increment later on a path that matters more.
  *
+ * The guard answers a caller who holds the remote capability. Every other
+ * caller is answered by core from the ability's own gate,
+ * sn_remote_analytics_allows(), which reads the switch itself.
+ *
  * Route parsing is duplicated from mcp-read-guard.php rather than imported, per
  * this file's isolation rule.
  *
@@ -324,6 +328,11 @@ function sn_mcp_remote_guard_run_route( $result, $server = null, $request = null
 		return $result;
 	}
 	if ( ! in_array( (string) $m[1], sn_mcp_remote_slugs(), true ) ) {
+		return $result;
+	}
+	// A caller without the remote capability gets core's answer from the
+	// ability's own gate, which reads the switch itself and refuses.
+	if ( ! function_exists( 'current_user_can' ) || ! current_user_can( SN_MCP_REMOTE_CAPABILITY ) ) {
 		return $result;
 	}
 	return new WP_Error(

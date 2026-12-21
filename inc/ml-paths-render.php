@@ -26,6 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 if ( ! function_exists( 'snt_ml_reading_path_neighbour_html' ) ) {
 	/**
 	 * One neighbour link ('' when the neighbour is not publicly viewable).
@@ -78,7 +80,7 @@ if ( ! function_exists( 'snt_ml_reading_path_shortcode' ) ) {
 			'snt-ml-paths',
 			plugins_url( 'assets/ml-paths.css', SNT_PATH . 'signal-and-noise-tools.php' ),
 			array(),
-			SNT_VERSION
+			snt_asset_ver( SNT_PATH . 'assets/ml-paths.css' )
 		);
 
 		$out  = '<nav class="sn-reading-path" aria-label="' . esc_attr__( 'Reading path', 'signal-and-noise-tools' ) . '">';

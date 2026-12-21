@@ -16,6 +16,9 @@ adds a bullet below. A release is a separate, deliberate act:
 - **A citation under a note is shown by its site's domain.** The "Cited by" list links each source by domain on both tiers (`inc/citations-render.php`).
 - **The two MCP routes are not listed in the REST index.** Both carry `show_in_index => false`, as the bridge already did (`inc/mcp/mcp-endpoint.php`).
 - **The public MCP server card carries no version.** The handshake still states it to a signed-in administrator (`inc/agent-discovery.php`).
+- **A switched-off MCP door answers a caller who is not signed in as any other route does.** The same status, code and message with the switch on or off. On the read and write routes a signed-in caller below the door's capability gets the usual capability answer, and an administrator is told the door is disabled (`inc/mcp/mcp-read-guard.php`, `inc/mcp/mcp-endpoint.php`, `inc/mcp/mcp-remote-guard.php`).
+- **Front-end asset URLs carry a file timestamp.** `snt_asset_ver()` in `inc/asset-ver.php` answers the file's modification time for each front-end stylesheet and script (`tests/asset-version.php`).
+- **The colophon's header line links each changelog by name.** It reads "Theme changelog · plugin changelog" (`inc/colophon-page.php`).
 - **The adapter suites run against MCP Adapter 0.7.4.** The test pin in `tools/fetch-mcp-adapter-test.sh` moves from 0.7.3 to 0.7.4 (version and sha256). Every parity and difference assertion holds unchanged on 0.7.4. Tests only: nothing the plugin ships changes.
 
 ### Documentation

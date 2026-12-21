@@ -20,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 require_once __DIR__ . '/theme-init-script.php';
 require_once __DIR__ . '/indexable.php'; // SN_PROV_VERIFY_PATH: this route and the indexable predicate read one path.
 
@@ -110,17 +112,17 @@ function sn_prov_verify_sanitize_version( $raw ) {
 
 /**
  * Build the enqueue-free asset URL for a file under this plugin, with the
- * plugin version as a cache-buster query param — the same plugins_url() +
- * SNT_VERSION mechanism used for the enqueued provenance/maturity front-end
- * styles, just written inline because this standalone route never runs
- * through the normal wp_enqueue_scripts lifecycle.
+ * file's modification time as a cache-buster query param: the same
+ * plugins_url() + snt_asset_ver() mechanism used for the enqueued
+ * provenance/maturity front-end styles, written inline because this
+ * standalone route never runs through the normal wp_enqueue_scripts lifecycle.
  *
  * @param string $rel_path Path relative to the plugin root, e.g. 'assets/js/prov-verify.js'.
  * @return string
  */
 function sn_prov_verify_asset_url( $rel_path ) {
 	$url = plugins_url( $rel_path, SNT_PATH . 'signal-and-noise-tools.php' );
-	return $url . '?ver=' . rawurlencode( (string) SNT_VERSION );
+	return $url . '?ver=' . rawurlencode( snt_asset_ver( SNT_PATH . $rel_path ) );
 }
 
 /**
@@ -431,7 +433,7 @@ node verify.mjs<?php echo '' !== $uid ? ' ' . esc_html( $uid ) : ' &lt;note_uid&
 // expressed the way this shell already expresses assets: emitted in order,
 // both `defer` (deferred scripts execute in document order per spec — the
 // same load-order guarantee WP's dependency graph would provide), both
-// cache-busted via sn_prov_verify_asset_url()'s ?ver=SNT_VERSION param. ?>
+// cache-busted via sn_prov_verify_asset_url()'s ?ver=<file timestamp> param. ?>
 <script src="<?php echo esc_url( $core_url ); ?>" defer></script>
 <script src="<?php echo esc_url( $js_url ); ?>" defer></script>
 <script src="<?php echo esc_url( $diff_url ); ?>" defer></script>

@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 /**
  * The shortcodes whose pages take the layout.
  *
@@ -42,7 +44,7 @@ function sn_maturity_layout_wanted( $content ) {
 
 /** Register the sheet once, so the head path and the render path share it. */
 function sn_maturity_layout_register() {
-	wp_register_style( 'sn-maturity-layout-front', plugins_url( 'assets/maturity-layout-front.css', SNT_PATH . 'signal-and-noise-tools.php' ), array(), SNT_VERSION );
+	wp_register_style( 'sn-maturity-layout-front', plugins_url( 'assets/maturity-layout-front.css', SNT_PATH . 'signal-and-noise-tools.php' ), array(), snt_asset_ver( SNT_PATH . 'assets/maturity-layout-front.css' ) );
 }
 
 /** Enqueue the sheet in the head on a page that wants it. */

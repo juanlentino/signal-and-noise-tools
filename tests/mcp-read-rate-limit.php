@@ -40,7 +40,8 @@ function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['_
 $GLOBALS['__user_id'] = 0;
 function wp_get_current_user() { return (object) array( 'ID' => $GLOBALS['__user_id'] ); }
 function get_current_user_id() { return $GLOBALS['__user_id']; }
-function current_user_can( $c ) { return true; }
+$GLOBALS['__can'] = true;
+function current_user_can( $c ) { return $GLOBALS['__can']; }
 // A transient-backed store, so the counter is real rather than mocked away.
 $GLOBALS['__t'] = array();
 function get_transient( $k ) { return array_key_exists( $k, $GLOBALS['__t'] ) ? $GLOBALS['__t'][ $k ] : false; }
@@ -134,6 +135,10 @@ $GLOBALS['__t'] = array();
 for ( $i = 0; $i < $cap; $i++ ) { sn_mcp_read_rate_limit_check( sn_mcp_read_rate_limit_current_identity() ); }
 $GLOBALS['__options']['sn_mcp_read_enabled'] = 0;
 ok( null === sn_mcp_read_guard_rate_limit_dispatch( null, null, new RL_Req( $mcp_route ) ), 'on /mcp with the switch engaged and the ceiling exhausted, the ceiling stands aside so the permission callback answers 403' );
+$GLOBALS['__can'] = false;
+$below = sn_mcp_read_guard_rate_limit_dispatch( null, null, new RL_Req( $mcp_route ) );
+ok( is_wp_error( $below ) && 429 === $below->data['status'], 'on /mcp with the switch engaged, a caller below the floor meets the ceiling exactly as with the switch open' );
+$GLOBALS['__can'] = true;
 $GLOBALS['__options'] = array();
 $GLOBALS['__t'] = array();
 for ( $i = 0; $i < $cap; $i++ ) { sn_mcp_read_rate_limit_check( sn_mcp_read_rate_limit_current_identity() ); }

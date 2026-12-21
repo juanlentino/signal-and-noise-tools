@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 /**
  * Enqueue the colophon stylesheet.
  */
@@ -22,7 +24,7 @@ function sn_colophon_enqueue() {
 		'sn-colophon-front',
 		plugins_url( 'assets/colophon-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
 		array(),
-		SNT_VERSION
+		snt_asset_ver( SNT_PATH . 'assets/colophon-front.css' )
 	);
 }
 

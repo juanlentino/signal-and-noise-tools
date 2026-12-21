@@ -307,28 +307,21 @@ function sn_colophon_shortcode( $atts = array() ) {
 add_shortcode( 'sn_colophon', 'sn_colophon_shortcode' );
 
 /**
- * The live theme and plugin versions, each linked to its changelog. Shown in
- * the colophon's header (2026-10-06), so it is seen without scrolling; the
- * text is unchanged and identical when a URL is filtered away.
+ * The theme's and the plugin's changelog, each a link named for its package.
+ * Shown in the colophon's header (2026-10-06), so it is seen without
+ * scrolling. A changelog whose URL is filtered away leaves the line.
  *
  * @param array $urls sn_colophon_urls().
- * @return string '' when neither version is known.
+ * @return string '' when neither URL is set.
  */
 function sn_colophon_versions_html( $urls ) {
-	// Live versions, unchanged: each version number links its package's
-	// changelog; the text is identical when a URL is filtered away.
-	$theme_version  = function_exists( 'wp_get_theme' ) ? (string) wp_get_theme()->get( 'Version' ) : '';
-	$plugin_version = defined( 'SNT_VERSION' ) ? (string) SNT_VERSION : '';
-	$stamp          = array();
-	if ( '' !== $theme_version ) {
-		$stamp[] = esc_html( 'Theme' ) . ' ' . sn_colophon_version_link( 'v' . $theme_version, $urls['theme_changelog'] );
+	$stamp = array();
+	if ( '' !== (string) ( $urls['theme_changelog'] ?? '' ) ) {
+		$stamp[] = sn_colophon_version_link( 'Theme changelog', $urls['theme_changelog'] );
 	}
-	if ( '' !== $plugin_version ) {
-		$stamp[] = esc_html( 'plugin' ) . ' ' . sn_colophon_version_link( 'v' . $plugin_version, $urls['plugin_changelog'] );
+	if ( '' !== (string) ( $urls['plugin_changelog'] ?? '' ) ) {
+		$stamp[] = sn_colophon_version_link( 'plugin changelog', $urls['plugin_changelog'] );
 	}
-	if ( array() !== $stamp ) {
-		return '<p class="sn-colophon-versions">' . implode( ' · ', $stamp ) . '</p>';
-	}
-	return '';
+	return array() !== $stamp ? '<p class="sn-colophon-versions">' . implode( ' · ', $stamp ) . '</p>' : '';
 }
 

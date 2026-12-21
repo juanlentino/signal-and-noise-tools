@@ -138,6 +138,18 @@ ok( is_wp_error( $denied ) && 'sn_mcp_remote_disabled' === $denied->get_error_co
 $GLOBALS['__options'] = array( 'sn_mcp_remote_enabled' => true );
 ok( null === sn_mcp_remote_guard_run_route( null, null, new RemoteG_Req( $remote_route ) ), 'switch open -> the guard stands down and claims nothing' );
 
+// A caller without the remote capability gets core's answer from the ability's
+// own gate, which reads the switch itself and refuses.
+$GLOBALS['__options'] = array();
+$GLOBALS['__caps']    = array( 'manage_options' => true );
+ok( null === sn_mcp_remote_guard_run_route( null, null, new RemoteG_Req( $remote_route ) ), 'switch engaged, caller without the remote capability -> the guard gives no answer, switch on or off' );
+ok( false === sn_remote_analytics_allows( $REMOTE ), 'and the ability\'s own gate refuses that caller' );
+$GLOBALS['__caps'] = array();
+ok( null === sn_mcp_remote_guard_run_route( null, null, new RemoteG_Req( $remote_route ) ), 'switch engaged, no user -> the guard gives no answer' );
+ok( false === sn_remote_analytics_allows( $REMOTE ), 'and the ability\'s own gate refuses' );
+$GLOBALS['__caps'] = array( 'sn_read_remote_analytics' => true );
+ok( false === sn_remote_analytics_allows( $REMOTE ), 'switch engaged, capability held -> the ability\'s own gate still refuses' );
+
 // THE NEGATIVE ONE: the remote switch must not darken slugs that are not its
 // business. The admin analytics ability is reached by the owner's own laptop
 // through the read door, and a remote kill that also closed it would be a worse

@@ -12,6 +12,8 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 const SN_A11Y_MATURITY_FORMATS  = array( 'full', 'table', 'principles', 'scope', 'compact' );
 const SN_A11Y_MATURITY_STATUSES = array( 'live', 'planned', 'never' );
 
@@ -122,7 +124,7 @@ function sn_a11y_maturity_compact_html() {
 
 /** Enqueue the front-end stylesheet (render-time only). */
 function sn_a11y_maturity_enqueue() {
-	wp_enqueue_style( 'sn-a11y-maturity-front', plugins_url( 'assets/a11y-maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ), array(), SNT_VERSION );
+	wp_enqueue_style( 'sn-a11y-maturity-front', plugins_url( 'assets/a11y-maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ), array(), snt_asset_ver( SNT_PATH . 'assets/a11y-maturity-front.css' ) );
 }
 
 /**

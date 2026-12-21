@@ -11,6 +11,8 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 /**
  * The family: slug → [label, question, one-liner, target]. The target is a
  * PAGE SLUG (post_name) resolved to a permalink at render — v10.11.2, after
@@ -67,7 +69,7 @@ function sn_maturity_index_resolve_url( $target ) {
 
 /** Enqueue the front-end stylesheet (render-time only). */
 function sn_maturity_index_enqueue() {
-	wp_enqueue_style( 'sn-maturity-index-front', plugins_url( 'assets/maturity-index-front.css', SNT_PATH . 'signal-and-noise-tools.php' ), array(), SNT_VERSION );
+	wp_enqueue_style( 'sn-maturity-index-front', plugins_url( 'assets/maturity-index-front.css', SNT_PATH . 'signal-and-noise-tools.php' ), array(), snt_asset_ver( SNT_PATH . 'assets/maturity-index-front.css' ) );
 }
 
 /**
