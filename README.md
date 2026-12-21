@@ -10,7 +10,28 @@ Three things make it unusual:
 
 ![The site's admin as an OpenStation desktop: cards for the publishing calendar, provenance, systems, reading, traffic, post stats and deploy status](docs/screenshot-desktop.jpg)
 
-The rest of this file is the detail: [what it does](#what-it-does), then [in depth](#in-depth). What every model does here, and what agents read, is in [AI.md](AI.md).
+The rest of this file is the detail: [how it builds on core](#built-on-core), [what it does](#what-it-does), then [in depth](#in-depth). What every model does here, and what agents read, is in [AI.md](AI.md).
+
+## Built on core
+
+The plugin requires WordPress 7.2 and is written to add to what core and the [WordPress AI plugin](https://github.com/WordPress/ai) already do. Each line names the file to open.
+
+**Uses from core**
+
+- **Abilities API.** Every tool an agent gets is a registered ability. Guards sit on core's own lifecycle filters, `wp_pre_execute_ability`, `wp_ability_permission_result` and `wp_ability_execute_result`: [`inc/abilities-lifecycle-guard.php`](inc/abilities-lifecycle-guard.php).
+- **AI client.** All text generation goes through `wp_ai_client_prompt()`: [`inc/ai-bootstrap/generate.php`](inc/ai-bootstrap/generate.php). Spend is metered on the client's generate actions: [`inc/ai-copilot-spend.php`](inc/ai-copilot-spend.php).
+- **Entity Fields API (7.2).** The per-post settings and the Spanish pair are declared once, read-only, and added to core's own fields: [`inc/entity-fields.php`](inc/entity-fields.php).
+- **MCP Adapter.** The site keeps its own MCP doors and holds the adapter's default server to the same permission floor through the adapter's own filters: [`inc/mcp/mcp-endpoint.php`](inc/mcp/mcp-endpoint.php). CI runs the read door against the adapter and compares the two: [`tests/mcp-adapter-parity-on-adapter.php`](tests/mcp-adapter-parity-on-adapter.php).
+
+**Hands to the AI plugin**
+
+- **Search Console as a stats provider** for Content Gap Suggestions, added after the plugin's own Jetpack provider: [`inc/ai-stats-provider.php`](inc/ai-stats-provider.php).
+- **MCP tool calls in AI Request Logs** through `log_ai_request()`: the tool name, an outcome word and the duration, nothing else: [`inc/mcp/mcp-telemetry-ai-log.php`](inc/mcp/mcp-telemetry-ai-log.php).
+- **Read-only abilities in AI Workspace.** One filter translates what a short list of abilities already declares into the keys the Workspace reads: [`inc/ai-workspace-tools.php`](inc/ai-workspace-tools.php).
+- **House voice in the official generators** (excerpt and meta description) through `wpai_system_instruction`: [`inc/ai-official-generators.php`](inc/ai-official-generators.php).
+- **Markdown.** The résumé's sections go to the AI plugin's Markdown output through `wpai_markdown_singular_sections`: [`inc/resume-formats-route.php`](inc/resume-formats-route.php).
+
+**Switches none of the AI plugin's experiments off.** Editorial Notes, Editorial Updates, text to speech and WebMCP each follow their own setting in the AI plugin, and a test fails if a lock comes back: [`tests/ai-ai-dedupe.php`](tests/ai-ai-dedupe.php). What stands between an AI edit and a signed note is a label step in front of core's save: when the words or the title of a published, signed note change, the server refuses the save until the change is classed ([`inc/editor-change-label.php`](inc/editor-change-label.php)). It holds a save only when the note is published before and after it; a draft, or a private, pending, scheduled or password-protected post, is not held.
 
 ## What it does
 
