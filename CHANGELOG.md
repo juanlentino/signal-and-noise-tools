@@ -12,7 +12,13 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Added
+- **A citation appears under a note after the owner approves it, at the tier it has when approved.** When a later check moves a citation to another tier, it reads "Waiting for you" again and returns to the note once the owner approves it at the new tier; a citation whose tier comes back to the one already approved returns on its own. Integrity > Citations has an "On the note" column: each row reads "Shown on the note", "Waiting for you" or "Not shown", with a "Show on the note" or "Hide from the note" button named with its source. The summary sentence counts the citations waiting. The S&N Dashboard twin has the same column, with its buttons under the table (`inc/citations-approval.php`, `inc/admin-post-actions/citations.php`).
+
 ### Changed
+- **Citations already shown under notes are hidden until approved.** The citations table gains `approved` (0 for every row, existing ones included) and `approved_tier` columns, and the "Cited by" list prints a row with a public tier, `approved = 1` and `approved_tier` equal to its tier. The schema version is recorded once both columns exist. Open Integrity > Citations and choose "Show on the note" for each citation to list (`inc/citations-store.php`, `inc/citations-render.php`).
+- **A note's dossier says which citations are on the note.** The "Citations received" table in the Signal & Noise app has an "On the note" column with the same words as Integrity > Citations (`inc/note-dossier-trust.php`).
+- **The forget hint names the tiers it applies to.** Integrity > Citations says asserted and unverified claims can be forgotten, on the form and in the notice after it (`inc/citations-admin.php`, `inc/admin-flash-messages.php`).
 - **A citation under a note is shown by its site's domain.** The "Cited by" list links each source by domain on both tiers (`inc/citations-render.php`).
 - **The two MCP routes are not listed in the REST index.** Both carry `show_in_index => false`, as the bridge already did (`inc/mcp/mcp-endpoint.php`).
 - **The public MCP server card carries no version.** The handshake still states it to a signed-in administrator (`inc/agent-discovery.php`).

@@ -170,12 +170,14 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 				'tier'    => array( 'text' => $tier, 'tone' => sn_note_dossier_tone( function_exists( 'sn_cit_tier_pill_kind' ) ? sn_cit_tier_pill_kind( $tier ) : '' ) ),
 				'source'  => '' !== $title ? $title : ( '' !== $host ? $host : (string) ( $r->source_url ?? '' ) ),
 				'checked' => function_exists( 'sn_cit_ago_label' ) ? sn_cit_ago_label( $r->last_checked_gmt ?? null ) : '',
+				// The Citations leaf's own reader, so this table and the aside under the note agree.
+				'note'    => function_exists( 'sn_cit_approval_state' ) ? sn_cit_approval_state( $r ) : '',
 			);
 		}
 		$blocks[] = sn_note_dossier_table(
 			'trust',
 			__( 'Citations received', 'signal-and-noise-tools' ),
-			array( array( 'key' => 'tier', 'label' => __( 'Tier', 'signal-and-noise-tools' ) ), array( 'key' => 'source', 'label' => __( 'Source', 'signal-and-noise-tools' ) ), array( 'key' => 'checked', 'label' => __( 'Last checked', 'signal-and-noise-tools' ) ) ),
+			array( array( 'key' => 'tier', 'label' => __( 'Tier', 'signal-and-noise-tools' ) ), array( 'key' => 'source', 'label' => __( 'Source', 'signal-and-noise-tools' ) ), array( 'key' => 'checked', 'label' => __( 'Last checked', 'signal-and-noise-tools' ) ), array( 'key' => 'note', 'label' => __( 'On the note', 'signal-and-noise-tools' ) ) ),
 			$out,
 			__( 'citation graph', 'signal-and-noise-tools' ),
 			function_exists( 'snt_desktop_admin_url' ) ? sn_note_dossier_door( __( 'Open Citations in S&N Dashboard', 'signal-and-noise-tools' ), snt_desktop_admin_url( 'sn-tools', 'citations' ) ) : null

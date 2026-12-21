@@ -462,7 +462,7 @@ ok( 'dashicons-admin-links' === $c7['icon'] && '' === $c7['thumbnail'], 'a citat
 ok( 'verified' === $c7['status'] && 'Verified' === $c7['statusLabel'], 'the tier IS the status the pills filter on' );
 ok( '2026-09-01 09:00:00' === $c7['date'] && '3 days ago' === $c7['dateLabel'], 'the date is the last check; the label is the store\'s own ago wording' );
 ok( '' === $c8['date'] && 'never' === $c8['dateLabel'], 'never checked is never, not a date -- the nullable column\'s whole point, carried through' );
-ok( array( 'text' => 'verified', 'tone' => 'success', 'title' => 'Link present, publisher named. Public.' ) === $c7['badge'], 'the badge is the tier, its tone through sn_note_dossier_tone( sn_cit_tier_pill_kind() ), its gloss as the title' );
+ok( array( 'text' => 'verified', 'tone' => 'success', 'title' => 'Link present, publisher named. Yours to show.' ) === $c7['badge'], 'the badge is the tier, its tone through sn_note_dossier_tone( sn_cit_tier_pill_kind() ), its gloss as the title' );
 $tones = array();
 foreach ( $items as $it ) {
 	$tones[ $it['status'] ] = $it['badge']['tone'];

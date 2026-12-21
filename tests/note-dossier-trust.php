@@ -36,6 +36,7 @@ function sn_prov_integrity_failure_sentence( $c ) { return 'S:' . $c; }
 function sn_prov_integrity_http_fetch( $url ) { return array( 'code' => 0, 'body' => '' ); }
 function sn_cit_for_post( $id, $public_only = true ) { return $GLOBALS['__cits'] ?? array(); }
 function sn_cit_tier_pill_kind( $t ) { return array( 'verified' => 'ok', 'asserted' => 'warn', 'unverified' => 'muted' )[ $t ] ?? ''; }
+function sn_cit_approval_state( $r ) { return 'state:' . ( $r->tier ?? '' ) . ':' . ( $r->approved_tier ?? '' ); } // the Citations leaf's own reader, so the two cannot disagree.
 function sn_cit_ago_label( $gmt ) { return null === $gmt || '' === $gmt ? 'never' : '2 hours ago'; }
 function snt_desktop_admin_url( $slug, $sub = '' ) { return 'https://example.test/wp-admin/admin.php?page=sn-theme-options&slug=' . $slug . '&sub=' . $sub; }
 
@@ -67,6 +68,7 @@ ok( 'View the transaction' === $anchor['door']['label'] && false !== strpos( $an
 $signer = by_heading( $b, 'Signer' );
 ok( 'success' === $signer['tone'] && false !== strpos( $signer['text'], 'sn-ed25519-2026-07' ) && false !== strpos( $signer['text'], 'the followed key' ), 'signed by the followed key, and the ledger publishes it' );
 $cits = by_heading( $b, 'Citations received' );
+ok( 0 === strpos( (string) ( $cits['rows'][0]['note'] ?? '' ), 'state:' . $cits['rows'][0]['tier']['text'] . ':' ) && in_array( 'On the note', array_column( $cits['columns'] ?? array(), 'label' ), true ), 'citations: each row says whether it is on the note, read through sn_cit_approval_state(), in an "On the note" column' );
 ok( 'table' === $cits['kind'] && 2 === count( $cits['rows'] ) && 'success' === $cits['rows'][0]['tier']['tone'] && 'A post' === $cits['rows'][0]['source'] && 'x.example.net' === $cits['rows'][1]['source'] && 'never' === $cits['rows'][1]['checked'], 'citations: tier as a toned cell, title or host, never vs a time' );
 
 // 2026-10-17: the author's change class per version, as its own block, set
