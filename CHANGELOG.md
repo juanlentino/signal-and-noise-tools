@@ -13,6 +13,7 @@ adds a bullet below. A release is a separate, deliberate act:
 ## [Unreleased]
 
 ### Documentation
+- **The README's label step line says what the step does.** One sentence in the "Built on core" section was shortened; nothing in the plugin changes.
 - **The README says how the plugin builds on core.** A new "Built on core" section lists what the plugin uses from WordPress 7.2 (Abilities API, AI client, Entity Fields, the MCP Adapter's filters), what it hands to the AI plugin (a stats provider, request-log rows, Workspace declarations, house voice, Markdown sections), and that it switches none of the AI plugin's experiments off, each with the file to open. README only: nothing the plugin does changes.
 
 ## [2026.12.14] - 2026-12-21 — WebMCP is unlocked; no AI plugin experiment is locked off
