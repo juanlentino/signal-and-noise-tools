@@ -460,12 +460,11 @@ perl -0777 -ne 'while (/(apply_filters|do_action)\s*\(\s*.(openstation_[a-z_]+).
 
 ### Name membership is not enough — probe the runtime too
 
-Every sweep above answers "does the name still exist". All of them passed clean
-against v1.1.3 while Cmd+K commands were completely dead, because the break was
-behavioural: upstream deferred the `core/commands` runtime to first ⌘K, so a
-contributor registering at boot wrote into a store that did not exist yet.
-Nothing in this repo could detect that — `tests/desktop-mode-integration.php`
-asserts every registered command has a JS `run()`, which stayed true and green.
+Every sweep above answers "does the name still exist". A behavioural change
+keeps every name: at v1.1.3 upstream deferred the `core/commands` runtime to
+first ⌘K, so a contributor registering at boot wrote into a store that did not
+exist yet. `tests/desktop-mode-integration.php` asserts every registered command
+has a JS `run()`; the runtime probe below covers the rest.
 
 So after any upgrade, open a wp-admin screen and run this in the console:
 
@@ -560,51 +559,35 @@ a human would notice, and no others.** Split honestly:
 | Seam | Status |
 |---|---|
 | Dock item, desktop icons, widgets, chromeless nav, dropzone | **Field-verified live** 2026-08-14 |
-| **Cmd+K commands + the `wp.desktop` alias** | **Three breakages, three upgrades** — v1.1.0 load order (fixed v11.7.1), v1.1.0 `label` requirement (fixed v11.7.2), v1.1.3 deferred palette runtime (fix merged UPSTREAM in #683, **unreleased** — nothing to change here, and nothing fixed here yet) — see below. **Assume this seam is broken after every OpenStation upgrade until proven otherwise.** |
+| **Cmd+K commands + the `wp.desktop` alias** | **Probe after every OpenStation upgrade**: load order (v11.7.1), the `label` requirement (v11.7.2) and the palette runtime (upstream #683, in v1.1.4) each changed this seam; see below |
 | Copilot tool-invocation log (`sn_ai_tool_invocations`) | **Verified live** 2026-08-14 — delta exactly `+1` |
-| Agent telemetry (`{prefix}sn_tool_call`) | **Unreachable, not unverified** — agents disabled by owner decision 2026-08-07, so the producer cannot fire |
+| Agent telemetry (`{prefix}sn_tool_call`) | **Unreachable, not unverified**: the agents feature is off, so the producer does not fire |
 | Living-tree traffic | **Unverifiable by observation** — falls back to a plausible default rather than an error |
 
-**The visible/silent split still holds as a principle** — a seam that fails
-without a symptom cannot be vouched for by daily use — but note which way it
-cut here. The *silent* sink (§H) passed; the seam that broke was a **visible**
-one that nobody happened to look at, because Cmd+K is not on the daily path.
-"Fails visibly" only helps when someone exercises it.
+**The visible/silent split holds as a principle**: a seam that fails without a
+symptom cannot be vouched for by daily use, and "fails visibly" only helps when
+someone exercises it. Cmd+K is not on the daily path, so it is probed after
+each upgrade.
 
-### Cmd+K commands are dead on v1.1.0 — `defer` broke the load order
+### Cmd+K commands: load order and labels
 
-`window.wp.desktop` is never set, so `assets/desktop-mode.js` bails at its gate
-and none of its 23 commands register. Confirmed against the live palette ("No
-commands matching `sn-cmd`", negative-controlled: "post" returns many).
+OpenStation's `desktop.min.js`, which installs `wp.os`, is loaded with
+**`defer`**, so it executes after every non-deferred script whatever the
+printed order. **`wp_register_script` dependency edges order the printed
+markup, not the execution.** Any "runs after X" reasoning in this file must
+check X's *loading strategy*, not just its dependency edge.
 
-Cause: OpenStation's `desktop.min.js` — which installs `wp.os` — is loaded with
-**`defer`** (DOM index 56), while our alias prelude (63) and `desktop-mode.js`
-(89) are not. Deferred scripts execute after every non-deferred script, so the
-shell that *appears* first *runs* last, and both our scripts execute while
-`window.wp.os` still does not exist.
+`assets/desktop-mode.js` therefore does not assume the shell exists when it
+runs: a gate that finds no `wp.os` schedules one retry (`wp.os.whenReady()`,
+else `DOMContentLoaded`, else `setTimeout`), since v11.7.1. Pinned by
+`tests/desktop-mode-boot-order.php`, which **executes** the asset rather than
+grepping it.
 
-**The durable lesson: `wp_register_script` dependency edges order the printed
-markup, not the execution.** Once a dependency is deferred and its dependent is
-not, the edge is silently inverted at runtime. REJECT #11 correctly identified
-this hazard but bound it to the lazy-loader path; it is live on the ordinary
-page-load path. Any future "runs after X" reasoning in this file must check
-X's *loading strategy*, not just its dependency edge.
-
-**Fixed in v11.7.1** — a failed gate now schedules one retry
-(`wp.os.whenReady()`, else `DOMContentLoaded`, else `setTimeout`) instead of
-returning. Pinned by `tests/desktop-mode-boot-order.php`, which **executes**
-the asset rather than grepping it; the old assertion checked that the
-self-alias *string* was present, and it was, the whole time.
-
-### …and a second, independent v1.1.0 break underneath it (fixed v11.7.2)
-
-Making the file run revealed that **`registerCommand()` now validates and
-throws on a missing `label`** — `RegistrationError: [openstation] Command
-registration rejected — fields: label (missing)`. All 22 of our calls passed
-only `{ slug, aiCallable, run }`; the label had always come from the PHP-side
-registration. The throw fired on the **first** call and aborted the rest of
-the IIFE, so every `run` callback went unattached. Labels now mirror the PHP
-ones exactly.
+`registerCommand()` validates and throws on a missing `label`, so every call
+passes one, mirroring the PHP-side labels exactly (v11.7.2). The palette
+searches command **labels**, not slugs, and lists commands from the PHP
+`serverCommands` payload; the JS registration is what attaches each `run`
+callback.
 
 ## Review round — REJECT #11
 
@@ -854,7 +837,7 @@ host inverts exactly that: its own page is `sn-analytics`, and a link into
 `sn-theme-options` (the unconfigured gate's CTA into Measurement →
 Analytics) is a `door` that opens the classic Dashboard page as an admin
 window. Neither host tries to drive the other's window; a cross-host `go`
-waits for the doors program named in the proposal's Out of scope.
+is out of scope here.
 
 **A view whose response is a file cannot be a view.** The export form posts
 `sn_action=analytics_export`, and `sn_handle_analytics_export()` sets
@@ -893,7 +876,7 @@ one asked for one.
 
 ## The native windows — both hosts rebuilt in the shell's idiom (#1083)
 
-The two hosts above shipped and were rejected on live: the classic page's
+The two hosts above shipped and were then replaced: the classic page's
 wp-admin markup inside a framework window, with the tab in state and the
 page's own strip in the body, is the old page in a box next to the shell's
 Posts window. The rebuild (v13.106.0) consumes these seams, all measured in
@@ -985,7 +968,7 @@ Why the server seed works where a client-side one did not: the mount dispatch ru
 
 - `openstation_pulse_request_kind` (filter): logged-out `'api'` hits to `/signal-noise/v1/feed-open` become `visitors` or `bots` while `openstation_pulse_counts_visitors()` (direct call, the admin's "Count site visitors" opt-in) is true, and `''` otherwise; `/signal-noise/v1/live` (an edge-cache miss) becomes `''`. The theme's analytics beacon is absent on purpose: it posts to `/_sn/px`, the analytics Worker's edge route, and never reaches WordPress.
 - `openstation_pulse_is_bot` (filter, 2 args; also called directly for the pixel): `sn_rss_tracker_is_bot()` can add a bot verdict, never remove one.
-- `openstation_pulse_health` (filter): each Better Stack monitor with status `down` in the cached `sn_uptime_status_snapshot` transient adds one request and one failure. No network on the heartbeat path. The cron override was not built: S&N keeps no cached cron verdict (the model costs ~37 option reads), and upstream's `cronLate` only scores past 600 s, which the 5-minute system runner never reaches.
+- `openstation_pulse_health` (filter): each uptime monitor with status `down` in the cached `sn_uptime_status_snapshot` transient adds one request and one failure. No network on the heartbeat path. The cron override was not built: S&N keeps no cached cron verdict (the model costs ~37 option reads), and upstream's `cronLate` only scores past 600 s, which the 5-minute system runner never reaches.
 - `openstation_pulse_record( $kind, array( 'error' => bool ) )` (direct call, through `snt_pulse_beat()`): `provenance` on each signing dispatch to the provenance Worker (seen on `http_api_debug`, failed when not 2xx) and `cache-purge` in `sn_cf_purge_everything()` (failed only when Cloudflare refused it; a purge queued for a rate-limited retry is not a failure, per `snt_pulse_purge_failed()`). Upstream skips a listening user's own requests before explicit events, so beats from the owner's own session (the admin-bar purge, the rw MCP door's owner credential) never show; that is also why `sn-apply` has no beat.
 
 Pinned in `tests/openstation-pulse.php`.
