@@ -108,6 +108,8 @@ foreach ( $GLOBALS['__routes'] as $r ) {
 ok( null !== $read_route, 'the read route (/mcp) is registered' );
 ok( null !== $rw_route, 'the new rw route (/mcp-rw) is registered' );
 ok( $rw_route['namespace'] === $read_route['namespace'], 'the rw route shares the same REST namespace as the read route' );
+ok( false === ( $read_route['args']['show_in_index'] ?? true ), 'the read route is absent from the REST index' );
+ok( false === ( $rw_route['args']['show_in_index'] ?? true ), 'the rw route is absent from the REST index' );
 ok( 'POST' === ( $rw_route['args']['methods'] ?? '' ), 'the rw route is POST, same as the read route' );
 // v9.51.0 froze the read route on the literal 'sn_mcp_permission'; v10.9.0
 // AMENDS that pin deliberately (owner-requested read kill switch): the route

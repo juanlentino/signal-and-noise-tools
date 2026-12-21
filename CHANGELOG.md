@@ -12,6 +12,12 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Changed
+- **A citation under a note is shown by its site's domain.** The "Cited by" list links each source by domain on both tiers (`inc/citations-render.php`).
+- **The two MCP routes are not listed in the REST index.** Both carry `show_in_index => false`, as the bridge already did (`inc/mcp/mcp-endpoint.php`).
+- **The public MCP server card carries no version.** The handshake still states it to a signed-in administrator (`inc/agent-discovery.php`).
+- **The adapter suites run against MCP Adapter 0.7.4.** The test pin in `tools/fetch-mcp-adapter-test.sh` moves from 0.7.3 to 0.7.4 (version and sha256). Every parity and difference assertion holds unchanged on 0.7.4. Tests only: nothing the plugin ships changes.
+
 ### Documentation
 - **Security reporting has a root SECURITY.md.** It says how to report a vulnerability privately and what is in scope. Internal security notes are no longer part of the public repository, and the README, AI.md and the three most recent changelog entries are reworded to say what each control does. The colophon's Code and Hosting rows are shortened to match.
 - **The README's label step line says what the step does.** One sentence in the "Built on core" section was shortened; nothing in the plugin changes.

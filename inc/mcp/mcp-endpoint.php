@@ -256,6 +256,7 @@ function sn_mcp_register_route() {
 			'methods'             => 'POST',
 			'callback'            => 'sn_mcp_rest_callback',
 			'permission_callback' => 'sn_mcp_read_permission',
+			'show_in_index'       => false,
 		)
 	);
 }
@@ -276,6 +277,7 @@ function sn_mcp_register_rw_route() {
 			'methods'             => 'POST',
 			'callback'            => 'sn_mcp_rw_rest_callback',
 			'permission_callback' => 'sn_mcp_rw_permission',
+			'show_in_index'       => false,
 		)
 	);
 }
