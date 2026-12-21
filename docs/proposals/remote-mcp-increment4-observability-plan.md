@@ -1324,7 +1324,7 @@ git commit -m "feat: show last-used, calls and refusals beside the remote toggle
 
 **Files:**
 - Modify: `CHANGELOG.md`
-- Modify: `docs/security/agent-surface-threat-model.md`
+- Modify: the agent-surface threat model (kept outside this repository)
 - Modify: `docs/proposals/remote-mcp-increment4-observability.md` (status line)
 
 - [ ] **Step 1: Mutation-verify the pins, confirming each mutation APPLIED**
@@ -1382,7 +1382,7 @@ Add under `## [Unreleased]`:
 
 - [ ] **Step 3: Update the threat model**
 
-In `docs/security/agent-surface-threat-model.md`, append to the **R-3D-c** bullet:
+In the agent-surface threat model (kept outside this repository), append to the **R-3D-c** bullet:
 
 ```markdown
   **Partially addressed 2026-08-14** by `inc/mcp/mcp-remote-observability.php`: per-day counters

@@ -20,7 +20,7 @@ Roadmap 3D and adversary **A5** (hostile caller who reaches a brokered entry wit
 
 | Source | What it settled |
 | --- | --- |
-| `docs/security/agent-surface-threat-model.md` §8.1–§8.4 | 3D is a **different adversary**, not a wider laptop. Assets include draft/scheduled bodies on the full read door. Edge that cannot see `sn_mcp_read_enabled` must not fail open. Audit must name the brokered session. |
+| the agent-surface threat model (kept outside this repository) §8.1–§8.4 | 3D is a **different adversary**, not a wider laptop. Assets include draft/scheduled bodies on the full read door. Edge that cannot see `sn_mcp_read_enabled` must not fail open. Audit must name the brokered session. |
 | Same doc §8.5 | **Do not build the broker next.** Fix F2 and the missing read ceiling first; then reconsider broker vs scoped token. |
 | Same doc §8.6 | **F2 CLOSED** (2026-08-11): `sn_mcp_read_guard_run_route()` on `rest_pre_dispatch` applies the read kill switch to native run-route slugs on the read allowlist. |
 | Same doc §8.7 | **F1 BOUNDED, not closed:** 120/min/identity ceiling on both MCP read and native read-run paths; **fail-open** when the store is unavailable (`null` count → allow). A brokered path must fail **closed**. |
@@ -53,7 +53,7 @@ What exists today on `origin/main` @ `3211713`. Every claim below was read in so
 | --- | --- | --- | --- |
 | Read door | `POST /wp-json/signal-noise/v1/mcp` | `sn_mcp_read_permission` → kill switch then `manage_options` | `inc/mcp/mcp-endpoint.php:157-171`, `inc/mcp/mcp-read-guard.php:336-345` |
 | Write door | `POST /wp-json/signal-noise/v1/mcp-rw` | kill switch → `manage_options` → bound app-password UUID | `inc/mcp/mcp-endpoint.php:182-189` area; rw guard separate file |
-| Native abilities run-route | `…/wp-abilities/v1/abilities/<slug>/run` | **per-ability `permission_callback` only** | Documented in `docs/security/rest-audit-2026-08-03.md` §0; path regex in `inc/mcp/mcp-read-guard.php:41-55` |
+| Native abilities run-route | `…/wp-abilities/v1/abilities/<slug>/run` | **per-ability `permission_callback` only** | Documented in the REST audit of 2026-08-03 (kept outside this repository) §0; path regex in `inc/mcp/mcp-read-guard.php:41-55` |
 
 `sn_mcp_permission()` is explicitly “administrator authenticated via application password” language in the endpoint file (`inc/mcp/mcp-endpoint.php:50-56`). There is **no OAuth**, **no Bearer token principal**, and **no remote-specific door**.
 
@@ -91,9 +91,9 @@ Analytics abilities use `snt_ability_perm_manage_options` → `current_user_can(
 So a caller who is a `manage_options` user reaches these via:
 
 1. MCP read door (allowlist + floor), and  
-2. Native run-route **without** the MCP allowlist (`docs/security/rest-audit-2026-08-03.md` §0).
+2. Native run-route **without** the MCP allowlist (the REST audit of 2026-08-03 (kept outside this repository) §0).
 
-There is also a family of native analytics REST routes gated by `sn_analytics_rest_can_read` / `manage_options` (`docs/security/rest-audit-2026-08-03.md` §1 table: `analytics/series`, `dimension`, etc.).
+There is also a family of native analytics REST routes gated by `sn_analytics_rest_can_read` / `manage_options` (the REST audit of 2026-08-03 (kept outside this repository) §1 table: `analytics/series`, `dimension`, etc.).
 
 **Consequence for any brokered token that becomes a full admin identity:** the token reaches **every** `manage_options` ability and admin REST route, not only the MCP tool list. Scoping tools/list alone is a door with an open window.
 
@@ -534,7 +534,7 @@ guarded.
 
 ## Threat model delta
 
-If this ships, update `docs/security/agent-surface-threat-model.md` §8 (model → partial implementation) with:
+If this ships, update the agent-surface threat model (kept outside this repository) §8 (model → partial implementation) with:
 
 | ID | Change |
 | --- | --- |
@@ -598,8 +598,8 @@ A valid successful outcome of this scoping effort is: **build Increment 0 only, 
 | F1 dispatch + path coverage | `inc/mcp/mcp-read-guard.php:179-294` |
 | Analytics ability caps | `inc/abilities-analytics.php:40`, `:80` |
 | `manage_options` helper | `inc/abilities-permission-helpers.php:40-41` |
-| REST flank / dual doors | `docs/security/rest-audit-2026-08-03.md` §0–§1 |
-| A5 / F1 / F2 / decline / reopen | `docs/security/agent-surface-threat-model.md` §8.1–§8.8 |
+| REST flank / dual doors | the REST audit of 2026-08-03 (kept outside this repository) §0–§1 |
+| A5 / F1 / F2 / decline / reopen | the agent-surface threat model (kept outside this repository) §8.1–§8.8 |
 | R3 3D prep | `docs/r3-prep.md` §3D |
 | Edge workers in estate | `inc/health-edge-workers.php` header |
 | Bearer edge token prior art | `docs/MACHINE-READERS.md` sensor table |

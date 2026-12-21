@@ -7,6 +7,7 @@ tools/            export-ignore
 .github/          export-ignore
 docs/             export-ignore
 CHANGELOG.md      export-ignore
+SECURITY.md       export-ignore
 composer.json     export-ignore
 composer.lock     export-ignore
 phpstan-bootstrap.php export-ignore
