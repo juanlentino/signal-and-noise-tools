@@ -49,7 +49,8 @@ class Test_WPDB {
 	public $insert_fails = false; // simulate a UNIQUE-key rejection (concurrent insert already landed).
 	public function insert( $t, $r ) { $this->inserts[] = array( $t, $r ); return $this->insert_fails ? false : 1; }
 	public function update( $t, $r, $w ) { $this->updates[] = array( $t, $r, $w ); return 1; }
-	public function query( $s ) { $this->queries[] = $s; return 0; }
+	public $query_result = 0; // rows a write statement reports as changed.
+	public function query( $s ) { $this->queries[] = $s; return $this->query_result; }
 	public $count = null; // what SELECT COUNT(*) answers; null falls back to $var.
 	public function get_var( $s ) { $this->queries[] = $s; return ( null !== $this->count && false !== stripos( $s, 'COUNT(*)' ) ) ? $this->count : $this->var; }
 	public function get_results( $s, $o = 'OBJECT' ) { $this->queries[] = $s; return $this->rows; }
@@ -244,6 +245,37 @@ ok( "DELETE FROM " . sn_cit_table() . " WHERE id = 3 AND tier IN ('asserted', 'u
 ok( false === sn_cit_forget( 3 ), 'no row deleted reads false' );
 require __DIR__ . '/../inc/admin-post-actions/citations.php';
 ok( 'citation_forget_none' === sn_handle_citation_forget( array( 'claim' => '3' ) ) && 'citation_forget_none' === sn_handle_citation_forget( array() ) && 'citation_forget_none' === sn_handle_citation_forget( array( 'claim' => 'x' ) ), 'the handler answers with its flash code; nothing deleted, no claim or a non-number removes nothing' );
+
+// ── owner approval: a citation is public only after the owner says so ───────
+echo "\nowner approval\n";
+$has = function_exists( 'sn_cit_set_approved' );
+$src = (string) file_get_contents( __DIR__ . '/../inc/citations-store.php' );
+ok( 1 === preg_match( "/const SN_CIT_DB_VERSION\s+= '2';/", $src ), 'the schema version is 2, so the live table runs dbDelta and gains the column' );
+ok( false !== strpos( $src, 'approved TINYINT(1) NOT NULL DEFAULT 0,' ), 'the table has an approved column that defaults to 0: a new row and an existing row both start hidden' );
+reset_db();
+sn_cit_record( 'https://example.com/new', 'https://juanlentino.com/notes/x/', 42 );
+ok( ! array_key_exists( 'approved', $GLOBALS['wpdb']->inserts[0][1] ), 'a recorded claim does not set approved: the column default (0) stands' );
+reset_db();
+sn_cit_for_post( 42, true );
+ok( "SELECT * FROM " . sn_cit_table() . " WHERE target_post_id = 42 AND tier IN ( 'verified', 'unattributed' ) AND approved = 1 ORDER BY first_seen_gmt DESC" === end( $GLOBALS['wpdb']->queries ), 'PINNED: the public query asks for a public tier AND approved = 1' );
+sn_cit_for_post( 42, false );
+ok( false === strpos( end( $GLOBALS['wpdb']->queries ), 'approved' ) && false === strpos( end( $GLOBALS['wpdb']->queries ), 'tier IN' ), 'the owner read still returns every row of the note' );
+reset_db();
+sn_cit_update_verdict( 1, 'asserted', 200, 'T' );
+ok( array( 'tier', 'last_status', 'source_title', 'last_checked_gmt' ) === array_keys( $GLOBALS['wpdb']->updates[0][1] ), 'a verdict writes its four columns and never approved' );
+reset_db();
+ok( $has && false === sn_cit_set_approved( 0, true ) && false === sn_cit_set_approved( -3, false ) && array() === $GLOBALS['wpdb']->queries, 'set_approved refuses an id below 1 and runs no statement' );
+reset_db();
+$GLOBALS['wpdb']->query_result = 1;
+ok( $has && true === sn_cit_set_approved( 7, true ) && "UPDATE " . sn_cit_table() . " SET approved = 1 WHERE id = 7 AND tier IN ('verified', 'unattributed')" === end( $GLOBALS['wpdb']->queries ), 'approving carries the public tiers in the UPDATE itself' );
+ok( $has && true === sn_cit_set_approved( 7, false ) && "UPDATE " . sn_cit_table() . " SET approved = 0 WHERE id = 7" === end( $GLOBALS['wpdb']->queries ), 'hiding is allowed on any tier' );
+$GLOBALS['wpdb']->query_result = 0;
+ok( $has && false === sn_cit_set_approved( 7, true ), 'no row changed (a non-public tier, a missing row) reads false' );
+ok( $has && false === strpos( $src, "'approved'" ), 'no array-style write in the store names approved: set_approved is its only writer' );
+reset_db();
+$GLOBALS['wpdb']->var = 4;
+$counts = sn_cit_counts();
+ok( 4 === ( $counts['waiting'] ?? null ) && false !== strpos( end( $GLOBALS['wpdb']->queries ), "tier IN ('verified', 'unattributed') AND approved = 0" ), 'the counts report how many public-tier citations wait for the owner, beside the tiers' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

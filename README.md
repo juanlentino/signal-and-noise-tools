@@ -42,7 +42,7 @@ The same account, with the site's own pages on what each system does and proves,
 - **Analytics** — first-party, cookieless, edge-collected; SQL rollups, a dashboard, AI narration
 - **Content health** — a 34-check scan of the site (alt text, broken links, drift, edge headers and more), run from Measurement → Health or by an agent
 - **Provenance** — every Note Ed25519-signed and Bitcoin-anchored; readers verify without trusting the site
-- **Citation graph** — a Webmention receiver that treats every claim as unverified until cron checks it
+- **Citation graph**: a Webmention receiver that treats every claim as unverified until cron checks it, and lists a citation under a note after the owner approves it
 - **Edge cache** — one tagged Cloudflare purge on save, confirmed and retried; no routine purge button
 - **Music / discography** — a daily Muso.AI + Spotify sync the theme's `/music` page reads
 - **Admin UI** — nine tabs, the analytics dashboard, command palette, cron, audit log, deploy/health
@@ -88,7 +88,7 @@ cryptographic provenance for Notes: every publish/edit is Ed25519-signed, conten
 
 ### Citation graph
 
-a W3C Webmention receiver at `signal-noise/v1/webmention`, advertised both ways the spec allows (a `<link rel="webmention">` and a `Link:` header on every publicly viewable singular page). A webmention is treated as an **unverified claim**, never a fact: the public endpoint can only ever create an `unverified` row, and adjudication happens later on cron, which re-fetches each claim and sorts it by what can actually be checked. Claims whose link has gone, or that could not be reached, are kept but shown to nobody. The receiver is rate limited: 10 claims per IP per hour (every request counts, refusals included) and 20 per source host per day, each refused with a named 429 (`sn_cit_rate_limited_ip`, `sn_cit_rate_limited_host`) and a `retry_after`. The inbox holds at most 2,000 unverified claims at once; past that a new claim gets `sn_cit_inbox_full`, also a 429, until cron works the queue down.
+a W3C Webmention receiver at `signal-noise/v1/webmention`, advertised both ways the spec allows (a `<link rel="webmention">` and a `Link:` header on every publicly viewable singular page). A webmention is treated as an **unverified claim**, never a fact: the public endpoint can only ever create an `unverified` row, and adjudication happens later on cron, which re-fetches each claim and sorts it by what can actually be checked. A citation appears under its note after the owner approves it on Integrity › Citations ("Show on the note"), and "Hide from the note" takes it off again; the page states how many are waiting. Claims whose link has gone, or that could not be reached, are kept but shown to nobody. The receiver is rate limited: 10 claims per IP per hour (every request counts, refusals included) and 20 per source host per day, each refused with a named 429 (`sn_cit_rate_limited_ip`, `sn_cit_rate_limited_host`) and a `retry_after`. The inbox holds at most 2,000 unverified claims at once; past that a new claim gets `sn_cit_inbox_full`, also a 429, until cron works the queue down.
 
 ### Edge cache
 

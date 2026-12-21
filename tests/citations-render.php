@@ -35,7 +35,7 @@ require __DIR__ . '/../inc/citations-render.php';
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
-function row( $tier, $url, $title = '' ) { return (object) array( 'tier' => $tier, 'source_url' => $url, 'source_title' => $title ); }
+function row( $tier, $url, $title = '', $approved = '1' ) { return (object) array( 'tier' => $tier, 'source_url' => $url, 'source_title' => $title, 'approved' => $approved ); } // wpdb hands numbers back as strings.
 echo "citation graph — public render — v11.28.0\n\n";
 
 // ── silent absence ──────────────────────────────────────────────────────────
@@ -125,6 +125,21 @@ ok( $el === sn_cit_render_after_content( $el ), 'and none off a single note' );
 $GLOBALS['__singular'] = true; $GLOBALS['__rows'] = array();
 ok( $el === sn_cit_render_after_content( $el ), 'no public citation: the element is returned untouched' );
 $GLOBALS['__block_theme'] = false;
+
+// ── owner approval: belt and braces in the loop, as for the tier ─────────────
+$GLOBALS['__block_theme'] = false; $GLOBALS['__id'] = 42;
+$GLOBALS['__rows'] = array( row( 'verified', 'https://example.com/p', 'T', '0' ) );
+ok( '' === sn_cit_public_html( 42 ), 'default hidden: a verified row the owner has not approved renders NOTHING even if the query hands it over' );
+$bare = (object) array( 'tier' => 'unattributed', 'source_url' => 'https://example.com/p', 'source_title' => '' );
+$GLOBALS['__rows'] = array( $bare );
+ok( '' === sn_cit_public_html( 42 ), 'a row with no approved value at all renders nothing' );
+$GLOBALS['__rows'] = array( row( 'verified', 'https://shown.example/p', 'T', '1' ), row( 'unattributed', 'https://waiting.example/p', 'T', '0' ) );
+$h = sn_cit_public_html( 42 );
+ok( false !== strpos( $h, '>shown.example<' ) && false === strpos( $h, 'waiting.example' ) && 1 === substr_count( $h, '<li' ), 'approved and a public tier is shown; its unapproved sibling is not' );
+foreach ( array( 'asserted', 'unverified' ) as $t ) {
+	$GLOBALS['__rows'] = array( row( $t, 'https://example.com/p', 'T', '1' ) );
+	ok( '' === sn_cit_public_html( 42 ), "approved but $t: the tier gate still hides it" );
+}
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

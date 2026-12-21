@@ -23,6 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/citations-approval.php'; // the "On the note" column: a row's state and the owner's Show or Hide.
+
 /**
  * The headline sentence. Names every bucket, so what it prints always accounts
  * for the whole table.
@@ -54,6 +56,14 @@ function sn_cit_summary_sentence( $counts ) {
 			/* translators: %d rows never checked */
 			_n( '%d has never been checked.', '%d have never been checked.', $never, 'signal-and-noise-tools' ),
 			$never
+		);
+	}
+	$waiting = (int) ( $counts['waiting'] ?? 0 );
+	if ( $waiting > 0 ) {
+		$line .= ' ' . sprintf(
+			/* translators: %d citations the owner has not yet chosen to show */
+			_n( '%d is waiting for you.', '%d are waiting for you.', $waiting, 'signal-and-noise-tools' ),
+			$waiting
 		);
 	}
 	return $line;
@@ -123,9 +133,9 @@ function sn_cit_tier_pill_kind( $tier ) {
 function sn_cit_tier_gloss( $tier ) {
 	switch ( $tier ) {
 		case 'verified':
-			return __( 'Link present, publisher named. Public.', 'signal-and-noise-tools' );
+			return __( 'Link present, publisher named. Yours to show.', 'signal-and-noise-tools' );
 		case 'unattributed':
-			return __( 'Link present, no identity found. Public.', 'signal-and-noise-tools' );
+			return __( 'Link present, no identity found. Yours to show.', 'signal-and-noise-tools' );
 		case 'asserted':
 			return __( 'Link gone. Kept here, shown to nobody.', 'signal-and-noise-tools' );
 		case 'unverified':
@@ -206,6 +216,7 @@ function sn_cit_render_row( $r ) {
 	echo '<td>' . esc_html( sn_cit_last_checked_label( $r->last_checked_gmt ) ) . '</td>';
 	// 0 means no response was received at all — distinct from a 200 or a 404.
 	echo '<td>' . ( (int) $r->last_status ? esc_html( (string) (int) $r->last_status ) : esc_html__( 'No response', 'signal-and-noise-tools' ) ) . '</td>';
+	echo '<td>' . sn_cit_approval_cell( $r ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built.
 	echo '</tr>';
 }
 
@@ -226,7 +237,7 @@ function sn_admin_render_citations_section() {
 	echo '<div class="sn-fieldset sn-fieldset--wide">';
 	echo '<h2 class="sn-fieldset-h">' . esc_html__( 'Citations', 'signal-and-noise-tools' ) . '</h2>';
 	echo '<p class="sn-fieldset-intro"><strong>' . esc_html( sn_cit_summary_sentence( $counts ) ) . '</strong></p>';
-	echo '<p class="sn-fieldset-intro">' . esc_html__( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked: verified and unattributed citations appear on the site; a claim whose link has gone, or that could not be reached, is kept here and shown to nobody else.', 'signal-and-noise-tools' ) . '</p>';
+	echo '<p class="sn-fieldset-intro">' . esc_html__( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is kept here and shown to nobody else.', 'signal-and-noise-tools' ) . '</p>';
 	echo '<p class="sn-fieldset-intro">' . esc_html__( 'Inbox:', 'signal-and-noise-tools' ) . ' <code>' . esc_html( sn_cit_endpoint_url() ) . '</code></p>';
 
 	// Open, under the leaf's own heading (2026-10-12): it was a closed fold
@@ -249,6 +260,7 @@ function sn_admin_render_citations_section() {
 		. '<th scope="col">' . esc_html__( 'First seen', 'signal-and-noise-tools' ) . '</th>'
 		. '<th scope="col">' . esc_html__( 'Last checked', 'signal-and-noise-tools' ) . '</th>'
 		. '<th scope="col">' . esc_html__( 'HTTP', 'signal-and-noise-tools' ) . '</th>'
+		. '<th scope="col">' . esc_html__( 'On the note', 'signal-and-noise-tools' ) . '</th>'
 		. '</tr></thead><tbody>';
 	foreach ( $rows as $r ) {
 		sn_cit_render_row( $r );

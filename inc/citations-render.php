@@ -3,9 +3,10 @@
  * Signal & Noise — the verified citation graph: the public surface.
  *
  * Places a "Cited by" aside after a single note's content (outside the
- * post-content element the public ledger checks), listing ONLY the tiers the site
- * can actually vouch for (`verified` and `unattributed`). An `asserted` claim —
- * one whose link has since gone — is recorded and visible in the admin and shown
+ * post-content element the public ledger checks), listing ONLY citations the
+ * owner approved (Integrity > Citations) whose tier the site can vouch for
+ * (`verified` and `unattributed`). An `asserted` claim,
+ * one whose link has since gone, is recorded and visible in the admin and shown
  * to nobody else, because publishing it would be exactly the conflation this
  * module exists to avoid.
  *
@@ -88,6 +89,11 @@ function sn_cit_public_html( $post_id ) {
 		// render path must never be the only thing standing between an
 		// `asserted` claim and the page.
 		if ( ! function_exists( 'sn_cit_tier_is_public' ) || ! sn_cit_tier_is_public( $tier ) ) {
+			continue;
+		}
+		// The same for the owner's approval: the query asks for approved = 1, and
+		// a row that reaches this loop without it is still not printed.
+		if ( 1 !== (int) ( $row->approved ?? 0 ) ) {
 			continue;
 		}
 		$url = isset( $row->source_url ) ? (string) $row->source_url : '';

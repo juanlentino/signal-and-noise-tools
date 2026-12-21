@@ -77,6 +77,28 @@ function citations_legend() {
 }
 
 /**
+ * The owner's Show or Hide for each listed citation that has a choice, as
+ * compact one-button forms under the table (classic twin: the "On the note"
+ * cell, `sn_cit_approval_cell()`). Under the table, not in a cell: a whole
+ * os-form is not a slot-cell control (Your devices, 2026-10-15). '' when no
+ * listed row has a choice.
+ *
+ * @param array<int,object> $rows The listed claims.
+ * @return string
+ */
+function citations_approval_forms( array $rows ) {
+	$forms = '';
+	foreach ( $rows as $r ) {
+		$action = function_exists( 'sn_cit_approval_action' ) ? \sn_cit_approval_action( $r ) : null;
+		if ( null === $action ) {
+			continue;
+		}
+		$forms .= \snt_kit_form( 'citation_approval', '', array( 'hidden' => array( 'claim' => (string) (int) $r->id, 'approved' => (string) $action['approved'] ), 'submit' => $action['name'], 'inline' => true ) );
+	}
+	return '' === $forms ? '' : '<os-cluster gap="8" class="snt-actions">' . $forms . '</os-cluster>';
+}
+
+/**
  * The leaf.
  *
  * @param array<string,mixed> $ctx tab, sub, state, os.
@@ -93,9 +115,10 @@ function paint_tools_citations( array $ctx ) {
 	$out  = '<section aria-label="' . \snt_kit_esc( __( 'Citations at a glance', 'signal-and-noise-tools' ) ) . '">' . citations_glance( $counts ) . '</section>'
 		. citations_legend();
 	$body = '<p class="snt-prose"><b>' . \snt_kit_esc( function_exists( 'sn_cit_summary_sentence' ) ? sn_cit_summary_sentence( $counts ) : '' ) . '</b></p>'
-		. '<p class="snt-prose">' . \snt_kit_esc( __( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked: verified and unattributed citations appear on the site; a claim whose link has gone, or that could not be reached, is kept here and shown to nobody else.', 'signal-and-noise-tools' ) ) . '</p>'
+		. '<p class="snt-prose">' . \snt_kit_esc( __( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is kept here and shown to nobody else.', 'signal-and-noise-tools' ) ) . '</p>'
 		. '<p class="snt-prose">' . \snt_kit_esc( __( 'Inbox:', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_code( function_exists( 'sn_cit_endpoint_url' ) ? sn_cit_endpoint_url() : '', false ) . '</p>'
 		. citations_table( $rows, (int) array_sum( array_intersect_key( $counts, array_flip( defined( 'SN_CIT_TIERS' ) ? SN_CIT_TIERS : array() ) ) ) )
+		. citations_approval_forms( $rows )
 		. citations_forget_form( $rows );
 	$out .= \snt_kit_section( __( 'Citations', 'signal-and-noise-tools' ), $body );
 	return $out;
