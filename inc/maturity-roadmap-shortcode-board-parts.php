@@ -171,7 +171,7 @@ function sn_maturity_roadmap_static_board() {
 		),
 		__( 'AI', 'signal-and-noise-tools' )                  => array(
 			'done'        => array(
-				__( 'Two isolated agent doors (read-only and write) behind curated allowlists, kill switches, an audit trail, and rate limits', 'signal-and-noise-tools' ),
+				__( 'Agent access is authenticated, allowlisted, logged and rate limited.', 'signal-and-noise-tools' ),
 				// 2026-08-28 GRADUATION: the staged-body-edits row retired to
 				// make room for the spend row below — the done ceiling's canary
 				// reds at MAX_DONE, and this was the one neighbour whose claim
@@ -198,7 +198,7 @@ function sn_maturity_roadmap_static_board() {
 				// the gate clauses that made it a legal PLANNED row stay inside
 				// the claim as facts about the shipped door rather than as
 				// preconditions it has yet to meet.
-				__( 'Read the site\'s numbers from a phone: an analytics-only door, reached through a scoped token that expires rather than the site\'s own password, with the rate ceiling that guards it failing closed instead of open, a stop switch reachable from the phone it protects, and a record of what it served; writing stays on the desktop, and nothing that can name an unpublished draft goes through it', 'signal-and-noise-tools' ),
+				__( 'The site\'s numbers can be read from a phone, read-only.', 'signal-and-noise-tools' ),
 				// 2026-08-28 (v13.21.0): the spend row graduates considering →
 				// done, skipping planned (the R4-ML precedent: shipped the
 				// same arc the commitment was made). REWRITTEN HONESTLY, not
@@ -231,7 +231,6 @@ function sn_maturity_roadmap_static_board() {
 				__( 'The hand on the edit, named: an accepted change carries whether a machine proposed it and a person accepted, inside the version the chain already re-anchors; custody is untouched, the author still signs (a thread shared with Proof of origin)', 'signal-and-noise-tools' ),
 			),
 			'later'       => array(
-				__( 'Injection self-sweep: every machine surface the site publishes (the crawler manifest, structured data, the board itself, the doors\' own descriptions) linted for instruction-shaped text before it ships, so a site that treats prose as data can prove its own prose is clean (a thread shared with Machine readability)', 'signal-and-noise-tools' ),
 				__( 'A registry-listed read door: the read-only door published in the standard agent registry under a name this domain verifiably owns, so agents discover it by lookup instead of by reading a page written for humans', 'signal-and-noise-tools' ),
 				__( 'Cross-family threads made visible: rows that span families carry their partners as chips, so the board shows the weave, not just the columns', 'signal-and-noise-tools' ),
 				__( 'Doors with versioned contracts: an agent pins the contract it integrated against, so a door upgrade never breaks a client silently: API discipline applied before the consumers arrive rather than after', 'signal-and-noise-tools' ),
@@ -362,7 +361,7 @@ function sn_maturity_roadmap_static_board() {
 				// new there -- the "unknown" discipline was already that page's third
 				// principle -- so the graduated sentence carries the half stated
 				// nowhere: that these signals answer from ONE surface, not several.
-				__( 'Defense numbers: the login door\'s own gauges, owner-only: fail-opens and degraded reads counted with zeros stated out loud, and the unchecked address share measured against a threshold written down before the query, so the number triggers the decision instead of reopening the argument', 'signal-and-noise-tools' ),
+				__( 'Login defense is measured, and the numbers are the owner\'s.', 'signal-and-noise-tools' ),
 				__( 'Spend watched like uptime: build minutes and AI spend on the health widget, owner-only: every number read from what the platforms actually report, "unknown" when a read fails, and never an estimated or invented figure', 'signal-and-noise-tools' ),
 				// 2026-08-28 GRADUATION: the morning-brief row retired to make
 				// room for the dependency-provenance row below (the done
@@ -380,26 +379,13 @@ function sn_maturity_roadmap_static_board() {
 				// joins the claim because it is what ships.
 				__( 'Dependency provenance gate: a worker ships only after its locked dependency tree verifies against the registry\'s provenance attestations and every version has waited out a minimum-age cooldown; a freshly poisoned upstream release sits in its detection window instead of going straight to the edge, and a deliberate young bump is a reviewed, per-version exception rather than a silent pass', 'signal-and-noise-tools' ),
 			),
-			'planned'     => array(
-				// 2026-08-28: promoted considering → planned by the owner when
-				// the dependency-provenance graduation emptied this cell — the
-				// no-empty-cell rule forces the conversation, and this was the
-				// commitment chosen. The gate is in the sentence, per the rule.
-				__( 'The calendar of quiet failures: service keys, scoped tokens, domains, and certificates watched with their dates stated before they lapse (expiry as a scheduled event instead of an outage), landing when the first credential whose renewal no platform manages for us enters the estate', 'signal-and-noise-tools' ),
-				// 2026-09-08: gate NAMED and already INSTRUMENTED — the criterion publishes its own
-				// verdict, and the standing rule is to act only on decision = build_ranges.
-				__( 'Login-defense ranges built from the measured criterion, on the day that criterion says ranges beat individual addresses; the decision is already computed and watched, so the gate is a reading rather than a judgement call', 'signal-and-noise-tools' ),
-			),
+			'planned'     => array(),
 			'considering' => array(
-				__( 'Restore proof, not backup existence: a periodic check that a backup actually restores, closing the gap between having backups and having recovery', 'signal-and-noise-tools' ),
 				__( 'The corpus in a pocket: a service worker caching the notes for offline reading: fifty-odd notes is nothing, and the site that can leave its platform should also survive a tunnel', 'signal-and-noise-tools' ),
-				__( 'A passkey at the owner\'s door: sign-in by passkey with the password demoted to fallback; the most-attacked surface on the site should not be the last to walk away from passwords', 'signal-and-noise-tools' ),
 				__( 'Journey checks, not pings: a scheduled pass that walks the flows that matter (the stats page rendering its numbers, the rights surfaces serving their terms), because a healthy status code is not a working site', 'signal-and-noise-tools' ),
 			),
 			'later'       => array(
 				__( 'The site that can leave: a periodic static export of the whole corpus with provenance intact: proof the content survives the platform it was written on, the standalone-verifier argument applied to the site itself (a thread shared with Proof of origin)', 'signal-and-noise-tools' ),
-				// 2026-09-08: the inventory an incident wishes existed beforehand.
-				__( 'The estate described to itself: one machine-readable inventory of every service, binding and door this site depends on, so a forgotten dependency is a missing row rather than a discovery during an incident', 'signal-and-noise-tools' ),
 			),
 		),
 	);

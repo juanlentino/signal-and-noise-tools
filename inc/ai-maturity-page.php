@@ -43,7 +43,7 @@ function sn_ai_maturity_layers() {
 		'check'    => array( __( 'Check', 'signal-and-noise-tools' ), __( 'What catches drift?', 'signal-and-noise-tools' ), __( 'A mechanical pass over every draft: lengths, sentence caps, banned phrases, repeated openers. A draft that fails form never spends a person\'s attention', 'signal-and-noise-tools' ) ),
 		'review'   => array( __( 'Review', 'signal-and-noise-tools' ), __( 'Who decides?', 'signal-and-noise-tools' ), __( 'A person reads the drafts and decides. Approved text is applied verbatim through a write path that records a revision, and anything over a limit is rejected whole rather than trimmed to fit', 'signal-and-noise-tools' ) ),
 		'mark'     => array( __( 'Mark', 'signal-and-noise-tools' ), __( 'What tracks the unreviewed?', 'signal-and-noise-tools' ), __( 'No model text reaches a published field on its own: a draft waits in the editor until a person applies it. The fields an earlier publish-time fill had left marked unreviewed were each reviewed by a person before that fill was retired', 'signal-and-noise-tools' ) ),
-		'bound'    => array( __( 'Bound', 'signal-and-noise-tools' ), __( 'What can an agent touch?', 'signal-and-noise-tools' ), __( 'AI agents work the site over the Model Context Protocol through two isolated doors, one read-only and one write, each behind a curated allowlist, an independent kill switch, an audit trail, and rate limits. Neither door serves an unauthenticated caller - both refuse the call before any work is done. Neither is hidden, either: both are listed in the site\'s public interface index, because an unlisted door is not a closed one. Destructive operations are excluded by construction', 'signal-and-noise-tools' ) ),
+		'bound'    => array( __( 'Bound', 'signal-and-noise-tools' ), __( 'What can an agent touch?', 'signal-and-noise-tools' ), __( 'AI agents reach the site only through authenticated, allowlisted access that is logged and rate limited. Reads and writes are kept apart.', 'signal-and-noise-tools' ) ),
 	);
 }
 
@@ -85,7 +85,7 @@ function sn_ai_maturity_principles() {
 		__( 'A blocklist alone just relocates the machine tell, so the spec encodes the wanted behavior first and bans second.', 'signal-and-noise-tools' ),
 		__( 'Reviewed text is never silently altered: anything over a limit is rejected whole, never trimmed to fit.', 'signal-and-noise-tools' ),
 		__( 'Agents get the smallest door that does the job: reads and writes are split, and every write is bounded and audited, with a revision to walk back.', 'signal-and-noise-tools' ),
-		__( 'Either door can be darkened instantly, server-side, and no agent credential can disable its own leash.', 'signal-and-noise-tools' ),
+		__( 'Agent access can be switched off instantly, server-side.', 'signal-and-noise-tools' ),
 		__( 'What AI may not touch is a decision, not an accident: destructive operations and site-structure levers sit outside agent reach by construction.', 'signal-and-noise-tools' ),
 		// 2026-08-14: arrived here by GRADUATION, not by authoring. This was a
 		// done row on the hub roadmap board; the done column has a ceiling that
@@ -100,7 +100,7 @@ function sn_ai_maturity_principles() {
 		// it names the PRACTICE, never a gate, a path, or a residual — the
 		// threat model itself is not a public document, and a principle that
 		// enumerated what it found would defeat the point of having one.
-		__( 'No agent surface ships unargued: each is walked against a written threat model first - what a hostile paragraph could reach, gate by gate - and the risks that remain are ranked and carried forward by name rather than closed by assertion.', 'signal-and-noise-tools' ),
+		__( 'No agent surface ships without a written threat review first.', 'signal-and-noise-tools' ),
 	);
 }
 

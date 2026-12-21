@@ -89,7 +89,8 @@ ok( 28 === substr_count( $html, 'sn-maturity-roadmap-board__cell ' ), 'exactly 7
 // honestly empties or fills.
 // 2026-10-16: Analytics planned emptied when both of its rows graduated to done,
 // then refilled the same day (quiet week up from considering, plus a new row).
-ok( 0 === substr_count( $html, 'sn-maturity-roadmap-board__empty' ), 'NO empty cell on this board — Analytics planned refilled 2026-10-16 the same day it emptied' );
+// 2026-12-21: Operations planned emptied; its two rows left the public board.
+ok( 1 === substr_count( $html, 'sn-maturity-roadmap-board__empty' ), 'one empty cell on this board: Operations planned' );
 
 // v10.63.0 "fold the future": the legend trio + counts + folds.
 $counts = sn_maturity_roadmap_counts( sn_maturity_roadmap_effective_board() );
@@ -104,7 +105,7 @@ ok( false !== strpos( $html, 'sn-maturity-roadmap-badge__n' ), 'header badges ca
 // fold per cell, summaries carrying their counts. 7 families × up to 2
 // future cells, minus the 2 empties = 12 folds on the static board.
 ok( false === strpos( $html, 'cell--done" data-label="Done"><details' ), 'a done cell never folds' );
-ok( 21 === substr_count( $html, '<details class="sn-maturity-roadmap-fold">' ), 'every populated future cell folds (21 on this board, 2026-10-16: 7 planned + 7 considering + 7 later — no future cell is empty)' );
+ok( 20 === substr_count( $html, '<details class="sn-maturity-roadmap-fold">' ), 'every populated future cell folds (20 on this board: 6 planned + 7 considering + 7 later)' );
 
 // v10.71.1: no sentence may appear in two columns of the same family.
 // The static floor had the agent threat model in BOTH 'done' and
@@ -181,7 +182,6 @@ ok( false !== strpos( $html, 'itemized by feature' ), 'the spend row stands in d
 ok( false !== strpos( $html, 'never inside, the platform-reported' ), 'the spend row keeps the estimated-vs-platform honesty clause inline' );
 ok( false !== strpos( $html, 'minimum-age cooldown' ), 'the dependency-provenance row stands in done with the cooldown clause' );
 ok( false !== strpos( $html, 'reviewed, per-version exception' ), 'and carries the reviewed-exception discipline as fact' );
-ok( false !== strpos( $html, 'whose renewal no platform manages' ), 'the promoted calendar row names its gate inline' );
 ok( false === strpos( $html, 'mailed daily' ), 'the retired morning-brief row is in NO board column (its halves live on the ops page: Narrate layer + tenth principle)' );
 
 // SECURITY CONTRACT: no option names, endpoint paths, tool/change-type
@@ -392,9 +392,10 @@ ok( false === strpos( $ai_all, 'the asset is unpublished drafts' ), 'DR floor: a
 $ai_done = implode( ' | ', $floor['AI']['done'] );
 ok( false !== strpos( $ai_done, 'phone' ), 'DR floor: the phone-door row is DONE (shipped v11.0.0-v11.1.0, phone-proven)' );
 ok( false === strpos( implode( ' | ', $floor['AI']['planned'] ), 'phone' ), 'DR floor: and it is GONE from planned — a row in two columns is the drift this floor exists to catch' );
-ok( false !== strpos( $ai_done, 'fail' ) && false !== strpos( $ai_done, 'closed' ), 'DR floor: it still names the fail-CLOSED ceiling — the local ceiling is deliberately fail-open and that is not acceptable where a credential exists' );
-ok( false !== strpos( $ai_done, 'expire' ), 'DR floor: it still names a token that EXPIRES — a credential the site cannot rotate was what killed the first attempt' );
-ok( false !== strpos( $ai_done, 'draft' ), 'DR floor: and it still names the drafts boundary, the asset the original decline was actually protecting' );
+ok( in_array( 'The site\'s numbers can be read from a phone, read-only.', $floor['AI']['done'], true ), 'DR floor: the phone row is one sentence, word for word' );
+ok( in_array( 'Agent access is authenticated, allowlisted, logged and rate limited.', $floor['AI']['done'], true ), 'DR floor: so is the agent access row' );
+ok( in_array( 'Login defense is measured, and the numbers are the owner\'s.', $floor['Operations']['done'], true ), 'DR floor: and the login defense row' );
+ok( array() === $floor['Operations']['planned'], 'DR floor: Operations planned is empty' );
 // THE RETIREMENT, pinned as its own claim. Promoting the phone door would have
 // put AI done at 5 and red the wall canary above, so the threat-model row
 // retired onto the AI maturity page. Retirement is removal from the HUB, so
@@ -501,7 +502,7 @@ echo "\nGroup: static floor pinned to the live board (2026-10-16 sync)\n";
 // 2026-11-02: re-pinned for the resume DONE row, added in code only. The
 // three-way merge carries a code-changed cell the option did not touch to the
 // live page, so no door write accompanies it.
-ok( '067e69b35145c324e90f6b771defdf9c' === md5( json_encode( sn_maturity_roadmap_static_board() ) ), 'static floor pinned byte for byte (md5 of json_encode); last moved 2026-11-02 for the resume DONE row' );
+ok( '0b96cfb666c4956a0658f54f4691c828' === md5( json_encode( sn_maturity_roadmap_static_board() ) ), 'static floor pinned byte for byte (md5 of json_encode); last moved 2026-12-21 for the shorter rows' );
 ok( false === strpos( json_encode( sn_maturity_roadmap_static_board() ), 'AI attention in the weekly digest' ), 'the graduated AI-attention row is off the board (it lives on the Analytics maturity page now)' );
 
 echo "\nGroup: #1227 — length caps are mb_-safe (characters, not bytes)\n";

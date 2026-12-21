@@ -63,7 +63,6 @@ function sn_machine_maturity_scope() {
 		'schema'      => array( __( 'Structured data', 'signal-and-noise-tools' ), 'live' ),
 		'feeds'       => array( __( 'Feeds', 'signal-and-noise-tools' ), 'live' ),
 		'cards'       => array( __( 'Stamped share cards', 'signal-and-noise-tools' ), 'live' ),
-		'agents'      => array( __( 'Agent door', 'signal-and-noise-tools' ), 'live' ),
 		// v11.27.0: identity discovery. The signing identity already answers at
 		// /.well-known/did.json; WebFinger (RFC 7033) is a second standard way to
 		// ASK for it, resolving to the same did:web document and the same Ed25519
