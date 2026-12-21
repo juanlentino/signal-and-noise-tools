@@ -69,32 +69,15 @@ Notes that matter when reading the responses:
   gets. `snt_mr_summary_payload()` reads it for `total` and falls back to the
   aggregate sum against an older edge, reporting which it used in `total_exact`.
   Every response also carries `rows` and `truncated`.
-### Why the numbers are the size they are (2026-08-29)
+### Why the numbers are the size they are
 
-Two figures on this surface look alarming and are not. Both were investigated to a
-definite answer, and both are recorded here so the investigation is not repeated.
-
-**Coverage is 33 days because the sensor is 32 days old.** A 60-day read returns
-about 33 day-rows, so a derived prior period over days 31 to 60 sees roughly two
-days of traffic and reports it as a collapse or a surge depending on direction.
-The cause is neither retention nor truncation nor sampling: the machine-readership
-sensor shipped in Worker **v1.4.0 on 2026-07-28**, and the dataset holds exactly
-what has been written since. Analytics Engine's own retention is far longer, so
-coverage grows by one day per day with no action required.
+**Coverage is as long as the sensor is old.** The dataset holds what has been
+written since the machine-readership sensor shipped, and Analytics Engine's own
+retention is longer, so coverage grows by one day per day with no action required.
 
 - `days_covered` reports it, counted from the totals view's day-rows.
-- The dashboard widget refuses to derive a delta while the requested baseline
-  window exceeds it, showing "33d of data" in place of a comparison.
-- **REVISIT CONDITION: the 30-day-over-30-day delta becomes honest on 2026-09-26**,
-  when the sensor reaches 60 days. Nothing needs changing then; the guard stops
-  firing on its own. If a delta is still suppressed after that date, the cause is
-  new and worth investigating.
-
-The separate `LIMIT` work in Worker v1.23.0 stands on its own terms. The aggregate
-view really did inherit the SQL API's row cap while reporting `limit: null`, which
-is a defect whether or not it had fired yet. It was not, however, the cause of the
-delta, and the `totals` view added alongside it is what made the real cause
-measurable.
+- The dashboard widget derives a delta only when the requested baseline window is
+  covered, and shows the days of data it has in place of a comparison otherwise.
 
 **The `unknown` purpose share is a maturity curve, not a gap in the code.** About
 a third of third-party reads carry `purpose = unknown`, which means the taxonomy's
