@@ -83,8 +83,8 @@ ok( false !== strpos( $html, 'that run it are <a href=' ) && false !== strpos( $
 
 echo "\nGroup: the facts\n";
 ok( false !== strpos( $html, 'no page builder' ), 'platform says what Full Site Editing means here' );
-ok( false !== strpos( $html, 'what is in the public repositories is what runs, with nothing compiled in between' ), 'code says what no build step buys' );
-ok( false !== strpos( $html, 'Cloudways' ) && false !== strpos( $html, 'Cloudflare' ), 'hosting names the host and the CDN/DNS provider' );
+ok( false !== strpos( $html, 'with no build step.' ) && false === strpos( $html, 'is what runs' ), 'code names the languages and the absence of a build step, and nothing about what runs where' );
+ok( false !== strpos( $html, 'a managed server behind Cloudflare' ) && false === stripos( $html, 'Cloudways' ), 'hosting says what the edge does and does not name the host' );
 ok( false !== strpos( $html, 'Bebas Neue' ) && false !== strpos( $html, 'DM Mono' ), 'type names both faces' );
 ok( false !== strpos( $html, 'follows your device' ) && false !== strpos( $html, 'toggle' ), 'appearance: dark follows the system, the toggle overrides' );
 ok( false !== strpos( $html, 'SHA-256' ) && false !== strpos( $html, 'Ed25519' ) && false !== strpos( $html, 'OpenTimestamps' ) && false !== strpos( $html, 'when the text changes after a version is signed, a new signed version is added' ), 'records names only what the provenance code does (a markup-only save, or an edit inside the settle window, makes no new version: Codex on #1932)' );
