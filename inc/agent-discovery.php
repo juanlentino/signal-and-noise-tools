@@ -115,7 +115,8 @@ function sn_agent_card_url() {
  */
 function sn_agent_mcp_server_card() {
 	return array(
-		'serverInfo'      => sn_mcp_server_info( SN_MCP_DOOR_READ ),
+		// The card is public; the handshake states the version to a signed-in caller.
+		'serverInfo'      => array_merge( sn_mcp_server_info( SN_MCP_DOOR_READ ), array( 'version' => '' ) ),
 		'protocolVersion' => SN_MCP_PROTOCOL_VERSION,
 		'transport'       => array(
 			'type'     => 'streamable-http',

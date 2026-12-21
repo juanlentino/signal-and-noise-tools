@@ -16,12 +16,10 @@
  *    cited. This mirrors inc/ml-related-render.php, where an unbuilt artifact and
  *    an empty one are alike silent.
  *
- * 2. THE TIER GOVERNS HOW MUCH OF THE SOURCE WE REPEAT. A `verified` source
- *    publishes a discoverable identity, so quoting the page's own title is fair —
- *    there is someone to hold to it. An `unattributed` source has nobody
- *    discoverably behind it, and its <title> is attacker-controlled text we would
- *    be reprinting on the author's own note. Those entries show the DOMAIN ONLY.
- *    The safety property falls out of the epistemics rather than being bolted on.
+ * 2. THE SOURCE IS SHOWN BY ITS DOMAIN ONLY, on both tiers. A remote page's
+ *    <title> is text its author chose, and this aside sits on the owner's own
+ *    note, so the title is never reprinted here. The tier label still says how
+ *    much the site could check.
  *
  * @package SignalNoiseTools
  * @since 11.28.0
@@ -52,8 +50,7 @@ function sn_cit_public_label( $tier ) {
 /**
  * What to show as the link text for one citation row.
  *
- * verified     → the source page's own title, falling back to its domain.
- * unattributed → the domain, ALWAYS. See rule 2 in the file docblock.
+ * Both public tiers show the DOMAIN, always. See rule 2 in the file docblock.
  *
  * Pure.
  *
@@ -65,14 +62,8 @@ function sn_cit_public_label( $tier ) {
 function sn_cit_public_link_text( $tier, $title, $url ) {
 	$host = (string) wp_parse_url( (string) $url, PHP_URL_HOST );
 	$host = preg_replace( '#^www\.#i', '', strtolower( $host ) );
-	if ( 'unattributed' === $tier ) {
-		return (string) $host;
-	}
-	if ( 'verified' === $tier ) {
-		$title = trim( (string) $title );
-		return '' !== $title ? $title : (string) $host;
-	}
-	return '';
+	unset( $title ); // Kept in the signature for callers; never printed.
+	return in_array( $tier, array( 'verified', 'unattributed' ), true ) ? (string) $host : '';
 }
 
 /**
