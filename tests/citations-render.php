@@ -48,7 +48,8 @@ ok( sn_cit_public_html( 42 ) === '', 'a non-array result is silent too, not a wa
 // ── verified: the source is quoted, because someone stands behind it ────────
 $GLOBALS['__rows'] = array( row( 'verified', 'https://example.com/post', 'A careful reading' ) );
 $h = sn_cit_public_html( 42 );
-ok( false !== strpos( $h, 'A careful reading' ), 'a verified source is shown by its own title' );
+ok( false === strpos( $h, 'A careful reading' ), 'a verified source is NOT shown by its own title: the title is text the source chose' );
+ok( false !== strpos( $h, '>example.com<' ), 'a verified source is shown by its domain' );
 ok( false !== strpos( $h, '>verified<' ), 'and the tier is stated, not implied' );
 ok( false !== strpos( $h, 'rel="noopener nofollow ugc"' ), 'third-party links carry noopener/nofollow/ugc' );
 ok( false !== strpos( $h, 'Cited by' ), 'the aside is headed' );
@@ -83,7 +84,7 @@ ok( false !== strpos( $h, 'example.com' ), 'a verified row with no title falls b
 ok( substr_count( $h, '<li' ) === 1, 'and the malformed sibling is dropped rather than emitted empty' );
 
 // ── link text is a pure function ────────────────────────────────────────────
-ok( sn_cit_public_link_text( 'verified', 'T', 'https://a.example/x' ) === 'T', 'verified prefers the title' );
+ok( sn_cit_public_link_text( 'verified', 'T', 'https://a.example/x' ) === 'a.example', 'verified shows the domain, never the remote title' );
 ok( sn_cit_public_link_text( 'verified', '  ', 'https://a.example/x' ) === 'a.example', 'a whitespace-only title is not a title' );
 ok( sn_cit_public_link_text( 'unattributed', 'T', 'https://a.example/x' ) === 'a.example', 'unattributed ignores the title entirely' );
 ok( sn_cit_public_link_text( 'asserted', 'T', 'https://a.example/x' ) === '', 'a non-public tier yields no link text' );

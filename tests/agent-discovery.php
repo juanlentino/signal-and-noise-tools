@@ -91,7 +91,8 @@ ok( sn_agent_card_is_request( '/.well-known/api-catalog' ) === false, 'the two r
 // ---- server card ----------------------------------------------------------
 $card = sn_agent_mcp_server_card();
 ok( ( $card['serverInfo']['name'] ?? '' ) !== '', 'card carries a serverInfo name' );
-ok( ( $card['serverInfo']['version'] ?? '' ) === SNT_VERSION, 'card version tracks SNT_VERSION (not a hardcoded literal)' );
+ok( ( $card['serverInfo']['version'] ?? null ) === '', 'the public card carries no version: it is read by anyone' );
+ok( false === strpos( (string) json_encode( $card ), (string) SNT_VERSION ), 'the installed version appears nowhere in the public card' );
 ok( ( $card['protocolVersion'] ?? '' ) === SN_MCP_PROTOCOL_VERSION, 'card states the pinned MCP protocol revision' );
 ok( ( $card['transport']['type'] ?? '' ) === 'streamable-http', 'card declares the streamable-http transport' );
 ok( ( $card['transport']['endpoint'] ?? '' ) === 'https://juanlentino.com/wp-json/signal-noise/v1/mcp', 'card points at the REAL read-door URL built from rest_url()' );
@@ -106,7 +107,8 @@ $init = sn_mcp_handle_request(
 $handshake = $init['result']['capabilities'] ?? null;
 ok( is_array( $handshake ), 'initialize really returned a capabilities map (producer drove)' );
 ok( $card['capabilities'] === $handshake, 'card capabilities are IDENTICAL to what initialize returns' );
-ok( ( $init['result']['serverInfo'] ?? null ) === $card['serverInfo'], 'card serverInfo matches the read door handshake' );
+ok( ( $init['result']['serverInfo']['name'] ?? null ) === $card['serverInfo']['name'], 'card serverInfo name matches the read door handshake' );
+ok( ( $init['result']['serverInfo']['version'] ?? '' ) === SNT_VERSION, 'the handshake, which only a signed-in administrator reaches, still states the version' );
 
 // ---- the read-door-only policy (D5) ---------------------------------------
 // Same flags the module serializes with — default encoding escapes / as \/,
