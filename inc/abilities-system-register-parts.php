@@ -159,7 +159,7 @@ add_action( 'wp_abilities_api_init', function() {
 						'reason'       => array( 'type' => 'string' ),
 					),
 				),
-				// Local door only: the remote twin drops it (disclosure, see docs/SECURITY.md).
+				// Local door only: the remote twin drops it (disclosure).
 				'runtime' => array(
 					'type'       => 'object',
 					'properties' => array(

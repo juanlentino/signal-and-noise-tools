@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 const SN_CIT_TABLE          = 'sn_citations';
-const SN_CIT_DB_VERSION     = '1';
+const SN_CIT_DB_VERSION     = '3'; // 2: the approved column. 3: approved_tier.
 const SN_CIT_DB_VERSION_OPT = 'sn_citations_db_version';
 const SN_CIT_UNVERIFIED_CAP = 2000; // the most unverified claims the public inbox may hold at once.
 
@@ -53,6 +53,9 @@ function sn_cit_install() {
 	$charset = $wpdb->get_charset_collate();
 
 	// last_checked_gmt is NULL DEFAULT NULL: never-measured is a distinct answer.
+	// approved is the owner's choice to show a citation on its note; 0 until made.
+	// approved_tier is the tier the row had when the owner approved it: a row is
+	// public only while its tier is still that one.
 	$sql = "CREATE TABLE {$table} (
 		id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 		pair_hash CHAR(40) NOT NULL,
@@ -64,15 +67,24 @@ function sn_cit_install() {
 		first_seen_gmt DATETIME NOT NULL,
 		last_checked_gmt DATETIME NULL DEFAULT NULL,
 		last_status SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+		approved TINYINT(1) NOT NULL DEFAULT 0,
+		approved_tier VARCHAR(20) NOT NULL DEFAULT '',
 		PRIMARY KEY (id),
 		UNIQUE KEY pair_hash (pair_hash),
 		KEY target_post_id (target_post_id),
 		KEY tier (tier)
 	) {$charset};";
 
-	require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	if ( ! function_exists( 'dbDelta' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	}
 	dbDelta( $sql );
-	update_option( SN_CIT_DB_VERSION_OPT, SN_CIT_DB_VERSION );
+	// The version is recorded only once the approval columns are really there,
+	// so a column add that did not land is tried again on the next request.
+	$columns = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( array() === array_diff( array( 'approved', 'approved_tier' ), $columns ) ) {
+		update_option( SN_CIT_DB_VERSION_OPT, SN_CIT_DB_VERSION );
+	}
 }
 
 /** Install on init so the table exists before the endpoint can be hit. */
@@ -132,7 +144,8 @@ function sn_cit_record( $source, $target, $post_id = 0 ) {
 }
 
 /**
- * Write a verdict. The ONLY place tier is persisted.
+ * Write a verdict. The ONLY place tier is persisted. It writes nothing else of
+ * the owner's: whether a citation is shown is sn_cit_set_approved()'s alone.
  *
  * @param int    $id
  * @param string $tier   One of SN_CIT_TIERS.
@@ -158,8 +171,10 @@ function sn_cit_update_verdict( $id, $tier, $status = 0, $title = '' ) {
 }
 
 /**
- * Citations for one note. `$public_only` applies the tier gate, so a caller
- * cannot accidentally render an `asserted` claim as a citation.
+ * Citations for one note. `$public_only` applies both gates, a public tier and
+ * the owner's approval of that same tier, so a caller cannot accidentally
+ * render an `asserted` claim, or one the owner has not chosen to show at its
+ * current tier, as a citation.
  *
  * @param int  $post_id
  * @param bool $public_only
@@ -169,11 +184,37 @@ function sn_cit_for_post( $post_id, $public_only = true ) {
 	global $wpdb;
 	$table = sn_cit_table();
 	if ( $public_only ) {
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE target_post_id = %d AND tier IN ( 'verified', 'unattributed' ) ORDER BY first_seen_gmt DESC", (int) $post_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE target_post_id = %d AND tier IN ( 'verified', 'unattributed' ) AND approved = 1 AND approved_tier = tier ORDER BY first_seen_gmt DESC", (int) $post_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	} else {
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE target_post_id = %d ORDER BY first_seen_gmt DESC", (int) $post_id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 	return is_array( $rows ) ? $rows : array();
+}
+
+/**
+ * The owner's choice for one citation: show it on its note, or hide it.
+ *
+ * Approving needs a public tier and records which one, both in the UPDATE
+ * itself (`approved_tier = tier`): the hourly verifier may move a tier between
+ * any read and this statement. An approval holds for the tier it was given at;
+ * when the verifier changes the tier the row waits for the owner again. Hiding
+ * is allowed on any tier.
+ *
+ * @param int  $id       Row id.
+ * @param bool $approved True to show, false to hide.
+ * @return bool Whether a row changed.
+ */
+function sn_cit_set_approved( $id, $approved ) {
+	global $wpdb;
+	$id = (int) $id;
+	if ( $id < 1 ) {
+		return false;
+	}
+	$table = sn_cit_table();
+	$sql   = $approved
+		? $wpdb->prepare( "UPDATE {$table} SET approved = 1, approved_tier = tier WHERE id = %d AND tier IN ('verified', 'unattributed')", $id ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		: $wpdb->prepare( "UPDATE {$table} SET approved = 0, approved_tier = '' WHERE id = %d", $id ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	return 1 === (int) $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- prepared two lines up.
 }
 
 /**
@@ -284,8 +325,9 @@ function sn_cit_due_for_check( $limit = 10, $stale_days = 7 ) {
 }
 
 /**
- * Tier counts, plus `never_checked` as its own figure. Every declared tier is
- * present with an explicit 0 — a tier missing from the readout would be
+ * Tier counts, plus `never_checked` and `waiting` (public tier, not approved
+ * by the owner at that tier) as their own figures. Every declared tier is
+ * present with an explicit 0: a tier missing from the readout would be
  * indistinguishable from a tier nobody has measured.
  *
  * @return array<string,int>
@@ -301,5 +343,6 @@ function sn_cit_counts() {
 		}
 	}
 	$out['never_checked'] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE last_checked_gmt IS NULL" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery
+	$out['waiting']       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE tier IN ('verified', 'unattributed') AND NOT ( approved = 1 AND approved_tier = tier )" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery
 	return $out;
 }

@@ -49,11 +49,14 @@ class Test_WPDB {
 	public $insert_fails = false; // simulate a UNIQUE-key rejection (concurrent insert already landed).
 	public function insert( $t, $r ) { $this->inserts[] = array( $t, $r ); return $this->insert_fails ? false : 1; }
 	public function update( $t, $r, $w ) { $this->updates[] = array( $t, $r, $w ); return 1; }
-	public function query( $s ) { $this->queries[] = $s; return 0; }
+	public $query_result = 0; // rows a write statement reports as changed.
+	public function query( $s ) { $this->queries[] = $s; return $this->query_result; }
 	public $count = null; // what SELECT COUNT(*) answers; null falls back to $var.
 	public function get_var( $s ) { $this->queries[] = $s; return ( null !== $this->count && false !== stripos( $s, 'COUNT(*)' ) ) ? $this->count : $this->var; }
 	public function get_results( $s, $o = 'OBJECT' ) { $this->queries[] = $s; return $this->rows; }
 	public function get_charset_collate() { return ''; }
+	public $cols = array(); // what SHOW COLUMNS answers.
+	public function get_col( $s ) { $this->queries[] = $s; return $this->cols; }
 
 }
 $GLOBALS['wpdb'] = new Test_WPDB();
@@ -244,6 +247,57 @@ ok( "DELETE FROM " . sn_cit_table() . " WHERE id = 3 AND tier IN ('asserted', 'u
 ok( false === sn_cit_forget( 3 ), 'no row deleted reads false' );
 require __DIR__ . '/../inc/admin-post-actions/citations.php';
 ok( 'citation_forget_none' === sn_handle_citation_forget( array( 'claim' => '3' ) ) && 'citation_forget_none' === sn_handle_citation_forget( array() ) && 'citation_forget_none' === sn_handle_citation_forget( array( 'claim' => 'x' ) ), 'the handler answers with its flash code; nothing deleted, no claim or a non-number removes nothing' );
+
+// ── owner approval: a citation is public only after the owner says so ───────
+echo "\nowner approval\n";
+$has = function_exists( 'sn_cit_set_approved' );
+$src = (string) file_get_contents( __DIR__ . '/../inc/citations-store.php' );
+ok( 1 === preg_match( "/const SN_CIT_DB_VERSION\s+= '3';/", $src ), 'the schema version is 3, so the live table runs dbDelta and gains the columns' );
+ok( false !== strpos( $src, "approved_tier VARCHAR(20) NOT NULL DEFAULT ''," ), 'the table has an approved_tier column, empty until the owner approves: it holds the tier the owner approved' );
+ok( false !== strpos( $src, 'approved TINYINT(1) NOT NULL DEFAULT 0,' ), 'the table has an approved column that defaults to 0: a new row and an existing row both start hidden' );
+reset_db();
+sn_cit_record( 'https://example.com/new', 'https://juanlentino.com/notes/x/', 42 );
+ok( ! array_key_exists( 'approved', $GLOBALS['wpdb']->inserts[0][1] ), 'a recorded claim does not set approved: the column default (0) stands' );
+reset_db();
+sn_cit_for_post( 42, true );
+ok( "SELECT * FROM " . sn_cit_table() . " WHERE target_post_id = 42 AND tier IN ( 'verified', 'unattributed' ) AND approved = 1 AND approved_tier = tier ORDER BY first_seen_gmt DESC" === end( $GLOBALS['wpdb']->queries ), 'PINNED: the public query asks for a public tier AND approved = 1 AND approved_tier = tier, so a row is public only while its current tier is the tier the owner approved' );
+sn_cit_for_post( 42, false );
+ok( false === strpos( end( $GLOBALS['wpdb']->queries ), 'approved' ) && false === strpos( end( $GLOBALS['wpdb']->queries ), 'tier IN' ), 'the owner read still returns every row of the note' );
+reset_db();
+sn_cit_update_verdict( 1, 'asserted', 200, 'T' );
+ok( array( 'tier', 'last_status', 'source_title', 'last_checked_gmt' ) === array_keys( $GLOBALS['wpdb']->updates[0][1] ), 'a verdict writes its four columns and neither approval column' );
+reset_db();
+ok( $has && false === sn_cit_set_approved( 0, true ) && false === sn_cit_set_approved( -3, false ) && array() === $GLOBALS['wpdb']->queries, 'set_approved refuses an id below 1 and runs no statement' );
+reset_db();
+$GLOBALS['wpdb']->query_result = 1;
+ok( $has && true === sn_cit_set_approved( 7, true ) && "UPDATE " . sn_cit_table() . " SET approved = 1, approved_tier = tier WHERE id = 7 AND tier IN ('verified', 'unattributed')" === end( $GLOBALS['wpdb']->queries ), 'approving is ONE UPDATE that takes approved_tier from the tier column and carries the public tiers in its WHERE' );
+ok( $has && true === sn_cit_set_approved( 7, false ) && "UPDATE " . sn_cit_table() . " SET approved = 0, approved_tier = '' WHERE id = 7" === end( $GLOBALS['wpdb']->queries ), 'hiding is allowed on any tier and clears the approved tier' );
+$GLOBALS['wpdb']->query_result = 0;
+ok( $has && false === sn_cit_set_approved( 7, true ), 'no row changed (a non-public tier, a missing row) reads false' );
+ok( $has && 0 === preg_match( "/'approved(_tier)?'\s*=>/", $src ), 'no array-style write in the store names an approval column: set_approved is their only writer' );
+reset_db();
+$GLOBALS['wpdb']->var = 4;
+$counts = sn_cit_counts();
+ok( 4 === ( $counts['waiting'] ?? null ) && false !== strpos( end( $GLOBALS['wpdb']->queries ), "tier IN ('verified', 'unattributed') AND NOT ( approved = 1 AND approved_tier = tier )" ), 'waiting counts the public-tier citations not approved for their current tier' );
+
+// The version is recorded only once the columns are really there, so a column
+// add that did not land is tried again on the next request.
+echo "\ninstall records the version only when the columns exist\n";
+$GLOBALS['__dbdelta'] = 0;
+function dbDelta( $sql ) { $GLOBALS['__dbdelta']++; return array(); }
+$guarded = false !== strpos( $src, "function_exists( 'dbDelta' )" );
+reset_db(); $GLOBALS['__options'] = array( SN_CIT_DB_VERSION_OPT => '1' );
+$GLOBALS['wpdb']->cols = array( 'id', 'tier', 'approved' );
+if ( $guarded ) { sn_cit_install(); }
+ok( $guarded && 1 === $GLOBALS['__dbdelta'] && '1' === $GLOBALS['__options'][ SN_CIT_DB_VERSION_OPT ], 'approved_tier absent after dbDelta: the version is NOT recorded' );
+if ( $guarded ) { sn_cit_maybe_install(); }
+ok( $guarded && 2 === $GLOBALS['__dbdelta'], '...so the next request runs the install again' );
+$GLOBALS['wpdb']->cols = array( 'id', 'tier', 'approved', 'approved_tier' );
+if ( $guarded ) { sn_cit_maybe_install(); }
+ok( $guarded && SN_CIT_DB_VERSION === $GLOBALS['__options'][ SN_CIT_DB_VERSION_OPT ] && false !== strpos( end( $GLOBALS['wpdb']->queries ), 'SHOW COLUMNS FROM ' . sn_cit_table() ), 'both columns present: the version is recorded, read from SHOW COLUMNS' );
+$n = $GLOBALS['__dbdelta']; $q = count( $GLOBALS['wpdb']->queries );
+if ( $guarded ) { sn_cit_maybe_install(); }
+ok( $guarded && $n === $GLOBALS['__dbdelta'] && $q === count( $GLOBALS['wpdb']->queries ), 'a current version costs init no query at all' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

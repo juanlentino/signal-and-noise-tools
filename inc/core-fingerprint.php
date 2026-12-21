@@ -32,7 +32,7 @@
  * (inc/asset-ver.php), the file's modification time.
  *
  * The `core` / `runtime` readings for get-deploy-status live beside it, in
- * inc/deploy-core-status.php. docs/SECURITY.md, "Core fingerprint".
+ * inc/deploy-core-status.php.
  *
  * @package SignalNoiseTools
  * @since 19.4.0

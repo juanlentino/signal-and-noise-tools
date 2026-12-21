@@ -212,3 +212,18 @@ function sn_cit_tier_sentence( $tier ) {
 function sn_cit_tier_is_public( $tier ) {
 	return in_array( $tier, array( 'verified', 'unattributed' ), true );
 }
+
+/**
+ * Whether a row is on its note: a public tier, approved by the owner, and
+ * approved at the tier it has now. The public query asks the same three things
+ * in SQL; the aside and the Citations leaf read this, so they cannot disagree.
+ *
+ * @param object $row A row of the citations table.
+ * @return bool
+ */
+function sn_cit_row_is_shown( $row ) {
+	$tier = (string) ( $row->tier ?? '' );
+	return sn_cit_tier_is_public( $tier )
+		&& 1 === (int) ( $row->approved ?? 0 )
+		&& $tier === (string) ( $row->approved_tier ?? '' );
+}

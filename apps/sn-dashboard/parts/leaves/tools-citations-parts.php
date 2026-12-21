@@ -67,6 +67,8 @@ function citations_row( $r ) {
 		// 0 means no response was received at all — distinct from a 200 or a 404.
 		// Words, not a dash: a screen reader skips or reads "dash" (WCAG 1.3.1).
 		'http'    => (int) $r->last_status ? (string) (int) $r->last_status : __( 'No response', 'signal-and-noise-tools' ),
+		// In words whether the owner has put it on the note; the buttons are under the table.
+		'note'    => function_exists( 'sn_cit_approval_state' ) ? \sn_cit_approval_state( $r ) : '',
 	);
 }
 
@@ -95,6 +97,7 @@ function citations_table( array $rows, $total = 0 ) {
 		array( 'key' => 'first', 'label' => __( 'First seen', 'signal-and-noise-tools' ), 'sortable' => true ),
 		array( 'key' => 'checked', 'label' => __( 'Last checked', 'signal-and-noise-tools' ), 'sortable' => true ),
 		array( 'key' => 'http', 'label' => __( 'HTTP', 'signal-and-noise-tools' ), 'sortable' => true, 'align' => 'end' ),
+		array( 'key' => 'note', 'label' => __( 'On the note', 'signal-and-noise-tools' ), 'sortable' => true, 'filter' => 'select' ),
 	);
 	$out = \snt_kit_table( $columns, $data, array( 'stack_on_phone' => true ) );
 	if ( 100 === count( $rows ) ) {
@@ -126,7 +129,7 @@ function citations_forget_form( array $rows ) {
 	// Nothing preselected, and the field is required (2026-10-12): the newest
 	// claim was preselected and the confirm cannot name it, so a press could
 	// forget a claim nobody chose. The Tags merge picker's shape.
-	$inner = \snt_kit_field( 'select', 'claim', __( 'Forget a claim', 'signal-and-noise-tools' ), '', array( 'options' => $opts, 'placeholder' => __( 'Choose a claim', 'signal-and-noise-tools' ), 'required' => true, 'hint' => __( 'Only claims shown to nobody can be forgotten. If the source sends its webmention again, it is a new claim.', 'signal-and-noise-tools' ) ) )
+	$inner = \snt_kit_field( 'select', 'claim', __( 'Forget a claim', 'signal-and-noise-tools' ), '', array( 'options' => $opts, 'placeholder' => __( 'Choose a claim', 'signal-and-noise-tools' ), 'required' => true, 'hint' => __( 'Only asserted and unverified claims can be forgotten. If the source sends its webmention again, it is a new claim.', 'signal-and-noise-tools' ) ) )
 		. \snt_kit_field( 'hidden', 'action', '', \snt_kit_hook_action( 'citation_forget' ) )
 		. \snt_kit_field( 'hidden', '_wpnonce', '', \snt_kit_nonce( 'citation_forget' ) );
 	return \snt_kit_tag(

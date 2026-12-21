@@ -48,8 +48,7 @@ function snt_ai_strip_markdown( $text ) {
 }
 
 /**
- * Normalize model prose for display to a human — the R2 boundary from
- * docs/security/agent-surface-threat-model.md (v10.64.0): narrated prose
+ * Normalize model prose for display to a human (v10.64.0): narrated prose
  * is an agent→human channel read with the owner's authority, so it is
  * UNTRUSTED DISPLAY by construction, never markup and never spoofable.
  * On top of snt_ai_strip_markdown():
