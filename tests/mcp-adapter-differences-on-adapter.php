@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests: where the official MCP Adapter (0.7.3) and our read door DIFFER.
+ * Tests: where the official MCP Adapter (0.7.4) and our read door DIFFER.
  *
  * The other half of tests/mcp-adapter-parity-on-adapter.php. Each difference
  * is one assertion that pins what BOTH doors answer today, and its message
@@ -21,7 +21,7 @@ if ( ! defined( 'WPINC' ) ) { define( 'WPINC', 'wp-includes' ); }
 require __DIR__ . '/lib/mcp-adapter-boot.php';
 require __DIR__ . '/lib/mcp-adapter-doors.php';
 
-echo "MCP Adapter 0.7.3 against our read door: the named differences\n\n";
+echo "MCP Adapter 0.7.4 against our read door: the named differences\n\n";
 
 snt_test_register_read_door();
 $server  = snt_test_adapter_server( snt_test_adapter_tools() );

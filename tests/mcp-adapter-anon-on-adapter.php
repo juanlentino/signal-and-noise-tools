@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests: who the official MCP Adapter (0.7.3) lets in, beside our read door.
+ * Tests: who the official MCP Adapter (0.7.4) lets in, beside our read door.
  *
  * An adapter server built in this process with OUR permission callback
  * (sn_mcp_read_permission) is asked the questions a live move would have to
@@ -22,7 +22,7 @@ require __DIR__ . '/lib/mcp-adapter-doors.php';
 
 use WP\MCP\Transport\HttpTransport;
 
-echo "MCP Adapter 0.7.3: who gets in, beside our read door\n\n";
+echo "MCP Adapter 0.7.4: who gets in, beside our read door\n\n";
 
 function wp_cache_supports( $feature ) { return false; }
 
