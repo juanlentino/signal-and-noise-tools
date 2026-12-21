@@ -45,7 +45,7 @@ The connector does not register as an `ai_provider` yet: on save, Core checks ea
 ## What is deliberately not built
 
 - No model rewrites a note. Suggestions land in a field the author sees; the click is the author's.
-- This plugin makes no model call on the front end, in a cron a reader could trigger, or in a comment form.
+- This plugin makes no model call while a page is served to a reader, in a public endpoint, or in a comment form.
 - No second key path. Each provider's key has one holder; the plugin's own TypeSafe row was removed in 16.5.2 the day the connector existed.
 - No third-party agent skills in the repos (ADR-0001). The TypeSafe API as a service is fine; a skill file that tells an agent how to work here is not.
 - No "which note answers this query best" pass yet. Jev does not count, and a cross-note question is a second pass held until the first has a month of readings.
