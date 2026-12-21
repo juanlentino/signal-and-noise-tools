@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 /**
  * Build the public provenance view-model for a Note, or null if it has no
  * chain. Filterable via `sn_note_provenance`.
@@ -558,7 +560,7 @@ function sn_prov_enqueue_front() {
 		'sn-provenance-front',
 		plugins_url( 'assets/provenance-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
 		array(),
-		SNT_VERSION
+		snt_asset_ver( SNT_PATH . 'assets/provenance-front.css' )
 	);
 }
 add_action( 'wp_enqueue_scripts', 'sn_prov_enqueue_front' );

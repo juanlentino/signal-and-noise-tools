@@ -115,7 +115,7 @@ ok( 'POST' === ( $rw_route['args']['methods'] ?? '' ), 'the rw route is POST, sa
 // AMENDS that pin deliberately (owner-requested read kill switch): the route
 // now uses the layered sn_mcp_read_permission(), whose floor is still the
 // byte-identical sn_mcp_permission() and which never calls mcp-rw-guard.php.
-ok( ( $read_route['args']['permission_callback'] ?? '' ) === 'sn_mcp_read_permission', 'v10.9.0: the read route uses the layered read guard (kill switch → the unchanged sn_mcp_permission floor)' );
+ok( ( $read_route['args']['permission_callback'] ?? '' ) === 'sn_mcp_read_permission', 'v10.9.0: the read route uses the layered read guard (the unchanged sn_mcp_permission floor, then the kill switch)' );
 ok( ( $rw_route['args']['permission_callback'] ?? '' ) === 'sn_mcp_rw_permission', 'v9.51.0: the rw route now uses its OWN hardened permission_callback, sn_mcp_rw_permission' );
 ok( ( $rw_route['args']['permission_callback'] ?? '' ) !== ( $read_route['args']['permission_callback'] ?? '' ),
 	'the two doors no longer share a permission_callback (the credential-split finding: a leaked read credential used to be exactly as dangerous as a write one)' );
@@ -162,13 +162,17 @@ ok( is_wp_error( $result ) && 'sn_mcp_rw_rw_disabled' === $result->get_error_cod
 update_option( 'sn_mcp_rw_enabled', true );
 ok( sn_mcp_rw_permission() === true, 'resetting the kill switch option restores the allow' );
 
-// --- R2: kill switch is checked BEFORE manage_options (non-admin still gets the 403, not the plain-false denial) ---
+// --- The manage_options floor answers before the switch: a caller below it gets the plain false, switch on or off ---
 sn_test_reset_rw_guard_state();
 update_option( 'sn_mcp_rw_enabled', false );
-$GLOBALS['__cap'] = false; // not an admin either
-$result           = sn_mcp_rw_permission();
-ok( is_wp_error( $result ) && 'sn_mcp_rw_rw_disabled' === $result->get_error_code(),
-	'R2: the kill switch fires first — a non-admin request during a kill-switch outage still gets rw_disabled, not the plain admin-floor denial' );
+$GLOBALS['__cap'] = false; // not an admin
+ok( sn_mcp_rw_permission() === false, 'write switch on + a caller below the floor: the plain false denial, identical to the answer with the switch off' );
+update_option( 'sn_mcp_rw_enabled', true );
+ok( sn_mcp_rw_permission() === false, 'write switch off + the same caller: the same plain false' );
+$GLOBALS['__cap'] = true;
+update_option( 'sn_mcp_rw_enabled', false );
+$result = sn_mcp_rw_permission();
+ok( is_wp_error( $result ) && 'sn_mcp_rw_rw_disabled' === $result->get_error_code(), 'write switch on + an administrator with no credential bound: rw_disabled answers before the credential rules' );
 
 // --- credential mismatch / no app-password auth, once the admin floor + kill switch are clear ---
 sn_test_reset_rw_guard_state();
@@ -251,7 +255,10 @@ ok( sn_mcp_read_permission() === true, 'absent option (owner never touched it) �
 
 update_option( SN_MCP_READ_ENABLED_OPTION, false ); // read kill switch ON
 $deny = sn_mcp_read_permission();
-ok( $deny instanceof WP_Error && 'sn_mcp_read_disabled' === $deny->get_error_code(), 'engaged switch → WP_Error sn_mcp_read_disabled BEFORE the manage_options floor (tools/list can never leak while dark)' );
+ok( $deny instanceof WP_Error && 'sn_mcp_read_disabled' === $deny->get_error_code(), 'engaged switch + an administrator: WP_Error sn_mcp_read_disabled, and tools/list is never reached' );
+$GLOBALS['__cap'] = false;
+ok( sn_mcp_read_permission() === false, 'engaged switch + a caller below the floor: the plain false denial, identical to the answer with the switch off' );
+$GLOBALS['__cap'] = true;
 
 // Door isolation, both directions: the read switch never touches the rw door…
 sn_test_reset_rw_guard_state();

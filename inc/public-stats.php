@@ -34,6 +34,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 // _v2: the payload gained the 'daily' series (charts that speak). The key
 // carries the shape version so an hour-old pre-series payload can never be
 // served into a render that expects the series (the narration _v2 pattern).
@@ -551,7 +553,7 @@ function sn_public_stats_enqueue() {
 		'sn-public-stats-front',
 		plugins_url( 'assets/public-stats-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
 		array(),
-		SNT_VERSION
+		snt_asset_ver( SNT_PATH . 'assets/public-stats-front.css' )
 	);
 }
 

@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 /**
  * Per-status item totals across the whole board — the legend's and the
  * header badges' numbers. Computed from the same filtered board the
@@ -133,7 +135,7 @@ function sn_maturity_roadmap_enqueue() {
 		'sn-maturity-roadmap-front',
 		plugins_url( 'assets/maturity-roadmap-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
 		array(),
-		SNT_VERSION
+		snt_asset_ver( SNT_PATH . 'assets/maturity-roadmap-front.css' )
 	);
 }
 

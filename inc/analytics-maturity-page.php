@@ -14,6 +14,8 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 /**
  * The format whitelist. Unknown values fall back to 'full' — pinned; the raw
  * attribute value never reaches a class attribute.
@@ -126,7 +128,7 @@ function sn_analytics_maturity_enqueue() {
 		'sn-maturity-front',
 		plugins_url( 'assets/maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
 		array(),
-		SNT_VERSION
+		snt_asset_ver( SNT_PATH . 'assets/maturity-front.css' )
 	);
 }
 

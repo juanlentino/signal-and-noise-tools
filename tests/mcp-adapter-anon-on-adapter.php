@@ -63,8 +63,26 @@ $as( 1, $admin, false );
 $mine = $answer( 'sn_mcp_read_permission' );
 ok( array( 403, 'sn_mcp_read_disabled', 'The MCP read door is currently disabled.' ) === $mine, 'KILL SWITCH, ours: an administrator is told 403 sn_mcp_read_disabled, the door naming why it is closed' );
 ok( array( 403, 'rest_forbidden', 'Sorry, you are not allowed to do that.' ) === $answer( $theirs ), 'KILL SWITCH FLATTENED (blocks a live move of the write door, whose guard codes are its contract): the adapter turns our WP_Error into a bare false, so the same administrator is told 403 rest_forbidden, the answer anyone refused gets; the code and the sentence are gone' );
+$anon = array( 401, 'rest_forbidden', 'Sorry, you are not allowed to do that.' );
+$as( 0, array(), true );
+$anon_open = $answer( 'sn_mcp_read_permission' );
 $as( 0, array(), false );
-ok( 403 === $answer( 'sn_mcp_read_permission' )[0] && array( 401, 'rest_forbidden', 'Sorry, you are not allowed to do that.' ) === $answer( $theirs ), 'KILL SWITCH, NO USER: ours answers 403 sn_mcp_read_disabled to everyone; through the adapter the status follows the sign-in instead (401), not the switch' );
+ok( $anon === $anon_open && $anon_open === $answer( 'sn_mcp_read_permission' ) && $anon === $answer( $theirs ), 'KILL SWITCH, NO USER (equal): ours answers 401 rest_forbidden with the switch on, the same status, code and message as with it off, and the same as the adapter' );
+$as( 5, array( 'read' => true ), true );
+$sub_open = $answer( 'sn_mcp_read_permission' );
+$as( 5, array( 'read' => true ), false );
+ok( array( 403, 'rest_forbidden', 'Sorry, you are not allowed to do that.' ) === $sub_open && $sub_open === $answer( 'sn_mcp_read_permission' ), 'KILL SWITCH, SIGNED IN BELOW THE FLOOR (equal): 403 rest_forbidden with the switch on or off' );
+require_once __DIR__ . '/../inc/mcp/mcp-rw-guard.php';
+$rw = static function ( $user, array $caps, $door_on ) use ( $answer ) {
+	$GLOBALS['__user']    = $user;
+	$GLOBALS['__caps']    = $caps;
+	$GLOBALS['__options'] = array( 'sn_mcp_rw_enabled' => $door_on );
+	return $answer( 'sn_mcp_rw_permission' );
+};
+ok( $anon === $rw( 0, array(), true ) && $anon === $rw( 0, array(), false ), 'WRITE DOOR, NO USER (equal): 401 rest_forbidden with the write switch on or off' );
+ok( $sub_open === $rw( 5, array( 'read' => true ), true ) && $sub_open === $rw( 5, array( 'read' => true ), false ), 'WRITE DOOR, SIGNED IN BELOW THE FLOOR (equal): 403 rest_forbidden with the write switch on or off' );
+ok( array( 403, 'sn_mcp_rw_rw_disabled', 'The MCP write door is currently disabled.' ) === $rw( 1, $admin, false ), 'WRITE DOOR, an administrator, switch on: 403 sn_mcp_rw_rw_disabled, the door naming why it is closed' );
+$as( 0, array(), false );
 ok( 'ran' !== $answer( $theirs ), 'the flattening still fails CLOSED: a closed door is never opened by it' );
 
 // 4. The adapter's own default, with no callback: the capability filter this plugin already hooks.

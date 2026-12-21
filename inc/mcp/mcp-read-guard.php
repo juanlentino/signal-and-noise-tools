@@ -14,7 +14,7 @@
  *   - This file NEVER calls into mcp-rw-guard.php, and vice versa — the two
  *     doors' guards stay isolated, per the read/write split.
  * What changed is the read route's permission_callback: now the layered
- * sn_mcp_read_permission() (kill switch first, then the frozen floor) —
+ * sn_mcp_read_permission() (the frozen floor first, then the kill switch);
  * the pinned contract in tests/mcp-endpoint.php was amended the same day.
  *
  * Same decision semantics as the rw switch, same reasoning:
@@ -385,7 +385,9 @@ function sn_mcp_read_guard_machine_read( $slug ) {
  * own merits, rather than bundled with the trust boundary that would make its
  * absence matter.
  *
- * SCOPE: every slug on the READ allowlist, for any caller; and, for a caller
+ * SCOPE: every slug on the READ allowlist, for any signed-in caller (a caller
+ * who is not signed in is answered by core's own permission check, the same
+ * answer with the switch on or off); and, for a caller
  * authenticated by an Application Password, every other read-only ability of
  * this plugin or the theme that is not on the write door (2026-10-26 audit, N1:
  * about two dozen such reads, get-post-content and the audit-log reads among
@@ -406,6 +408,11 @@ function sn_mcp_read_guard_run_route( $result, $server = null, $request = null )
 		return $result;
 	}
 	if ( ! sn_mcp_read_kill_switch_engaged() ) {
+		return $result;
+	}
+	// A caller who is not signed in gets core's answer from the ability's own
+	// permission check, the same answer with the switch on or off.
+	if ( function_exists( 'is_user_logged_in' ) && ! is_user_logged_in() ) {
 		return $result;
 	}
 	$route = ( is_object( $request ) && method_exists( $request, 'get_route' ) ) ? (string) $request->get_route() : '';
@@ -448,7 +455,10 @@ function sn_mcp_read_guard_rate_limit_dispatch( $result, $server = null, $reques
 	// On the /mcp route the switch lives in the permission_callback, which
 	// runs after this hook, so nothing has answered yet here. Step aside for an
 	// engaged switch so the 403 wins over the 429, as on the run route (#1214).
-	if ( '' === sn_mcp_read_guard_route_slug( $route ) && sn_mcp_read_kill_switch_engaged() ) {
+	// Only a caller at the manage_options floor is told 403 there; everyone
+	// else meets the ceiling the same way with the switch on or off.
+	$at_floor = function_exists( 'current_user_can' ) && current_user_can( 'manage_options' );
+	if ( '' === sn_mcp_read_guard_route_slug( $route ) && $at_floor && sn_mcp_read_kill_switch_engaged() ) {
 		return $result;
 	}
 	$decision = sn_mcp_read_rate_limit_check(
@@ -502,13 +512,17 @@ function sn_mcp_read_kill_switch_engaged() {
 }
 
 /**
- * Read-door permission callback (v10.9.0): kill switch FIRST — a 403 here
- * means tools/list can never leak the read tool set while the door is dark —
- * then the unchanged manage_options floor.
+ * Read-door permission callback (v10.9.0): the unchanged manage_options floor
+ * first, so a caller below it gets the same plain false with the switch on or
+ * off; then the kill switch, whose 403 tells an administrator why the door is
+ * closed. With the switch on nobody reaches tools/list.
  *
  * @return true|false|WP_Error
  */
 function sn_mcp_read_permission() {
+	if ( ! sn_mcp_permission() ) {
+		return false;
+	}
 	if ( sn_mcp_read_kill_switch_engaged() ) {
 		return new WP_Error(
 			'sn_mcp_read_disabled',
@@ -516,5 +530,5 @@ function sn_mcp_read_permission() {
 			array( 'status' => 403 )
 		);
 	}
-	return sn_mcp_permission();
+	return true;
 }

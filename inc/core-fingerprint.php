@@ -26,9 +26,10 @@
  * path and the version, never the handle. The s.w.org emoji_url / svgUrl carry
  * the emoji set's own version (17.0.2), not core's.
  *
- * What it keeps on purpose: plugin and theme `ver` cache-busters (our own
- * release numbers are public on GitHub anyway), and core assets whose ver is
- * not the core version (jquery 3.7.1 and friends).
+ * What it keeps on purpose: plugin and theme `ver` cache-busters, and core
+ * assets whose ver is not the core version (jquery 3.7.1 and friends). This
+ * plugin's own front-end assets take their `ver` from snt_asset_ver()
+ * (inc/asset-ver.php), the file's modification time.
  *
  * The `core` / `runtime` readings for get-deploy-status live beside it, in
  * inc/deploy-core-status.php.

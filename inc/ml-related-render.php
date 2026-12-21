@@ -20,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 const SNT_ML_RELATED_RENDER_LIMIT = 4;
 
 if ( ! function_exists( 'snt_ml_related_enqueue_front' ) ) {
@@ -29,7 +31,7 @@ if ( ! function_exists( 'snt_ml_related_enqueue_front' ) ) {
 			'snt-ml-related-front',
 			plugins_url( 'assets/ml-related-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
 			array(),
-			SNT_VERSION
+			snt_asset_ver( SNT_PATH . 'assets/ml-related-front.css' )
 		);
 	}
 }

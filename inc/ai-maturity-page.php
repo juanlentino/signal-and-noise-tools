@@ -23,6 +23,8 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+
 /** The format whitelist. Unknown values fall back to 'full' — pinned. */
 const SN_AI_MATURITY_FORMATS = array( 'full', 'table', 'principles', 'scope', 'compact' );
 
@@ -167,7 +169,7 @@ function sn_ai_maturity_enqueue() {
 		'sn-ai-maturity-front',
 		plugins_url( 'assets/ai-maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
 		array(),
-		SNT_VERSION
+		snt_asset_ver( SNT_PATH . 'assets/ai-maturity-front.css' )
 	);
 }
 

@@ -101,7 +101,7 @@ echo "\nGroup: links (every existing destination kept)\n";
 ok( false !== strpos( $html, '<a href="https://example.com/workflow/">pair programmer<span class="screen-reader-text">: how I work with AI</span></a>' ) && false === strpos( $html, 'aria-label' ), 'the AI link keeps its visible name plus hidden context, no aria-label' );
 ok( false !== strpos( $html, 'href="https://example.com/maturity/"' ), 'systems links the maturity index' );
 ok( false !== strpos( $html, 'href="https://github.com/juanlentino/signal-and-noise-tools"' ) && false !== strpos( $html, '>Signal &amp; Noise Tools<span class="screen-reader-text"> (opens in a new tab)</span></a>' ), 'companion plugin links its repo, named, and says it opens a new tab' );
-ok( substr_count( $html, '<span class="screen-reader-text"> (opens in a new tab)</span></a>' ) === substr_count( $html, 'target="_blank"' ) - 2, 'every new-tab link in the rows and opening says so to a screen reader (the two changelog links in the unchanged version line excepted)' );
+ok( substr_count( $html, '<span class="screen-reader-text"> (opens in a new tab)</span></a>' ) === substr_count( $html, 'target="_blank"' ) - 2, 'every new-tab link in the rows and opening says so to a screen reader (the two changelog links in the header line excepted)' );
 ok( false !== strpos( $html, 'href="https://openstation.me/"' ), 'interop links OpenStation' );
 ok( false !== strpos( $html, '<a href="https://github.com/AllTerrainDeveloper" target="_blank" rel="noopener noreferrer">Daniel López Sánchez<span class="screen-reader-text"> (opens in a new tab)</span></a>, one of its maintainers, contributed to the integration.' ), 'interop credits Daniel López Sánchez as one of the maintainers, for his contribution to the integration, linked (owner 2026-10-06; trimmed 2026-10-12)' );
 ok( false !== strpos( $html, 'href="https://example.com/verify"' ) && false !== strpos( $html, '>Verify a Note</a>' ), 'records links where a reader checks a note' );
@@ -118,9 +118,11 @@ $plain = sn_colophon_shortcode();
 ok( false === strpos( $plain, 'example.com/maturity' ) && false !== strpos( $plain, 'maturity index' ), 'unresolvable maturity index: plain text, never a dead link' );
 $GLOBALS['__page_urls']['maturity'] = 'https://example.com/maturity/';
 
-echo "\nGroup: versions (the existing build line, unchanged)\n";
-ok( 1 === preg_match( '/<\/p><p class="sn-colophon-versions">Theme <a[^>]*>v11\.1\.10-test<\/a> · plugin <a[^>]*>v10\.13\.0-test<\/a><\/p><\/div><section /u', $html ), 'stamp reads Theme vX · plugin vY, numbers linked, in the header after the opening (seen without scrolling)' );
-ok( false !== strpos( $html, 'href="https://github.com/juanlentino/signal-and-noise/blob/main/CHANGELOG.md"' ) && false !== strpos( $html, 'href="https://github.com/juanlentino/signal-and-noise-tools/blob/main/CHANGELOG.md"' ), 'each version links its changelog' );
+echo "\nGroup: changelogs (the header line names each package's changelog)\n";
+ok( 1 === preg_match( '/<\/p><p class="sn-colophon-versions"><a href="[^"]*signal-and-noise\/blob[^>]*>Theme changelog<\/a> · <a href="[^"]*signal-and-noise-tools\/blob[^>]*>plugin changelog<\/a><\/p><\/div><section /u', $html ), 'the line reads Theme changelog · plugin changelog, each a link with its own name, in the header after the opening (seen without scrolling)' );
+ok( false !== strpos( $html, 'href="https://github.com/juanlentino/signal-and-noise/blob/main/CHANGELOG.md"' ) && false !== strpos( $html, 'href="https://github.com/juanlentino/signal-and-noise-tools/blob/main/CHANGELOG.md"' ), 'each name links its changelog' );
+ok( false === strpos( $html, '11.1.10-test' ) && false === strpos( $html, '10.13.0-test' ), 'the page carries no theme or plugin number' );
+ok( false === strpos( implode( "\n", sn_colophon_plain_facts() ), '11.1.10-test' ) && false === strpos( implode( "\n", sn_colophon_plain_facts() ), '10.13.0-test' ), 'the plain-text facts carry no theme or plugin number' );
 ok( false === strpos( $html, 'sn-colophon-notes' ) && false === strpos( $html, 'example.com/notes' ), 'no notes line: dropped in 11.10.1, stays dropped' );
 
 echo "\nGroup: the plain-text facts (one source for humans.txt)\n";
@@ -146,7 +148,7 @@ add_filter( 'sn_colophon_urls', function ( $urls ) {
 $u = sn_colophon_shortcode();
 ok( false === strpos( $u, 'github.com/juanlentino/signal-and-noise-tools"' ) && false !== strpos( $u, '<strong>Companion plugin:</strong> Signal &amp; Noise Tools adds' ), 'blanked repo URL: the plugin row degrades to plain text' );
 ok( false === strpos( $u, 'openstation.me' ) && false !== strpos( $u, 'inside OpenStation, a WordPress plugin' ), 'blanked OpenStation URL: plain text' );
-ok( false === strpos( $u, 'signal-and-noise/blob' ) && false !== strpos( $u, 'Theme v11.1.10-test' ), 'blanked theme changelog → unlinked version, stamp text intact' );
+ok( false === strpos( $u, 'signal-and-noise/blob' ) && false === strpos( $u, 'Theme changelog' ) && 1 === preg_match( '/<p class="sn-colophon-versions"><a [^>]*>plugin changelog<\/a><\/p>/', $u ), 'blanked theme changelog: that name leaves the line, the plugin changelog link stays' );
 $GLOBALS['__filters'] = array();
 
 echo "\nGroup: compatibility with existing filter callbacks (Codex on #1932)\n";
@@ -154,6 +156,7 @@ add_filter( 'sn_colophon_urls', function () {
 	return array( 'plugin_repo' => 'https://github.com/juanlentino/signal-and-noise-tools', 'plugin_changelog' => '', 'theme_changelog' => '', 'openstation' => 'https://openstation.me/' );
 } );
 $old = sn_colophon_shortcode();
+ok( false === strpos( $old, 'sn-colophon-versions' ), 'both changelog URLs blank: no header line at all' );
 ok( false === strpos( $old, 'href=""' ) && false !== strpos( $old, 'are public on GitHub, so anyone' ), 'a callback returning the pre-rewrite URL map: no notice, no empty href, the opening degrades to plain text' );
 $GLOBALS['__filters'] = array();
 add_filter( 'sn_colophon_items', function ( $items ) {

@@ -22,9 +22,8 @@
  * ~/.claude/session-data/mcp-rw-hardening-research-2026-07-16.md — before
  * this, a leaked read credential was exactly as dangerous as a write one).
  * The rw route now uses sn_mcp_rw_permission(), which layers the kill switch
- * (R2, checked first — before even the manage_options floor) and the
- * credential split (R1, checked after) on top of the UNCHANGED
- * sn_mcp_permission() floor. inc/mcp/mcp-rw-guard.php owns the pure
+ * (R2) and the credential split (R1), in that order, on top of the UNCHANGED
+ * sn_mcp_permission() floor, which answers first. inc/mcp/mcp-rw-guard.php owns the pure
  * predicates; this function only sequences them. The read door's
  * sn_mcp_permission() and its route registration are BYTE-FROZEN — neither
  * this function nor mcp-rw-guard.php is ever called from the read path.
@@ -118,12 +117,12 @@ function sn_mcp_adapter_public_floor( $args, $name ) {
  * Rw-door permission floor (v9.51.0, lane SEC-A). Sequenced exactly per the
  * spec's R1/R2:
  *
- *   1. R2 kill switch — FIRST, before even manage_options. A 403 here means
- *      tools/list can never leak the rw tool set while the door is disabled.
- *   2. The existing manage_options floor (sn_mcp_permission(), unchanged) —
- *      a non-admin gets the same plain `false` denial as always; no new
- *      information is disclosed to a caller that was never an admin.
- *   3. R1 credential split — only reached once the admin floor is cleared.
+ *   1. The existing manage_options floor (sn_mcp_permission(), unchanged):
+ *      a caller below it gets the same plain `false` denial with the switch
+ *      on or off.
+ *   2. R2 kill switch: a 403 that tells an administrator why the door is
+ *      closed. With the switch on nobody reaches tools/list.
+ *   3. R1 credential split, only reached once the floor and the switch clear.
  *      Deny-with-guidance (a WP_Error naming the fix) on any of: no bound
  *      credential yet (deny-closed, see mcp-rw-guard.php's DECISION docblock
  *      on sn_mcp_rw_credential_decision), no app-password auth on this
@@ -136,11 +135,11 @@ function sn_mcp_adapter_public_floor( $args, $name ) {
  * @return bool|WP_Error
  */
 function sn_mcp_rw_permission() {
-	if ( sn_mcp_rw_kill_switch_engaged() ) {
-		return sn_mcp_rw_error( 'rw_disabled' );
-	}
 	if ( ! sn_mcp_permission() ) {
 		return false;
+	}
+	if ( sn_mcp_rw_kill_switch_engaged() ) {
+		return sn_mcp_rw_error( 'rw_disabled' );
 	}
 	$decision = sn_mcp_rw_credential_authorize();
 	if ( ! $decision['allow'] ) {
@@ -244,8 +243,8 @@ function sn_mcp_rw_rest_callback( $request ) {
  * Register the read-door MCP route on the shared plugin namespace.
  */
 function sn_mcp_register_route() {
-	// v10.9.0: the callback is now the layered read guard (kill switch →
-	// the byte-identical sn_mcp_permission() floor). The v9.51.0 freeze's
+	// v10.9.0: the callback is now the layered read guard (the
+	// byte-identical sn_mcp_permission() floor, then the kill switch). The v9.51.0 freeze's
 	// real invariant — the read path never calls mcp-rw-guard.php — holds;
 	// see inc/mcp/mcp-read-guard.php and the amended pin in
 	// tests/mcp-endpoint.php.
