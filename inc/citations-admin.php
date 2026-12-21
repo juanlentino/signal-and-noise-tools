@@ -290,7 +290,7 @@ function sn_admin_render_citations_section() {
 			echo '<option value="' . esc_attr( (string) $id ) . '">' . esc_html( $label ) . '</option>';
 		}
 		echo '</select></label> <button type="submit" class="button" data-snt-confirm="' . esc_attr__( 'The claim selected in "Forget a claim" is deleted. If the source sends its webmention again, it is recorded as a new claim.', 'signal-and-noise-tools' ) . '" data-snt-confirm-title="' . esc_attr__( 'Forget this claim?', 'signal-and-noise-tools' ) . '" data-snt-confirm-label="' . esc_attr__( 'Forget', 'signal-and-noise-tools' ) . '">' . esc_html__( 'Forget this claim', 'signal-and-noise-tools' ) . '</button></p></form>';
-		echo '<p class="sn-field-helper" id="sn-cit-forget-hint">' . esc_html__( 'Only claims shown to nobody can be forgotten. If the source sends its webmention again, it is a new claim.', 'signal-and-noise-tools' ) . '</p>';
+		echo '<p class="sn-field-helper" id="sn-cit-forget-hint">' . esc_html__( 'Only asserted and unverified claims can be forgotten. If the source sends its webmention again, it is a new claim.', 'signal-and-noise-tools' ) . '</p>';
 	}
 	echo '</div>';
 }

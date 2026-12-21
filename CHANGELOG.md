@@ -17,6 +17,7 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ### Changed
 - **Citations already shown under notes are hidden until approved.** The citations table gains an `approved` column that starts at 0 for every row, existing ones included, and the "Cited by" list prints a row with a public tier and `approved = 1`. Open Integrity > Citations and choose "Show on the note" for each citation to list (`inc/citations-store.php`, `inc/citations-render.php`).
+- **The forget hint names the tiers it applies to.** Integrity > Citations says asserted and unverified claims can be forgotten, on the form and in the notice after it (`inc/citations-admin.php`, `inc/admin-flash-messages.php`).
 - **A citation under a note is shown by its site's domain.** The "Cited by" list links each source by domain on both tiers (`inc/citations-render.php`).
 - **The two MCP routes are not listed in the REST index.** Both carry `show_in_index => false`, as the bridge already did (`inc/mcp/mcp-endpoint.php`).
 - **The public MCP server card carries no version.** The handshake still states it to a signed-in administrator (`inc/agent-discovery.php`).

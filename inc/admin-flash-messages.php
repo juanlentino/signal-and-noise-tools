@@ -77,7 +77,7 @@ function sn_admin_flash_messages() {
 		'archive_existing_unconfigured' => array( 'error', 'Nothing started: add SN_ARCHIVE_ACCESS_KEY and SN_ARCHIVE_SECRET_KEY to wp-config first.' ),
 		'archive_existing_unscheduled'  => array( 'error', 'Nothing started: the first push could not be scheduled. Try again.' ),
 		'citation_forgotten'        => array( 'success', 'Forgotten. If the source sends its webmention again, it is a new claim.' ),
-		'citation_forget_none'      => array( 'info', 'Nothing removed: that claim is gone already, or it is one the site displays.' ),
+		'citation_forget_none'      => array( 'info', 'Nothing removed: that claim is gone already, or its tier is verified or unattributed.' ),
 		'citation_shown'            => array( 'success', 'Approved. The note lists this citation the next time its page is built.' ),
 		'citation_hidden'           => array( 'success', 'Hidden. The note leaves this citation out the next time its page is built.' ),
 		'citation_approval_none'    => array( 'info', 'Nothing changed: that citation is gone, is already as you chose, or its tier is not one a note shows.' ),
