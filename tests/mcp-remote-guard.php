@@ -149,6 +149,40 @@ ok( null === sn_mcp_remote_guard_run_route( null, null, new RemoteG_Req( $remote
 ok( false === sn_remote_analytics_allows( $REMOTE ), 'and the ability\'s own gate refuses' );
 $GLOBALS['__caps'] = array( 'sn_read_remote_analytics' => true );
 ok( false === sn_remote_analytics_allows( $REMOTE ), 'switch engaged, capability held -> the ability\'s own gate still refuses' );
+$held = sn_mcp_remote_guard_run_route( null, null, new RemoteG_Req( $remote_route ) );
+ok( is_wp_error( $held ) && 'sn_mcp_remote_disabled' === $held->get_error_code() && 403 === ( $held->data['status'] ?? 0 ), 'switch engaged, capability held -> the guard refuses the run route as 403 sn_mcp_remote_disabled' );
+
+// Every remote ability's own gate, as registered. The callback name is read
+// from the registration in inc/ (a literal wp_register_ability() call, or a row
+// of the Search Console twins table), and the function is defined here from its
+// own source, so a new remote ability is covered with no edit to this file.
+require_once __DIR__ . '/lib/inc-population.php';
+$inc_src = '';
+foreach ( snt_test_inc_files( '*.php' ) as $inc_file ) {
+	$inc_src .= "\n" . (string) file_get_contents( $inc_file );
+}
+$gate_refused = 0;
+$gate_trouble = array();
+foreach ( sn_mcp_remote_slugs() as $slug ) {
+	$q  = preg_quote( $slug, '/' );
+	$cb = '';
+	if ( preg_match( "/wp_register_ability\\(\\s*'$q'((?:(?!wp_register_ability\\().)*?)'permission_callback'\\s*=>\\s*'(\\w+)'/s", $inc_src, $m ) ) {
+		$cb = $m[2];
+	} elseif ( preg_match( "/'$q'\\s*=>\\s*array\\(((?:(?!\\),).)*?)'perm'\\s*=>\\s*'(\\w+)'/s", $inc_src, $m ) ) {
+		$cb = $m[2];
+	}
+	if ( '' !== $cb && ! function_exists( $cb ) && preg_match( '/^function ' . $cb . '\\(\\)\\s*\\{.*?^\\}/ms', $inc_src, $fm ) ) {
+		eval( $fm[0] ); // phpcs:ignore Squiz.PHP.Eval.Discouraged -- this repo's own callback source, so the registered gate itself is what runs.
+	}
+	if ( '' === $cb || ! function_exists( $cb ) ) {
+		$gate_trouble[] = "$slug: no permission callback resolved";
+	} elseif ( false !== $cb() ) {
+		$gate_trouble[] = "$slug: $cb() did not answer false";
+	} else {
+		$gate_refused++;
+	}
+}
+ok( count( sn_mcp_remote_slugs() ) > 0 && count( sn_mcp_remote_slugs() ) === $gate_refused, 'switch engaged, capability held -> the registered permission callback of all ' . count( sn_mcp_remote_slugs() ) . ' remote abilities answers false' . ( $gate_trouble ? ' (' . implode( '; ', $gate_trouble ) . ')' : '' ) );
 
 // THE NEGATIVE ONE: the remote switch must not darken slugs that are not its
 // business. The admin analytics ability is reached by the owner's own laptop

@@ -34,7 +34,9 @@ function apply_filters( $t, $v ) { return $v; }
 function add_filter( $t, $c, $p = 10, $a = 1 ) { $GLOBALS['__filters'][ $t ][] = $c; return true; }
 $GLOBALS['__options'] = array();
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__options'] ) ? $GLOBALS['__options'][ $k ] : $d; }
-function current_user_can( $c ) { return true; }
+// null: every capability is held. An array: only the capabilities it names.
+$GLOBALS['__caps'] = null;
+function current_user_can( $c ) { return null === $GLOBALS['__caps'] || in_array( $c, $GLOBALS['__caps'], true ); }
 $GLOBALS['__signed_in'] = true;
 function is_user_logged_in() { return $GLOBALS['__signed_in']; }
 // N1 (2026-10-26): an Application Password caller, and the abilities it may name.
@@ -89,6 +91,28 @@ foreach ( $read_slugs as $slug ) {
 ok( array() === $anon_on, 'switch on, no user: the guard gives no answer for any of the ' . count( $read_slugs ) . ' read abilities, so core answers as it does for any ability' . ( $anon_on ? ' (answered: ' . implode( ',', $anon_on ) . ')' : '' ) );
 $GLOBALS['__signed_in'] = true;
 ok( is_wp_error( sn_mcp_read_guard_run_route( null, null, new RG_Req( '/wp-abilities/v1/abilities/' . $a_read . '/run' ) ) ), 'switch on, signed in: refused as before' );
+
+echo "\nGroup: switch on, every signed-in caller is refused on every read ability\n";
+$callers = array(
+	'a signed-in caller with no capability'          => array(),
+	'a signed-in caller holding only edit_others_posts' => array( 'edit_others_posts' ),
+	'an administrator'                               => null,
+);
+foreach ( $callers as $who => $caps ) {
+	$GLOBALS['__caps'] = $caps;
+	$refused           = 0;
+	$let_through       = array();
+	foreach ( $read_slugs as $slug ) {
+		$r = sn_mcp_read_guard_run_route( null, null, new RG_Req( '/wp-abilities/v1/abilities/' . $slug . '/run' ) );
+		if ( is_wp_error( $r ) && 'sn_mcp_read_disabled' === $r->get_error_code() ) {
+			$refused++;
+		} else {
+			$let_through[] = $slug;
+		}
+	}
+	ok( count( $read_slugs ) > 0 && count( $read_slugs ) === $refused, "switch on, $who: refused as sn_mcp_read_disabled on all " . count( $read_slugs ) . ' read abilities' . ( $let_through ? ' (not refused: ' . implode( ',', $let_through ) . ')' : '' ) );
+}
+$GLOBALS['__caps'] = null;
 
 echo "\nGroup: THE NEGATIVE ONE — the read switch must not darken the WRITE door\n";
 // The two doors' guards are deliberately isolated (mcp-read-guard.php's header

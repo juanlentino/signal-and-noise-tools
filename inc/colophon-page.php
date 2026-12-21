@@ -32,7 +32,8 @@
  * three groups (Made with, On the page, Kept honest), each the fact plus one
  * clause on what it means; H2 group headings under the page's H1; labels
  * end in a colon. The rows are also the single source for the theme's
- * humans.txt (sn_colophon_plain_facts()). The version line is unchanged.
+ * humans.txt (sn_colophon_plain_facts()). The header line links the theme's
+ * and the plugin's changelog, each by name.
  *
  * @package SignalNoiseTools @since 10.13.0
  */
