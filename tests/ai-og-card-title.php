@@ -80,6 +80,7 @@ if ( ! function_exists( 'update_post_meta' ) ) {
 }
 if ( ! function_exists( 'sn_generate_og_card' ) ) {
 	function sn_generate_og_card( $id ) { return true; }
+	function sn_og_card_failure_message( $post ) { return 'Why no card was made.'; }
 }
 if ( ! function_exists( 'sn_og_image_url_for_post' ) ) {
 	function sn_og_image_url_for_post( $post ) { return 'https://example.test/card.png'; }
@@ -118,6 +119,7 @@ og_reset();
 $res = snt_ai_og_card_title_impl( 50 );
 og_true( is_array( $res ), 'returns result array when allowed' );
 og_eq( 'A Punchy Card Title', is_array( $res ) ? $res['title'] : null, 'title returned' );
+og_eq( '', $res['message'] ?? null, 'a card that was made leaves nothing to say' );
 og_eq( 1, $GLOBALS['__og_gen_calls'], 'one AI generation fired' );
 og_eq( 'A Punchy Card Title', $GLOBALS['__og_meta'][50]['_sn_og_card_title'] ?? null, 'override meta persisted' );
 

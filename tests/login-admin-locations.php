@@ -44,11 +44,9 @@ if ( ! empty( $fn[0] ) ) {
 	ok( array() === $GLOBALS['__removed'], "signed in: core's redirect stays, so /admin and /dashboard work as shortcuts (/login stays 404 in the redirect guard)" );
 }
 
-// The signup and activation scripts hand the door out too: on a single site
-// wp-signup.php redirects to wp_registration_url() (the masked slug with
-// ?action=register), and wp-activate.php to wp-login.php?action=register.
-// Both 404 like wp-login.php (live 2026-10-17: /wp-signup.php -> 302 /sn-login?action=register).
-ok( false !== strpos( $src, 'function sn_login_request_is_core_login_file(' ), 'one predicate names the core login-side scripts that must 404' );
+// The predicate matches the name of one of core's sign-in scripts as a whole
+// path segment, in any spelling a server decodes to it.
+ok( false !== strpos( $src, 'function sn_login_request_is_core_login_file(' ), 'one predicate names core\'s sign-in scripts' );
 if ( false !== strpos( $src, 'function sn_login_request_is_core_login_file(' ) ) {
 	if ( ! function_exists( 'wp_parse_url' ) ) { function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); } }
 	if ( ! function_exists( 'sn_login_request_path' ) ) {
@@ -58,11 +56,10 @@ if ( false !== strpos( $src, 'function sn_login_request_is_core_login_file(' ) )
 	preg_match( '/function sn_login_request_is_core_login_file\(.*?\n}\n/s', $src, $m2 );
 	eval( $m2[0] ); // phpcs:ignore
 	foreach ( array( '/wp-login.php', '/wp-signup.php', '/wp-activate.php', '/wp-signup.php?blog=1', '//wp-signup.php', '/WP-SIGNUP.PHP' ) as $u ) {
-		ok( sn_login_request_is_core_login_file( $u ), "404s: $u" );
+		ok( sn_login_request_is_core_login_file( $u ), "names one: $u" );
 	}
-	// Hunt 2026-10-25, live: these served the real login form (200) while /wp-login.php answered 404.
 	foreach ( array( '/wp-login%2ephp', '/wp-login%2Ephp', '/%77p-login.php', '/%77%70%2d%6c%6f%67%69%6e%2e%70%68%70', '/wp-%73ignup.php', '/%2fwp-login.php', '/wp-json/%2e%2e/wp-login.php', '/wp-json/..%2fwp-login.php', '/%2e%2e/wp-login.php', '/notes/./../wp-login.php' ) as $u ) {
-		ok( sn_login_request_is_core_login_file( $u ), "404s once decoded: $u" );
+		ok( sn_login_request_is_core_login_file( $u ), "names one once decoded: $u" );
 	}
 	foreach ( array( '/sn-login?redirect_to=%2Fwp-login.php', '/wp-login%3Fx', '/wp-login.php%2500' ) as $u ) {
 		ok( ! sn_login_request_is_core_login_file( $u ), "passes (an encoded query, ? or a double-encoded byte is not the file): $u" );

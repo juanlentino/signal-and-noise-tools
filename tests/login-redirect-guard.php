@@ -48,7 +48,7 @@ ok( 0 === preg_match( '/include get_query_template\( .404. \)/', $src ), 'no bar
 if ( function_exists( 'sn_login_redirect_reveals_door' ) ) {
 	if ( ! function_exists( 'wp_unslash' ) ) { function wp_unslash( $v ) { return $v; } }
 	if ( ! function_exists( 'sn_login_get_slug' ) ) { function sn_login_get_slug() { return 'door-k7'; } }
-	if ( ! function_exists( 'is_user_logged_in' ) ) { function is_user_logged_in() { return true; } }
+	if ( ! function_exists( 'is_user_logged_in' ) ) { function is_user_logged_in() { return $GLOBALS['__in'] ?? true; } }
 	if ( ! function_exists( 'sn_login_send_404' ) ) { function sn_login_send_404() { throw new RuntimeException( '404' ); } }
 	preg_match( '/function sn_login_guard_redirect\(.*?\n}\n/s', $src, $g );
 	eval( $g[0] ); // phpcs:ignore -- test-only.
@@ -56,6 +56,40 @@ if ( function_exists( 'sn_login_redirect_reveals_door' ) ) {
 	ok( '404' === $guard( '/login', 'https://site.test/door-k7' ) && '404' === $guard( '/login/', 'https://site.test/door-k7/' ), 'signed in, /login still answers 404: a 302 to the door on a public path could be cached and served to a stranger' );
 	ok( 'https://site.test/wp-admin/' === $guard( '/admin', 'https://site.test/wp-admin/' ), "signed in, /admin keeps core's shortcut to /wp-admin/" );
 	ok( 'https://site.test/door-k7?redirect_to=x' === $guard( '/wp-admin/customize.php', 'https://site.test/door-k7?redirect_to=x' ), 'signed in, any other redirect to the door is left alone' );
+
+	// The address filter: core's sign-in address moves to the slug, and nothing else does.
+	if ( ! function_exists( 'site_url' ) ) { function site_url() { return 'https://site.test'; } }
+	foreach ( array( 'sn_login_filter_url', 'sn_login_filter_redirect' ) as $fn ) {
+		preg_match( '/function ' . $fn . '\(.*?\n}\n/s', $src, $f );
+		eval( $f[0] ); // phpcs:ignore -- test-only.
+	}
+	foreach ( array(
+		'https://site.test/wp-login.php'                                => 'https://site.test/door-k7',
+		'https://site.test/wp-login.php?action=rp&key=k&login=me'       => 'https://site.test/door-k7?action=rp&key=k&login=me',
+		'https://site.test/wp-login.php?redirect_to=https%3A%2F%2Fsite.test%2Fwp-admin%2F&reauth=1' => 'https://site.test/door-k7?redirect_to=https%3A%2F%2Fsite.test%2Fwp-admin%2F&reauth=1',
+		'/wp-login.php?checkemail=confirm'                              => '/door-k7?checkemail=confirm',
+		'https://site.test/wp-login.php#top'                            => 'https://site.test/door-k7#top',
+		'https://site.test/wp-login.php?redirect_to=/wp-login.php'      => 'https://site.test/door-k7?redirect_to=/wp-login.php',
+	) as $in => $out ) {
+		ok( $out === sn_login_filter_url( $in ) && $out === sn_login_filter_redirect( $in ), "core's sign-in address moves to the slug and keeps the rest: $in" );
+	}
+	ok( 'https://SITE.test/door-k7' === sn_login_filter_redirect( 'https://SITE.test/wp-login.php' ), 'the host is compared without its case' );
+	foreach ( array( 'https://other.test/wp-login.php', '//other.test/wp-login.php?x=1', 'https://site.test@other.test/wp-login.php', 'https://site.test.other.test/wp-login.php' ) as $in ) {
+		ok( $in === sn_login_filter_redirect( $in ), "a redirect to another site goes out as it came: $in" );
+	}
+	$GLOBALS['__in'] = false;
+	foreach ( array(
+		'https://site.test/notes/?x=/wp-login.php',
+		'https://site.test/notes/?/wp-login.php',
+		'https://site.test/notes/#/wp-login.php',
+		'https://site.test/x/wp-login.php',
+		'https://site.test/x/../wp-login.php',
+		'https://site.test/wp-login.php/x.php',
+	) as $in ) {
+		ok( $in === $guard( '/notes', sn_login_filter_redirect( $in ) ), "signed out, a redirect to any other address goes out as it came: $in" );
+	}
+	ok( '404' === $guard( '/wp-login.php)', sn_login_filter_redirect( 'https://site.test/wp-login.php' ) ), "signed out, a redirect to core's sign-in address answers 404" );
+	unset( $GLOBALS['__in'] );
 }
 
 echo "\nResult: $pass passed, $fail failed.\n";

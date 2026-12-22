@@ -19,9 +19,10 @@
  *      inc/abilities-ai-post-editor.php; the bespoke REST route was removed
  *      in v5.0.0 — abilities' /wp-json/abilities/v1 run path is the only
  *      transport). Input: { post_id: int }. Returns { ok, title, length,
- *      card_regenerated, card_url }. Side effect: writes _sn_og_card_title
- *      AND re-runs sn_generate_og_card so the PNG on disk picks up the new
- *      title immediately. Permission: edit_post for the given post_id.
+ *      card_regenerated, card_url, message }. Side effect: writes
+ *      _sn_og_card_title AND, for a published post without a password, re-runs
+ *      sn_generate_og_card so the PNG on disk picks up the new title
+ *      immediately. Permission: edit_post for the given post_id.
  *
  *   2. Meta-box button: rendered inside the per-post SN meta box next to
  *      the OG card title textarea (post-settings.php:OG card title). JS
@@ -92,7 +93,7 @@ add_filter( 'sn_og_card_title', function( $default, $post_id ) {
  * was removed.
  *
  * @param int $post_id
- * @return array{ok:bool,title:string,length:int,card_regenerated:bool,card_url:?string}|WP_Error
+ * @return array{ok:bool,title:string,length:int,card_regenerated:bool,card_url:?string,message:string}|WP_Error
  * @since v2.5.0
  */
 function snt_ai_og_card_title_impl( $post_id ) {
@@ -108,7 +109,7 @@ function snt_ai_og_card_title_impl( $post_id ) {
 
 /**
  * No-cap internal writer: generate an OG card title via the WP AI Client +
- * persist the override meta + regenerate the card PNG.
+ * persist the override meta + rebuild the card PNG of a post that may have one.
  *
  * Gates ONLY on AI availability, not on any capability. It was split out for
  * the publish-time auto-fill, which ran with no logged-in user and is now
@@ -116,7 +117,7 @@ function snt_ai_og_card_title_impl( $post_id ) {
  * the edit_post cap.
  *
  * @param int $post_id
- * @return array{ok:bool,title:string,length:int,card_regenerated:bool,card_url:?string}|WP_Error
+ * @return array{ok:bool,title:string,length:int,card_regenerated:bool,card_url:?string,message:string}|WP_Error
  * @since v6.39.2
  */
 function snt_ai_og_card_title_write( $post_id ) {
@@ -166,12 +167,14 @@ function snt_ai_og_card_title_write( $post_id ) {
 	update_post_meta( $post_id, '_sn_og_card_title', $title );
 
 	// Re-run the card generator immediately so the PNG on disk reflects
-	// the new title without the user having to save the post. Quiet on
-	// failure — sn_generate_og_card returns bool; we surface success/no
-	// to the JS so the UI can tell the user whether the card refreshed.
-	$card_regenerated = function_exists( 'sn_generate_og_card' )
-		? (bool) sn_generate_og_card( $post_id )
-		: false;
+	// the new title without the user having to save the post. The title is
+	// saved either way; the message says why when no card was made.
+	$card_regenerated = false;
+	$message          = '';
+	if ( function_exists( 'sn_generate_og_card' ) ) {
+		$card_regenerated = (bool) sn_generate_og_card( $post_id );
+		$message          = $card_regenerated ? '' : sn_og_card_failure_message( $post );
+	}
 
 	$card_url = ( $card_regenerated && function_exists( 'sn_og_image_url_for_post' ) )
 		? sn_og_image_url_for_post( $post )
@@ -183,6 +186,7 @@ function snt_ai_og_card_title_write( $post_id ) {
 		'length'           => mb_strlen( $title ), // #1227: characters, not bytes.
 		'card_regenerated' => $card_regenerated,
 		'card_url'         => $card_url,
+		'message'          => $message,
 	);
 }
 

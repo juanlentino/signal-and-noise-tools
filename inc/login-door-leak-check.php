@@ -1,16 +1,13 @@
 <?php
 /**
- * Signal & Noise Tools — the login door is published nowhere (daily check).
+ * Signal & Noise Tools: the custom login address is published nowhere (daily check).
  *
- * The owner's rule (2026-10-18): the masked login address gets out only if the
- * owner hands it out. In one night it leaked three ways, each found by hand:
- * core redirects (customize.php's auth_redirect), the OpenStation launch URLs,
- * and the speculation rules printed into every page. Each is fixed; this check
- * keeps it that way. Once a day it reads what a stranger reads (the home page,
+ * The owner's rule (2026-10-18): the address gets out only if the owner hands
+ * it out. Once a day this reads what a signed-out visitor reads (the home page,
  * the newest note, a dead link's 404, feeds, the REST index, sitemaps,
  * robots.txt) with no cookies, bodies and response headers alike, and raises
- * the login_door_leak watch when any of them contains the door. It stores and
- * reports WHERE, never the slug.
+ * the login_door_leak watch when any of them contains the address. It stores
+ * and reports WHERE, never the address.
  *
  * @package SignalNoiseTools
  */
@@ -37,16 +34,16 @@ function sn_door_leak_surfaces() {
 		home_url( '/wp-sitemap.xml' ),
 		home_url( '/robots.txt' ),
 		home_url( '/?s=login' ),
+		// Three more addresses whose answers must not hold the custom address.
+		home_url( '/about?d=' . gmdate( 'Ymd' ) . '&x=/wp-login.php' ),
+		home_url( '/' . gmdate( 'Ymd' ) . '/wp-login.php.' ),
+		home_url( '/wp-login.php/' . gmdate( 'Ymd' ) . '.php' ),
 	);
 	$latest = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids', 'no_found_rows' => true ) );
 	if ( ! empty( $latest[0] ) ) {
 		$urls[] = (string) get_permalink( (int) $latest[0] );
 	}
-	// 2026-10-24: a password-protected post or page. Core prints its password
-	// form at site_url( 'wp-login.php?action=postpass' ), which the door's URL
-	// filter rewrites to the hidden slug, so one published protected post
-	// would publish the door. None exist today; the newest one is read if one
-	// ever does.
+	// The newest post or page with a password, when there is one.
 	$protected = get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'has_password' => true, 'posts_per_page' => 1, 'fields' => 'ids', 'no_found_rows' => true ) );
 	if ( ! empty( $protected[0] ) ) {
 		$urls[] = (string) get_permalink( (int) $protected[0] );
@@ -77,7 +74,8 @@ function sn_door_leak_contains( $text, $slug ) {
  * @return array{ok:bool,code:int,body:string,headers:array}
  */
 function sn_door_leak_fetch( $url, $headers = array() ) {
-	$res = wp_remote_get( $url, array( 'timeout' => 10, 'redirection' => 0, 'cookies' => array(), 'user-agent' => 'sn-door-leak-check', 'headers' => (array) $headers ) );
+	$headers = (array) $headers + array( 'X-SN-Self-Check' => sn_login_self_check_value() );
+	$res = wp_remote_get( $url, array( 'timeout' => 10, 'redirection' => 0, 'cookies' => array(), 'user-agent' => 'sn-door-leak-check', 'headers' => $headers ) );
 	if ( is_wp_error( $res ) ) {
 		return array( 'ok' => false, 'code' => 0, 'body' => '', 'headers' => array() );
 	}

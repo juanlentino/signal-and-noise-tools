@@ -2,13 +2,10 @@
 /**
  * Standalone test: is an administrator's login username public? (2026-10-18)
  *
- * The site locks /wp-json/wp/v2/users (inc/rest-hardening.php, core's 404) and
- * the ?author= scan (inc/security-headers.php), but the oEmbed
- * endpoint publishes author_url = /notes/author/<user_nicename>/, and that
- * archive answers 200. Core derives user_nicename from user_login at creation
- * (sanitize_title of it), so unless someone changed it, the author slug IS the
- * login username. The watch and the Site Health row compare the two core user
- * fields for every administrator and never print either value.
+ * Core derives user_nicename from user_login at creation (sanitize_title of
+ * it). The watch and the Site Health row compare the two core user fields for
+ * every administrator and never print either value, and an oEmbed answer
+ * carries no author link.
  *
  * Run: php tests/public-username.php
  */
@@ -27,12 +24,12 @@ $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "PASS: $m\n"; } else { ++$fail; echo "FAIL: $m\n"; } }
 function leaks( $text, array $values ) { foreach ( $values as $v ) { if ( false !== stripos( (string) $text, $v ) ) { return true; } } return false; }
 
-// oEmbed: the one public surface that linked the author archive (2026-10-18).
+// oEmbed answers (2026-10-18).
 $__emb = array( 'version' => '1.0', 'title' => 'A note', 'author_name' => 'Juan Lentino', 'author_url' => 'https://site.test/notes/author/ownerx/', 'html' => '<iframe></iframe>' );
 ok( function_exists( 'snt_oembed_drop_author_url' ), 'an oEmbed filter exists' );
 if ( function_exists( 'snt_oembed_drop_author_url' ) ) {
 	$__out = snt_oembed_drop_author_url( $__emb );
-	ok( ! array_key_exists( 'author_url', $__out ), 'oEmbed no longer publishes the author archive link (it carries the author slug)' );
+	ok( ! array_key_exists( 'author_url', $__out ), 'an oEmbed answer carries no author link' );
 	ok( 'Juan Lentino' === $__out['author_name'] && '<iframe></iframe>' === $__out['html'], 'the display name (already on every byline) and the embed itself stay' );
 	ok( 'x' === snt_oembed_drop_author_url( 'x' ), 'a non-array passes through untouched' );
 }

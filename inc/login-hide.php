@@ -172,19 +172,34 @@ function sn_login_get_slug() {
 }
 
 /**
- * Rewrite '/wp-login.php' in any URL produced by site_url(),
- * network_site_url(), or wp_redirect() to the custom slug. Affects
- * password-reset emails, logout-redirect URLs, etc.
+ * Point core's sign-in address at the custom slug: a URL from site_url() or
+ * network_site_url(), or a redirect on this site, whose path is exactly
+ * /wp-login.php (password-reset emails, logout redirects, etc.). Its query and
+ * fragment stay as they are, and so does a URL with any other path. The path is
+ * read the way sn_login_redirect_reveals_door() reads it.
  */
 function sn_login_filter_url( $url, $path = '' ) {
-	if ( strpos( $url, 'wp-login.php' ) === false ) {
+	if ( '/wp-login.php' !== wp_parse_url( (string) $url, PHP_URL_PATH ) ) {
 		return $url;
 	}
-	return str_replace( '/wp-login.php', '/' . sn_login_get_slug(), $url );
+	$end = strcspn( $url, '?#' ); // Where the path ends.
+	return substr( $url, 0, $end - strlen( 'wp-login.php' ) ) . sn_login_get_slug() . substr( $url, $end );
 }
 add_filter( 'site_url', 'sn_login_filter_url', 10, 2 );
 add_filter( 'network_site_url', 'sn_login_filter_url', 10, 2 );
-add_filter( 'wp_redirect', 'sn_login_filter_url', 10, 2 );
+
+/**
+ * The same for a redirect. One that names another host goes out as it came.
+ *
+ * @param string $location Redirect target, absolute or relative.
+ * @return string
+ */
+function sn_login_filter_redirect( $location ) {
+	$host = (string) wp_parse_url( (string) $location, PHP_URL_HOST );
+	$ours = (string) wp_parse_url( site_url(), PHP_URL_HOST );
+	return '' === $host || 0 === strcasecmp( $host, $ours ) ? sn_login_filter_url( $location ) : $location;
+}
+add_filter( 'wp_redirect', 'sn_login_filter_redirect' );
 
 /**
  * Whether a redirect would hand the login door to a visitor who is not logged
@@ -236,6 +251,17 @@ function sn_login_front_context() {
 	if ( isset( $GLOBALS['wp_query'] ) && is_object( $GLOBALS['wp_query'] ) && method_exists( $GLOBALS['wp_query'], 'set_404' ) ) {
 		$GLOBALS['wp_query']->set_404();
 	}
+}
+
+/**
+ * A value only this site can make, new each day. The daily address check
+ * (inc/login-door-leak-check.php) sends it, so the audit log and the security
+ * digest count visitors only.
+ *
+ * @return string
+ */
+function sn_login_self_check_value() {
+	return wp_hash( 'sn-login-self-check|' . gmdate( 'Ymd' ) );
 }
 
 /**
@@ -328,12 +354,13 @@ if ( function_exists( 'add_action' ) ) {
  * Returns one of three states via $GLOBALS (read by the wp_loaded
  * handler):
  *   - 'serve_form' — request matches our custom slug; include wp-login.php
- *   - 'block_wp_login' — request hits /wp-login.php directly; 404 it
+ *   - 'block_wp_login': the request names or runs one of core's sign-in
+ *     scripts; 404 it
  *   - (neither) — request is unrelated; pass through unchanged
  *
  * Allowlisted endpoints (admin-ajax.php, async-upload.php, wp-cron.php,
- * /wp-json/, /feed) short-circuit BEFORE any state is set, so those
- * requests are never touched.
+ * /wp-json/, /feed) pass through with no state set, once the request is
+ * known not to run one of core's sign-in scripts.
  */
 /**
  * Resolve the request PATH for the login-hide checks.
@@ -455,22 +482,21 @@ function sn_login_request_targets_wp_admin( $request_uri ) {
 }
 
 /**
- * Whether a request names one of core's login-side scripts directly. Each
- * 404s while the mask is active, because each hands the door out otherwise:
- * wp-login.php is the door itself, and on a single site wp-signup.php
- * redirects to wp_registration_url() (the masked slug, ?action=register)
- * and wp-activate.php to wp-login.php?action=register. Live 2026-10-17:
- * /wp-signup.php answered 302 /sn-login?action=register. PATH-anchored like
- * the rest of this file (a query-string value never matches) and
- * case-insensitive.
+ * Whether a request names one of core's sign-in scripts in its path, or PHP is
+ * running one. A match sends the request to the 404 path
+ * (sn_login_handle_request()). The name matches as a whole path segment,
+ * whatever path follows it; a query-string value never matches.
+ * Case-insensitive.
  *
  * @param string $request_uri Raw (unslashed) REQUEST_URI.
+ * @param string $script      SCRIPT_FILENAME of the request.
  * @return bool
  */
-function sn_login_request_is_core_login_file( $request_uri ) {
-	$path = strtolower( sn_login_request_path( $request_uri ) );
-	foreach ( array( '/wp-login.php', '/wp-signup.php', '/wp-activate.php' ) as $file ) {
-		if ( str_ends_with( $path, $file ) ) {
+function sn_login_request_is_core_login_file( $request_uri, $script = '' ) {
+	$path = strtolower( sn_login_request_path( $request_uri ) ) . '/';
+	$file = strtolower( basename( (string) $script ) );
+	foreach ( array( 'wp-login.php', 'wp-signup.php', 'wp-activate.php' ) as $name ) {
+		if ( $name === $file || str_contains( $path, '/' . $name . '/' ) ) {
 			return true;
 		}
 	}
@@ -484,40 +510,33 @@ function sn_login_intercept_request() {
 
 	$request_uri = (string) wp_unslash( $_SERVER['REQUEST_URI'] );
 
-	// Allowlist (must check FIRST so wp_loaded never touches these requests).
-	if ( sn_login_request_is_allowlisted( $request_uri ) ) {
-		return;
-	}
-
 	// /wp-login.php direct access → flag for the 404 path in wp_loaded.
 	// `is_admin()` is false during plugins_loaded for non-admin requests,
 	// but we still gate to avoid touching legit admin-area wp-login calls
 	// (none exist in core, but plugins might).
 	//
-	// v6.19.3: anchor on the parsed PATH ending in /wp-login.php, NOT a
-	// substring of the raw REQUEST_URI. The old `strpos( $request_uri,
-	// 'wp-login.php' )` matched the needle anywhere — including in a
-	// query-string VALUE like `?redirect_to=wp-login.php...` — so a genuine
-	// custom-slug request carrying such a value tripped this 404 branch and
-	// returned BEFORE the serve_form path match below. Reachable via the
-	// WordPress Two Factor plugin's backup-method links (Two_Factor_Core::
-	// login_url() puts redirect_to in the query string) and core's own
-	// round-tripped redirect_to defaults ('wp-login.php?checkemail=...').
-	// This mirrors the v4.14.2 allowlist PATH-anchoring (the allowlist was
-	// hardened to match PATH-only; this branch kept the raw-URI substring
-	// test — the same query-string smuggle, re-opened on the block side) and
-	// shares sn_login_request_path() so the two normalize identically.
-	if ( sn_login_request_is_core_login_file( $request_uri ) && ! is_admin() ) {
+	// Match a whole segment of the parsed path. A query-string value such as
+	// redirect_to=wp-login.php never matches, so the custom address still
+	// serves its form.
+	$script = isset( $_SERVER['SCRIPT_FILENAME'] ) ? (string) wp_unslash( $_SERVER['SCRIPT_FILENAME'] ) : '';
+	if ( sn_login_request_is_core_login_file( $request_uri, $script ) && ! is_admin() ) {
 		$GLOBALS['sn_login_block_wp_login'] = true;
 		return;
 	}
 
-	// Custom slug → set $pagenow + flag so wp_loaded includes wp-login.php.
-	$parsed = wp_parse_url( $request_uri );
-	$path   = isset( $parsed['path'] ) ? untrailingslashit( (string) $parsed['path'] ) : '';
-	$slug   = sn_login_get_slug();
+	// Allowlisted endpoints pass through: wp_loaded never touches these requests.
+	if ( sn_login_request_is_allowlisted( $request_uri ) ) {
+		return;
+	}
 
-	if ( $path === '/' . $slug ) {
+	// Custom slug → set $pagenow + flag so wp_loaded includes wp-login.php. The
+	// path is compared as it was sent: the form has one address, at the site root,
+	// with or without its last slash.
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- only compared, exactly as it was sent.
+	$path = explode( '?', (string) $_SERVER['REQUEST_URI'], 2 )[0];
+	$slug = sn_login_get_slug();
+
+	if ( '/' . $slug === $path || '/' . $slug . '/' === $path ) {
 		$GLOBALS['sn_login_serve_form'] = true;
 		// Setting $pagenow tells WP core "this request is wp-login.php"
 		// even though the actual URL doesn't reach the wp-login.php file.
@@ -614,7 +633,8 @@ function sn_login_handle_request() {
 
 	// Branch 2: 404 direct /wp-login.php access.
 	if ( ! empty( $GLOBALS['sn_login_block_wp_login'] ) ) {
-		if ( function_exists( 'snt_audit_increment_counter_impl' ) ) {
+		$own = hash_equals( sn_login_self_check_value(), isset( $_SERVER['HTTP_X_SN_SELF_CHECK'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_SN_SELF_CHECK'] ) ) : '' );
+		if ( ! $own && function_exists( 'snt_audit_increment_counter_impl' ) ) {
 			snt_audit_increment_counter_impl( 'wp_login_404', isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : null );
 		}
 		sn_login_send_404();
@@ -627,8 +647,8 @@ function sn_login_handle_request() {
 	$request_uri = (string) wp_unslash( $_SERVER['REQUEST_URI'] );
 
 	// v4.4.3 (Bug-B1): re-apply the same allowlist that plugins_loaded uses.
-	// plugins_loaded sets no GLOBALS for allowlisted paths, so Branch 1+2
-	// fall through to here. Without this guard, /wp-admin/admin-ajax.php
+	// plugins_loaded sets no GLOBALS for an allowlisted path that names none of
+	// core's sign-in scripts, so Branch 1+2 fall through to here. Without this guard, /wp-admin/admin-ajax.php
 	// (and async-upload, wp-cron, /wp-json/, /feed) would get 404-ed for
 	// unauthenticated requests even though they must remain publicly reachable
 	// (e.g. wp_ajax_nopriv_* handlers, REST API, feed readers). Shared helper

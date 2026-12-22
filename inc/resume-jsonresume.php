@@ -104,7 +104,7 @@ function sn_jsonresume_projects( array $items ) {
  * Build the JSON Resume document.
  *
  * @param array|null $doc A normalized résumé document (English or Spanish).
- * @param array      $ctx name, url, canonical, last_modified, version,
+ * @param array      $ctx name, url, canonical, last_modified,
  *                        profiles (URLs), provenance {verify_url,note_uid}|null,
  *                        projects ({title,url,text}).
  * @return array|null Null when there is no document.
@@ -120,7 +120,6 @@ function sn_jsonresume_build( $doc, array $ctx ) {
 	$meta = array_filter(
 		array(
 			'canonical'    => (string) ( $ctx['canonical'] ?? '' ),
-			'version'      => (string) ( $ctx['version'] ?? '' ),
 			'lastModified' => (string) ( $ctx['last_modified'] ?? '' ),
 		)
 	);

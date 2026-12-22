@@ -71,6 +71,10 @@ function sn_redirect_capture_404() {
 	if ( 'GET' !== $method ) {
 		return;
 	}
+	// A request that names an author is answered by rule (inc/security-headers.php): its path is not a broken link.
+	if ( isset( $_GET['author'] ) || isset( $_GET['author_name'] ) ) {
+		return;
+	}
 	$uri     = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 	$referer = wp_get_referer();
 	sn_404_log_record( $uri, is_string( $referer ) ? $referer : '' );

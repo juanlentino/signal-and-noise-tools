@@ -46,7 +46,6 @@ $ctx = array(
 	'url'           => 'https://x.test/',
 	'canonical'     => 'https://x.test/resume/',
 	'last_modified' => '2026-10-02T20:58:03-04:00',
-	'version'       => '9.9.9',
 	'profiles'      => array( 'https://x.com/juan_lentino', 'https://linkedin.com/in/juanlentino', 'https://orcid.org/0009-0006-8151-5920' ),
 	'provenance'    => array( 'verify_url' => 'https://x.test/verify?note=u1', 'note_uid' => 'u1' ),
 );

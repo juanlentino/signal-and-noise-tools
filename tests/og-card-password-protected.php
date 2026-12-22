@@ -1,26 +1,17 @@
 <?php
 /**
- * Tests: password-protected posts never get a content-bearing OG card.
+ * Tests: a post with a password has no generated share card.
  *
- * Regression for the pre-existing leak surfaced by the D2 code review: the
- * generated card (title + up to ~36 words of post_content via
- * sn_og_card_dek_source()) is served publicly and without auth at
- * wp-content/uploads/sn-og/post-{ID}.png. A password-protected post is still
- * post_status='publish', so the status-keyed gates let it through and its
- * protected content leaks as visible pixels, bypassing the password. Mirrors
- * the D1/D2 credential gate in sn_prov_credential(): '' !== $post->post_password.
+ *   1. sn_og_card_allowed_for_post() answers no for a post with a password.
+ *   2. sn_og_image_url_for_post() names no card for it; a post without a
+ *      password resolves to its card file.
+ *   3. Its featured image is still used.
+ *   4. sn_generate_og_card() writes nothing for it, a save removes its file,
+ *      and sn_og_delete_card() removes an existing one.
  *
- * Proves four things without needing GD/fonts:
- *   1. sn_og_card_allowed_for_post() withholds the card for protected posts.
- *   2. sn_og_image_url_for_post() returns null for a protected post EVEN WHEN
- *      a card PNG already exists on disk (the strong, non-vacuous proof — a
- *      public post with the same file on disk resolves to the card URL).
- *   3. A protected post's featured image is still allowed (gate isn't a
- *      blunt instrument).
- *   4. sn_generate_og_card() bails (returns false, writes nothing) for a
- *      protected post; sn_og_delete_card() removes an existing card.
- *
- * (plugin v9.25.2)
+ * The other half of the rule (the post is published) is in
+ * tests/og-card-published-only.php, and the five-minute check of the folder in
+ * tests/og-card-folder-check.php.
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
@@ -36,6 +27,7 @@ function ok( $cond, $label ) {
 $GLOBALS['__base'] = sys_get_temp_dir() . '/sn-og-pwtest-' . getmypid();
 
 $GLOBALS['__posts'] = array(); // id => post object
+require __DIR__ . '/lib/og-posts-table.php';
 
 function get_post( $p = null ) {
 	if ( is_object( $p ) ) { return $p; }
@@ -53,12 +45,6 @@ function wp_delete_file( $path ) { if ( file_exists( $path ) ) { unlink( $path )
 function apply_filters( $tag, $value ) { return $value; }
 function add_action() {}
 function add_filter() {}
-$GLOBALS['__options']    = array();
-$GLOBALS['__query_ids']  = array();
-$GLOBALS['__last_query'] = array();
-function get_option( $k, $d = false ) { return $GLOBALS['__options'][ $k ] ?? $d; }
-function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; }
-function get_posts( $args = array() ) { $GLOBALS['__last_query'] = $args; return $GLOBALS['__query_ids']; }
 
 require __DIR__ . '/../inc/og-card-generator.php';
 
@@ -135,18 +121,6 @@ $pub = (object) array( 'ID' => 56, 'post_status' => 'publish', 'post_password' =
 $GLOBALS['__posts'][56] = $pub;
 sn_og_sync_card_on_save( 56, $pub );
 ok( file_exists( $pub_card ), 'a public post keeps its card through save-sync' );
-
-echo "\nGroup: purge migration sweeps protected cards of ANY post type\n";
-$GLOBALS['__options']   = array(); // purge not yet run
-$mig_card               = seed_card( 61 ); // a protected custom-type post's pre-existing card
-$GLOBALS['__query_ids'] = array( 61 );
-sn_migrate_purge_protected_og_cards();
-ok( 'any' === ( $GLOBALS['__last_query']['post_type'] ?? null ),
-	'purge query is not restricted to post/page (covers any card-bearing type)' );
-ok( true === ( $GLOBALS['__last_query']['has_password'] ?? null ),
-	'purge query targets only password-protected posts' );
-ok( ! file_exists( $mig_card ), 'purge migration deletes a protected post-type card returned by the query' );
-ok( isset( $GLOBALS['__options']['sn_og_protected_purge_completed_v1'] ), 'purge migration sets its completion flag' );
 
 // --- Cleanup. ---------------------------------------------------------------
 $dir = $GLOBALS['__base'] . '/sn-og';

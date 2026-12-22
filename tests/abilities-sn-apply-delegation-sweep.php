@@ -342,6 +342,7 @@ if ( ! function_exists( 'wp_set_post_tags' ) ) { function wp_set_post_tags( $id,
 $GLOBALS['__og_card_calls'] = 0;
 $GLOBALS['__sweep_calls']   = 0;
 if ( ! function_exists( 'sn_generate_og_card' ) ) {
+	function sn_og_card_allowed_for_post( $post ) { return 'publish' === $post->post_status; }
 	function sn_generate_og_card( $post_id ) { $GLOBALS['__og_card_calls']++; return true; }
 }
 if ( ! function_exists( 'sn_og_image_url_for_post' ) ) {

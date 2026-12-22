@@ -163,6 +163,27 @@ sn_cf_api_send( 'invalidate_cache', array( 'purge_everything' => true ) );
 ok( 'purge_cache' === sn_cf_send_endpoint() && 'purge' === ( $GLOBALS['__opts']['sn_cf_last_purge']['mode'] ?? '' ), 'a refused invalidate that fell back to a purge says purge' );
 ok( false !== strpos( (string) file_get_contents( __DIR__ . '/../inc/mcp/mcp-rw-audit.php' ), "'flush_object_cache'," ), 'the write audit keeps flush_object_cache, so a Redis flush does not read like the page-only default' );
 
+echo "\nGroup: one address with every query string\n";
+reset_all( array( array( 200, true ) ) );
+ok( true === sn_cf_purge_prefix( 'https://x/uploads/a/b.png' ) && 'purge_cache' === $GLOBALS['__http'][0][0] && '{"prefixes":["x\/uploads\/a\/b.png"]}' === $GLOBALS['__http'][0][1]['body'], 'one purge_cache call carrying host and path, without the scheme' );
+$sent = static fn() => array_map( static fn( $c ) => array_keys( json_decode( $c[1]['body'], true ) )[0], $GLOBALS['__http'] );
+reset_all( array( array( 400, false ), array( 200, true ) ) );
+ok( true === sn_cf_purge_prefix( 'https://x/uploads/a' ) && array( 'prefixes', 'purge_everything' ) === $sent() && null === sn_cf_purge_failure(), 'refused: a purge of the zone does the work, and no failure stays on record' );
+reset_all( array( array( 503, false ) ) );
+ok( false === sn_cf_purge_prefix( 'https://x/uploads/a' ) && array( 'prefixes' ) === $sent() && 1 === count( $GLOBALS['__sched'] ), 'a transient failure waits for its retry: the zone is left alone' );
+$GLOBALS['__replies'] = array( array( 403, false ), array( 200, true ) );
+sn_cf_api_send( ...$GLOBALS['__sched'][0][2] );
+ok( array( 'prefixes', 'prefixes', 'purge_everything' ) === $sent() && null === sn_cf_purge_failure(), 'the retry is refused: the zone is purged then' );
+reset_all( array( array( 503, false ) ) );
+sn_cf_api_send( 'purge_cache', array( 'prefixes' => array( 'x/uploads/a' ) ), 3 );
+ok( array() === $GLOBALS['__sched'] && '1 urls' === sn_cf_purge_failure()['what'], 'the last try fails too: the record counts the address' );
+unset( $GLOBALS['__opts']['sn_cf_purge_failure'] );
+reset_all( array( array( 400, false ), array( 503, false ) ) );
+ok( false === sn_cf_purge_prefix( 'https://x/uploads/a' ) && array( 'prefixes', 'purge_everything' ) === $sent() && 1 === count( $GLOBALS['__sched'] ), 'refused, and the purge of the zone waits for its retry: not confirmed yet' );
+reset_all( array( array( 401, false ) ) );
+ok( false === sn_cf_purge_prefix( 'https://x/uploads/a' ) && 'everything' === sn_cf_purge_failure()['what'], 'both refused: the failure is recorded' );
+unset( $GLOBALS['__opts']['sn_cf_purge_failure'] );
+
 echo "\nGroup: the theme's cache tag\n";
 reset_all( array( array( 200, true ) ) );
 ok( false === sn_cf_purge_tag() && array() === $GLOBALS['__http'], 'a theme that does not tag yet: no call' );

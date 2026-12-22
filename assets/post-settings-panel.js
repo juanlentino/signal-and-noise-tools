@@ -72,7 +72,7 @@
 		{ key: '_sn_og_image_url', kind: 'url', placeholder: 'https://...', label: __( 'OG image URL', 'signal-noise-tools' ),
 			help: __( 'Overrides the featured image or auto-generated card for OG and Twitter shares. Empty falls back to default resolution.', 'signal-noise-tools' ) },
 		{ key: '_sn_og_card_title', kind: 'textarea', rows: 2, label: __( 'OG card title', 'signal-noise-tools' ),
-			help: __( 'Replaces the post title in the social-share card image only: the og:title HTML meta still uses the real title. Empty falls back to the post title. The card fits 3 lines of Bebas across 1040px and steps 88, 74, 62px to make room, then cuts with an ellipsis. One line holds about 24 characters at full size. Aim for one full-size line: ~24 characters.', 'signal-noise-tools' ) },
+			help: __( 'Replaces the post title in the social-share card image only: the og:title HTML meta still uses the real title. Empty falls back to the post title. The card is made when the post is published without a password. The card fits 3 lines of Bebas across 1040px and steps 88, 74, 62px to make room, then cuts with an ellipsis. One line holds about 24 characters at full size. Aim for one full-size line: ~24 characters.', 'signal-noise-tools' ) },
 		{ key: '_sn_en_counterpart', kind: 'page', page: true, label: __( 'Spanish version of', 'signal-noise-tools' ),
 			help: __( 'Pick the English page this page translates. That makes this page Spanish: it gets lang="es", the EN/ES toggle, hreflang links, and the English page\u2019s template. While its body is empty it shows the English body. Leave as None on every English page.', 'signal-noise-tools' ) },
 		{ key: '_sn_pillar', kind: 'flag', page: true, label: __( 'Feature as a pillar essay', 'signal-noise-tools' ),

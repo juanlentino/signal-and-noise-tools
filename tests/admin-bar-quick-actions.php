@@ -169,6 +169,7 @@ if ( ! function_exists( 'sn_generate_og_card' ) ) {
 }
 
 // ─── Load the SUT ────────────────────────────────────────────────────
+require_once __DIR__ . '/../inc/og-card-generator-resolve-parts.php'; // The real rule and sentence.
 require_once __DIR__ . '/../inc/admin-bar.php';
 
 // ─── Harness ──────────────────────────────────────────────────────────
@@ -314,11 +315,16 @@ ab_eq( 'OG card regenerated for this post.', $res['payload']['message'] ?? null,
 
 // 4.5 — impl returns false → 500 error surfaced.
 $_POST = array( 'post_id' => '42' );
+$GLOBALS['__ab_posts'] = array( 42 => (object) array( 'ID' => 42, 'post_status' => 'publish' ) );
 $GLOBALS['__ab_og_should_fail'] = true;
 $GLOBALS['__ab_og_called_for'] = array();
 $res = ab_invoke( 'sn_handle_quick_regen_og_card' );
 ab_true( false === $res['success'], '4.5: impl failure → error JSON' );
 ab_eq( 500, $res['status'], '4.5b: 500 status on generation failure' );
+$GLOBALS['__ab_posts'] = array( 42 => (object) array( 'ID' => 42, 'post_status' => 'draft' ) );
+$res = ab_invoke( 'sn_handle_quick_regen_og_card' );
+ab_eq( 409, $res['status'], '4.5c: a draft → 409, the post is not in a state that has a card' );
+ab_eq( 'The share card is made when this post is published.', $res['payload']['message'] ?? null, '4.5d: and the toast says when it is made' );
 $GLOBALS['__ab_og_should_fail'] = false;
 
 // 4.6 — non-admin (no manage_options) → 403 before anything else.

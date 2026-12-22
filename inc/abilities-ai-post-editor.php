@@ -4,7 +4,7 @@
  *
  * Three abilities wrapping the post-editor AI features:
  *   - signal-noise/ai-generate-meta-description  (writes _sn_meta_description)
- *   - signal-noise/ai-generate-og-card-title     (writes _sn_og_card_title + regenerates PNG)
+ *   - signal-noise/ai-generate-og-card-title     (writes _sn_og_card_title, and rebuilds the PNG of a post that may have a card)
  *   - signal-noise/ai-generate-excerpt           (returns text; caller writes post_excerpt)
  *
  * All three back the post-editor meta-box buttons in the AI Tools section.
@@ -82,7 +82,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/ai-generate-og-card-title', array(
 		'label'               => 'Generate OG card title with AI',
-		'description'         => 'Generates a 60-90 character punchy variant of the post title via the WP AI Client, writes to _sn_og_card_title post meta, AND re-runs sn_generate_og_card so the social-share PNG reflects the new title immediately.',
+		'description'         => 'Generates a 60-90 character punchy variant of the post title via the WP AI Client, writes to _sn_og_card_title post meta, AND re-runs sn_generate_og_card so the social-share PNG of a published post without a password reflects the new title immediately. For any other post the title is saved, card_url is null and message says why no card was made.',
 		'category'            => 'ai-generation',
 		'permission_callback' => 'snt_ability_perm_edit_post',
 		'execute_callback'    => 'snt_ability_ai_generate_og_card_title',
@@ -110,7 +110,8 @@ add_action( 'wp_abilities_api_init', function() {
 				'title'            => array( 'type' => 'string' ),
 				'length'           => array( 'type' => 'integer' ),
 				'card_regenerated' => array( 'type' => 'boolean' ),
-				'card_url'         => array( 'type' => 'string', 'format' => 'uri' ),
+				'card_url'         => array( 'type' => array( 'string', 'null' ), 'format' => 'uri' ), // null: no card was made.
+				'message'          => array( 'type' => 'string' ), // Why no card was made; '' otherwise.
 			),
 		),
 		'meta'                => array(

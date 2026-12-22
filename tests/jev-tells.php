@@ -192,7 +192,7 @@ mkpost( 3, 'publish', 'Live', para( $long ) ); $hook( 3, get_post( 3 ) );
 ok( $n === count( $GLOBALS['__t']['calls'] ), 'E1 a published note is not judged on save' );
 mkpost( 4, 'future', 'Scheduled', para( $long ) ); $hook( 4, get_post( 4 ) );
 ok( $n + 1 === count( $GLOBALS['__t']['calls'] ), 'E2 a scheduled note is judged' );
-ok( true === $GLOBALS['__t']['registered'][ SN_JEV_TELLS_META ]['show_in_rest'], 'E3 meta registered for the editor' );
+ok( array( 'schema' => array( 'context' => array( 'edit' ) ) ) === $GLOBALS['__t']['registered'][ SN_JEV_TELLS_META ]['show_in_rest'], 'E3 meta registered for the editor, in the edit context' );
 
 if ( ! function_exists( '__return_false' ) ) { function __return_false() { return false; } }
 if ( ! function_exists( 'current_user_can' ) ) { function current_user_can( $cap, ...$a ) { return true; } }

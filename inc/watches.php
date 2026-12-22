@@ -208,11 +208,11 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_csp_hashes',
 		),
-		// 2026-10-18: oEmbed publishes the author slug; core derives it from the login.
+		// 2026-10-18: an administrator's public slug and login username, compared.
 		array(
 			'id'        => 'public_username',
 			'label'     => 'an administrator\'s login username is public',
-			'why'       => 'oEmbed publishes each author\'s slug (user_nicename) in its author link, and core derives that slug from the login username. Read live: ripe when any administrator\'s slug equals their login, ignoring case and core\'s slugging. The note names user IDs only, never either value. Core has no profile field for the slug; change it with wp user update.',
+			'why'       => 'Core derives an author\'s slug (user_nicename) from the login username. Read live: ripe when any administrator\'s slug equals their login, ignoring case and core\'s slugging. The note names user IDs only, never either value. Core has no profile field for the slug; change it with wp user update.',
 			'read'      => 'Site Health status, Signal & Noise public username check; wp user list --role=administrator',
 			'date_only' => false,
 			'due'       => '',

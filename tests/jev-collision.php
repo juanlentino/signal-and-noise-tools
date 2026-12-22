@@ -104,8 +104,8 @@ ok( $n + 1 === count( $GLOBALS['__c']['calls'] ), 'F2 a pending note is judged' 
 $page = mkpost( 5, 'draft', 'A page' ); $page->post_type = 'page'; $hook( 5, $page );
 ok( $n + 1 === count( $GLOBALS['__c']['calls'] ), 'F3 a page is not judged' );
 
-// G: registered meta shows in REST as a string.
-ok( isset( $GLOBALS['__c']['registered'][ SN_JEV_COLLISION_META ] ) && true === $GLOBALS['__c']['registered'][ SN_JEV_COLLISION_META ]['show_in_rest'] && 'string' === $GLOBALS['__c']['registered'][ SN_JEV_COLLISION_META ]['type'], 'G1 meta registered for the editor' );
+// G: registered meta shows in REST's edit context, as a string.
+ok( isset( $GLOBALS['__c']['registered'][ SN_JEV_COLLISION_META ] ) && array( 'schema' => array( 'context' => array( 'edit' ) ) ) === $GLOBALS['__c']['registered'][ SN_JEV_COLLISION_META ]['show_in_rest'] && 'string' === $GLOBALS['__c']['registered'][ SN_JEV_COLLISION_META ]['type'], 'G1 meta registered for the editor, in the edit context' );
 
 // G2: the verdict is the server's. Core asks auth_callback before a REST meta write (WP_REST_Meta_Fields::update_meta_value), so false here is rest_cannot_update there.
 if ( ! function_exists( '__return_false' ) ) { function __return_false() { return false; } }

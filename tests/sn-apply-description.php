@@ -90,6 +90,7 @@ foreach ( array(
 	'a dry_run:true call also reports it as gates.fingerprint.observed',
 	'Candidate-driven types (drift_replace, emdash_replace, link_insert, block_migration, pattern_adoption)',
 	'so dry_run:true is the review step',
+	'og_card (regenerates a PNG file, not a post field; refused unless the post is published without a password)',
 	'block-migrations | pattern-adoption | corpus-integrity',
 ) as $rule ) {
 	ok( false !== strpos( $desc, $rule ), "kept: $rule" );

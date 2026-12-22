@@ -42,6 +42,12 @@ if ( ! defined( 'SN_AGENT_A2A_TYPE' ) ) {
 	define( 'SN_AGENT_A2A_TYPE', 'application/json; charset=utf-8' );
 }
 
+if ( ! defined( 'SN_AGENT_A2A_VERSION' ) ) {
+	// The agent's own version, a required card field. It names the interface the
+	// card describes: raise it when that interface changes.
+	define( 'SN_AGENT_A2A_VERSION', '1.0.0' );
+}
+
 /**
  * Does this request address the A2A agent card?
  *
@@ -118,7 +124,7 @@ function sn_agent_a2a_card() {
 		'name'               => '' !== $name ? $name : 'Signal & Noise',
 		'description'        => 'Read-only agent surface over this site: analytics, content health, provenance and deploy status. Speaks MCP, not A2A JSON-RPC — see preferredTransport before dispatching.',
 		'url'                => function_exists( 'sn_agent_mcp_endpoint_url' ) ? sn_agent_mcp_endpoint_url() : '',
-		'version'            => defined( 'SNT_VERSION' ) ? (string) SNT_VERSION : '',
+		'version'            => SN_AGENT_A2A_VERSION,
 		'preferredTransport' => 'MCP',
 		// supportedInterfaces, not additionalInterfaces. The A2A specification
 		// page reachable on 2026-08-23 documented the latter; the conformance

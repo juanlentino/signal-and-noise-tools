@@ -7,9 +7,10 @@
  * panel (assets/post-settings-panel.js, #1608) paints it under the OG card
  * title field.
  *
- * On run: the ability generates a 60-90 char title, writes _sn_og_card_title
- * AND re-runs sn_generate_og_card() so the baked PNG reflects it at once;
- * the panel then mirrors the title into the post entity so the editor's
+ * On run: the ability generates a 60-90 char title and writes
+ * _sn_og_card_title. For a published post without a password it also rebuilds
+ * the card PNG at once; for any other post the note says why no card was made.
+ * The panel then mirrors the title into the post entity so the editor's
  * copy matches what the server holds.
  *
  * @since plugin v2.4.0
@@ -37,6 +38,8 @@
 					var note = __( 'Generated', 'signal-noise-tools' ) + ' · ' + res.length + ' ' + __( 'chars', 'signal-noise-tools' );
 					if ( res.card_regenerated ) {
 						note += ' · ' + __( 'card refreshed', 'signal-noise-tools' );
+					} else if ( res.message ) {
+						note += ' · ' + res.message;
 					}
 					return { value: res.title, note: note };
 				} );

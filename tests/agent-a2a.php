@@ -109,6 +109,9 @@ $card = sn_agent_a2a_card();
 foreach ( array( 'id', 'name', 'description', 'url', 'version' ) as $k ) {
 	ok( isset( $card[ $k ] ) && '' !== $card[ $k ], "required field '$k' present and non-empty" );
 }
+ok( '1.0.0' === $card['version'], 'the version is the interface\'s own' );
+$json = (string) json_encode( $card );
+ok( '' !== $json && false === strpos( $json, SNT_VERSION ), 'the release number appears nowhere in the card' );
 
 // 3. THE HONESTY PIN. The site speaks MCP. If this card ever claims an A2A
 //    JSON-RPC/gRPC/HTTP+JSON binding, it is advertising an interface that does

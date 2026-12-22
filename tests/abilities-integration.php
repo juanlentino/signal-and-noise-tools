@@ -199,6 +199,8 @@ if ( ! function_exists( 'snt_gh_recent_runs_merged' ) ) {
 $GLOBALS['__test_og_card_ok'] = true;
 if ( ! function_exists( 'sn_generate_og_card' ) ) {
 	function sn_generate_og_card( $post_id ) { return ! empty( $GLOBALS['__test_og_card_ok'] ); }
+	function sn_og_card_allowed_for_post( $post ) { return 'publish' === $post->post_status; }
+	function sn_og_card_failure_message( $post ) { return 'No card was made.'; }
 }
 if ( ! function_exists( 'sn_og_image_url_for_post' ) ) {
 	function sn_og_image_url_for_post( $post ) {

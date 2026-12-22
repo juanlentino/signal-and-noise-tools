@@ -196,8 +196,21 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 			// the write primitive re-checks both immediately before trashing.
 			return snt_sn_apply_gate2_delete_draft( $resolved );
 
+		case 'og_card':
+			// The rule the write asks, so a dry run and a write give one answer.
+			$post     = get_post( (int) ( $resolved['post_id'] ?? 0 ) );
+			$findings = array();
+			if ( $post && ! sn_og_card_allowed_for_post( $post ) ) {
+				$findings[] = snt_sn_validate_finding(
+					'og_card', 'post_status', 'error', sn_og_card_failure_message( $post ),
+					$post->post_status . ( empty( $post->post_password ) ? '' : ', password' ), 'publish, no password',
+					array(), 'og_card|status|' . $post->ID
+				);
+			}
+			return array( 'checks' => array( 'post_status' ), 'findings' => $findings );
+
 		default:
-			// og_card, anchor_sweep — no applicable check family.
+			// anchor_sweep: no applicable check family.
 			return array( 'checks' => array(), 'findings' => array() );
 	}
 }

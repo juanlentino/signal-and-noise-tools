@@ -263,7 +263,7 @@ add_action( 'init', function () {
 		return;
 	}
 	register_post_meta( 'post', SN_JEV_TELLS_META, array(
-		'show_in_rest'      => true,
+		'show_in_rest'      => array( 'schema' => array( 'context' => array( 'edit' ) ) ), // read in the edit context only.
 		'single'            => true,
 		'type'              => 'string',
 		'sanitize_callback' => 'sanitize_textarea_field',

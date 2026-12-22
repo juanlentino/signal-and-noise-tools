@@ -65,7 +65,7 @@ function sn_cf_edge_endpoint( $trigger ) {
  * Send one cache call and act on the answer.
  *
  * @param string $endpoint `purge_cache` or `invalidate_cache`.
- * @param array  $body     Request body (files, tags or purge_everything).
+ * @param array  $body     Request body (files, prefixes, tags or purge_everything).
  * @param int    $attempt  0 on the first try.
  * @return bool True when Cloudflare confirmed it.
  */
@@ -111,6 +111,10 @@ function sn_cf_api_send( $endpoint, $body, $attempt = 0 ) {
 	if ( 'invalidate_cache' === $endpoint && ! $retry ) {
 		return sn_cf_api_send( 'purge_cache', $body, $attempt );
 	}
+	// A purge by prefix refused outright, now or on a retry: purge the zone.
+	if ( isset( $body['prefixes'] ) && ! $retry ) {
+		return sn_cf_purge_everything() && 'ok' === sn_cf_send_last();
+	}
 	$delays = SN_CF_RETRY_DELAYS;
 	// A retry WordPress could not store is no retry: fall through and record
 	// it. One already waiting with the same arguments (WordPress refuses a
@@ -131,7 +135,7 @@ function sn_cf_api_send( $endpoint, $body, $attempt = 0 ) {
 			'endpoint' => $endpoint,
 			'attempts' => $attempt + 1,
 			'scope'    => md5( (string) wp_json_encode( $body ) ),
-			'what'     => isset( $body['purge_everything'] ) ? 'everything' : ( isset( $body['tags'] ) ? 'tags' : count( (array) ( $body['files'] ?? array() ) ) . ' urls' ),
+			'what'     => isset( $body['purge_everything'] ) ? 'everything' : ( isset( $body['tags'] ) ? 'tags' : count( (array) ( $body['files'] ?? $body['prefixes'] ?? array() ) ) . ' urls' ),
 		),
 		false
 	);
