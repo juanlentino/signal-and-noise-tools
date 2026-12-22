@@ -13,7 +13,7 @@ adds a bullet below. A release is a separate, deliberate act:
 ## [Unreleased]
 
 ### Changed
-- **Security scans run outside GitHub Actions.** The `security` job and its helper files are removed from the workflows. CI only: nothing that ships changes.
+- **The `security` job and its helper files are removed from the workflows.** Every other check runs as before. CI only: nothing that ships changes.
 - **The CI comments and lane names call PHP 8.6 a stable release.** The 8.6 lane reads "newest stable, non-blocking" and the 8.5 lane "readiness". What each lane runs is unchanged.
 
 ## [2026.12.15] - 2026-12-21 — Citations wait for the owner's approval, and public pages say what the site does

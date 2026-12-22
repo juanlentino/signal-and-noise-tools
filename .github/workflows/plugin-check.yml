@@ -108,7 +108,8 @@ jobs:
             file_type
             plugin_header_fields
           # Dev/test trees that are not shipped runtime code. tests/ is standalone
-          # fixtures that stub WP functions and would emit irrelevant escaping/function findings.
+          # fixtures that stub WP functions and would emit irrelevant
+          # escaping/function findings.
           # tools/ is owner-run `wp eval-file` CLI (raw echo, not HTML) and is
           # export-ignored via .gitattributes — never present in the shipped zip.
           exclude-directories: |
