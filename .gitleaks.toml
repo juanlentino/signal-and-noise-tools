@@ -30,8 +30,7 @@ root PHP, README) is fully scanned and trips on any real secret-shaped value.
 paths = [
   # Test fixtures: unit tests assign deliberately-fake tokens (e.g.
   # sk_live_0123456789abcdef, tok-abcdef123456) to exercise masking/redaction.
-  # Their shapes are indistinguishable from real keys, so path-allowlist them —
-  # this mirrors .github/workflows/security-review.yml (exclude-directories: tests).
+  # Their shapes are indistinguishable from real keys, so path-allowlist them.
   '''(^|/)tests/''',
   # Third-party dependencies (gitignored) — vendored code full of function names
   # that trip generic-api-key (e.g. phpcs/phpstan phars → sodium_crypto_*).
