@@ -46,6 +46,9 @@ function snt_sn_apply_active_found( $html ) {
 	$html  = (string) $html;
 	$kept  = snt_sn_apply_active_kept( $html );
 	$found = snt_sn_apply_active_read( $html );
+	if ( preg_match( '/&#1(?:2[89]|[345]\d);/', $html, $code ) ) { // the codes core rewrites as it saves a text (convert_invalid_entities()).
+		$found[] = array( "the character code $code[0]", $html );
+	}
 	return array_merge( $found, $kept === $html ? $found : snt_sn_apply_active_read( $kept ) );
 }
 

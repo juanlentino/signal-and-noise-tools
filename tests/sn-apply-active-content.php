@@ -457,6 +457,15 @@ ok( true === snt_sn_apply_splice_active_error( '<p>One.</p>', "<p>See $address f
 ok( true === snt_sn_apply_splice_active_error( "<p>One.</p>\n\n$more[0]$more[1]", "<p>See $address</p>\n\n$more[0]$more[1]\n\n<p>and more.</p>", 'f' ), 'control: a sentence that ends in an address, before a More block' );
 ok( true === snt_sn_apply_sentence_pair_error( 'https://example.com/the-old-address', 'https://example.com/the-new-address' ), 'control: an address in a sentence may be replaced with another' );
 ok( array( 'content' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => 'T', 'content' => $address ) ) ), 'a new draft is read as a body: an address on its own is refused' );
+// Core takes &#129; out when it saves a text, and writes &#150; as another code (convert_invalid_entities()).
+foreach ( array( '<p>a <&#129;img src=x onerror=alert(1)></p>', '<p>a <&#1&#129;29;img src=x onerror=alert(1)></p>', "<p>a</p>\n&#157;https://example.com/a\n", '<p>[vi&#141;deo src="/a.mp4"]</p>', '<!-- wp:la&#143;test-posts /-->', '<p>1914&#150;18</p>' ) as $coded ) {
+	$r = snt_sn_apply_splice_active_error( '<p>a</p>', '<p>a</p>' . $coded, 'f' );
+	ok( is_wp_error( $r ) && 1 === preg_match( '/the character code &#1\d\d;/', implode( ' ', $r->get_error_data()['constructs'] ) ), "a character code that WordPress changes when it saves is refused by name: $coded" );
+	ok( array( 'content', 'excerpt' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => 'T', 'content' => $coded, 'excerpt' => $coded ) ) ), '...in a new draft too' );
+}
+ok( range( 128, 159 ) === array_values( array_filter( range( 1, 300 ), static fn( $n ) => is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', "<p>a &#$n; b</p>", 'f' ) ) ) ), '...all of them, from &#128; to &#159;, and no other' );
+ok( true === snt_sn_apply_splice_active_error( '<p>a</p>', '<p>a</p><p>1914&#8211;18, &#1290;, &#0129; and &#x81;</p>', 'f' ), 'control: a longer code, or one written another way, passes' );
+ok( true === snt_sn_apply_splice_active_error( $coded, $coded, 'f' ) && is_wp_error( snt_sn_apply_splice_active_error( $coded, str_replace( '18', '19', $coded ), 'f' ) ), 'a stored text that holds one stays as it is' );
 foreach ( array( 'title', 'excerpt' ) as $field ) {
 	$read = static fn( $words ) => array_keys( snt_sn_apply_create_draft_active_errors( array( $field => $words, 'content' => '' ) ) );
 	ok( array( $field ) === $read( "On\nhttps://example.com/a\nand more" ) && array( $field ) === $read( "On\n\nhttps://example.com/a\n\nand more" ), "...and so is its $field: an address on a line of its own is refused" );
