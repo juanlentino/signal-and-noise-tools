@@ -570,6 +570,19 @@ $rrb3 = snt_ability_sn_apply( array(
 ) );
 ok( is_wp_error( $rrb3 ) && 'snt_sn_apply_validation_failed' === $rrb3->get_error_code(), 'RB3.1: a banned internal token refuses at gate 2 — the leak sweep enforced at the DOOR, not just asserted on the page' );
 
+// The board's words are held to what an agent's text may hold, in an item and in a label, and the write holds alone.
+foreach ( array(
+	array( 'done' => array( 'Show [sn_reading_time] beside [audio src=/a.mp3] in a note.' ) ),
+	'[audio src=/a.mp3]' => array( 'done' => array( 'Words.' ) ),
+) as $rb_label => $rb_columns ) {
+	$rb_hostile = array( is_string( $rb_label ) ? $rb_label : 'Writing' => $rb_columns );
+	$rrb3 = snt_sn_apply_gate2_roadmap_board( array( 'payload' => array( 'board' => $rb_hostile ) ) )['findings'];
+	ok( array( 'error' ) === array_column( $rrb3, 'severity' ) && 0 === strpos( $rrb3[0]['message'], 'change.payload.board holds something an agent write may not add: the [audio] shortcode' ), 'RB3.2: a shortcode in the board is refused by its name: ' . key( $rb_hostile ) );
+	$rrb3 = snt_sn_apply_write_roadmap_board( array( 'board' => $rb_hostile ) );
+	ok( is_wp_error( $rrb3 ) && 'snt_sn_apply_roadmap_board_invalid' === $rrb3->get_error_code(), 'RB3.3: and the write refuses it on its own' );
+}
+ok( array() === snt_sn_apply_gate2_roadmap_board( array( 'payload' => array( 'board' => array( 'Writing [sic]' => array( 'done' => array( 'A note, [1] and 100%.' ) ) ) ) ) )['findings'], 'RB3.4: control: ordinary words with a bracket pass' );
+
 // mode:revision refuses structurally (publish-only, og_card's posture).
 $rrb4 = snt_ability_sn_apply( array(
 	'target' => $rb_target,

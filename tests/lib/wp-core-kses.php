@@ -24,8 +24,11 @@ if ( ! defined( 'SNT_KSES_IS_CORE' ) ) {
 		}
 	}
 	if ( '' !== $snt_kses_api ) {
-		// The two functions kses.php reaches outside itself and the HTML API.
+		// What kses.php reaches outside itself and the HTML API.
 		if ( ! function_exists( 'apply_filters' ) ) { function apply_filters( $hook, $value ) { return $value; } }
+		if ( ! function_exists( 'esc_attr' ) ) { function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF-8', false ); } }
+		// The active-content reader asks how an excerpt or a title is stored: core takes the tags out, then every %xx.
+		if ( ! function_exists( 'sanitize_textarea_field' ) ) { function sanitize_textarea_field( $s ) { $s = trim( strip_tags( (string) $s ) ); while ( preg_match( '/%[a-f0-9]{2}/i', $s, $m ) ) { $s = str_replace( $m[0], '', $s ); } return $s; } }
 		// Core's compat.php polyfill: kses.php calls array_any(), native only from PHP 8.4,
 		// and production loads compat.php before it. CI's lane runs PHP 8.3.
 		if ( ! function_exists( 'array_any' ) ) { function array_any( array $a, callable $f ) { foreach ( $a as $k => $v ) { if ( $f( $v, $k ) ) { return true; } } return false; } }
@@ -39,7 +42,8 @@ if ( ! defined( 'SNT_KSES_IS_CORE' ) ) {
 		require_once dirname( $snt_kses_api ) . '/kses.php';
 		// The active-content reader also asks core for the block comments and the registered shortcodes.
 		if ( ! class_exists( 'WP_Block_Processor' ) ) { require_once dirname( $snt_kses_api ) . '/class-wp-block-processor.php'; }
-		if ( ! function_exists( 'shortcode_exists' ) ) { function shortcode_exists( $tag ) { return in_array( $tag, array( 'caption', 'gallery' ), true ); } }
+		$GLOBALS['shortcode_tags'] ??= array_fill_keys( array( 'caption', 'gallery', 'embed', 'video', 'audio', 'playlist', 'current_year', 'sn_build', 'sn_email', 'sn_reading_time', 'sn_updated_date' ), '__return_empty_string' );
+		if ( ! function_exists( 'shortcode_exists' ) ) { function shortcode_exists( $tag ) { return isset( $GLOBALS['shortcode_tags'][ $tag ] ); } }
 	}
 	define( 'SNT_KSES_IS_CORE', '' !== $snt_kses_api );
 	unset( $snt_kses_api, $snt_kses_dir, $snt_kses_part );

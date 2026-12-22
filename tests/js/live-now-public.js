@@ -40,7 +40,8 @@ global.document = {
 	querySelectorAll: pick,
 	addEventListener() {},
 };
-global.window = { setInterval() {} };
+// A page element's id is also a name on the window.
+global.window = { setInterval() {}, snLiveNow: { url: 'https://elsewhere.example/' } };
 // 'null': a 200 whose body the strip cannot use (apply() throws on it).
 const asked = [];
 global.fetch = ( url ) => asked.push( String( url ).split( '?' )[ 0 ] ) && ( 'fail' === mode ? Promise.reject( new Error( 'offline' ) ) : Promise.resolve( { ok: true, json: () => Promise.resolve( JSON.parse( mode ) ) } ) );

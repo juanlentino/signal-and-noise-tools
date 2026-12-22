@@ -461,7 +461,7 @@ function snt_sn_apply_apply_one( $type, $raw_target, array $change, $mode, $dry_
 	$gate2 = snt_sn_apply_gate2_validation( $type, $resolved, $change, $gate1['new_content'] ?? null );
 	$gate3 = snt_sn_apply_gate_capability( $type, $mode );
 	snt_sn_apply_change_class_gate( $gate2, $change, $resolved, $gate1['new_content'] ?? null );
-	snt_sn_apply_active_content_gate( $gate2, $resolved, $gate1['new_content'] ?? null, $change['payload']['excerpt'] ?? null );
+	snt_sn_apply_active_content_gate( $gate2, $resolved, $gate1['new_content'] ?? null, (array) ( $change['payload'] ?? array() ) );
 
 	$has_error_finding = false;
 	foreach ( $gate2['findings'] as $f ) {

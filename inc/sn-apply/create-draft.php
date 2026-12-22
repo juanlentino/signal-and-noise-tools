@@ -169,11 +169,10 @@ function snt_sn_apply_gate2_create_draft( array $payload ) {
 		);
 	} else {
 		$checks[] = 'active_content';
-		$active   = snt_sn_apply_create_draft_active_error( $payload );
-		if ( is_wp_error( $active ) ) {
+		foreach ( snt_sn_apply_create_draft_active_errors( $payload ) as $field => $active ) {
 			$findings[] = snt_sn_validate_finding(
 				'create_draft', 'active_content', 'error', $active->get_error_message(),
-				implode( ', ', $active->get_error_data()['constructs'] ), null, array(), 'create_draft|active_content'
+				implode( ', ', $active->get_error_data()['constructs'] ), null, array(), 'create_draft|active_content|' . $field
 			);
 		}
 		$checks[]  = 'block_pattern';
@@ -362,22 +361,28 @@ function snt_sn_apply_resolve_tag_ids( array $tag_names ) {
 }
 
 /**
- * The refusal for the first field of a new draft that carries active content:
- * WordPress prints a title and an excerpt as markup, the same as a body.
+ * The refusal of each field of a new draft that carries active content:
+ * WordPress prints a title and an excerpt as markup, the same as a body, and a
+ * citation prints the title again without its tags and decoded. The description and the card title are plain words, read as sent and as core
+ * stores them.
  *
  * @param array $payload
- * @return true|WP_Error
+ * @return array<string,WP_Error> By field. Empty when the draft is clean.
  */
-function snt_sn_apply_create_draft_active_error( array $payload ) {
-	foreach ( array( 'title', 'content', 'excerpt' ) as $field ) {
-		$text   = (string) ( $payload[ $field ] ?? '' );
-		$found  = 'content' === $field ? snt_sn_apply_active_in_body( $text ) : snt_sn_apply_active_found( $text );
-		$active = snt_sn_apply_active_refusal( array_values( array_unique( array_column( $found, 0 ) ) ), 'payload.' . $field );
-		if ( is_wp_error( $active ) ) {
-			return $active;
-		}
+function snt_sn_apply_create_draft_active_errors( array $payload ) {
+	$words   = static fn( $text ) => array_merge( snt_sn_apply_active_text( $text ), snt_sn_apply_active_text( sanitize_textarea_field( $text ) ) );
+	$readers = array(
+		'title'            => static fn( $text ) => array_merge( snt_sn_apply_active_found( $text ), snt_sn_apply_active_text( str_replace( '<', '&lt;', WP_HTML_Decoder::decode_text_node( strip_tags( $text ) ) ) ) ),
+		'content'          => 'snt_sn_apply_active_in_body',
+		'excerpt'          => 'snt_sn_apply_active_found',
+		'meta_description' => $words,
+		'og_card_title'    => $words,
+	);
+	$errors  = array();
+	foreach ( $readers as $field => $read ) {
+		$errors[ $field ] = snt_sn_apply_active_refusal( array_column( $read( (string) ( $payload[ $field ] ?? '' ) ), 0 ), 'payload.' . $field );
 	}
-	return true;
+	return array_filter( $errors, 'is_wp_error' );
 }
 
 /**
@@ -404,9 +409,9 @@ function snt_sn_apply_write_create_draft( array $payload ) {
 	$content = (string) ( $payload['content'] ?? '' );
 
 	// Defense in depth: gate 2 already refuses this, but the write must hold alone.
-	$active = snt_sn_apply_create_draft_active_error( $payload );
-	if ( is_wp_error( $active ) ) {
-		return $active;
+	$active = snt_sn_apply_create_draft_active_errors( $payload );
+	if ( $active ) {
+		return reset( $active );
 	}
 
 	$tag_ids = null;

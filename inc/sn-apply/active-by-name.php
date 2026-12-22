@@ -3,10 +3,10 @@
  * Signal & Noise Tools: what WordPress prints in place of a name.
  *
  * Some text is plain in the stored body and a form, a frame or a style sheet
- * on the page: a block or a shortcode, a web address alone on its line, a
- * block's own CSS. active-constructs.php asks here about each. An agent write
- * adds none of them. The owner places them in the editor, and one the post
- * already holds never blocks an edit around it.
+ * on the page: a block, a block's settings, a shortcode, a web address alone on
+ * its line. active-constructs.php asks here about each. An agent write adds the
+ * blocks and the settings listed here, and none of the rest. The owner places
+ * those in the editor, and an agent may edit the text around them.
  *
  * @package SignalNoiseTools
  */
@@ -15,88 +15,128 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Blocks that print a form, or any widget. */
-const SNT_SN_APPLY_FORM_BLOCKS = array( 'core/loginout', 'core/legacy-widget', 'core/search', 'core/comments', 'core/post-comments', 'core/post-comments-form', 'allterrain-forms/form' );
+/**
+ * The blocks an agent may add. Each prints the markup saved in it, which
+ * active-constructs.php reads. The three of this site print their own text.
+ */
+const SNT_SN_APPLY_PLAIN_BLOCKS = array( 'core/paragraph', 'core/heading', 'core/list', 'core/list-item', 'core/quote', 'core/pullquote', 'core/code', 'core/preformatted', 'core/verse', 'core/table', 'core/details', 'core/image', 'core/group', 'core/columns', 'core/column', 'core/buttons', 'core/button', 'core/separator', 'core/spacer', 'core/html', 'core/shortcode', 'signal-noise/sidenote', 'signal-noise/term', 'signal-noise/pull-quote' );
+
+/** The settings they may carry, at any depth. WordPress prints each as a class, a length, a color or a number, or not at all. An `anchor` is an id (active-attributes.php). */
+const SNT_SN_APPLY_PLAIN_SETTINGS = array( 'align', 'aspectRatio', 'background', 'backgroundColor', 'blockGap', 'border', 'borderColor', 'bottom', 'className', 'color', 'columnCount', 'contentSize', 'dimensions', 'dropCap', 'elements', 'flexWrap', 'fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'gradient', 'hasFixedLayout', 'height', 'id', 'isStackedOnMobile', 'justifyContent', 'layout', 'left', 'letterSpacing', 'level', 'lineHeight', 'link', 'linkDestination', 'margin', 'metadata', 'minHeight', 'minimumColumnWidth', 'name', 'ordered', 'orientation', 'padding', 'radius', 'reversed', 'right', 'scale', 'showContent', 'sizeSlug', 'spacing', 'start', 'style', 'tagName', 'text', 'textAlign', 'textColor', 'textDecoration', 'textTransform', 'top', 'type', 'typography', 'verticalAlignment', 'wideSize', 'width' );
+
+/** What such a setting says: words, numbers, lengths and color functions, and neither an address nor the class the page keeps for its links to the next note. */
+const SNT_SN_APPLY_PLAIN_VALUE = '~^(?!.*(?:url *\(|//|sn-post-closing))[\w .,:#%|/()+-]*$~iuD';
+
+/** The text of this site's three blocks, read as markup. */
+const SNT_SN_APPLY_BLOCK_TEXT = array( 'content', 'term', 'definition', 'body', 'attribution' );
+
+/** What an agent's text may not hold, wherever it stands: each name with its pattern. */
+const SNT_SN_APPLY_ACTIVE_TEXT = array(
+	// A block comment leaves the page, and the two halves join.
+	'a shortcode split by a block' => '@\[[^<>&/\[\]\x00-\x20=]*<!--@',
+	// So does a character wp_kses() drops.
+	'a control character'          => '/[\x00-\x08\x0B\x0C\x0E-\x1F]/',
+	// Core ends a page or a teaser at one of these, and takes out what follows it up to an end of its own.
+	'a More or page break mark'    => '~<!--(?:| /?wp:)(?:more|nextpage)[^>]{0,80}~',
+);
+
+/** The shortcodes they may add: this site's own, with settings as plain as a block's. Core reads a backslash in one as the start of an escape. */
+const SNT_SN_APPLY_PLAIN_SHORTCODE = '~^\[(?:sn_\w+|current_year)[\w .,:#%|/()+="\'@-]*$~uD';
 
 /**
- * The shortcodes in $text that print a form or a player, and any that a block
- * comment splits: the comment leaves the page, and the two halves join.
+ * $html as core's filter leaves it: what a sidenote or a pull quote prints, and
+ * what core stores for an account that may not post every element.
  *
- * @param string $text Markup, prose or a block attribute.
+ * @param string $html Markup or prose. Text with no < and no > stays as it is.
+ * @return string
+ */
+function snt_sn_apply_active_kept( $html ) {
+	return strpbrk( $html, '<>' ) ? wp_kses_post( $html ) : $html;
+}
+
+/**
+ * What stands in $text itself. A shortcode is found as core finds it, and again
+ * as a list prints the text: without its tags, or without the block comments
+ * first and then without its tags.
+ *
+ * @param string $text Markup, prose or a block's text.
  * @return array<int,array{0:string,1:string}> Name and own text, as snt_sn_apply_active_found() lists them.
  */
-function snt_sn_apply_active_shortcodes( $text ) {
+function snt_sn_apply_active_text( $text ) {
 	$found = array();
-	preg_match_all( '/\[(allterrain_form|embed|video|audio|playlist)(?![\w-])[^\]]*/', $text, $tags, PREG_SET_ORDER );
-	foreach ( $tags as $tag ) {
-		$found[] = array( 'allterrain_form' === $tag[1] ? 'a form shortcode' : 'a media shortcode', $tag[0] );
+	foreach ( SNT_SN_APPLY_ACTIVE_TEXT as $name => $pattern ) {
+		preg_match_all( $pattern, $text, $hits );
+		foreach ( $hits[0] as $hit ) {
+			$found[] = array( $name, $hit );
+		}
 	}
-	preg_match_all( '@\[[^<>&/\[\]\x00-\x20=]*<!--@', $text, $split );
-	foreach ( $split[0] as $half ) {
-		$found[] = array( 'a shortcode split by a block', $half );
+	$codes = implode( '|', array_map( 'preg_quote', array_keys( array( 'allterrain_form' => 1 ) + (array) ( $GLOBALS['shortcode_tags'] ?? array() ) ) ) );
+	$bare  = array_map( 'strip_tags', array( $text, (string) preg_replace( '/<!--.*?-->/s', '', $text ) ) ); // a script's text is read too.
+	foreach ( array_merge( array( $text ), $bare ) as $read ) {
+		preg_match_all( "/\[?\[($codes)(?![\w-])[^\]]*/", $read, $hits, PREG_SET_ORDER ); // with a second [ before it, core prints one as text.
+		foreach ( $hits as list( $hit, $code ) ) {
+			if ( ! preg_match( SNT_SN_APPLY_PLAIN_SHORTCODE, $hit ) ) {
+				$found[] = array( "the [$code] shortcode", $hit );
+			}
+		}
+		// A shortcode leaves its own output on the page, often none, and what stands on its two sides joins.
+		preg_match_all( "/\[\/?[^<>&\/\[\]\\x00-\\x20=]*\[(?:$codes)(?![\w-])/", $read, $hits );
+		foreach ( $hits[0] as $hit ) {
+			$found[] = array( 'a shortcode split by a shortcode', $hit );
+		}
 	}
 	return $found;
 }
 
 /**
- * What the block $b is paused on prints by its name or its attributes.
+ * The block $b is paused on: one outside the list by its name, and each of its
+ * settings that is outside the list, or says more than a plain value.
  *
  * @param WP_Block_Processor $b
- * @param string             $raw        The delimiter as written.
- * @param array              $attributes Its decoded attributes.
+ * @param string             $raw The delimiter as written.
  * @return array<int,array{0:string,1:string}>
  */
-function snt_sn_apply_active_block( $b, $raw, array $attributes ) {
-	$found = array();
-	if ( $b->opens_block( ...SNT_SN_APPLY_FORM_BLOCKS ) ) {
-		$found[] = array( 'the ' . $b->get_block_type() . ' block', $raw );
+function snt_sn_apply_active_block( $b, $raw ) {
+	$name = $b->get_block_type();
+	if ( ! in_array( $name, SNT_SN_APPLY_PLAIN_BLOCKS, true ) ) {
+		return array( array( "the $name block", $raw ) );
 	}
-	if ( 'embed-video' === ( $attributes['backgroundType'] ?? '' ) ) {
-		$found[] = array( 'an embed', $raw );
-	}
-	// Core prints these as CSS values. A value that ends its own declaration goes on as CSS of its own.
-	$printed = array_filter( $attributes, static fn( $name ) => preg_match( '/^(?:style|layout|separator)$|(?:color|gradient)(?:value)?$/i', (string) $name ), ARRAY_FILTER_USE_KEY );
-	foreach ( new RecursiveIteratorIterator( new RecursiveArrayIterator( $printed ), RecursiveIteratorIterator::SELF_FIRST ) as $key => $value ) {
-		$text = is_array( $value ) ? '' : (string) $value;
-		if ( ( 'css' === $key && '' !== trim( $text ) ) || false !== strpbrk( $text, ';{}' ) ) {
-			$found[] = array( 'custom CSS in a block', $text );
+	$found    = array();
+	$settings = new RecursiveArrayIterator( (array) $b->allocate_and_return_parsed_attributes() );
+	foreach ( new RecursiveIteratorIterator( $settings, RecursiveIteratorIterator::SELF_FIRST ) as $key => $value ) {
+		if ( is_string( $value ) && in_array( $key, SNT_SN_APPLY_BLOCK_TEXT, true ) ) {
+			array_push( $found, ...snt_sn_apply_active_found( '"' . $value ) );
+		} elseif ( 'anchor' === $key && is_string( $value ) ) {
+			array_push( $found, ...snt_sn_apply_active_id( $value ) );
+		} elseif ( ! in_array( $key, SNT_SN_APPLY_PLAIN_SETTINGS, true ) ) {
+			$found[] = array( "\"$key\" in the $name block", $raw );
+		} elseif ( is_string( $value ) && ! preg_match( SNT_SN_APPLY_PLAIN_VALUE, $value ) ) {
+			$found[] = array( "the value of \"$key\" in the $name block", $raw );
 		}
-		if ( 'position' === $key ) {
-			$found[] = array( 'a positioned style', (string) wp_json_encode( $value ) );
-		}
-		$found = array_merge( $found, snt_sn_apply_active_style( $text ) );
 	}
 	return $found;
-}
-
-/**
- * An inline style that takes its element out of the text and over the page. A
- * backslash can spell any property, and a comment can stand before the colon.
- *
- * @param string $css Decoded declarations.
- * @return array<int,array{0:string,1:string}>
- */
-function snt_sn_apply_active_style( $css ) {
-	return preg_match( '~(?<![\w-])position\s*(?::|/\*)|\\\\~i', $css ) ? array( array( 'a positioned style', $css ) ) : array();
 }
 
 /**
  * Everything active in a whole body: its constructs, and each web address core
  * would turn into an embed. The two patterns are WP_Embed::autoembed()'s own (a
- * tag with a < in it is named by itself), read on the text core gives them:
- * get_the_content() has taken the comments of a More or page-break block out by
- * then, and the text ends at its marker.
+ * tag with a < in it is named by itself). Both are read on the body as stored and
+ * as core's filter leaves it, each as get_the_content() hands it on: the comments
+ * of the owner's More and page-break blocks are out, and a line ends at their marks.
  *
  * @param string $body A post's content.
  * @return array<int,array{0:string,1:string}>
  */
 function snt_sn_apply_active_in_body( $body ) {
+	$body  = (string) $body;
 	$found = snt_sn_apply_active_found( $body );
-	$read  = preg_replace( array( '/<!-- \/?wp:(?:more|nextpage).*? -->/', '/<!--(?:more.*?|nextpage)-->/' ), array( '', "\n" ), (string) $body ) ?? (string) $body;
-	foreach ( array( '|^\s*(https?://[^\s<>"]+)\s*$|im', '|<p(?: [^<>]*)?>\s*(https?://[^\s<>"]+)\s*</p>|i' ) as $alone ) {
-		preg_match_all( $alone, $read, $addresses );
-		foreach ( $addresses[1] as $address ) {
-			$found[] = array( 'an embed', $address );
+	$read  = preg_replace( array( '/<!-- \/?wp:(?:more|nextpage).*? -->/', '/<!--(?:more.*?|nextpage)-->/' ), array( '', "\n" ), array( $body, snt_sn_apply_active_kept( $body ) ) );
+	foreach ( $read as $text ) {
+		foreach ( array( '|^\s*(https?://[^\s<>"]+)\s*$|im', '|<p(?: [^<>]*)?>\s*(https?://[^\s<>"]+)\s*</p>|i' ) as $alone ) {
+			preg_match_all( $alone, $text, $addresses );
+			foreach ( $addresses[1] as $address ) {
+				$found[] = array( 'an embed', $address );
+			}
 		}
 	}
 	return $found;

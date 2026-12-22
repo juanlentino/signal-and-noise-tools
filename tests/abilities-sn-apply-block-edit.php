@@ -969,5 +969,43 @@ foreach ( array( 'block_delete' => array( 'block_path' => '0/4' ), 'block_move' 
 	}
 }
 
+/* A replacement may carry what the owner placed in that block, as it stands there, and add nothing of its own. */
+array_push( $GLOBALS['__registered_blocks'], 'core/group', 'core/file', 'core/shortcode', 'core/html' );
+$file  = '<!-- wp:file {"id":4,"href":"https://example.org/a.pdf"} --><div class="wp-block-file"><a href="https://example.org/a.pdf">A file</a></div><!-- /wp:file -->';
+$form  = '<!-- wp:shortcode -->[allterrain_form id="1"]<!-- /wp:shortcode -->';
+$group = static function ( $words, $rest ) { return "<!-- wp:group --><div class=\"wp-block-group\"><!-- wp:paragraph --><p>$words</p><!-- /wp:paragraph -->$rest</div><!-- /wp:group -->"; };
+$mine  = $p1 . "\n\n" . $group( 'Three words of these are wrong.', $file . $form );
+foreach ( array(
+	'words corrected beside a file and a form' => array( $group( 'All of these words are right.', $file . $form ), '' ),
+	'a second form'                            => array( $group( 'All of these words are right.', $file . $form . $form ), 'the [allterrain_form] shortcode' ),
+	'another file'                             => array( $group( 'All of these words are right.', str_replace( 'a.pdf', 'b.pdf', $file ) . $form ), 'the core/file block' ),
+	'a script'                                 => array( $group( 'All of these words are right.', $file . $form . $html( '<script>x</script>' ) ), '<script' ),
+) as $label => list( $sent, $refused ) ) {
+	foreach ( array( 'block_replace', 'batch' ) as $t ) {
+		foreach ( array( true, false ) as $dry ) {
+			tf_post( 900, array( 'post_content' => $mine ) );
+			tf_reset_writes();
+			$one  = array( 'blocks' => $sent, 'block_path' => '0/2' );
+			$r    = be_call( $t, array( 'mode' => 'publish', 'dry_run' => $dry, 'change' => array( 'fingerprint' => snt_corpus_content_hash( $mine ), 'payload' => array( 'anchor' => '__unset' ) + ( 'batch' === $t ? array( 'blocks' => '__unset', 'changes' => array( array( 'type' => 'block_replace', 'payload' => $one ) ) ) : $one ) ) ) );
+			$text = is_wp_error( $r ) ? $r->get_error_message() . wp_json_encode( $r->get_error_data() ) : (string) wp_json_encode( $r );
+			$now  = (string) get_post( 900 )->post_content;
+			$ok   = '' === $refused
+				? ! str_contains( $text, 'active_content' ) && ( $dry ? $mine : str_replace( $group( 'Three words of these are wrong.', $file . $form ), $sent, $mine ) ) === $now
+				: str_contains( stripslashes( $text ), $refused ) && $mine === $now;
+			ok( $ok, "OWNER: $t, $label, " . ( $dry ? 'dry run' : 'write' ) . ': ' . ( '' === $refused ? 'accepted' : 'refused by name' ) );
+		}
+	}
+}
+
+
+/* The write compares too, whoever calls it. */
+tf_post( 900, array( 'post_content' => $mine ) );
+tf_reset_writes();
+$r = snt_sn_apply_block_edit_impl( 900, 'block_replace', array( 'blocks' => $group( 'All of these words are right.', $html( '<script>x</script>' ) ), 'block_path' => '0/2' ), snt_corpus_content_hash( $mine ) );
+ok( is_wp_error( $r ) && 'snt_sn_apply_active_content' === $r->get_error_code() && $mine === (string) get_post( 900 )->post_content, 'WRITE: a replacement that adds a script is refused by the write itself' );
+ok( 0 === strpos( $r->get_error_message(), 'payload.blocks ' ), 'the refusal names the field' );
+$r = snt_sn_apply_block_edit_impl( 900, 'block_replace', array( 'blocks' => $group( 'All of these words are right.', $file . $form ), 'block_path' => '0/2' ), snt_corpus_content_hash( $mine ) );
+ok( ! is_wp_error( $r ) && str_contains( (string) get_post( 900 )->post_content, 'All of these words are right.' ), '...and one that keeps the file and the form is written' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

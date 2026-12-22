@@ -427,6 +427,13 @@ function snt_sn_apply_plan_changes( $content, $changes ) {
 	}
 	$spliced = snt_sn_apply_splice_active_error( $content, $new_content, 'payload.changes' );
 	if ( is_wp_error( $spliced ) ) {
+		// Named by the change that adds one of these alone, or by the whole when only two together do.
+		foreach ( $claims as $c ) {
+			$alone = snt_sn_apply_splice_active_error( $content, substr_replace( $content, $c['replacement'], $c['start'], $c['length'] ), 'payload.changes' );
+			if ( is_wp_error( $alone ) && array_intersect( $alone->get_error_data()['constructs'], $spliced->get_error_data()['constructs'] ) ) {
+				return snt_sn_apply_changes_error( $c['index'], $alone );
+			}
+		}
 		return $spliced;
 	}
 

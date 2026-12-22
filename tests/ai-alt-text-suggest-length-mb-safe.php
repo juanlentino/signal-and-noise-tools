@@ -28,7 +28,8 @@ function add_action() { return true; }
 function current_user_can( $cap, $id = 0 ) { return true; }
 $GLOBALS['__attachment'] = (object) array( 'ID' => 5, 'post_type' => 'attachment' );
 function get_post( $id ) { return $GLOBALS['__attachment']; }
-function update_post_meta( $id, $key, $val ) { return true; }
+function wp_slash( $v ) { return addslashes( $v ); }
+function update_post_meta( $id, $key, $val ) { $GLOBALS['__stored'] = stripslashes( $val ); return true; } // core unslashes what it is given.
 class wpdb_stub { public $last_error = ''; }
 $GLOBALS['wpdb'] = new wpdb_stub();
 function snt_ai_require_text_generation() { return null; }
@@ -57,6 +58,10 @@ ok( array( array( 'attachment', 5, 'updated' ) ) === $GLOBALS['__recorded'], 'th
 $GLOBALS['__recorded'] = array();
 $res3 = snt_ai_alt_apply_impl( 5, '' );
 ok( is_wp_error( $res3 ) && array() === $GLOBALS['__recorded'], 'an empty alt text is refused and records nothing' );
+
+echo "\nGroup: a description is stored as it was sent\n";
+snt_ai_alt_apply_impl( 5, 'Notes on C:\\temp, "quoted"' );
+ok( 'Notes on C:\\temp, "quoted"' === $GLOBALS['__stored'], 'a backslash and a quote are kept' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

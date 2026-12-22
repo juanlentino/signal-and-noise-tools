@@ -349,7 +349,19 @@ $rs1b = snt_ability_sn_apply( array(
 	'change' => array( 'type' => 'surfaces', 'payload' => array( 'excerpt' => 'A new excerpt with plenty of words in it, and a form of the site at its end: [allterrain_form id="1"]' ) ),
 	'mode'   => 'publish', 'dry_run' => false,
 ) );
-ok( is_wp_error( $rs1b ) && str_contains( $rs1b->get_error_message(), 'a form shortcode' ) && $posts_before === $GLOBALS['__posts'], 'S1.9: an excerpt that adds a form is refused by name, and nothing is written' );
+ok( is_wp_error( $rs1b ) && str_contains( $rs1b->get_error_message(), 'the [allterrain_form] shortcode' ) && $posts_before === $GLOBALS['__posts'], 'S1.9: an excerpt that adds a form is refused by name, and nothing is written' );
+$rs1c = snt_ability_sn_apply( array(
+	'target' => array( 'post_id' => 700 ),
+	'change' => array( 'type' => 'surfaces', 'payload' => array( 'og_card_title' => 'Words [allterrain_form id="1"] here.' ) ),
+	'mode'   => 'publish', 'dry_run' => false,
+) );
+ok( is_wp_error( $rs1c ) && str_contains( $rs1c->get_error_message(), 'change.payload.og_card_title holds something an agent write may not add: the [allterrain_form] shortcode' ) && $meta_before === $GLOBALS['__post_meta'], 'S1.10: and so is a card title' );
+$rs1d = snt_ability_sn_apply( array(
+	'target' => array( 'attachment_id' => 740 ),
+	'change' => array( 'type' => 'alt_text', 'payload' => array( 'text' => 'A console in a studio, [allterrain_form id="1"] at night' ) ),
+	'mode'   => 'publish', 'dry_run' => false,
+) );
+ok( is_wp_error( $rs1d ) && str_contains( $rs1d->get_error_message(), 'change.payload.text holds something an agent write may not add: the [allterrain_form] shortcode' ) && $meta_before === $GLOBALS['__post_meta'], 'S1.11: so is a picture description that names one' );
 
 /* ════════════════════════════════════════════════════════════════════════
  * surfaces — revision-mode staging (mixed content/meta payload)

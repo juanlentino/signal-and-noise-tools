@@ -96,4 +96,8 @@ if ( ! function_exists( 'snt_ml_reading_path_shortcode' ) ) {
 		return $out;
 	}
 	add_shortcode( 'sn_reading_path', 'snt_ml_reading_path_shortcode' );
+
+	// WordPress runs a template's shortcodes before its blocks, and a post's own in its text, once
+	// each. What a block has printed is text, so the theme's bridge serves a site without this plugin.
+	add_action( 'init', static fn() => remove_filter( 'render_block', 'sn_reading_path_render_block_bridge' ) );
 }

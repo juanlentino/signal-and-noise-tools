@@ -17,8 +17,8 @@
 
 	// /stats prints its config as a JSON data block (a strict CSP blocks the
 	// executing script wp_localize_script would print); window.snLiveNow stays
-	// as a fallback. Admin pages carry neither and read the gated route.
-	var cfg     = window.snLiveNow || readConfig();
+	// as a fallback, read last: an element's id is a name on the window too. Admin pages carry neither and read the gated route.
+	var cfg     = readConfig() || window.snLiveNow;
 	var admin   = ! cfg;
 	var seconds = admin ? 30 : Math.max( 30, Number( cfg.interval ) || 60 );
 	var BUCKET  = 30000; // the edge keeps /wp-json/ long: the query changes every 30 s

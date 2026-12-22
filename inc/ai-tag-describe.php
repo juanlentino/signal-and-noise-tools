@@ -263,7 +263,15 @@ function snt_ai_tag_describe_apply_impl( $name, $description ) {
 		);
 	}
 
-	$result = wp_update_term( (int) $term->term_id, 'post_tag', array( 'description' => $description ) );
+	// A description is plain words. A page prints it, so what WordPress would store is held to what an agent's text may hold.
+	require_once __DIR__ . '/sn-apply/active-content.php';
+	$stored = wp_unslash( sanitize_term_field( 'description', wp_slash( $description ), (int) $term->term_id, 'post_tag', 'db' ) );
+	$active = snt_sn_apply_active_refusal( array_column( snt_sn_apply_active_text( $stored ), 0 ), 'description' );
+	if ( is_wp_error( $active ) ) {
+		return $active;
+	}
+
+	$result = wp_update_term( (int) $term->term_id, 'post_tag', array( 'description' => wp_slash( $description ) ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

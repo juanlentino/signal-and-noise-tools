@@ -39,6 +39,9 @@ function get_term_by( $field, $value, $tax ) {
 	return $GLOBALS['__terms'][ $value ] ?? false;
 }
 $GLOBALS['__term_updates'] = array();
+function wp_slash( $v ) { return addslashes( $v ); }
+function wp_unslash( $v ) { return stripslashes( $v ); }
+function sanitize_term_field( $field, $value, $id, $tax, $context ) { return 'db' === $context ? preg_replace( '/<\?[^>]*>/', '', $value ) : $value; } // Core's filter drops a tag it does not know.
 function wp_update_term( $id, $tax, $args ) {
 	$GLOBALS['__term_updates'][] = array( 'id' => $id, 'args' => $args );
 	return array( 'term_id' => $id );
@@ -128,6 +131,13 @@ $r = snt_ai_tag_describe_apply_impl( 'Empty One', 'The sentence.' );
 ok( 'written' === $r['status'] && 1 === count( $GLOBALS['__term_updates'] ), 'empty description written' );
 $r = snt_ai_tag_describe_apply_impl( 'Written', 'A clobber attempt.' );
 ok( 'skipped_nonempty' === $r['status'] && 1 === count( $GLOBALS['__term_updates'] ), 'non-empty description untouched: skipped_nonempty, no write' );
+$r = snt_ai_tag_describe_apply_impl( 'Empty One', 'Words [allterrain_form id="1"] here.' );
+ok( is_wp_error( $r ) && 'snt_sn_apply_active_content' === $r->code && array( 'the [allterrain_form] shortcode' ) === $r->data['constructs'] && 1 === count( $GLOBALS['__term_updates'] ), 'a description that holds a form is refused by name, named once, no write' );
+$r = snt_ai_tag_describe_apply_impl( 'Empty One', 'Write to me: [allter<?x>rain_form id="1"].' );
+ok( is_wp_error( $r ) && array( 'the [allterrain_form] shortcode' ) === $r->data['constructs'] && 1 === count( $GLOBALS['__term_updates'] ), 'it is read as WordPress stores it' );
+ok( 0 === strpos( $r->message ?? $r->get_error_message(), 'description holds ' ), 'the refusal names the field' );
+$r = snt_ai_tag_describe_apply_impl( 'Empty One', 'Notes on C:\\temp, 5 < 6, [sic] and [allterrain\\_form].' );
+ok( 'written' === ( $r['status'] ?? '' ) && 'Notes on C:\\\\temp, 5 < 6, [sic] and [allterrain\\\\_form].' === end( $GLOBALS['__term_updates'] )['args']['description'], 'ordinary words are written, slashed as wp_update_term() expects' );
 $r = snt_ai_tag_describe_apply_impl( 'Ghost', 'Anything.' );
 ok( is_wp_error( $r ) && 'snt_tag_describe_not_found' === $r->code, 'unknown tag is a 404 error' );
 $r = snt_ai_tag_describe_apply_impl( '', '' );

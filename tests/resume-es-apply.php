@@ -98,8 +98,8 @@ ok( is_wp_error( snt_resume_es_apply( array( 'document' => 'nope' ) ) ), 'not an
 ok( SNT_KSES_IS_CORE, 'core is here, so the rule for agent writes runs' );
 foreach ( array(
 	'a sign-in block' => array( '<!-- wp:loginout /-->', 'the core/loginout block' ),
-	'a form'          => array( '[allterrain_form id="1"]', 'a form shortcode' ),
-	'a player'        => array( '[video src="https://e.example/v"]', 'a media shortcode' ),
+	'a form'          => array( '[allterrain_form id="1"]', 'the [allterrain_form] shortcode' ),
+	'a player'        => array( '[video src="https://e.example/v"]', 'the [video] shortcode' ),
 ) as $what => $case ) {
 	$holds = $seed;
 	$holds['experience'][0]['roles'][0]['bullets'][0] = $case[0];
