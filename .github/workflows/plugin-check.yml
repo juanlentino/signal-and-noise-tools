@@ -4,8 +4,7 @@ name: Plugin Check
 # the plugin-check tool itself is GPL-2.0). A deterministic, WP-idiomatic lint —
 # the same rule engine the wp.org review bot runs — that catches escaping/output,
 # i18n, security, and forbidden/discouraged-function issues with zero LLM variance.
-# It runs at PR time, BEFORE the expensive Opus CMA audit, and complements the
-# LLM claude-review + security-review workflows with rule-based signal.
+# It runs at PR time.
 #
 # Consumed via the GitHub Action / WP-CLI in CI ONLY — nothing ships; this is not
 # a plugin runtime dependency. Scope is the plugin repo (the theme would need
@@ -108,9 +107,8 @@ jobs:
           exclude-checks: |
             file_type
             plugin_header_fields
-          # Dev/test trees that are not shipped runtime code (mirrors
-          # security-review.yml's exclusions). tests/ is standalone fixtures that
-          # stub WP functions and would emit irrelevant escaping/function findings.
+          # Dev/test trees that are not shipped runtime code. tests/ is standalone
+          # fixtures that stub WP functions and would emit irrelevant escaping/function findings.
           # tools/ is owner-run `wp eval-file` CLI (raw echo, not HTML) and is
           # export-ignored via .gitattributes — never present in the shipped zip.
           exclude-directories: |
