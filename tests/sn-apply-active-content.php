@@ -457,6 +457,12 @@ ok( true === snt_sn_apply_splice_active_error( '<p>One.</p>', "<p>See $address f
 ok( true === snt_sn_apply_splice_active_error( "<p>One.</p>\n\n$more[0]$more[1]", "<p>See $address</p>\n\n$more[0]$more[1]\n\n<p>and more.</p>", 'f' ), 'control: a sentence that ends in an address, before a More block' );
 ok( true === snt_sn_apply_sentence_pair_error( 'https://example.com/the-old-address', 'https://example.com/the-new-address' ), 'control: an address in a sentence may be replaced with another' );
 ok( array( 'content' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => 'T', 'content' => $address ) ) ), 'a new draft is read as a body: an address on its own is refused' );
+foreach ( array( 'title', 'excerpt' ) as $field ) {
+	$read = static fn( $words ) => array_keys( snt_sn_apply_create_draft_active_errors( array( $field => $words, 'content' => '' ) ) );
+	ok( array( $field ) === $read( "On\nhttps://example.com/a\nand more" ) && array( $field ) === $read( "On\n\nhttps://example.com/a\n\nand more" ), "...and so is its $field: an address on a line of its own is refused" );
+	ok( array() === $read( 'On https://example.com/a and more' ) && array() === $read( "On\nplain words\nand more" ), "control: an address inside a line of its $field passes, and so do two lines" );
+}
+ok( array( 'title' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => "On\nhttps:&#47;&#47;example.com/a\nand more", 'content' => '' ) ) ), '...a title decoded too, as a citation prints it' );
 
 // ── A block outside the list, once the owner has placed it, does not block an edit beside it.
 $owned = '<!-- wp:post-date {"format":"F j, Y"} /--><!-- wp:gallery {"dynamicContent":{"source":"core/attached-media"}} /--><!-- wp:group {"settings":{"color":1}} --><div class="wp-block-group"><!-- wp:paragraph --><p>One.</p><!-- /wp:paragraph --></div><!-- /wp:group --><!-- wp:group {"style":{"color":{"background":"url(/a)"}}} --><div class="wp-block-group"></div><!-- /wp:group --><p>Two.</p>' . $more[0] . $more[1];

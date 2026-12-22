@@ -372,9 +372,9 @@ function snt_sn_apply_resolve_tag_ids( array $tag_names ) {
 function snt_sn_apply_create_draft_active_errors( array $payload ) {
 	$words   = static fn( $text ) => array_merge( snt_sn_apply_active_text( $text ), snt_sn_apply_active_text( sanitize_textarea_field( $text ) ) );
 	$readers = array(
-		'title'            => static fn( $text ) => array_merge( snt_sn_apply_active_found( $text ), snt_sn_apply_active_text( str_replace( '<', '&lt;', WP_HTML_Decoder::decode_text_node( strip_tags( $text ) ) ) ) ),
+		'title'            => static fn( $text ) => array_merge( snt_sn_apply_active_in_body( $text ), snt_sn_apply_active_in_body( str_replace( '<', '&lt;', WP_HTML_Decoder::decode_text_node( strip_tags( $text ) ) ) ) ),
 		'content'          => 'snt_sn_apply_active_in_body',
-		'excerpt'          => 'snt_sn_apply_active_found',
+		'excerpt'          => 'snt_sn_apply_active_in_body',
 		'meta_description' => $words,
 		'og_card_title'    => $words,
 	);
