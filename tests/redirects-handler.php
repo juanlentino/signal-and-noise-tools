@@ -114,5 +114,17 @@ $GLOBALS['__404'] = null;
 sn_redirect_capture_404();
 ok( is_array( $GLOBALS['__404'] ) && '' === $GLOBALS['__404'][1], 'a false referer is normalized to an empty string' );
 
+echo "\nGroup: sn_redirect_capture_404, a request that names an author\n";
+foreach ( array( array( 'author' => '1' ), array( 'author_name' => 'someone' ), array( 'author_name' => '' ) ) as $query ) {
+	$_GET = $query;
+	$GLOBALS['__404'] = null;
+	sn_redirect_capture_404();
+	ok( null === $GLOBALS['__404'], '?' . http_build_query( $query ) . ' is answered by rule, so its path is not logged' );
+}
+$_GET = array( 'utm_source' => 'feed' );
+$GLOBALS['__404'] = null;
+sn_redirect_capture_404();
+ok( is_array( $GLOBALS['__404'] ), 'a missing path with any other query is logged' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

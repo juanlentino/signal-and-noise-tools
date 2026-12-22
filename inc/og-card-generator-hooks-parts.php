@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: per-post OG/Twitter card generator, the hooks (the save sync and its hook, the delete hook, the two one-time migrations, the image URL resolvers and their filter).
+ * Signal & Noise Tools: per-post OG/Twitter card generator, the hooks (the save sync and its hook, the delete hook, the one-time backfill, the five-minute folder check, the image URL resolvers and their filter).
  *
  * Split from inc/og-card-generator.php (house line cap, 2026-10-15); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -14,18 +14,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Reconcile a post's cached card on save. Extracted from the hook closure so
- * the branching is CLI-testable.
+ * Reconcile a post's card on save: a post that may have one gets a fresh card,
+ * any other loses the one it had. Extracted from the hook closure so the
+ * branching is CLI-testable.
  *
- * Order matters, and the security cleanup comes FIRST so it is NOT limited to
- * post/page: a card can be generated for ANY editable post type via the
- * admin-bar quick action, the regenerate-og-card ability, or the AI-title
- * rewrite (all call sn_generate_og_card() with no post_type restriction). So a
- * post of any type that becomes password-protected must have its stale card
- * removed here — scoping the delete to post/page (as auto-generation is) would
- * strand a custom-post-type card on disk, the exact leak this guards against.
- * Auto-(re)generation on save stays post/page only; other types get a card
- * solely through an explicit regen action.
+ * The removal covers every post type, because the admin-bar action, the
+ * regenerate-og-card ability and the card-title writers can make a card for any
+ * of them. A save makes one for posts and pages only.
+ *
+ * wp_publish_post() fires the same hook, so a scheduled post gets its card at
+ * the moment it goes live. Two saves of one post can overlap, and the stored row
+ * decides then: the save that published the post makes its card.
  *
  * @since 9.25.2
  * @param int            $post_id
@@ -33,15 +32,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return bool Whether a card was (re)generated.
  */
 function sn_og_sync_card_on_save( $post_id, $post ) {
-	// Security cleanup — any post type, any status.
 	if ( ! sn_og_card_allowed_for_post( $post ) ) {
-		sn_og_delete_card( $post_id );
+		if ( ! sn_og_card_allowed_now( $post ) ) {
+			sn_og_delete_card( $post_id );
+		}
 		return false;
 	}
 	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
-		return false;
-	}
-	if ( 'publish' !== $post->post_status ) {
 		return false;
 	}
 	return (bool) sn_generate_og_card( $post_id );
@@ -58,9 +55,7 @@ add_action( 'wp_after_insert_post', function( $post_id, $post, $update, $post_be
 	sn_og_sync_card_on_save( $post_id, $post );
 }, 20, 4 );
 
-// v9.88.0 (hardening gate): permanent delete never reaches the save hook, so
-// the public PNG — whose provenance iTXt chunk carries the full post text —
-// would outlive the post entirely at a guessable URL.
+// A permanent delete never reaches the save hook, so it removes the card itself.
 add_action( 'before_delete_post', 'sn_og_delete_card', 10, 1 );
 
 /**
@@ -127,54 +122,42 @@ function sn_migrate_backfill_og_cards() {
 }
 
 /**
- * Purge option flag — set once the one-time protected-card sweep has run.
- */
-const SN_OG_PROTECTED_PURGE_OPT = 'sn_og_protected_purge_completed_v1';
-
-/**
- * One-time remediation: delete cards already on disk for password-protected
- * published posts of ANY type. The generation/serving gates keep NEW and FUTURE
- * leaks closed, but cards were written before those gates existed — by the
- * backfill (SN_OG_BACKFILL_OPT) for post/page, and by the admin-bar/ability/
- * AI-title regen callers for any editable type. Those PNGs still sit on disk at
- * a guessable URL, so this removes them. Posts protected AFTER this runs are
- * handled by sn_og_sync_card_on_save() on the next save.
+ * Keep the card folder in step with the posts, on every five-minute cron tick:
+ * remove a card whose post is gone, unpublished or behind a password, then
+ * clear the folder at the edge.
  *
- * Runs on admin_init at priority 5, idempotent, at most once per install
- * (gated by SN_OG_PROTECTED_PURGE_OPT), mirroring sn_migrate_backfill_og_cards().
- *
- * @since 9.25.2
+ * The hooks above do this at once. This check also covers a file the disk would
+ * not delete, a save that stored the post and then failed, and a row written
+ * without a hook. It lists the files first and reads the posts after, so a card
+ * made for a post that has just gone live is safe.
  */
-add_action( 'admin_init', 'sn_migrate_purge_protected_og_cards', 5 );
-
-function sn_migrate_purge_protected_og_cards() {
-	if ( get_option( SN_OG_PROTECTED_PURGE_OPT ) ) {
-		return;
-	}
-
+function sn_og_check_card_folder() {
 	$dir = sn_og_upload_dir();
 	if ( ! $dir ) {
-		// Uploads dir unavailable — mark done so we don't loop forever. Future
-		// protected saves are still handled by the wp_after_insert_post hook.
-		update_option( SN_OG_PROTECTED_PURGE_OPT, time(), true );
 		return;
 	}
-
-	$post_ids = get_posts( array(
-		'post_type'      => 'any', // any card-bearing type, not just post/page
-		'post_status'    => 'publish',
-		'has_password'   => true,  // only password-protected posts
-		'posts_per_page' => -1,
-		'fields'         => 'ids',
-		'no_found_rows'  => true,
-	) );
-
-	foreach ( $post_ids as $post_id ) {
-		sn_og_delete_card( $post_id );
+	$cards = array();
+	foreach ( (array) glob( $dir['path'] . '/post-*.png' ) as $file ) {
+		if ( preg_match( '/^post-(\d+)\.png$/', basename( (string) $file ), $m ) ) {
+			$cards[ (int) $m[1] ] = (string) $file;
+		}
 	}
-
-	update_option( SN_OG_PROTECTED_PURGE_OPT, time(), true );
+	$posts = sn_og_stored_posts( array_keys( $cards ) );
+	if ( null === $posts ) {
+		return; // The read failed: the next tick asks again.
+	}
+	$removed = 0;
+	foreach ( $cards as $id => $file ) {
+		if ( ! sn_og_card_allowed_for_post( $posts[ $id ] ?? null ) ) {
+			wp_delete_file( $file );
+			$removed += file_exists( $file ) ? 0 : 1;
+		}
+	}
+	if ( $removed && function_exists( 'sn_cf_purge_prefix' ) ) {
+		sn_cf_purge_prefix( $dir['url'] );
+	}
 }
+add_action( 'sn_schedule_reconcile', 'sn_og_check_card_folder' ); // SN_SCHEDULE_RECONCILE_HOOK (inc/schedule-engine.php).
 
 /**
  * Theme's own OG emitter (inc/seo.php) reads through this filter.

@@ -41,6 +41,12 @@ ok( sn_404_should_capture( '/web.config' ) === false, 'filter: /web.config (.con
 // Author-archive username enumeration.
 ok( sn_404_should_capture( '/author/juanlentino' ) === false, 'filter: /author/<name> enumeration suppressed' );
 ok( sn_404_should_capture( '/author/' ) === false, 'filter: /author/ prefix suppressed' );
+foreach ( array( '/notes/author', '/notes/author/someone', '/notes/author/someone/feed', '/notes/author/someone/page/2' ) as $p ) {
+	ok( sn_404_should_capture( $p ) === false, "filter: the author archive under the notes base ($p)" );
+}
+foreach ( array( '/notes/author-rights', '/notes/an-author', '/notes/x/author' ) as $p ) {
+	ok( sn_404_should_capture( $p ) === true, "control: a note's own address is kept ($p)" );
+}
 // Browser/OS auto-requested assets: a missing one is not a human broken link.
 ok( sn_404_should_capture( '/apple-touch-icon.png' ) === false, 'filter: apple-touch-icon auto-request suppressed' );
 ok( sn_404_should_capture( '/apple-touch-icon-precomposed.png' ) === false, 'filter: apple-touch-icon-precomposed suppressed' );

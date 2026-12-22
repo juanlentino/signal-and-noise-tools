@@ -227,7 +227,7 @@ add_action( 'init', function () {
 		return;
 	}
 	register_post_meta( 'post', SN_JEV_COLLISION_META, array(
-		'show_in_rest'      => true,
+		'show_in_rest'      => array( 'schema' => array( 'context' => array( 'edit' ) ) ), // read in the edit context only.
 		'single'            => true,
 		'type'              => 'string',
 		'default'           => '',

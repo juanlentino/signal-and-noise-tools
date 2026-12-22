@@ -1,13 +1,11 @@
 <?php
 /**
- * Standalone test: a daily check that the login door is published nowhere
- * (2026-10-18). The door leaked three ways in one night (core redirects, the
- * OpenStation launch URLs, the speculation rules printed on every page), each
- * found only by hand. The owner's rule: the address gets out only if the
- * owner hands it out. This check reads the public surfaces a stranger reads
+ * Standalone test: the daily check that the custom login address is published
+ * nowhere (2026-10-18). The owner's rule: the address gets out only if the
+ * owner hands it out. The check reads the public surfaces a stranger reads
  * (pages, a 404, feeds, the REST index, sitemaps, robots.txt, response
- * headers) once a day and raises a watch when any of them contains the door.
- * It never stores or reports the slug itself, only where it was found.
+ * headers) once a day and raises a watch when any of them contains the address.
+ * It never stores or reports the address itself, only where it was found.
  *
  * Run: php tests/login-door-leak-check.php
  */
@@ -30,7 +28,14 @@ $s = sn_door_leak_surfaces();
 foreach ( array( 'https://site.test/', 'https://site.test/notes/latest/', 'https://site.test/feed/', 'https://site.test/wp-json/', 'https://site.test/robots.txt', 'https://site.test/wp-sitemap.xml' ) as $u ) {
 	ok( in_array( $u, $s, true ), "it reads $u" );
 }
-ok( 1 === count( array_filter( $s, static fn( $u ) => false !== strpos( $u, 'sn-door-check-' ) ) ), 'it reads one 404, where a stranger lands on a dead link' );
+ok( 1 === count( array_filter( $s, static fn( $u ) => false !== strpos( $u, 'sn-door-check-' ) ) ), 'it reads a dead link, which answers with the site\'s 404 page' );
+foreach ( array(
+	'#^https://site\.test/about\?d=\d{8}&x=/wp-login\.php$#' => 'a page address with a query',
+	'#^https://site\.test/\d{8}/wp-login\.php\.$#'          => 'a dated address with no page',
+	'#^https://site\.test/wp-login\.php/\d{8}\.php$#'       => "core's sign-in file with more path after its name",
+) as $re => $what ) {
+	ok( 1 === count( preg_grep( $re, $s ) ), "it reads $what" );
+}
 ok( ! in_array( 'https://site.test/notes/protected/', $s, true ), 'no protected post published, none read' );
 $GLOBALS['__protected'] = array( 77 );
 ok( in_array( 'https://site.test/notes/protected/', sn_door_leak_surfaces(), true ), 'a published password-protected post is read: core\'s password form posts to the door' );
@@ -53,10 +58,13 @@ $fetch = static function ( $url ) {
 	if ( false !== strpos( $url, 'robots' ) ) {
 		return array( 'ok' => false, 'body' => '', 'headers' => array() );
 	}
+	if ( 'https://site.test/wp-sitemap.xml' === $url ) {
+		return array( 'ok' => true, 'body' => '', 'headers' => array( 'location' => 'https://site.test/door-k7q' ) );
+	}
 	return array( 'ok' => true, 'body' => '<p>ok</p>', 'headers' => array( 'x-test' => 'fine' ) );
 };
 $r = sn_door_leak_run( $fetch, 1000 );
-ok( array( 'https://site.test/notes/latest/' ) === $r['found'], 'the run names the page that published the door' );
+ok( array( 'https://site.test/wp-sitemap.xml', 'https://site.test/notes/latest/' ) === $r['found'], 'the run names each address whose headers or body hold the door' );
 ok( 1 === $r['errors'], 'an unreadable surface is counted, not treated as clean' );
 $stored = (string) json_encode( get_option( SN_DOOR_LEAK_OPT ) );
 ok( false === strpos( $stored, 'door-k7q' ), 'the stored result never contains the slug' );

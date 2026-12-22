@@ -96,6 +96,20 @@ function sn_cf_purge_urls( $urls ) {
 }
 
 /**
+ * Drop everything the edge holds under one address, whatever its query string:
+ * a file's address covers its ?v= copies, a folder's address covers its files.
+ * sn_cf_api_send() retries a transient failure, and purges the whole zone when
+ * Cloudflare refuses the prefix.
+ *
+ * @param string $url Absolute URL of a file or a folder, no trailing slash.
+ * @return bool True when Cloudflare confirmed one of the two.
+ */
+function sn_cf_purge_prefix( $url ) {
+	// The API takes host and path, without the scheme.
+	return sn_cf_api_send( 'purge_cache', array( 'prefixes' => array( (string) preg_replace( '#^https?://#i', '', (string) $url ) ) ) );
+}
+
+/**
  * Refresh the entire zone. A code update (trigger update or rollover)
  * marks it stale; every other caller deletes it (sn_cf_edge_endpoint).
  *

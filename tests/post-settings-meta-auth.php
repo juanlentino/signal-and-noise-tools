@@ -62,7 +62,7 @@ echo "Group: the SEO-era keys are REST-exposed on both post types (the precondit
 foreach ( SN_POST_SETTINGS_POST_TYPES as $type ) {
 	foreach ( $seo_keys as $key ) {
 		$args = $GLOBALS['__registered'][ $type ][ $key ] ?? null;
-		ok( is_array( $args ) && true === ( $args['show_in_rest'] ?? null ), "$key registered show_in_rest on '$type'" );
+		ok( is_array( $args ) && ! empty( $args['show_in_rest'] ), "$key registered show_in_rest on '$type'" );
 	}
 }
 

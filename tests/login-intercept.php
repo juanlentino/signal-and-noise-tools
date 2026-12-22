@@ -68,7 +68,9 @@ $GLOBALS['__actions'] = array();
 function add_action( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
 	$GLOBALS['__actions'][ $hook ][] = array( 'cb' => $callback, 'priority' => $priority );
 }
-function add_filter( $hook, $callback, $priority = 10, $accepted_args = 1 ) {}
+function add_filter( $hook, $callback, $priority = 10, $accepted_args = 1 ) {
+	$GLOBALS['__filters'][ $hook ][ $callback ] = array( $priority, $accepted_args );
+}
 
 require __DIR__ . '/../inc/settings.php';
 require __DIR__ . '/../inc/login-hide.php';
@@ -93,6 +95,12 @@ function resetIntercept() {
 	$pagenow = 'index.php';
 }
 
+// === Test 0: where the address filter runs ===
+foreach ( array( 'site_url', 'network_site_url' ) as $h ) {
+	assertEq( 2, $GLOBALS['__filters'][ $h ]['sn_login_filter_url'][1] ?? null, "the address filter is on $h, with both arguments" );
+}
+assertEq( true, ( $GLOBALS['__filters']['wp_redirect']['sn_login_filter_redirect'][0] ?? 99 ) < $GLOBALS['__filters']['wp_redirect']['sn_login_guard_redirect'][0], 'on a redirect it runs before the guard, so the guard reads the final address' );
+
 // === Test 1: custom slug match → serve_form + $pagenow set ===
 resetIntercept();
 $_SERVER['REQUEST_URI'] = '/backend';
@@ -113,6 +121,10 @@ resetIntercept();
 $_SERVER['REQUEST_URI'] = '/backend?action=login';
 sn_login_intercept_request();
 assertEq( true, ! empty( $GLOBALS['sn_login_serve_form'] ), '/backend?action=login sets sn_login_serve_form (POST path)' );
+resetIntercept();
+$_SERVER['REQUEST_URI'] = '/backend/?action=login';
+sn_login_intercept_request();
+assertEq( true, ! empty( $GLOBALS['sn_login_serve_form'] ), '/backend/?action=login sets sn_login_serve_form' );
 
 // === Test 4: wp-login.php direct → block_wp_login set ===
 resetIntercept();
@@ -170,6 +182,14 @@ resetIntercept();
 $_SERVER['REQUEST_URI'] = '/backend/foo';
 sn_login_intercept_request();
 assertEq( true, empty( $GLOBALS['sn_login_serve_form'] ), '/backend/foo (nested under slug) does NOT match' );
+
+// The form has one address, at the site root, with or without its last slash.
+foreach ( array( '//x/backend', '//x/backend/', '//x/backend?action=login', '///backend', 'http://x/backend', '/x/backend', '/backend//', '/backend//?action=login', '/backend\\', '/backend/\\', '/back\\end', '\\/backend', '/backend#x', '/BACKEND', '/%62ackend' ) as $uri ) {
+	resetIntercept();
+	$_SERVER['REQUEST_URI'] = $uri;
+	sn_login_intercept_request();
+	assertEq( true, empty( $GLOBALS['sn_login_serve_form'] ), "$uri does NOT set serve_form" );
+}
 
 // === Test 13: plugins_loaded action registered at priority 2 ===
 $intercept_priority = null;
@@ -284,6 +304,58 @@ resetIntercept();
 $_SERVER['REQUEST_URI'] = '//wp-login.php';
 sn_login_intercept_request();
 assertEq( true, ! empty( $GLOBALS['sn_login_block_wp_login'] ), '//wp-login.php (network-path form) still blocks (leading slashes normalized)' );
+
+// === Test 20: a core sign-in script is matched as a whole path segment, before the allowlist ===
+// The name counts wherever it stands in the path, and an allowlisted name after it changes nothing.
+foreach ( array(
+	'/wp-login.php/x.php',
+	'/wp-login.php/a.php/b.php',
+	'/wp-login.php/',
+	'/wp-login.php/x',
+	'/wp-login.php%2Fx.php',
+	'/wp-login.php//x.php',
+	'//wp-login.php/x.php',
+	'/wp-login.php/./x.php',
+	'/notes/../wp-login.php/x.php',
+	'/notes/%2e%2e/wp-login.php/x.php',
+	'/%77p-login.php/x.php',
+	'/WP-LOGIN.PHP/x.php',
+	'/wp-signup.php/x.php',
+	'/wp-activate.php/x.php',
+	'/wp-login.php/feed',
+	'/wp-login.php/feed/',
+	'/wp-login.php/wp-json/x.php',
+	'/wp-login.php/wp-cron.php',
+	'/wp-login.php/wp-admin/admin-ajax.php',
+	'/wp-login.php/wp-admin/async-upload.php',
+) as $uri ) {
+	resetIntercept();
+	$_SERVER['REQUEST_URI'] = $uri;
+	sn_login_intercept_request();
+	assertEq( true, ! empty( $GLOBALS['sn_login_block_wp_login'] ), "$uri sets block_wp_login" );
+}
+foreach ( array( '/notes/my-wp-login.php/x', '/wp-login.php.txt/x', '/wp-login.php/../notes/', '/notes/?x=/wp-login.php/x.php' ) as $uri ) {
+	resetIntercept();
+	$_SERVER['REQUEST_URI'] = $uri;
+	sn_login_intercept_request();
+	assertEq( true, empty( $GLOBALS['sn_login_block_wp_login'] ), "$uri does NOT block: no path segment is the script" );
+}
+
+// === Test 21: the script that runs decides too, whatever the address says ===
+$script = $_SERVER['SCRIPT_FILENAME'];
+foreach ( array( 'wp-login.php', 'wp-signup.php', 'WP-LOGIN.PHP' ) as $file ) {
+	resetIntercept();
+	$_SERVER['REQUEST_URI']     = '/any-address';
+	$_SERVER['SCRIPT_FILENAME'] = '/srv/site/' . $file;
+	sn_login_intercept_request();
+	assertEq( true, ! empty( $GLOBALS['sn_login_block_wp_login'] ), "a request that runs $file sets block_wp_login" );
+}
+resetIntercept();
+$_SERVER['REQUEST_URI']     = '/backend';
+$_SERVER['SCRIPT_FILENAME'] = '/srv/site/index.php';
+sn_login_intercept_request();
+assertEq( true, ! empty( $GLOBALS['sn_login_serve_form'] ), 'the custom slug runs index.php and serves the form' );
+$_SERVER['SCRIPT_FILENAME'] = $script;
 
 // ── #1004: the OpenStation PWA's launch URL redirects instead of 404-ing ──
 //

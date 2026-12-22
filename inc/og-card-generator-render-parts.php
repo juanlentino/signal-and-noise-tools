@@ -22,12 +22,9 @@ function sn_generate_og_card( $post_id ) {
 		return false;
 	}
 
-	// Security: never bake protected content into a public card. Placed inside
-	// the shared generator so ALL callers are covered — the save hook, the
-	// backfill migration, the rebuild-card ability, the admin-bar action, and
-	// the AI-title rewrite. Also stops D2's provenance injection below from
-	// running for a post whose credential sn_prov_credential() already withholds.
-	if ( ! sn_og_card_allowed_for_post( $post ) ) {
+	// One test for every caller: the save hook, the backfill, the ability, the
+	// admin-bar action and the card-title writers.
+	if ( ! sn_og_card_allowed_now( $post ) ) {
 		return false;
 	}
 
@@ -120,6 +117,11 @@ function sn_generate_og_card( $post_id ) {
 		} catch ( \Throwable $e ) {
 			// no-op: the card still exists; provenance is simply absent.
 		}
+	}
+	// The post can change while its card is drawn, so ask again.
+	if ( ! sn_og_card_allowed_now( $post ) ) {
+		sn_og_delete_card( $post_id );
+		return false;
 	}
 	return (bool) $ok;
 }

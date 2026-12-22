@@ -2,16 +2,11 @@
 /**
  * Signal & Noise Tools: is an administrator's login username public? (2026-10-18)
  *
- * The site locks /wp-json/wp/v2/users (inc/rest-hardening.php) and the ?author=
- * scan (inc/security-headers.php), but the oEmbed endpoint publishes author_url,
- * /notes/author/<user_nicename>/, and that archive answers 200. Core derives
- * user_nicename from user_login when a user is created (sanitize_title of it)
- * and never changes it afterwards, so unless someone set it by hand the public
- * author slug IS the login username.
- *
- * This observes and never enforces: a watch (public_username) and a direct core
- * Site Health test compare the two core user fields for every administrator,
- * live. Neither ever prints either value: the user ID only.
+ * Core derives user_nicename from user_login when a user is created
+ * (sanitize_title of it) and never changes it afterwards. A watch
+ * (public_username) and a direct core Site Health test compare the two fields
+ * for every administrator, live. Neither ever prints either value: the user ID
+ * only. The module also keeps the author link out of oEmbed answers.
  *
  * Core has no profile field for user_nicename (Nickname and "Display name
  * publicly as" set other fields), so the fix names WP-CLI.
@@ -55,7 +50,7 @@ function snt_public_username_verdict( array $admins ) {
 	$note = '';
 	if ( $ids ) {
 		$note = sprintf(
-			'%s: an administrator\'s public author slug is their login username, published by oEmbed as the author link. Core has no profile field for the slug (user_nicename); change it with WP-CLI: wp user update %d --user_nicename=<new-slug>',
+			'%s: an administrator\'s public author slug is their login username. Core has no profile field for the slug (user_nicename); change it with WP-CLI: wp user update %d --user_nicename=<new-slug>',
 			( 1 === count( $ids ) ? 'user ID ' : 'user IDs ' ) . implode( ', ', $ids ),
 			$ids[0]
 		);
@@ -90,9 +85,9 @@ function snt_public_username_site_health_result() {
 	$good = ! $v['ripe'];
 	$text = $good
 		/* translators: %d: administrators checked. */
-		? sprintf( __( 'No administrator\'s public author slug is their login username (%d checked). oEmbed publishes the author slug, so this keeps the login username private.', 'signal-and-noise-tools' ), $v['admins'] )
+		? sprintf( __( 'No administrator\'s public author slug is their login username (%d checked).', 'signal-and-noise-tools' ), $v['admins'] )
 		/* translators: 1: administrators with a public login, 2: administrators checked. */
-		: sprintf( __( '%1$d of %2$d administrators have an author slug equal to their login username, so oEmbed publishes the login username.', 'signal-and-noise-tools' ), $v['public'], $v['admins'] ) . ' ' . $v['note'];
+		: sprintf( __( '%1$d of %2$d administrators have an author slug equal to their login username.', 'signal-and-noise-tools' ), $v['public'], $v['admins'] ) . ' ' . $v['note'];
 	return array(
 		'label'       => $good ? __( 'Administrator login usernames are not published', 'signal-and-noise-tools' ) : __( 'An administrator\'s login username is published', 'signal-and-noise-tools' ),
 		'status'      => $good ? 'good' : 'recommended',
@@ -106,10 +101,8 @@ function snt_public_username_site_health_result() {
 }
 
 /**
- * oEmbed answers every embed request with author_url, a link to the author
- * archive whose last segment is the author slug: the one public surface on
- * this site that published it (checked 2026-10-18). The display name stays;
- * every byline shows it anyway.
+ * Leave author_url out of oEmbed answers. The display name stays; every byline
+ * shows it anyway.
  *
  * @param mixed $data oEmbed response data.
  * @return mixed

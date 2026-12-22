@@ -157,9 +157,8 @@ function sn_handle_quick_regen_og_card() {
 		wp_send_json_error( array( 'message' => 'OG card generator not available.' ), 500 );
 	}
 	if ( ! sn_generate_og_card( $post_id ) ) {
-		wp_send_json_error( array(
-			'message' => 'OG card regeneration failed (check that GD + theme fonts are available).',
-		), 500 );
+		$post = get_post( $post_id );
+		wp_send_json_error( array( 'message' => sn_og_card_failure_message( $post ) ), sn_og_card_allowed_for_post( $post ) ? 500 : 409 );
 	}
 	wp_send_json_success( array( 'message' => 'OG card regenerated for this post.' ) );
 }

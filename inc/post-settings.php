@@ -37,9 +37,10 @@ const SN_POST_SETTINGS_POST_TYPES = array( 'post', 'page' );
  * Register the meta keys.
  *
  * register_post_meta is per-post-type: the SEO-era keys loop over both
- * supported types with show_in_rest=true. Both they and the pillar pair
- * (v9.79.0, 'page' only) gate their auth_callback on the per-resource
- * edit_post capability against the object id.
+ * supported types with show_in_rest, the focus keyword in the edit context
+ * only. Both they and the pillar pair (v9.79.0, 'page' only) gate their
+ * auth_callback on the per-resource edit_post capability against the object
+ * id.
  */
 function sn_post_settings_register_meta() {
 	// v10.48.1: per-resource, using the real signature WP passes a registered meta
@@ -89,6 +90,7 @@ function sn_post_settings_register_meta() {
 	// registered sanitizer and both write paths share one limit.
 	$keyword_args                      = $title_args;
 	$keyword_args['sanitize_callback'] = 'sn_post_settings_sanitize_focus_keyword';
+	$keyword_args['show_in_rest']      = array( 'schema' => array( 'context' => array( 'edit' ) ) ); // read in the edit context only.
 
 	// v11.15.0: the page-signing opt-in. PAGES ONLY and deliberately outside the
 	// shared loop — a post is a subject by CATEGORY (sn_prov_is_note), never by

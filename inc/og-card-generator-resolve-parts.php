@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: per-post OG/Twitter card generator, the card's inputs (the upload folder, the eligibility test, the card delete, the image URL for a post, the dek source, the footer, the title fit).
+ * Signal & Noise Tools: per-post OG/Twitter card generator, the card's inputs (the upload folder, the eligibility test, by the copy at hand and by the stored row, the sentence for a card that was not made, the card delete, the image URL for a post, the dek source, the footer, the title fit).
  *
  * Split from inc/og-card-generator.php (house line cap, 2026-10-15); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -34,63 +34,100 @@ function sn_og_upload_dir() {
 }
 
 /**
- * Guard: may this post carry a generated content card?
+ * May this post have a share card?
  *
- * A card bakes the post title and up to ~36 words of post_content (via
- * sn_og_card_dek_source()) into a PNG served publicly and WITHOUT auth at
- * wp-content/uploads/sn-og/post-{ID}.png. A password-protected post is still
- * post_status='publish', so the status-keyed generation/serving gates let it
- * through — and its protected title + dek would leak to anyone as visible
- * pixels, bypassing the password. This predicate withholds the card for
- * exactly those posts.
+ * A card is a public file (wp-content/uploads/sn-og/post-{ID}.png) that carries
+ * words of its post: a title, and a line from its description, its excerpt or
+ * its opening words. So it exists only while the post is published without a
+ * password. sn_prov_credential() holds the credential inside the card to the
+ * same rule.
  *
- * Mirrors the D1/D2 content-credential gate in sn_prov_credential()
- * (inc/provenance-credential.php): that withholds the *metadata* credential
- * for a protected/unpublished Note; this withholds the rendered *pixels*.
- *
- * Extracted as a named predicate so the gate is CLI-testable without GD/fonts
- * (same rationale as sn_og_card_dek_source() / sn_resolve_og_image_url()) and
- * so every card path — generation, serving, save hook, purge — shares one
- * source of truth.
+ * Every path asks here: the page's og:image about the post it shows, and the
+ * generator, the save sync and the five-minute check about the stored one. An
+ * object that carries no status has no card.
  *
  * @since 9.25.2
  * @param WP_Post|object|null $post
- * @return bool True when a card may be generated/served; false to withhold it.
+ * @return bool
  */
 function sn_og_card_allowed_for_post( $post ) {
-	if ( ! $post ) {
-		return false;
-	}
-	// Read post_password defensively via ?? so a partial post object (e.g. a
-	// stdClass fixture lacking the property, as some CLI tests pass) doesn't
-	// emit an "Undefined property" warning. A real WP_Post always carries the
-	// property, so production behaviour is identical; a missing/empty value
-	// means "no password" → card allowed, which preserves the security gate.
-	return '' === (string) ( $post->post_password ?? '' );
+	return $post
+		&& 'publish' === (string) ( $post->post_status ?? '' )
+		&& '' === (string) ( $post->post_password ?? '' );
 }
 
 /**
- * Delete the cached OG card PNG for a post, if one exists. Used to remove a
- * card that must no longer be served — e.g. when a post becomes
- * password-protected (the wp_after_insert_post hook) or the one-time
- * protected-card purge migration. Best-effort and quiet: returns true only
- * when a file was actually removed.
+ * The stored status and password of these posts. It reads the table, because
+ * the copy of a post that a request holds can be older than the row.
+ *
+ * @param int[] $ids
+ * @return array<int,object>|null By ID, without posts that do not exist; null when the read failed.
+ */
+function sn_og_stored_posts( array $ids ) {
+	global $wpdb;
+	if ( ! $ids ) {
+		return array();
+	}
+	$in = implode( ',', array_map( 'intval', $ids ) );
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- integers only, and the stored row is what is asked.
+	$read = $wpdb->query( "SELECT ID, post_status, post_password FROM {$wpdb->posts} WHERE ID IN ({$in})" );
+	return false === $read ? null : array_column( (array) $wpdb->last_result, null, 'ID' );
+}
+
+/**
+ * May this post have a card by its stored row? The copy at hand answers when
+ * the row cannot be read.
+ *
+ * @param WP_Post|object $post
+ * @return bool
+ */
+function sn_og_card_allowed_now( $post ) {
+	$id     = (int) $post->ID;
+	$stored = sn_og_stored_posts( array( $id ) );
+	return sn_og_card_allowed_for_post( null === $stored ? $post : ( $stored[ $id ] ?? null ) );
+}
+
+/**
+ * Why sn_generate_og_card() made no card for a post: one plain sentence for
+ * the person or the agent who asked for it.
+ *
+ * @param WP_Post|object $post
+ * @return string
+ */
+function sn_og_card_failure_message( $post ) {
+	if ( sn_og_card_allowed_for_post( $post ) ) {
+		return 'OG card regeneration failed (check that GD + theme fonts are available).';
+	}
+	return '' === (string) ( $post->post_password ?? '' )
+		? 'The share card is made when this post is published.'
+		: 'A post with a password has no share card.';
+}
+
+/**
+ * Delete a post's card, then ask the edge to drop every copy of it.
+ *
+ * Pages link a card with a ?v= query string, so the edge can hold one copy per
+ * version; a purge by prefix covers them all. The file goes first, so a request
+ * in between cannot store it again. Best-effort and quiet.
  *
  * @since 9.25.2
  * @param int $post_id
- * @return bool
+ * @return bool True only when a file was removed.
  */
 function sn_og_delete_card( $post_id ) {
-	$dir = sn_og_upload_dir();
-	if ( ! $dir ) {
+	$dir  = sn_og_upload_dir();
+	$name = '/post-' . (int) $post_id . '.png';
+	if ( ! $dir || ! file_exists( $dir['path'] . $name ) ) {
 		return false;
 	}
-	$path = $dir['path'] . '/post-' . (int) $post_id . '.png';
-	if ( ! file_exists( $path ) ) {
+	wp_delete_file( $dir['path'] . $name );
+	if ( file_exists( $dir['path'] . $name ) ) {
 		return false;
 	}
-	wp_delete_file( $path );
-	return ! file_exists( $path );
+	if ( function_exists( 'sn_cf_purge_prefix' ) ) {
+		sn_cf_purge_prefix( $dir['url'] . $name );
+	}
+	return true;
 }
 
 /**
@@ -144,13 +181,9 @@ function sn_og_image_url_for_post( $post ) {
 		}
 	}
 
-	// Security: never surface the generated content card for a
-	// password-protected post — it bakes the protected title + dek into public
-	// pixels served without auth. The featured image above is author-chosen and
-	// safe; this only withholds the auto-generated card. Guards pre-existing
-	// cards on disk too (the backfill migration already generated one for every
-	// published post, protected ones included), so this — not just the
-	// generation gate — is what closes the live leak.
+	// The same test as the generator, so the page never names a card its post
+	// may not have. The featured image above is the author's own choice and is
+	// not part of the test.
 	if ( ! sn_og_card_allowed_for_post( $post ) ) {
 		return null;
 	}

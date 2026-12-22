@@ -132,6 +132,8 @@ foreach ( array( 'ai-meta-description.js' => '_sn_meta_description', 'ai-og-card
 		ok( false !== strpos( $src, "editPost( { excerpt: text } )" ), "$file writes the excerpt through the editor store" );
 	}
 }
+ok( 1 === preg_match( '/else if \( res\.message \) \{\s*note \+= /', (string) file_get_contents( __DIR__ . '/../assets/ai-og-card-title.js' ) ), 'the card title note ends with the reason when no card was made' );
+ok( false !== strpos( $js, 'The card is made when the post is published without a password.' ), 'the card title help says when the card is made' );
 ok( false !== strpos( $js, 'window.sntPostSettingsActions' ) && false !== strpos( $js, 'props.apply( res.value )' ), 'the panel paints the actions and writes a returned value into the field' );
 
 echo "\nResult: $pass passed, $fail failed.\n";

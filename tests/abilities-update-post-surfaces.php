@@ -81,7 +81,8 @@ if ( ! function_exists( 'sanitize_text_field' ) ) {
 	function sanitize_text_field( $s ) { return trim( preg_replace( '/\s+/', ' ', strip_tags( (string) $s ) ) ); }
 }
 if ( ! function_exists( 'sn_generate_og_card' ) ) {
-	function sn_generate_og_card( $id ) { $GLOBALS['__card_calls'][] = (int) $id; return true; }
+	// As the real one with fonts present: a card for a post that may have one.
+	function sn_generate_og_card( $id ) { $GLOBALS['__card_calls'][] = (int) $id; return sn_og_card_allowed_for_post( get_post( $id ) ); }
 }
 $GLOBALS['__transients'] = array();
 if ( ! function_exists( 'get_transient' ) ) {
@@ -108,6 +109,7 @@ if ( ! function_exists( 'get_post_type_object' ) ) {
 }
 
 require __DIR__ . '/../inc/corpus-inspect.php';
+require __DIR__ . '/../inc/og-card-generator-resolve-parts.php';
 require __DIR__ . '/../inc/abilities-update-post-surfaces.php';
 
 $pass = 0; $fail = 0;
@@ -145,7 +147,7 @@ ok( ( $GLOBALS['__meta'][10]['_sn_og_card_title'] ?? '' ) === 'New card title', 
 ok( ( $GLOBALS['__meta'][10]['_sn_seo_title'] ?? '' ) === 'New SEO title', 'SEO title written to _sn_seo_title' );
 ok( ( $GLOBALS['__meta'][10]['_sn_focus_keyword'] ?? '' ) === 'provenance', 'focus keyword written to _sn_focus_keyword' );
 ok( array() === array_filter( (array) ( $GLOBALS['__meta_deleted'] ?? array() ), function ( $k ) { return false !== strpos( $k, '_sn_autogen_' ); } ), 'no retired auto-fill sentinel is touched' );
-ok( $GLOBALS['__card_calls'] === array( 10 ) && true === $r['card_regenerated'], 'OG card PNG regenerated once and reported' );
+ok( $GLOBALS['__card_calls'] === array( 10 ) && false === $r['card_regenerated'] && 'The share card is made when this post is published.' === ( $r['message'] ?? null ), 'a scheduled post: every surface is saved, and the answer says when its card is made' );
 
 // ── Partial write: only meta description ─────────────────────────────
 $GLOBALS['__updates'] = array(); $GLOBALS['__card_calls'] = array();
@@ -157,6 +159,7 @@ ok( false === $r['card_regenerated'], 'card_regenerated honestly false when the 
 // ── Sanitization models the core transform ───────────────────────────
 $r = snt_ability_update_post_surfaces( array( 'post_id' => 12, 'og_card_title' => "  Spaced\n<b>title</b>  " ) );
 ok( ( $GLOBALS['__meta'][12]['_sn_og_card_title'] ?? '' ) === 'Spaced title', 'og title is tag-stripped and whitespace-normalized' );
+ok( true === $r['card_regenerated'] && '' === ( $r['message'] ?? null ), 'a published post: the card PNG is made at once, with nothing more to say' );
 
 // ── Failure shapes ───────────────────────────────────────────────────
 $r = snt_ability_update_post_surfaces( array( 'post_id' => 999, 'excerpt' => 'x' ) );

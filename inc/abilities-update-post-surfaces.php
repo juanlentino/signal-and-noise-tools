@@ -46,7 +46,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/update-post-surfaces', array(
 		'label'               => 'Write reviewed excerpt / meta description / OG card title to a post',
-		'description'         => 'Sets any combination of post_excerpt, _sn_meta_description, and _sn_og_card_title to caller-supplied (human-reviewed) text. NO AI — this is the apply step after a draft → review workflow. Writing the OG card title also regenerates the card PNG. The excerpt write goes through wp_update_post, so a revision is created.',
+		'description'         => 'Sets any combination of post_excerpt, _sn_meta_description, and _sn_og_card_title to caller-supplied (human-reviewed) text. NO AI: this is the apply step after a draft → review workflow. Writing the OG card title also regenerates the card PNG of a published post without a password; for any other post the title is saved and message says why no card was made. The excerpt write goes through wp_update_post, so a revision is created.',
 		'category'            => 'tools',
 		'permission_callback' => 'snt_ability_perm_edit_post',
 		'execute_callback'    => 'snt_ability_update_post_surfaces',
@@ -70,6 +70,7 @@ add_action( 'wp_abilities_api_init', function() {
 				'post_id'          => array( 'type' => 'integer' ),
 				'updated'          => array( 'type' => 'array' ),
 				'card_regenerated' => array( 'type' => 'boolean' ),
+				'message'          => array( 'type' => 'string' ), // Why no card was made; '' otherwise.
 			),
 		),
 		'meta'                => array(
@@ -89,7 +90,7 @@ add_action( 'wp_abilities_api_init', function() {
  * Ability execute callback: signal-noise/update-post-surfaces.
  *
  * @param array $input Validated against the input_schema above.
- * @return array{ok:bool,post_id:int,updated:array,card_regenerated:bool}|WP_Error
+ * @return array{ok:bool,post_id:int,updated:array,card_regenerated:bool,message:string}|WP_Error
  *
  * @since 10.7.0
  */
@@ -170,6 +171,7 @@ function snt_ability_update_post_surfaces( $input ) {
 
 	$updated          = array();
 	$card_regenerated = false;
+	$message          = '';
 
 	if ( null !== $excerpt ) {
 		// v13.109.6: wp_slash -- wp_update_post() unslashes what it is given.
@@ -191,10 +193,12 @@ function snt_ability_update_post_surfaces( $input ) {
 	if ( null !== $og_title ) {
 		update_post_meta( $post_id, '_sn_og_card_title', wp_slash( $og_title ) );
 		// Same immediate-PNG-refresh behavior as the AI path in
-		// inc/ai-og-card-title.php — quiet on failure, reported honestly.
-		$card_regenerated = function_exists( 'sn_generate_og_card' )
-			? (bool) sn_generate_og_card( $post_id )
-			: false;
+		// inc/ai-og-card-title.php: the title is saved either way, and message
+		// says why when no card was made.
+		if ( function_exists( 'sn_generate_og_card' ) ) {
+			$card_regenerated = (bool) sn_generate_og_card( $post_id );
+			$message          = $card_regenerated ? '' : sn_og_card_failure_message( $post );
+		}
 		$updated[] = 'og_card_title';
 	}
 
@@ -229,5 +233,6 @@ function snt_ability_update_post_surfaces( $input ) {
 		'post_id'          => $post_id,
 		'updated'          => $updated,
 		'card_regenerated' => $card_regenerated,
+		'message'          => $message,
 	);
 }

@@ -257,7 +257,9 @@ require __DIR__ . '/../inc/abilities-sn-apply.php';
 $GLOBALS['__og_card_calls'] = 0;
 $GLOBALS['__sweep_calls']   = 0;
 if ( ! function_exists( 'sn_generate_og_card' ) ) {
-	function sn_generate_og_card( $post_id ) { $GLOBALS['__og_card_calls']++; return true; }
+	function sn_og_card_allowed_for_post( $post ) { return 'publish' === $post->post_status; }
+	function sn_generate_og_card( $post_id ) { $GLOBALS['__og_card_calls']++; return 'publish' === get_post( $post_id )->post_status; }
+	function sn_og_card_failure_message( $post ) { return 'The share card is made when this post is published.'; }
 }
 if ( ! function_exists( 'sn_og_image_url_for_post' ) ) {
 	function sn_og_image_url_for_post( $post ) { return 'https://example.test/wp-content/uploads/sn-og/post-' . ( is_object( $post ) ? $post->ID : (int) $post ) . '.png'; }
@@ -301,6 +303,8 @@ $li_fp     = snt_ai_drift_fingerprint( $GLOBALS['__posts'][720]['post_content'],
 
 // Post 730: og_card / anchor_sweep-adjacent generic post.
 tf_post( 730 );
+// Post 731: a draft, which has no share card.
+tf_post( 731, array( 'post_status' => 'draft' ) );
 
 // Attachment 740: alt_text (for the all-types sweep).
 tf_post( 740, array( 'post_type' => 'attachment', 'post_status' => 'inherit' ) );
@@ -387,6 +391,18 @@ eq( true, $rs3['applied'], 'S3.2: applied:true' );
 ok( false !== strpos( get_post_meta( 700, '_sn_meta_description', true ), 'Published live meta' ), 'S3.3: live postmeta NOW updated (delegation target: snt_ability_update_post_surfaces)' );
 ok( ( $GLOBALS['__transients']['snt_surfaces_writes_700'] ?? 0 ) >= 1, 'S3.4: the absorbed impl\'s own per-post throttle counter advanced — proof the REAL impl ran, not a re-implementation' );
 
+echo "\nsurfaces: mode:publish on a scheduled post says when its card is made\n";
+tf_post( 701, array( 'post_status' => 'future' ) );
+foreach ( array( 701 => 'The share card is made when this post is published.', 700 => null ) as $id => $message ) {
+	$rs4 = snt_ability_sn_apply( array(
+		'target' => array( 'post_id' => $id ),
+		'change' => array( 'type' => 'surfaces', 'payload' => array( 'og_card_title' => 'A typed title for the card' ) ),
+		'mode'   => 'publish', 'dry_run' => false,
+	) );
+	eq( true, is_wp_error( $rs4 ) ? $rs4->get_error_message() : $rs4['applied'], "S4.1 ($id): the title is saved" );
+	eq( $message, is_wp_error( $rs4 ) ? 'refused' : ( $rs4['message'] ?? null ), "S4.2 ($id): the answer carries the sentence only when no card was made" );
+}
+
 /* ════════════════════════════════════════════════════════════════════════
  * og_card + anchor_sweep — revision-mode structural refusal + dry_run zero-writes
  * ════════════════════════════════════════════════════════════════════════ */
@@ -415,6 +431,27 @@ $rog2 = snt_ability_sn_apply( array(
 ok( ! is_wp_error( $rog2 ) && false === $rog2['applied'], 'OG2.1: publish+dry_run previews without refusing' );
 eq( 0, $GLOBALS['__og_card_calls'], 'OG2.2: dry_run NEVER calls sn_generate_og_card — the side effect the write recorder cannot see' );
 eq( 0, tf_total_writes(), 'OG2.3: zero writes overall' );
+
+foreach ( array( 'dry run' => true, 'write' => false ) as $label => $dry ) {
+	tf_reset_writes();
+	$rog3 = snt_ability_sn_apply( array(
+		'target' => array( 'post_id' => 731 ),
+		'change' => array( 'type' => 'og_card', 'payload' => array() ),
+		'mode'   => 'publish', 'dry_run' => $dry,
+	) );
+	$dog3 = is_wp_error( $rog3 ) ? json_decode( $rog3->get_error_message(), true ) : array();
+	eq( 422, is_wp_error( $rog3 ) ? (int) ( $rog3->get_error_data()['status'] ?? 0 ) : 0, "OG3.1 ($label): a post that may not have a card is refused, 422" );
+	eq( 'The share card is made when this post is published.', $dog3['gates']['validation']['findings'][0]['message'] ?? null, "OG3.2 ($label): the finding carries the sentence" );
+	eq( 0, tf_total_writes(), "OG3.3 ($label): nothing was written and no card was made" );
+}
+
+tf_reset_writes();
+$rog4 = snt_ability_sn_apply( array(
+	'target' => array( 'post_id' => 730 ),
+	'change' => array( 'type' => 'og_card', 'payload' => array() ),
+	'mode'   => 'publish', 'dry_run' => false,
+) );
+ok( ! is_wp_error( $rog4 ) && true === $rog4['applied'] && 1 === $GLOBALS['__og_card_calls'] && ! array_key_exists( 'message', $rog4 ), 'OG4.1: a card that was made is applied, with no message' );
 
 echo "\nanchor_sweep: mode:revision refuses structurally at gate 3; dry_run(publish) never dials the worker\n";
 tf_reset_writes();

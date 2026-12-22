@@ -71,10 +71,10 @@ function sn_404_should_capture( $path ) {
 	if ( preg_match( '#^/(apple-touch-icon[\w.-]*\.png|apple-touch-icon-precomposed\.png|favicon\.ico|browserconfig\.xml|apple-app-site-association)$#', $lower ) ) {
 		return false;
 	}
-	// Author-archive username enumeration (the author-enum guard blocks these; they
-	// are recon, never a link an owner fixes). Normalization strips the trailing
-	// slash, so match the bare '/author' as well as any '/author/<name>'.
-	if ( '/author' === $lower || 0 === strpos( $lower, '/author/' ) ) {
+	// Author archives, at the root or under the notes base: inc/security-headers.php
+	// answers them by rule, so one is never a link an owner fixes. Normalization
+	// strips the trailing slash, so match the bare base as well as any name under it.
+	if ( preg_match( '#^(?:/notes)?/author(?:/|$)#', $lower ) ) {
 		return false;
 	}
 	// Substrings that mark an infra path or a known probe campaign.

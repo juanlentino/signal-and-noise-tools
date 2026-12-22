@@ -15,6 +15,7 @@
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 define( 'SN_RESUME_JSONRESUME_TEST', true );
+define( 'SNT_VERSION', '2026.1.1-test' );
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "  PASS: $m\n"; } else { $fail++; echo "  FAIL: $m\n"; } }
@@ -175,7 +176,8 @@ ok( array( 'Content Provenance Standards (C2PA, TDMRep, RSL)', 'LLM Tooling (Cla
 ok( array( 'language' => 'Spanish', 'fluency' => 'Native, Rioplatense' ) === ( $lang_p[1] ?? null ), 'languages: a comma inside the fluency stays with it' );
 
 $meta = $r['meta'] ?? array();
-ok( 'https://x.test/resume/' === ( $meta['canonical'] ?? '' ) && '2026-10-02T20:58:03-04:00' === ( $meta['lastModified'] ?? '' ) && '9.9.9' === ( $meta['version'] ?? '' ), 'meta: canonical, lastModified, version' );
+ok( 'https://x.test/resume/' === ( $meta['canonical'] ?? '' ) && '2026-10-02T20:58:03-04:00' === ( $meta['lastModified'] ?? '' ), 'meta: canonical, lastModified' );
+ok( ! isset( $meta['version'] ), 'meta: no version, even when the context holds one ($schema names the schema version)' );
 ok( array( 'verify_url' => 'https://x.test/verify?note=u1', 'note_uid' => 'u1' ) === ( $meta['x-provenance'] ?? null ), 'meta: the authorship proof pointer' );
 
 ok( 'https://www.parchment.com/lp/award/acd27b60-9389-4b6d-95e9-33c6755f53e5' === ( $r['education'][0]['x-credentialUrl'] ?? '' ) && ! isset( $r['education'][0]['url'] ), 'education: the MBA carries its issuer verification URL as an extension, not as the institution url' );
@@ -230,6 +232,13 @@ $GLOBALS['__page'] = (object) array( 'ID' => 7, 'post_status' => 'publish', 'pos
 $live = sn_jsonresume_for( 'resume' );
 ok( 'https://x.test/verify?note=u7' === ( $live['meta']['x-provenance']['verify_url'] ?? '' ) && 'https://x.test/resume/' === ( $live['meta']['canonical'] ?? '' ), 'published: the page canonical and its own proof' );
 ok( 'https://x.test/' === ( $live['basics']['url'] ?? '' ) && 'Juan Lentino' === ( $live['basics']['name'] ?? '' ), 'published: site URL and name' );
+foreach ( array( 'resume', 'cv' ) as $slug ) {
+	$doc  = sn_jsonresume_for( $slug );
+	$json = (string) json_encode( $doc );
+	$errs = jr_validate( $doc, $schema, $schema );
+	ok( ! empty( $doc['work'] ) && array() === $errs, "/$slug: the document validates against JSON Resume v1.0.0" . ( $errs ? ': ' . implode( '; ', $errs ) : '' ) );
+	ok( ! empty( $doc['work'] ) && false === strpos( $json, SNT_VERSION ), "/$slug: the release number appears nowhere in the document" );
+}
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

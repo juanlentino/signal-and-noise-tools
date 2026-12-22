@@ -42,6 +42,7 @@ foreach ( array( 'post', 'page' ) as $t ) {
 	ok( isset( $GLOBALS['__registered'][ $t ]['_sn_focus_keyword'] ), "_sn_focus_keyword registered on '$t'" );
 	$args = $GLOBALS['__registered'][ $t ]['_sn_focus_keyword'] ?? array();
 	ok( 'sn_post_settings_sanitize_focus_keyword' === ( $args['sanitize_callback'] ?? '' ), "_sn_focus_keyword on '$t' sanitizes through the capping callback (#1608)" );
+	ok( array( 'schema' => array( 'context' => array( 'edit' ) ) ) === ( $args['show_in_rest'] ?? null ), "_sn_focus_keyword on '$t' is in REST's edit context" );
 }
 ok( function_exists( 'sn_post_settings_sanitize_focus_keyword' ) && 'music provenance' === sn_post_settings_sanitize_focus_keyword( '  music <b>provenance</b>  ' ), 'the callback strips tags and normalizes whitespace' );
 ok( function_exists( 'sn_post_settings_sanitize_focus_keyword' ) && 80 === mb_strlen( sn_post_settings_sanitize_focus_keyword( str_repeat( 'k', 200 ) ) ), 'the callback hard-caps at 80 chars, so a REST write shares the POST limit' );

@@ -27,7 +27,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/regenerate-og-card', array(
 		'label'               => 'Regenerate Open Graph card image',
-		'description'         => 'Rebuilds the social-share card image (/wp-content/uploads/sn-og/post-{ID}.png) for a single post. Use after editing post title or featured image.',
+		'description'         => 'Rebuilds the social-share card image (/wp-content/uploads/sn-og/post-{ID}.png) for a single post. Use after editing post title or featured image. Only a published post without a password has a card; for any other post nothing is made and the error says why.',
 		'category'            => 'content',
 		'permission_callback' => 'snt_ability_perm_edit_post',
 		'execute_callback'    => 'snt_ability_regenerate_og_card',
@@ -336,12 +336,12 @@ function snt_ability_regenerate_og_card( $input ) {
 		return new WP_Error( 'snt_og_unavailable', 'OG card generator not available.', array( 'status' => 500 ) );
 	}
 
-	// sn_generate_og_card() returns bool — true on PNG write, false on
-	// any failure (missing GD/font/upload-dir). Build the URL ourselves
-	// from sn_og_image_url_for_post() on success.
+	// sn_generate_og_card() returns true only when the PNG was written. The
+	// sentence says why it was not: a post that may not have a card is a
+	// conflict with the post's state (409), anything else a server fault (500).
 	$ok = sn_generate_og_card( $post_id );
 	if ( ! $ok ) {
-		return new WP_Error( 'snt_og_failed', 'OG card regeneration failed (check that GD + theme fonts are available).', array( 'status' => 500 ) );
+		return new WP_Error( 'snt_og_failed', sn_og_card_failure_message( $post ), array( 'status' => sn_og_card_allowed_for_post( $post ) ? 500 : 409 ) );
 	}
 
 	$image_url = function_exists( 'sn_og_image_url_for_post' ) ? sn_og_image_url_for_post( $post ) : '';
