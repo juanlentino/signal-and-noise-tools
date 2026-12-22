@@ -122,7 +122,8 @@ function snt_sn_apply_active_block( $b, $raw ) {
  * would turn into an embed. The two patterns are WP_Embed::autoembed()'s own (a
  * tag with a < in it is named by itself). Both are read on the body as stored and
  * as core's filter leaves it, each as get_the_content() hands it on: the comments
- * of the owner's More and page-break blocks are out, and a line ends at their marks.
+ * of the owner's More and page-break blocks are out, and a line ends at their
+ * marks and at a carriage return, as wpautop() ends it.
  *
  * @param string $body A post's content.
  * @return array<int,array{0:string,1:string}>
@@ -130,7 +131,7 @@ function snt_sn_apply_active_block( $b, $raw ) {
 function snt_sn_apply_active_in_body( $body ) {
 	$body  = (string) $body;
 	$found = snt_sn_apply_active_found( $body );
-	$read  = preg_replace( array( '/<!-- \/?wp:(?:more|nextpage).*? -->/', '/<!--(?:more.*?|nextpage)-->/' ), array( '', "\n" ), array( $body, snt_sn_apply_active_kept( $body ) ) );
+	$read  = preg_replace( array( '/<!-- \/?wp:(?:more|nextpage).*? -->/', '/<!--(?:more.*?|nextpage)-->|\r/' ), array( '', "\n" ), array( $body, snt_sn_apply_active_kept( $body ) ) );
 	foreach ( $read as $text ) {
 		foreach ( array( '|^\s*(https?://[^\s<>"]+)\s*$|im', '|<p(?: [^<>]*)?>\s*(https?://[^\s<>"]+)\s*</p>|i' ) as $alone ) {
 			preg_match_all( $alone, $text, $addresses );

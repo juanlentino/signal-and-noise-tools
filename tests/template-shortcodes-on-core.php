@@ -70,9 +70,11 @@ foreach ( array(
 	$got = $printed( $list . $html );
 	ok( str_starts_with( $got, $list ), "$where: [audio] stays text", $got );
 }
-ok( '<li>[sn_reading_timex]</li>' === $printed( '<li>[sn_reading_timex]</li>' ), 'a longer name is not the reading time\'s' );
-ok( '<p>[sn_reading_path]</p>' === $printed( '<p>[sn_reading_path]</p>' ), 'the path is left to WordPress\'s own run' );
-ok( '<p>6 min read</p>' === $printed( '<p>[sn_reading_time]</p>' ) && '<p>6 min read of notes/a</p>' === $printed( '<p>[sn_reading_time slug="notes/a"]</p>' ), 'the reading time is filled where the theme prints blocks alone, as on /notes' );
+foreach ( array( '[sn_reading_time]', '[sn_reading_time slug="notes/a"]', '[sn_reading_path]' ) as $code ) {
+	ok( "<p>$code</p>" === $printed( "<p>$code</p>" ), "$code is left to WordPress's own run", $printed( "<p>$code</p>" ) );
+}
+$title = "<a>On\n[sn_reading_time slug=\"none\"]https://example.com/a\nand more</a>";
+ok( $title === $printed( $title ), 'a title in a link stays as printed, line for line', $printed( $title ) );
 
 echo "\nGroup: a post's own text\n";
 foreach ( array(

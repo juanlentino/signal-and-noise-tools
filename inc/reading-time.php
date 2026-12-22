@@ -173,24 +173,6 @@ add_shortcode( 'sn_reading_time', function( $atts ) {
 } );
 
 /**
- * Fill [sn_reading_time] in what a block has printed. WordPress runs the
- * shortcodes of a template and of a post's own text. The theme prints the text
- * of the /notes page with do_blocks() alone, and this filter fills it there.
- *
- * It runs this shortcode and no other: any other bracket a block has printed is
- * text. Two specific strpos checks rather than a prefix-match: they catch
- * `[sn_reading_time]` and `[sn_reading_time slug="..."]`, and leave a lookalike
- * (`[sn_reading_timex]`) alone.
- */
-add_filter( 'render_block', function( $block_content, $block ) {
-	if ( false !== strpos( $block_content, '[sn_reading_time]' )
-		|| false !== strpos( $block_content, '[sn_reading_time slug=' ) ) {
-		$block_content = preg_replace_callback( '/' . get_shortcode_regex( array( 'sn_reading_time' ) ) . '/', 'do_shortcode_tag', $block_content );
-	}
-	return $block_content;
-}, 10, 2 );
-
-/**
  * Scan posts/pages for legacy hand-typed reading-time strings.
  *
  * Returns an array keyed by post ID, each entry containing the post

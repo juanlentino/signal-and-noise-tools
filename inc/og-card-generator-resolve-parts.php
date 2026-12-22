@@ -272,8 +272,7 @@ function sn_og_card_dek_source( $post ) {
 			return $html . ' ';
 		};
 		// Shortcodes go BEFORE the blocks are rendered, not after: a
-		// render_block listener may expand one (inc/reading-time.php turns
-		// [sn_reading_time] into "6 min read"), and the dek never carried a
+		// render_block listener may expand one, and the dek never carried a
 		// shortcode's output.
 		add_filter( 'render_block', $gap );
 		try {

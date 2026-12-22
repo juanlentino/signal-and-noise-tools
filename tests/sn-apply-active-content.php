@@ -460,9 +460,12 @@ ok( array( 'content' ) === array_keys( snt_sn_apply_create_draft_active_errors( 
 foreach ( array( 'title', 'excerpt' ) as $field ) {
 	$read = static fn( $words ) => array_keys( snt_sn_apply_create_draft_active_errors( array( $field => $words, 'content' => '' ) ) );
 	ok( array( $field ) === $read( "On\nhttps://example.com/a\nand more" ) && array( $field ) === $read( "On\n\nhttps://example.com/a\n\nand more" ), "...and so is its $field: an address on a line of its own is refused" );
+	ok( array( $field ) === $read( 'On <p>https://example.com/a</p> and more' ), '...and in a paragraph of its own' );
 	ok( array() === $read( 'On https://example.com/a and more' ) && array() === $read( "On\nplain words\nand more" ), "control: an address inside a line of its $field passes, and so do two lines" );
 }
-ok( array( 'title' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => "On\nhttps:&#47;&#47;example.com/a\nand more", 'content' => '' ) ) ), '...a title decoded too, as a citation prints it' );
+foreach ( array( "On\nhttps:&#47;&#47;example.com/a\nand more", "On\r\rhttps://example.com/a\r\rand more", 'On&#13;&#13;https://example.com/a&#13;&#13;and more' ) as $title ) {
+	ok( array( 'title' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => $title, 'content' => '' ) ) ), '...a title as a citation prints it too, decoded and with any line end: ' . addcslashes( $title, "\r\n" ) );
+}
 
 // ── A block outside the list, once the owner has placed it, does not block an edit beside it.
 $owned = '<!-- wp:post-date {"format":"F j, Y"} /--><!-- wp:gallery {"dynamicContent":{"source":"core/attached-media"}} /--><!-- wp:group {"settings":{"color":1}} --><div class="wp-block-group"><!-- wp:paragraph --><p>One.</p><!-- /wp:paragraph --></div><!-- /wp:group --><!-- wp:group {"style":{"color":{"background":"url(/a)"}}} --><div class="wp-block-group"></div><!-- /wp:group --><p>Two.</p>' . $more[0] . $more[1];
