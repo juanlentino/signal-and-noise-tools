@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_scheduled_visible_content().
+
 /**
  * Put the English page's template ahead of the generic page template, so
  * /musica/ renders through page-music.html and /inicio/ through front-page.html.
@@ -63,7 +65,7 @@ function sn_lang_fallback_source() {
 		return 0;
 	}
 	$en = (int) sn_lang_en_counterpart( $id );
-	if ( ! $en || '' !== trim( (string) get_post_field( 'post_content', $id ) ) || 'publish' !== get_post_status( $en ) || post_password_required( $en ) ) {
+	if ( ! $en || '' !== trim( (string) get_post_field( 'post_content', $id ) ) || ! sn_post_text_is_public( get_post( $en ) ) ) {
 		return 0;
 	}
 	return $en;

@@ -49,6 +49,12 @@ function snt_ability_purge_all_caches( $input ) {
 	// 20.9.0: Redis is its own, explicit choice. A full reset (overrides) keeps it.
 	$flush_redis       = $include_overrides || ( is_array( $input ) && ! empty( $input['flush_object_cache'] ) );
 
+	// Both options are for a person in wp-admin. A call signed by an Application
+	// Password is told so and purges nothing.
+	if ( $flush_redis && function_exists( 'sn_mcp_rw_authenticated_app_password_uuid' ) && '' !== sn_mcp_rw_authenticated_app_password_uuid() ) {
+		return new WP_Error( 'snt_purge_wp_admin_only', 'Nothing was purged: include_template_overrides and flush_object_cache work from wp-admin only. Call purge-all-caches without them to refresh the page caches.', array( 'status' => 403 ) );
+	}
+
 	if ( ! has_filter( 'sn_purge_all_caches_result' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', 'Cache helper unavailable: theme module not loaded.', array( 'status' => 500 ) );
 	}

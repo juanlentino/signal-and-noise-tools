@@ -27,6 +27,7 @@ function sn_prov_record( $post, $author ) {
 		return null; // ext-intl required for reproducible NFC; see sn_prov_active()
 	}
 
+	sn_prov_read_again( $post->ID ); // a version may have been sent since this request read the chain.
 	$chain          = sn_prov_get_chain( $post->ID );
 	$bearing_fields = sn_prov_bearing_fields( $post, $author );
 	$bearing        = sn_prov_content_hash( sn_prov_canonical_json( $bearing_fields ) );
@@ -50,7 +51,7 @@ function sn_prov_record( $post, $author ) {
 		// v2 exists to close. A real edit still mints a v2 commit; a head
 		// already on v2 never enters this branch.
 		if ( isset( $last['bearing_hash'] ) && 'sn-normalize-v1' === (string) ( $last['payload']['algo'] ?? '' ) ) {
-			$v1_content = sn_prov_normalize_v1( $post->post_content );
+			$v1_content = sn_prov_normalize_v1( sn_scheduled_visible_content( $post->post_content ) );
 			if ( $v1_content === $bearing_fields['content'] ) {
 				$legacy_fields            = $bearing_fields;
 				$legacy_fields['algo']    = 'sn-normalize-v1';

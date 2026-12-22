@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_scheduled_visible_content().
+
 /**
  * Resolve the upload dir for OG cards. Creates the subdirectory on
  * first call. Returns false if WP can't determine an upload dir at all
@@ -51,9 +53,7 @@ function sn_og_upload_dir() {
  * @return bool
  */
 function sn_og_card_allowed_for_post( $post ) {
-	return $post
-		&& 'publish' === (string) ( $post->post_status ?? '' )
-		&& '' === (string) ( $post->post_password ?? '' );
+	return sn_post_text_is_public( $post );
 }
 
 /**

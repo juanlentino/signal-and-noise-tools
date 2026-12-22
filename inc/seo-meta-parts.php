@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_scheduled_visible_content().
+
 /**
  * SEO: Output meta description tag.
  *
@@ -120,7 +122,26 @@ function sn_seo_resolve_singular_description( $post ) {
 	// One level only: an "English" page that is itself paired (a mis-pairing)
 	// would recurse.
 	$en = ( $en && ! sn_lang_en_counterpart( $en ) ) ? $en : 0;
-	return $en ? sn_seo_description_for_post( get_post( $en ) ) : $filtered;
+	$en = $en ? get_post( $en ) : null;
+	return sn_post_text_is_public( $en ) ? sn_seo_description_for_post( $en ) : $filtered; // only a public page lends its text.
+}
+
+/**
+ * The description a singular view prints: the meta description, og, twitter
+ * and both JSON-LD nodes. The resolved text goes through sn_seo_view_description,
+ * and a post with a password prints none: core withholds its excerpt too.
+ *
+ * It asks for the stored password only. Whether this visitor may open the post
+ * is already decided when the view renders, so the owner's preview of a draft
+ * keeps its description. The resolvers stay as they are: the owner's own checks
+ * read a protected page's description through them.
+ *
+ * @param WP_Post|object $post        The viewed post.
+ * @param string         $description Its resolved description.
+ * @return string
+ */
+function sn_seo_view_description( $post, $description ) {
+	return '' === (string) ( $post->post_password ?? '' ) ? (string) apply_filters( 'sn_seo_view_description', $description, $post ) : '';
 }
 
 /**
@@ -276,7 +297,7 @@ function sn_seo_meta_for_current_view() {
 		// sn_seo_singular_* seams: those lose to a written description and an
 		// excerpt, and take the site-name suffix.
 		$title       = $post ? (string) apply_filters( 'sn_seo_view_title', $title, $post ) : '';
-		$description = $post ? (string) apply_filters( 'sn_seo_view_description', $description, $post ) : '';
+		$description = $post ? sn_seo_view_description( $post, $description ) : '';
 	}
 
 	// 2026-10: MailPoet's subscription page is noindex and has no canonical

@@ -210,6 +210,8 @@ if ( ! function_exists( 'sn_mcp_rw_audit_record' ) ) {
 /* ════════════════════════════════════════════════════════════════════════
  * Load the SUT
  * ════════════════════════════════════════════════════════════════════════ */
+require_once __DIR__ . '/lib/wp-core-kses.php'; // The active-content compare reads markup with core's HTML API and kses.
+require_once __DIR__ . '/../inc/sn-apply/active-content.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/health-check-drift-time-phrases.php';
 require __DIR__ . '/../inc/sn-validate-checks.php';
@@ -456,6 +458,24 @@ eq( 'Live current content.', $snapshot_row['post_content'], 'I.11: the snapshot 
 eq( 'Staged proposal content.', $GLOBALS['__posts'][900]['post_content'], 'I.12: the live post NOW holds the restored (revision\'s) content — restore applied via the real wrapper path' );
 ok( isset( $rI['rollback'] ) && 'restore_revision' === ( $rI['rollback']['method'] ?? '' ), 'I.13: rollback.method = restore_revision' );
 eq( $rollback_id, $rI['rollback']['revision_id'] ?? null, 'I.14: rollback.revision_id = the SNAPSHOT (never the just-restored revision 901) — response rollback always points at the pre-restore state' );
+// The live text held a frame, and the restored one does not: only the owner can bring it back.
+$held = $GLOBALS['__posts'];
+$GLOBALS['__posts'][900]['post_content'] = '<p>x</p><iframe src="https://player.example/1"></iframe>';
+$rI2 = snt_ability_sn_apply( array(
+	'target' => array( 'post_id' => 900 ),
+	'change' => array( 'type' => 'restore_revision', 'fingerprint' => snt_corpus_content_hash( $GLOBALS['__posts'][900]['post_content'] ), 'payload' => array( 'revision_id' => 901, 'apply_staged_meta' => false ) ),
+	'mode'   => 'publish', 'dry_run' => false,
+) );
+$offer = $rI2['rollback'] ?? array();
+eq( array( true, 'manual_restore', $rI2['rollback_revision_id'] ?? 0 ), array( $rI2['applied'] ?? null, $offer['method'] ?? '', $offer['revision_id'] ?? null ), 'I.15: an offer the tool itself would refuse is not made: the snapshot is named for the owner to restore' );
+ok( str_contains( $offer['note'] ?? '', 'Revisions screen' ), 'I.15b: and a note says where' );
+ok( 'snt_sn_apply_active_content' === ( is_wp_error( $back = snt_sn_apply_restore_revision_precheck( 900, array( 'revision_id' => (int) ( $offer['revision_id'] ?? 0 ) ) ) ) ? $back->get_error_code() : '' ), 'I.16: control: the tool does refuse it' );
+$kept = $GLOBALS['__posts'][900];
+unset( $GLOBALS['__posts'][900] );
+$gone = snt_sn_apply_restore_revision_precheck( 900, array( 'revision_id' => (int) ( $offer['revision_id'] ?? 0 ) ) );
+ok( is_wp_error( $gone ) && 'snt_sn_apply_post_not_found' === $gone->get_error_code(), 'a revision whose post is gone is answered as not found' );
+$GLOBALS['__posts'][900] = $kept;
+$GLOBALS['__posts'] = $held;
 
 /* ════════════════════════════════════════════════════════════════════════
  * Test J: rollback snapshot REUSED (not duplicated) when the newest
@@ -629,6 +649,21 @@ ok( $rollback_id_n !== 982, 'N.4: rollback_revision_id is NEVER the autosave (98
 ok( $rollback_id_n !== 981, 'N.5: rollback_revision_id is not the restored revision (981) either' );
 eq( $posts_count_before_n + 1, count( $GLOBALS['__posts'] ), 'N.6: exactly one new post row (the fresh snapshot) was created' );
 eq( 'Post 980 live content.', $GLOBALS['__posts'][ $rollback_id_n ]['post_content'] ?? null, 'N.7: the fresh snapshot still carries the PRE-RESTORE live content' );
+
+echo "\nTest AC: what a restore adds is held to the same rule as an edit\n";
+$script = '<!-- wp:html --><script>one()</script><!-- /wp:html -->';
+tf_post( 930, array( 'post_content' => 'Plain live content.' . $script ) );
+$fp930 = snt_corpus_content_hash( $GLOBALS['__posts'][930]['post_content'] );
+foreach ( array( 'post_content' => 'Plain.<img src=x onerror=y>' . $script, 'post_title' => 'T <img src=x onerror=y>', 'post_excerpt' => 'E <img src=x onerror=y>' ) as $field => $value ) {
+	tf_post( 931, array_merge( $GLOBALS['__posts'][930], array( 'ID' => 931, 'post_type' => 'revision', 'post_parent' => 930, $field => $value ) ) );
+	foreach ( array( true, false ) as $dry ) {
+		$r = snt_ability_sn_apply( array( 'target' => array( 'post_id' => 930 ), 'change' => array( 'type' => 'restore_revision', 'fingerprint' => $fp930, 'payload' => array( 'revision_id' => 931 ) ), 'mode' => 'publish', 'dry_run' => $dry ) );
+		ok( is_wp_error( $r ) && 'snt_sn_apply_active_content' === $r->get_error_code() && 'Plain live content.' . $script === $GLOBALS['__posts'][930]['post_content'], "AC: a revision whose $field adds a handler is refused by name, " . ( $dry ? 'dry run' : 'write' ) );
+	}
+}
+tf_post( 931, array_merge( $GLOBALS['__posts'][930], array( 'ID' => 931, 'post_type' => 'revision', 'post_parent' => 930, 'post_content' => 'Older plain content.' . $script ) ) );
+$r = snt_ability_sn_apply( array( 'target' => array( 'post_id' => 930 ), 'change' => array( 'type' => 'restore_revision', 'fingerprint' => $fp930, 'payload' => array( 'revision_id' => 931 ) ), 'mode' => 'publish', 'dry_run' => true ) );
+ok( ! is_wp_error( $r ), 'AC: control: a script both versions carry, word for word, does not block a restore' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

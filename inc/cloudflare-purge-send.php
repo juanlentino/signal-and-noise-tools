@@ -80,6 +80,13 @@ function sn_cf_api_send( $endpoint, $body, $attempt = 0 ) {
 	// The endpoint this call ended on: a refused invalidate falls back to a
 	// purge below, and the recursive call overwrites this.
 	$GLOBALS['sn_cf_send_endpoint'] = $endpoint;
+	// A call that covers every page says every page may have changed, so the
+	// date pages and feeds send as Last-Modified moves first: a copy checked
+	// against the origin after this is fetched again, not renewed. A repeat of
+	// the same call leaves it (sn_schedule_try_purge()).
+	if ( 0 === $attempt && empty( $GLOBALS['sn_cf_send_keeps_date'] ) && sn_cf_body_refreshes_html( $body ) && function_exists( 'sn_seo_record_render_change' ) ) {
+		sn_seo_record_render_change();
+	}
 	$r = sn_cf_api_post_blocking( '/zones/' . sn_cf_get_zone() . '/' . $endpoint, $body );
 	if ( ! empty( $r['cf_success'] ) ) {
 		$GLOBALS['sn_cf_send_last'] = 'ok';
@@ -220,12 +227,14 @@ function sn_cf_tagged() {
 }
 
 /**
- * Purge everything the theme tagged (theme 15.2.0: every cached page, feed
- * and machine file carries SN_EDGE_CACHE_TAG). One call covers every address
- * a save can touch. False when the theme does not tag yet.
+ * Purge everything that carries SN_EDGE_CACHE_TAG: the theme's cached pages,
+ * feeds and machine files (15.2.0), and every other answer WordPress gives
+ * (inc/cloudflare-purge-tags.php). One call covers every address a save can
+ * touch. False when the theme does not tag yet.
  *
  * @param string $trigger The ledger's trigger: 'save', 'probe' (a stale
- *                        post-save probe escalating) or 'site-editor'.
+ *                        post-save probe escalating), 'site-editor' or
+ *                        'schedule' (a scheduled block's boundary).
  * @return bool
  */
 function sn_cf_purge_tag( $trigger = 'save' ) {

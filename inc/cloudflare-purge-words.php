@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function sn_cf_auto_purge_when() {
-	return __( 'on post save, on a Site Editor menu, template or template part save, on a theme or plugin update (which marks pages stale so each refreshes on its next request) and through the REST endpoint', 'signal-and-noise-tools' );
+	return __( 'on post save, on a Site Editor menu, template, template part or synced pattern save, when a scheduled block opens or closes, on a theme or plugin update (which marks pages stale so each refreshes on its next request) and through the REST endpoint', 'signal-and-noise-tools' );
 }
 
 /**

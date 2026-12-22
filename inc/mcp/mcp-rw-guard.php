@@ -369,9 +369,9 @@ function sn_mcp_rw_rate_limit_store_set( $key, $count, $ttl_seconds ) {
 }
 
 /**
- * Check-and-increment for one identity: reads the current count, applies the
- * pure decision, and — ONLY when allowed — persists the incremented count
- * back (a denied call never bumps the counter further).
+ * Check-and-increment for one identity. With a persistent object cache every
+ * call takes its own number; with transients the current count is read, the
+ * pure decision applied, and the incremented count written back when allowed.
  *
  * Fixed UTC minute buckets (#1210), as in the read guard: the key carries the
  * minute index and the TTL is the remainder of that minute. Renewing a 60s
@@ -387,6 +387,18 @@ function sn_mcp_rw_rate_limit_check( $identity, $now = null ) {
 	$now   = null === $now ? time() : (int) $now;
 	$ttl   = SN_MCP_RW_RATE_LIMIT_WINDOW_SECONDS - ( $now % SN_MCP_RW_RATE_LIMIT_WINDOW_SECONDS );
 	$key   = sn_mcp_rw_rate_limit_key( $identity ) . '_' . (string) intdiv( $now, SN_MCP_RW_RATE_LIMIT_WINDOW_SECONDS );
+
+	// A persistent object cache counts atomically: add wins once, and incr gives
+	// each call its own number, as in the read guard. A cache that cannot
+	// increment falls through to the read-and-write below.
+	if ( function_exists( 'wp_using_ext_object_cache' ) && wp_using_ext_object_cache() ) {
+		$mine = wp_cache_add( $key, 1, SN_MCP_RW_RATE_LIMIT_CACHE_GROUP, $ttl ) ? 1 : wp_cache_incr( $key, 1, SN_MCP_RW_RATE_LIMIT_CACHE_GROUP );
+		if ( false !== $mine ) {
+			$allowed = (int) $mine <= SN_MCP_RW_RATE_LIMIT_PER_MINUTE;
+			return array( 'allow' => $allowed, 'retry_after' => $allowed ? 0 : $ttl );
+		}
+	}
+
 	$count = sn_mcp_rw_rate_limit_store_get( $key );
 	$count = null === $count ? 0 : $count;
 
@@ -599,17 +611,6 @@ function sn_mcp_rw_guard_run_route( $result, $server = null, $request = null ) {
 		: array( 'allow' => true, 'retry_after' => 0 );
 	$verdict      = sn_mcp_rw_guard_run_route_decision( $kill_engaged, $credential, $rate );
 	if ( $verdict['allow'] ) {
-		// The door drops include_template_overrides from purge-all-caches
-		// before execute (mcp-tools.php); the same argument rule applies on
-		// this route. The run controller reads input from the parsed JSON
-		// body, which set_param() updates in place.
-		if ( 'signal-noise/purge-all-caches' === $slug && method_exists( $request, 'get_json_params' ) && method_exists( $request, 'set_param' ) ) {
-			$json = (array) $request->get_json_params();
-			if ( isset( $json['input'] ) && is_array( $json['input'] ) && array_key_exists( 'include_template_overrides', $json['input'] ) ) {
-				unset( $json['input']['include_template_overrides'] );
-				$request->set_param( 'input', $json['input'] );
-			}
-		}
 		return $result;
 	}
 

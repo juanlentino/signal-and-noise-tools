@@ -28,7 +28,8 @@ function snt_ability_update_post_surfaces( $input ) {
 	if ( array_key_exists( 'excerpt', $input ) ) { $GLOBALS['__posts'][ (int) $input['post_id'] ]->post_excerpt = (string) $input['excerpt']; }
 	return array( 'ok' => true, 'card_regenerated' => false );
 }
-function snt_sn_apply_stage_revision( $post_id, $fields ) { $GLOBALS['__calls'][] = 'revision'; return array( 'revision_id' => 99 ); }
+function snt_sn_apply_stage_revision( $post_id, $fields ) { $GLOBALS['__calls'][] = 'revision'; $GLOBALS['__staged'] = $fields; return array( 'revision_id' => 99 ); }
+function sanitize_textarea_field( $s ) { return trim( strip_tags( (string) $s ) ); }
 function snt_sn_apply_stage_meta( $post_id, $key, $value, $fp ) { $GLOBALS['__calls'][] = 'meta:' . $key; return array( 'queued' => true ); }
 
 require __DIR__ . '/../inc/sn-apply/executors-diff-parts.php';
@@ -63,6 +64,9 @@ $r = snt_sn_apply_write_surfaces( 7, $payload + array( 'excerpt' => 'new excerpt
 ok( 'old excerpt' === $r['diff']['before']['excerpt'] && 'new excerpt' === $r['diff']['after']['excerpt'], 'revision mode reports the excerpt it stages over' );
 ok( 'old description' === $r['diff']['before']['meta_description'], 'and the stored meta it queues over' );
 ok( 99 === $r['revision_id'] && array( 'revision', 'meta:_sn_meta_description', 'meta:_sn_focus_keyword' ) === $GLOBALS['__calls'], 'the excerpt is staged as a revision and each named meta field is queued once' );
+
+$r = snt_sn_apply_write_surfaces( 7, array( 'excerpt' => 'plain <img src=x onerror=y>words' ), 'revision', 'fp' );
+ok( array( 'post_excerpt' => 'plain words' ) === $GLOBALS['__staged'] && 'plain words' === $r['diff']['after']['excerpt'], 'revision mode stages, and reports, the plain text publish mode would store' );
 
 echo "\nScope\n";
 reset_post();

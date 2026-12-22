@@ -156,6 +156,9 @@ function sn_schema_breadcrumb_list() {
 		if ( $post && $post->post_parent ) {
 			$ancestors = array_reverse( get_post_ancestors( $post ) );
 			foreach ( $ancestors as $ancestor_id ) {
+				if ( ! is_post_publicly_viewable( $ancestor_id ) ) {
+					continue; // a parent no visitor can open is not named.
+				}
 				$items[] = array(
 					'@type'    => 'ListItem',
 					'position' => $position++,

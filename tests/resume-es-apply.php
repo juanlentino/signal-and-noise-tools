@@ -10,6 +10,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); 
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 define( 'SNT_TEST_WITH_BLOCKS_PHP', true ); // The /resume body is serialized by core's get_comment_delimited_block_content().
 require_once __DIR__ . '/lib/wp-core-blocks.php';
+require_once __DIR__ . '/lib/wp-core-kses.php'; // the page is held to the rule for agent writes, which reads with core.
 
 $pass = 0; $fail = 0; $skip = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
@@ -34,6 +35,7 @@ function get_page_by_path( $p, $o = OBJECT, $t = 'page' ) {
 	if ( 'music' === $p || 'musica' === $p ) { return empty( $GLOBALS['__music'] ) ? null : (object) array( 'ID' => 9, 'path' => $p ); } // /music and /musica, the verified credits.
 	return $GLOBALS['__page'];
 }
+function sn_jsonresume_page( $slug ) { return $GLOBALS['__page'] ?? (object) array( 'ID' => 1 ); } // /cv/ is public here.
 function get_permalink( $p = 0 ) { return 'https://juanlentino.com/' . ( is_object( $p ) && isset( $p->path ) ? $p->path : 'resume' ) . '/'; }
 function get_post_status( $p = null ) { return 'publish'; }
 function get_bloginfo( $k = '' ) { return 'Juan Lentino'; }
@@ -93,6 +95,20 @@ ok( is_wp_error( snt_resume_es_apply( array( 'document' => $wa ) ) ), 'a WhatsAp
 ok( false === snt_resume_es_has_phone( 'Trayectoria anterior · 1997 - 2015, ene. 2005 - dic. 2015, de 600 a 850' ), 'date ranges and counts are not phones' );
 ok( is_wp_error( snt_resume_es_apply( array( 'document' => array( 'hero' => array( 'summary' => 'x' ) ) ) ) ), 'a document that does not render is refused' );
 ok( is_wp_error( snt_resume_es_apply( array( 'document' => 'nope' ) ) ), 'not an object: refused' );
+ok( SNT_KSES_IS_CORE, 'core is here, so the rule for agent writes runs' );
+foreach ( array(
+	'a sign-in block' => array( '<!-- wp:loginout /-->', 'the core/loginout block' ),
+	'a form'          => array( '[allterrain_form id="1"]', 'a form shortcode' ),
+	'a player'        => array( '[video src="https://e.example/v"]', 'a media shortcode' ),
+) as $what => $case ) {
+	$holds = $seed;
+	$holds['experience'][0]['roles'][0]['bullets'][0] = $case[0];
+	$why = snt_resume_es_apply( array( 'document' => $holds, 'dry_run' => false ) );
+	ok( is_wp_error( $why ) && str_contains( $why->get_error_message(), $case[1] ) && ! isset( $GLOBALS['__opt'][ SN_RESUME_ES_DOC_OPT ] ), "a line that would print $what is refused by name, and nothing is stored" );
+}
+$embed = $seed;
+$embed['hero']['summary'] = 'https://e.example/p/';
+ok( is_wp_error( snt_resume_es_apply( array( 'document' => $embed ) ) ), 'a summary that is an address on its own, which core turns into an embed, is refused' );
 
 echo "\nGroup: dry run and write\n";
 $next = $seed;

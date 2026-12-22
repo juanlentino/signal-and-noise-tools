@@ -41,6 +41,15 @@ $root = dirname( __DIR__ );
 $expected_surface = array(
 	'snt_ability_sn_apply',
 	'snt_sn_apply_active_constructs',      // 2026-10-16 audit: the active-content refusal.
+	'snt_sn_apply_active_content_gate',    // 2026-12-22: the same refusal as one gate-2 finding for every body edit.
+	'snt_sn_apply_active_found',
+	'snt_sn_apply_active_block',           // 2026-12-22: what WordPress prints in place of a name.
+	'snt_sn_apply_active_in_body',
+	'snt_sn_apply_active_shortcodes',
+	'snt_sn_apply_active_style',
+	'snt_sn_apply_active_in_block_attributes',
+	'snt_sn_apply_active_in_tag',
+	'snt_sn_apply_create_draft_active_error',
 	'snt_sn_apply_active_content_error',
 	'snt_sn_apply_text_script_url',        // 2026-10-16: the refusal rebuilt on core keeps one text probe.
 	'snt_sn_apply_splice_active_error',    // 2026-10-16: a prose splice cannot break out of an attribute.

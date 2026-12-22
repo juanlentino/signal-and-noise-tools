@@ -24,7 +24,7 @@
 	var BUCKET  = 30000; // the edge keeps /wp-json/ long: the query changes every 30 s
 
 	function readConfig() {
-		var el = document.getElementById ? document.getElementById( 'sn-live-now-config' ) : null;
+		var el = document.querySelector( 'script#sn-live-now-config' ); // the script alone: text in the page may carry the same id.
 		try {
 			return el ? JSON.parse( el.textContent ) : null;
 		} catch ( e ) {

@@ -3,11 +3,9 @@
  * Signal & Noise Tools: a Site Editor save refreshes every page (2026-10-13).
  *
  * Only post and page saves (cloudflare-purge.php) and Styles saves (the
- * theme's sn_auto_purge_on_styles_save) purged the edge. A navigation menu, a
- * template or a template part is in every page that uses it, yet its save
- * purged nothing: the edge served the old menu or footer until the 2-hour
- * edge lifetime ran out. Checked in the theme at origin/main: nothing hooks
- * these post types.
+ * theme's sn_auto_purge_on_styles_save) purge the edge on their own. A
+ * navigation menu, a template, a template part or a synced pattern is in every
+ * page that uses it, and nothing in the theme hooks these post types.
  *
  * One purge of the theme's whole-site cache tag covers every page, feed and
  * machine file; images, styles and scripts stay cached. A theme that does not
@@ -22,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /** The Site Editor post types whose save changes pages other than their own. */
-const SN_CF_SITE_EDITOR_TYPES = array( 'wp_navigation', 'wp_template', 'wp_template_part' );
+const SN_CF_SITE_EDITOR_TYPES = array( 'wp_navigation', 'wp_template', 'wp_template_part', 'wp_block' );
 
 /**
  * Purge the whole-site tag when a Site Editor entity that pages show changes:

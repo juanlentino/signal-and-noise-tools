@@ -69,9 +69,11 @@ if ( ! function_exists( 'sn_schedule_purge_urls' ) ) {
 // Passthrough stub: records the row, forwards the snapshot to the existing
 // purge seam so every pre-existing success/failure fire case stays exercised.
 $GLOBALS['__fire_purge_rows'] = array();
+function sn_schedule_purge_memo_reset() {} // sharing one purge: tests/schedule-swap.php.
 if ( ! function_exists( 'sn_schedule_fire_purge' ) ) {
 	function sn_schedule_fire_purge( array $row ) {
 		$GLOBALS['__fire_purge_rows'][] = $row;
+		$GLOBALS['__date_kept'][]       = ! empty( $GLOBALS['sn_cf_send_keeps_date'] );
 		$urls = (array) json_decode( (string) ( $row['purge_urls'] ?? '' ), true );
 		return sn_schedule_purge_urls( $urls );
 	}
@@ -387,6 +389,24 @@ ok( count( $GLOBALS['__purge_calls'] ) === 1, 'retry: purge dispatched on the re
 ok( $GLOBALS['__purge_calls'][0] === $PURGE_URLS, 'retry: purge received the EXACT purge_urls' );
 ok( $row['status'] === 'active', 'retry: error row with reveal due advances to active when purge succeeds' );
 
+// ─── Case: Cloudflare refuses, tick after tick ────────────────────────
+echo "\nGroup: a boundary tried again keeps the date pages send\n";
+reset_world();
+$id = sn_schedule_upsert( array( 'schedule_id' => 'again-1', 'target_type' => 'fragment', 'target_ref' => '15', 'action' => 'reveal', 'starts_at' => $START_STR, 'ends_at' => $END_STR, 'status' => 'queued', 'purge_urls' => $PURGE_JSON ) );
+$GLOBALS['__date_kept']    = array();
+$GLOBALS['__purge_return'] = false;
+foreach ( array( $START_TS, $START_TS + 300, $START_TS + 600, $END_TS, $END_TS + 300 ) as $tick ) {
+	$GLOBALS['__now'] = $tick;
+	sn_schedule_reconcile();
+}
+ok( array( false, true, true, false, true ) === $GLOBALS['__date_kept'], 'the first try at each boundary moves it; every repeat leaves it' );
+ok( empty( $GLOBALS['sn_cf_send_keeps_date'] ), 'and nothing else sent in the same request is held back' );
+$id = sn_schedule_upsert( array( 'schedule_id' => 'again-2', 'target_type' => 'fragment', 'target_ref' => '16', 'action' => 'reveal', 'starts_at' => null, 'ends_at' => null, 'status' => 'queued', 'purge_urls' => $PURGE_JSON ) );
+$GLOBALS['__date_kept'] = array();
+sn_schedule_fire( $id );
+ok( array( false ) === $GLOBALS['__date_kept'], 'a window with no start: its first try moves the date as well' );
+$GLOBALS['__purge_return'] = true;
+
 // ─── Case: missing row -> fire is a safe no-op ────────────────────────
 echo "\nGroup: missing row\n";
 reset_world();
@@ -423,6 +443,12 @@ sn_schedule_reconcile();
 ok( count( $GLOBALS['__purge_calls'] ) === 0, 'reconcile: second pass is a no-op (idempotent)' );
 $row = sn_schedule_get( $id );
 ok( $row['status'] === 'active', 'reconcile: status unchanged on the idempotent second pass' );
+
+// A window with no start whose last purge was refused: tried again like any other.
+$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->prefix . SN_SCHEDULES_TABLE, array( 'status' => 'error', 'starts_at' => null ), array( 'id' => (int) $row['id'] ) );
+$GLOBALS['__purge_calls'] = array();
+sn_schedule_reconcile();
+ok( count( $GLOBALS['__purge_calls'] ) === 1 && 'active' === sn_schedule_get( (int) $row['id'] )['status'], 'reconcile: a refused purge is tried again on a window with no start' );
 
 // ─── Case: reconcile re-arms a future boundary with no event ──────────
 echo "\nGroup: reconcile re-arm of a future boundary\n";

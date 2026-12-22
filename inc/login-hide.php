@@ -679,3 +679,5 @@ function sn_login_handle_request() {
 	}
 }
 add_action( 'wp_loaded', 'sn_login_handle_request' );
+
+require_once __DIR__ . '/login-postpass.php'; // The post password form's public address.

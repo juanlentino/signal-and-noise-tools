@@ -21,7 +21,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/purge-all-caches', array(
 		'label'               => 'Purge all caches',
-		'description'         => 'Emergency refresh of the page caches: transients and the Cloudflare edge. NOT needed after a deploy or a post save; both refresh the caches on their own (20.9.0), and a failed refresh is mailed by the alert run. Use it only when a page is visibly wrong and stays wrong. Redis (the object cache) is left alone unless flush_object_cache is true. The response reports whether the Cloudflare zone purge was actually confirmed (v10.4.1); ok is false when the CF leg could not run or was rejected.',
+		'description'         => 'Emergency refresh of the page caches: transients and the Cloudflare edge. NOT needed after a deploy or a post save; both refresh the caches on their own (20.9.0), and a failed refresh is mailed by the alert run. Use it only when a page is visibly wrong and stays wrong. Redis (the object cache) is left alone unless flush_object_cache is true. Both options work from wp-admin only: with an Application Password they are refused and nothing is purged. The response reports whether the Cloudflare zone purge was actually confirmed (v10.4.1); ok is false when the CF leg could not run or was rejected.',
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),
@@ -40,12 +40,12 @@ add_action( 'wp_abilities_api_init', function() {
 			'properties'           => array(
 				'include_template_overrides' => array(
 					'type'        => 'boolean',
-					'description' => 'Also clear this theme\'s wp_template/wp_template_part DB rows (menus are kept). Default false — overrides are typically intentional Site Editor changes.',
+					'description' => 'Also clear this theme\'s wp_template/wp_template_part DB rows (menus are kept). Default false: overrides are typically intentional Site Editor changes. From wp-admin only.',
 					'default'     => false,
 				),
 				'flush_object_cache' => array(
 					'type'        => 'boolean',
-					'description' => 'Also empty Redis (the whole object cache). The Cloudways app purge is retired (2026-10-14): Varnish is off for this app. Default false since 20.9.0: emptying Redis drops WordPress\'s update checks and every cached reading, and a stale page never needs it. include_template_overrides implies it (a full reset).',
+					'description' => 'Also empty Redis (the whole object cache). The Cloudways app purge is retired (2026-10-14): Varnish is off for this app. Default false since 20.9.0: emptying Redis drops WordPress\'s update checks and every cached reading, and a stale page never needs it. include_template_overrides implies it (a full reset). From wp-admin only.',
 					'default'     => false,
 				),
 			),

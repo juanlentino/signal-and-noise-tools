@@ -81,6 +81,7 @@ if ( ! function_exists( 'sn_cf_purge_urls' ) ) {
 if ( ! function_exists( 'sn_cf_purge_everything' ) ) {
 	function sn_cf_purge_everything() {
 		$GLOBALS['__cf_zone_calls']++;
+		$GLOBALS['__cf_kept'][] = ! empty( $GLOBALS['sn_cf_send_keeps_date'] ); // whether the date pages send stays.
 		return true;
 	}
 }
@@ -395,6 +396,33 @@ if ( function_exists( 'sn_schedule_swap_run' ) && function_exists( 'sn_schedule_
 	eq( 'active', (string) ( sn_schedule_get( $zs )['status'] ?? '' ), 'D.4 show side active' );
 } else {
 	for ( $i = 0; $i < 4; $i++ ) { ok( false, 'D.* swap module exists' ); }
+}
+
+// ════ Group E: a purge covers the boundaries that had passed when it was sent ═
+echo "\nGroup E: a boundary that passes later in the same request\n";
+$start = strtotime( $T . ' UTC' ) + 3600; // later than every boundary above, as a request's clock is.
+$at    = static fn( $s ) => gmdate( 'Y-m-d H:i:s', $GLOBALS['start'] + $s );
+$sent  = static fn() => array( count( $GLOBALS['__cf_url_calls'] ), $GLOBALS['__cf_zone_calls'] );
+foreach ( array( 42 => array( 1, 0 ), 99 => array( 0, 1 ) ) as $host => $one ) { // a post's URL list, and the whole zone.
+	$ids = array(); $start += 100;
+	foreach ( array( 'a', 'b' ) as $n ) { sn_schedule_upsert( sw_row( 0, $host, $at( 0 ), $at( 60 ), array( 'schedule_id' => "sid-e-$host-$n" ) ) ); $ids[] = (int) $GLOBALS['wpdb']->insert_id; }
+	$GLOBALS['__cf_url_calls'] = array(); $GLOBALS['__cf_zone_calls'] = 0;
+	$GLOBALS['__now'] = $start; array_map( 'sn_schedule_fire', $ids );
+	eq( $one, $sent(), "E.1 $host: two blocks open together, one purge" );
+	$GLOBALS['__now'] = $start + 60; array_map( 'sn_schedule_fire', $ids );
+	eq( array( 2 * $one[0], 2 * $one[1] ), $sent(), "E.2 $host: they close while the request still runs, and one more purge covers both" );
+	eq( 'done', (string) sn_schedule_get( $ids[1] )['status'], "E.3 $host: and both are done" );
+}
+// A repeat keeps the date that pages send; the first purge of a boundary moves it.
+$row = static function ( $n, $end, $extra = array() ) use ( $at ) { sn_schedule_upsert( sw_row( 0, 99, $at( -900 ), $at( $end ), array( 'schedule_id' => "sid-e4-$n" ) + $extra ) ); $id = (int) $GLOBALS['wpdb']->insert_id; sn_schedule_update_status( $id, $extra['status'] ?? 'active', $extra['last_run'] ?? null ); return $id; };
+foreach ( array(
+	'a repeat, then a first boundary: each sends its own'  => array( array( 'again', 'first' ), array( true, false ) ),
+	'a first boundary, then a repeat: the repeat shares it' => array( array( 'first', 'again' ), array( false ) ),
+	'two repeats share one'                                 => array( array( 'again', 'again' ), array( true ) ),
+) as $what => $case ) {
+	$start += 100; $GLOBALS['__now'] = $start; $GLOBALS['__cf_kept'] = array(); sn_schedule_purge_memo_reset();
+	foreach ( $case[0] as $i => $kind ) { sn_schedule_fire( $row( $start . $i, 'again' === $kind ? -30 : -5, 'again' === $kind ? array( 'status' => 'error', 'last_run' => $at( -20 ) ) : array() ) ); }
+	eq( $case[1], $GLOBALS['__cf_kept'], "E.4 $what" );
 }
 
 echo "\nResult: $pass passed, $fail failed.\n";

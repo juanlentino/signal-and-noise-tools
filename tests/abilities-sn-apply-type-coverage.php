@@ -344,6 +344,12 @@ ok( false !== strpos( (string) ( $rs1['diff']['after']['excerpt'] ?? '' ), 'rewr
 eq( 0, tf_total_writes(), 'S1.6: ZERO writes across every write primitive AND both side-effect recorders (no PNG regen, no worker call)' );
 eq( $posts_before, $GLOBALS['__posts'], 'S1.7: post store byte-identical' );
 eq( $meta_before, $GLOBALS['__post_meta'], 'S1.8: postmeta store byte-identical' );
+$rs1b = snt_ability_sn_apply( array(
+	'target' => array( 'post_id' => 700 ),
+	'change' => array( 'type' => 'surfaces', 'payload' => array( 'excerpt' => 'A new excerpt with plenty of words in it, and a form of the site at its end: [allterrain_form id="1"]' ) ),
+	'mode'   => 'publish', 'dry_run' => false,
+) );
+ok( is_wp_error( $rs1b ) && str_contains( $rs1b->get_error_message(), 'a form shortcode' ) && $posts_before === $GLOBALS['__posts'], 'S1.9: an excerpt that adds a form is refused by name, and nothing is written' );
 
 /* ════════════════════════════════════════════════════════════════════════
  * surfaces — revision-mode staging (mixed content/meta payload)

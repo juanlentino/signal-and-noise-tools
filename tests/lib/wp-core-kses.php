@@ -37,6 +37,9 @@ if ( ! defined( 'SNT_KSES_IS_CORE' ) ) {
 			}
 		}
 		require_once dirname( $snt_kses_api ) . '/kses.php';
+		// The active-content reader also asks core for the block comments and the registered shortcodes.
+		if ( ! class_exists( 'WP_Block_Processor' ) ) { require_once dirname( $snt_kses_api ) . '/class-wp-block-processor.php'; }
+		if ( ! function_exists( 'shortcode_exists' ) ) { function shortcode_exists( $tag ) { return in_array( $tag, array( 'caption', 'gallery' ), true ); } }
 	}
 	define( 'SNT_KSES_IS_CORE', '' !== $snt_kses_api );
 	unset( $snt_kses_api, $snt_kses_dir, $snt_kses_part );

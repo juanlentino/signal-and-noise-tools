@@ -47,6 +47,11 @@ if ( ! function_exists( 'update_option' ) ) {
 // current user + app-password auth stubs.
 $GLOBALS['__current_user_id'] = 0;
 if ( ! function_exists( 'get_current_user_id' ) ) { function get_current_user_id() { return $GLOBALS['__current_user_id']; } }
+$GLOBALS['__can_manage'] = true;
+$GLOBALS['__counted']    = array();
+function current_user_can( $cap ) { return 'manage_options' === $cap && $GLOBALS['__can_manage']; }
+function sn_door_refusals_record( $door, $rule ) { $GLOBALS['__counted'][] = "$door|$rule"; return true; }
+function sn_door_refusals_in_mcp_request() { return ! empty( $GLOBALS['__in_door'] ); }
 $GLOBALS['__app_pw_uuid'] = null; // null = "function doesn't exist"/no app-pw auth; '' or a uuid = its return value.
 if ( ! function_exists( 'rest_get_authenticated_app_password' ) ) { function rest_get_authenticated_app_password() { return $GLOBALS['__app_pw_uuid']; } }
 if ( ! function_exists( 'is_email' ) ) { function is_email( $e ) { return false !== strpos( (string) $e, '@' ); } }
@@ -179,6 +184,65 @@ $capped = get_option( SN_MCP_RW_AUDIT_OPTION );
 ok( SN_MCP_RW_AUDIT_CAP === count( $capped['rows'] ), 'row count never exceeds the cap after it is reached' );
 ok( 'seed-0' !== ( $capped['rows'][0]['slug'] ?? '' ), 'the OLDEST row was dropped to make room (rolling cap, not a hard stop)' );
 ok( 'signal-noise/purge-all-caches' === ( $capped['rows'][ count( $capped['rows'] ) - 1 ]['slug'] ?? '' ), 'the newest call is still the last row' );
+
+echo "\n-- what a row keeps of a caller's text --\n";
+$long = sn_mcp_rw_audit_build_row( 'route:/' . str_repeat( 'r', 5000 ), array( 'hook' => str_repeat( 'h', 2000000 ), 'block_fingerprint' => str_repeat( "\u{20AC}", 400 ), 'post_id' => 12, 'force' => true ), 'denied', 'x', 1, 'u', 'ip', 1 );
+ok( str_repeat( 'h', SN_MCP_RW_AUDIT_TEXT_MAX ) === $long['args_redacted']['hook'], 'a long argument is cut to ' . SN_MCP_RW_AUDIT_TEXT_MAX . ' bytes' );
+ok( 1 === preg_match( '/^\x{20AC}+$/u', $long['args_redacted']['block_fingerprint'] ) && strlen( $long['args_redacted']['block_fingerprint'] ) <= SN_MCP_RW_AUDIT_TEXT_MAX, 'the cut never splits a character' );
+ok( SN_MCP_RW_AUDIT_TEXT_MAX === strlen( $long['slug'] ), 'the name is cut the same way' );
+ok( 12 === $long['args_redacted']['post_id'] && true === $long['args_redacted']['force'], 'numbers and flags keep their type' );
+$bytes = sn_mcp_rw_audit_build_row( "route:/x\xFF", array( 'hook' => "sn_daily\xFF" ), 'ok', null, 1, 'u', 'ip', 1 );
+ok( mb_check_encoding( $bytes['slug'] . $bytes['args_redacted']['hook'], 'UTF-8' ) && 0 === strpos( $bytes['args_redacted']['hook'], 'sn_daily' ), 'a row is always valid UTF-8, so the database always stores it' );
+$plain = array( 'hook' => 'sn_daily_digest', 'block_fingerprint' => md5( 'x' ), 'change_type' => 'excerpt', 'candidate_id' => 'c-1', 'limit' => 5, 'force' => null );
+$kept = sn_mcp_rw_audit_safe_args( 'x', $plain );
+ksort( $plain ); ksort( $kept );
+ok( $plain === $kept, 'ordinary arguments are stored as they came' );
+
+echo "\n-- which rows stay when the log is full --\n";
+$GLOBALS['__counted'] = array();
+$mix = array();
+for ( $i = 0; $i < SN_MCP_RW_AUDIT_CAP; $i++ ) { $mix[] = array( 'ts' => time(), 'slug' => "r$i", 'outcome' => array( 'ok', 'error', 'denied' )[ $i % 3 ] ); }
+$ran = static function ( $rows ) { return array_values( array_filter( array_column( $rows, 'outcome', 'slug' ), static function ( $o ) { return 'denied' !== $o; } ) ); };
+update_option( SN_MCP_RW_AUDIT_OPTION, array( 'schema_version' => 1, 'created_at' => 1, 'rows' => $mix ), false );
+for ( $i = 0; $i < 400; $i++ ) { sn_mcp_rw_audit_record( "refused-$i", array(), 'denied', 'sn_mcp_rw_credential_out_of_scope' ); }
+$rows = get_option( SN_MCP_RW_AUDIT_OPTION )['rows'];
+ok( SN_MCP_RW_AUDIT_CAP === count( $rows ) && $ran( $mix ) === $ran( $rows ), '400 refusals into a full log: every call that ran keeps its row' );
+ok( 'refused-399' === end( $rows )['slug'] && ! in_array( 'r2', array_column( $rows, 'slug' ), true ), 'the oldest refusals made the room, and the newest is kept' );
+ok( array_keys( $rows ) === range( 0, SN_MCP_RW_AUDIT_CAP - 1 ), 'the rows stay a plain list' );
+$all_ran = array();
+for ( $i = 0; $i < SN_MCP_RW_AUDIT_CAP; $i++ ) { $all_ran[] = array( 'ts' => time(), 'slug' => "r$i", 'outcome' => 'ok' ); }
+update_option( SN_MCP_RW_AUDIT_OPTION, array( 'schema_version' => 1, 'created_at' => 1, 'rows' => $all_ran ), false );
+foreach ( array( 'first', 'second', 'third' ) as $which ) {
+	sn_mcp_rw_audit_record( "refused-$which", array(), 'denied', 'sn_mcp_rw_credential_out_of_scope' );
+	$slugs = array_column( get_option( SN_MCP_RW_AUDIT_OPTION )['rows'], 'slug' );
+	ok( "refused-$which" === end( $slugs ) && SN_MCP_RW_AUDIT_CAP === count( $slugs ) && 'r1' === $slugs[0], "a log full of calls that ran: the $which refusal is kept, and one call in all made the room" );
+}
+
+echo "\n-- who gets a row --\n";
+$GLOBALS['__opts'] = array();
+$GLOBALS['__counted'] = array();
+$GLOBALS['__can_manage'] = false;
+ok( null === sn_mcp_rw_audit_record( 'signal-noise/sn-apply', array( 'hook' => 'x' ), 'denied', new WP_Error( 'sn_mcp_rw_credential_not_authorized', 'no' ) ) && array() === sn_mcp_rw_audit_get_blob()['rows'], 'a refusal to an account that is not an administrator answers null' );
+ok( array( 'direct|sn_mcp_rw_credential_not_authorized' ) === $GLOBALS['__counted'], 'and is counted, under its rule' );
+$GLOBALS['__opts'] = array();
+sn_mcp_rw_audit_record( 'signal-noise/dismiss-candidate', array( 'post_id' => 3 ), 'ok' );
+sn_mcp_rw_audit_record( 'signal-noise/dismiss-candidate', array( 'post_id' => 3 ), 'error', new WP_Error( 'e', 'e' ) );
+ok( array( 'ok', 'error' ) === array_column( sn_mcp_rw_audit_get_blob()['rows'], 'outcome' ), 'a call that ran keeps its row, whoever made it' );
+$GLOBALS['__can_manage'] = true;
+sn_mcp_rw_audit_record( 'signal-noise/sn-apply', array(), 'denied', 'sn_mcp_rw_rate_limited' );
+ok( array( 'ok', 'error', 'denied' ) === array_column( sn_mcp_rw_audit_get_blob()['rows'], 'outcome' ), 'an administrator\'s refusal keeps its row' );
+$GLOBALS['__counted'] = array();
+$GLOBALS['__opts']    = array( SN_MCP_RW_AUDIT_OPTION => array( 'schema_version' => 1, 'created_at' => time(), 'rows' => $all_ran ) );
+sn_mcp_rw_audit_record( 'route:/wp/v2/settings', array(), 'denied', new WP_Error( 'sn_mcp_rw_credential_out_of_scope', 'no' ) );
+sn_mcp_rw_audit_record( 'signal-noise/dismiss-candidate', array( 'post_id' => 3 ), 'ok' );
+ok( ! in_array( 'denied', array_column( sn_mcp_rw_audit_get_blob()['rows'], 'outcome' ), true ) && array( 'direct|sn_mcp_rw_credential_out_of_scope' ) === $GLOBALS['__counted'], 'in a full log its row makes room for the next call that ran, and its count stays' );
+foreach ( array( true, false ) as $admin ) {
+	$GLOBALS['__opts'] = array(); $GLOBALS['__counted'] = array(); $GLOBALS['__can_manage'] = $admin; $GLOBALS['__in_door'] = true;
+	$row = sn_mcp_rw_audit_record( 'signal-noise/sn-apply', array(), 'denied', 'sn_mcp_rw_rate_limited' );
+	ok( array() === $GLOBALS['__counted'] && $admin === is_array( $row ), 'a refusal inside a door is in the call log, so it is not counted again: ' . ( $admin ? 'an administrator' : 'another account' ) );
+}
+$GLOBALS['__can_manage'] = true; $GLOBALS['__in_door'] = false;
+$GLOBALS['__opts'] = array();
 
 // ============================================================
 // R5 — notification: disabled by default

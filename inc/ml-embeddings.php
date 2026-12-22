@@ -33,6 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_scheduled_visible_content().
+
 /** Model + storage identifiers. The model is part of the cache key: a different model is a different vector space. */
 define( 'SNT_ML_EMBED_MODEL', '@cf/baai/bge-base-en-v1.5' );
 define( 'SNT_ML_EMBED_META', '_snt_ml_embedding' );
@@ -149,7 +151,7 @@ function snt_ml_vec_cosine( $a, $b ) {
 /** The text a note is embedded from: title carries the argument, body carries the vocabulary. */
 function snt_ml_embed_text_for_post( $post ) {
 	$title = (string) get_the_title( $post );
-	$body  = (string) wp_strip_all_tags( (string) get_post_field( 'post_content', $post ) );
+	$body  = (string) wp_strip_all_tags( sn_scheduled_visible_content( get_post_field( 'post_content', $post ) ) );
 	// bge truncates around 512 tokens; sending a whole 600-word note wastes the
 	// tail. The opening carries the claim on this corpus — every note states its
 	// argument in the first paragraphs — so the head is the honest sample.

@@ -45,6 +45,7 @@ if ( '' === $node ) {
 } else {
 	$run = static fn( $arg ) => json_decode( (string) shell_exec( escapeshellarg( $node ) . ' ' . escapeshellarg( __DIR__ . '/js/live-now-public.js' ) . ' ' . escapeshellarg( $arg ) ), true );
 	$ok = $run( json_encode( array( 'now' => 3, 'today' => 120, 'pages' => null, 'fetched' => 1 ) ) );
+	ok( array( 'https://x.test/wp-json/signal-noise/v1/live' ) === ( $ok['asked'] ?? null ), 'it asks the address in its own script, whatever else on the page carries that id' );
 	ok( 'true' === ( $ok['before']['busy'] ?? null ), 'busy while the first read is out' );
 	ok( '3' === ( $ok['after']['now'] ?? null ) && '120' === ( $ok['after']['today'] ?? null ), 'an answer fills both figures' );
 	ok( 'not read' === ( $ok['after']['li'] ?? null ), 'a part the answer leaves out says not read' );

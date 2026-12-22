@@ -64,7 +64,7 @@ function sn_post_settings_register_meta() {
 	);
 
 	$text_args = array(
-		'show_in_rest'      => true,
+		'show_in_rest'      => array( 'schema' => array( 'context' => array( 'edit' ) ) ), // the text fields: read in the edit context only.
 		'single'            => true,
 		'type'              => 'string',
 		'default'           => '',
@@ -90,7 +90,6 @@ function sn_post_settings_register_meta() {
 	// registered sanitizer and both write paths share one limit.
 	$keyword_args                      = $title_args;
 	$keyword_args['sanitize_callback'] = 'sn_post_settings_sanitize_focus_keyword';
-	$keyword_args['show_in_rest']      = array( 'schema' => array( 'context' => array( 'edit' ) ) ); // read in the edit context only.
 
 	// v11.15.0: the page-signing opt-in. PAGES ONLY and deliberately outside the
 	// shared loop — a post is a subject by CATEGORY (sn_prov_is_note), never by

@@ -142,24 +142,30 @@ function sn_prov_on_after_insert( $post_id, $post, $update, $post_before ) {
 	}
 	// v10.84.0: one resolver decides what is a subject and what kind it is.
 	// Empty means "not a subject" — a post outside the notes category, or a
-	// page the author has not opted in. See sn_prov_subject_kind().
+	// page the author has not opted in. See sn_prov_subject_kind(). What was
+	// recorded before it left and never sent goes with it.
 	if ( '' === sn_prov_subject_kind( $post ) ) {
+		sn_prov_drop_unsent( $post_id );
 		return;
 	}
-	if ( 'publish' !== $post->post_status ) {
+	// v9.88.0: the commit payload carries the whole visible body to a PUBLIC,
+	// append-only ledger (git history and a Bitcoin anchor), so only a post that
+	// is published without a password is recorded. sn_prov_reconcile_post() and
+	// sn_prov_credential() ask the same.
+	if ( ! sn_post_text_is_public( $post ) ) {
 		return;
 	}
-	// v9.88.0: a password-protected post IS status=publish, and the commit
-	// payload carries the entire normalized post_content to a PUBLIC,
-	// append-only ledger (irreversible: git history + a Bitcoin anchor).
-	// sn_prov_credential() already gates on this; the recording leg did not.
-	if ( '' !== (string) ( $post->post_password ?? '' ) ) {
-		return;
-	}
+	// Back in public: what was recorded before it left and never sent gives way
+	// to what it says now. Unchanged, it is the same edit and keeps its label.
+	$was = sn_post_text_is_public( $post_before ) ? null : sn_prov_drop_unsent( $post_id );
 	// (The notes-category check now lives inside sn_prov_subject_kind() above,
 	// which runs before the status and password gates. Keeping a second copy
 	// here would silently re-exclude pages, which have no category at all.)
-	sn_prov_record( $post, sn_prov_author( $post ) );
+	$chain = sn_prov_record( $post, sn_prov_author( $post ) );
+	$head  = $chain ? end( $chain ) : array();
+	if ( isset( $was['change_class'], $head['bearing_hash'] ) && $was['bearing_hash'] === $head['bearing_hash'] && ! isset( $head['change_class'] ) ) {
+		sn_prov_set_change_class( $post_id, $head['version'], $was['change_class'] );
+	}
 }
 add_action( 'wp_after_insert_post', 'sn_prov_on_after_insert', 20, 4 );
 
@@ -188,7 +194,7 @@ function sn_prov_twin_content_signed( $doc, $post ) {
 	if ( ! is_array( $doc ) || ! is_object( $post ) || '' === sn_prov_subject_kind( $post ) ) {
 		return $doc;
 	}
-	$doc['content_signed'] = sn_prov_normalize_v2( (string) ( $post->post_content ?? '' ) );
+	$doc['content_signed'] = sn_prov_normalize_v2( sn_scheduled_visible_content( $post->post_content ?? '' ) );
 	return $doc;
 }
 add_filter( 'sn_content_json_document', 'sn_prov_twin_content_signed', 10, 2 );

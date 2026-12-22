@@ -25,6 +25,11 @@ if ( ! function_exists( 'sn_cf_is_configured' ) ) { function sn_cf_is_configured
 if ( ! function_exists( 'sn_cf_purge_urls' ) ) { function sn_cf_purge_urls( $urls ) { $GLOBALS['__purged_urls'] = $urls; return true; } }
 if ( ! function_exists( 'sn_cf_purge_everything' ) ) { function sn_cf_purge_everything() { $GLOBALS['__purged_zone']++; return true; } }
 
+$GLOBALS['__tagged'] = false; $GLOBALS['__tag_purges'] = array(); $GLOBALS['__tag_ok'] = true; $GLOBALS['__send_last'] = 'ok';
+function sn_cf_tagged() { return $GLOBALS['__tagged']; }
+function sn_cf_purge_tag( $trigger ) { $GLOBALS['__tag_purges'][] = $trigger; return $GLOBALS['__tag_ok']; }
+function sn_cf_send_last() { return $GLOBALS['__send_last']; }
+
 require __DIR__ . '/../inc/schedule-cache.php';
 
 $pass = 0; $fail = 0;
@@ -76,6 +81,21 @@ $GLOBALS['__post_types'] = array(); $GLOBALS['__permalinks'] = array();
 $GLOBALS['__purged_urls'] = null;
 sn_schedule_fire_purge( $row );
 ok( array( 'https://x.test/old-slug/' ) === array_values( (array) $GLOBALS['__purged_urls'] ), 'deleted host: snapshot still purged' );
+
+// A theme that tags its answers: the boundary purges the site tag, which
+// covers every address and query string the block's page is stored under.
+$GLOBALS['__tagged'] = true; $GLOBALS['__post_types'] = array( 7 => 'post' ); $GLOBALS['__permalinks'] = array( 7 => 'https://x.test/old-slug/' );
+sn_schedule_purge_memo_reset();
+$GLOBALS['__purged_urls'] = null;
+ok( true === sn_schedule_fire_purge( $row ) && array( 'schedule' ) === $GLOBALS['__tag_purges'] && null === $GLOBALS['__purged_urls'], 'tagging theme: one purge of the site tag, no URL list' );
+$GLOBALS['__post_types'][8] = 'post'; $GLOBALS['__permalinks'][8] = 'https://x.test/other/';
+ok( true === sn_schedule_fire_purge( array( 'target_ref' => '8', 'purge_urls' => '["https://x.test/other/"]' ) + $row ) && array( 'schedule' ) === $GLOBALS['__tag_purges'], 'tagging theme: another post with the same boundary needs no second purge' );
+sn_schedule_purge_memo_reset();
+$GLOBALS['__tag_ok'] = false; $GLOBALS['__send_last'] = 'queued';
+ok( true === sn_schedule_fire_purge( $row ), 'tagging theme: a purge waiting for its retry is dispatched' );
+sn_schedule_purge_memo_reset();
+$GLOBALS['__send_last'] = 'failed';
+ok( false === sn_schedule_fire_purge( $row ), 'tagging theme: a refused purge holds the row for the next tick' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

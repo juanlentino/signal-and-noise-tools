@@ -96,6 +96,7 @@ if ( ! function_exists( 'get_post_type_object' ) ) { function get_post_type_obje
 // Real block markup through core's parser and serializers: the fingerprint apply splices bytes.
 if ( ! function_exists( 'apply_filters' ) ) { function apply_filters( $hook, $value ) { return $value; } }
 if ( ! defined( 'SNT_TEST_WITH_BLOCKS_PHP' ) ) { define( 'SNT_TEST_WITH_BLOCKS_PHP', true ); }
+require_once __DIR__ . '/lib/wp-core-kses.php'; // The active-content gate reads the proposed post with core's HTML API and kses.
 require_once __DIR__ . '/lib/wp-core-blocks.php';
 if ( ! function_exists( 'parse_blocks' ) ) {
 	function parse_blocks( $content ) {

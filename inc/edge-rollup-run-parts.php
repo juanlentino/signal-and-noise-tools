@@ -279,7 +279,7 @@ function sn_edge_top_dim( $dim, $from, $to, $limit = 10 ) {
 	), ARRAY_A );
 	$out = array();
 	foreach ( (array) $rows as $r ) {
-		$out[] = array( 'value' => (string) ( $r['value'] ?? '' ), 'requests' => (int) ( $r['requests'] ?? 0 ), 'bytes' => (int) ( $r['bytes'] ?? 0 ) );
+		$out[] = array( 'value' => sn_door_mask( $r['value'] ?? '' ), 'requests' => (int) ( $r['requests'] ?? 0 ), 'bytes' => (int) ( $r['bytes'] ?? 0 ) );
 	}
 	return $out;
 }

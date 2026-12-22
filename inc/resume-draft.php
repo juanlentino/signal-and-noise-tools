@@ -140,8 +140,8 @@ function sn_resume_refresh_outputs() {
 	if ( function_exists( 'sn_content_route_purge' ) ) {
 		sn_content_route_purge( '/resume' );
 	}
-	// The agent copies are cached untagged, and a change the page body does not
-	// render (the email) rewrites no page: only their URLs reach them.
+	// A change the page body does not render (the email) rewrites no page, so no
+	// save purges the agent copies: their URLs do.
 	if ( function_exists( 'sn_cf_purge_urls' ) && function_exists( 'sn_cf_resume_format_urls' ) ) {
 		sn_cf_purge_urls( sn_cf_resume_format_urls( (object) array( 'post_type' => 'page', 'post_name' => 'resume' ) ) );
 	}

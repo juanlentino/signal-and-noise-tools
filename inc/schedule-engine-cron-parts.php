@@ -30,17 +30,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  *     window has closed. Purge; on a dispatched purge advance to `done`.
  *   - BOTH boundaries already past on a single (late/missed) fire: advance all
  *     the way to `done` with exactly ONE purge. The net visible change is "now
- *     hidden", and the purge is by-URL (the same URL list either way), so a
- *     second purge would be redundant work for no additional invalidation.
+ *     hidden", and one purge covers the same copies either way, so a second
+ *     would be redundant work for no additional invalidation.
  *
  * Purge / retry coupling: every transition calls sn_schedule_purge_urls with the
- * row's purge_urls. Because that wrapper is fire-and-forget, it returns FALSE
- * only when Cloudflare is unconfigured or the URL list is empty. On FALSE the
- * boundary is NOT advanced: the status is set to `error` and last_run is
- * stamped, so the row is held for a later re-fire / reconcile to retry (when
- * creds appear, or a re-arm re-runs it). On TRUE the status advances as above.
- * The error state is therefore mainly the unconfigured path plus the retry hook;
- * on a configured site the purge dispatches and the status advances.
+ * row's purge_urls. That wrapper returns FALSE when Cloudflare is unconfigured,
+ * refuses the purge, or the URL list is empty. On FALSE the boundary is NOT
+ * advanced: the status is set to `error` and last_run is stamped, so the row is
+ * held for a later re-fire / reconcile to retry. On TRUE the status advances as
+ * above.
  *
  * Persistence is by id via sn_schedule_update_status (NOT upsert): the handler
  * mutates an existing row, and empty-schedule_id rows would duplicate under
@@ -83,7 +81,7 @@ function sn_schedule_fire( $row_id ) {
 	// current permalink for post fragments, zone escalation for reused
 	// containers — same TRUE=dispatched / FALSE=retry contract.
 	if ( $hide_due && in_array( $status, array( 'queued', 'active', 'error' ), true ) ) {
-		if ( sn_schedule_fire_purge( $row ) ) {
+		if ( sn_schedule_try_purge( $row, $end_ts ) ) {
 			sn_schedule_update_status( (int) $row['id'], 'done', $last_run );
 		} else {
 			sn_schedule_update_status( (int) $row['id'], 'error', $last_run );
@@ -94,7 +92,7 @@ function sn_schedule_fire( $row_id ) {
 	// REVEAL: the window has opened but not yet closed. Only a not-yet-active row
 	// (queued, or an error row retrying the reveal) transitions here.
 	if ( $reveal_due && in_array( $status, array( 'queued', 'error' ), true ) ) {
-		if ( sn_schedule_fire_purge( $row ) ) {
+		if ( sn_schedule_try_purge( $row, $start_ts ) ) {
 			sn_schedule_update_status( (int) $row['id'], 'active', $last_run );
 		} else {
 			sn_schedule_update_status( (int) $row['id'], 'error', $last_run );
@@ -108,6 +106,32 @@ function sn_schedule_fire( $row_id ) {
 	sn_schedule_update_status( (int) $row['id'], $status, $last_run );
 }
 add_action( SN_SCHEDULE_FIRE_HOOK, 'sn_schedule_fire' );
+
+/**
+ * Purge for the boundary that is due. One that Cloudflare refused is tried
+ * again on every tick: the first try moved the date pages and feeds send as
+ * Last-Modified, so a repeat leaves it.
+ *
+ * Boundaries that had passed when a purge was sent share it. One that passes
+ * later in the same request, and one whose turn comes after a repeat, sends its
+ * own (the memo is in schedule-cache.php).
+ *
+ * @param array    $row A schedule row.
+ * @param int|null $due When the boundary passed (Unix time); null for a window with no start.
+ * @return bool As sn_schedule_fire_purge().
+ */
+function sn_schedule_try_purge( array $row, $due ) {
+	static $covers = 0; // boundaries up to this moment share the purge sent for the first of them.
+	$repeat        = 'error' === (string) ( $row['status'] ?? '' ) && (int) sn_schedule_boundary_ts( $row['last_run'] ?? null ) >= (int) $due;
+	if ( ! $repeat && (int) $due > $covers ) {
+		sn_schedule_purge_memo_reset();
+		$covers = (int) current_time( 'timestamp', true );
+	}
+	$GLOBALS['sn_cf_send_keeps_date'] = $repeat;
+	$sent                             = sn_schedule_fire_purge( $row );
+	unset( $GLOBALS['sn_cf_send_keeps_date'] );
+	return $sent;
+}
 
 /**
  * Clear every boundary event of one row: the per-boundary args
@@ -135,7 +159,8 @@ function sn_schedule_clear_row_crons( $row_id ) {
  *      status has not advanced to match, call sn_schedule_fire( id ) to run the
  *      missed transition NOW. The predicate is the inverse of the fire state
  *      machine's "is anything due":
- *        - a queued/error row whose start has passed (reveal overdue), OR
+ *        - a queued/error row whose start has passed, or an error row with no
+ *          start (reveal overdue), OR
  *        - an active/error row whose end has passed (hide overdue), OR
  *        - a queued row whose end has passed (both-passed missed event).
  *      A `done` row is terminal and never re-fires; an `active` row with no end
@@ -167,7 +192,7 @@ function sn_schedule_reconcile() {
 
 		// CATCH UP a missed boundary: is anything due that the status has not
 		// advanced past? Mirrors the fire state machine's due-tests.
-		$reveal_overdue = ( null !== $start_ts && $now >= $start_ts && in_array( $status, array( 'queued', 'error' ), true ) );
+		$reveal_overdue = null === $start_ts ? 'error' === $status : $now >= $start_ts && in_array( $status, array( 'queued', 'error' ), true );
 		$hide_overdue   = ( null !== $end_ts && $now >= $end_ts && in_array( $status, array( 'queued', 'active', 'error' ), true ) );
 		if ( $reveal_overdue || $hide_overdue ) {
 			sn_schedule_fire( $row_id );

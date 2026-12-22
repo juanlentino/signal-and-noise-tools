@@ -39,6 +39,8 @@ class WPQ_Stub {
 	public function get( $k, $d = '' ) { return $this->vars[ $k ] ?? $d; }
 }
 
+require_once __DIR__ . '/lib/wp-core-blocks.php'; // WP_Block_Processor, for a body with a Scheduled block.
+function current_time( $type, $gmt = 0 ) { return strtotime( '2026-06-01 12:00:00 UTC' ); }
 require_once __DIR__ . '/../inc/ml-kernel.php';
 require_once __DIR__ . '/../inc/corpus-integrity-scan.php'; // snt_corpus_integrity_sentence_at()
 require_once __DIR__ . '/../inc/notes-search-ranking.php';
@@ -224,6 +226,20 @@ seed_index( $search_docs, $stats );
 snt_search_rank_notes( '', true );
 $tagged = snt_search_posts_clauses( $base, new WPQ_Stub( array( 's' => 'ledger', 'sn_notes_search' => true, 'tax_query' => array( array( 'taxonomy' => 'post_tag', 'terms' => 3 ) ) ) ) );
 ok( $tagged === $base, 'a flagged query that also carries a tax_query is left byte-identical — ranking never widens a tag archive' );
+
+echo "\nGroup: the quote is from what the note's page shows now\n";
+$block = static fn( $attrs, $text ) => '<!-- wp:signal-noise/scheduled ' . $attrs . ' --><p>' . $text . '</p><!-- /wp:signal-noise/scheduled -->';
+$keep  = $GLOBALS['__posts'][11] ?? null;
+$GLOBALS['__posts'][11] = (object) array( 'ID' => 11, 'post_content' => '<p>Nothing here.</p>' . $block( '{"from":"2099-01-01 00:00:00"}', 'The ledger opens on Friday.' ) );
+ok( 'EXCERPT' === snt_search_snippet( 'EXCERPT', 11, 'ledger' ), 'a closed Scheduled block is not quoted: the excerpt stands' );
+$GLOBALS['__posts'][11]->post_content = $block( '{"from":"2020-01-01 00:00:00"}', 'The ledger opens on Friday.' );
+ok( 'The <mark>ledger</mark> opens on Friday.' === snt_search_snippet( 'EXCERPT', 11, 'ledger' ), 'an open one is' );
+// On the site the ledger's own normalizer makes the prose.
+if ( ! function_exists( 'sn_prov_normalize_v2' ) ) { function sn_prov_normalize_v2( $c ) { $GLOBALS['__normalized'] = true; return wp_strip_all_tags( $c ); } }
+ok( 'The <mark>ledger</mark> opens on Friday.' === snt_search_snippet( 'EXCERPT', 11, 'ledger' ) && ! empty( $GLOBALS['__normalized'] ), 'with the ledger\'s normalizer: an open block is quoted' );
+$GLOBALS['__posts'][11]->post_content = '<p>Nothing here.</p>' . $block( '{"from":"2099-01-01 00:00:00"}', 'The ledger opens on Friday.' );
+ok( 'EXCERPT' === snt_search_snippet( 'EXCERPT', 11, 'ledger' ), 'and a closed one is not' );
+$GLOBALS['__posts'][11] = $keep;
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

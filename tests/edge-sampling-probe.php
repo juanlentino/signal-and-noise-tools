@@ -8,6 +8,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); 
 define( 'ABSPATH', __DIR__ . '/' );
 if ( ! defined( 'DAY_IN_SECONDS' ) ) { define( 'DAY_IN_SECONDS', 86400 ); }
 function add_action( $h, $c = null, $p = 10, $a = 1 ) {}
+function sn_setting( $k, $d = '' ) { return 'login.slug' === $k ? 'door-k7q' : $d; }
 $GLOBALS['__cfg']  = array( 'token' => 't', 'zone' => 'z' );
 $GLOBALS['__resp'] = array();
 function sn_edge_config() { return $GLOBALS['__cfg']; }
@@ -22,6 +23,7 @@ function sn_edge_query( $query, $vars = array(), &$error = null ) {
 	$error = 'no fixture';
 	return null;
 }
+require __DIR__ . '/../inc/login-door-mask.php';
 require __DIR__ . '/../inc/abilities-edge-sampling-probe.php';
 
 $pass = 0; $fail = 0;
@@ -39,19 +41,19 @@ ok( 0 === $s['sampled_rows'] && $s['count'] === $s['count_times_interval'], 'at 
 
 echo "\nGroup 2: the probe\n";
 $GLOBALS['__resp'] = array(
-	'a:httpRequestsAdaptiveGroups' => array( 'a' => array( array( 'count' => 3, 'avg' => array( 'sampleInterval' => 1 ), 'dimensions' => array( 'edgeResponseStatus' => 504, 'originResponseStatus' => 0, 'clientRequestPath' => '/x' ) ) ) ),
+	'a:httpRequestsAdaptiveGroups' => array( 'a' => array( array( 'count' => 3, 'avg' => array( 'sampleInterval' => 1 ), 'dimensions' => array( 'edgeResponseStatus' => 504, 'originResponseStatus' => 0, 'clientRequestPath' => '/x' ) ), array( 'count' => 1, 'dimensions' => array( 'edgeResponseStatus' => 522, 'clientRequestPath' => '/door-k7q' ) ) ) ),
 	'b:httpRequestsAdaptiveGroups' => array( 'b' => array(
 		array( 'count' => 2, 'dimensions' => array( 'requestSource' => 'edgeWorkerFetch', 'edgeResponseStatus' => 504 ) ),
 		array( 'count' => 1, 'dimensions' => array( 'requestSource' => 'eyeball', 'edgeResponseStatus' => 504 ) ),
 	) ),
 );
 $r = snt_ability_edge_sampling_probe();
-ok( 'measured' === $r['state'] && 3 === $r['sampling']['count'] && '/x' === $r['top_groups'][0]['path'], 'reading A: the sampled 5xx groups and their paths' );
+ok( 'measured' === $r['state'] && 4 === $r['sampling']['count'] && array( '/x', '/(login)' ) === array_column( $r['top_groups'], 'path' ), 'reading A: the sampled 5xx groups and their paths, the sign-in address as /(login)' );
 ok( array( 'edgeWorkerFetch 504' => 2, 'eyeball 504' => 1 ) === $r['by_request_source'], 'reading B: 5xx split by request source, largest first' );
 
 $GLOBALS['__resp']['b:httpRequestsAdaptiveGroups'] = 'unknown field "requestSource"';
 $r = snt_ability_edge_sampling_probe();
-ok( null === $r['by_request_source'] && false !== strpos( $r['source_error'], 'requestSource' ) && 3 === $r['sampling']['count'], 'a refused B reports its own error and leaves A intact' );
+ok( null === $r['by_request_source'] && false !== strpos( $r['source_error'], 'requestSource' ) && 4 === $r['sampling']['count'], 'a refused B reports its own error and leaves A intact' );
 
 $GLOBALS['__cfg'] = null;
 ok( array( 'state' => 'unconfigured' ) === snt_ability_edge_sampling_probe(), 'unconfigured: says so, spends no call' );

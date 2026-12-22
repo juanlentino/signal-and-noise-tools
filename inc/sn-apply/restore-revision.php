@@ -117,7 +117,9 @@
  *
  * The response's `rollback` ALWAYS points at the snapshot from step 2 — the
  * pre-restore live state — NEVER at the revision that was just restored.
- * Rolling back a restore must undo it, not re-apply it.
+ * Rolling back a restore must undo it, not re-apply it. A snapshot this type
+ * would refuse (it brings back a script or a frame) is offered as
+ * `manual_restore`: the owner restores it in wp-admin.
  *
  * ── The apply_staged_meta default: TRUE, and why ──
  *
@@ -179,6 +181,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   snt_sn_apply_bad_payload           (422) — revision_id missing/non-positive
  *   snt_sn_apply_revision_not_found    (404)
  *   snt_sn_apply_revision_wrong_parent (409) — names BOTH ids
+ *   snt_sn_apply_active_content        (422): names what the restore would add
  */
 function snt_sn_apply_restore_revision_precheck( $post_id, array $payload ) {
 	$post_id     = (int) $post_id;
@@ -218,6 +221,18 @@ function snt_sn_apply_restore_revision_precheck( $post_id, array $payload ) {
 			),
 			array( 'status' => 409 )
 		);
+	}
+
+	// A restore is a live write: what it adds is held to the same rule as an edit.
+	$diff = snt_sn_apply_revision_diff( $revision_id );
+	if ( is_wp_error( $diff ) ) {
+		return $diff;
+	}
+	foreach ( $diff['fields_changed'] as $field ) {
+		$active = snt_sn_apply_splice_active_error( $diff['before'][ $field ], $diff['after'][ $field ], $field . ' of the revision' );
+		if ( is_wp_error( $active ) ) {
+			return $active;
+		}
 	}
 
 	return true;

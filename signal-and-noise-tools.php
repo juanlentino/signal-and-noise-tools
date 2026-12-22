@@ -376,6 +376,7 @@ require_once SNT_PATH . 'inc/mcp/mcp-protocol-seen.php'; // which protocol versi
 require_once SNT_PATH . 'inc/mcp/mcp-modern.php'; // v14.2.0: the 2026-07-28 revision, dual-era; after mcp-server.php because it reuses its envelope helpers and the same tool/resource/prompt handlers.
 require_once SNT_PATH . 'inc/mcp/mcp-rw-guard.php'; // v9.51.0: rw-door credential split + kill switch (lane SEC-A) — before mcp-endpoint.php, which calls it.
 require_once SNT_PATH . 'inc/mcp/mcp-read-binding.php'; // 2026-10-26 audit N0, read half: the read door's optional bound credential.
+require_once SNT_PATH . 'inc/mcp/mcp-run-route-name.php'; // a run request names one ability, the one in its path: before the scope and the door guards read it.
 require_once SNT_PATH . 'inc/mcp/mcp-rw-credential-scope.php'; // 2026-10-26 audit N5/N0: the write door's bound credential reaches /mcp-rw and its tools' run routes only.
 require_once SNT_PATH . 'inc/mcp/mcp-read-guard.php'; // v10.9.0: read-door kill switch (isolated from the rw guard by design) — before mcp-endpoint.php, which calls it.
 require_once SNT_PATH . 'inc/mcp/mcp-remote-guard.php'; // R3 §3D Increment 1: remote analytics kill switch (fail-CLOSED on absence) — isolated from the read/rw guards by design.
@@ -721,6 +722,7 @@ require_once __DIR__ . '/inc/ml-related-manifest.php';
 require_once __DIR__ . '/inc/site-map-json.php';
 require_once __DIR__ . '/inc/agent-tools.php';         // 15.6.0: every tool an agent can call, by door; the bridge's half of the model.
 require_once __DIR__ . '/inc/agent-tools-admin.php';   // 15.6.0: AI › Agent tools, classic.
+require_once __DIR__ . '/inc/public-text-core.php'; // core's search and Footnotes block read what a post's page holds now
 require_once __DIR__ . '/inc/notes-search-ranking.php'; // v14.0.0: notes search ranked by the kernel (reads the search index ml-artifacts writes; shapes the theme's /notes/?s= query via posts_clauses; snippet via sn_notes_search_snippet)
 require_once __DIR__ . '/inc/note-dossier.php';            // v13.100.0: the note dossier vocabulary + composer (needs nothing at load)
 require_once __DIR__ . '/inc/note-dossier-trust.php';      // trust: ledger record, signer, citations, the re-check (readers guarded)

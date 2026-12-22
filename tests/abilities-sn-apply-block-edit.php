@@ -955,5 +955,19 @@ $r = be_call( 'batch', array( 'mode' => 'publish', 'change' => array( 'change_cl
 ) ) ) ) );
 ok( is_wp_error( $r ) && 'snt_sn_apply_validation_failed' === $r->get_error_code() && array() === $GLOBALS['__class_at_write'], 'CC.14: change.type batch is judged on its combined result: a notice inside it refuses reading_aid' );
 
+/* The whole post is compared for every block edit: here each half is inert, and only the join runs. */
+$html   = static function ( $h ) { return "<!-- wp:html -->$h<!-- /wp:html -->"; };
+$halves = $p1 . "\n\n" . $html( "<a title='" ) . "\n\n" . $html( "'></a>" ) . "\n\n" . $html( "<p title='onclick=x'></p><i title='><img src=x onerror=alert(1)>'></i>" );
+tf_post( 900, array( 'post_content' => $halves ) );
+foreach ( array( 'block_delete' => array( 'block_path' => '0/4' ), 'block_move' => array( 'block_path' => '0/4', 'position' => 'end' ) ) as $t => $locate ) {
+	foreach ( array( true, false ) as $dry ) {
+		tf_reset_writes();
+		$r    = be_call( $t, array( 'dry_run' => $dry, 'change' => array( 'fingerprint' => snt_corpus_content_hash( $halves ), 'payload' => $locate + array( 'blocks' => '__unset', 'anchor' => '__unset' ) ) ) );
+		$text = is_wp_error( $r ) ? $r->get_error_message() : (string) wp_json_encode( $r );
+		ok( false !== strpos( $text, 'onerror=' ) && false !== strpos( $text, 'active_content' ), "JOIN: $t that would join two halves is refused by name, " . ( $dry ? 'dry run' : 'write' ) );
+		eq( $halves, (string) get_post( 900 )->post_content, "JOIN: ...and the post is untouched after the $t" );
+	}
+}
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

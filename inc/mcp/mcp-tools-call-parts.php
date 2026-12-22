@@ -105,15 +105,6 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 		return array( 'error' => array( 'code' => -32602, 'message' => 'Invalid arguments: arguments must be an object.' ) );
 	}
 
-	// v9.88.0 (hardening gate): clear-template-overrides is deliberately held off
-	// BOTH doors, but purge-all-caches advertises include_template_overrides,
-	// which reaches the same irreversible wp_delete_post sweep of every
-	// wp_template / wp_template_part row. Scrub the flag at the
-	// rw door so the curation contract actually holds; cache purge stays usable.
-	if ( defined( 'SN_MCP_DOOR_RW' ) && SN_MCP_DOOR_RW === $door && 'signal-noise/purge-all-caches' === $slug ) {
-		unset( $args['include_template_overrides'] );
-	}
-
 	// SEC: reject arguments that violate the advertised input schema BEFORE
 	// execute(), so a caller who believes they constrained a call is told they
 	// did not. Ordered ahead of the permission check (2026-12, core 7.2's

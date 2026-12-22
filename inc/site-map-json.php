@@ -23,6 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_scheduled_visible_content().
+
 const SN_SITE_MAP_OPT  = 'sn_site_map';
 const SN_SITE_MAP_PATH = '/notes/index.json';
 
@@ -48,10 +50,7 @@ function sn_site_map_papers() {
  * @return bool
  */
 function sn_site_map_visible( $p ) {
-	if ( '' !== (string) ( $p->post_password ?? '' ) ) {
-		return false;
-	}
-	return '1' !== (string) get_post_meta( (int) $p->ID, '_sn_noindex', true );
+	return sn_post_text_is_public( $p ) && '1' !== (string) get_post_meta( (int) $p->ID, '_sn_noindex', true );
 }
 
 /**
@@ -167,11 +166,31 @@ add_action( SNT_ML_REBUILD_ASYNC_HOOK, 'sn_site_map_refresh', 20 );
 /**
  * The stored map, or null when never built. Never builds.
  *
+ * Each row is asked again whether its post is visible now, by the rule the
+ * build uses, so a page or note withdrawn since the build is not in it.
+ *
  * @return array<string,mixed>|null
  */
 function sn_site_map_read() {
-	$stored = get_option( SN_SITE_MAP_OPT );
-	return is_array( $stored ) ? $stored : null;
+	$map = get_option( SN_SITE_MAP_OPT );
+	if ( ! is_array( $map ) ) {
+		return null;
+	}
+	$lists = array_intersect( array( 'notes', 'pages', 'pillars' ), array_keys( $map ) );
+	$ids   = array();
+	foreach ( $lists as $list ) {
+		$ids = array_merge( $ids, array_column( (array) $map[ $list ], 'id' ) );
+	}
+	$posts = $ids ? get_posts( array( 'include' => array_unique( $ids ), 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'update_post_term_cache' => false ) ) : array();
+	$shown = array_column( array_filter( $posts, 'sn_site_map_visible' ), 'ID', 'ID' );
+	foreach ( $lists as $list ) {
+		$map[ $list ]           = array_values( array_filter( (array) $map[ $list ], static fn( $row ) => isset( $shown[ (int) ( $row['id'] ?? 0 ) ] ) ) );
+		$map['counts'][ $list ] = count( $map[ $list ] );
+	}
+	foreach ( (array) ( $map['pillars'] ?? array() ) as $i => $pillar ) {
+		$map['pillars'][ $i ]['notes'] = array_values( array_intersect( (array) ( $pillar['notes'] ?? array() ), $shown ) );
+	}
+	return $map;
 }
 
 /**

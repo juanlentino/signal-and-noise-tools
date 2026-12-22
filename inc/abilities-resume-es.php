@@ -5,7 +5,8 @@
  * again."). The Spanish text is stored in an option (inc/resume-es.php); this
  * reads it, checks a replacement and, when asked, writes it and re-renders /cv
  * and its PDF. Dry run by default. A phone is refused anywhere in the document:
- * contact details always come from the English résumé.
+ * contact details always come from the English résumé. The page it would render is
+ * held to the rule every agent write of a body is held to.
  *
  * @package SignalNoiseTools
  */
@@ -13,6 +14,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/sn-apply/active-content.php'; // snt_sn_apply_active_in_body(), used by the refusal below.
 
 /** The largest Spanish document the write takes, in bytes of JSON. */
 const SN_RESUME_ES_APPLY_MAX = 200000;
@@ -37,7 +40,11 @@ function snt_resume_es_refusal( $doc ) {
 	}
 	$merged = sn_resume_es_merge( $doc, array(), '' );
 	$body   = $merged ? (string) sn_resume_es_render( static fn() => sn_resume_page_body( $merged, '' ) ) : '';
-	return '' === $body ? 'document does not render: it needs at least one experience entry or publication' : '';
+	if ( '' === $body ) {
+		return 'document does not render: it needs at least one experience entry or publication';
+	}
+	$active = array_unique( array_column( snt_sn_apply_active_in_body( $body ), 0 ) );
+	return array() === $active ? '' : 'document holds something an agent write may not add: ' . implode( ', ', $active );
 }
 
 /**

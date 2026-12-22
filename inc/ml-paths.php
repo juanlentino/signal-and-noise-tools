@@ -30,6 +30,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public().
+
 if ( ! function_exists( 'snt_ml_path_for_post' ) ) {
 	/**
 	 * Resolve the reading path a post sits on.
@@ -55,6 +57,9 @@ if ( ! function_exists( 'snt_ml_path_for_post' ) ) {
 			$pos           = array_search( $post_id, $path, true );
 			if ( false === $pos || count( $path ) < 2 ) {
 				continue;
+			}
+			if ( array() !== array_filter( $path, static fn( $id ) => ! sn_post_text_is_public( get_post( $id ) ) ) ) {
+				return array(); // the label is made of its notes' words: the next build names the ones still public.
 			}
 			return array(
 				'label'    => (string) ( $cluster['label'] ?? '' ),

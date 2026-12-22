@@ -53,9 +53,10 @@ function sn_seo_singular_last_modified_gmt( $post ) {
 
 /**
  * When the rendered markup last changed for reasons a post row cannot show: a
- * theme or plugin update, a Styles save, a manual purge. Each runs the purge
- * chain, which records the time BEFORE it purges (sn_seo_record_render_change()
- * in inc/seo-validators.php). The theme's sn_last_purge_report is stamped at
+ * theme or plugin update, a Styles save, a manual purge, or another post's
+ * change that reaches every page. The purge chain, and sn_cf_api_send() for a
+ * call that covers every page, record the time BEFORE they purge
+ * (sn_seo_record_render_change() in inc/seo-validators.php). The theme's sn_last_purge_report is stamped at
  * the END of the chain, after the re-warm, so it only answers until the first
  * recorded flush. 0 if unknown.
  *

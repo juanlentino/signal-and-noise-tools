@@ -29,6 +29,7 @@ $GLOBALS['wpdb'] = new class {
 	public function get_results( $sql, $mode = null ) { return $GLOBALS['__rows']; }
 };
 
+require __DIR__ . '/../inc/login-door-mask.php';
 require __DIR__ . '/../inc/edge-error-when.php';
 
 $g = static function ( $minute, $path, $edge = 522, $colo = 'MIA', $src = 'eyeball', $count = 1 ) {

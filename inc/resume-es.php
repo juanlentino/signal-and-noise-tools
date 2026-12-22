@@ -18,8 +18,9 @@
  * a draft by inc/bilingual-seed.php) is filled whenever the Spanish file, the
  * English contact details or the page engine's revision (SN_RESUME_ENGINE_REV,
  * the bump that re-renders /resume) change, on the next admin load; the PDF is
- * regenerated with it, and every time the English PDF is generated. The
- * page's status is never touched: the owner publishes /cv/.
+ * regenerated with it, and every time the English PDF is generated. The PDF
+ * exists only while /cv/ is published without a password. The page's status is
+ * never touched: the owner publishes /cv/.
  *
  * @package SignalNoiseTools
  */
@@ -130,6 +131,10 @@ function sn_resume_es_sync_page() {
  * @return bool
  */
 function sn_resume_es_pdf_generate() {
+	if ( null === sn_jsonresume_page( SN_RESUME_ES_SLUG ) ) {
+		sn_resume_es_sync_page(); // its text stays current; its PDF waits for the page.
+		return false;
+	}
 	$doc = sn_resume_es_doc();
 	$loc = function_exists( 'sn_resume_pdf_location' ) ? sn_resume_pdf_location() : null;
 	if ( ! $doc || null === $loc || ! wp_mkdir_p( $loc['dir'] ) ) {
@@ -161,13 +166,39 @@ function sn_resume_es_pdf_generate() {
 	$hash = hash( 'sha256', $result['bytes'] );
 	$url  = $loc['url'] . '/' . SN_RESUME_ES_PDF_FILE;
 	update_option( SN_RESUME_ES_PDF_OPT, array( 'sha256' => $hash, 'url' => $url . '?v=' . substr( $hash, 0, 8 ), 'generated' => gmdate( 'c' ) ), false );
-	if ( function_exists( 'sn_cf_purge_urls' ) ) {
-		sn_cf_purge_urls( array( $url ) );
+	if ( function_exists( 'sn_cf_purge_prefix' ) ) {
+		sn_cf_purge_prefix( $url ); // with every ?v= it had.
 	}
 	sn_resume_es_sync_page();
 	return true;
 }
 add_action( 'sn_resume_pdf_generated', 'sn_resume_es_pdf_generate' );
+
+/**
+ * The Spanish PDF is a file in a public folder, so it exists only while /cv/ is
+ * published without a password. Asked after every save and deletion, and on the
+ * five-minute tick.
+ */
+function sn_resume_es_pdf_check() {
+	$loc  = function_exists( 'sn_resume_pdf_location' ) ? sn_resume_pdf_location() : null;
+	$file = null === $loc ? '' : $loc['dir'] . '/' . SN_RESUME_ES_PDF_FILE;
+	if ( '' === $file || ! file_exists( $file ) || null !== sn_jsonresume_page( SN_RESUME_ES_SLUG ) ) {
+		return;
+	}
+	wp_delete_file( $file );
+	if ( file_exists( $file ) ) { // still there: the PDF box says so, and the next check tries again.
+		sn_resume_pdf_record_error( SN_RESUME_ES_PDF_OPT, new WP_Error( 'sn_resume_pdf_delete', 'The PDF file could not be removed.' ) );
+		return;
+	}
+	delete_option( SN_RESUME_ES_PDF_OPT );
+	delete_option( SN_RESUME_ES_SYNC_OPT ); // so the first admin load after /cv/ is public again builds it.
+	if ( function_exists( 'sn_cf_purge_prefix' ) ) {
+		sn_cf_purge_prefix( $loc['url'] . '/' . SN_RESUME_ES_PDF_FILE );
+	}
+}
+add_action( 'wp_after_insert_post', 'sn_resume_es_pdf_check', 40, 0 );
+add_action( 'after_delete_post', 'sn_resume_es_pdf_check', 40, 0 );
+add_action( 'sn_schedule_reconcile', 'sn_resume_es_pdf_check', 10, 0 ); // SN_SCHEDULE_RECONCILE_HOOK (inc/schedule-engine.php).
 
 /**
  * Log and record a failed Spanish PDF, so it is never a silent false.
@@ -209,7 +240,8 @@ function sn_resume_es_maybe_sync() {
 	if ( ! current_user_can( 'publish_pages' ) || ! get_page_by_path( SN_RESUME_ES_SLUG, OBJECT, 'page' ) ) {
 		return;
 	}
-	$state = sn_resume_es_sync_state( function_exists( 'sn_resume_doc_get' ) ? sn_resume_doc_get() : array(), SN_RESUME_ENGINE_REV );
+	$state = sn_resume_es_sync_state( function_exists( 'sn_resume_doc_get' ) ? sn_resume_doc_get() : array(), SN_RESUME_ENGINE_REV )
+		. ( null === sn_jsonresume_page( SN_RESUME_ES_SLUG ) ? ':unpublished' : '' ); // so publishing /cv/ builds its PDF.
 	if ( get_option( SN_RESUME_ES_SYNC_OPT ) === $state || get_transient( 'sn_resume_es_backoff' ) ) {
 		return;
 	}

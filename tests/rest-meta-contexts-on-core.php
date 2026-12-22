@@ -78,7 +78,7 @@ $stored = static function ( $type ) {
 };
 $GLOBALS['__rows'] = array( 7 => $stored( 'post' ), 8 => $stored( 'page' ) );
 
-$public = array( '_sn_canonical_url', '_sn_evergreen', '_sn_meta_description', '_sn_noarchive', '_sn_nofollow', '_sn_noimageindex', '_sn_noindex', '_sn_og_card_title', '_sn_og_image_url', '_sn_seo_title' );
+$public = array( '_sn_canonical_url', '_sn_evergreen', '_sn_noarchive', '_sn_nofollow', '_sn_noimageindex', '_sn_noindex', '_sn_og_image_url' );
 $pages  = array_merge( $public, array( '_sn_en_counterpart', '_sn_pillar', '_sn_pillar_designation', '_sn_prov_sign' ) );
 sort( $pages );
 
@@ -92,13 +92,13 @@ ok( $files === $found, 'every file that registers post meta is loaded here: ' . 
 ok( array() === $GLOBALS['__wrong'], 'core accepts every registration' . ( $GLOBALS['__wrong'] ? ': ' . implode( '; ', $GLOBALS['__wrong'] ) : '' ) );
 
 echo "\nGroup: the view context\n";
-ok( $public === sorted_keys( answer( 7, 'view' ) ), 'a note answers the ten keys listed here and no other: ' . implode( ', ', array_diff( sorted_keys( answer( 7, 'view' ) ), $public ) ) );
-ok( $pages === sorted_keys( answer( 8, 'view' ) ), 'a page answers those ten, its pillar pair, signing and pairing keys, and no other: ' . implode( ', ', array_diff( sorted_keys( answer( 8, 'view' ) ), $pages ) ) );
-ok( 'stored _sn_seo_title' === ( answer( 7, 'view' )['_sn_seo_title'] ?? null ), 'and their stored values' );
+ok( $public === sorted_keys( answer( 7, 'view' ) ), 'a note answers the seven keys listed here and no other: ' . implode( ', ', array_diff( sorted_keys( answer( 7, 'view' ) ), $public ) ) );
+ok( $pages === sorted_keys( answer( 8, 'view' ) ), 'a page answers those seven, its pillar pair, signing and pairing keys, and no other: ' . implode( ', ', array_diff( sorted_keys( answer( 8, 'view' ) ), $pages ) ) );
+ok( 'stored _sn_canonical_url' === ( answer( 7, 'view' )['_sn_canonical_url'] ?? null ), 'and their stored values' );
 ok( null === answer( 7, 'embed' ), 'the embed context carries no meta' );
 
 echo "\nGroup: the edit context, which the editor asks for and core answers a save in\n";
-foreach ( array( '_sn_focus_keyword', '_sn_jev_collision', '_sn_jev_tells' ) as $key ) {
+foreach ( array( '_sn_focus_keyword', '_sn_jev_collision', '_sn_jev_tells', '_sn_meta_description', '_sn_og_card_title', '_sn_seo_title' ) as $key ) {
 	ok( "stored $key" === ( answer( 7, 'edit' )[ $key ] ?? null ), "$key is in the edit answer of a note, with its stored value" );
 }
 ok( 'stored _sn_focus_keyword' === ( answer( 8, 'edit' )['_sn_focus_keyword'] ?? null ), '_sn_focus_keyword is in the edit answer of a page, with its stored value' );

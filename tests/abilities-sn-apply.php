@@ -112,6 +112,7 @@ if ( ! function_exists( 'get_post_type_object' ) ) { function get_post_type_obje
 // Real block markup through core's parser and serializers: the fingerprint apply splices bytes.
 if ( ! function_exists( 'apply_filters' ) ) { function apply_filters( $hook, $value ) { return $value; } }
 if ( ! defined( 'SNT_TEST_WITH_BLOCKS_PHP' ) ) { define( 'SNT_TEST_WITH_BLOCKS_PHP', true ); }
+require_once __DIR__ . '/lib/wp-core-kses.php'; // The active-content gate reads the proposed post with core's HTML API and kses.
 require_once __DIR__ . '/lib/wp-core-blocks.php';
 if ( ! function_exists( 'parse_blocks' ) ) {
 	function parse_blocks( $content ) {
@@ -576,6 +577,20 @@ foreach ( array( 'surface', 'block_fingerprint', 'candidate_type' ) as $sn_k ) {
 	) );
 	ok( is_wp_error( $sn_r ), "a dismissal missing $sn_k refuses" );
 }
+// The names are kept beside the post, so they have the length dismiss-candidate itself declares.
+foreach ( array( 'block_fingerprint', 'candidate_type' ) as $sn_k ) {
+	foreach ( array( 64 => false, 65 => true ) as $sn_len => $sn_refused ) {
+		$sn_r = snt_ability_sn_apply( array(
+			'target'  => array( 'post_id' => 100 ),
+			'change'  => array( 'type' => 'dismiss', 'payload' => array( $sn_k => str_repeat( 'a', $sn_len ) ) + array( 'surface' => 'block-migrations', 'block_fingerprint' => 'abc', 'candidate_type' => 'x' ) ),
+			'mode'    => 'publish',
+			'dry_run' => true,
+		) );
+		ok( $sn_refused === is_wp_error( $sn_r ), "a $sn_k of $sn_len characters " . ( $sn_refused ? 'is refused' : 'is accepted' ) );
+	}
+}
+$sn_ids = array_map( static fn( $print ) => snt_sn_apply_gate2_dismiss( array( 'payload' => array( 'surface' => 'block-migrations', 'block_fingerprint' => $print, 'candidate_type' => '' ) ) )['findings'][0]['finding_id'] ?? null, array( 'abc', 'abd' ) );
+ok( isset( $sn_ids[0], $sn_ids[1] ) && $sn_ids[0] !== $sn_ids[1], 'the finding is named after its candidate' );
 
 echo "\nGroup: two exclusions the options framing reverses (Phase 3)\n";
 //

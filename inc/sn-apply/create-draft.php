@@ -169,11 +169,11 @@ function snt_sn_apply_gate2_create_draft( array $payload ) {
 		);
 	} else {
 		$checks[] = 'active_content';
-		$active   = snt_sn_apply_active_content_error( $content, 'payload.content' );
+		$active   = snt_sn_apply_create_draft_active_error( $payload );
 		if ( is_wp_error( $active ) ) {
 			$findings[] = snt_sn_validate_finding(
 				'create_draft', 'active_content', 'error', $active->get_error_message(),
-				implode( ', ', snt_sn_apply_active_constructs( $content ) ), null, array(), 'create_draft|active_content'
+				implode( ', ', $active->get_error_data()['constructs'] ), null, array(), 'create_draft|active_content'
 			);
 		}
 		$checks[]  = 'block_pattern';
@@ -362,6 +362,25 @@ function snt_sn_apply_resolve_tag_ids( array $tag_names ) {
 }
 
 /**
+ * The refusal for the first field of a new draft that carries active content:
+ * WordPress prints a title and an excerpt as markup, the same as a body.
+ *
+ * @param array $payload
+ * @return true|WP_Error
+ */
+function snt_sn_apply_create_draft_active_error( array $payload ) {
+	foreach ( array( 'title', 'content', 'excerpt' ) as $field ) {
+		$text   = (string) ( $payload[ $field ] ?? '' );
+		$found  = 'content' === $field ? snt_sn_apply_active_in_body( $text ) : snt_sn_apply_active_found( $text );
+		$active = snt_sn_apply_active_refusal( array_values( array_unique( array_column( $found, 0 ) ) ), 'payload.' . $field );
+		if ( is_wp_error( $active ) ) {
+			return $active;
+		}
+	}
+	return true;
+}
+
+/**
  * Gate-passed, non-dry-run write for create_draft. This is the "gate-checked
  * draft insert" this file's header docblock describes — the ACTUAL new-post
  * write, not a staged revision (there is no parent post to stage against).
@@ -385,7 +404,7 @@ function snt_sn_apply_write_create_draft( array $payload ) {
 	$content = (string) ( $payload['content'] ?? '' );
 
 	// Defense in depth: gate 2 already refuses this, but the write must hold alone.
-	$active = snt_sn_apply_active_content_error( $content, 'payload.content' );
+	$active = snt_sn_apply_create_draft_active_error( $payload );
 	if ( is_wp_error( $active ) ) {
 		return $active;
 	}

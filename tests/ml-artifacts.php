@@ -128,6 +128,9 @@ if ( ! function_exists( 'get_posts' ) ) {
 		return $cap > 0 ? array_slice( $out, 0, $cap ) : $out;
 	}
 }
+if ( ! function_exists( 'get_post' ) ) {
+	function get_post( $id = null ) { return $GLOBALS['__posts'][ (int) $id ] ?? null; }
+}
 if ( ! function_exists( 'get_post_status' ) ) {
 	function get_post_status( $id ) {
 		$p = $GLOBALS['__posts'][ (int) $id ] ?? null;
@@ -204,6 +207,8 @@ if ( ! function_exists( 'wp_enqueue_style' ) ) {
 
 // ─── Load the SUTs (real kernel, real corpus walk) ───────────────────
 require_once __DIR__ . '/lib/wp-html-api.php'; // core's real HTML API: the code under test reads markup through it.
+require_once __DIR__ . '/lib/wp-core-blocks.php'; // WP_Block_Processor, for a body with a Scheduled block.
+if ( ! function_exists( 'current_time' ) ) { function current_time( $type, $gmt = 0 ) { return strtotime( '2026-06-01 12:00:00 UTC' ); } }
 require __DIR__ . '/../inc/ml-kernel.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-pipelines.php';
@@ -496,10 +501,35 @@ ok( is_array( snt_ml_search_index() ), 'and the reader returns that array — an
 echo "\nGroup (i): no PHP notices/warnings anywhere in the suite\n";
 ok( array() === $GLOBALS['__php_errors'], '(i) zero notices/warnings/deprecations raised: ' . implode( ' | ', $GLOBALS['__php_errors'] ) );
 
+echo "\nGroup: the build reads only public text\n";
+$body = static fn( $w ) => '<!-- wp:paragraph --><p>Harbor cranes lift cargo beside the harbor. ' . $w . '</p><!-- /wp:paragraph -->';
+$GLOBALS['__posts'] = array(
+	21 => tf_post( 21, 'publish', $body( 'Cranes and cargo.' ) ),
+	22 => tf_post( 22, 'publish', $body( 'Cargo again.' ) . '<!-- wp:signal-noise/scheduled {"from":"2099-01-01 00:00:00"} -->' . str_repeat( ' quokka merger', 9 ) . ' <a href="/notes/post-23/">later</a><!-- /wp:signal-noise/scheduled -->' ),
+	23 => tf_post( 23, 'publish', $body( str_repeat( 'zebra budget ', 9 ) ) ),
+);
+$GLOBALS['__posts'][23]->post_password = 'pw';
+snt_ml_build_corpus();
+$docs = snt_ml_search_index()['docs'];
+ok( array( 21, 22 ) === array_keys( $docs ), 'a note with a password is not in the index' );
+ok( isset( $docs[22]['tf']['cargo'] ) && ! isset( $docs[22]['tf']['quokka'] ) && ! isset( $docs[22]['tf']['merger'] ), 'the words of a closed Scheduled block are not in it' );
+$labels = implode( ' ', array_column( snt_ml_topics_get(), 'label' ) );
+ok( '' !== $labels && ! preg_match( '/zebra|budget|quokka|merger/', $labels ), "nor in a topic label: $labels" );
+ok( array( 21 ) === array_column( snt_ml_related_for_post( 22, 5 ), 'post_id' ), 'and a note with a password is no related note' );
+$GLOBALS['__posts'][21]->post_password = 'pw';
+ok( array() === snt_ml_related_for_post( 21, 5 ) && array() === snt_ml_related_for_post( 22, 5 ), 'a note that gets a password has no related notes and is nobody\'s, before any rebuild' );
+$GLOBALS['__posts'][21]->post_password = '';
+ok( array( 22 ) === array_column( snt_ml_related_for_post( 21, 5 ), 'post_id' ), 'and has them again without it' );
+ok( in_array( 'snt_ml_schedule_rebuild', $GLOBALS['__test_actions']['sn_schedule_fire'] ?? array(), true ), 'when a Scheduled block opens or closes, a rebuild is queued' );
+$GLOBALS['__embed_on']      = true;
+$GLOBALS['__embed_fail_id'] = 0;
+snt_ml_build_corpus();
+ok( snt_corpus_content_hash( sn_scheduled_visible_content( $GLOBALS['__posts'][22]->post_content ) ) === ( $GLOBALS['__embed_hash'][22] ?? '' ), 'a note is embedded again when the text on its page changes: the stamp is of that text' );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );
 
 function snt_ml_embed_configured() { return ! empty( $GLOBALS['__embed_on'] ); }
-function snt_ml_embedding_for_post( $post_id, $hash ) { return -1 === ( $GLOBALS['__embed_fail_id'] ?? 0 ) ? array() : array( 1.0, (float) ( $post_id % 3 ), 0.5 ); }
+function snt_ml_embedding_for_post( $post_id, $hash ) { $GLOBALS['__embed_hash'][ $post_id ] = $hash; return -1 === ( $GLOBALS['__embed_fail_id'] ?? 0 ) ? array() : array( 1.0, (float) ( $post_id % 3 ), 0.5 ); }
 function snt_ml_vec_cosine( $a, $b ) { $d = 0.0; $na = 0.0; $nb = 0.0; foreach ( $a as $i => $x ) { $d += $x * $b[ $i ]; $na += $x * $x; $nb += $b[ $i ] * $b[ $i ]; } return ( $na && $nb ) ? $d / sqrt( $na * $nb ) : 0.0; }
-function get_post_field( $field, $id ) { return ''; } // the embedding stub ignores the content hash
+function get_post_field( $field, $id ) { return $GLOBALS['__posts'][ (int) $id ]->$field ?? ''; }

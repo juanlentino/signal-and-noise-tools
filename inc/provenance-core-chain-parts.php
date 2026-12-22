@@ -40,7 +40,7 @@ function sn_prov_bearing_fields( $post, $author ) {
 	return array(
 		'algo'         => SN_PROV_ALGO,
 		'author'       => (string) $author,
-		'content'      => sn_prov_normalize_v2( $post->post_content ),
+		'content'      => sn_prov_normalize_v2( sn_scheduled_visible_content( $post->post_content ) ),
 		'note_uid'     => sn_prov_note_uid( $post->ID ),
 		'published_at' => sn_prov_published_at( $post ),
 		'title'        => (string) get_the_title( $post ),
@@ -95,6 +95,20 @@ function sn_prov_content_hash( $canonical_json ) {
 function sn_prov_get_chain( $post_id ) {
 	$chain = get_post_meta( (int) $post_id, SN_PROV_CHAIN_META, true );
 	return is_array( $chain ) ? $chain : array();
+}
+
+/**
+ * Read this post and its chain from the database next. A request that waits
+ * for the network, and a WP-Cron run with many jobs, can hold them for minutes
+ * while another request saves.
+ *
+ * @param int $post_id
+ */
+function sn_prov_read_again( $post_id ) {
+	if ( function_exists( 'wp_cache_delete' ) ) {
+		wp_cache_delete( (int) $post_id, 'posts' );
+		wp_cache_delete( (int) $post_id, 'post_meta' );
+	}
 }
 
 /**
@@ -214,6 +228,29 @@ function sn_prov_replace_head_commit( $post_id, array $commit ) {
 	sn_prov_put_chain( $post_id, $chain );
 	sn_prov_stamp_last_commit( (int) $post_id, $chain );
 	return $chain;
+}
+
+/**
+ * Take the versions that never left the site off the end of the chain. It stops
+ * at the first one that was sent or tried, so every number the ledger may hold
+ * keeps its content, and the next record takes the number that is free.
+ *
+ * @param int $post_id
+ * @return array|null The newest version taken off, or null when none was.
+ */
+function sn_prov_drop_unsent( $post_id ) {
+	sn_prov_read_again( $post_id );
+	$chain  = sn_prov_get_chain( $post_id );
+	$newest = null;
+	while ( $chain && sn_prov_commit_is_unsent( end( $chain ) ) ) {
+		$taken  = array_pop( $chain );
+		$newest = $newest ?? $taken;
+	}
+	if ( $newest ) {
+		sn_prov_put_chain( $post_id, $chain );
+		sn_prov_stamp_last_commit( (int) $post_id, $chain );
+	}
+	return $newest;
 }
 
 /**

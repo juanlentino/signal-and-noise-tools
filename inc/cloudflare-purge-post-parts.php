@@ -96,13 +96,12 @@ function sn_cf_post_purge_urls( $post_id, $post ) {
 /**
  * The post's Markdown twin (2026-10-24). The WordPress AI plugin's Markdown
  * Feeds experiment serves it at ?output_format=markdown and answers before the
- * theme tags the response, so the edge caches it untagged under that query
- * string (cf-cache-status: HIT): a tag purge never reaches it, and every save
- * path sends it by URL. Purging an address the edge does not hold costs
- * nothing.
+ * theme's own hook. It carries the tags inc/cloudflare-purge-tags.php gives
+ * every answer, so a tag purge clears it with any other parameter, and every
+ * save path sends its plain address too. Purging an address the edge does not
+ * hold costs nothing.
  *
- * The résumé pages' own copies (sn_cf_resume_format_urls()) go with it: they
- * answer the same way, before the theme tags them.
+ * The résumé pages' own copies (sn_cf_resume_format_urls()) go with it.
  *
  * @param WP_Post|object $post The post as the edge holds it (the pre-change post when leaving publish).
  * @return string[] Absolute URLs.
@@ -239,6 +238,30 @@ function sn_cf_sitemap_urls( $post_type ) {
 	return array_values( array_filter( $urls ) );
 }
 
+/**
+ * Clear every copy the edge can hold of a post, and of the pages that list it.
+ *
+ * @param int     $post_id Post ID.
+ * @param WP_Post $post    The post as it was published: its addresses are the ones the edge knows.
+ * @return void
+ */
+function sn_cf_purge_post_copies( $post_id, $post ) {
+	if ( sn_cf_tagged() ) {
+		sn_cf_purge_tag();
+		sn_cf_purge_urls( array_merge( sn_cf_sitemap_urls( $post->post_type ), sn_cf_markdown_twin_urls( $post ) ) );
+		return;
+	}
+	sn_cf_purge_urls( sn_cf_post_purge_urls( $post_id, $post ) );
+}
+
+// A published post deleted without the trash runs no save hook. After the
+// delete, so no request in between can store the page again.
+add_action( 'after_delete_post', function( $post_id, $post ) {
+	if ( 'publish' === $post->post_status && in_array( $post->post_type, array( 'post', 'page' ), true ) && sn_cf_is_configured() ) {
+		sn_cf_purge_post_copies( $post_id, $post );
+	}
+}, 30, 2 );
+
 add_action( 'wp_after_insert_post', function( $post_id, $post, $update, $post_before ) {
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 		return;
@@ -262,7 +285,7 @@ add_action( 'wp_after_insert_post', function( $post_id, $post, $update, $post_be
 	// 21.0.0: with a theme that tags its cached responses (15.2.0+), one tag
 	// purge refreshes every page, feed and machine file; seen clearing the live
 	// edge on 2026-10-03 (a no-change save turned unrelated pages from HIT to
-	// MISS). The sitemaps are core's and carry no tag, so they go by URL. The
+	// MISS). The sitemaps are core's: they carry the lists' tag and go by URL as well. The
 	// URL list, the first-publish zone purge and the post-save probe remain
 	// only as the path for an older theme.
 	// 2026-10-13: a note save that changed nothing another page lists purges
@@ -272,13 +295,12 @@ add_action( 'wp_after_insert_post', function( $post_id, $post, $update, $post_be
 			sn_cf_purge_note( $post_id, $post );
 			return;
 		}
-		sn_cf_purge_tag();
-		sn_cf_purge_urls( array_merge( sn_cf_sitemap_urls( $is_published ? $post->post_type : $post_before->post_type ), sn_cf_markdown_twin_urls( $is_published ? $post : $post_before ) ) );
+		sn_cf_purge_post_copies( $post_id, $is_published ? $post : $post_before );
 		return;
 	}
 
 	if ( ! $is_published ) {
-		sn_cf_purge_urls( sn_cf_post_purge_urls( $post_id, $post_before ) );
+		sn_cf_purge_post_copies( $post_id, $post_before );
 		return;
 	}
 

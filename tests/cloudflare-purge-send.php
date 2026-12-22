@@ -230,6 +230,21 @@ unset( $GLOBALS['sn_cf_site_editor_purged'] );
 ok( false === sn_cf_purge_on_site_editor_unpublish( 'trash', 'draft', $tp ) && false === sn_cf_purge_on_site_editor_unpublish( 'publish', 'publish', (object) array( 'ID' => 9, 'post_type' => 'wp_template_part', 'post_status' => 'publish' ) ) && 2 === count( $GLOBALS['__http'] ), 'a draft trashed, or a publish-to-publish transition (the save hook has it), purges nothing here' );
 ok( true === sn_cf_purge_on_site_editor_delete( 10, (object) array( 'ID' => 10, 'post_type' => 'wp_template', 'post_status' => 'publish' ) ) && 3 === count( $GLOBALS['__http'] ), 'deleting a published template ("Clear customizations") purges the tag' );
 unset( $GLOBALS['sn_cf_site_editor_purged'] );
+ok( in_array( array( 'save_post_wp_block', 'sn_cf_purge_on_site_editor_save', 2 ), $GLOBALS['__actions'], true ) && true === sn_cf_purge_on_site_editor_save( 11, (object) array( 'post_type' => 'wp_block', 'post_status' => 'publish' ) ) && 4 === count( $GLOBALS['__http'] ), 'a synced pattern save purges the tag: its text is in every page that uses it' );
+unset( $GLOBALS['sn_cf_site_editor_purged'] );
+echo "\nGroup: a call that covers every page moves the date pages send, first\n";
+if ( true ) { // declared here, not hoisted: the cases above run without it.
+	function sn_seo_record_render_change() { $GLOBALS['__moved'][] = count( $GLOBALS['__http'] ); }
+}
+$moved = static function ( $answers, $send ) { reset_all( $answers ); $GLOBALS['__moved'] = array(); $send(); return $GLOBALS['__moved']; };
+ok( array( 0 ) === $moved( array( array( 200, true ) ), static fn() => sn_cf_purge_tag( 'schedule' ) ), 'the site tag: once, before the call is sent' );
+ok( array( 0 ) === $moved( array( array( 503, false ) ), static fn() => sn_cf_purge_tag() ), 'and when Cloudflare cannot take the call yet' );
+ok( array( 0 ) === $moved( array( array( 200, true ) ), static fn() => sn_cf_purge_everything() ), 'the whole zone: the same' );
+ok( array() === $moved( array( array( 200, true ) ), static fn() => sn_cf_api_send( 'purge_cache', array( 'tags' => array( 'sn-render' ) ), 1 ) ), 'a retry of that call: not again' );
+$GLOBALS['sn_cf_send_keeps_date'] = true;
+ok( array() === $moved( array( array( 403, false ) ), static fn() => sn_cf_purge_tag( 'schedule' ) ) && 1 === count( $GLOBALS['__http'] ), 'a boundary tried again: the call is sent, the date stays' );
+unset( $GLOBALS['sn_cf_send_keeps_date'] );
+ok( array() === $moved( array( array( 200, true ), array( 200, true ) ), static function () { sn_cf_purge_urls( array( 'https://x.test/a/' ) ); sn_cf_api_send( 'purge_cache', array( 'tags' => array( 'sn-note-7', 'sn-lists' ) ) ); } ), 'a URL list, or one note\'s tags: no other page changed, so no date moves' );
 ok( in_array( array( 'transition_post_status', 'sn_cf_purge_on_site_editor_unpublish', 3 ), $GLOBALS['__actions'], true ) && in_array( array( 'before_delete_post', 'sn_cf_purge_on_site_editor_delete', 2 ), $GLOBALS['__actions'], true ), 'the unpublish and delete hooks are registered' );
 ok( 1 === substr_count( $purge_src, "sn_cf_purge_tag();" ) && false !== strpos( $purge_src, 'if ( sn_cf_tagged() ) {' ), 'the save handler purges the tag in one place, ahead of the older-theme path' );
 

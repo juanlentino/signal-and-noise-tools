@@ -37,6 +37,11 @@ function wp_remote_post( $url, $args ) { $GLOBALS['__last_url'] = $url; $GLOBALS
 function wp_remote_retrieve_response_code( $r ) { return $r['code'] ?? 0; }
 function wp_remote_retrieve_body( $r ) { return $r['body'] ?? ''; }
 
+require __DIR__ . '/lib/wp-core-blocks.php'; // core's own WP_Block_Processor, for a Scheduled block.
+function current_time( $type, $gmt = 0 ) { return strtotime( '2026-06-01 12:00:00 UTC' ); }
+function get_posts( $args ) { return array_keys( $GLOBALS['__posts'] ); }
+function snt_corpus_content_hash( $text ) { return md5( $text ); }
+function snt_ml_related_for_post() { return null; }
 require __DIR__ . '/../inc/ml-embeddings.php';
 require __DIR__ . '/../inc/ml-embeddings-compare.php';
 
@@ -87,6 +92,13 @@ $v2 = snt_ml_embedding_for_post( 7, 'hash-a' );
 ok( $v1 === $v2, 'same content hash -> served from cache (the 500 proves no call was made)' );
 $v3 = snt_ml_embedding_for_post( 7, 'hash-b' );
 ok( is_wp_error( $v3 ), 'a CHANGED content hash re-embeds — an edited note must not keep a stale vector' );
+
+$later = '<!-- wp:signal-noise/scheduled {"from":"2099-01-01 00:00:00"} --><p>Not yet.</p><!-- /wp:signal-noise/scheduled -->';
+$GLOBALS['__posts'] = array( 8 => array( 'title' => 'T', 'content' => '<p>On the page.</p>' . $later ) );
+ok( "T\n\nOn the page." === snt_ml_embed_text_for_post( 8 ), 'a note is embedded from the text its page shows now' );
+$GLOBALS['__http'] = array( 'code' => 200, 'body' => json_encode( array( 'result' => array( 'data' => array( array( 0.5, 0.5 ) ) ) ) ) );
+snt_ml_embedding_compare_corpus();
+ok( SNT_ML_EMBED_MODEL . ':' . md5( '<p>On the page.</p>' ) === get_post_meta( 8, SNT_ML_EMBED_STAMP_META, true ), 'and stamped with that text, so the vector is made again when a block opens' );
 
 echo "\nGroup: ranking is deterministic\n";
 $vectors = array( 1 => array( 1, 0 ), 2 => array( 0.9, 0.1 ), 3 => array( 0, 1 ), 4 => array( 0.9, 0.1 ) );

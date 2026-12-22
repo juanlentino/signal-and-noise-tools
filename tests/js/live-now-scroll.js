@@ -30,11 +30,11 @@ Object.assign( list.attrs, {
 } );
 global.document = {
 	hidden: false, readyState: 'complete',
-	querySelector: () => list,
+	querySelector: ( sel ) => ( 'script#sn-live-now-config' !== sel ? list : 'carrier' === process.argv[ 3 ] ? { textContent: process.argv[ 4 ] } : null ),
 	querySelectorAll: ( sel ) => ( '[data-sn-live-pages]' === sel ? [ list ] : [] ),
 	createElement: el,
 	addEventListener() {},
-	getElementById: ( id ) => ( 'carrier' === process.argv[ 3 ] && 'sn-live-now-config' === id ? { textContent: process.argv[ 4 ] } : null ),
+	getElementById: () => null,
 };
 global.window = { setInterval() {}, wp: { apiFetch: () => Promise.resolve( answer ) } };
 global.fetch = () => Promise.resolve( { ok: true, json: () => answer } );

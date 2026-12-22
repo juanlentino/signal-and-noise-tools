@@ -19,6 +19,7 @@ function update_option( $k, $v ) { $GLOBALS['opt'][ $k ] = $v; return true; }
 function add_option( $k, $v ) { if ( isset( $GLOBALS['opt'][ $k ] ) ) { return false; } $GLOBALS['opt'][ $k ] = $v; return true; }
 function delete_option( $k ) { unset( $GLOBALS['opt'][ $k ] ); return true; }
 function add_action() {}
+function add_filter() {}
 function doing_action( $h ) { return in_array( $h, $GLOBALS['doing'], true ); }
 function wp_doing_cron() { return $GLOBALS['cron']; }
 function current_action() { return end( $GLOBALS['doing'] ) ?: ''; }

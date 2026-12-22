@@ -56,7 +56,8 @@ function get_permalink( $id ) { return 'https://x.test/' . $GLOBALS['names'][ $i
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_url( $s ) { return (string) $s; }
 function sn_setting( $k, $d = '' ) { return $d; }
-function post_password_required( $id ) { return ! empty( $GLOBALS['pw'][ $id ] ); }
+function post_password_required( $id ) { return ! empty( $GLOBALS['pw'][ $id ] ) && empty( $GLOBALS['cookie'] ); }
+function get_post( $id ) { return isset( $GLOBALS['status'][ $id ] ) ? (object) array( 'ID' => $id, 'post_status' => $GLOBALS['status'][ $id ], 'post_password' => empty( $GLOBALS['pw'][ $id ] ) ? '' : 'pw' ) : null; }
 // What core's render callback reaches for.
 function get_the_ID() { return $GLOBALS['loop'] ?? $GLOBALS['q']; }
 function get_the_content() { return $GLOBALS['content'][ get_the_ID() ] ?? ''; }
@@ -123,6 +124,9 @@ $GLOBALS['status'][11]  = 'private';
 ok( '' === render_post_content( 21 ) && ! $armed(), 'a private English page lends no body' );
 $GLOBALS['status'][11] = 'publish'; $GLOBALS['pw'][11] = true;
 ok( '' === render_post_content( 21 ) && ! $armed(), 'a password-protected English page lends no body' );
+$GLOBALS['cookie'] = true;
+ok( '' === render_post_content( 21 ) && ! $armed(), 'nor to a visitor who has unlocked it: the Spanish page is one page for everybody' );
+$GLOBALS['cookie'] = false;
 $GLOBALS['pw'] = array();
 $GLOBALS['q']  = 11;
 ok( '<div class="entry-content wp-block-post-content is-layout-flow wp-block-post-content-is-layout-flow"><p>English body</p></div>' === render_post_content( 11 ) && ! $armed(), 'an English page never falls back' );

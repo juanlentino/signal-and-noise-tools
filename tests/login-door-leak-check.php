@@ -38,7 +38,7 @@ foreach ( array(
 }
 ok( ! in_array( 'https://site.test/notes/protected/', $s, true ), 'no protected post published, none read' );
 $GLOBALS['__protected'] = array( 77 );
-ok( in_array( 'https://site.test/notes/protected/', sn_door_leak_surfaces(), true ), 'a published password-protected post is read: core\'s password form posts to the door' );
+ok( in_array( 'https://site.test/notes/protected/', sn_door_leak_surfaces(), true ), 'a published password-protected post is read too' );
 $GLOBALS['__protected'] = array();
 
 ok( sn_door_leak_contains( '<script type="speculationrules">{"href_matches":"/door-k7q/*"}</script>', 'door-k7q' ), 'finds the door in a page body (the speculation-rules leak)' );

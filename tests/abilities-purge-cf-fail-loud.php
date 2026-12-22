@@ -70,6 +70,7 @@ function sn_cf_is_configured() { return $GLOBALS['__cf_configured']; }
 $GLOBALS['__probe_log'] = array();
 function snt_cf_probe_record( array $entry ) { $GLOBALS['__probe_log'][] = $entry; }
 function home_url( $p = '' ) { return 'https://juanlentino.com' . $p; }
+function sn_mcp_rw_authenticated_app_password_uuid() { return $GLOBALS['__app_pw'] ?? ''; } // '' = a wp-admin session or CLI
 
 require __DIR__ . '/../inc/abilities-system.php';
 
@@ -168,6 +169,18 @@ ok( false === ( $GLOBALS['__purge_filter_args']['object_cache'] ?? null ), 'S7.5
 seed_report( array( 'accepted' => true, 'http' => 200, 'cf_success' => true ), true );
 snt_ability_purge_all_caches( array( 'flush_object_cache' => true ) );
 ok( true === ( $GLOBALS['__purge_filter_args']['object_cache'] ?? null ) && false === ( $GLOBALS['__purge_filter_args']['template_overrides'] ?? null ), 'S7.6 flush_object_cache is the explicit Redis flush, and clears no overrides' );
+// S7.9: those two options are for a person in wp-admin. A call signed by an
+// Application Password is refused with the reason, and purges nothing.
+$GLOBALS['__app_pw'] = '11111111-2222-4333-8444-555555555555';
+foreach ( array( array( 'include_template_overrides' => true ), array( 'flush_object_cache' => true ), array( 'include_template_overrides' => '1', 'flush_object_cache' => '1' ) ) as $asked ) {
+	$GLOBALS['__purge_filter_args'] = null;
+	$out = snt_ability_purge_all_caches( $asked );
+	ok( is_wp_error( $out ) && 'snt_purge_wp_admin_only' === $out->get_error_code() && 403 === ( $out->data['status'] ?? null ) && null === $GLOBALS['__purge_filter_args'], 'S7.9 with an Application Password, ' . implode( ' + ', array_keys( $asked ) ) . ' is refused, 403, and nothing is purged' );
+}
+seed_report( array( 'accepted' => true, 'http' => 200, 'cf_success' => true ), true );
+$out = snt_ability_purge_all_caches( array( 'include_template_overrides' => false, 'flush_object_cache' => false ) );
+ok( true === ( $out['ok'] ?? null ) && false === ( $GLOBALS['__purge_filter_args']['object_cache'] ?? null ), 'S7.10 and the plain page-cache purge still works with one' );
+$GLOBALS['__app_pw'] = '';
 require_once __DIR__ . '/lib/inc-population.php'; // the module and its three parts files (split 2026-10-16)
 $sys_src = snt_test_abilities_system_src();
 ok( false === strpos( $sys_src, 'Use after deploys' ) && false !== strpos( $sys_src, 'NOT needed after a deploy or a post save' ), 'S7.7 the description no longer tells an agent to purge after deploys' );

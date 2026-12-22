@@ -19,18 +19,20 @@ $root = dirname( __DIR__ );
 $cgi  = trim( (string) shell_exec( 'command -v php-cgi 2>/dev/null' ) );
 $cgi  = '' !== $cgi ? $cgi : ( is_executable( dirname( PHP_BINARY ) . '/php-cgi' ) ? dirname( PHP_BINARY ) . '/php-cgi' : '' );
 $boot = sys_get_temp_dir() . '/sn-resume-ops-route-' . getmypid() . '.php';
-$run  = static function ( $uri, $bytes ) use ( $root, $cgi, $boot ) {
+$run  = static function ( $uri, $bytes, $page = array( 'publish', '' ) ) use ( $root, $cgi, $boot ) {
 	file_put_contents(
 		$boot,
 		'<?php define("ABSPATH","/");'
 		. 'function wp_kses($s,$a){return strip_tags((string)$s,"<strong><em><a>");} function sanitize_email($e){return (string)$e;}'
 		. 'function wp_parse_url($u,$c=-1){return parse_url($u,$c);} function wp_unslash($v){return $v;} function home_url($p=""){return "https://example.test".$p;}'
 		. 'function add_action(){} function status_header($c){http_response_code($c);}'
+		. 'define("OBJECT","OBJECT"); function get_page_by_path(){return (object)array("post_status"=>' . var_export( $page[0], true ) . ',"post_password"=>' . var_export( $page[1], true ) . ');}'
 		. '$GLOBALS["o"]=array("sn_resume_pdf_operations_bytes"=>' . var_export( null === $bytes ? '' : base64_encode( $bytes ), true ) . ');'
 		. 'function get_option($k,$d=false){ if("sn_resume_doc"===$k){ return array("experience"=>array(array("org"=>"A","roles"=>array(array("title"=>"T","bullets"=>array("b"))))),"variants"=>array("operations"=>array("headline"=>"H","pdf_file"=>"Ops.pdf"))); } return $GLOBALS["o"][$k] ?? $d; }'
 		. 'require ' . var_export( $root . '/inc/admin-post-actions/content.php', true ) . ';'
 		. 'require ' . var_export( $root . '/inc/resume-page.php', true ) . ';'
 		. 'require ' . var_export( $root . '/inc/resume-pdf/operations.php', true ) . ';'
+		. 'require ' . var_export( $root . '/inc/resume-jsonresume-route.php', true ) . ';'
 		. '$_SERVER["REQUEST_URI"]=' . var_export( $uri, true ) . ';'
 		. 'sn_resume_ops_pdf_maybe_serve(); echo "PASSED THROUGH";'
 	);
@@ -55,6 +57,10 @@ if ( '' === $cgi ) {
 	ok( 'PASSED THROUGH' === $through['body'] && false === strpos( $through['head'], 'x-robots-tag' ) && false === strpos( $through['head'], 'application/pdf' ), 'any other path passes through, without the PDF headers' );
 	ok( 'PASSED THROUGH' === $run( '/resume/Ops.pdf', null )['body'], 'before the first generation the address is the ordinary 404' );
 	ok( 'PASSED THROUGH' === $run( '/resume/Ops.pdf', 'not a pdf' )['body'], 'stored bytes that are not a PDF are never served' );
+	foreach ( array( 'a draft' => array( 'draft', '' ), 'private' => array( 'private', '' ), 'behind a password' => array( 'publish', 'pw' ) ) as $how => $page ) {
+		$out = $run( '/resume/Ops.pdf?v=1a2b3c4d', $pdf, $page );
+		ok( 'PASSED THROUGH' === $out['body'] && false === strpos( $out['head'], 'application/pdf' ), "while /resume is $how, the address is the ordinary 404" );
+	}
 	unlink( $boot );
 }
 

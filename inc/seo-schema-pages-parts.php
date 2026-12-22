@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/seo-meta-parts.php'; // sn_seo_view_description(): the description every node here prints.
 require_once __DIR__ . '/identity-person-name.php'; // sn_identity_person_name(): the name these nodes print
 
 /**
@@ -35,7 +36,7 @@ function sn_schema_article() {
 
 	$permalink   = get_permalink( $post );
 	$title       = wp_strip_all_tags( get_the_title( $post ) );
-	$description = sn_schema_article_description( $post );
+	$description = sn_seo_view_description( $post, sn_schema_article_description( $post ) );
 
 	// Seed the filter with the same default OG image URL that seo.php uses,
 	// so any filter listener that augments-rather-than-replaces produces
@@ -75,9 +76,13 @@ function sn_schema_article() {
 	// 15.9.2: what the headers already say, in the schema an answer engine
 	// reads: the notes are free to read, and the machine license is the RSL
 	// file the edge links as rel="license". Research register; a reader or a
-	// model can cite without guessing at terms.
-	$article['isAccessibleForFree'] = true;
-	$article['license']             = home_url( '/license.xml' );
+	// model can cite without guessing at terms. A post with a password is not
+	// free to read, and its length (wordCount, timeRequired) stays with its text.
+	$locked = '' !== (string) ( $post->post_password ?? '' );
+	if ( ! $locked ) {
+		$article['isAccessibleForFree'] = true;
+	}
+	$article['license'] = home_url( '/license.xml' );
 
 	if ( $image_url ) {
 		$article['image'] = array(
@@ -118,15 +123,16 @@ function sn_schema_article() {
 		$article['sameAs'] = 'https://doi.org/' . $sn_doi;
 	}
 
-	// wordCount — strip shortcodes + tags before counting words.
-	$word_count = snt_word_count( wp_strip_all_tags( strip_shortcodes( $post->post_content ) ) ); // v10.24.0: Unicode-safe — str_word_count published wrong schema.org numbers for digit-bearing prose.
+	// wordCount: the words the page shows now, without shortcodes and tags. The
+	// counter is Unicode-safe; str_word_count() misreads prose with digits.
+	$word_count = $locked ? 0 : snt_word_count( wp_strip_all_tags( strip_shortcodes( sn_scheduled_visible_content( $post->post_content ) ) ) );
 	if ( $word_count > 0 ) {
 		$article['wordCount'] = $word_count;
 	}
 
 	// timeRequired — ISO-8601 duration from the cached reading time. Reuse the
 	// theme/plugin reading-time helper; do NOT recompute.
-	if ( function_exists( 'sn_get_reading_time' ) ) {
+	if ( ! $locked && function_exists( 'sn_get_reading_time' ) ) {
 		$article['timeRequired'] = 'PT' . (int) sn_get_reading_time( $post ) . 'M';
 	}
 
@@ -178,7 +184,7 @@ function sn_schema_webpage() {
 	// (inc/resume-lane-address.php: /resume's operations lane). The breadcrumb
 	// reference below keeps the permalink: sn_schema_breadcrumb_list() mints its node there.
 	$url         = (string) apply_filters( 'sn_seo_view_url', $permalink, $post );
-	$description = (string) apply_filters( 'sn_seo_view_description', sn_schema_article_description( $post ), $post );
+	$description = sn_seo_view_description( $post, sn_schema_article_description( $post ) );
 
 	$webpage = array(
 		'@type'      => 'WebPage',

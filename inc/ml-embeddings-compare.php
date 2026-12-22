@@ -183,7 +183,7 @@ function snt_ml_embedding_compare_corpus( $depth = 5 ) {
 		// different definitions of "has this content changed" would drift, and
 		// the cache would go stale silently — the vector staying attached to
 		// text it no longer describes.
-		$hash = snt_corpus_content_hash( (string) get_post_field( 'post_content', (int) $pid ) );
+		$hash = snt_corpus_content_hash( sn_scheduled_visible_content( get_post_field( 'post_content', (int) $pid ) ) ); // of the text that is embedded.
 		$vec = snt_ml_embedding_for_post( (int) $pid, $hash );
 		if ( is_wp_error( $vec ) ) {
 			return $vec;
