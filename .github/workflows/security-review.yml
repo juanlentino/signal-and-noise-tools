@@ -177,3 +177,5 @@ jobs:
           # 2026-08-15 after producing zero comments in its entire history —
           # this is the one thing it knew that the security audit did not.
           custom-security-scan-instructions: '.github/security-scan-instructions.md'
+      - name: Require a finished scan
+        run: bash .github/scripts/scan-finished.sh claudecode-results.json
