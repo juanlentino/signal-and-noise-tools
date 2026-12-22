@@ -464,7 +464,8 @@ foreach ( array( '<p>a <&#129;img src=x onerror=alert(1)></p>', '<p>a <&#1&#129;
 	ok( array( 'content', 'excerpt' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => 'T', 'content' => $coded, 'excerpt' => $coded ) ) ), '...in a new draft too' );
 }
 ok( range( 128, 159 ) === array_values( array_filter( range( 1, 300 ), static fn( $n ) => is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', "<p>a &#$n; b</p>", 'f' ) ) ) ), '...all of them, from &#128; to &#159;, and no other' );
-ok( true === snt_sn_apply_splice_active_error( '<p>a</p>', '<p>a</p><p>1914&#8211;18, &#1290;, &#0129; and &#x81;</p>', 'f' ), 'control: a longer code, or one written another way, passes' );
+ok( is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', '<p>a &#0129; b</p>', 'f' ) ) && is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', "<p>a &#1\x0129; b</p>", 'f' ) ), '...and one that core\'s filter makes of what was written' );
+ok( true === snt_sn_apply_splice_active_error( '<p>a</p>', '<p>a</p><p>1914&#8211;18, &#1290; and &#x81;</p>', 'f' ), 'control: a longer code, or a hexadecimal one, passes' );
 ok( true === snt_sn_apply_splice_active_error( $coded, $coded, 'f' ) && is_wp_error( snt_sn_apply_splice_active_error( $coded, str_replace( '18', '19', $coded ), 'f' ) ), 'a stored text that holds one stays as it is' );
 foreach ( array( 'title', 'excerpt' ) as $field ) {
 	$read = static fn( $words ) => array_keys( snt_sn_apply_create_draft_active_errors( array( $field => $words, 'content' => '' ) ) );
@@ -472,6 +473,7 @@ foreach ( array( 'title', 'excerpt' ) as $field ) {
 	ok( array( $field ) === $read( 'On <p>https://example.com/a</p> and more' ), '...and in a paragraph of its own' );
 	ok( array() === $read( 'On https://example.com/a and more' ) && array() === $read( "On\nplain words\nand more" ), "control: an address inside a line of its $field passes, and so do two lines" );
 }
+ok( array( 'title' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => "On\n\nhttps://example.com/a&quot;<p>\n\nand more", 'content' => '' ) ) ), 'a title is read with its tags and without them' );
 foreach ( array( "On\nhttps:&#47;&#47;example.com/a\nand more", "On\r\rhttps://example.com/a\r\rand more", 'On&#13;&#13;https://example.com/a&#13;&#13;and more' ) as $title ) {
 	ok( array( 'title' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => $title, 'content' => '' ) ) ), '...a title as a citation prints it too, decoded and with any line end: ' . addcslashes( $title, "\r\n" ) );
 }

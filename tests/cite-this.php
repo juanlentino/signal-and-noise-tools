@@ -91,6 +91,12 @@ mknote( 16, 'early-in-month', 'Early in the month', '2026-10-01 10:00:00', '2026
 ok( str_starts_with( sn_cite_this_for( 16 )['apa'], 'Lentino, J. (2026, October 5).' ), 'a day under 10 is not zero-padded (APA writes October 5)' );
 mknote( 17, 'missing-stamp', 'Missing stamp', '2026-10-01 10:00:00', '2026-10-01 10:00:00', array( array( 'version' => 1, 'committed_at' => '2026-10-01T10:00:00Z' ), array( 'version' => 2 ) ), '10.5281/zenodo.117', 'production', array( SN_ZENODO_AT_META => '2026-10-05T00:00:00+00:00' ) );
 ok( 1 === sn_zenodo_doi_version( 17 ) && '' === sn_cite_this_for( 17 )['doi'], 'a version with no commit time is never taken as deposited (else the v1 DOI would sit under Version 2)' );
+
+echo "\nGroup E: one line\n";
+mknote( 18, 'two-lines', "One.\n\nhttps://example.com/a\"&#13;&#10;&#10;Two,\tand &lt;b&gt;.", '2026-10-16 20:08:00', '2026-10-17 01:58:28', array( array( 'version' => 1 ) ) );
+$c = sn_cite_this_for( 18 );
+ok( 'One. https://example.com/a" Two, and <b>.' === $c['title'], 'a title is one line in its citation, whatever line ends it holds, written out or as codes' );
+ok( str_contains( $c['apa'], "). {$c['title']} (Version 1)." ) && str_contains( $c['bibtex'], '  title = {One. https://example.com/a" Two, and <b>.},' ), '...in APA and in BibTeX' );
 mknote( 18, 'genesis-only', 'Genesis only', '2026-10-01 10:00:00', '2026-10-01 10:00:00', array( array( 'version' => 0, 'genesis' => true, 'committed_at' => '2026-10-01T10:00:00Z' ) ), '10.5281/zenodo.118' );
 ok( '' === sn_cite_this_for( 18 )['doi'], 'a founding snapshot claims no version, so it is never matched to a DOI' );
 

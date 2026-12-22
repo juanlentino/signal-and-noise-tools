@@ -361,10 +361,11 @@ function snt_sn_apply_resolve_tag_ids( array $tag_names ) {
 }
 
 /**
- * The refusal of each field of a new draft that carries active content:
- * WordPress prints a title and an excerpt as markup, the same as a body, and a
- * citation prints the title again without its tags and decoded. The description and the card title are plain words, read as sent and as core
- * stores them.
+ * The refusal of each field of a new draft that carries active content.
+ * WordPress prints a title and an excerpt as markup, the same as a body. A title
+ * is also read without its tags, as written and decoded: a citation prints it
+ * that way. The description and the card title are plain words, read as sent and
+ * as core stores them.
  *
  * @param array $payload
  * @return array<string,WP_Error> By field. Empty when the draft is clean.
@@ -372,7 +373,7 @@ function snt_sn_apply_resolve_tag_ids( array $tag_names ) {
 function snt_sn_apply_create_draft_active_errors( array $payload ) {
 	$words   = static fn( $text ) => array_merge( snt_sn_apply_active_text( $text ), snt_sn_apply_active_text( sanitize_textarea_field( $text ) ) );
 	$readers = array(
-		'title'            => static fn( $text ) => array_merge( snt_sn_apply_active_in_body( $text ), snt_sn_apply_active_in_body( str_replace( '<', '&lt;', WP_HTML_Decoder::decode_text_node( strip_tags( $text ) ) ) ) ),
+		'title'            => static fn( $text ) => array_merge( snt_sn_apply_active_in_body( $text ), snt_sn_apply_active_in_body( strip_tags( $text ) ), snt_sn_apply_active_in_body( str_replace( '<', '&lt;', WP_HTML_Decoder::decode_text_node( strip_tags( $text ) ) ) ) ),
 		'content'          => 'snt_sn_apply_active_in_body',
 		'excerpt'          => 'snt_sn_apply_active_in_body',
 		'meta_description' => $words,
