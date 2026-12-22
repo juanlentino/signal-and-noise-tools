@@ -17,6 +17,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 const SNT_AROWS_MAX_STORED = 20000; // Stored groups read per query; past it the answer says truncated.
 
 /**
+ * The site's routes with no post or tag behind them, and the posts page, which
+ * url_to_postid() does not resolve. The alerts read the same list.
+ *
+ * @return string[]
+ */
+function snt_site_routes() {
+	return (array) apply_filters( 'snt_alerts_archive_routes', array( '/notes/', '/notes/tags/', '/index/' ) );
+}
+
+/**
  * The canonical paths that are the site's own content, built once per request:
  * the home page, the known archive routes, published posts and pages, and tag
  * archives. Everything else a visitor asked for is "(unmatched)".
@@ -30,11 +40,11 @@ function snt_arows_real_paths() {
 	}
 	$real  = array( '/' => true );
 	$path  = static fn( $url ) => sn_analytics_canonical_path( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) );
-	foreach ( (array) apply_filters( 'snt_alerts_archive_routes', array( '/notes/', '/provenance/' ) ) as $route ) {
+	foreach ( snt_site_routes() as $route ) {
 		$real[ sn_analytics_canonical_path( (string) $route ) ] = true;
 	}
-	foreach ( get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) ) as $id ) {
-		$real[ $path( get_permalink( $id ) ) ] = true;
+	foreach ( get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => -1, 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false ) ) as $post ) { // whole posts: a permalink then needs no query of its own.
+		$real[ $path( get_permalink( $post ) ) ] = true;
 	}
 	$tags = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => true ) );
 	foreach ( is_array( $tags ) ? $tags : array() as $t ) {
@@ -86,9 +96,8 @@ function snt_arows_fetch( array $q, $from, $to ) {
 			$sql   .= " AND {$canon} = %s";
 			$args[] = $q['path'];
 		}
-		if ( 'link_code' === $other ) { // coded résumé links only; snt_arows_clean() reads the code out.
-			$sql   .= ' AND path LIKE %s';
-			$args[] = $wpdb->esc_like( '/r/' ) . '%';
+		if ( 'link_code' === $other ) { // coded links only; snt_arows_clean() reads the code out.
+			$sql .= ' AND ' . str_replace( '%', '%%', sn_link_code_paths_sql( 'path' ) );
 		}
 		$group = array_filter( array( in_array( $other, array( 'path', 'link_code' ), true ) ? $canon : '', $day ? 'day' : '' ) );
 		$sql  .= ( $group ? ' GROUP BY ' . implode( ', ', $group ) : '' ) . ' LIMIT %d';

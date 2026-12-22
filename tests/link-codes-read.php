@@ -58,12 +58,14 @@ $sum = sn_link_codes_summary( array(
 ok( array( 'zed', 'hera' ) === array_column( $sum, 'code' ), 'one row per code, both spellings folded, a malformed code dropped, last seen first' );
 ok( array( 'code' => 'hera', 'first_seen' => '2026-10-17', 'last_seen' => '2026-10-29', 'views' => 5, 'human' => 3, 'suspect' => 1, 'bot' => 0 ) === $sum[1], 'first and last seen across classes, views summed, visitor-days by class' );
 ok( 0 === $sum[0]['bot'] && 2 === $sum[0]['views'], 'a NULL visitor-day count is 0, not a fatal; its views still count' );
+$both = sn_link_codes_summary( array( array( 'path' => '/r/hera', 'class' => 'human', 'first_day' => '2026-10-20', 'last_day' => '2026-10-20', 'views' => '1', 'visitor_days' => '1' ), array( 'path' => '/cv/hera/', 'class' => 'human', 'first_day' => '2026-10-21', 'last_day' => '2026-10-21', 'views' => '2', 'visitor_days' => '1' ), array( 'path' => '/cv/', 'class' => 'human', 'first_day' => '2026-10-21', 'last_day' => '2026-10-21', 'views' => '9', 'visitor_days' => '9' ) ) );
+ok( array( 'cv/hera' => 2, 'hera' => 1 ) === array_column( $both, 'views', 'code' ), 'the résumé\'s link and the CV\'s to the same person are two rows; the plain CV is none' );
 $sql = sn_link_codes_summary_sql( 'wp_sn_analytics_daily' );
-ok( false !== strpos( $sql, 'SUM(pageview_visits) AS visitor_days' ) && false !== strpos( $sql, 'FROM wp_sn_analytics_daily' ) && false !== strpos( $sql, 'path LIKE %s' ) && false !== strpos( $sql, 'day BETWEEN %s AND %s' ) && false !== strpos( $sql, 'GROUP BY path, class' ), 'the durable read: coded paths in the range, by path and class' );
+ok( false !== strpos( $sql, 'SUM(pageview_visits) AS visitor_days' ) && false !== strpos( $sql, 'FROM wp_sn_analytics_daily' ) && false !== strpos( $sql, 'WHERE ' . str_replace( '%', '%%', sn_link_code_paths_sql( 'path' ) ) . ' AND day BETWEEN' ) && false !== strpos( $sql, 'day BETWEEN %s AND %s' ) && false !== strpos( $sql, 'GROUP BY path, class' ), 'the durable read: coded paths in the range, by path and class' );
 
 echo "\nGroup: per visitor-day, Analytics Engine\n";
 $sql = sn_link_codes_visits_sql( 90, 'America/New_York' );
-ok( false !== strpos( $sql, "blob1 = 'pv'" ) && false !== strpos( $sql, "blob2 LIKE '/r/%'" ) && false !== strpos( $sql, 'LOWER90' ), 'page views on coded paths, last 90 days' );
+ok( false !== strpos( $sql, "blob1 = 'pv'" ) && false !== strpos( $sql, 'AND ' . sn_link_code_paths_sql( 'blob2' ) . ' AND' ) && false !== strpos( $sql, 'LOWER90' ), 'page views on coded paths, last 90 days' );
 ok( false !== strpos( $sql, "'America/New_York') AS day" ), 'the day in site time' );
 ok( false !== strpos( $sql, 'substring(index1, 1, 16) AS vid' ) && false !== strpos( $sql, 'blob11 AS city' ) && false !== strpos( $sql, 'blob4 AS country' ) && false !== strpos( $sql, 'blob5 AS device' ) && false !== strpos( $sql, 'CLASSEXPR AS class' ), 'the visitor-day, city, country, device, and the read-time class' );
 ok( false !== strpos( $sql, 'GROUP BY vid, day, path, city, country, device, class' ) && false !== strpos( $sql, 'LIMIT ' . SN_LINK_CODES_LIMIT ), 'grouped and capped' );

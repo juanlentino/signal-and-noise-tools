@@ -219,7 +219,7 @@ Added 2026-10-10 because the remote door could answer "how much" and not "where"
 
 | Argument | Values | Default |
 |---|---|---|
-| `dimensions` | one to four of `path`, `referrer`, `country`, `region`, `city`, `device`, `link_code`, `day`, `hour`, `entry`, `exit`, `returning` (`link_code`: the code of a coded résumé link, `/r/CODE`; `day` and `hour` in site time; `entry`, `exit` and `returning` are a session's, with only `country`, `region`, `city`, `device`, `day` or `hour`) | required |
+| `dimensions` | one to four of `path`, `referrer`, `country`, `region`, `city`, `device`, `link_code`, `day`, `hour`, `entry`, `exit`, `returning` (`link_code`: the code of a coded résumé link, `/r/CODE`, or `cv/CODE` for a coded CV link, `/cv/CODE`; `day` and `hour` in site time; `entry`, `exit` and `returning` are a session's, with only `country`, `region`, `city`, `device`, `day` or `hour`) | required |
 | `range` | 7, 14, 30, 90, 365, all | 30 |
 | `from`, `to` | YYYY-MM-DD in site time, instead of `range` | none |
 | `source` | auto, stored, events, sessions | auto |

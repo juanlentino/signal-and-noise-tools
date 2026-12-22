@@ -37,7 +37,7 @@ function snt_analytics_fields() {
 			$dim( 'region', 'The visitor\'s region, as the network names it; (unknown) when it gave none.', 'place name', array( 'stored', 'events', 'sessions' ) ),
 			$dim( 'city', 'The visitor\'s city, as the network names it; (unknown) when it gave none.', 'place name', array( 'stored', 'events', 'sessions' ) ),
 			$dim( 'device', 'The kind of device, from the browser\'s description: mobile covers phones and tablets (iPad and iPod included); (unknown) when the browser sent none.', 'mobile | desktop | (unknown)', array( 'stored', 'events', 'sessions' ) ),
-			$dim( 'link_code', 'The code of a coded résumé link (/r/CODE returns CODE), read out of the stored path; a malformed one is (invalid).', 'code', array( 'stored', 'events' ) ),
+			$dim( 'link_code', 'The code of a coded link, the résumé\'s (/r/CODE returns CODE) or the Spanish CV\'s (/cv/CODE returns cv/CODE), read out of the stored path; a malformed one is (invalid).', 'code', array( 'stored', 'events' ) ),
 			$dim( 'resume_lane', 'The /resume lane a view showed, as the theme beacon reads it once per view and the analytics worker stores it (1.28.0): music or operations. (unknown) on every other page, and for a view stored before the worker kept it. The résumé\'s lane, not a traffic lane.', 'music | operations | (unknown)', array( 'events' ) ),
 			$dim( 'day', 'The day, in the site\'s time zone.', 'YYYY-MM-DD', array( 'stored', 'events', 'sessions' ) ),
 			$dim( 'hour', 'The hour of the day, in the site\'s time zone.', '00 to 23', array( 'events', 'sessions' ) ),

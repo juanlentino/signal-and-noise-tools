@@ -71,7 +71,7 @@ echo "\nA break is a REAL page\n";
 $probes = array( '2026-10-02' => array( '/_security/_authenticate' => 50, '/model/info' => 50, '/Dockerfile' => 50, '/notes/draft/' => 50, '/notes/gone/' => 50 ) );
 ok( array() === $eval( array( 'errors' => $probes ) ), 'scanner probes, a draft and a URL that resolves to nothing send nothing, even at 50 errors' );
 ok( array( 'break|/|2026-10-02', 'break|/notes/a/|2026-10-02', 'break|/notes/|2026-10-02' ) === $keys( $eval( array( 'errors' => array( '2026-10-02' => array( '/' => 3, '/notes/a/' => 3, '/notes/' => 3 ) ) + $probes ) ) ), 'the home page, a published note and a known archive route at 3 errors do' );
-ok( snt_alerts_is_real_page( '/notes/a' ) && snt_alerts_is_real_page( '/provenance' ) && ! snt_alerts_is_real_page( '/notes/a/extra/' ), 'a missing trailing slash still resolves; a longer path under a note does not' );
+ok( snt_alerts_is_real_page( '/notes/a' ) && snt_alerts_is_real_page( '/notes/tags' ) && snt_alerts_is_real_page( '/index' ) && ! snt_alerts_is_real_page( '/provenance' ) && ! snt_alerts_is_real_page( '/notes/a/extra/' ), 'a missing trailing slash still resolves; a longer path under a note does not' );
 ok( array() === snt_alerts_evaluate( array( 'errors' => array( '2026-10-02' => array( '/' => 9 ) ), 'real' => null ), $T ), 'with no resolver nothing breaks: the gate fails quiet, never open' );
 ok( 'snt_alerts_is_real_page' === snt_alerts_gather( 0 )['real'], 'the hourly gather hands the resolver to the evaluation' );
 

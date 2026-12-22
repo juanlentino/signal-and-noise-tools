@@ -70,10 +70,10 @@ ok( array_keys( sn_analytics_reads_schema()['properties'] ) === array_keys( $fig
 
 echo "\nGroup: the per-code count the Links view shows\n";
 $codes = sn_analytics_reads_by_code( '2026-11-01', '2026-11-30', array(
-	'2026-11-11' => array( '/r/jon' => array( 'human' => 1 ), '/r/jon/' => array( 'human' => 1, 'bot' => 3 ) ),
+	'2026-11-11' => array( '/r/jon' => array( 'human' => 1 ), '/r/jon/' => array( 'human' => 1, 'bot' => 3 ), '/cv/jon' => array( 'human' => 4 ), '/cv/' => array( 'human' => 9 ) ),
 	'2026-11-12' => $f['2026-11-12'],
 ) );
-ok( array( 'jon' => 2, 'rylo' => 1 ) === $codes, 'human reads per code, /r/x and /r/x/ together, bots left out: ' . json_encode( $codes ) );
+ok( array( 'jon' => 2, 'cv/jon' => 4, 'rylo' => 1 ) === $codes, 'human reads per code, /r/x and /r/x/ together, the CV\'s apart, bots left out: ' . json_encode( $codes ) );
 
 echo "\nGroup: the read\n";
 $sql = sn_analytics_reads_sql( 'sn_pageviews_v2', '', '2026-11-12 05:00:00', '2026-11-13 05:00:00', 'America/New_York', "if(blob7 = 'bot', 'bot', 'human')" );

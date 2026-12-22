@@ -44,6 +44,10 @@ sort( $fams );
 ok( array( 'apple-messages', 'linkedin', 'whatsapp' ) === $fams, 'an unverified Discordbot is not a share; a verified LinkedInBot is; WhatsApp and Apple Messages (built on the sender\'s phone) need no verification' );
 $meta = sn_share_echoes_rows( array( $raw( 'meta', '/notes/x/', $t0 ), $raw( 'meta', '/r/jill', $t0 ) ) );
 ok( array( 'r:jill' ) === array_column( $meta, 'key' ), 'a Meta fetch is a share only on an /r/ link (it crawls notes on its own schedule)' );
+$cvs = sn_share_echoes_rows( array( $raw( 'meta', '/cv/', $t0 ), $raw( 'meta', '/cv/jill', $t0 + 120 ), $raw( 'telegram', '/cv/jill/', $t0 ), $raw( 'telegram', '/cv/', $t0 + 2 ) ) );
+ok( array( 'r:cv/jill', 'r:cv/jill' ) === array_column( $cvs, 'key' ), 'and on a CV link, which stays the share when the app then fetches /cv/: ' . json_encode( array_column( $cvs, 'key' ) ) );
+$two = sn_share_echo_annotate( array( $ses( '/cv/jill', $t0 + 600, array( 'link_code' => 'cv/jill' ) ), $ses( '/r/jill', $t0 + 600, array( 'link_code' => 'jill' ) ) ), $cvs );
+ok( null !== $two[0]['share'] && null === $two[1]['share'], 'a visit follows the share of its own link, not of the other one with the same code' );
 
 echo "\nGroup: the join, by page and time only\n";
 $echoes = sn_share_echoes_rows( array( $raw( 'whatsapp', '/notes/x/', $t0 ) ) );

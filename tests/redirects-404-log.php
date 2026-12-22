@@ -368,8 +368,11 @@ foreach ( $sn_keep as $sn_path => $sn_why ) {
 // in the actionable list demanding its own redirect decision.
 // sn_404_log_actionable() re-runs this filter on READ, so broadening it clears
 // the existing log without mutating the stored option. ──
-foreach ( array( '/es/music', '/es/contact', '/es/about', '/es/services', '/es/resume', '/es/privacy-policy', '/en/privacy-policy', '/nl/privacy-policy', '/pt-br/about', '/en-gb/contact' ) as $locale_probe ) {
+foreach ( array( '/es/music', '/es/contact', '/es/about', '/es/services', '/es/resume', '/es/privacy-policy', '/en/privacy-policy', '/nl/privacy-policy', '/pt-br/about', '/en-gb/contact', '/cv-ru/about' ) as $locale_probe ) {
 	ok( ! sn_404_should_capture( $locale_probe ), "locale probe rejected: $locale_probe" );
+}
+foreach ( array( '/cv/Hera', '/cv/hera/x', '/r/Hera' ) as $own_link ) {
+	ok( true === sn_404_should_capture( $own_link ), "a mistyped coded link is logged, /cv/ is the site's own: $own_link" );
 }
 foreach ( array( '/_next/static', '/_vercel/routes', '/_nuxt/entry.js', '/__webpack/hot' ) as $build_probe ) {
 	ok( ! sn_404_should_capture( $build_probe ), "build-namespace probe rejected: $build_probe" );

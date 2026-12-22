@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/mail-send.php'; // the one sender: HTML with a plain-text alternative.
+require_once __DIR__ . '/analytics-rows-fetch.php'; // the site's routes.
 
 const SNT_ALERTS_HOOK     = 'snt_alerts_hourly';
 const SNT_ALERTS_SENT_OPT = 'snt_alerts_sent'; // key => unix time mailed, 14 days.
@@ -34,9 +35,9 @@ function snt_alerts_enabled() {
 }
 
 /**
- * Whether a path is a real page: the home page, a known front-end archive
- * route (filter `snt_alerts_archive_routes`), or a URL core resolves to a
- * PUBLISHED post or page. A scanner probe resolves to nothing, so it can
+ * Whether a path is a real page: the home page, one of the site's routes
+ * (snt_site_routes(), filter `snt_alerts_archive_routes`), or a URL core
+ * resolves to a PUBLISHED post or page. A scanner probe resolves to nothing, so it can
  * never mail a break. Asked only for paths already at the break line.
  *
  * @param string $path Request path.
@@ -44,8 +45,7 @@ function snt_alerts_enabled() {
  */
 function snt_alerts_is_real_page( $path ) {
 	$path   = '/' . ltrim( trim( (string) $path, '/' ) . '/', '/' );
-	$routes = (array) apply_filters( 'snt_alerts_archive_routes', array( '/notes/', '/provenance/' ) );
-	if ( '/' === $path || in_array( $path, $routes, true ) ) {
+	if ( '/' === $path || in_array( $path, snt_site_routes(), true ) ) {
 		return true;
 	}
 	$id = (int) url_to_postid( home_url( $path ) );

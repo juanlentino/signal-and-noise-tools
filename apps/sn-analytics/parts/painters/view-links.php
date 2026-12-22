@@ -1,6 +1,6 @@
 <?php
 /**
- * S&N Analytics — view/links (coded résumé links, 2026-10-31).
+ * S&N Analytics: view/links (coded résumé and CV links, 2026-10-31).
  *
  * Classic: snt_analytics_render_view_links() in inc/analytics-view-links.php,
  * which canonical_piece() renders for this key.
@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function paint_view_links( array $ctx ) {
 	$codes = function_exists( 'sn_link_codes_summary_read' ) ? \sn_link_codes_summary_read( (string) $ctx['from'], (string) $ctx['to'] ) : null;
 	$rows  = is_array( $codes ) ? array_map( static fn( $c ) => array( 'value' => $c['code'], 'views' => $c['views'], 'visits' => $c['human'] + $c['suspect'] + $c['bot'] ), $codes ) : null;
-	return dim_table( __( 'Links', 'signal-and-noise-tools' ), $rows, __( 'No coded link was opened in this range. Send /r/CODE, for example /r/hera, and it shows here once opened.', 'signal-and-noise-tools' ) )
+	return dim_table( __( 'Links', 'signal-and-noise-tools' ), $rows, __( 'No coded link was opened in this range. Send /r/CODE for the résumé or /cv/CODE for the CV, for example /r/hera, and it shows here once opened.', 'signal-and-noise-tools' ) )
 		. paint_resume_lanes( $ctx );
 }
 

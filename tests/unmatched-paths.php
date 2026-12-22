@@ -165,9 +165,10 @@ $rep = snt_unmatched_report_rows( array(
 	array( 'path' => '/r/hera', 'class' => 'human', 'views' => 3, 'visits' => 1, 'first_day' => '2026-10-31', 'last_day' => '2026-10-31' ),
 	array( 'path' => '/r/hera/?x=1', 'class' => 'bot', 'views' => 1, 'visits' => 1, 'first_day' => '2026-10-31', 'last_day' => '2026-10-31' ),
 	array( 'path' => '/r/Bad_Code', 'class' => 'human', 'views' => 1, 'visits' => 1, 'first_day' => '2026-10-31', 'last_day' => '2026-10-31' ),
+	array( 'path' => '/cv/hera', 'class' => 'human', 'views' => 3, 'visits' => 1, 'first_day' => '2026-12-22', 'last_day' => '2026-12-22' ),
 ), array( '/' => true ), static fn( $c ) => '', static fn( $c ) => false );
 $listed = array_column( array_merge( $rep['people'], $rep['automated'] ), 'path' );
-ok( ! array_filter( $listed, static fn( $p ) => 0 === strpos( $p, '/r/hera' ) ), 'a coded link is reported under Links, never as an unmatched path' );
+ok( ! array_filter( $listed, static fn( $p ) => 0 === strpos( $p, '/r/hera' ) || 0 === strpos( $p, '/cv/' ) ), 'a coded link is reported under Links, never as an unmatched path' );
 ok( 1 === count( $listed ), 'a malformed code still is' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
