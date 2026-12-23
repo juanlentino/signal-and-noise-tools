@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Changed
+- **The note under the lists on /stats says that sources this site does not know by name are grouped as Other too** (`inc/public-stats-sections.php`). Test: `tests/public-stats.php`.
+
 ## [2026.12.18] - 2026-12-23 — Agents read the site's own labels, and an agent's edit reads the post once more
 
 ### Changed

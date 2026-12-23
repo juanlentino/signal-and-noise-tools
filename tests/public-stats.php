@@ -352,7 +352,7 @@ ok( 3 === SN_PUBLIC_STATS_MIN_GROUP, 'the public floor stays at 3' );
 $one = sn_public_stats_fold( array( array( 'value' => 'a', 'views' => 50, 'visits' => 1 ), array( 'value' => 'b', 'views' => 98, 'visits' => 40 ) ), 'strval' );
 ok( array( 'b', 'Other' ) === array_column( $one, 'label' ), 'a 1-visit group folds into Other however many views it has' );
 ok( false !== strpos( $h, '>United States<' ) || false !== strpos( $h, '>US<' ), 'a country renders by name (or its code without intl)' );
-ok( false !== strpos( $h, 'Sources and countries with fewer than 3 visits are grouped as Other.' ), 'the page says so' );
+ok( false !== strpos( $h, 'Sources this site does not know by name, and sources and countries with fewer than 3 visits, are grouped as Other.' ), 'the page says so' );
 ok( false !== strpos( $h, '>&lt;1%<' ), 'a folded group whose share rounds to zero reads <1%, never 0%' );
 ok( 1 === preg_match( '/<span class="sn-public-stats__bar" aria-hidden="true">/', $h ) && false === strpos( $h, '<span class="sn-public-stats__bar">' ), 'every bar is decorative, the number is text beside it' );
 
