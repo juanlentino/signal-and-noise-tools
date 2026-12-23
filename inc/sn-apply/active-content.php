@@ -69,12 +69,15 @@ function snt_sn_apply_splice_active_error( $before, $after, $field ) {
 			$added[] = $construct[0];
 		}
 	}
-	$held = snt_sn_apply_held_blocks( $after );
-	if ( snt_sn_apply_held_blocks( $before ) !== $held ) {
+	$held = snt_sn_apply_held_blocks( $before );
+	if ( snt_sn_apply_held_blocks( $after ) !== $held ) {
 		$added[] = 'a change to a scheduled or hidden block';
+	} elseif ( $held && snt_sn_apply_marks( $before ) !== snt_sn_apply_marks( $after ) ) {
+		// Beside one of them words and links change and the marks stay, so WordPress reads the blocks as before.
+		$added[] = 'a block, a comment or a bracket changed beside a scheduled or hidden block';
 	}
-	// Every block marker keeps its pair, so the page finds each block where it stands.
-	if ( ! snt_sn_apply_blocks_paired( $after ) && ( $held || snt_sn_apply_blocks_paired( $before ) ) ) {
+	// In any post every block marker keeps its pair, so the page finds each block where it stands.
+	if ( ! snt_sn_apply_blocks_paired( $after ) && snt_sn_apply_blocks_paired( $before ) ) {
 		$added[] = 'a block marker without its pair';
 	}
 	return snt_sn_apply_active_refusal( $added, $field . ' (as spliced into the post)' );

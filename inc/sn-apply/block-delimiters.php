@@ -78,8 +78,8 @@ function snt_sn_apply_fp_path( $tree, $fingerprint, $post_id, $prefix = '0' ) {
 
 /**
  * Nested block spans from core's delimiters: each is {start, end, children},
- * children being its inner blocks in order. Null when a closer has no opener
- * or an opener never closes.
+ * children being its inner blocks in order. Null when a closer has no opener of
+ * its name or an opener never closes.
  *
  * @param string $content Raw stored post_content.
  * @return array|null Top-level spans.
@@ -93,16 +93,17 @@ function snt_sn_apply_block_span_tree( $content ) {
 	$opened = array();
 	foreach ( $read['delimiters'] as $d ) {
 		if ( 'opener' === $d['type'] ) {
-			$opened[]  = $d['start'];
+			$opened[] = $d;
 			$levels[] = array();
 			continue;
 		}
 		$span = array( 'start' => $d['start'], 'end' => $d['end'], 'children' => array() );
 		if ( 'closer' === $d['type'] ) {
-			if ( ! $opened ) {
+			$open = array_pop( $opened );
+			if ( ! $open || $open['name'] !== $d['name'] ) {
 				return null;
 			}
-			$span['start']    = array_pop( $opened );
+			$span['start']    = $open['start'];
 			$span['children'] = array_pop( $levels );
 		}
 		$levels[ count( $levels ) - 1 ][] = $span;
