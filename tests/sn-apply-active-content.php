@@ -482,63 +482,33 @@ foreach ( array( "On\nhttps:&#47;&#47;example.com/a\nand more", "On\r\rhttps://e
 	ok( array( 'title' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => $title, 'content' => '' ) ) ), '...a title as a citation prints it too, decoded and with any line end: ' . addcslashes( $title, "\r\n" ) );
 }
 
-// ── A Scheduled block, and one hidden with core's own setting, stay as the owner saved them.
-$clip = '<!-- wp:html --><video src="/a.mp4"></video><!-- /wp:html -->';
-$line = '<!-- wp:paragraph --><p>Soon.</p><!-- /wp:paragraph -->';
+// ── The text of a post that holds a Scheduled block, or one hidden with core's own setting, is the owner's to edit.
+$line  = '<!-- wp:paragraph --><p>Soon.</p><!-- /wp:paragraph -->';
+$group = "<!-- wp:group --><div class=\"wp-block-group\">$line$line</div><!-- /wp:group -->";
+$break = '<!-- wp:nextpage --><!--nextpage--><!-- /wp:nextpage -->';
 foreach ( array( 'Scheduled' => array( '<!-- wp:signal-noise/scheduled {"from":"2030-01-01T00:00"} -->', '<!-- /wp:signal-noise/scheduled -->' ), 'hidden' => array( '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div class="wp-block-group">', '</div><!-- /wp:group -->' ) ) as $kind => $wrap ) {
-	$held  = "<p>One.</p>$wrap[0]$line$clip$wrap[1]<p>Two.</p>";
-	$after = array(
-		'without its wrapper'     => "<p>One.</p>$line$clip<p>Two.</p>",
-		'with its wrapper beside' => "<p>One.</p>$wrap[0]$line$wrap[1]$clip<p>Two.</p>",
-		'closed early'            => str_replace( '<!-- wp:paragraph -->', '', $held ),
-		'changed inside'          => str_replace( 'Soon.', 'Now.', $held ),
-		'taken out'               => '<p>One.</p><p>Two.</p>',
-		'twice'                   => $held . $wrap[0] . $line . $wrap[1],
-	);
-	foreach ( $after as $how => $body ) {
-		$r = snt_sn_apply_splice_active_error( $held, $body, 'f' );
-		ok( is_wp_error( $r ) && in_array( 'a change to a scheduled or hidden block', $r->get_error_data()['constructs'], true ), "a $kind block $how is refused by name" );
+	$held  = "<p>One.</p>$wrap[0]$line$wrap[1]<p>Two.</p>";
+	$coded = str_replace( 'blockVisibility', 'block\u0056isibility', $held );
+	foreach ( array(
+		'the block loses its wrapper'       => array( $held, "<p>One.</p>$line<p>Two.</p>" ),
+		'its text changes'                  => array( $held, str_replace( 'Soon.', 'Now.', $held ) ),
+		'it goes'                           => array( $held, '<p>One.</p><p>Two.</p>' ),
+		'it moves whole'                    => array( $held, "$wrap[0]$line$wrap[1]<p>One.</p><p>Two.</p>" ),
+		'a word beside it changes'          => array( $held, str_replace( 'One.', 'One, and more.', $held ) ),
+		'a link comes in beside it'         => array( $held, str_replace( 'One.', '<a href="/notes/">One</a>.', $held ) ),
+		'a text beside it goes'             => array( $held, substr( $held, strlen( '<p>One.</p>' ) ) ),
+		'a block comes in beside it'        => array( $held, $held . $line ),
+		'its setting is in a JSON code'     => array( $coded, str_replace( 'One.', 'One, and more.', $coded ) ),
+		'it has no end'                     => array( "<p>One.</p>$wrap[0]", "<p>Two.</p>$wrap[0]" ),
+		'one comes into a post without one' => array( $line, $held ),
+	) as $how => $pair ) {
+		$r = snt_sn_apply_splice_active_error( $pair[0], $pair[1], 'f' );
+		ok( is_wp_error( $r ) && in_array( 'a change to the text of a post with a scheduled or hidden block', $r->get_error_data()['constructs'], true ), "a $kind block: $how, and the change is refused by name" );
 	}
-	// In a post that holds one, words and links change. Each comment and each bracket stays, in its order, so WordPress reads the blocks as before.
-	$break = '<!-- wp:nextpage --><!--nextpage--><!-- /wp:nextpage -->';
-	$embed = '<!-- wp:paragraph --><p>[embed]https://example.com/a[/embed]</p><!-- /wp:paragraph -->';
-	$group = "<!-- wp:group --><div class=\"wp-block-group\">$line$line</div><!-- /wp:group -->";
-	$among = "$group<!-- wp:more --><!--more--><!-- /wp:more -->$embed$break$held$embed<!-- A note\nin two lines. --><p>Write [[embed]].</p>$line";
-	$marks = array(
-		'the start of a block goes'       => substr( $among, strlen( '<!-- wp:group -->' ) ),
-		'the end of a block goes'         => str_replace( '</div><!-- /wp:group --><!-- wp:more -->', '</div><!-- wp:more -->', $among ),
-		'a second end comes in'           => str_replace( $held, '<!-- /wp:paragraph -->' . $held, $among ),
-		'a marker gets another name'      => str_replace( '<!-- /wp:more -->', '<!-- /wp:paragraph -->', $among ),
-		'a marker never ends'             => $among . '<!-- wp:paragraph',
-		'a page break goes into a group'  => str_replace( array( $break, $line . $line ), array( '', $line . $break . $line ), $among ),
-		'a comment comes in'              => $among . '<!--noteaser-->',
-		'the end of a shortcode goes'     => preg_replace( '~\[/embed\]~', '', $among, 1 ),
-		'a shortcode of the site comes in' => str_replace( 'One.', 'One [sn_updated_date].', $among ),
-		'a bracket comes in'              => str_replace( '>[embed]', '>[[embed]', $among ),
-		'a bracket goes'                  => str_replace( '[embed]]', '[embed]', $among ),
-		'a comment of two lines changes'  => str_replace( 'two lines', 'three lines', $among ),
-		'a whole block comes in'          => $line . $among,
-		'a whole block goes'              => substr( $among, 0, -strlen( $line ) ),
-		'it moves whole'                  => $held . str_replace( $held, '', $among ),
-	);
-	foreach ( $marks as $how => $body ) {
-		$r = snt_sn_apply_splice_active_error( $among, $body, 'f' );
-		ok( is_wp_error( $r ) && in_array( 'a block, a comment or a bracket changed beside a scheduled or hidden block', $r->get_error_data()['constructs'], true ), "with a $kind block in the post: $how, and the change is refused by name" );
-	}
-	$words = array( array( 'One.', 'Two.' ), array( 'One, and <a href="/notes/">more</a>.', 'Two.</p><p>Three.' ) );
-	$open  = $among . '<!-- wp:group --><div class="wp-block-group">';
-	ok( true === snt_sn_apply_splice_active_error( $among, str_replace( ...array( ...$words, $among ) ), 'f' ) && true === snt_sn_apply_splice_active_error( $open, str_replace( ...array( ...$words, $open ) ), 'f' ), "control: words and links beside a $kind block change, in a text whose last block has no end too" );
-	$coded = preg_replace_callback( '/blockVisibility/', static fn() => 'block\u0056isibility', $held );
-	ok( is_wp_error( snt_sn_apply_splice_active_error( $coded, $after['without its wrapper'], 'f' ) ), "a $kind block is known by its setting, written with a JSON code too" );
-	error_clear_last();
-	ok( is_wp_error( snt_sn_apply_splice_active_error( $held . $wrap[0] . '<p>A</p>', $held . $wrap[0] . '<p>B</p>', 'f' ) ) && null === error_get_last(), "a $kind block with no end runs to the end of the text" );
+	ok( true === snt_sn_apply_splice_active_error( $held, $held, 'f' ), "control: the same text beside a $kind block is no change" );
 }
-
-// A text whose marks cannot be read counts as one mark, so any change to it is seen.
-$ini  = array( 'pcre.jit' => ini_set( 'pcre.jit', '0' ), 'pcre.backtrack_limit' => ini_set( 'pcre.backtrack_limit', '1' ) );
-$mark = snt_sn_apply_marks( '<!-- A comment. --> Words.' );
-foreach ( $ini as $name => $value ) { ini_set( $name, $value ); }
-ok( array( '<!-- A comment. --> Words.' ) === $mark && array( '<!-- A comment. -->' ) === snt_sn_apply_marks( '<!-- A comment. --> Words.' ), 'a text whose marks cannot be read is one mark, whole' );
+$named = '<p>The names signal-noise/scheduled and blockVisibility, in words.</p>' . $line;
+ok( true === snt_sn_apply_splice_active_error( $named, str_replace( 'in words', 'as words', $named ), 'f' ), 'control: a post that only names them in its text takes an edit' );
 
 // ── In any post an edit leaves every block marker with its pair.
 foreach ( array( 'the start goes' => '<p>Soon.</p><!-- /wp:paragraph -->', 'the end goes' => '<!-- wp:paragraph --><p>Soon.</p>', 'the start loses its name' => str_replace( '<!-- wp:', '<!-- ', $line ), 'the start closes itself' => str_replace( '<!-- wp:paragraph -->', '<!-- wp:paragraph /-->', $line ), 'the end gets another name' => str_replace( '<!-- /wp:paragraph -->', '<!-- /wp:group -->', $line ) ) as $how => $body ) {
@@ -602,7 +572,7 @@ $GLOBALS['__post'] = (object) array( 'post_content' => $held, 'post_excerpt' => 
 snt_sn_apply_active_content_gate( $g, array( 'post_id' => 1 ), null, array( 'excerpt' => 'A plain excerpt.' ) );
 ok( array() === $g['findings'], 'a type with no body leaves a hidden block of the post out of its reading' );
 snt_sn_apply_active_content_gate( $g, array( 'post_id' => 1 ), '' );
-ok( array( 'a change to a scheduled or hidden block' ) === array_column( $g['findings'], 'observed' ), '...and an empty body takes it out, so it is refused by name' );
+ok( array( 'a change to the text of a post with a scheduled or hidden block' ) === array_column( $g['findings'], 'observed' ), '...and an empty body takes it out, so it is refused by name' );
 // An excerpt has the same check: a list on a page prints it before shortcodes run.
 $GLOBALS['__post'] = (object) array( 'post_content' => '<p>x</p>', 'post_excerpt' => 'Old, with [audio src="/a.mp3"].' );
 $g = array( 'checks' => array( 'excerpt' ), 'findings' => array() );

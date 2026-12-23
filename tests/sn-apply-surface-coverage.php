@@ -57,9 +57,8 @@ $expected_surface = array(
 	'snt_sn_apply_active_content_error',
 	'snt_sn_apply_text_script_url',        // 2026-10-16: the refusal rebuilt on core keeps one text probe.
 	'snt_sn_apply_splice_active_error',    // 2026-10-16: a prose splice cannot break out of an attribute.
-	'snt_sn_apply_held_blocks',            // 2026-12-22: a Scheduled or hidden block stays as the owner saved it.
+	'snt_sn_apply_holds_timed_block',      // 2026-12-23: whether a body holds a block shown at some times or never.
 	'snt_sn_apply_blocks_paired',          // 2026-12-23: whether every block marker of a body has its pair.
-	'snt_sn_apply_marks',                  // 2026-12-23: the comments and brackets of a body, which stay beside a held block.
 	'snt_sn_apply_active_refusal',
 	'snt_sn_apply_apply_one',
 	'snt_sn_apply_apply_staged_meta_for_post',

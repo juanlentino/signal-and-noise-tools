@@ -1,12 +1,10 @@
 <?php
 /**
- * Signal & Noise Tools: the blocks an agent's write leaves as they are.
+ * Signal & Noise Tools: what an agent's write asks about the blocks of a post.
  *
- * A Scheduled block, and one hidden with WordPress's own setting, is on the page
- * at some times or never. The active-content refusal (active-content.php) asks
- * here which blocks of a post are held that way, what stands around them, and
- * whether each block marker has its pair. Built on core: WP_Block_Processor
- * finds the blocks.
+ * The active-content refusal (active-content.php) asks here whether a post holds
+ * a block that a page shows at some times or never, and whether each block
+ * marker has its pair. Built on core: WP_Block_Processor finds the blocks.
  *
  * @package SignalNoiseTools
  */
@@ -30,40 +28,19 @@ function snt_sn_apply_blocks_paired( $body ) {
 }
 
 /**
- * The blocks of a body that a page shows at some times or never: one on a
- * schedule, and one hidden with WordPress's own setting. Each whole, as stored,
- * so a write leaves it as the owner saved it.
+ * Whether a body holds a block that a page shows at some times or never: one on
+ * a schedule, or one hidden with WordPress's own setting.
  *
  * @param string $body A post's content.
- * @return string[]
+ * @return bool
  */
-function snt_sn_apply_held_blocks( $body ) {
-	$held  = array();
+function snt_sn_apply_holds_timed_block( $body ) {
 	$block = preg_match( '~signal-noise/scheduled|blockVisibility|\\\\u~', $body ) ? new WP_Block_Processor( $body ) : null;
 	while ( $block && $block->next_delimiter() ) {
-		$start    = $block->get_span()->start;
 		$settings = $block->allocate_and_return_parsed_attributes() ?? array();
-		if ( 'signal-noise/scheduled' !== $block->get_block_type() && ! isset( $settings['metadata']['blockVisibility'] ) ) {
-			continue;
+		if ( 'signal-noise/scheduled' === $block->get_block_type() || isset( $settings['metadata']['blockVisibility'] ) ) {
+			return true;
 		}
-		if ( WP_Block_Processor::OPENER === $block->get_delimiter_type() ) {
-			$block->extract_full_block_and_advance(); // on to its own closer.
-		}
-		$span   = $block->get_span();
-		$held[] = substr( $body, $start, ( $span ? $span->start + $span->length : strlen( $body ) ) - $start );
 	}
-	return $held;
-}
-
-/**
- * What a body is made of besides its words and tags: each comment whole (a block
- * marker is one, and so are the More and page break marks) and each bracket with
- * what it holds, in their order. Two bodies with the same marks go through every
- * step WordPress takes before it reads the blocks in the same way.
- *
- * @param string $body A post's content.
- * @return string[]
- */
-function snt_sn_apply_marks( $body ) {
-	return preg_match_all( '~<!--.*?(?:-->|\z)|\[[^\[\]]*\]?|\]~s', $body, $marks ) === false ? array( $body ) : $marks[0];
+	return false;
 }

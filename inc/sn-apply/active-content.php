@@ -69,12 +69,9 @@ function snt_sn_apply_splice_active_error( $before, $after, $field ) {
 			$added[] = $construct[0];
 		}
 	}
-	$held = snt_sn_apply_held_blocks( $before );
-	if ( snt_sn_apply_held_blocks( $after ) !== $held ) {
-		$added[] = 'a change to a scheduled or hidden block';
-	} elseif ( $held && snt_sn_apply_marks( $before ) !== snt_sn_apply_marks( $after ) ) {
-		// Beside one of them words and links change and the marks stay, so WordPress reads the blocks as before.
-		$added[] = 'a block, a comment or a bracket changed beside a scheduled or hidden block';
+	// The text of a post that holds a block shown at some times or never is the owner's to edit.
+	if ( $before !== $after && ( snt_sn_apply_holds_timed_block( $before ) || snt_sn_apply_holds_timed_block( $after ) ) ) {
+		$added[] = 'a change to the text of a post with a scheduled or hidden block';
 	}
 	// In any post every block marker keeps its pair, so the page finds each block where it stands.
 	if ( ! snt_sn_apply_blocks_paired( $after ) && snt_sn_apply_blocks_paired( $before ) ) {
