@@ -323,7 +323,7 @@ function sn_public_stats_sections_html( $data ) {
 	$cols = '';
 	if ( '' !== $where ) {
 		$cols .= '<section class="sn-public-stats__col"><h2>' . esc_html__( 'Where readers come from', 'signal-and-noise-tools' ) . '</h2>' . $where
-			. '<p class="sn-public-stats__note">' . esc_html__( 'Sources and countries with fewer than 3 visits are grouped as Other.', 'signal-and-noise-tools' ) . '</p></section>';
+			. '<p class="sn-public-stats__note">' . esc_html__( 'Sources this site does not know by name, and sources and countries with fewer than 3 visits, are grouped as Other.', 'signal-and-noise-tools' ) . '</p></section>';
 	}
 	if ( ! empty( $data['reading'] ) ) {
 		$cols .= '<section class="sn-public-stats__col"><h2>' . esc_html__( 'How they read', 'signal-and-noise-tools' ) . '</h2><dl class="sn-public-stats__facts">';
