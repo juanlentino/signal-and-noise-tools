@@ -201,6 +201,12 @@ ok( false !== strpos( $over, '(130%): limit reached; AI features are paused unti
 $GLOBALS['__spend'] = 5.0;
 ok( false !== strpos( $kit, 'insights' ), 'usage section: the by-feature table row is present' );
 ok( false !== strpos( $kit, 'no list price on file' ), 'usage section: the unpriced-calls footnote appears when cost_unpriced_calls > 0' );
+// One sentence on both screens: what a model without a list price does to the budget and to the figures above.
+$unpriced = ' used a model with no list price on file: the monthly budget counts the tokens at the highest price in the built-in table, and the 30-day dollar figures leave them out.';
+foreach ( array( 2 => '2 calls', 1 => '1 call' ) as $n => $who ) {
+	$GLOBALS['__usage'][30]['cost_unpriced_calls'] = $n;
+	ok( false !== strpos( snt_leaf_paint( 'monitoring', 'insights' ), '>' . $who . $unpriced ) && false !== strpos( snt_leaf_classic_html( 'snt_insights_render_usage_section' ), '>' . $who . $unpriced ), "usage section: both screens say what $who without a list price counts for" );
+}
 ok( false !== strpos( $kit, 'AI Request Logs' ) && substr_count( $kit, 'ai-wp-admin' ) >= 2, 'usage section: both Settings -> AI links survive (intro + list-price footnote)' );
 $table_at = strpos( $kit, 'os-prop-columns' );
 ok( false !== $table_at && strpos( $kit, 'meta_desc', $table_at ) < strpos( $kit, '&quot;insights&quot;', $table_at ), 'usage section: by-feature rows are sorted by cost descending, most expensive first' );

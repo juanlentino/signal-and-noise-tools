@@ -165,10 +165,10 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 		foreach ( $rows as $r ) {
 			$tier  = (string) ( $r->tier ?? 'unverified' );
 			$host  = (string) wp_parse_url( (string) ( $r->source_url ?? '' ), PHP_URL_HOST );
-			$title = trim( (string) ( $r->source_title ?? '' ) );
 			$out[] = array(
 				'tier'    => array( 'text' => $tier, 'tone' => sn_note_dossier_tone( function_exists( 'sn_cit_tier_pill_kind' ) ? sn_cit_tier_pill_kind( $tier ) : '' ) ),
-				'source'  => '' !== $title ? $title : ( '' !== $host ? $host : (string) ( $r->source_url ?? '' ) ),
+				// The citing page by its host, as the aside under the note names it: its title is its own text, and this table reaches a model's context.
+				'source'  => '' !== $host && function_exists( 'snt_arows_host' ) ? snt_arows_host( $host ) : '(invalid)',
 				'checked' => function_exists( 'sn_cit_ago_label' ) ? sn_cit_ago_label( $r->last_checked_gmt ?? null ) : '',
 				// The Citations leaf's own reader, so this table and the aside under the note agree.
 				'note'    => function_exists( 'sn_cit_approval_state' ) ? sn_cit_approval_state( $r ) : '',

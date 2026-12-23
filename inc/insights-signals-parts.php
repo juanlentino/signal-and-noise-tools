@@ -229,7 +229,7 @@ function snt_insights_collect_signals() {
 		$pid  = (int) $out['posts'][ $i ]['id'];
 		$post = get_post( $pid );
 		$excerpt = '';
-		if ( $post && isset( $post->post_excerpt ) && '' !== trim( (string) $post->post_excerpt ) ) {
+		if ( $post && '' === (string) ( $post->post_password ?? '' ) && isset( $post->post_excerpt ) && '' !== trim( (string) $post->post_excerpt ) ) {
 			$excerpt = trim( (string) $post->post_excerpt );
 		} elseif ( function_exists( 'snt_ai_extract_post_text' ) ) {
 			$excerpt = snt_ai_extract_post_text( $pid, SN_INSIGHTS_EXCERPT_WORDS );

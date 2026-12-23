@@ -18,7 +18,8 @@ const SN_SHARE_ECHOES_KEEP   = 400;
 /**
  * The echoes of the last $days days, validated and collapsed, oldest first.
  * Null when the read failed or reached its row cap, or when the worker answered rows that are not
- * echoes (a worker before 1.39.0 answers an unknown view with its aggregate).
+ * echoes (a worker before 1.39.0 answers an unknown view with its aggregate): none carries the time
+ * sn_share_echoes_rows() reads. Echoes of which none is a share are an empty list.
  *
  * @param int $days 1 to 90.
  * @return array|null
@@ -32,18 +33,17 @@ function sn_share_echoes_read( $days = 14 ) {
 	if ( empty( $res['ok'] ) || ! empty( $res['truncated'] ) ) {
 		return null;
 	}
-	$raw  = (array) ( $res['rows'] ?? array() );
+	$raw = (array) ( $res['rows'] ?? array() );
+	if ( array() !== $raw && array() === preg_grep( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/D', array_column( $raw, 'observed_at' ) ) ) {
+		error_log( '[sn-analytics] share echoes: the worker answered rows that are not echoes (is rights-signals 1.39.0 deployed?)' );
+		return null;
+	}
 	$rows = sn_share_echoes_rows( $raw );
-	$all  = $rows;
 	// The site's own pages only: a scanner sending a preview agent at /.env is
 	// not a share. The sessions read's own test (inc/link-codes.php).
 	if ( function_exists( 'sn_path_is_served' ) && function_exists( 'snt_arows_real_paths' ) ) {
 		$real = snt_arows_real_paths();
 		$rows = array_values( array_filter( $rows, static fn( $r ) => sn_path_is_served( function_exists( 'sn_analytics_canonical_path' ) ? sn_analytics_canonical_path( $r['path'] ) : $r['path'], $real ) ) );
-	}
-	if ( array() !== $raw && array() === $all ) {
-		error_log( '[sn-analytics] share echoes: the worker answered rows that are not echoes (is rights-signals 1.39.0 deployed?)' );
-		return null;
 	}
 	return $rows;
 }

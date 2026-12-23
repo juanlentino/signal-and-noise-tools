@@ -53,7 +53,42 @@ foreach ( array( 'wp-postpass_abc' => 'who opened a post with its password', 'co
 ok( wp_get_nocache_headers() === array_intersect_key( $front( array( 'Cache-Control' => 'max-age=600, must-revalidate', 'Last-Modified' => 'Tue' ) ), wp_get_nocache_headers() ), 'whatever lifetime and date the answer had' );
 $_COOKIE = array( 'sn_owner' => '1', 'my_wp-postpass_abc' => 'x' );
 ok( array( 'Cache-Control' => 'max-age=600' ) === array_diff_key( $front( array( 'Cache-Control' => 'max-age=600' ) ), array( 'Cache-Tag' => 1 ) ) && false === $keep( false ), 'any other cookie: the answer keeps its lifetime' );
+function nocache_headers() {}
+$_COOKIE = array( 'wordpress_logged_in_abc' => 'x' );
+ok( false === sn_cf_answer_no_store_last(), 'a login cookie alone registers no header callback' );
 $_COOKIE = array();
+
+echo "\nGroup: a route that writes its own Cache-Control, read as php-cgi sends it\n";
+$cgi  = trim( (string) shell_exec( 'command -v php-cgi 2>/dev/null' ) );
+$cgi  = '' !== $cgi ? $cgi : ( is_executable( dirname( PHP_BINARY ) . '/php-cgi' ) ? dirname( PHP_BINARY ) . '/php-cgi' : '' );
+$boot = sys_get_temp_dir() . '/sn-cloudflare-purge-tags-' . getmypid() . '.php';
+$sent = static function ( array $cookies, $body ) use ( $cgi, $boot ) {
+	file_put_contents(
+		$boot,
+		'<?php define( "ABSPATH", "/" ); $_COOKIE = ' . var_export( $cookies, true ) . '; function add_filter() {}'
+		// Core's own, as wp-includes/functions.php sends them.
+		. 'function nocache_headers() { if ( headers_sent() ) { return; } header_remove( "Last-Modified" ); header( "Expires: Wed, 11 Jan 1984 05:00:00 GMT" ); header( "Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private" ); }'
+		. 'require ' . var_export( dirname( __DIR__ ) . '/inc/cloudflare-purge-tags.php', true ) . ';'
+		. 'header( "Cache-Control: public, max-age=300" ); header( "Last-Modified: Tue, 01 Dec 2026 00:00:00 GMT" ); header( "X-Robots-Tag: noindex" ); ' . $body
+	);
+	return explode( "\r\n\r\n", (string) shell_exec( escapeshellarg( $cgi ) . ' -d cgi.force_redirect=0 ' . escapeshellarg( $boot ) . ' 2>&1' ) )[0] . "\r\n";
+};
+if ( '' === $cgi ) {
+	$ci = (string) getenv( 'CI' ); // Under CI a missing binary fails: a skipped header check there is a false green.
+	ok( '' === $ci || 'false' === $ci, 'php-cgi is installed, so the sent headers can be read' );
+} else {
+	foreach ( array( 'with a body' => 'echo "the answer";', 'in pieces' => 'echo "a"; flush(); echo "b";', 'without a body' => 'http_response_code( 301 ); header( "Location: /x" );' ) as $how => $body ) {
+		foreach ( array( 'wp-postpass_abc' => 'who opened a post with its password', 'comment_author_abc' => 'who left a comment' ) as $cookie => $who ) {
+			$h = $sent( array( $cookie => 'x' ), $body );
+			ok( 1 === substr_count( $h, 'Cache-Control:' ) && str_contains( $h, "Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private\r\n" ) && ! str_contains( $h, 'Last-Modified:' ) && str_contains( $h, "X-Robots-Tag: noindex\r\n" ), "a reader $who, an answer $how: no-store, and the route's other headers as they were" );
+		}
+		foreach ( array( 'no cookie' => array(), 'any other cookie' => array( 'sn_owner' => '1', 'my_wp-postpass_abc' => 'x' ), 'a login cookie alone' => array( 'wordpress_logged_in_abc' => 'x' ) ) as $who => $cookies ) {
+			$h = $sent( $cookies, $body );
+			ok( str_contains( $h, "Cache-Control: public, max-age=300\r\n" ) && str_contains( $h, 'Last-Modified: Tue' ) && str_contains( $h, "X-Robots-Tag: noindex\r\n" ) && ! str_contains( $h, 'Expires:' ), "$who, an answer $how: every header as the route wrote it" );
+		}
+	}
+	unlink( $boot );
+}
 
 echo "\nGroup: a theme that does not tag\n";
 $GLOBALS['tagged'] = false;

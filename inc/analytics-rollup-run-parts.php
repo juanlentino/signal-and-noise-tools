@@ -19,7 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * No-ops (no fresh stamp) when AE isn't configured or the query fails, so the
  * warmer keeps retrying rather than treating a failure as "done". A successful
  * query — even an empty result on an idle day — stamps freshness so the 15-min
- * warmer doesn't re-fire on every admin pageview.
+ * warmer doesn't re-fire on every admin pageview. A run with a result that
+ * sn_analytics_query() found truncated at the row cap logs one line and gets no
+ * fresh stamp.
  */
 function sn_analytics_run_rollup() {
 	// Defence in depth: the read-client (inc/analytics-api.php) is required
@@ -30,6 +32,9 @@ function sn_analytics_run_rollup() {
 	}
 	if ( ! sn_analytics_config() ) {
 		return;
+	}
+	if ( function_exists( 'sn_analytics_any_result_truncated' ) ) {
+		sn_analytics_any_result_truncated( false ); // this run answers for its own reads.
 	}
 	// Every table this pass replaces is read under the human rule, and the rule
 	// needs the over-cap list. A list that did not read would store the week with
@@ -73,6 +78,11 @@ function sn_analytics_run_rollup() {
 	// same pass — their own AE queries, same function_exists guard. No new cron.
 	if ( function_exists( 'sn_analytics_events_run_rollup' ) ) {
 		sn_analytics_events_run_rollup();
+	}
+
+	if ( function_exists( 'sn_analytics_any_result_truncated' ) && sn_analytics_any_result_truncated() ) {
+		error_log( '[sn-analytics] rollup: a read reached its row limit; this run is not marked fresh' );
+		return;
 	}
 
 	// A bounded history batch (the recompute) is not the nightly window: it

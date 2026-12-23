@@ -229,12 +229,14 @@ function sn_audit_export_build_csv( array $view ) {
 		'mfa_other',
 		'app_password_ok',
 		'app_password_failed',
+		'unique_ips_floor', // 1: the day saw more addresses than unique_ips_count.
 	);
 	sn_audit_export_fputcsv( $fh, $counter_cols );
 	foreach ( $counters as $row ) {
 		$line = array();
 		foreach ( $counter_cols as $col ) {
-			$line[] = $row[ $col ] ?? '';
+			$value  = $row[ $col ] ?? '';
+			$line[] = is_bool( $value ) ? (int) $value : $value;
 		}
 		sn_audit_export_fputcsv( $fh, $line );
 	}

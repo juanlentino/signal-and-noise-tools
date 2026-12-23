@@ -446,6 +446,51 @@ ok( array( 'open' => 'error', 'over' => 'error', 'later' => 'queued', 'until' =>
 $GLOBALS['wpdb']->rows[ $table ] = array_values( array_filter( $GLOBALS['wpdb']->rows[ $table ], static fn( $r ) => ! in_array( (string) $r['target_ref'], array( '150', '151' ), true ) ) );
 $GLOBALS['__now'] = strtotime( '2026-06-01 00:00:00 UTC' );
 
+// ─── Group: a save between a boundary and the next check ──────────────
+echo "\nGroup: a save between a boundary and the next check\n";
+function wp_next_scheduled() { return true; }
+function sn_schedule_purge_memo_reset() {}
+/** Cloudflare's answer to a boundary's purge. */
+function sn_schedule_fire_purge( array $row ) { $GLOBALS['__purged'][] = $row['schedule_id']; return $GLOBALS['__edge']; }
+$check = static function ( $edge, $minutes = 5 ) {
+	$GLOBALS['__now']   += 60 * $minutes;
+	$GLOBALS['__edge']   = $edge;
+	$GLOBALS['__purged'] = array();
+	sn_schedule_reconcile();
+	return $GLOBALS['__purged'];
+};
+$save = static fn() => sn_schedule_sync_post( 160, ss_post( 160, 'POST-160' ) );
+$GLOBALS['wpdb']->rows[ $table ]      = array();
+$GLOBALS['__test_blocks']['POST-160'] = array(
+	ss_block( 'opens', '2026-08-15T00:00:00', '2026-09-01T00:00:00' ),
+	ss_block( 'closes', '2026-07-01T00:00:00', '2026-08-15T00:00:00' ),
+	ss_block( 'both', '2026-08-15T00:00:00', '2026-08-15T00:01:00' ),
+	ss_block( 'open', '2026-07-01T00:00:00', '2026-09-01T00:00:00' ),
+	ss_block( 'over', '2026-07-01T00:00:00', '2026-08-01T00:00:00' ),
+);
+$GLOBALS['__now'] = strtotime( '2026-08-14 12:00:00 UTC' );
+$save();
+$GLOBALS['__now'] = strtotime( '2026-08-15 00:02:00 UTC' );
+$save();
+ok( array( 'opens', 'closes', 'both' ) === $check( false, 2 ), 'the check purges for each boundary that passed, and for no other window' );
+$save();
+ok( array( 'opens', 'closes', 'both' ) === $check( true ), 'refused, each is tried again at the next check, whatever is saved between' );
+$save();
+ok( array() === $check( true ) && array( 'opens' => 'active', 'closes' => 'done', 'both' => 'done', 'open' => 'active', 'over' => 'done' ) === array_column( ss_rows_for( 160 ), 'status', 'schedule_id' ), 'purged, it is over: a later save has nothing to send again' );
+$GLOBALS['__test_blocks']['POST-160'] = array( ss_block( 'closes', '2026-07-01T00:00:00', '2026-10-01T00:00:00' ), ss_block( 'opens', '2026-09-15T00:00:00', '' ) );
+$save();
+ok( array( 'opens' => 'queued', 'closes' => 'active' ) === array_column( ss_rows_for( 160 ), 'status', 'schedule_id' ), 'a window whose dates are moved starts again from where it is now' );
+foreach ( array( 'for good' => '', 'until its end' => '2026-10-01T00:00:00' ) as $open => $until ) {
+	foreach ( array( '2026-09-15T00:00:00', '' ) as $from ) {
+		$GLOBALS['__test_blocks']['POST-160'] = array( ss_block( $open, $from, $until ) );
+		$save();
+	}
+	ok( array( $open ) === $check( true ) && array() === $check( true ) && array( $open => 'active' ) === array_column( ss_rows_for( 160 ), 'status', 'schedule_id' ), "a block waiting for its start, saved with no start date, is open $open: the next check purges once and it is active" );
+}
+$GLOBALS['wpdb']->rows[ $table ] = array();
+$GLOBALS['__now'] = strtotime( '2026-06-01 00:00:00 UTC' );
+sn_schedule_sync_post( 100, ss_post( 100, $content ) );
+
 // ─── Group: idempotent re-save ────────────────────────────────────────
 echo "\nGroup: idempotent re-save (same blocks)\n";
 ss_reset();

@@ -70,13 +70,19 @@ function snt_ai_orphan_suggest_impl( $attachment_id ) {
 		return new WP_Error( 'snt_ai_not_attachment', __( 'Attachment is not an image MIME type.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
 	}
 
+	// The parent's title is part of the prompt for a caller who may read that
+	// post. The stored verdict can draw on it, so it is shared among them only.
+	$parent      = $attachment->post_parent ? get_post( (int) $attachment->post_parent ) : null;
+	$sees_parent = ! $parent || current_user_can( 'read_post', $parent->ID );
+
 	// Cache lookup. Mirrors v4.0.1 drift cache shape.
 	$cache_key      = 'sn_orphan_verdict_' . $attachment_id;
 	$post_modified  = (string) $attachment->post_modified_gmt;
 	$prompt_version = md5( SNT_AI_ORPHAN_SUGGEST_SYSTEM );
 	$cached         = get_transient( $cache_key );
 
-	if ( is_array( $cached )
+	if ( $sees_parent
+		&& is_array( $cached )
 		&& isset( $cached['modified'], $cached['prompt_version'], $cached['payload'] )
 		&& $cached['modified']       === $post_modified
 		&& $cached['prompt_version'] === $prompt_version
@@ -90,13 +96,7 @@ function snt_ai_orphan_suggest_impl( $attachment_id ) {
 	$caption      = trim( (string) $attachment->post_excerpt );
 	$mime         = (string) $attachment->post_mime_type;
 	$upload_date  = substr( (string) $attachment->post_date_gmt, 0, 10 );
-	$parent_title = '';
-	if ( $attachment->post_parent ) {
-		$parent = get_post( (int) $attachment->post_parent );
-		if ( $parent ) {
-			$parent_title = trim( (string) $parent->post_title );
-		}
-	}
+	$parent_title = $parent && $sees_parent ? trim( (string) $parent->post_title ) : '';
 
 	$context_parts = array_filter( array(
 		$filename     ? "Filename: $filename"          : '',
@@ -142,11 +142,13 @@ function snt_ai_orphan_suggest_impl( $attachment_id ) {
 	);
 
 	// Cache only successful parses (including unsure-fallbacks). Errors never cache.
-	set_transient( $cache_key, array(
-		'modified'       => $post_modified,
-		'prompt_version' => $prompt_version,
-		'payload'        => $payload,
-	), SNT_AI_ORPHAN_CACHE_TTL );
+	if ( $sees_parent ) {
+		set_transient( $cache_key, array(
+			'modified'       => $post_modified,
+			'prompt_version' => $prompt_version,
+			'payload'        => $payload,
+		), SNT_AI_ORPHAN_CACHE_TTL );
+	}
 
 	return $payload;
 }

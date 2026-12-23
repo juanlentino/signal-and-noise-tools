@@ -29,8 +29,8 @@ function sn_prov_backfill_copy( $part, $detail ) {
 			return sprintf(
 				/* translators: %s: number of candidate subjects (notes and opted-in pages). */
 				_n(
-					'%s published note or page cannot be verified yet. It has a proof on the public ledger but none on this site, or the one here is missing its signature, so /verify tells a reader no proof exists. Importing reads the record from the ledger and checks it against its own hash first; a repair only fills in the missing signature.',
-					'%s published notes and pages cannot be verified yet. Each has a proof on the public ledger but none on this site, or the one here is missing its signature, so /verify tells a reader no proof exists. Importing reads each record from the ledger and checks it against its own hash first; a repair only fills in the missing signature.',
+					'%s published note or page cannot be verified yet. It has a proof on the public ledger but none on this site, or the one here is missing its signature, so /verify tells a reader no proof exists. Importing reads the record from the ledger and checks its hash and its signature first; a repair only fills in the missing signature.',
+					'%s published notes and pages cannot be verified yet. Each has a proof on the public ledger but none on this site, or the one here is missing its signature, so /verify tells a reader no proof exists. Importing reads each record from the ledger and checks its hash and its signature first; a repair only fills in the missing signature.',
 					(int) $detail,
 					'signal-and-noise-tools'
 				),

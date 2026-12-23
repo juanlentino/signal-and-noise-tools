@@ -103,6 +103,19 @@ ok( array( 'Provenance as Substrate' ) === array_column( $m['pillars'], 'title' 
 $GLOBALS['__posts'] = $was;
 ksort( $GLOBALS['__posts'] );
 ok( $before['sn_site_map'] === sn_site_map_read() && $before === $GLOBALS['__opt'], 'with nothing withdrawn the map reads exactly as stored, and reading never writes it' );
+
+echo "\nGroup: a reader who opened a post with its password\n";
+function post_password_required( $p = null ) { return '' !== (string) $p->post_password && ! preg_grep( '/^wp-postpass_/', array_keys( $_COOKIE ) ); } // core's answer for this reader.
+$was_cookies = $_COOKIE;
+$everybody   = $served();
+$_COOKIE     = array( 'wp-postpass_abc' => 'x' );
+$fresh       = sn_site_map_build();
+ok( false === post_password_required( $GLOBALS['__posts'][13] ) && array( 'notes' => 3, 'pages' => 3, 'pillars' => 2 ) === $fresh['counts'] && ! in_array( 13, array_column( $fresh['pages'], 'id' ), true ), 'a map built while they read leaves the protected page out' );
+$GLOBALS['__opt']['sn_site_map']['pages'][] = array( 'id' => 13, 'title' => 'Secret', 'url' => 'https://x.test/secret/', 'updated' => '' ); // it had no password at the last build.
+ok( $everybody === $served() && false === strpos( $served(), 'Secret' ), 'the map they get is everybody\'s map, without that page' );
+$GLOBALS['__opt'] = $before;
+$_COOKIE          = $was_cookies;
+
 $hooked = array_column( array_merge( $GLOBALS['__actions']['snt_ml_rebuild'] ?? array(), $GLOBALS['__actions']['snt_ml_rebuild_async'] ?? array() ), 0 );
 ok( array( 'sn_site_map_refresh', 'sn_site_map_refresh' ) === $hooked, 'rides both ML rebuild hooks' );
 

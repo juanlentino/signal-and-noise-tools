@@ -24,6 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/rollup-chunks.php'; // adds up the rows of one key, in statements of 100.
+
 const SN_ANALYTICS_EVENTS_TABLE              = 'sn_analytics_events';
 const SN_ANALYTICS_EVENTS_DB_VERSION         = '1';
 const SN_ANALYTICS_EVENTS_DB_VERSION_OPT     = 'sn_analytics_events_db_version';
@@ -144,7 +146,7 @@ function sn_analytics_events_upsert( $rows ) {
 	$table   = $wpdb->prefix . SN_ANALYTICS_EVENTS_TABLE;
 	$written = 0;
 
-	foreach ( array_chunk( $clean, 100 ) as $chunk ) {
+	foreach ( sn_rollup_chunks( $clean, array( 'day', 'name' ) ) as $chunk ) {
 		$placeholders = array();
 		$values       = array();
 		foreach ( $chunk as $c ) {
@@ -211,7 +213,7 @@ function sn_analytics_event_props_upsert( $rows ) {
 	$table   = $wpdb->prefix . SN_ANALYTICS_EVENT_PROPS_TABLE;
 	$written = 0;
 
-	foreach ( array_chunk( $clean, 100 ) as $chunk ) {
+	foreach ( sn_rollup_chunks( $clean, array( 'day', 'property', 'value' ) ) as $chunk ) {
 		$placeholders = array();
 		$values       = array();
 		foreach ( $chunk as $c ) {

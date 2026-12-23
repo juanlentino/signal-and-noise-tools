@@ -10,6 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/unmatched-paths-clean.php'; // snt_unmatched_clean_path().
+
 /**
  * Watch: ripe while an alert was mailed in the last 24 hours, or the last
  * evaluation fired and its mail did not leave. The agent-readable twin of
@@ -32,6 +34,13 @@ function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 		sort( $ids );
 		return implode( ',', $ids );
 	};
+	// The note's form of a key (kind|path|day). A path can come from outside the
+	// site, so it prints as the unmatched-paths report prints one; cache holds
+	// this plugin's own words there and prints as stored.
+	$said = static function ( array $ids ) {
+		$path = static fn( $m ) => $m[1] . rtrim( snt_unmatched_clean_path( $m[2] ), '/' ) . ( str_ends_with( $m[2], '/' ) ? '/' : '' ) . $m[3];
+		return implode( ', ', array_map( static fn( $id ) => snt_alerts_clean( preg_replace_callback( '~^(?!cache\|)([^|]*\|)(.+)(\|[^|]*)$~Ds', $path, (string) $id ) ), $ids ) );
+	};
 	if ( 'read_failed' === ( $last['state'] ?? '' ) ) {
 		return array( 'ripe' => true, 'note' => 'NOT evaluated, ' . (string) $last['error'] . '; ' . $when, 'key' => 'read_failed' );
 	}
@@ -47,10 +56,10 @@ function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 		$when .= '; the stored 5xx list was full on ' . implode( ', ', (array) $last['capped'] ) . ', so a quieter page may be missing from it';
 	}
 	if ( ! empty( $last['error'] ) && ! empty( $last['fired'] ) ) {
-		return array( 'ripe' => true, 'note' => 'fired but NOT mailed (' . $last['error'] . '): ' . implode( ', ', array_map( 'snt_alerts_clean', (array) $last['fired'] ) ) . '; ' . $when, 'key' => 'unmailed:' . $key( (array) $last['fired'] ) );
+		return array( 'ripe' => true, 'note' => 'fired but NOT mailed (' . $last['error'] . '): ' . $said( (array) $last['fired'] ) . '; ' . $when, 'key' => 'unmailed:' . $key( (array) $last['fired'] ) );
 	}
 	if ( $recent ) {
-		return array( 'ripe' => true, 'note' => 'mailed in the last 24 hours: ' . implode( ', ', array_map( 'snt_alerts_clean', array_slice( $recent, 0, 5 ) ) ) . '; ' . $when, 'key' => 'mailed:' . $key( $recent ) );
+		return array( 'ripe' => true, 'note' => 'mailed in the last 24 hours: ' . $said( array_slice( $recent, 0, 5 ) ) . '; ' . $when, 'key' => 'mailed:' . $key( $recent ) );
 	}
 	return array( 'ripe' => false, 'note' => 'nothing mailed in the last 24 hours; ' . $when );
 }

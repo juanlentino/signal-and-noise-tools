@@ -135,7 +135,7 @@ function snt_ai_meta_desc_impl( $post_id, $concise = false, $focus_keyword = '' 
 	$existing_excerpt = '';
 	if ( function_exists( 'get_post' ) ) {
 		$post             = get_post( $post_id );
-		$existing_excerpt = $post ? trim( (string) $post->post_excerpt ) : '';
+		$existing_excerpt = $post && '' === (string) ( $post->post_password ?? '' ) ? trim( (string) $post->post_excerpt ) : '';
 	}
 	if ( '' !== $existing_excerpt ) {
 		$context .= 'EXISTING EXCERPT (do not open with the same words): ' . $existing_excerpt . "\n\n";

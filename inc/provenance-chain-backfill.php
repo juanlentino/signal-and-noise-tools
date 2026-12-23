@@ -16,6 +16,8 @@
  *   - the record's payload.note_uid equals the post's own `_sn_prov_uid`;
  *   - the recomputed canonical hash equals the record's content_hash (the
  *     SAME sn_prov_canonical_json + sn_prov_content_hash the dispatcher uses);
+ *   - the signature verifies over that canonical payload, with the key the
+ *     record names in the key document this site publishes (active or retired);
  *   - the OTS status is `confirmed` with a numeric bitcoin_block;
  *   - the payload version is 1 and the post's chain carries NO v1+ commit
  *     (v10.3.1: genesis seeded a v0 entry on every Note that existed at
@@ -122,7 +124,23 @@ function sn_prov_backfill_candidates() {
 }
 
 /**
- * Validate one ledger record and build the v1 chain commit from it. Pure.
+ * The public key this site publishes under $id for its records, or '': the
+ * author's key is in the same document and signs none of them.
+ *
+ * @param string $id The key a record names.
+ * @return string 32 bytes, or ''.
+ */
+function sn_prov_backfill_published_key( $id ) {
+	foreach ( (array) ( sn_prov_key_document()['keys'] ?? array() ) as $key ) {
+		if ( $id === $key['id'] && 'author' !== ( $key['role'] ?? '' ) ) {
+			return (string) base64_decode( $key['public_key_base64'], true );
+		}
+	}
+	return '';
+}
+
+/**
+ * Validate one ledger record and build the v1 chain commit from it.
  *
  * The commit reproduces the dispatcher's exact shape (version, parent,
  * content_hash, bearing_hash, payload, status, committed_at) plus
@@ -151,7 +169,8 @@ function sn_prov_backfill_commit_from_record( $uid, $record ) {
 	// The trust gate: the record must hash to its own claim under the SAME
 	// canonicalization the dispatcher uses. A record that fails this is
 	// tampered or drifted — never imported, loudly counted.
-	$hash = sn_prov_content_hash( sn_prov_canonical_json( $payload ) );
+	$canonical = sn_prov_canonical_json( $payload );
+	$hash      = sn_prov_content_hash( $canonical );
 	if ( ! hash_equals( (string) ( $record['content_hash'] ?? '' ), $hash ) ) {
 		return array( 'ok' => false, 'reason' => 'hash_mismatch' );
 	}
@@ -181,6 +200,14 @@ function sn_prov_backfill_commit_from_record( $uid, $record ) {
 		// An unsigned record cannot yield a verifiable credential, so importing
 		// one would recreate the exact defect this release repairs.
 		return array( 'ok' => false, 'reason' => 'record_unsigned' );
+	}
+	$key = sn_prov_backfill_published_key( $commit['pubkey_id'] );
+	if ( '' === $key ) {
+		return array( 'ok' => false, 'reason' => 'key_not_published' );
+	}
+	$sig = (string) base64_decode( $commit['signature'], true );
+	if ( SODIUM_CRYPTO_SIGN_BYTES !== strlen( $sig ) || ! sodium_crypto_sign_verify_detached( $sig, $canonical, $key ) ) {
+		return array( 'ok' => false, 'reason' => 'signature_invalid' );
 	}
 	return array( 'ok' => true, 'commit' => $commit );
 }

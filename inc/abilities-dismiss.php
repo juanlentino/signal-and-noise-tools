@@ -55,12 +55,14 @@ add_action( 'wp_abilities_api_init', function() {
 					'type'        => 'string',
 					'minLength'   => 1,
 					'maxLength'   => 64,
+					'pattern'     => '^[A-Za-z0-9_-]+$',
 					'description' => 'Block fingerprint from the scan output.',
 				),
 				'candidate_type'    => array(
 					'type'        => 'string',
 					'minLength'   => 1,
 					'maxLength'   => 64,
+					'pattern'     => '^[A-Za-z0-9_-]+$',
 					'description' => 'migration_type (block-migrations) or pattern_type (pattern-adoption) from the scan output.',
 					'examples'    => array( 'heading-hierarchy-skip', 'pull-quote', 'steps-enumerated' ),
 				),
@@ -102,6 +104,11 @@ function snt_ability_dismiss_candidate( $input ) {
 	$post_id     = isset( $input['post_id'] ) ? (int) $input['post_id'] : 0;
 	$fingerprint = isset( $input['block_fingerprint'] ) ? (string) $input['block_fingerprint'] : '';
 	$type        = isset( $input['candidate_type'] ) ? (string) $input['candidate_type'] : '';
+
+	// The check sn-apply makes too: a name ends with its last letter, digit, _ or -, and no line end follows.
+	if ( preg_match( '/[^A-Za-z0-9_-]/', $fingerprint . $type ) ) {
+		return new WP_Error( 'snt_dismiss_invalid_name', __( 'block_fingerprint and candidate_type hold letters, digits, _ and - only.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
+	}
 
 	if ( 'block-migrations' === $surface ) {
 		if ( ! function_exists( 'snt_block_migrations_dismiss_impl' ) ) {

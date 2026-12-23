@@ -118,7 +118,8 @@ function sn_zenodo_doi_is_sandbox( $doi ) {
 }
 
 /**
- * One bearer request. Returns {ok, code, body, error}; never throws.
+ * One bearer request, to an https address on the environment's own host and no
+ * other. Returns {ok, code, body, error}; never throws.
  *
  * @since 15.11.0
  * @param string      $method  GET|POST|PUT|DELETE.
@@ -132,6 +133,10 @@ function sn_zenodo_request( $method, $url, $body = null, $env = null, array $hea
 	$token = sn_zenodo_token( $env );
 	if ( '' === $token ) {
 		return array( 'ok' => false, 'code' => 0, 'body' => null, 'error' => 'no-token' );
+	}
+	$home = dirname( sn_zenodo_api_base( $env ?? sn_zenodo_env() ) ) . '/';
+	if ( 0 !== strpos( (string) $url, $home ) ) {
+		return array( 'ok' => false, 'code' => 0, 'body' => null, 'error' => 'not an address on ' . $home );
 	}
 	$args = array(
 		'method'      => strtoupper( (string) $method ),

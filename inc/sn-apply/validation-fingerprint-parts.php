@@ -14,6 +14,41 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * Gate 1's answer once the fingerprint matches, asked of the write itself: it
+ * runs up to the moment it would store, and hands its new body here. So a dry
+ * run shows the text that is written, and gives each refusal the write gives,
+ * as a problem of the text (plan_error) and not of the fingerprint.
+ *
+ * @param string $type        A block fingerprint or a phrase type.
+ * @param array  $resolved
+ * @param array  $change
+ * @param string $fingerprint The one that matched.
+ * @return array Gate 1's shape.
+ */
+function snt_sn_apply_gate1_previewed( $type, array $resolved, array $change, $fingerprint ) {
+	$body = null;
+	$told = snt_sn_apply_execute_write(
+		$type,
+		$resolved,
+		$change,
+		'publish',
+		static function ( $post_id, $new_content ) use ( &$body ) {
+			$body = (string) $new_content;
+			return new WP_Error( 'snt_sn_apply_previewed', 'Not stored: this is the preview.' );
+		}
+	);
+	$gate = array( 'passed' => null !== $body, 'expected' => $fingerprint, 'observed' => $fingerprint, 'skipped' => null, 'detail' => null, 'new_content' => $body );
+	if ( null === $body && is_wp_error( $told ) ) {
+		$gate['detail']         = $told->get_error_message();
+		$gate['plan_error']     = $gate['detail'];
+		$gate['fingerprint_ok'] = true;
+		$gate['error_code']     = $told->get_error_code();
+		$gate['error_status']   = (int) ( $told->get_error_data()['status'] ?? 422 );
+	}
+	return $gate;
+}
+
+/**
  * Gate 1: fingerprint. Reuses each absorbed impl's OWN fingerprint scheme —
  * never a parallel one. Types with no fingerprint scheme in the absorbed
  * impl (alt_text: "attachment alt is not versioned, last-write-wins" per
@@ -50,20 +85,13 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 					'new_content' => null,
 				);
 			}
-			// Also resolve the full post-replacement content here (reusing the
-			// engine's own find/sanitize/replace primitives, never a second
-			// copy) so gate 2's body check sees exactly what the write would
-			// produce, without a second fingerprint-matching pass.
-			$computed = function_exists( 'snt_sn_apply_compute_block_replacement' )
-				? snt_sn_apply_compute_block_replacement( $resolved['post_id'], $fingerprint, (string) ( $payload['replacement_markup'] ?? '' ) )
-				: null;
-			// The block matched but its bytes could not be spliced: the write
-			// refuses too, so a dry run must not read as a clean pass.
-			if ( is_wp_error( $computed ) && 'snt_sn_apply_block_path_unresolvable' === $computed->get_error_code() ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $fingerprint, 'skipped' => null, 'detail' => $computed->get_error_message(), 'new_content' => null );
+			$gate = snt_sn_apply_gate1_previewed( $type, $resolved, $change, $fingerprint );
+			if ( $gate['passed'] ) {
+				// The write puts this markup through core's filter. The post with the markup as it was sent is read too, so what the filter takes out is refused by name.
+				$sent            = array( 'blockName' => null, 'attrs' => array(), 'innerBlocks' => array(), 'innerContent' => array( (string) ( $payload['replacement_markup'] ?? '' ) ) );
+				$gate['as_sent'] = snt_sn_apply_fp_splice( (string) $post->post_content, $fingerprint, $sent, (int) $resolved['post_id'] );
 			}
-			$new_content =( is_array( $computed ) && isset( $computed['new_content'] ) ) ? $computed['new_content'] : null;
-			return array( 'passed' => true, 'expected' => $fingerprint, 'observed' => $fingerprint, 'skipped' => null, 'detail' => null, 'new_content' => $new_content );
+			return $gate;
 
 		case 'emdash_replace':
 		case 'drift_replace':
@@ -124,18 +152,10 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'Phrase/anchor no longer present in post content. Re-run scan.', 'new_content' => null );
 			}
 			$observed = function_exists( 'snt_ai_drift_fingerprint' ) ? snt_ai_drift_fingerprint( $content, $phrase, $raw_pos ) : '';
-			$passed   = ( '' !== $fingerprint && $fingerprint === $observed );
-			$new_content = null;
-			if ( $passed ) {
-				// Mirrors the exact splice each real apply impl performs —
-				// link_insert wraps the anchor in <a>, drift_replace swaps
-				// the phrase text. Read-only preview: no write happens here.
-				$replacement_text = 'link_insert' === $type
-					? ( '<a href="' . esc_url( (string) ( $payload['target_url'] ?? '' ) ) . '">' . $phrase . '</a>' )
-					: trim( (string) ( $payload['replacement'] ?? '' ) );
-				$new_content = substr_replace( $content, $replacement_text, $raw_pos, strlen( $phrase ) );
+			if ( '' === $fingerprint || $fingerprint !== $observed ) {
+				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => 'Post changed since suggest/scan. Re-run scan to refresh.', 'new_content' => null );
 			}
-			return array( 'passed' => $passed, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => $passed ? null : 'Post changed since suggest/scan. Re-run scan to refresh.', 'new_content' => $new_content );
+			return snt_sn_apply_gate1_previewed( $type, $resolved, $change, $fingerprint );
 
 		case 'batch':
 			// v13.94.0 — the heterogeneous batch. ONE whole-post content_hash

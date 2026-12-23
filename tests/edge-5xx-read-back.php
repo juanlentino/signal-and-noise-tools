@@ -105,6 +105,8 @@ ok( 3 === ( $pa['visitor 522 - dynamic /'] ?? null ) && 1 === ( $pa['worker 503 
 ok( isset( $pa['unrecorded 503 - - /x'] ) && isset( $pa['other 503 - - /x'] ), 'no request source is unrecorded, any other source is other, an absent cache is "-"' );
 $pl = array_keys( sn_edge_errors_dims( array( $src( $long, 522, 0, 'dynamic', 'eyeball' ) ) )['err_path_asker'] ?? array() )[0] ?? '';
 ok( 160 === strlen( $pl ) && 0 === strpos( $pl, 'visitor 522 - dynamic /' ), 'an over-long path is cut at 160 from the PATH end, the prefix kept' );
+$wide = sn_edge_errors_dims( array( $src( '/' . str_repeat( 'é', 300 ), 522, 0, 'dynamic', 'eyeball' ) ) );
+ok( isset( $wide['err_path_status'][ '522 dynamic /' . str_repeat( 'é', 147 ) ], $wide['err_path_asker'][ 'visitor 522 - dynamic /' . str_repeat( 'é', 137 ) ] ), 'both values are cut at 160 characters, never inside one' );
 
 echo "\nGroup 2d: each day's paths with who asked (local readers)\n";
 $pbd = sn_edge_errors_paths_by_day_shape( array(

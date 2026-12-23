@@ -46,6 +46,8 @@ const SNT_AI_DRIFT_SUGGEST_SYSTEM = 'Replace a time-relative phrase with a tempo
 const SNT_AI_DRIFT_SUGGEST_MAX_TOKENS     = 60;
 const SNT_AI_DRIFT_FINGERPRINT_WINDOW     = 80;
 const SNT_AI_DRIFT_REPLACEMENT_MAX_LENGTH = 200;
+const SNT_AI_DRIFT_SNIPPET_MAX            = 400; // Bytes of a snippet that are compared, around the phrase. A window of the post is 200.
+const SNT_AI_DRIFT_OCCURRENCES_MAX        = 500; // A phrase in more places than this in one post is not placed by its surroundings.
 
 /**
  * Compute the fingerprint for a phrase at a position in post_content.
@@ -86,13 +88,15 @@ function snt_ai_drift_fingerprint( $post_content, $phrase, $position ) {
  * - If $phrase occurs once in raw content → return that offset (fast path).
  * - If it occurs multiple times → for each occurrence, strip a 200-char
  *   window around it the same way the extractor does, then score similarity
- *   against $context_snippet. The highest-similarity occurrence wins.
- * - If it doesn't occur → return -1 (caller surfaces a 409 drift error).
+ *   against the part of $context_snippet around the phrase. The
+ *   highest-similarity occurrence wins.
+ * - If it doesn't occur, or occurs more than SNT_AI_DRIFT_OCCURRENCES_MAX
+ *   times → return -1 (caller surfaces a 409 drift error).
  *
  * @param string $raw_content     Raw post_content (may contain block markup, shortcodes, HTML).
  * @param string $phrase          The phrase as captured by the extractor.
  * @param string $context_snippet ~200 chars from stripped content around the phrase (from scan).
- * @return int                    Byte offset in $raw_content, or -1 if not found.
+ * @return int                    Byte offset in $raw_content, or -1 if not found or not placed.
  *
  * @since 4.1.1
  */
@@ -119,6 +123,13 @@ function snt_ai_drift_locate_in_raw( $raw_content, $phrase, $context_snippet ) {
 	if ( '' === $snippet_norm ) {
 		// No context to disambiguate with — return first occurrence (least surprising fallback).
 		return $first;
+	}
+	if ( substr_count( $raw_content, $phrase ) > SNT_AI_DRIFT_OCCURRENCES_MAX ) {
+		return -1;
+	}
+	if ( strlen( $snippet_norm ) > SNT_AI_DRIFT_SNIPPET_MAX ) {
+		$at           = (int) strpos( $snippet_norm, snt_ai_drift_normalize_for_compare( $phrase ) );
+		$snippet_norm = substr( $snippet_norm, max( 0, $at - intdiv( SNT_AI_DRIFT_SNIPPET_MAX, 2 ) ), SNT_AI_DRIFT_SNIPPET_MAX );
 	}
 
 	$best_pos   = $first;
@@ -155,7 +166,8 @@ function snt_ai_drift_locate_in_raw( $raw_content, $phrase, $context_snippet ) {
 /**
  * Normalize a string for similarity comparison: collapse whitespace, trim.
  * Keeps unicode characters intact (no `sanitize_text_field` — that strips
- * em-dashes and curly quotes).
+ * em-dashes and curly quotes). A piece cut by bytes may begin or end inside a
+ * character; it is then collapsed byte by byte instead.
  *
  * @param string $str
  * @return string
@@ -163,7 +175,8 @@ function snt_ai_drift_locate_in_raw( $raw_content, $phrase, $context_snippet ) {
  * @since 4.1.1
  */
 function snt_ai_drift_normalize_for_compare( $str ) {
-	return trim( preg_replace( '/\s+/u', ' ', (string) $str ) );
+	$str = (string) $str;
+	return trim( preg_replace( '/\s+/u', ' ', $str ) ?? preg_replace( '/\s+/', ' ', $str ) );
 }
 
 /**
@@ -183,7 +196,7 @@ function snt_ai_drift_normalize_for_compare( $str ) {
  *
  * WP_Error codes:
  *   snt_ai_unavailable
- *   snt_ai_post_not_found  (404)
+ *   snt_ai_post_not_found  (404): no such post, or it has a password
  *   snt_ai_phrase_drifted  (409) — phrase no longer present in post_content
  *   snt_ai_no_replacement  (422) — AI returned PHRASE_NO_REPLACEMENT marker
  *   snt_ai_runtime_error
@@ -203,8 +216,8 @@ function snt_ai_drift_suggest_impl( $post_id, $phrase, $position, $context_snipp
 	$phrase   = (string) $phrase;
 
 	$post = get_post( $post_id );
-	if ( ! $post ) {
-		return new WP_Error( 'snt_ai_post_not_found', __( 'Post not found.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
+	if ( ! $post || '' !== (string) ( $post->post_password ?? '' ) ) {
+		return new WP_Error( 'snt_ai_post_not_found', __( 'Post not found, or it has a password: that text is not sent to the AI.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 	}
 
 	// Pre-flight: phrase must still exist somewhere in raw post_content.

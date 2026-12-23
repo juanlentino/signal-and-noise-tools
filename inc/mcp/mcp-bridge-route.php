@@ -6,10 +6,11 @@
  * call exactly the slugs on sn_mcp_remote_slugs() and nothing else.
  *
  * THE REGISTRATION GATE IS THE DESIGN. The route is registered only when the
- * remote kill switch is on AND SN_BRIDGE_TOKEN is defined. Both failure modes
- * are therefore a route that does not exist — a 404 — rather than a handler that
- * decides to refuse. An unregistered route cannot be reached by a handler bug, a
- * filter ordering mistake, or a future refactor.
+ * remote kill switch is on, SN_BRIDGE_TOKEN is defined AND the request carries
+ * it. Every other request therefore meets a route that does not exist, and core
+ * answers it, rather than a handler that decides to refuse. An unregistered
+ * route cannot be reached by a handler bug, a filter ordering mistake, or a
+ * future refactor.
  *
  * It also refuses to leak: an earlier draft answered 503 when the secret was
  * missing, to separate misconfiguration from a client error. A 503 tells an
@@ -183,12 +184,34 @@ function sn_bridge_should_register() {
 }
 
 /**
- * Register the route, or do nothing at all.
+ * Does the HTTP request being served carry the key?
  *
+ * Asked before there is a request object, so the header is read through the
+ * server: the same get_headers() that fills the request the handler checks.
+ *
+ * @param object|null $server The REST server.
+ * @return bool
+ */
+function sn_bridge_request_has_key( $server ) {
+	if ( ! is_object( $server ) || ! method_exists( $server, 'get_headers' ) ) {
+		return false;
+	}
+	$headers = $server->get_headers( wp_unslash( $_SERVER ) );
+	return sn_bridge_bearer_matches( $headers['AUTHORIZATION'] ?? '', sn_bridge_secret() );
+}
+
+/**
+ * Register the route for a request that carries the key, or do nothing at all.
+ *
+ * Without the key the path is one that was never registered, and core gives its
+ * own answer to it: whatever the method, the letter case or the body, and in
+ * status, headers and text alike.
+ *
+ * @param object|null $server The REST server, as rest_api_init passes it.
  * @return void
  */
-function sn_bridge_register_routes() {
-	if ( ! sn_bridge_should_register() ) {
+function sn_bridge_register_routes( $server = null ) {
+	if ( ! sn_bridge_should_register() || ! sn_bridge_request_has_key( $server ) ) {
 		return;
 	}
 	if ( ! function_exists( 'register_rest_route' ) ) {
@@ -199,9 +222,7 @@ function sn_bridge_register_routes() {
 		'/bridge',
 		array(
 			'methods'             => 'POST',
-			// Absent from GET /wp-json/signal-noise/v1. The index listed /bridge
-			// only when both gates were open, which was a free oracle for
-			// "the door is armed" — cheaper than probing the endpoint itself.
+			// Absent from GET /wp-json/signal-noise/v1.
 			'show_in_index'       => false,
 			// Authentication happens in the handler, in ONE ordered place, so
 			// there is never a state where a partially-authenticated request is
@@ -211,50 +232,33 @@ function sn_bridge_register_routes() {
 		)
 	);
 }
-/**
- * A route that does not exist sends no Allow header and answers OPTIONS with
- * an empty 200. Core gave /bridge both, `Allow: POST` on the bad-bearer 404
- * (its permission callback is __return_true; the bearer is checked in the
- * handler) and the route's description on OPTIONS: the "door is armed" oracle
- * the 404 body was copied from core to close (2026-10-26 audit).
- */
+
 const SN_BRIDGE_ROUTE = '/signal-noise/v1/bridge';
 
 /**
- * rest_pre_dispatch, before core's OPTIONS handler: answer as an absent route.
+ * rest_post_dispatch: count a call that came without the key, so a mistyped key
+ * on the Worker's side shows on the owner's status card. The answer is made by
+ * then and passes through untouched. The path is matched the way core matches one.
  *
  * @param mixed       $response
  * @param mixed       $server
  * @param object|null $request
  * @return mixed
  */
-function sn_bridge_options_as_absent( $response, $server = null, $request = null ) {
-	if ( null !== $response || ! is_object( $request ) || 'OPTIONS' !== $request->get_method() || 0 !== strcasecmp( (string) $request->get_route(), SN_BRIDGE_ROUTE ) ) {
-		return $response;
+function sn_bridge_count_refused_key( $response, $server = null, $request = null ) {
+	if ( is_object( $request ) && 'POST' === $request->get_method()
+		&& preg_match( '@^' . SN_BRIDGE_ROUTE . '$@i', (string) $request->get_route() )
+		&& sn_bridge_should_register()
+		&& ! sn_bridge_bearer_matches( $request->get_header( 'authorization' ), sn_bridge_secret() ) ) {
+		$body = (array) $request->get_json_params();
+		sn_bridge_report( 'refused_auth', is_string( $body['slug'] ?? null ) ? $body['slug'] : '' );
 	}
-	return new WP_REST_Response( array() );
-}
-
-/**
- * rest_post_dispatch, after core's rest_send_allow_header: drop Allow on /bridge.
- *
- * @param mixed $response
- * @return mixed
- */
-function sn_bridge_strip_allow( $response ) {
-	if ( ! is_object( $response ) || ! method_exists( $response, 'get_matched_route' ) || 0 !== strcasecmp( (string) $response->get_matched_route(), SN_BRIDGE_ROUTE ) ) {
-		return $response;
-	}
-	$headers = $response->get_headers();
-	unset( $headers['Allow'] );
-	$response->set_headers( $headers );
 	return $response;
 }
 
 if ( function_exists( 'add_action' ) ) {
 	add_action( 'rest_api_init', 'sn_bridge_register_routes' );
-	add_filter( 'rest_pre_dispatch', 'sn_bridge_options_as_absent', 9, 3 );
-	add_filter( 'rest_post_dispatch', 'sn_bridge_strip_allow', 11 );
+	add_filter( 'rest_post_dispatch', 'sn_bridge_count_refused_key', 10, 3 );
 }
 
 /**
@@ -286,8 +290,9 @@ function sn_bridge_report( $outcome, $slug = '' ) {
  *   2. slug is on the remote list -> else 404 sn_bridge_not_found (never 403)
  *   3. the ability resolves       -> else 404 sn_bridge_not_found
  *
- * STEP 0 IS DEFENCE IN DEPTH, not the primary control. The registration gate
- * already guaranteed both gates were open when `rest_api_init` ran, so this can
+ * STEPS 0 AND 1 ARE DEFENSE IN DEPTH, not the primary control. The registration
+ * gate already read the key from this request, and the handler reads it again.
+ * It also guaranteed both gates were open when `rest_api_init` ran, so step 0 can
  * only differ from it inside the window between registration and dispatch on a
  * SINGLE request — an owner unchecking the toggle mid-flight. That is not a
  * durable bypass and was never one; re-checking simply means the last word on

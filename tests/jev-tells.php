@@ -15,7 +15,7 @@ function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['_
 function update_option( $k, $v, $a = null ) { $GLOBALS['__t']['opt'][ $k ] = $v; return true; }
 function get_post_meta( $id, $k = '', $single = false ) { return $GLOBALS['__t']['meta'][ $id ][ $k ] ?? ''; }
 function update_post_meta( $id, $k, $v ) { $GLOBALS['__t']['meta'][ $id ][ $k ] = $v; return true; }
-function get_posts( $a ) { $o = array(); foreach ( $GLOBALS['__t']['posts'] as $id => $p ) { if ( 'publish' === $p->post_status ) { $o[] = $id; } } return $o; }
+function get_posts( $a ) { $o = array(); foreach ( $GLOBALS['__t']['posts'] as $id => $p ) { if ( 'publish' === $p->post_status && ( false !== ( $a['has_password'] ?? null ) || '' === ( $p->post_password ?? '' ) ) ) { $o[] = $id; } } return $o; }
 function get_post( $id ) { return $GLOBALS['__t']['posts'][ $id ] ?? null; }
 function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
 function wp_json_encode( $v ) { return json_encode( $v ); }
@@ -184,6 +184,10 @@ ok( 'no-key' === sn_jev_tells_check( 1, true )['error'] && 3 === count( $GLOBALS
 $GLOBALS['__t']['key'] = 'k';
 ok( array( 'error' => 'not-a-note' ) === sn_jev_tells_check( 99 ), 'D8 unknown post' );
 
+$n = count( $GLOBALS['__t']['calls'] );
+mkpost( 9, 'draft', 'A draft with a password', para( $long ) ); get_post( 9 )->post_password = 'pw';
+ok( array( 'error' => 'not-a-note' ) === sn_jev_tells_check( 9, true ) && $n === count( $GLOBALS['__t']['calls'] ) && '' === get_post_meta( 9, SN_JEV_TELLS_META, true ), 'D9 a draft with a password is not judged: no request, nothing stored' );
+
 // E: the hook.
 $hook = $GLOBALS['__t']['actions']['wp_after_insert_post'][0];
 $GLOBALS['__t']['answer'] = $yes( array(), array() );
@@ -202,6 +206,7 @@ ok( false === call_user_func( $GLOBALS['__t']['registered'][ SN_JEV_TELLS_META ]
 $GLOBALS['__t']['calls'] = array();
 mkpost( 5, 'publish', 'Clean', para( $clean[0] ) . para( $clean[1] ) );
 mkpost( 6, 'publish', 'Nothing', '<h2>x</h2>' );
+mkpost( 8, 'publish', 'With a password', para( $long ) ); get_post( 8 )->post_password = 'pw'; // F1 counts two requests: this note is not in the pass.
 $GLOBALS['__t']['answer'] = static function ( $state, $q ) { $a = array(); foreach ( array_keys( $q ) as $k ) { $a[ $k ] = array( 'type' => 'noul', 'noul' => 'Live' === substr( $state['paragraphs']['p1'], 0, 4 ) ? 0.1 : ( 'p1_anaphora' === $k ? 0.7 : 0.1 ) ); } return array( 'ok' => true, 'code' => 200, 'answers' => $a, 'usage' => array( 'input_tokens' => 3000 ), 'error' => '' ); };
 $p = sn_jev_tells_pass();
 $d = sn_jev_tells_data();

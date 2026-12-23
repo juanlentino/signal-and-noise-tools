@@ -328,6 +328,8 @@ foreach ( array( 'app_password_created', 'app_password_updated', 'app_password_r
 $masked = sn_audit_export_redact_change_rows( array( array( 'kind' => 'app_password_failed', 'subject' => 'incorrect_password', 'actor' => '' ) ), false );
 assertEq( 'incorrect_password', $masked[0]['subject'] ?? null, 'a refusal row names a reason code, not a person, and stays readable' );
 assertTrue( false !== strpos( $cv_csv, 'mfa_other,app_password_ok,app_password_failed' ), 'CSV counters carry the app-password day counts' );
+$floor_csv = explode( "\n", sn_audit_export_build_csv( array( 'counters' => array( array( 'date' => '2026-12-01', 'unique_ips_count' => 2000, 'unique_ips_floor' => true ), array( 'date' => '2026-12-02', 'unique_ips_count' => 3, 'unique_ips_floor' => false ) ) ) ) );
+assertTrue( str_ends_with( $floor_csv[1], ',unique_ips_floor' ) && str_ends_with( $floor_csv[2], ',1' ) && str_ends_with( $floor_csv[3], ',0' ), 'CSV says beside each day whether its unique-address count is a floor' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

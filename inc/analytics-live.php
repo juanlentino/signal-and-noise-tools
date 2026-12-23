@@ -76,7 +76,7 @@ function sn_analytics_live_payload( $all_classes ) {
 		$out['now']     = null === $split['readers'] ? null : $split['readers']['human'];
 		$out['arrived'] = null === $split['arrived'] ? null : $split['arrived']['human'];
 		$out['pages']   = is_array( $cached ) && is_array( $cached['pages_engaged'] ?? null ) ? array_values( $cached['pages_engaged'] ) : null;
-		// Admin only: a reader on a coded résumé link, labeled with its code
+		// Admin only: a reader on a coded résumé or CV link, labeled with its code
 		// ("Resume via hera", inc/link-codes.php). The public list never names one.
 		if ( is_array( $out['pages'] ) && is_array( $cached['links_engaged'] ?? null ) && $cached['links_engaged'] ) {
 			$out['pages'] = array_merge( $out['pages'], array_values( $cached['links_engaged'] ) );

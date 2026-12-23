@@ -64,7 +64,10 @@ function audit_log_glance_html( array $summary ) {
 function audit_log_counter_table_html( array $counters ) {
 	foreach ( $counters as &$row ) {
 		$row['mfa_detail'] = (int) ( $row['mfa_failed'] ?? 0 ) . ' / ' . (int) ( $row['mfa_throttled'] ?? 0 ) . ' / ' . (int) ( $row['mfa_other'] ?? 0 );
-		unset( $row['lockout_triggered'] ); // retired 2026-10-18; old rows keep it in the export only.
+		if ( ! empty( $row['unique_ips_floor'] ) ) {
+			$row['unique_ips_count'] .= '+'; // The day saw more addresses than the set holds.
+		}
+		unset( $row['unique_ips_floor'], $row['lockout_triggered'] ); // lockout_triggered: retired 2026-10-18; old rows keep it in the export only.
 	}
 	unset( $row );
 	$columns = array(

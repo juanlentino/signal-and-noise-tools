@@ -3,6 +3,7 @@
  * Guard: a path spike is about a REAL page, and its mail says how much of the
  * path's traffic the beacon bot-signal score marks likely automated (inferred,
  * shown only, never subtracted).
+ * The watch's note names what fired: a path in it is printed cleaned.
  *
  * 2026-10-18: alerts_fired went ripe on a spike for /zz-sweep-missing-7f3a/,
  * a 404 the owner's own automated sweep had walked. Breaks already had to be
@@ -30,6 +31,7 @@ require __DIR__ . '/../inc/analytics-bot-signals.php';
 require __DIR__ . '/../inc/alerts.php';
 require __DIR__ . '/../inc/alerts-cron.php';
 require __DIR__ . '/../inc/alerts-automated.php';
+require __DIR__ . '/../inc/alerts-watch.php';
 
 $T    = snt_alerts_thresholds();
 $eval = static fn( $in ) => snt_alerts_evaluate( $in + array( 'today' => '2026-10-18', 'excluded' => 'sn_analytics_is_excluded_path', 'real' => 'snt_alerts_is_real_page' ), $T );
@@ -65,6 +67,18 @@ ok( false !== strpos( $mail( null ), 'Likely automated: could not be read just n
 ok( false === strpos( snt_alerts_compose( array( $site ), array(), 'S', 'u' )[1], 'Likely automated' ), 'the site-wide spike carries no such line' );
 ok( 1 === substr_count( $m, "\n" . 'SPIKE: ' ) && 2 === count( explode( "\n", trim( explode( "\n\n", $m )[1] ) ) ), 'one line added under the spike line, nothing else moves' );
 ok( false === strpos( $m, "\u{2014}" ), 'no em dashes' );
+
+echo "\nThe watch's note\n";
+$sent = static fn( $k ) => snt_watch_ripe_alerts( array(), $now, array( 'sent' => array( $k => $now - 60 ), 'last' => array( 'at' => $now, 'state' => 'evaluated' ) ) );
+$held = static fn( $k ) => snt_watch_ripe_alerts( array(), $now, array( 'sent' => array(), 'last' => array( 'at' => $now, 'state' => 'evaluated', 'fired' => array( $k ), 'error' => 'wp_mail returned false' ) ) );
+foreach ( array( 'spike_site||2026-10-18', 'cache|everything|2026-10-18 10:00:00', 'cache|12 urls|2026-10-18 10:00:00', 'spike|/notes/a/|2026-10-18', 'break|/|2026-10-18', 'hn_new||hn42' ) as $k ) {
+	ok( str_starts_with( $sent( $k )['note'], "mailed in the last 24 hours: $k; " ), "$k prints as it is" );
+}
+$k = 'hn_new|/two words, and a comma/reader@example.test/5551234567/|hn42';
+ok( str_starts_with( $sent( $k )['note'], 'mailed in the last 24 hours: hn_new|/{text}/{email}/{number}/|hn42; ' ), "a story's address prints cleaned, its kind and its story as they are" );
+ok( str_starts_with( $held( $k )['note'], 'fired but NOT mailed (wp_mail returned false): hn_new|/{text}/{email}/{number}/|hn42; ' ), 'and the same when the mail did not leave' );
+ok( str_starts_with( $sent( 'hn_front|/a|b, c|hn42' )['note'], 'mailed in the last 24 hours: hn_front|/{text}|hn42; ' ), 'the path runs to the last bar, whatever it holds' );
+ok( "mailed:$k" === $sent( $k )['key'] && "unmailed:$k" === $held( $k )['key'], 'the key of the state is the alert as stored' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

@@ -235,23 +235,19 @@ add_action( 'admin_enqueue_scripts', function() {
 	}
 
 	// Shared data — every SN desktop script reads window.snDesktopData.
-	$theme  = function_exists( 'snt_deploy_status_for' ) ? snt_deploy_status_for( 'theme' ) : array();
-	$plugin = function_exists( 'snt_deploy_status_for' ) ? snt_deploy_status_for( 'plugin' ) : array();
 	// v9.52.0: this hook fires on EVERY wp-admin screen, so it runs for any
-	// role that can reach one (a Contributor, or a Subscriber on their own
-	// profile). The two operational summaries below are owner data and are
-	// gated accordingly — non-admins receive nulls and the widgets render their
-	// honest empty state. (The fields above predate this gate and keep their
-	// existing exposure; this release does not widen them.)
+	// role that can reach one. Everything here but the links and the REST
+	// namespace is owner data: another role receives null, nothing is read for
+	// it, and the widgets render their honest empty state.
 	$sn_is_owner = current_user_can( 'manage_options' );
 	$shared = array(
 		'restNamespace' => 'signal-noise/v1',
-		'theme'         => $theme,
-		'plugin'        => $plugin,
-		'cronSummary'   => function_exists( 'snt_cron_summary_for_localize' ) ? snt_cron_summary_for_localize() : array(),
+		'theme'         => $sn_is_owner && function_exists( 'snt_deploy_status_for' ) ? snt_deploy_status_for( 'theme' ) : null,
+		'plugin'        => $sn_is_owner && function_exists( 'snt_deploy_status_for' ) ? snt_deploy_status_for( 'plugin' ) : null,
+		'cronSummary'   => $sn_is_owner && function_exists( 'snt_cron_summary_for_localize' ) ? snt_cron_summary_for_localize() : null,
 		// 20.9.0: the last alert the hourly run fired, for wp.os.notify. Owner only.
 		'alertNotice'   => $sn_is_owner && function_exists( 'snt_alerts_notice_for_user' ) ? snt_alerts_notice_for_user() : null,
-		'insightsSummary' => function_exists( 'snt_insights_summary_for_localize' ) ? snt_insights_summary_for_localize() : null,
+		'insightsSummary' => $sn_is_owner && function_exists( 'snt_insights_summary_for_localize' ) ? snt_insights_summary_for_localize() : null,
 		// v9.52.0: cheap/durable summaries for the Pulse + Health widgets.
 		// Both are a single option read; both return null (never a fabricated
 		// zero or a fake pass) when their source is absent, so the widget can

@@ -45,6 +45,10 @@ function snt_alerts_enabled() {
  */
 function snt_alerts_is_real_page( $path ) {
 	$path   = '/' . ltrim( trim( (string) $path, '/' ) . '/', '/' );
+	// url_to_postid() reads a query and a fragment; a page's address holds neither.
+	if ( strpbrk( $path, '?&#' ) ) {
+		return false;
+	}
 	if ( '/' === $path || in_array( $path, snt_site_routes(), true ) ) {
 		return true;
 	}

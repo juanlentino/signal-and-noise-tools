@@ -35,7 +35,7 @@ function sn_schema_article() {
 	}
 
 	$permalink   = get_permalink( $post );
-	$title       = wp_strip_all_tags( get_the_title( $post ) );
+	$title       = wp_strip_all_tags( get_the_title( $post ), true ); // one line, as the citation's title (inc/cite-this.php).
 	$description = sn_seo_view_description( $post, sn_schema_article_description( $post ) );
 
 	// Seed the filter with the same default OG image URL that seo.php uses,

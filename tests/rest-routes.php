@@ -83,7 +83,7 @@ echo "\nGroup: exactly these routes are public, each for a stated reason\n";
 // Keyed by the ROUTE argument as written in source (a constant name where the
 // file uses one), so the pin does not depend on resolving namespaces.
 $public_expected = array(
-	'SN_CIT_REST_ROUTE'                    => 'W3C webmention receiver (inc/citations-endpoint.php): a public inbox is the protocol; the handler can only ever create an unverified row',
+	'SN_CIT_REST_ROUTE'                    => 'W3C webmention receiver (inc/citations-endpoint.php): a public inbox is the protocol; the handler creates only unverified rows',
 	'/credential/(?P<uid>[A-Za-z0-9-]+)'   => 'verifiable credential (inc/provenance-credential.php): exists to be verified by anyone',
 	'/feed-open'                           => 'feed-open pixel (inc/feed-opens.php): fetched by feed readers with no session; records only (day, note id, UA hash) for a published note, bots dropped',
 	'/bridge'                              => 'Worker->origin bridge (inc/mcp/mcp-bridge-route.php): bearer-checked in the handler, in one ordered place; not even registered unless armed',

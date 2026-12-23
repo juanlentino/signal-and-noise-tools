@@ -264,6 +264,8 @@ ok( array() === al_unearned_folds( $first_paint ) && array() === al_unearned_fol
 // the short boxes share a row. Retention left for Settings › Security, so the
 // row is two: lockouts and maintenance.
 $kitP = snt_leaf_paint( 'security', 'audit-log' );
+// The fixture's rows sat beside the counters; the prune above moved them to their own option.
+ok( array() === $GLOBALS['__options']['sn_audit_log_v1']['login_success'] && false !== strpos( $kitP, '3 successful logins in the window, by 3 users' ) && false !== strpos( $kitP, $al_finding ) && false !== strpos( snt_leaf_classic_html( 'snt_audit_log_render_tab' ), $al_finding ), 'both twins show the same sign-ins and changes after the rows moved to their own option' );
 // 2026-10-12 audit: the lockouts box stood alone at full width; it joins the two controls.
 ok(
 	1 === substr_count( $kitP, snt_leaf_row( 2, 260 ) ),
@@ -274,12 +276,20 @@ $al_pair = substr( $al_pair, 0, (int) strpos( $al_pair, '</os-grid>' ) );
 ok( false === strpos( $al_pair, 'Recent successful logins' ) && false !== strpos( $al_pair, 'heading="Login lockouts (login guard)"' ) && false === strpos( $kitP, 'heading="Retention"' ) && false !== strpos( $al_pair, 'heading="Maintenance"' ) && false !== strpos( $al_pair, 'The retention setting moved to' ), 'the logins ledger is not in the row; the row is lockouts and maintenance, the moved line inside Maintenance' );
 ok( 1 === preg_match( '/<os-form[^>]*os-confirm="Delete the audit records older than 90 days now\? This cannot be undone\."[^>]*os-confirm-danger/', $kitP ) && false !== strpos( snt_leaf_classic_html( 'snt_audit_log_render_tab' ), 'data-snt-confirm="Delete the audit records older than 90 days now? This cannot be undone." data-snt-confirm-danger="1">Prune now' ), 'Prune now asks first, on both twins (it deletes rows)' );
 
+// ── A day whose address set reached its limit reads as a floor on both twins.
+$GLOBALS['__options']['sn_audit_log_v1']['counters'][ day_key( 0 ) ]['unique_ips_floor'] = true;
+$kitF = snt_leaf_paint( 'security', 'audit-log' );
+$clsF = snt_leaf_classic_html( 'snt_audit_log_render_tab' );
+ok( false !== strpos( $kitF, 'value="2+" label="Unique IPs (today)"' ) && false !== strpos( $kitF, '&quot;unique_ips_count&quot;:&quot;2+&quot;' ) && false !== strpos( $clsF, '<p>2+</p>' ) && false !== strpos( $clsF, '<td>2+</td>' ), 'both twins print 2+ on the card and in the timeline' );
+ok( false === strpos( $kitP, '2+' ), 'an exact day has no plus' );
+unset( $GLOBALS['__options']['sn_audit_log_v1']['counters'][ day_key( 0 ) ]['unique_ips_floor'] );
+
 // ── Live-shaped preview: ~180 successful logins by two users, a few failed.
 $al_live = array();
 for ( $i = 0; $i < 180; $i++ ) {
 	$al_live[] = array( 'ts' => time() - $i * 3 * 3600 - 600, 'user' => 0 === $i % 9 ? 'editor' : 'juan' );
 }
-$GLOBALS['__options']['sn_audit_log_v1']['login_success']                  = $al_live;
+$GLOBALS['__options']['sn_audit_events_v1']['login_success'] = $al_live;
 $GLOBALS['__options']['sn_audit_log_v1']['counters'][ day_key( 0 ) ]['login_failed'] = 3;
 $kitL = snt_leaf_paint( 'security', 'audit-log' );
 ok( array() === al_unearned_folds( $kitL ) && false !== strpos( $kitL, '180 successful logins in the window, by 2 users' ) && false !== strpos( $kitL, '+130 more logins; the list is capped' ), 'live-shaped: 180 logins read as a finding over 50 rows and "+130 more", no fold' );

@@ -287,7 +287,7 @@ if ( ! function_exists( 'wp_trim_words' ) ) {
 if ( ! function_exists( 'snt_ai_extract_post_text' ) ) {
 	function snt_ai_extract_post_text( $post_id, $words = 1000 ) {
 		$post = get_post( (int) $post_id );
-		if ( ! $post ) {
+		if ( ! $post || '' !== (string) ( $post->post_password ?? '' ) ) {
 			return '';
 		}
 		$raw = isset( $post->post_content ) ? $post->post_content : '';
@@ -878,6 +878,11 @@ $signals = snt_insights_collect_signals();
 ins_eq( 'Curated author summary.', $signals['posts'][0]['excerpt'], 'author post_excerpt used verbatim' );
 ins_true( false === strpos( $signals['posts'][0]['excerpt'], 'IGNORED' ), 'body NOT used when author excerpt present' );
 ins_eq( 'Body fallback text because the author excerpt is whitespace only.', $signals['posts'][1]['excerpt'], 'whitespace-only excerpt → body fallback' );
+
+$GLOBALS['__test_post_objects'][1]['post_password'] = 'pw';
+$signals = snt_insights_collect_signals();
+ins_true( 'Has excerpt' === $signals['posts'][0]['title'] && ! isset( $signals['posts'][0]['excerpt'] ), 'a post with a password carries its title and no excerpt' );
+ins_true( isset( $signals['posts'][1]['excerpt'] ), 'and the next post keeps its own' );
 
 // ─── Test 31: body-derived excerpt respects the 120-word cap ─────────
 echo "\nTest 31: body-derived excerpt is capped at SN_INSIGHTS_EXCERPT_WORDS words\n";

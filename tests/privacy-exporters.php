@@ -4,7 +4,7 @@
  * for login-audit usernames, plus the suggested Privacy Policy text.
  *
  * The only persisted PII is plaintext usernames in SN_AUDIT_OPTION
- * (`sn_audit_log_v1`) `login_success[]` rows (each { ts, user }). Aggregate
+ * (`sn_audit_events_v1`) `login_success[]` rows (each { ts, user }). Aggregate
  * counters + the ephemeral 25h salted-hash IP transient are NOT exported or
  * erased (no per-person PII).
  *
@@ -44,6 +44,7 @@ function get_option( $name, $default = false ) {
 	return array_key_exists( $name, $GLOBALS['__options'] ) ? $GLOBALS['__options'][ $name ] : $default;
 }
 function update_option( $name, $value, $autoload = null ) {
+	if ( in_array( $name, $GLOBALS['__refuse_writes'] ?? array(), true ) ) { return false; }
 	$GLOBALS['__options'][ $name ] = $value;
 	return true;
 }
@@ -111,10 +112,12 @@ class WP_Privacy_Policy_Content {
 
 /* ── Load the audit-log constants + the module under test ────────────────── */
 
-// We only need SN_AUDIT_OPTION + the blob shape; define the constant directly
-// rather than loading inc/audit-log.php (which registers hooks/REST at load).
+// We only need the rows' storage and the counters option's name; define that
+// constant directly rather than loading inc/audit-log.php (which registers
+// hooks/REST at load).
 const SN_AUDIT_OPTION = 'sn_audit_log_v1';
 
+require __DIR__ . '/../inc/audit-log-events.php';
 require __DIR__ . '/../inc/privacy-exporters.php';
 
 /* ── Assertion helpers ──────────────────────────────────────────────────── */
@@ -226,11 +229,39 @@ pv_eq( true, $er['done'], 'eraser done=true' );
 pv_true( is_array( $er['messages'] ), 'eraser messages is an array' );
 // The persisted blob now retains exactly the one non-matching row.
 $after = get_option( SN_AUDIT_OPTION );
-pv_eq( 1, count( $after['login_success'] ), 'eraser persisted blob retains 1 row' );
-pv_eq( 'someoneelse', $after['login_success'][0]['user'], 'eraser kept the someoneelse row' );
+$kept  = get_option( SN_AUDIT_EVENTS_OPTION );
+pv_eq( 1, count( $kept['login_success'] ?? array() ), 'eraser stored rows retain 1' );
+pv_eq( 'someoneelse', $kept['login_success'][0]['user'] ?? '', 'eraser kept the someoneelse row' );
+pv_eq( array(), $after['login_success'], 'no erased or kept row stays beside the counters' );
 // Non-PII subtrees untouched.
 pv_true( isset( $after['counters']['2026-06-01'] ), 'eraser leaves aggregate counters intact' );
 pv_eq( 1, $after['schema_version'], 'eraser leaves schema_version intact' );
+
+/* The rows in their own option, with an older copy still beside the counters:
+ * the export reads the rows once, and the eraser clears both places. */
+pv_seed_audit_rows();
+$GLOBALS['__options'][ SN_AUDIT_EVENTS_OPTION ] = array(
+	'login_success' => array( array( 'ts' => 1700000300, 'user' => 'juan' ), array( 'ts' => 1700000400, 'user' => 'someoneelse' ) ),
+	'changes'       => array( array( 'ts' => 1700000500, 'kind' => 'role_set', 'subject' => 'juan' ) ),
+);
+$resp = sn_privacy_export_login_audit( 'juan@example.com', 1 );
+pv_eq( 1, count( $resp['data'] ), 'export reads the rows from their own option' );
+$er = sn_privacy_erase_login_audit( 'juan@example.com', 1 );
+pv_eq( true, $er['items_removed'], 'eraser removed the row there' );
+pv_true( false === strpos( serialize( array( get_option( SN_AUDIT_OPTION )['login_success'], get_option( SN_AUDIT_EVENTS_OPTION )['login_success'] ) ), 'juan' ), 'no sign-in row of that user is left in either option' );
+pv_eq( 1, count( get_option( SN_AUDIT_EVENTS_OPTION )['changes'] ), 'the change rows are as they were' );
+
+/* A store that refuses the write: the eraser says the rows are still there. */
+$GLOBALS['__options'][ SN_AUDIT_EVENTS_OPTION ] = array( 'login_success' => array( array( 'ts' => 1700000300, 'user' => 'juan' ) ), 'changes' => array() );
+foreach ( array( SN_AUDIT_EVENTS_OPTION => 'the rows', SN_AUDIT_OPTION => 'an older copy beside the counters' ) as $refused => $what ) {
+	pv_seed_audit_rows();
+	$GLOBALS['__refuse_writes'] = array( $refused );
+	$er = sn_privacy_erase_login_audit( 'juan@example.com', 1 );
+	$GLOBALS['__refuse_writes'] = array();
+	pv_eq( array( false, true ), array( $er['items_removed'], $er['items_retained'] ), "a refused write to $what is reported as retained, not removed" );
+	pv_eq( 1, count( $er['messages'] ), 'and the eraser says why' );
+}
+unset( $GLOBALS['__options'][ SN_AUDIT_EVENTS_OPTION ] );
 
 /* Eraser: unknown email → no-op (items_removed=false), blob unchanged. */
 pv_seed_audit_rows();

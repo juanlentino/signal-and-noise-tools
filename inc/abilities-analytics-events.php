@@ -2,6 +2,8 @@
 /**
  * Execute callbacks for signal-noise/get-analytics-events and
  * get-analytics-top-content, registered in inc/abilities-analytics.php.
+ * Event names and paths are shown by the rules of
+ * inc/analytics-visitor-text.php.
  *
  * @package SignalNoiseTools
  */
@@ -9,6 +11,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/analytics-visitor-text.php';
 
 /**
  * Execute callback for signal-noise/get-analytics-events.
@@ -24,7 +28,7 @@ function sn_ability_get_analytics_events( $input ) {
 	}
 	$range = snt_analytics_resolve_range( $input['range'] ?? 30 );
 	list( $from, $to ) = snt_analytics_range_dates( $range );
-	return function_exists( 'sn_analytics_top_events' ) ? sn_analytics_top_events( $from, $to, 100 ) : array();
+	return function_exists( 'sn_analytics_top_events' ) ? sn_analytics_relabel_rows( sn_analytics_top_events( $from, $to, SN_ANALYTICS_LABEL_READ ), 'name', 'sn_analytics_label_event', 100 ) : array();
 }
 
 /**
@@ -55,7 +59,7 @@ function snt_ability_get_analytics_top_content( $input ) {
 
 	$gsc   = function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null;
 	$pages = array();
-	foreach ( (array) sn_analytics_top_paths( $from, $to, $class, $limit ) as $row ) {
+	foreach ( (array) sn_analytics_relabel_rows( sn_analytics_top_paths( $from, $to, $class, SN_ANALYTICS_LABEL_READ ), 'path', 'sn_analytics_label_path', $limit ) as $row ) {
 		$path    = (string) ( $row['path'] ?? '' );
 		$search  = null !== $gsc ? snt_gsc_metrics_for_path( $path ) : null;
 		$pages[] = array(

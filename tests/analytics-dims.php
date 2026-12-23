@@ -182,6 +182,9 @@ ad_reset();
 $long = str_repeat( 'a', 250 );
 sn_analytics_dims_upsert( array( array( 'day' => '2026-06-11', 'dim' => 'country', 'value' => $long, 'class' => 'human', 'views' => 1, 'visits' => 1 ) ) );
 ok( strpos( $GLOBALS['wpdb']->queries[0], str_repeat( 'a', 161 ) ) === false, 'upsert: value truncated to 160 chars' );
+ad_reset();
+sn_analytics_dims_upsert( array( array( 'day' => '2026-06-11', 'dim' => 'city', 'value' => str_repeat( "\u{20ac}", 200 ), 'class' => 'human', 'views' => 1, 'visits' => 1 ) ) );
+ok( strpos( $GLOBALS['wpdb']->queries[0], "'" . str_repeat( "\u{20ac}", 160 ) . "'" ) !== false, 'upsert: a value is cut at 160 characters, never inside one' );
 
 echo "\nGroup: dims run_rollup\n";
 ad_reset();

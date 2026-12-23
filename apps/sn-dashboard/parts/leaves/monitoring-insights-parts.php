@@ -240,7 +240,7 @@ function insights_usage_html() {
 		. ' ' . \snt_kit_esc( __( 'holds the authoritative per-request record.', 'signal-and-noise-tools' ) ) . '</p>';
 	if ( (int) ( $s30['cost_unpriced_calls'] ?? 0 ) > 0 ) {
 		/* translators: %s: calls with no list price. */
-		$out .= '<p class="snt-hint">' . \snt_kit_esc( sprintf( _n( '%s call used a model with no list price on file: tokens are counted but excluded from the dollar figure.', '%s calls used a model with no list price on file: tokens are counted but excluded from the dollar figure.', (int) $s30['cost_unpriced_calls'], 'signal-and-noise-tools' ), number_format_i18n( (int) $s30['cost_unpriced_calls'] ) ) ) . '</p>';
+		$out .= '<p class="snt-hint">' . \snt_kit_esc( sprintf( _n( '%s call used a model with no list price on file: the monthly budget counts the tokens at the highest price in the built-in table, and the 30-day dollar figures leave them out.', '%s calls used a model with no list price on file: the monthly budget counts the tokens at the highest price in the built-in table, and the 30-day dollar figures leave them out.', (int) $s30['cost_unpriced_calls'], 'signal-and-noise-tools' ), number_format_i18n( (int) $s30['cost_unpriced_calls'] ) ) ) . '</p>';
 	}
 	if ( defined( 'SN_AI_USAGE_LOG_CAP' ) && (int) ( $s30['window_start'] ?? 0 ) > 0 ) {
 		$out .= '<p class="snt-hint">' . \snt_kit_esc( sprintf( __( 'The usage log keeps the last %s calls (oldest retained: %s).', 'signal-and-noise-tools' ), number_format_i18n( SN_AI_USAGE_LOG_CAP ), wp_date( 'Y-m-d', (int) $s30['window_start'] ) ) ) . '</p>';

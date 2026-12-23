@@ -88,7 +88,23 @@ $old = $rec( array(), sprintf( $fly, 99 ), $now - 10 * DAY_IN_SECONDS );
 ok( 0 === snt_feed_subs_summary( $old, $now )['estimate_7d'], 'a day older than 7 is outside the reading' );
 ok( ! isset( $rec( $rec( array(), sprintf( $fly, 1 ), $now - 100 * DAY_IN_SECONDS ), sprintf( $fly, 1 ), $now )[ gmdate( 'Y-m-d', $now - 100 * DAY_IN_SECONDS ) ] ), 'days older than 90 are pruned on write' );
 $f = snt_feed_subs_summary( $rec( array(), 'Evil/1.0 (1000000000 subscribers)', $now ), $now );
-ok( array( 'Evil' ) === $f['flagged'] && SNT_FEED_SUBS_CAP === $f['estimate_7d'], 'a capped claim is flagged in the summary' );
+ok( array( '(other)' ) === $f['flagged'] && SNT_FEED_SUBS_CAP === $f['estimate_7d'], 'a capped claim is flagged in the summary' );
+
+// The names: a reader on the list by its name, every other User-Agent under one label.
+$named = array();
+foreach ( array_keys( $cases ) as $ua ) {
+	$named = $rec( $named, $ua, $now );
+}
+$named = $rec( $named, sprintf( $bq, '2.4', 9 ), $now );
+$named = $rec( $named, 'feedly/1.0 (4 subscribers)', $now, '/notes/feed/' );
+$named = $rec( $named, 'Inoreader/1.0 (+http://www.inoreader.com/feed-fetcher; 6 subscribers; )', $now );
+$named = $rec( $named, 'Some words in a row (30 subscribers)', $now );
+$named = $rec( $named, 'Other words in a row (1000000000 subscribers)', $now );
+$sum_n = snt_feed_subs_summary( $named, $now );
+$got   = array_column( $sum_n['aggregators'], 'subscribers', 'fetcher' );
+ok( array( '(other)' => SNT_FEED_SUBS_CAP + 30 + 1204, 'Feedly' => 16, 'BazQux' => 9, 'inoreader.com' => 7, 'Inoreader' => 6, 'NewsBlur Feed Fetcher' => 5, 'Feedbin' => 3, 'theoldreader.com' => 2 ) == $got, 'each reader on the list keeps its name in any letter case; every other name is one (other) row with its counts added' );
+ok( $sum_n['estimate_7d'] === array_sum( $got ) + $sum_n['direct_readers'] && array( '(other)' ) === $sum_n['flagged'], 'the rows add up to the estimate, and the flag carries the shown label' );
+ok( array() === array_diff( array_column( snt_feed_subs_summary( array( gmdate( 'Y-m-d', $now ) => array( 'agg' => array( 'Feedbin|1' => 2, 'Older words|/feed/' => 3 ), 'flag' => array( 'Older words|/feed/' => 1 ), 'direct' => array() ) ), $now )['aggregators'], 'fetcher' ), array( 'Feedbin', '(other)' ) ), 'names already stored are shown the same way' );
 $cap = array();
 for ( $i = 0; $i < SNT_FEED_SUBS_PER_DAY + 20; $i++ ) {
 	$cap = $rec( $cap, "Spray$i/1.0", $now );

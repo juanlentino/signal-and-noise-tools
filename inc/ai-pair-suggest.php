@@ -33,6 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public().
+
 // Paired with the check's design split: candidates are zero-AI
 // (health-link-opportunities.php); this prompt judges one pair and
 // nominates the anchor. The nomination is a POINTER into existing prose,
@@ -66,7 +68,7 @@ const SNT_AI_PAIR_ANCHOR_MIN_LENGTH    = 3;
  * WP_Error codes (reuses the ai-link table where semantics match):
  *   snt_ai_unavailable         (gate)
  *   snt_ai_link_invalid        (422) — source == target
- *   snt_ai_post_not_found      (404) — source or target missing / target unpublished
+ *   snt_ai_post_not_found      (404): source or target missing, target not open to visitors, or either has a password
  *   snt_ai_link_already_linked (409) — source already links the target (stale finding)
  *   snt_ai_runtime_error       (500) — payload encode / unparseable AI verdict
  *
@@ -86,8 +88,10 @@ function snt_ai_pair_suggest_impl( $source_id, $target_id ) {
 
 	$source = get_post( $source_id );
 	$target = get_post( $target_id );
-	if ( ! $source || ! $target || 'publish' !== $target->post_status ) {
-		return new WP_Error( 'snt_ai_post_not_found', __( 'Source or target post not found (target must be published).', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
+	// The target is a page a visitor can open and read; the source may be a draft.
+	if ( ! $source || '' !== (string) ( $source->post_password ?? '' )
+		|| ! sn_post_text_is_public( $target ) || ! is_post_publicly_viewable( $target ) ) {
+		return new WP_Error( 'snt_ai_post_not_found', __( 'Source or target post not found (the target must be published, and neither may have a password).', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 	}
 
 	$raw = (string) $source->post_content;

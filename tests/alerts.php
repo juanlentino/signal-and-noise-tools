@@ -28,7 +28,7 @@ function admin_url() { return 'https://example.test/wp-admin/'; }
 $GLOBALS['ids'] = array( '/notes/a/' => 11, '/notes/b/' => 12, '/notes/draft/' => 13, '/a/' => 21, '/b/' => 22, '/c/' => 23, '/d/' => 24 ); // a spike, like a break, needs a real page
 function apply_filters( $h, $v ) { return $v; }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
-function url_to_postid( $u ) { return $GLOBALS['ids'][ substr( $u, 20 ) ] ?? 0; }
+function url_to_postid( $u ) { return preg_match( '#[?&](?:p|page_id|attachment_id)=(\d+)#', $u, $m ) ? (int) $m[1] : ( $GLOBALS['ids'][ substr( explode( '#', $u )[0], 20 ) ] ?? 0 ); } // core reads an id and a fragment first.
 function get_post_status( $id ) { return 13 === $id ? 'draft' : 'publish'; }
 function sn_analytics_local_day( $now ) { return gmdate( 'Y-m-d', $now ); }
 $GLOBALS['wpdb'] = (object) array( 'last_error' => '' ); $GLOBALS['fail_read'] = '';
@@ -72,6 +72,9 @@ $probes = array( '2026-10-02' => array( '/_security/_authenticate' => 50, '/mode
 ok( array() === $eval( array( 'errors' => $probes ) ), 'scanner probes, a draft and a URL that resolves to nothing send nothing, even at 50 errors' );
 ok( array( 'break|/|2026-10-02', 'break|/notes/a/|2026-10-02', 'break|/notes/|2026-10-02' ) === $keys( $eval( array( 'errors' => array( '2026-10-02' => array( '/' => 3, '/notes/a/' => 3, '/notes/' => 3 ) ) + $probes ) ) ), 'the home page, a published note and a known archive route at 3 errors do' );
 ok( snt_alerts_is_real_page( '/notes/a' ) && snt_alerts_is_real_page( '/notes/tags' ) && snt_alerts_is_real_page( '/index' ) && ! snt_alerts_is_real_page( '/provenance' ) && ! snt_alerts_is_real_page( '/notes/a/extra/' ), 'a missing trailing slash still resolves; a longer path under a note does not' );
+foreach ( array( '/other?p=11', '/other&p=11', '/other&page_id=11/', '/notes/a/#part' ) as $not_a_page ) {
+	ok( ! snt_alerts_is_real_page( $not_a_page ), "a path that holds a query or fragment mark is not a page's address: $not_a_page" );
+}
 ok( array() === snt_alerts_evaluate( array( 'errors' => array( '2026-10-02' => array( '/' => 9 ) ), 'real' => null ), $T ), 'with no resolver nothing breaks: the gate fails quiet, never open' );
 ok( 'snt_alerts_is_real_page' === snt_alerts_gather( 0 )['real'], 'the hourly gather hands the resolver to the evaluation' );
 
@@ -247,6 +250,21 @@ $am = $GLOBALS['mail'][0] ?? array();
 ok( in_array( 'Content-Type: text/html; charset=UTF-8', (array) ( $am['h'] ?? array() ), true ) && 0 === strpos( (string) ( $am['b'] ?? '' ), '<!DOCTYPE html><html lang="en">' ) && false !== strpos( (string) ( $am['alt'] ?? '' ), 'CACHE: Cloudflare did not accept' ), 'SEND: the hourly run mails HTML with the alert text as its plain-text part' );
 ok( array() === snt_test_mail_hooks(), 'SEND: the plain-text hook is removed, so it cannot leak into another email' );
 $GLOBALS['cf_fail'] = null;
+
+echo "\nText from outside the site makes no link in the mail\n";
+$url  = 'https://elsewhere.example/page';
+$rows = array(
+	array( 'kind' => 'hn_new', 'path' => "/$url/", 'key' => 'k1', 'value' => 0, 'hn' => array( 'id' => 42, 'title' => "Read $url now or HTTPS://ELSEWHERE.EXAMPLE/PAGE now", 'points' => 5, 'comments' => 2 ) ),
+	array( 'kind' => 'spike', 'path' => "/$url/ and", 'key' => 'k2', 'value' => 36, 'day' => '2026-10-03', 'baseline' => 0, 'line' => 15 ),
+	array( 'kind' => 'break', 'path' => "/$url/ and", 'key' => 'k3', 'value' => 3, 'day' => '2026-10-02', 'baseline' => 0, 'line' => 3, 'detail' => array( 'asked' => true, 'total' => 3, 'parts' => array( "503 ($url )" => 3 ) ) ),
+);
+$om = snt_alerts_compose( $rows, array( array( 'value' => "$url now", 'views' => 3 ) ), 'S', 'https://example.test/wp-admin/admin.php?page=sn-analytics' );
+preg_match_all( '/<a href="([^"]*)"/', sn_mail_text_to_html( $om[1] ), $hrefs );
+ok( array( 'https://news.ycombinator.com/item?id=42', 'https://example.test/wp-admin/admin.php?page=sn-analytics' ) === $hrefs[1], 'the only links are the thread and the dashboard, each on its own labeled line' );
+ok( 2 === substr_count( $om[1], '://' ) && false !== strpos( $om[1], 'Read https[:]//elsewhere.example/page now or HTTPS[:]//ELSEWHERE.EXAMPLE/PAGE now' ) && false !== strpos( $om[1], '3 x 503 (https[:]//' ) && false !== strpos( $om[1], '(views): https[:]//' ), 'an address in a title, a path, a source or a status is written with its scheme set apart' );
+ok( 120 === strlen( snt_alerts_clean( str_repeat( 'a://', 60 ) ) ) && 'news.ycombinator.com' === snt_alerts_clean( 'news.ycombinator.com' ), 'the 120-character bound holds after that, and a host name reads as it is' );
+$wn = snt_watch_ripe_alerts( array(), $now, array( 'sent' => array( "hn_new|/$url/ |hn42" => $now - 60 ), 'last' => array( 'at' => $now, 'state' => 'evaluated' ) ) );
+ok( $wn['ripe'] && "hn_new|/$url/ |hn42" === substr( $wn['key'], 7 ) && false === strpos( sn_mail_html_links( $wn['note'] ), '<a ' ), 'the watch note the morning brief prints makes no link either, and the alert key it is filed under stays as stored' );
 
 echo "\nRegistration\n";
 $src = static fn( $f ) => (string) file_get_contents( __DIR__ . '/../' . $f );

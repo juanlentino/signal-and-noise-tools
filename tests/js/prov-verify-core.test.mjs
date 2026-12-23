@@ -294,13 +294,26 @@ console.log( '\nGroup 5c: the key is the one the RECORD names, not the one that 
 	const a3 = core.deriveKeyAgreement( did, forked, v2, retired.id );
 	eq( core.STATE.FAIL, a3.verdict && a3.verdict.state,
 		'the site mirror and the ledger publishing DIFFERENT bytes for one key id is a FAIL' );
+
+	// The named key comes from the site's own key document; the ledger's copy is
+	// compared with it and never stands in for it.
+	const active = { keys: v2.keys.filter( ( k ) => k.id !== retired.id ) };
+	const a4 = core.deriveKeyAgreement( did, active, v2, retired.id );
+	ok( ! a4.jwk && a4.verdict && core.STATE.FAIL === a4.verdict.state, 'a key id that only the ledger copy lists is a FAIL, with no key to verify with' );
+	const a5 = core.deriveKeyAgreement( did, null, v2, retired.id );
+	ok( ! a5.jwk && a5.verdict && core.STATE.UNREACHABLE === a5.verdict.state, 'the site\'s key document could not be read: UNREACHABLE, whatever the ledger copy lists' );
+	const a6 = core.deriveKeyAgreement( did, v2, null, retired.id );
+	eq( b64url( retired.public_key_base64 ), a6.jwk && a6.jwk.x, 'the ledger copy could not be read: the site\'s own entry is the key' );
 }
 
 console.log( '\nGroup 5d: deriveRetraction — absence is an ANSWER, an outage is not' );
 {
 	const UID = '3f7c2a10-9d4e-4b6f-8a21-5e0c9b7d1f42';
-	const body = ( over ) => ( { ok: true, status: 200, json: Object.assign( {
-		payload: { kind: 'retraction', note_uid: UID, version: 1, retracted_at: '2026-08-15', what_was_wrong: 'x' },
+	const SAID = { kind: 'retraction', note_uid: UID, version: 1, retracted_at: '2026-08-15', what_was_wrong: 'x' };
+	const b64  = ( text ) => Buffer.from( text, 'utf8' ).toString( 'base64' );
+	// The file as the ledger serves it: the signed bytes, and a readable copy beside them.
+	const body = ( signed, over ) => ( { ok: true, status: 200, json: Object.assign( {
+		payload: signed, signed_payload_b64: b64( JSON.stringify( signed ) ),
 		content_hash: 'abc', signature: 'sig', pubkey_id: 'sn-ed25519-2026-07'
 	}, over || {} ) } );
 
@@ -317,12 +330,12 @@ console.log( '\nGroup 5d: deriveRetraction — absence is an ANSWER, an outage i
 
 	// A retraction served at our path but naming a DIFFERENT record must not
 	// suppress this one — otherwise one stray file silences an unrelated Note.
-	const alien = core.deriveRetraction( body( { payload: { kind: 'retraction', note_uid: 'ffffffff-0000-4000-8000-000000000000', version: 1 } } ), UID, 1 );
+	const alien = core.deriveRetraction( body( { ...SAID, note_uid: 'ffffffff-0000-4000-8000-000000000000' } ), UID, 1 );
 	ok( null === alien.retraction, 'a retraction naming another record is not honoured' );
 	ok( alien.mismatched, 'and the mismatch is reported rather than swallowed' );
 
 	// Version matters: a retraction of v1 says nothing about v2.
-	ok( null === core.deriveRetraction( body(), UID, 2 ).retraction, 'a retraction of v1 does not retract v2' );
+	ok( null === core.deriveRetraction( body( SAID ), UID, 2 ).retraction, 'a retraction of v1 does not retract v2' );
 
 	// The happy path: names this exact record.
 	// The path is kind-INDEPENDENT: a retraction lives in one directory whatever
@@ -335,9 +348,23 @@ console.log( '\nGroup 5d: deriveRetraction — absence is an ANSWER, an outage i
 		core.retractionUrl( 'https://raw.example/main', UID, 2 ),
 		'and a base without a trailing slash resolves identically' );
 
-	const hit = core.deriveRetraction( body(), UID, 1 );
+	const hit = core.deriveRetraction( body( SAID ), UID, 1 );
 	ok( hit.retraction && '2026-08-15' === hit.retraction.retracted_at, 'a retraction naming THIS record is returned for signature verification' );
 	ok( ! hit.unknown && ! hit.mismatched, 'and carries no gap or mismatch flag' );
+
+	// The retraction is what the SIGNED bytes say; the readable copy decides nothing.
+	const words = { ...SAID, what_was_wrong: 'the a\u00F1o in \u2116 2, \u201Cas read\u201D' };
+	eq( JSON.stringify( words ), JSON.stringify( core.deriveRetraction( body( words, { payload: { ...SAID, what_was_wrong: 'other words' } } ), UID, 1 ).retraction ), 'what is shown is the signed text, whole, whatever the copy says' );
+	eq( JSON.stringify( SAID ), JSON.stringify( core.deriveRetraction( body( SAID, { payload: undefined } ), UID, 1 ).retraction ), 'and no copy is needed' );
+	const note = core.deriveRetraction( body( { note_uid: UID, version: 1, title: 'A note' }, { payload: SAID } ), UID, 1 );
+	ok( null === note.retraction && note.unknown, 'signed bytes that are no retraction: UNKNOWN, whatever the copy says' );
+	const other = core.deriveRetraction( body( { ...SAID, version: 2 }, { payload: SAID } ), UID, 1 );
+	ok( null === other.retraction && other.mismatched, 'signed bytes that name another version: mismatched, whatever the copy says' );
+	for ( const [ what, bytes ] of [ [ 'none', undefined ], [ 'empty', '' ], [ 'not base64', '%%%' ], [ 'not JSON', b64( 'retraction' ) ], [ 'cut short', b64( JSON.stringify( SAID ).slice( 0, -9 ) ) ], [ 'null', b64( 'null' ) ], [ 'a list', b64( '[]' ) ] ] ) {
+		let r = null;
+		try { r = core.deriveRetraction( body( SAID, { signed_payload_b64: bytes } ), UID, 1 ); } catch ( e ) { r = null; }
+		ok( r && null === r.retraction && r.unknown && ! r.mismatched, 'signed bytes: ' + what + ': UNKNOWN, never clean' );
+	}
 }
 
 console.log( '\nGroup 5e: retractionOutcome — a retraction we cannot verify is UNKNOWN, never clean' );
@@ -849,6 +876,9 @@ console.log( '\nGroup 14: diffWords (9.81.0 — the /verify version-compare dock
 	eq( 'PUB', core.activeKeyB64( { keys: [ author, pub ] } ), 'an author key listed first is still skipped' );
 	const named = core.resolveNamedKey( { keys: [ pub, { ...author, public_key_base64: Buffer.from( new Uint8Array( 32 ) ).toString( 'base64' ) } ] }, null, 'sn-author-ed25519-2026-10' );
 	eq( 'FAIL', named.verdict && named.verdict.state, 'a record naming the author key fails by role' );
+	const listed = { ...pub, public_key_base64: Buffer.from( new Uint8Array( 32 ) ).toString( 'base64' ) };
+	const bySite = core.resolveNamedKey( { keys: [ listed ] }, { keys: [ { ...listed, role: 'author' } ] }, pub.id );
+	eq( 'Ed25519', bySite.jwk && bySite.jwk.crv, 'the role is read from this site\'s own entry, which gives the key' );
 }
 
 // 2026-10-17: the change class is the author's label for a version, carried in

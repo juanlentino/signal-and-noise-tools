@@ -29,10 +29,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// 17.8.1: the adapter's first release as an installable plugin.
-if ( ! defined( 'SNT_MCP_ADAPTER_MIN' ) ) {
-	define( 'SNT_MCP_ADAPTER_MIN', '0.7.0' );
-}
+/** The MCP Adapter version the CI suites run against; moves with the pin in tools/fetch-mcp-adapter-test.sh. */
+const SNT_MCP_ADAPTER_TESTED = '0.7.4';
 
 /**
  * Every registered watch.
@@ -84,7 +82,7 @@ function snt_watches() {
 		array(
 			'id'        => 'mcp_adapter_read_door',
 			'label'     => 'retire the MCP read door into the core adapter',
-			'why'       => 'The plugin hand-rolls its MCP transport (inc/mcp/). WordPress/mcp-adapter ships as an installable plugin from 0.7.0 (0.6.1 was a Composer library), and may later move into core. The abilities, the allowlists as policy, the rw audit and the telemetry are ours and stay; the JSON-RPC routing and version negotiation become duplicate. Ripe when the adapter is active on this site at 0.7.0 or later, read from McpAdapter::VERSION so a plugin, a bundle and core all count the same. Then: register the abilities with it, verify its door serves the same calls, retire /mcp (read) first, /mcp-rw only once its per-door hardening matches mcp-rw-guard. The watch firing is not the verification. As of 2026-12-16, against adapter 0.7.3: parity is tested in CI against the pinned adapter (tests/mcp-adapter-parity-on-adapter.php: the tool list, every schema and annotation, and a call\'s structured result are equal; tests/mcp-adapter-differences-on-adapter.php pins each difference). The live move waits, because the write door shares the transport and the adapter (a) flattens a WP_Error from the transport permission callback into a bare refusal, so a closed door no longer says why, (b) requires a session for every legacy call after initialize, and (c) cannot return an invalid-arguments protocol error (-32602) from a tool handler, so a refused input comes back as a failed run. A fourth was found the same day: a tool whose whole output is an empty object loses its structuredContent, on a custom tool and on an ability-backed one alike; and an ability-backed tool is renamed (signal-noise-x, not signal-noise__x). Worth revisiting when any of these changes upstream: the suite that pins it goes red.',
+			'why'       => 'The plugin hand-rolls its MCP transport (inc/mcp/). WordPress/mcp-adapter ships as an installable plugin from 0.7.0 (0.6.1 was a Composer library), and may later move into core. The abilities, the allowlists as policy, the rw audit and the telemetry are ours and stay; the JSON-RPC routing and version negotiation become duplicate. Ripe when the adapter active on this site is later than the version the CI suites run against, read from McpAdapter::VERSION so a plugin, a bundle and core all count the same. Then: move the pin, run the suites, and if they show the differences gone, register the abilities with it, verify its door serves the same calls, retire /mcp (read) first, /mcp-rw only once its per-door hardening matches mcp-rw-guard. The watch firing is not the verification. As of 2026-12-21, against adapter 0.7.4: parity is tested in CI against the pinned adapter (tests/mcp-adapter-parity-on-adapter.php: the tool list, every schema and annotation, and a call\'s structured result are equal; tests/mcp-adapter-differences-on-adapter.php pins each difference). The live move waits, because the write door shares the transport and the adapter (a) flattens a WP_Error from the transport permission callback into a bare refusal, so a closed door no longer says why, (b) requires a session for every legacy call after initialize, and (c) cannot return an invalid-arguments protocol error (-32602) from a tool handler, so a refused input comes back as a failed run. There is a fourth: a tool whose whole output is an empty object loses its structuredContent, on a custom tool and on an ability-backed one alike; and an ability-backed tool is renamed (signal-noise-x, not signal-noise__x). Worth revisiting when any of these changes upstream: the suite that pins it goes red.',
 			'read'      => 'AI › MCP Clients (the Adapter card)',
 			'date_only' => false,
 			'due'       => '',
@@ -589,11 +587,9 @@ function snt_watch_core_function_source( $fn ) {
 }
 
 /**
- * Ripe once WordPress/mcp-adapter is active here at SNT_MCP_ADAPTER_MIN or later.
- *
- * 17.8.1: keyed on the version, not on the class alone. The 0.6.x library
- * could be bundled but was never the thing to port onto; 0.7.0 is the first
- * release as a plugin. A loaded 0.6.x says so in the note and stays quiet.
+ * Ripe once the WordPress/mcp-adapter active here is later than
+ * SNT_MCP_ADAPTER_TESTED: that version has its answer from the suites, a
+ * later one has not.
  *
  * @since 16.6.1
  * @param array       $watch   The watch row.
@@ -611,15 +607,15 @@ function snt_watch_ripe_mcp_adapter( $watch, $now, $version = null ) {
 			: '';
 	}
 	if ( '' === (string) $version ) {
-		// Quiet on purpose: 0.7.1 has been on WordPress.org since October 2026, so
-		// the port no longer waits on a release, only on the owner's call to turn
-		// MCP Access on. A watch ripe on that would stay ripe until the call is made.
-		return array( 'ripe' => false, 'note' => sprintf( 'no adapter on this site; %s and later are on WordPress.org, and the port waits on the owner turning MCP Access on', SNT_MCP_ADAPTER_MIN ) );
+		// Quiet on purpose: the adapter is on WordPress.org, so the port waits
+		// only on the owner's call to turn MCP Access on. A watch ripe on that
+		// would stay ripe until the call is made.
+		return array( 'ripe' => false, 'note' => 'no adapter on this site; it is on WordPress.org, and the port waits on the owner turning MCP Access on' );
 	}
-	if ( version_compare( (string) $version, SNT_MCP_ADAPTER_MIN, '<' ) ) {
-		return array( 'ripe' => false, 'note' => sprintf( 'adapter %s is loaded; the port waits on %s, the first plugin release', $version, SNT_MCP_ADAPTER_MIN ) );
+	if ( version_compare( (string) $version, SNT_MCP_ADAPTER_TESTED, '<=' ) ) {
+		return array( 'ripe' => false, 'note' => sprintf( 'adapter %1$s is active; the suites ran against %2$s and the read door stays until a later one changes that', $version, SNT_MCP_ADAPTER_TESTED ) );
 	}
-	return array( 'ripe' => true, 'note' => sprintf( 'adapter %s is active: register the abilities with it, verify its door, then retire the read door', $version ) );
+	return array( 'ripe' => true, 'note' => sprintf( 'adapter %1$s is active, later than the %2$s the suites ran against: move the pin, run them, then keep or retire the read door', $version, SNT_MCP_ADAPTER_TESTED ) );
 }
 
 /**

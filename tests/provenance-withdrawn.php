@@ -45,8 +45,8 @@ $id = save( ++$n, array( 'post_content' => 'old' ) ); $GLOBALS['w']['cron'] = ar
 elsewhere( function () use ( $id ) { save( $id, array( 'post_content' => 'typo' ) ); $GLOBALS['w']['cron'] = array(); } ); sn_prov_reconcile_sweep();
 ok( '' === ( $s = sent() ) && sn_prov_dispatch_pending( $id ), 'the sweep had read the record before another request saved: it looks again, and the new version keeps its window', $s ); $GLOBALS['w']['cron'] = array(); age( $id, 300 );
 echo "The database does not answer one read\n";
-$id = save( ++$n, array( 'post_content' => 'first text' ) ); wp_cache_delete( $id, 'posts' ); $GLOBALS['w']['lost'] = 1; event( $id );
-ok( 0 === $GLOBALS['w']['lost'] && '' === ( $s = sent() ) && 'v1:unanchored' === versions( $id ), 'nothing is known about the post: nothing is sent, and its version stays', versions( $id ) ); age( $id, 300 ); sn_prov_reconcile_sweep();
+$id = save( ++$n, array( 'post_content' => 'first text' ) ); wp_cache_delete( $id, 'posts' ); $GLOBALS['w']['mute']['posts'] = 1; event( $id );
+ok( 0 === $GLOBALS['w']['mute']['posts'] && '' === ( $s = sent() ) && 'v1:unanchored' === versions( $id ), 'nothing is known about the post: nothing is sent, and its version stays', versions( $id ) ); age( $id, 300 ); sn_prov_reconcile_sweep();
 ok( str_contains( $s = sent(), 'v1:first text' ), 'the next sweep sends it', $s );
 echo "Taken out of signing, and put back\n";
 foreach ( array( 'a page' => 'page', 'a note' => 'post' ) as $what => $type ) {

@@ -92,7 +92,7 @@ function snt_ability_edge_errors_summary( $input = null ) {
 	if ( ! function_exists( 'sn_edge_errors_reading' ) ) {
 		return array( 'state' => 'unavailable', 'from' => null, 'to' => null, 'honest_from' => null, 'query' => null, 'total' => 0, 'paths' => array(), 'probes' => array( 'total' => 0, 'paths' => array() ), 'paths_by_status' => array(), 'sources' => array(), 'days' => array(), 'asked_by' => array( 'visitor' => 0, 'worker' => 0, 'other' => 0, 'unrecorded' => 0 ) );
 	}
-	$r = sn_edge_errors_reading( 7 );
+	$r = snt_edge_errors_for_agents( sn_edge_errors_reading( 7 ) );
 	return array(
 		'state'       => 'recorded',
 		'from'        => (string) $r['from'],
@@ -113,6 +113,7 @@ function snt_ability_edge_errors_summary( $input = null ) {
 }
 
 require_once __DIR__ . '/edge-errors-installs.php'; // 2026-10-17: installs per day, local door only.
+require_once __DIR__ . '/edge-errors-agent-paths.php'; // each path as the site's own address, or cleaned.
 
 add_action( 'wp_abilities_api_init', function () {
 	if ( ! function_exists( 'wp_register_ability' ) ) {

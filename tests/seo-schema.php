@@ -133,8 +133,9 @@ if ( ! function_exists( 'apply_filters' ) ) {
 	}
 }
 if ( ! function_exists( 'wp_strip_all_tags' ) ) {
-	function wp_strip_all_tags( $s ) {
-		return trim( preg_replace( '/<[^>]*>/', '', (string) $s ) );
+	function wp_strip_all_tags( $s, $breaks = false ) { // core's second argument: one line.
+		$s = preg_replace( '/<[^>]*>/', '', (string) $s );
+		return trim( $breaks ? preg_replace( '/[\r\n\t ]+/', ' ', $s ) : $s );
 	}
 }
 if ( ! function_exists( 'strip_shortcodes' ) ) {
@@ -234,6 +235,9 @@ $post->post_password = 'pw';
 $locked              = sn_schema_article();
 unset( $post->post_password );
 ss_true( 'My Post' === ( $locked['headline'] ?? '' ) && ! isset( $locked['wordCount'] ) && ! isset( $locked['timeRequired'] ) && ! isset( $locked['isAccessibleForFree'] ), 'a post with a password: its title, without a word count, a reading time or a free-to-read mark' );
+$post->post_title = "On\r\n\t Trust  and\nTime ";
+ss_eq( 'On Trust and Time', sn_schema_article()['headline'] ?? null, 'the headline is on one line, whatever line ends the title holds' );
+$post->post_title = 'My Post';
 ss_eq( 'foo, bar', $article['keywords'] ?? null, 'keywords === "foo, bar"' );
 // 15.9.2: dateModified is the PROVENANCE COMMIT when there is one; the row's
 // post_modified only without it. A title-tag override on every note bumped

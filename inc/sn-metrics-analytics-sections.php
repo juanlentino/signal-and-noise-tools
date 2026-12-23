@@ -11,7 +11,8 @@
  * No floor (owner, 2026-10-23): these are the owner's own reads, so every row
  * is named however small. Privacy floors belong to the audience: the public
  * /stats page keeps SN_PUBLIC_STATS_MIN_GROUP. `withheld` stays in each
- * payload for contract stability, always zero, and `floor` is null.
+ * payload for contract stability, always zero, and `floor` is null. A path or
+ * a source is shown by the rules of inc/analytics-visitor-text.php.
  *
  * @package SignalNoiseTools
  * @since 20.4.0
@@ -20,6 +21,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/analytics-visitor-text.php';
 
 /** Widest read a section folds before it slices; the read functions cap here too. */
 const SNT_METRICS_WIDE = 500;
@@ -102,7 +105,7 @@ function snt_ability_get_analytics_sources( $input ) {
 		return $a;
 	}
 	list( $win, $class, $limit ) = $a;
-	$raw  = sn_analytics_top_sources( $win['from'], $win['to'], $class, SNT_METRICS_WIDE );
+	$raw  = sn_analytics_relabel_rows( sn_analytics_top_sources( $win['from'], $win['to'], $class, SNT_METRICS_WIDE ), 'value', 'sn_analytics_label_source' );
 	$rows = null === $raw ? null : array_map(
 		static fn( $r ) => array( 'value' => (string) $r['value'], 'category' => sn_analytics_source_category_of_label( (string) $r['value'] ), 'views' => (int) $r['views'], 'visits' => (int) $r['visits'] ),
 		(array) $raw
@@ -141,8 +144,8 @@ function snt_ability_get_analytics_journeys( $input ) {
 		return $a;
 	}
 	list( $win, , $limit ) = $a;
-	$entry = snt_metrics_floored_payload( $win, 'human', sn_analytics_top_entry_pages( $win['from'], $win['to'], SNT_METRICS_WIDE ), $limit );
-	$exit  = snt_metrics_floored_payload( $win, 'human', sn_analytics_top_exit_pages( $win['from'], $win['to'], SNT_METRICS_WIDE ), $limit );
+	$entry = snt_metrics_floored_payload( $win, 'human', sn_analytics_relabel_rows( sn_analytics_top_entry_pages( $win['from'], $win['to'], SNT_METRICS_WIDE ), 'path', 'sn_analytics_label_path' ), $limit );
+	$exit  = snt_metrics_floored_payload( $win, 'human', sn_analytics_relabel_rows( sn_analytics_top_exit_pages( $win['from'], $win['to'], SNT_METRICS_WIDE ), 'path', 'sn_analytics_label_path' ), $limit );
 	if ( is_wp_error( $entry ) || is_wp_error( $exit ) ) {
 		return new WP_Error( 'snt_metrics_read', 'The journeys read failed.' );
 	}

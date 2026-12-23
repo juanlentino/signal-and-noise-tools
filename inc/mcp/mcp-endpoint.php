@@ -74,6 +74,7 @@ function sn_mcp_adapter_transport_floor() {
 if ( function_exists( 'add_filter' ) ) { // suites that require this file bare stub no hooks.
 	add_filter( 'mcp_adapter_default_transport_permission_user_capability', 'sn_mcp_adapter_transport_floor' );
 	add_filter( 'wp_register_ability_args', 'sn_mcp_adapter_public_floor', 10, 2 );
+	add_filter( 'wp_register_ability_args', 'sn_mcp_adapter_follow_read_switch', PHP_INT_MAX, 2 );
 }
 
 /**
@@ -110,6 +111,25 @@ function sn_mcp_adapter_public_floor( $args, $name ) {
 		return $args;
 	}
 	$args['meta']['mcp']['public'] = false;
+	return $args;
+}
+
+/**
+ * The read door's switch covers the MCP Adapter too: while it is off, the read
+ * door's abilities are not public to the adapter's default server. It runs
+ * last, so it holds for one marked "exposed" on the MCP Access screen as well.
+ * With the switch on it changes nothing. The abilities stay registered either
+ * way, for wp-admin and the REST API.
+ *
+ * @param array<string,mixed> $args Ability registration args.
+ * @param string              $name Ability name.
+ * @return array<string,mixed>
+ */
+function sn_mcp_adapter_follow_read_switch( $args, $name ) {
+	if ( is_array( $args ) && in_array( (string) $name, sn_mcp_allowlist(), true )
+		&& function_exists( 'sn_mcp_read_kill_switch_engaged' ) && sn_mcp_read_kill_switch_engaged() ) {
+		$args['meta']['mcp']['public'] = false;
+	}
 	return $args;
 }
 

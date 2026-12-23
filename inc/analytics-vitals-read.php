@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/analytics-visitor-text.php'; // sn_analytics_label_path().
+
 /**
  * One dimension's rows over the window, both generations stitched. Null when
  * a read failed or a half reached the row cap (a partial distribution).
@@ -89,7 +91,7 @@ function sn_analytics_vitals( $from, $to, $class = 'human', $limit = 10 ) {
 		'site'        => sn_analytics_vitals_fold( $devices, array( 'all' ), static fn( $k ) => 'all' )['all'],
 		'devices'     => sn_analytics_vitals_fold( $devices, array( 'mobile', 'desktop' ), static fn( $k ) => in_array( $k, array( 'mobile', 'desktop' ), true ) ? $k : 'unknown' ),
 		'paths'       => array(),
-		'paths_from'  => 'the top paths by views in the window',
+		'paths_from'  => "the site's top pages by views in the window",
 	);
 	foreach ( sn_analytics_vitals_fold( $by_path, $paths, 'sn_analytics_canonical_path' ) as $path => $cells ) {
 		$out['paths'][] = array( 'path' => (string) $path ) + $cells;
@@ -103,26 +105,27 @@ function sn_analytics_vitals( $from, $to, $class = 'human', $limit = 10 ) {
 }
 
 /**
- * The top paths the per-path cells cover, canonical and allowlisted (a path
- * the SQL would refuse is not listed as "not measured"). Null when the
- * top-paths read failed: an empty list after a database error is not "no
- * pages".
+ * The top pages the per-path cells cover: the site's own content, by the rule
+ * the other agent reads label a path with. "(unmatched)", a coded link and a
+ * path the SQL would refuse are left out, and $limit counts what is listed.
+ * Null when the top-paths read failed: an empty list after a database error
+ * is not "no pages".
  *
  * @param string $from  Y-m-d.
  * @param string $to    Y-m-d.
  * @param string $class Traffic class.
- * @param int    $limit Top paths.
+ * @param int    $limit Top pages.
  * @return string[]|null
  */
 function sn_analytics_vitals_top_paths( $from, $to, $class, $limit ) {
-	$top = sn_analytics_top_paths( $from, $to, $class, $limit );
+	$top = sn_analytics_top_paths( $from, $to, $class, SN_ANALYTICS_LABEL_READ );
 	if ( isset( $GLOBALS['wpdb'] ) && '' !== (string) ( $GLOBALS['wpdb']->last_error ?? '' ) ) {
 		// A fixed sentence: the database's own words can name its tables.
 		sn_analytics_vitals_failure( 'the daily analytics table could not be read' );
 		return null;
 	}
-	$paths = array_map( static fn( $r ) => sn_analytics_canonical_path( (string) $r['path'] ), (array) $top );
-	return array_values( array_unique( array_filter( $paths, 'sn_analytics_vitals_path_ok' ) ) );
+	$paths = array_unique( array_map( static fn( $r ) => sn_analytics_label_path( (string) $r['path'] ), (array) $top ) );
+	return array_slice( array_filter( $paths, static fn( $p ) => sn_analytics_vitals_path_ok( $p ) && isset( snt_arows_real_paths()[ $p ] ) ), 0, $limit );
 }
 
 /** Ability execute: signal-noise/get-analytics-vitals. */

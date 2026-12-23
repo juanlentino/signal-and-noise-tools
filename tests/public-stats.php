@@ -83,16 +83,16 @@ function sn_analytics_likely_automated( $from, $to, $class ) { return $GLOBALS['
 $GLOBALS['__dist'] = array( array( 'label' => '0-25', 'views' => 300 ), array( 'label' => '25-50', 'views' => 200 ), array( 'label' => '50-75', 'views' => 270 ), array( 'label' => '75+', 'views' => 130 ) );
 function sn_analytics_distribution( $m, $from, $to, $class = 'human' ) { return 'scroll' === $m ? $GLOBALS['__dist'] : array(); }
 $GLOBALS['__sources'] = array(
-	array( 'value' => 'Google', 'views' => 300, 'visits' => 200 ),
+	array( 'value' => 'www.google.com', 'views' => 300, 'visits' => 200 ), // hosts as the referrer dimension stores them
 	array( 'value' => '(direct)', 'views' => 250, 'visits' => 180 ),
+	array( 'value' => 'busy.example', 'views' => 240, 'visits' => 170 ),
 	array( 'value' => 'tiny.example', 'views' => 4, 'visits' => 2 ),
 );
-function sn_analytics_top_sources( $from, $to, $class = 'human', $limit = 10 ) { return $GLOBALS['__sources']; }
 $GLOBALS['__countries'] = array(
 	array( 'value' => 'US', 'views' => 898, 'visits' => 300 ), // with IS, every view of the window (900)
 	array( 'value' => 'IS', 'views' => 2, 'visits' => 1 ),
 );
-function sn_analytics_top_dimension( $dim, $from, $to, $class = 'human', $limit = 25 ) { return 'country' === $dim ? $GLOBALS['__countries'] : array(); }
+function sn_analytics_top_dimension( $dim, $from, $to, $class = 'human', $limit = 25 ) { return 'country' === $dim ? $GLOBALS['__countries'] : ( 'referrer' === $dim ? $GLOBALS['__sources'] : array() ); }
 function snt_desktop_machine_readers_identity( array $rows ) {
 	// The real shape (tests/machine-readers-evidence-rows.php pins the keys against it).
 	$out = array( 'verified' => 0, 'unverified' => 0, 'not_measured' => 0, 'first_party' => 0, 'vendor_verified' => null, 'control_token' => 0 );
@@ -111,6 +111,7 @@ function sn_analytics_is_excluded_path( $path ) {
 
 if ( ! function_exists( 'add_filter' ) ) { function add_filter() {} }
 require __DIR__ . '/../inc/analytics-derive.php'; // the canonical spelling of a path.
+require __DIR__ . '/../inc/analytics-sources.php'; // the real host fold and brand rules.
 require __DIR__ . '/../inc/link-codes.php';
 require __DIR__ . '/../inc/public-stats.php';
 list( $__wf, $__wt ) = sn_public_stats_window();
@@ -336,6 +337,12 @@ ok( false !== strpos( $h, '<div class="sn-public-stats__cols"><section class="sn
 // Privacy: fewer than 3 visits folds into Other.
 ok( false !== strpos( $h, '>Google<' ) && false !== strpos( $h, '>Direct<' ), 'sources render by label, (direct) as Direct' );
 ok( false === strpos( $h, 'tiny.example' ), 'a source with fewer than 3 visits is WITHHELD' );
+ok( false === strpos( $h, 'busy.example' ), 'a host with no brand rule is part of Other, however many visits it has' );
+$sources = get_transient( SN_PUBLIC_STATS_CACHE_KEY )['sources'];
+ok( array( array( 'Google', 300, 38 ), array( 'Direct', 250, 31 ), array( 'Other', 244, 31 ) ) === array_map( 'array_values', $sources ), 'its views are in Other: every view of the window is in one row, and the shares add up' );
+$hosts = array( 'news.ycombinator.com', 'chatgpt.com', 'one.example', 'two.example', 'three.example', 'four.example', 'bsky.app' );
+$named = sn_public_stats_fold( array_map( static fn( $h, $i ) => array( 'value' => sn_analytics_canonical_source( $h, array() ), 'views' => 90 - $i, 'visits' => 50 ), $hosts, array_keys( $hosts ) ), 'sn_public_stats_source_label' );
+ok( array( 'Hacker News', 'ChatGPT', 'Bluesky', 'Other' ) === array_column( $named, 'label' ), 'every brand the rules know is named, and hosts they do not know take none of the list\'s places' );
 ok( false === strpos( $h, 'Iceland' ) && false === strpos( $h, '>IS<' ), 'a country with fewer than 3 visits is WITHHELD' );
 ok( 2 === substr_count( $h, '>Other<' ), 'withheld rows fold into an Other line (one per list)' );
 $fold = sn_public_stats_fold( array( array( 'value' => 'a', 'views' => 2 ), array( 'value' => 'b', 'views' => 98 ) ), 'strval' );

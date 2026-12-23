@@ -142,8 +142,12 @@ function snt_sn_apply_backfill_write_days( array $dates ) {
 	if ( ! function_exists( 'sn_mcp_rw_audit_get_blob' ) ) {
 		return null;
 	}
+	$blob = sn_mcp_rw_audit_get_blob();
+	if ( null === $blob ) {
+		return null;
+	}
 	$days = array();
-	foreach ( (array) ( sn_mcp_rw_audit_get_blob()['rows'] ?? array() ) as $row ) {
+	foreach ( (array) ( $blob['rows'] ?? array() ) as $row ) {
 		$a   = (array) ( $row['args_redacted'] ?? array() );
 		$day = gmdate( 'Y-m-d', (int) ( $row['ts'] ?? 0 ) );
 		if ( 'signal-noise/sn-apply' === ( $row['slug'] ?? '' ) && 'ok' === ( $row['outcome'] ?? '' ) && true === ( $a['applied'] ?? null )

@@ -204,7 +204,7 @@ function sn_rss_tracker_capture() {
 		return;
 	}
 	$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? (string) wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) : '';
-	if ( sn_rss_tracker_is_bot( $ua ) ) {
+	if ( sn_rss_tracker_is_bot( $ua ) || sn_rss_tracker_day_is_full() ) {
 		return;
 	}
 

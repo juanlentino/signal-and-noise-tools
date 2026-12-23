@@ -87,39 +87,23 @@ add_action( 'wp_abilities_api_init', function() {
 } );
 
 /**
- * Ability execute callback: signal-noise/update-post-surfaces.
+ * The surface fields a call names, sanitized as they are stored (null for the
+ * rest), or why the write refuses them. The dry run of sn-apply asks this too.
  *
- * @param array $input Validated against the input_schema above.
- * @return array{ok:bool,post_id:int,updated:array,card_regenerated:bool,message:string}|WP_Error
- *
- * @since 10.7.0
+ * @param int   $post_id
+ * @param array $input   Any of the five fields.
+ * @return array<string,string|null>|WP_Error
  */
-function snt_ability_update_post_surfaces( $input ) {
-	$post_id = (int) ( $input['post_id'] ?? 0 );
+function snt_surfaces_checked_values( $post_id, array $input ) {
+	$fields = array(
+		'excerpt'          => isset( $input['excerpt'] ) ? sanitize_textarea_field( (string) $input['excerpt'] ) : null,
+		'meta_description' => isset( $input['meta_description'] ) ? sanitize_textarea_field( (string) $input['meta_description'] ) : null,
+		'og_card_title'    => isset( $input['og_card_title'] ) ? sanitize_text_field( (string) $input['og_card_title'] ) : null,
+		'seo_title'        => isset( $input['seo_title'] ) ? sanitize_text_field( (string) $input['seo_title'] ) : null,
+		'focus_keyword'    => isset( $input['focus_keyword'] ) ? sanitize_text_field( (string) $input['focus_keyword'] ) : null,
+	);
 
-	$post = get_post( $post_id );
-	// v10.8.0 hardening: same target contract as the corpus read tools —
-	// corpus statuses only (no trash, no revisions' 'inherit') and public
-	// post types only (no attachments/internal CPTs). One definition of a
-	// valid target across both doors, via the shared corpus-inspect gates.
-	$status_ok = $post && in_array( (string) $post->post_status, SNT_CORPUS_STATUSES, true );
-	$type_ok   = $post && function_exists( 'snt_corpus_post_type_allowed' )
-		&& snt_corpus_post_type_allowed( (string) $post->post_type );
-	if ( ! $status_ok || ! $type_ok ) {
-		return new WP_Error(
-			'snt_surfaces_post_not_found',
-			__( 'Post not found.', 'signal-and-noise-tools' ),
-			array( 'status' => 404 )
-		);
-	}
-
-	$excerpt   = isset( $input['excerpt'] ) ? sanitize_textarea_field( (string) $input['excerpt'] ) : null;
-	$meta_desc = isset( $input['meta_description'] ) ? sanitize_textarea_field( (string) $input['meta_description'] ) : null;
-	$og_title  = isset( $input['og_card_title'] ) ? sanitize_text_field( (string) $input['og_card_title'] ) : null;
-	$seo_title = isset( $input['seo_title'] ) ? sanitize_text_field( (string) $input['seo_title'] ) : null;
-	$focus_kw  = isset( $input['focus_keyword'] ) ? sanitize_text_field( (string) $input['focus_keyword'] ) : null;
-
-	if ( null === $excerpt && null === $meta_desc && null === $og_title && null === $seo_title && null === $focus_kw ) {
+	if ( array() === array_filter( $fields, 'is_string' ) ) {
 		return new WP_Error(
 			'snt_surfaces_nothing_to_write',
 			__( 'Provide at least one of: excerpt, meta_description, og_card_title, seo_title, focus_keyword.', 'signal-and-noise-tools' ),
@@ -129,13 +113,6 @@ function snt_ability_update_post_surfaces( $input ) {
 
 	// Impl-level length caps (v10.9.0) — REJECT, never truncate: this is
 	// reviewed text, and silently altering it would defeat the review.
-	$fields = array(
-		'excerpt'          => $excerpt,
-		'meta_description' => $meta_desc,
-		'og_card_title'    => $og_title,
-		'seo_title'        => $seo_title,
-		'focus_keyword'    => $focus_kw,
-	);
 	foreach ( $fields as $field => $value ) {
 		if ( null !== $value && mb_strlen( $value ) > SNT_SURFACES_FIELD_CAPS[ $field ] ) {
 			return new WP_Error(
@@ -168,6 +145,42 @@ function snt_ability_update_post_surfaces( $input ) {
 			array( 'status' => 429 )
 		);
 	}
+
+	return $fields;
+}
+
+/**
+ * Ability execute callback: signal-noise/update-post-surfaces.
+ *
+ * @param array $input Validated against the input_schema above.
+ * @return array{ok:bool,post_id:int,updated:array,card_regenerated:bool,message:string}|WP_Error
+ *
+ * @since 10.7.0
+ */
+function snt_ability_update_post_surfaces( $input ) {
+	$post_id = (int) ( $input['post_id'] ?? 0 );
+
+	$post = get_post( $post_id );
+	// v10.8.0 hardening: same target contract as the corpus read tools:
+	// corpus statuses only (no trash, no revisions' 'inherit') and public
+	// post types only (no attachments/internal CPTs). One definition of a
+	// valid target across both doors, via the shared corpus-inspect gates.
+	$status_ok = $post && in_array( (string) $post->post_status, SNT_CORPUS_STATUSES, true );
+	$type_ok   = $post && function_exists( 'snt_corpus_post_type_allowed' )
+		&& snt_corpus_post_type_allowed( (string) $post->post_type );
+	if ( ! $status_ok || ! $type_ok ) {
+		return new WP_Error(
+			'snt_surfaces_post_not_found',
+			__( 'Post not found.', 'signal-and-noise-tools' ),
+			array( 'status' => 404 )
+		);
+	}
+
+	$fields = snt_surfaces_checked_values( $post_id, $input );
+	if ( is_wp_error( $fields ) ) {
+		return $fields;
+	}
+	list( 'excerpt' => $excerpt, 'meta_description' => $meta_desc, 'og_card_title' => $og_title, 'seo_title' => $seo_title, 'focus_keyword' => $focus_kw ) = $fields;
 
 	$updated          = array();
 	$card_regenerated = false;
@@ -226,7 +239,8 @@ function snt_ability_update_post_surfaces( $input ) {
 		update_post_meta( $post_id, '_sn_head_touched', wp_slash( time() ) );
 	}
 
-	set_transient( $throttle_key, $write_count + 1, SNT_SURFACES_THROTTLE_WINDOW );
+	$throttle_key = 'snt_surfaces_writes_' . $post_id;
+	set_transient( $throttle_key, (int) get_transient( $throttle_key ) + 1, SNT_SURFACES_THROTTLE_WINDOW );
 
 	return array(
 		'ok'               => true,

@@ -81,7 +81,7 @@ function snt_analytics_render_view_body( $view, $from, $to, $class, $granularity
 			break;
 
 		case 'links':
-			// 2026-10-31: coded résumé links, inc/analytics-view-links.php.
+			// 2026-10-31: coded résumé and CV links, inc/analytics-view-links.php.
 			snt_analytics_render_view_links( $from, $to );
 			break;
 

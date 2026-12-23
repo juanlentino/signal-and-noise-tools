@@ -28,14 +28,15 @@ function get_posts( $args ) {
 }
 function get_post_meta( $id, $key ) { return $GLOBALS['__site'][ $id ]->meta[ $key ] ?? array(); }
 function get_terms( $args ) { return empty( $args['hide_empty'] ) ? array( 'used', 'unused' ) : array( 'used' ); }
-function get_term_link( $t ) { return "https://example.com/notes/tag/$t/"; }
+function get_term_link( $t, $taxonomy = '' ) { return in_array( $t, array( 'used', 'unused' ), true ) ? "https://example.com/notes/tag/$t/" : new stdClass(); } // core's WP_Error for a tag that is not there.
+$GLOBALS['__merged'] = array( 'merged' => 'used', 2024 => 'used', 'emptied' => 'unused', 'lost' => 'no-such-tag', 'moved' => 'used' );
 $GLOBALS['__redirects'] = array();
-function get_option( $name, $default = false ) { return 'sn_redirects' === $name ? $GLOBALS['__redirects'] : $default; }
+function get_option( $name, $default = false ) { return array( 'sn_redirects' => $GLOBALS['__redirects'], 'sn_tag_redirects' => $GLOBALS['__merged'] )[ $name ] ?? $default; }
 
 function post( $id, $at, $type = 'page', array $meta = array(), $status = 'publish', $password = '' ) {
 	$GLOBALS['__site'][ $id ] = (object) array( 'ID' => $id, 'at' => $at, 'type' => $type, 'meta' => $meta, 'status' => $status, 'password' => $password );
 }
-post( 1, '/notes/new-name/', 'post', array( '_wp_old_slug' => array( 'old-name', 'taken', 'locked', 'unlisted', 'sent-on' ) ) );
+post( 1, '/notes/new-name/', 'post', array( '_wp_old_slug' => array( 'old-name', 'taken', 'locked', 'unlisted', 'sent-on', 'sent-away', 'sent-by-id' ) ) );
 post( 15, '/notes/unlisted/', 'post', array( '_sn_noindex' => array( '1' ) ) );
 post( 2, '/notes/taken/', 'post' );
 post( 3, '/about/', 'page', array( '_sn_noindex' => array( '' ) ) ); // the box was ticked once, and is not now.
@@ -70,6 +71,9 @@ foreach ( array(
 	'/short'       => '/?p=1',
 	'/notes/taken' => '/about/',
 	'/notes/sent-on' => '/about/', // an old name of a note, sent elsewhere by the owner.
+	'/notes/sent-away' => 'https://other.example/x', // to another site,
+	'/notes/sent-by-id' => '/?p=1', // and back to the note by its number.
+	'/notes/tag/moved' => '/about/', // a merged tag's archive, too.
 	'/to-home'     => 'https://example.com',
 	'/to-home-id'  => 'https://example.com?p=1',
 	'/to-theirs'   => 'https://other.example',
@@ -100,12 +104,13 @@ echo "\nThe addresses that count for each\n";
 $own = sn_public_stats_own_paths();
 foreach ( array(
 	'/' => '/', '/about' => '/about', '/index' => '/index', '/notes/tags' => '/notes/tags', '/notes/tag/used' => '/notes/tag/used', '/%e6%97%a5' => '/%e6%97%a5', '/press-kit' => '/Press-Kit',
+	'/notes/tag/merged' => '/notes/tag/used', '/notes/tag/2024' => '/notes/tag/used', '/notes/tag/moved' => '/about', '/notes/sent-by-id' => '/notes/new-name',
 	'/notes/old-name' => '/notes/new-name', '/resumen' => '/cv', '/bio' => '/about', '/no-slash' => '/about', '/capitals' => '/about', '/campaign' => '/about', '/host-case' => '/about', '/old-press' => '/Press-Kit', '/hop-1' => '/about', '/hop-2' => '/about', '/hop-3' => '/about', '/notes/sent-on' => '/about', '/to-home' => '/',
 ) as $asked => $page ) {
 	ok( $page === ( $own[ $asked ] ?? null ), "$asked counts for $page" );
 }
 ok( '/notes/taken' === $own['/notes/taken'], 'an old address another page has now belongs to that page' );
-foreach ( array( '/sent-to-one', '/sent-too', '/sent-before', '/one', '/gone', '/away', '/x', '/shop', '/their-bio', '/short', '/to-home-id', '/to-theirs', '/loop-1', '/loop-2', '/notes/draft', '/family', '/notes/locked', '/notes/unlisted', '/provenance', '/file', '/notes/tag/unused' ) as $asked ) {
+foreach ( array( '/notes/sent-away', '/notes/tag/emptied', '/notes/tag/lost', '/sent-to-one', '/sent-too', '/sent-before', '/one', '/gone', '/away', '/x', '/shop', '/their-bio', '/short', '/to-home-id', '/to-theirs', '/loop-1', '/loop-2', '/notes/draft', '/family', '/notes/locked', '/notes/unlisted', '/provenance', '/file', '/notes/tag/unused' ) as $asked ) {
 	ok( ! isset( $own[ $asked ] ), "$asked counts for no page" );
 }
 $codes = array_filter( array_merge( array_keys( $own ), array_values( $own ) ), 'sn_link_code_from_path' );

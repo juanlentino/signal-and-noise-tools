@@ -21,6 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/citations-rate.php'; // sn_cit_rate_hit(), sn_cit_rate_give_back().
+
 const SN_CIT_REST_NS    = 'signal-noise/v1';
 const SN_CIT_REST_ROUTE = '/webmention';
 
@@ -57,32 +59,24 @@ function sn_cit_resolve_target( $target ) {
 
 const SN_CIT_RATE_IP_MAX      = 10; // claims per IP per hour.
 const SN_CIT_RATE_IP_WINDOW   = 3600;
-const SN_CIT_RATE_HOST_MAX    = 20; // claims per source host per day.
+const SN_CIT_RATE_HOST_MAX    = 20; // recorded claims per source host per day.
 const SN_CIT_RATE_HOST_WINDOW = 86400;
 
 /**
- * Count one hit against a fixed-window bucket; false once the bucket is full.
- * The window starts at the bucket's first hit and is not extended by later
- * hits, so a sender that waits it out is let back in.
+ * Whether a source host is refused as it is written: an address that is not
+ * public, or a name that only a private network answers. No name server is asked
+ * here. The hourly check looks every other name up, and reads the page only when
+ * sn_ssrf_host_blocked() accepts the host.
  *
- * @param string $bucket Bucket name (already hashed or short).
- * @param int    $max    Hits allowed per window.
- * @param int    $window Window in seconds.
- * @return bool True when this hit is within the limit.
+ * @param string $host Host of a normalized URL.
+ * @return bool
  */
-function sn_cit_rate_hit( $bucket, $max, $window ) {
-	$key  = 'sn_cit_rl_' . md5( $bucket );
-	$now  = time();
-	$hits = get_transient( $key );
-	if ( ! is_array( $hits ) || (int) ( $hits['until'] ?? 0 ) <= $now ) {
-		$hits = array( 'n' => 0, 'until' => $now + $window );
+function sn_cit_source_host_refused( $host ) {
+	// A host that ends in a number is an address, in whatever spelling.
+	if ( preg_match( '/(?:^|\.)(?:\d+|0x[0-9a-f]*)$/', $host ) ) {
+		return sn_ssrf_host_blocked( $host );
 	}
-	if ( (int) $hits['n'] >= $max ) {
-		return false;
-	}
-	++$hits['n'];
-	set_transient( $key, $hits, max( 1, (int) $hits['until'] - $now ) );
-	return true;
+	return ! preg_match( '/^(?:[a-z0-9_-]+\.)+[a-z0-9-]+$/', $host ) || preg_match( '/\.(?:localhost|local|internal)$/', $host );
 }
 
 /**
@@ -142,16 +136,11 @@ function sn_cit_handle_webmention( $request ) {
 	if ( $ns === sn_cit_normalize_url( $target ) ) {
 		return $reject( 'sn_cit_source_equals_target', 'source and target must differ' );
 	}
-	if ( sn_cit_origin( $ns ) === sn_cit_origin( home_url( '/' ) ) ) {
+	$host = (string) wp_parse_url( $ns, PHP_URL_HOST );
+	if ( sn_host_same_site( $host, wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ) ) {
 		return $reject( 'sn_cit_source_not_offsite', 'source must be off-site' );
 	}
-	// Fail closed on an internal or unresolvable source BEFORE storing it, so the
-	// verifier is never handed a row it must refuse.
-	$host = wp_parse_url( $ns, PHP_URL_HOST );
-	if ( $host && ! sn_cit_rate_hit( 'host|' . strtolower( (string) $host ), SN_CIT_RATE_HOST_MAX, SN_CIT_RATE_HOST_WINDOW ) ) {
-		return sn_cit_too_many( 'sn_cit_rate_limited_host', 'too many claims from this source host today; try again tomorrow', SN_CIT_RATE_HOST_WINDOW );
-	}
-	if ( ! $host || sn_ssrf_host_blocked( $host ) ) {
+	if ( sn_cit_source_host_refused( $host ) ) {
 		return $reject( 'sn_cit_source_unreachable', 'source host is not reachable from this site' );
 	}
 	$post_id = sn_cit_resolve_target( $target );
@@ -159,7 +148,16 @@ function sn_cit_handle_webmention( $request ) {
 		return $reject( 'sn_cit_target_not_found', 'target is not a publicly viewable resource on this site' );
 	}
 
+	// A host's budget is for the claims that take a place: counted before the
+	// write, so the limit holds when claims overlap, and given back when the
+	// write added no row.
+	if ( ! sn_cit_rate_hit( 'host|' . $host, SN_CIT_RATE_HOST_MAX, SN_CIT_RATE_HOST_WINDOW ) ) {
+		return sn_cit_too_many( 'sn_cit_rate_limited_host', 'too many claims from this source host today; try again tomorrow', SN_CIT_RATE_HOST_WINDOW );
+	}
 	$result = sn_cit_record( $ns, $target, $post_id );
+	if ( 'created' !== $result ) {
+		sn_cit_rate_give_back( 'host|' . $host, SN_CIT_RATE_HOST_WINDOW );
+	}
 	if ( 'capped' === $result ) {
 		return sn_cit_too_many( 'sn_cit_inbox_full', 'the citation inbox is full; try again later', SN_CIT_RATE_IP_WINDOW );
 	}

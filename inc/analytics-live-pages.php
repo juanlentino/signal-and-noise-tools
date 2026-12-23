@@ -124,7 +124,7 @@ function sn_analytics_live_pages_resolve( $path ) {
  * The read, for the realtime refresh. Null on a failed query (the list is
  * then absent, never empty), an array (possibly empty) on an answer.
  *
- * @param array|null $links Out: the admin list's coded résumé rows from the same read (inc/link-codes.php), null when not read.
+ * @param array|null $links Out: the admin list's coded résumé and CV rows from the same read (inc/link-codes.php), null when not read.
  * @return array|null
  */
 function sn_analytics_live_pages_read( &$links = null, $engaged = false ) {

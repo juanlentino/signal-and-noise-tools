@@ -12,9 +12,9 @@
  * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
  * rather than a silent behaviour change.
  *
- * Provides: snt_ai_spend_month_key(), snt_ai_add_month_spend(),
- * snt_ai_spend_this_month(), snt_ai_add_month_feature_spend(),
- * snt_ai_spend_this_month_by_feature()
+ * Provides: snt_ai_spend_month_key(), snt_ai_spend_stored(),
+ * snt_ai_add_month_spend(), snt_ai_spend_this_month(),
+ * snt_ai_add_month_feature_spend(), snt_ai_spend_this_month_by_feature()
  *
  * @package SignalNoiseTools
  * @since 12.21.4
@@ -38,11 +38,40 @@ function snt_ai_spend_month_key() {
 }
 
 /**
+ * A rollup as it is stored now, past the copy this request read before its
+ * call: a call takes seconds, and another one may have ended meanwhile.
+ *
+ * get_option() gives the same answer for an option without a row and for a
+ * read that failed, so the row itself is asked then. When the database does
+ * not answer, the copy in hand is the default.
+ *
+ * @param string $option SN_AI_SPEND_ROLLUP_OPT or SN_AI_SPEND_FEATURE_OPT.
+ * @return array|null Null when the database does not answer and there is no copy: nothing is written then.
+ */
+function snt_ai_spend_stored( $option ) {
+	global $wpdb;
+	$held = get_option( $option );
+	if ( function_exists( 'wp_cache_delete' ) ) {
+		wp_cache_delete( $option, 'options' );
+	}
+	$roll = get_option( $option );
+	if ( false === $roll && is_object( $wpdb ) && method_exists( $wpdb, 'query' ) ) {
+		$found = $wpdb->query( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $option ) );
+		if ( false === $found || '' !== (string) $wpdb->last_error ) {
+			return is_array( $held ) ? $held : null;
+		}
+		$roll = $found ? maybe_unserialize( $wpdb->get_var() ) : array(); // Without a query, get_var() reads the last result.
+	}
+	return is_array( $roll ) ? $roll : array();
+}
+
+/**
  * v9.26.0: fold one call's USD cost into the current month's rollup bucket.
  *
  * A single autoload=no option keyed YYYY-MM, pruned to the last
  * SN_AI_SPEND_MONTHS buckets (keys sort chronologically). No-op on a
- * zero/negative cost (e.g. an unpriced model, per snt_ai_estimate_cost).
+ * zero/negative cost (a call that reported no tokens), and when
+ * snt_ai_spend_stored() has no list to add to.
  *
  * @param float $cost USD cost of the call.
  * @return void
@@ -53,9 +82,9 @@ function snt_ai_add_month_spend( $cost ) {
 	if ( $cost <= 0 ) {
 		return;
 	}
-	$roll = get_option( SN_AI_SPEND_ROLLUP_OPT, array() );
-	if ( ! is_array( $roll ) ) {
-		$roll = array();
+	$roll = snt_ai_spend_stored( SN_AI_SPEND_ROLLUP_OPT );
+	if ( null === $roll ) {
+		return;
 	}
 	$key          = snt_ai_spend_month_key();
 	$roll[ $key ] = round( ( isset( $roll[ $key ] ) ? (float) $roll[ $key ] : 0.0 ) + $cost, 6 );
@@ -109,9 +138,9 @@ function snt_ai_add_month_feature_spend( $feature, $cost ) {
 	if ( '' === $feature ) {
 		$feature = 'generic'; // generate.php's own default label.
 	}
-	$roll = get_option( SN_AI_SPEND_FEATURE_OPT, array() );
-	if ( ! is_array( $roll ) ) {
-		$roll = array();
+	$roll = snt_ai_spend_stored( SN_AI_SPEND_FEATURE_OPT );
+	if ( null === $roll ) {
+		return;
 	}
 	$key = snt_ai_spend_month_key();
 	if ( ! isset( $roll[ $key ] ) || ! is_array( $roll[ $key ] ) ) {

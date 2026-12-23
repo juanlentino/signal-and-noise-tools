@@ -36,6 +36,7 @@ class SNT_Test_RSS_Wpdb {
 	public $last_error = '';
 	public function get_row( $sql, $output = null ) { return $GLOBALS['__rss_row']; }
 	public function get_results( $sql, $output = null ) { return $GLOBALS['__rss_recent']; }
+	public function get_col( $sql ) { return $GLOBALS['__rss_full_days'] ?? array(); }
 	public function prepare( $sql, ...$args ) { return $sql; }
 	public function query( $sql ) { return 0; }
 	public function insert( $table, $data, $format = null ) { return 1; }
@@ -166,6 +167,14 @@ ok( false !== strpos( $kit304, $sn_304_line ), 'the OpenStation twin says the sa
 $GLOBALS['__options']['sn_rss_tracker_304_since'] = 'not-a-date';
 ok( false === strpos( snt_leaf_paint( 'monitoring', 'rss' ), 'Conditional fetches (304)' ), 'a stored value that is not a date prints no line' );
 unset( $GLOBALS['__options']['sn_rss_tracker_304_since'] );
+
+// ── A day that reached the log's daily ceiling is named on both twins.
+$sn_full_line = 'was full on 2026-12-20. Later requests on such a day are not counted, so the totals that include it are a floor.';
+ok( false === strpos( $classic . $kit, 'The feed log keeps up to' ), 'no ceiling line while no day was full' );
+$GLOBALS['__rss_full_days'] = array( '2026-12-20' );
+ok( false !== strpos( snt_leaf_classic_html( 'sn_admin_render_rss_section' ), $sn_full_line ), 'the wp-admin RSS view names the full day' );
+ok( false !== strpos( snt_leaf_paint( 'monitoring', 'rss' ), $sn_full_line ), 'the OpenStation twin says the same line' );
+unset( $GLOBALS['__rss_full_days'] );
 
 // ── Load-bearing token oracle: any classic sentence/hint/code value the
 // classic leaf prints must survive the port, checked against BOTH sides so

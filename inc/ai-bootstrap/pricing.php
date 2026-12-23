@@ -7,12 +7,13 @@
  *
  * This layer has no registry and no dispatch map — other modules call these
  * functions DIRECTLY, so the public surface is the contract.
- * tests/ai-bootstrap-surface-coverage.php pins all 21 declarations, the eight
+ * tests/ai-bootstrap-surface-coverage.php pins every declaration, the nine
  * SN_AI_* constants, the two load-time route registrations, and the single
  * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
  * rather than a silent behaviour change.
  *
- * Provides: snt_ai_model_pricing(), snt_ai_estimate_cost()
+ * Provides: snt_ai_model_price_table(), snt_ai_model_pricing(),
+ * snt_ai_model_rate(), snt_ai_estimate_cost()
  *
  * @package SignalNoiseTools
  * @since 12.21.4
@@ -35,14 +36,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * AI Request Logs (under Tools since AI plugin 1.5.0) and the provider Console hold the
  * authoritative per-request record.
  *
- * Filterable via `snt_ai_model_pricing` so a deployment can override or extend
- * rates without editing the plugin.
- *
- * @since 6.41.0
  * @return array<string, array{in: float, out: float}> Rates per 1M tokens.
  */
-function snt_ai_model_pricing() {
-	$rates = array(
+function snt_ai_model_price_table() {
+	return array(
 		// 21.0.0: the 5.x generation, from platform.claude.com/docs pricing
 		// (read 2026-10-03). Opus 5.5 lists BELOW Opus 4.8.
 		'claude-fable-5-1'  => array( 'in' => 10.0, 'out' => 50.0 ),
@@ -78,6 +75,19 @@ function snt_ai_model_pricing() {
 		'gemini-3.5-flash-lite' => array( 'in' => 0.30, 'out' => 2.50 ),
 		'gemini-3.8-flash'      => array( 'in' => 1.50, 'out' => 7.50 ),
 	);
+}
+
+/**
+ * The rates in force: the daily read while it is fresh, over the table.
+ *
+ * Filterable via `snt_ai_model_pricing` so a deployment can override or extend
+ * rates without editing the plugin.
+ *
+ * @since 6.41.0
+ * @return array<string, array{in: float, out: float}> Rates per 1M tokens.
+ */
+function snt_ai_model_pricing() {
+	$rates = snt_ai_model_price_table();
 	// 21.0.0: prices read daily from the public price list win over the table
 	// above while they are fresh (inc/ai-model-prices.php); the table is the
 	// seed and what is left when the read is stale or absent.
@@ -88,12 +98,25 @@ function snt_ai_model_pricing() {
 }
 
 /**
+ * The rate of one model: its own, else for a dated id ("...-20251001") that of
+ * the same id without the date.
+ *
+ * @param string $model Model ID.
+ * @param array  $rates The rates in force, from snt_ai_model_pricing().
+ * @return array|null { in, out } per 1M tokens, or null when the model has no price.
+ */
+function snt_ai_model_rate( $model, $rates ) {
+	return $rates[ $model ] ?? $rates[ preg_replace( '/-\d{8}$/', '', $model ) ] ?? null;
+}
+
+/**
  * Estimate the USD cost of one AI call from its token split + model.
  *
- * Returns 0.0 for a model absent from snt_ai_model_pricing() — an unpriced
+ * Returns 0.0 for a model that snt_ai_model_rate() has no rate for: an unpriced
  * model contributes no dollar estimate rather than a fabricated one. Callers
  * that need to disclose unpriced volume count those calls separately (see
- * snt_ai_usage_summary()'s `cost_unpriced_calls`).
+ * snt_ai_usage_summary()'s `cost_unpriced_calls`), and the budget passes a
+ * rate of its own for them (snt_ai_record_usage()).
  *
  * v10.70.0: optionally takes the TRUE token split observed at the HTTP layer.
  * Cached input does not bill at the input rate — reads bill at 0.1x and writes
@@ -107,12 +130,15 @@ function snt_ai_model_pricing() {
  * @param int        $prompt     Prompt/input tokens (the DTO's flattened sum).
  * @param int        $completion Completion/output tokens.
  * @param array|null $split      Optional { in, cache_write, cache_read }.
- * @return float USD cost (0.0 when the model is unpriced).
+ * @param array|null $unpriced   Optional { in, out }: the rate for a model without a price.
+ * @return float USD cost (0.0 when the model is unpriced and no rate is given for that).
  */
-function snt_ai_estimate_cost( $model, $prompt, $completion, $split = null ) {
-	$rates = snt_ai_model_pricing();
-	$key   = (string) $model;
-	if ( ! isset( $rates[ $key ]['in'], $rates[ $key ]['out'] ) ) {
+function snt_ai_estimate_cost( $model, $prompt, $completion, $split = null, $unpriced = null ) {
+	$rate = snt_ai_model_rate( (string) $model, snt_ai_model_pricing() );
+	if ( ! isset( $rate['in'], $rate['out'] ) ) {
+		$rate = $unpriced;
+	}
+	if ( ! isset( $rate['in'], $rate['out'] ) ) {
 		return 0.0;
 	}
 
@@ -125,6 +151,6 @@ function snt_ai_estimate_cost( $model, $prompt, $completion, $split = null ) {
 			+ (float) $split['cache_read'] * SN_AI_CACHE_READ_MULT;
 	}
 
-	return ( $input_units * (float) $rates[ $key ]['in']
-		+ (int) $completion * (float) $rates[ $key ]['out'] ) / 1000000.0;
+	return ( $input_units * (float) $rate['in']
+		+ (int) $completion * (float) $rate['out'] ) / 1000000.0;
 }

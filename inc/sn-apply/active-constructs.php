@@ -108,6 +108,9 @@ function snt_sn_apply_active_read( $html ) {
 			$found[] = array( 'a block of this site inside a heading', $raw );
 		}
 	}
+	if ( null !== $head ) { // that list takes a heading's text up to its end tag.
+		$found[] = array( 'a heading left open', '' );
+	}
 	foreach ( array_merge( $heads, array( (string) $head ) ) as $head ) {
 		array_push( $found, ...snt_sn_apply_active_text( str_replace( '<', '&lt;', $head ) ) );
 	}

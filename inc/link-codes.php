@@ -31,7 +31,7 @@ const SN_LINK_CODE_PATTERN = '~^/(r|cv)/([a-z0-9-]{2,40})/?$~';
  * feeds (json is the theme's), the embed, trackbacks and paging. A bare number
  * is a code there too: /cv/ is one page, so a page number names nothing.
  */
-const SN_LINK_CODE_CORE_WORDS = '~^(?:feed|rdf|rss2?|atom|json|embed|trackback|page\d*|comment-page-\d+)$~';
+const SN_LINK_CODE_CORE_WORDS = '~^(?:feed|rdf|rss2?|atom|json|embed|trackback|page\d+|comment-page-\d+)$~';
 
 /**
  * The code in a site path, or ''. PURE. /r/hera is 'hera' and /cv/hera is
@@ -76,8 +76,8 @@ function sn_link_code_paths_sql( $column ) {
 }
 
 /**
- * Whether a stored path is served content: a real page, or a coded résumé
- * link. The one test the path rows, the unmatched report and its breakdown
+ * Whether a stored path is served content: a real page, or a coded link. The
+ * one test the path rows, the unmatched report and its breakdown
  * share, so their sums agree. PURE.
  *
  * @param string             $canonical A canonical stored path (no query, no trailing slash).
@@ -86,6 +86,16 @@ function sn_link_code_paths_sql( $column ) {
  */
 function sn_path_is_served( $canonical, array $real ) {
 	return isset( $real[ (string) $canonical ] ) || '' !== sn_link_code_from_path( $canonical );
+}
+
+/**
+ * The page or file under /cv/ that has a code's name, in any state, or null.
+ *
+ * @param string $code From sn_link_code_from_path().
+ * @return WP_Post|null
+ */
+function sn_link_code_own_page( $code ) {
+	return 'cv' === sn_link_code_page( $code ) ? get_page_by_path( $code ) : null;
 }
 
 /**
@@ -98,7 +108,7 @@ function sn_path_is_served( $canonical, array $real ) {
 function sn_link_code_requested( $uri = null ) {
 	$uri = null === $uri ? ( isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : '' ) : (string) $uri; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- matched against a strict pattern, never echoed.
 	$code = sn_link_code_from_path( (string) wp_parse_url( $uri, PHP_URL_PATH ) );
-	$page = 'cv' === sn_link_code_page( $code ) ? get_page_by_path( $code ) : null;
+	$page = sn_link_code_own_page( $code );
 	return $page && ( is_post_publicly_viewable( $page ) || current_user_can( 'read_post', $page->ID ) ) ? '' : $code;
 }
 
@@ -163,8 +173,9 @@ add_filter( 'wp_headers', 'sn_link_code_headers' );
 
 /**
  * The admin Live list's coded rows, from the same rows as "being read now":
- * one per code, both spellings summed, most readers first. Admin only; the
- * public list never names a code. PURE given the two pages.
+ * one per code, both spellings summed, most readers first. A page every
+ * visitor finds under /cv/ is a page, listed with the pages. Admin only; the
+ * public list never names a code. PURE given the pages.
  *
  * @param array $rows AE rows { path, readers }.
  * @return array<int,array{label:string,url:string,readers:int}>
@@ -179,6 +190,10 @@ function sn_link_codes_live_from_rows( array $rows ) {
 	}
 	$out = array();
 	foreach ( array_filter( $by ) as $code => $readers ) {
+		$own = sn_link_code_own_page( $code );
+		if ( $own && is_post_publicly_viewable( $own ) ) {
+			continue;
+		}
 		$slug  = sn_link_code_page( $code );
 		$page  = function_exists( 'sn_jsonresume_page' ) ? sn_jsonresume_page( $slug ) : null;
 		$title = $page ? html_entity_decode( (string) get_the_title( $page->ID ), ENT_QUOTES, 'UTF-8' ) : '';

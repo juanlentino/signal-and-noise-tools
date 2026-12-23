@@ -77,7 +77,7 @@ The toggle is the `signal-noise/lang-toggle` block in the theme's header. It ren
 - **Contact details** (LinkedIn, email, phone, website, and whether the phone is public) always come from the live English résumé, so the file holds none and the phone never reaches the repo.
 - **/cv/ is rendered** on the next admin load after the file, the English contact details or the page engine's revision (`SN_RESUME_ENGINE_REV`, the bump that re-renders /resume) change. Its PDF is rendered with it, and again every time the English PDF is generated (action `sn_resume_pdf_generated`). The PDF exists while /cv/ is published without a password; publishing /cv/ builds it on the next admin load.
 - **The page's status is never touched:** the owner publishes /cv/.
-- **The English wording does not flow into the Spanish file.** When the English résumé changes, write the Spanish text with `resume-es-apply` (dry run first); no release.
+- **The English wording does not flow into the Spanish file.** When the English résumé changes, write the Spanish text with `resume-es-apply` (dry run first); no release. It is refused, the dry run included, while the /cv/ page holds a Scheduled or hidden block: take the block out in the editor first.
 - **You are told when that happens.** The Résumé screen and the `resume_es_stale` Health check list the English lines changed since the translation (`inc/resume-es-stale.php`). The alert also shows an **English version** code. When updating the Spanish file, set its `translated_from` field to that code: the baseline moves only when the file names the live English, so a typo fix or a partial update cannot clear an alert whose lines are still untranslated. The alert then clears on its own after the update ships.
 
 ## The services hub

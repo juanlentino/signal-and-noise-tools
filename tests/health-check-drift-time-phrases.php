@@ -51,7 +51,11 @@ function sn_health_pack_check( $label, $findings, $fix_hint = '', $skipped = nul
 }
 class SN_Drift_WPDB {
 	public $posts = 'wp_posts';
-	public function get_results( $sql, $mode = null ) { return $GLOBALS['__rows']; }
+	/** The one condition of the query these rows test: whether it leaves out a post with a password. */
+	public function get_results( $sql, $mode = null ) {
+		$open = is_array( $GLOBALS['__rows'] ) && preg_match( "/AND post_password = ''/", $sql );
+		return $open ? array_values( array_filter( $GLOBALS['__rows'], static fn( $r ) => '' === ( $r['post_password'] ?? '' ) ) ) : $GLOBALS['__rows'];
+	}
 }
 $GLOBALS['wpdb'] = new SN_Drift_WPDB();
 
@@ -97,6 +101,13 @@ ok( 1 === $r['count'], '   ...and because count > 0 the tally will show the find
 echo "\nGroup: every call succeeds -> a real pass\n";
 $r = run( json_encode( array() ) );
 ok( 0 === $r['count'] && null === $r['skipped'], 'no stale verdicts and no failures: skipped is null' );
+
+echo "\nGroup: the text of a post with a password stays out of the prompt\n";
+$rows = $GLOBALS['__rows'];
+$GLOBALS['__rows'][1]['post_password'] = 'pw';
+$r = run( json_encode( array() ) );
+ok( 1 === $GLOBALS['__ai_calls'] && null === $r['skipped'], 'two candidate posts, one with a password: one call' );
+$GLOBALS['__rows'] = $rows;
 
 echo "\nGroup: the breaker stops a scan the provider refuses\n";
 ok( 2 === SN_HEALTH_DRIFT_BREAKER_AFTER, 'the threshold is read from inc/health-checks.php (2)' );

@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/edge-errors-agent-paths.php'; // errors_5xx: each path as the site's own address, or cleaned.
+
 /**
  * The posture record as sn-status carries it: each read's facts, or null.
  * The WAF reads (2026-10-18) are booleans, counts and actions only.
@@ -34,7 +36,7 @@ function snt_ability_cloudflare_status_posture( array $posture ) {
 function snt_ability_cloudflare_status( $input = null ) {
 	unset( $input );
 	// 17.8.1 (#1002): the edge rollup's 5xx rows, independent of the monitor record.
-	$errors = function_exists( 'sn_edge_errors_reading' ) ? sn_edge_errors_reading( 7 ) : null;
+	$errors = function_exists( 'sn_edge_errors_reading' ) ? snt_edge_errors_for_agents( sn_edge_errors_reading( 7 ) ) : null;
 	$record = function_exists( 'sn_cf_monitor_read' ) ? sn_cf_monitor_read() : null;
 	if ( ! is_array( $record ) ) {
 		return array( 'state' => 'never_run', 'fetched_at' => null, 'configured' => null, 'token' => null, 'zone' => null, 'firewall' => null, 'workers' => null, 'posture' => null, 'errors_5xx' => $errors );

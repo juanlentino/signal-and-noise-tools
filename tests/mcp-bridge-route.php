@@ -40,6 +40,30 @@ function is_wp_error( $t ) { return $t instanceof WP_Error; }
 $GLOBALS['__routes'] = array();
 function register_rest_route( $ns, $route, $args = array() ) { $GLOBALS['__routes'][ $ns . $route ] = $args; return true; }
 
+function wp_unslash( $v ) { return is_array( $v ) ? array_map( 'stripslashes', array_filter( $v, 'is_string' ) ) : stripslashes( (string) $v ); }
+// The server rest_api_init hands over. get_headers() maps the two places the
+// Authorization header can arrive in the way core's WP_REST_Server does.
+class SNB_Server {
+	public function get_headers( $server ) {
+		$out = array();
+		foreach ( $server as $k => $v ) {
+			if ( 0 === strpos( $k, 'HTTP_' ) ) { $out[ substr( $k, 5 ) ] = $v; }
+			elseif ( 'REDIRECT_HTTP_AUTHORIZATION' === $k && empty( $server['HTTP_AUTHORIZATION'] ) ) { $out['AUTHORIZATION'] = $v; }
+		}
+		return $out;
+	}
+}
+/** Run the rest_api_init callback for a request with these server variables; true when the route is then in the table. */
+function snb_registered_for( $vars ) {
+	$GLOBALS['__routes'] = array();
+	$keep                = $_SERVER;
+	unset( $_SERVER['HTTP_AUTHORIZATION'], $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] );
+	$_SERVER = array_merge( $_SERVER, $vars );
+	sn_bridge_register_routes( new SNB_Server() );
+	$_SERVER = $keep;
+	return isset( $GLOBALS['__routes']['signal-noise/v1/bridge'] );
+}
+
 require __DIR__ . '/../inc/rest-no-route.php'; // the shared rest_no_route the bridge returns
 require __DIR__ . '/../inc/mcp/mcp-remote-guard.php';
 require __DIR__ . '/../inc/mcp/mcp-bridge-route.php';
@@ -58,9 +82,7 @@ $GLOBALS['__options'] = array( 'sn_mcp_remote_enabled' => true );
 ok( false === sn_bridge_should_register(), 'THE ONE THAT MATTERS: switch ON but secret ABSENT -> do not register' );
 
 echo "Group: the rest_api_init callback registers nothing while a gate is shut\n";
-$GLOBALS['__routes'] = array();
-sn_bridge_register_routes();
-ok( array() === $GLOBALS['__routes'], 'no route table entry when a gate is shut' );
+ok( false === snb_registered_for( array( 'HTTP_AUTHORIZATION' => 'Bearer topsecret' ) ), 'no route table entry when a gate is shut' );
 
 // The empty-constant path — SN_BRIDGE_TOKEN defined as '' — is NOT asserted
 // separately, and deliberately so. define() cannot be undone and the constant can
@@ -84,9 +106,16 @@ echo "Group: the gate OPENS when both are satisfied — the direction nothing el
 $GLOBALS['__options'] = array( 'sn_mcp_remote_enabled' => true );
 ok( true === sn_bridge_should_register(), 'THE ONE THAT PROVES IT OPENS: switch ON + secret PRESENT -> register' );
 
+// The route exists for the request that carries the key, and for no other: core
+// answers the rest as it answers any path that was never registered.
+ok( false === snb_registered_for( array() ), 'a request with no Authorization header meets no route' );
+ok( false === snb_registered_for( array( 'HTTP_AUTHORIZATION' => 'Bearer nope' ) ), 'nor does one with another key' );
+ok( false === snb_registered_for( array( 'HTTP_AUTHORIZATION' => 'topsecret' ) ), 'nor one that sends the key without the Bearer scheme' );
 $GLOBALS['__routes'] = array();
 sn_bridge_register_routes();
-ok( isset( $GLOBALS['__routes']['signal-noise/v1/bridge'] ), 'and the route is actually in the route table' );
+ok( array() === $GLOBALS['__routes'], 'and with no server to read the headers from, nothing is registered' );
+ok( true === snb_registered_for( array( 'REDIRECT_HTTP_AUTHORIZATION' => 'Bearer topsecret' ) ), 'the key is found where some servers put the header' );
+ok( true === snb_registered_for( array( 'HTTP_AUTHORIZATION' => 'Bearer topsecret' ) ), 'and the route is actually in the route table for the request with the key' );
 
 // Pin the registration ARGUMENTS. Nothing else in this increment asserts what is
 // registered — only whether. The permission_callback is deliberately open:
@@ -110,9 +139,7 @@ echo "Group: the mirror case — with the secret PRESENT, the switch alone still
 $GLOBALS['__options'] = array();
 ok( false === sn_bridge_should_register(), 'THE AND-DISCRIMINATOR: secret PRESENT but switch OFF -> do not register' );
 
-$GLOBALS['__routes'] = array();
-sn_bridge_register_routes();
-ok( array() === $GLOBALS['__routes'], 'and it registers nothing, so the route ceases to exist when the owner darkens the door' );
+ok( false === snb_registered_for( array( 'HTTP_AUTHORIZATION' => 'Bearer topsecret' ) ), 'and it registers nothing, so the route ceases to exist when the owner darkens the door' );
 
 echo "Group: the Bearer is compared in constant time, and absence is refusal\n";
 // A minimal request stand-in: the handler only asks for a header and the body.
@@ -477,40 +504,32 @@ $sn_fn_body   = preg_match( '/function sn_bridge_secret\(\) \{(.*?)\n\}/s', $sn_
 ok( '' !== $sn_fn_body && false !== strpos( $sn_fn_body, 'SN_BRIDGE_TOKEN' ) && 0 === preg_match( '/apply_filters|get_option|sn_credential|sn_site_secret/', $sn_fn_body ),
 	'sn_bridge_secret() reads SN_BRIDGE_TOKEN and nothing else: no filter, no option, no keyring, no site secret (F5)' );
 
-echo "\nGroup: /bridge looks like an absent route to OPTIONS and in its headers (2026-10-26 audit)\n";
-if ( ! class_exists( 'WP_REST_Response' ) ) {
-	class WP_REST_Response {
-		public $data; private $headers = array(); private $route = '';
-		public function __construct( $d = null ) { $this->data = $d; }
-		public function get_headers() { return $this->headers; }
-		public function set_headers( $h ) { $this->headers = $h; }
-		public function header( $k, $v ) { $this->headers[ $k ] = $v; }
-		public function get_matched_route() { return $this->route; }
-		public function set_matched_route( $r ) { $this->route = $r; }
-	}
+echo "\nGroup: a call without the key is counted for the owner, and its answer is left alone\n";
+// Core has already answered by the time the count runs (rest_post_dispatch), so
+// the count cannot change what the caller reads.
+class BR_Req extends SNB_Req {
+	private $m; private $r;
+	public function __construct( $m, $r, $headers = array(), $body = array() ) { parent::__construct( $headers, $body ); $this->m = $m; $this->r = $r; }
+	public function get_method() { return $this->m; }
+	public function get_route() { return $this->r; }
 }
-class BR_Req { private $m; private $r; public function __construct( $m, $r ) { $this->m = $m; $this->r = $r; } public function get_method() { return $this->m; } public function get_route() { return $this->r; } }
-ok( in_array( 'sn_bridge_options_as_absent', $GLOBALS['__filters']['rest_pre_dispatch'] ?? array(), true ) && in_array( 'sn_bridge_strip_allow', $GLOBALS['__filters']['rest_post_dispatch'] ?? array(), true ), 'both hooks are registered at load' );
-ok( ( $GLOBALS['__prio']['rest_pre_dispatch']['sn_bridge_options_as_absent'] ?? 10 ) < 10, 'the OPTIONS answer runs before core\'s rest_handle_options_request (priority 10)' );
-ok( ( $GLOBALS['__prio']['rest_post_dispatch']['sn_bridge_strip_allow'] ?? 10 ) > 10, 'the Allow strip runs after core\'s rest_send_allow_header (priority 10)' );
-$opt = sn_bridge_options_as_absent( null, null, new BR_Req( 'OPTIONS', '/signal-noise/v1/bridge' ) );
-ok( $opt instanceof WP_REST_Response && array() === $opt->data && '' === $opt->get_matched_route(), 'OPTIONS on /bridge is the empty 200 an absent route gives, with no matched route for core to describe or Allow' );
-ok( sn_bridge_options_as_absent( null, null, new BR_Req( 'OPTIONS', '/Signal-Noise/V1/Bridge' ) ) instanceof WP_REST_Response, 'a differently cased path is the same route (core matches with the i flag)' );
-ok( null === sn_bridge_options_as_absent( null, null, new BR_Req( 'POST', '/signal-noise/v1/bridge' ) ), 'a POST is left to the handler' );
-ok( null === sn_bridge_options_as_absent( null, null, new BR_Req( 'OPTIONS', '/signal-noise/v1/mcp' ) ), 'OPTIONS on any other route is left to core' );
-$earlier = new WP_Error( 'x' );
-ok( $earlier === sn_bridge_options_as_absent( $earlier, null, new BR_Req( 'OPTIONS', '/signal-noise/v1/bridge' ) ), 'an earlier answer is never overridden' );
-$r = new WP_REST_Response( array( 'code' => 'rest_no_route' ) );
-$r->set_matched_route( '/signal-noise/v1/bridge' );
-$r->header( 'Allow', 'POST' );
-$r->header( 'X-Other', 'kept' );
-sn_bridge_strip_allow( $r );
-ok( array( 'X-Other' => 'kept' ) === $r->get_headers(), 'the bad-bearer 404 loses the Allow header core added, and keeps every other header' );
-$o = new WP_REST_Response( array() );
-$o->set_matched_route( '/signal-noise/v1/mcp' );
-$o->header( 'Allow', 'POST' );
-sn_bridge_strip_allow( $o );
-ok( array( 'Allow' => 'POST' ) === $o->get_headers(), 'another route keeps its Allow header' );
+$counted = static function ( $req ) {
+	$GLOBALS['__recorded'] = array();
+	$answer                = (object) array( 'core' => 'answer' );
+	$back                  = sn_bridge_count_refused_key( $answer, null, $req );
+	ok( $back === $answer && array( 'core' => 'answer' ) === (array) $back, '  the answer passes through untouched' );
+	return $GLOBALS['__recorded'];
+};
+ok( in_array( 'sn_bridge_count_refused_key', $GLOBALS['__filters']['rest_post_dispatch'] ?? array(), true ), 'the count is hooked where the answer is already made' );
+ok( array() === preg_grep( '/^sn_bridge_/', array_filter( $GLOBALS['__filters']['rest_pre_dispatch'] ?? array(), 'is_string' ) ), 'and the bridge hooks nothing that could answer in place of core' );
+$path = '/signal-noise/v1/bridge';
+ok( array( array( 'refused_auth', $REMOTE ) ) === $counted( new BR_Req( 'POST', $path, array(), array( 'slug' => $REMOTE ) ) ), 'a POST with no key records refused_auth, with the slug it asked for' );
+ok( array( array( 'refused_auth', '' ) ) === $counted( new BR_Req( 'POST', '/Signal-Noise/V1/Bridge', array( 'authorization' => 'Bearer nope' ), null ) ), 'so does one with another key, in any letter case, with an unreadable body' );
+ok( array( array( 'refused_auth', $REMOTE ) ) === $counted( new BR_Req( 'POST', $path . "\n", array(), array( 'slug' => $REMOTE ) ) ), 'and one with no key whose path ends in a newline' );
+ok( array() === $counted( new BR_Req( 'POST', $path, $good, array( 'slug' => $REMOTE ) ) ), 'a call with the key is the handler\'s to record' );
+ok( array() === $counted( new BR_Req( 'GET', $path ) ) && array() === $counted( new BR_Req( 'POST', '/signal-noise/v1/mcp' ) ), 'another method or another route records nothing' );
+$GLOBALS['__options'] = array();
+ok( array() === $counted( new BR_Req( 'POST', $path ) ), 'and with the switch off nothing is recorded' );
 
 echo ( 0 === $fail )
 	? "\nOK ($pass passed, $fail failed): mcp-bridge-route.php\n"

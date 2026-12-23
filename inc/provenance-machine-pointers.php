@@ -181,11 +181,11 @@ function sn_prov_machine_pointers_emit() {
 	if ( null === $manifest ) {
 		return;
 	}
-	// Default slash-escaping kept ON deliberately: it turns any '</script>'
-	// byte sequence into '<\/script>', so the JSON can never close its own tag.
+	// Slashes are escaped and < and > are written as their codes, so no byte of
+	// the JSON opens or closes a tag or a comment.
 	printf(
 		'<script type="application/json" id="sn-verification-manifest">%s</script>' . "\n",
-		wp_json_encode( $manifest )
+		wp_json_encode( $manifest, JSON_HEX_TAG )
 	);
 }
 add_action( 'wp_head', 'sn_prov_machine_pointers_emit' );

@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SNT_AROWS_DIMENSIONS = array( 'path', 'referrer', 'country', 'region', 'city', 'device', 'link_code', 'resume_lane', 'day', 'hour', 'entry', 'exit', 'returning' ); // link_code: a coded résumé link's code, read out of the stored path (inc/link-codes.php). resume_lane: the /resume lane a view showed (Analytics Engine double17, 2026-11-02); not a traffic lane.
+const SNT_AROWS_DIMENSIONS = array( 'path', 'referrer', 'country', 'region', 'city', 'device', 'link_code', 'resume_lane', 'day', 'hour', 'entry', 'exit', 'returning' ); // link_code: a coded résumé or CV link's code, read out of the stored path (inc/link-codes.php). resume_lane: the /resume lane a view showed (Analytics Engine double17, 2026-11-02); not a traffic lane.
 const SNT_AROWS_SESSION_DIMS = array( 'entry', 'exit', 'returning' ); // a session's, from the sessions engine (inc/analytics-rows-sessions.php).
 const SNT_AROWS_SESSION_WITH = array( 'entry', 'exit', 'returning', 'country', 'region', 'city', 'device', 'day', 'hour' ); // what a session can be grouped by.
 const SNT_AROWS_STORED_PAGE = array( 'path', 'link_code', 'day' );                       // the daily table holds these.
@@ -165,7 +165,7 @@ function snt_arows_clean( $dim, $value, array $real ) {
 	}
 	if ( 'path' === $dim || 'entry' === $dim || 'exit' === $dim ) {
 		$p = sn_analytics_canonical_path( (string) strtok( strtok( $v, '?' ), '#' ) );
-		// A coded résumé link is served content (inc/link-codes.php), not a visitor's guess.
+		// A coded résumé or CV link is served content (inc/link-codes.php), not a visitor's guess.
 		return ( function_exists( 'sn_path_is_served' ) ? sn_path_is_served( $p, $real ) : isset( $real[ $p ] ) ) ? $p : '(unmatched)';
 	}
 	if ( 'link_code' === $dim ) {

@@ -41,6 +41,8 @@ require_once __DIR__ . '/analytics-generation.php'; // which dataset a read uses
 
 require_once __DIR__ . '/analytics-human-rule.php'; // the ONE counted-human rule
 
+require_once __DIR__ . '/rollup-chunks.php'; // adds up the rows of one key, in statements of 100.
+
 // sn_analytics_canonical_path_sql() — pure, zero WP calls, safe to require both
 // under the plugin loader and in the standalone CLI harness.
 require_once __DIR__ . '/analytics-derive.php';
@@ -106,7 +108,7 @@ add_action( 'init', 'sn_analytics_pageroles_maybe_install' );
  * are skipped. Paths truncate to 190 chars. Batched per 100.
  *
  * @param array $rows Array of assoc arrays with keys: day, role, path, views, visits.
- * @return int Rows written.
+ * @return int Rows written; every valid row given counts when all of them are stored.
  */
 function sn_analytics_pageroles_upsert( $rows ) {
 	if ( ! is_array( $rows ) || empty( $rows ) ) {
@@ -142,8 +144,9 @@ function sn_analytics_pageroles_upsert( $rows ) {
 	global $wpdb;
 	$table   = $wpdb->prefix . SN_ANALYTICS_PAGEROLES_TABLE;
 	$written = 0;
+	$chunks  = sn_rollup_chunks( $clean, array( 'day', 'role', 'path' ) );
 
-	foreach ( array_chunk( $clean, 100 ) as $chunk ) {
+	foreach ( $chunks as $chunk ) {
 		$placeholders = array();
 		$values       = array();
 		foreach ( $chunk as $c ) {
@@ -164,7 +167,7 @@ function sn_analytics_pageroles_upsert( $rows ) {
 		}
 	}
 
-	return $written;
+	return array_sum( array_map( 'count', $chunks ) ) === $written ? count( $clean ) : $written; // callers compare with the rows they gave.
 }
 
 /**

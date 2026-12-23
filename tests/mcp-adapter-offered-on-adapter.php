@@ -50,6 +50,26 @@ ok( array( 'count' => count( $expected ), 'by' => 'adapter' ) === $by_adapter, '
 ok( $by_adapter['count'] === $by_meta['count'] && 'meta' === $by_meta['by'], 'the fallback reads the same meta keys to the same number over every real registration, and says it is the fallback' );
 ok( array() === $outside, 'nothing outside the read allowlist is counted: the floor holds (' . implode( ',', $outside ) . ')' );
 
+// The read door's switch, as the adapter's own discover and execute tools see it.
+function wp_has_ability( $slug ) { return isset( $GLOBALS['__abilities'][ $slug ] ); }
+$adapter_answers = static function ( $enabled ) {
+	$GLOBALS['__options']['sn_mcp_read_enabled'] = $enabled;
+	$GLOBALS['__caps']['read']                   = true;
+	$GLOBALS['__all_abilities'] = $GLOBALS['__abilities'] = array();
+	foreach ( $GLOBALS['__ab'] as $slug => $args ) {
+		$GLOBALS['__abilities'][ $slug ] = snt_test_ability( $slug, (array) apply_filters( 'wp_register_ability_args', $args, $slug ) );
+	}
+	$GLOBALS['__all_abilities'] = $GLOBALS['__abilities'];
+	$found = array_column( WP\MCP\Abilities\DiscoverAbilitiesAbility::execute()['abilities'], 'name' );
+	$runs  = array_filter( sn_mcp_allowlist(), static function ( $slug ) { return true === WP\MCP\Abilities\ExecuteAbilityAbility::check_permission( array( 'ability_name' => $slug, 'parameters' => array() ) ); } );
+	return array( count( array_intersect( $found, sn_mcp_allowlist() ) ), count( $runs ) );
+};
+$open = $adapter_answers( '1' );
+$shut = $adapter_answers( '0' );
+ok( count( $expected ) === $open[0] && $open[1] > 0, 'read door on: the adapter discovers ' . $open[0] . ' of its tools and agrees to run ' . $open[1] );
+ok( array( 0, 0 ) === $shut, 'read door off: it discovers ' . $shut[0] . ' and runs ' . $shut[1] );
+ok( $open === $adapter_answers( '1' ), 'on again: the same tools as before' );
+
 // The rule itself, on hand-made abilities.
 $fixtures = array(
 	$mk( 'signal-noise/a', array( 'mcp' => array( 'public' => true ) ) ),      // counted

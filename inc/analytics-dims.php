@@ -25,6 +25,8 @@ require_once __DIR__ . '/analytics-generation.php'; // which dataset a read uses
 
 require_once __DIR__ . '/analytics-human-rule.php'; // the ONE counted-human rule
 
+require_once __DIR__ . '/rollup-chunks.php'; // adds up the rows of one key, in statements of 100.
+
 const SN_ANALYTICS_DIMS_TABLE          = 'sn_analytics_dims';
 const SN_ANALYTICS_DIMS_DB_VERSION     = '1';
 const SN_ANALYTICS_DIMS_DB_VERSION_OPT = 'sn_analytics_dims_db_version';
@@ -183,7 +185,7 @@ function sn_analytics_dims_upsert( $rows ) {
 		$clean[] = array(
 			'day'    => $day,
 			'dim'    => $dim,
-			'value'  => substr( $value, 0, 160 ),
+			'value'  => mb_substr( $value, 0, 160, 'UTF-8' ), // characters, not bytes
 			'class'  => $class,
 			'views'  => max( 0, (int) round( (float) ( $r['views'] ?? 0 ) ) ),
 			'visits' => max( 0, (int) round( (float) ( $r['visits'] ?? 0 ) ) ),
@@ -197,7 +199,7 @@ function sn_analytics_dims_upsert( $rows ) {
 	$table   = $wpdb->prefix . SN_ANALYTICS_DIMS_TABLE;
 	$written = 0;
 
-	foreach ( array_chunk( $clean, 100 ) as $chunk ) {
+	foreach ( sn_rollup_chunks( $clean, array( 'day', 'dim', 'value', 'class' ) ) as $chunk ) {
 		$placeholders = array();
 		$values       = array();
 		foreach ( $chunk as $c ) {

@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: sn_apply gates 1 and 2, gate 2's validation dispatcher and the block replacement compute.
+ * Signal & Noise Tools: sn_apply gates 1 and 2, gate 2's validation dispatcher.
  *
  * Split from inc/sn-apply/validation.php (house line cap, 2026-10-14); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -47,6 +47,27 @@ function snt_sn_apply_field_label_findings( $post_id, array $payload, array $fie
 }
 
 /**
+ * Add the write's own refusal to a gate 2 answer: its sentence as a finding,
+ * and its code and status for the whole answer.
+ *
+ * @param array  $gate2   { findings, ... }
+ * @param string $type
+ * @param mixed  $refused What the write's own rule says. Anything but a WP_Error adds nothing.
+ * @return array
+ */
+function snt_sn_apply_gate2_add_refusal( array $gate2, $type, $refused ) {
+	if ( is_wp_error( $refused ) ) {
+		$code                  = (string) $refused->get_error_code();
+		$gate2['passed']       = false;
+		$gate2['checks'][]     = 'write';
+		$gate2['findings'][]   = snt_sn_validate_finding( $type, $code, 'error', $refused->get_error_message(), null, null, array(), "$type|$code" );
+		$gate2['error_code']   = $code;
+		$gate2['error_status'] = (int) ( $refused->get_error_data()['status'] ?? 422 );
+	}
+	return $gate2;
+}
+
+/**
  * Gate 2 input: which sn_validate check family (if any) applies to this
  * change type, and what `proposed` shape to hand its INTERNAL check
  * functions directly — never the full signal-noise/sn-validate ABILITY
@@ -64,16 +85,20 @@ function snt_sn_apply_field_label_findings( $post_id, array $payload, array $fie
  *                             pattern_adoption) — null when gate 1 hasn't
  *                             produced one yet (fingerprint failed) or
  *                             doesn't apply.
- * @return array{checks:string[],findings:array}
+ * @param string $mode         'publish' asks the write's own limits too. A
+ *                             value set aside for a review is stored without them.
+ * @return array{checks:string[],findings:array,error_code?:string,error_status?:int}
  */
-function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $new_content = null ) {
+function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $new_content = null, $mode = 'publish' ) {
 	$payload = (array) ( $change['payload'] ?? array() );
 
 	switch ( $type ) {
 		case 'alt_text':
-			$items    = array( array( 'attachment_id' => $resolved['attachment_id'], 'text' => (string) ( $payload['text'] ?? $payload['alt_text'] ?? '' ) ) );
+			$text     = (string) ( $payload['text'] ?? $payload['alt_text'] ?? '' );
+			$items    = array( array( 'attachment_id' => $resolved['attachment_id'], 'text' => $text ) );
 			$findings = function_exists( 'snt_sn_validate_check_alt_text' ) ? snt_sn_validate_check_alt_text( $items, $resolved['attachment_id'] ) : array();
-			return array( 'checks' => array( 'alt_text' ), 'findings' => $findings );
+			$refused  = 'publish' === $mode && function_exists( 'snt_ai_alt_refusal' ) ? snt_ai_alt_refusal( $text ) : null;
+			return snt_sn_apply_gate2_add_refusal( array( 'checks' => array( 'alt_text' ), 'findings' => $findings ), $type, $refused );
 
 		case 'link_insert':
 			$post_id = $resolved['post_id'];
@@ -107,7 +132,8 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 				$checks[] = 'field_label';
 				$findings = array_merge( $findings, $labels['findings'] );
 			}
-			return array( 'checks' => $checks, 'findings' => $findings );
+			$values = 'publish' === $mode && function_exists( 'snt_surfaces_checked_values' ) ? snt_surfaces_checked_values( $post_id, $payload ) : null;
+			return snt_sn_apply_gate2_add_refusal( array( 'checks' => $checks, 'findings' => $findings ), $type, $values );
 
 		case 'drift_replace':
 		case 'sentence_replace':
@@ -186,10 +212,15 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 			return snt_sn_apply_gate2_schedule_cron_event( $change );
 
 		case 'clear_template_overrides':
-			// The ability's input_schema has an EMPTY properties map, so there
-			// is nothing to validate. Returning a passing gate here is honest;
-			// inventing a required key would invent a contract.
-			return array( 'passed' => true, 'findings' => array() );
+			// The ability's input_schema has an EMPTY properties map, so the
+			// payload holds nothing to validate; inventing a required key would
+			// invent a contract. Who may clear them is the ability's own answer,
+			// asked here so the dry run gives it too.
+			$refused = snt_template_overrides_refusal();
+			return array(
+				'checks'   => array( 'wp_admin_only' ),
+				'findings' => null === $refused ? array() : array( snt_sn_validate_finding( 'clear_template_overrides', 'wp_admin_only', 'error', $refused->get_error_message(), null, null, array(), 'clear_template_overrides' ) ),
+			);
 
 		case 'delete_draft':
 			// Draft-status + post_type fence (inc/sn-apply/delete-draft.php);
@@ -213,39 +244,4 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 			// anchor_sweep: no applicable check family.
 			return array( 'checks' => array(), 'findings' => array() );
 	}
-}
-
-/**
- * Pre-compute the new post_content a structural (block-family) apply would
- * produce, WITHOUT writing anything — reuses the shared engine's own
- * find/sanitize/replace primitives (never a second copy of that logic) so
- * gate 2's body check and the dry_run diff see EXACTLY what the real write
- * would produce.
- *
- * @param int    $post_id
- * @param string $fingerprint
- * @param string $replacement_markup
- * @return array{old_content:string,new_content:string}|WP_Error
- */
-function snt_sn_apply_compute_block_replacement( $post_id, $fingerprint, $replacement_markup ) {
-	$post = get_post( $post_id );
-	if ( ! $post ) {
-		return new WP_Error( 'snt_sn_apply_target_not_found', __( 'Post not found.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
-	}
-	$old_content      = (string) $post->post_content;
-	$replacement      = parse_blocks( (string) $replacement_markup );
-	$replacement_node = $replacement[0] ?? null;
-	if ( ! is_array( $replacement_node ) || empty( $replacement_node['blockName'] ) ) {
-		return new WP_Error( 'snt_sn_apply_invalid_markup', __( 'Replacement markup did not parse to a valid block.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
-	}
-	$replacement_node = snt_block_fp_sanitize_node( $replacement_node );
-	// A byte splice of the one matched block, never a whole-post re-serialize.
-	$new_content = snt_sn_apply_fp_splice( $old_content, (string) $fingerprint, $replacement_node, (int) $post_id );
-	if ( null === $new_content ) {
-		return new WP_Error( 'snt_sn_apply_conflict', __( 'Block changed or removed since scan.', 'signal-and-noise-tools' ), array( 'status' => 409 ) );
-	}
-	if ( is_wp_error( $new_content ) ) {
-		return $new_content;
-	}
-	return array( 'old_content' => $old_content, 'new_content' => $new_content );
 }

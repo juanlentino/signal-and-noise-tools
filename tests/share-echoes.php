@@ -111,6 +111,12 @@ $GLOBALS['__mr']['truncated'] = false;
 ok( 1 === count( (array) sn_share_echoes_read( 14 ) ), 'a complete read answers its shares' );
 $GLOBALS['__mr']['rows'] = array( array( 'surface' => 'html', 'family' => 'meta-ai', 'day' => '2026-11-14', 'hits' => 9 ) );
 ok( null === sn_share_echoes_read( 14 ), 'a worker that answers rows that are not echoes reads as a failed read' );
+$GLOBALS['__mr']['rows'] = array( $raw( 'meta', '/notes/x/', $t0 ), $raw( 'discord', '/notes/x/', $t0, '0' ), $raw( 'some-app', '/notes/x/', $t0 ) );
+ok( array() === sn_share_echoes_read( 14 ), 'echoes of which none is a share: an empty list, an answer' );
+$GLOBALS['__mr']['rows'] = array();
+ok( array() === sn_share_echoes_read( 14 ), 'an answer with no rows: an empty list too' );
+$GLOBALS['__mr']['rows'] = array( array( 'observed_at' => gmdate( 'Y-m-d H:i:s', $t0 ) ) + $raw( 'whatsapp', '/notes/x/', $t0 ), array( 'observed_at' => $t0 ) + $raw( 'whatsapp', '/notes/y/', $t0 ) );
+ok( null === sn_share_echoes_read( 14 ), 'rows with no time in the worker\'s form are not read as no shares' );
 
 echo "\nGroup: Meta by network, and the app a visit came from (2026-11-15 Instagram send)\n";
 $net = static fn( $path, $ts ) => array( 'family' => 'meta', 'path' => $path, 'observed_at' => gmdate( 'Y-m-d\TH:i:s.000\Z', $ts ), 'verified' => '0', 'via' => 'network', 'hits' => 1 );

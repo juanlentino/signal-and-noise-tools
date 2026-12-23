@@ -779,9 +779,13 @@ ok( ! array_key_exists( 'uptimeSummary', $shared ), 'uptimeSummary is gone — n
 ok( ! isset( $shared['siteViews'] ) && ! isset( $shared['views'] ), 'views series is NOT localized (REST fetch-on-render only)' );
 
 echo "\n── The localize gate: operational data is owner-only ──\n";
-// admin_enqueue_scripts fires on EVERY admin screen, so a Contributor (or a
-// Subscriber on their profile) reaches this hook. Uptime + health are owner
-// data and must not ride the page source for them.
+// admin_enqueue_scripts fires on EVERY admin screen, for any role. All but the
+// links and the REST namespace is owner data: another role gets the key with
+// null in it.
+$GLOBALS['__owner_reads'] = array();
+if ( ! function_exists( 'snt_deploy_status_for' ) ) { function snt_deploy_status_for( $package ) { $GLOBALS['__owner_reads'][] = $package; return array( 'current' => '1.0.0', 'state' => 'ok' ); } }
+if ( ! function_exists( 'snt_cron_summary_for_localize' ) ) { function snt_cron_summary_for_localize() { $GLOBALS['__owner_reads'][] = 'cron'; return array( 'total' => 9 ); } }
+if ( ! function_exists( 'snt_insights_summary_for_localize' ) ) { function snt_insights_summary_for_localize() { $GLOBALS['__owner_reads'][] = 'insights'; return array( 'active_count' => 2 ); } }
 $GLOBALS['__uptime_configured'] = true;
 $GLOBALS['__uptime_snapshot']   = uptime_snapshot( array( array( 'name' => 'api', 'status' => 'down', 'level' => 'alert' ) ) );
 $GLOBALS['__health_scan']       = fixture_scan( array( 'broken_links' => 3 ) );
@@ -790,14 +794,21 @@ $GLOBALS['__cap'] = false; // a non-admin admin-screen visitor
 $GLOBALS['__localized'] = array();
 fire( 'admin_enqueue_scripts' );
 $non_admin = $GLOBALS['__localized']['snDesktopData'] ?? array();
-ok( array_key_exists( 'healthSummary', $non_admin ) && $non_admin['healthSummary'] === null,
-	'healthSummary is withheld (null) from a non-manage_options user' );
+foreach ( array( 'theme', 'plugin', 'cronSummary', 'insightsSummary', 'healthSummary', 'statusExtra', 'alertNotice' ) as $key ) {
+	ok( array_key_exists( $key, $non_admin ) && null === $non_admin[ $key ], "$key is null for a user without manage_options" );
+}
+ok( array() === $GLOBALS['__owner_reads'], 'and none of them is read for that user' );
+ok( ! empty( $non_admin['pages']['dashboard'] ) && 'signal-noise/v1' === ( $non_admin['restNamespace'] ?? '' ), 'the links and the namespace are there for every role' );
 
 $GLOBALS['__cap'] = true; // the owner
 $GLOBALS['__localized'] = array();
 fire( 'admin_enqueue_scripts' );
 $owner = $GLOBALS['__localized']['snDesktopData'] ?? array();
-ok( is_array( $owner['healthSummary'] ?? null ), 'the owner DOES receive healthSummary' );
+foreach ( array( 'theme', 'plugin', 'cronSummary', 'insightsSummary', 'healthSummary' ) as $key ) {
+	ok( is_array( $owner[ $key ] ?? null ), "the owner DOES receive $key" );
+}
+$palette = (string) file_get_contents( __DIR__ . '/../assets/desktop-mode.js' );
+ok( 1 === preg_match( '/if \( summary\.total !== undefined \) \{\s+toast\(\s+\'Cron: /', $palette ), 'the cron command states its counts only when they were read' );
 
 // Reset to the absent-source baseline for the degradation checks below.
 $GLOBALS['__uptime_configured'] = false;
@@ -2042,11 +2053,11 @@ $GLOBALS['__health_scan'] = $keep_scan;
 $health_js = (string) file_get_contents( SNT_PATH . 'assets/desktop-mode-widget-health.js' );
 ok( false !== strpos( $health_js, 'tally.skipped += skipped.length;' ) && false !== strpos( $health_js, "value: 'could not run'" ) && false !== strpos( $health_js, "t.skipped + ' could not run'" ), 'a check that could not run is named and said in the verdict, so it is never "All systems normal"' );
 
-// The PHP seam the JS guard depends on: when the accessor is missing the payload
-// must be an EMPTY array (no `total` key), not a zeroed struct.
+// The PHP seam the JS guard depends on: when the accessor is missing, or the user
+// is not the owner, the payload must be null (no `total` key), not a zeroed struct.
 $cron_assets_src = (string) file_get_contents( __DIR__ . '/../inc/desktop-mode-assets.php' );
-ok( false !== strpos( $cron_assets_src, "function_exists( 'snt_cron_summary_for_localize' ) ? snt_cron_summary_for_localize() : array()" ),
-	'and the PHP sends array() when the cron module is absent, so that guard has something to see' );
+ok( false !== strpos( $cron_assets_src, "\$sn_is_owner && function_exists( 'snt_cron_summary_for_localize' ) ? snt_cron_summary_for_localize() : null" ),
+	'and the PHP sends null when the cron module is absent, so that guard has something to see' );
 ok( false === strpos( $mr_js, 'innerHTML' ), 'tile never uses innerHTML — worker-derived strings reach the DOM as text only' );
 ok( false !== strpos( $mr_js, '/signal-noise/v1/desktop/machine-readers' ), 'SN Provenance reads the machine readers\' own desktop route, not the localize' );
 ok( false !== strpos( $mr_js, 'readers = null;' ) && false !== strpos( $mr_js, "readers = { ok: false, error: 'unreachable' };" ), 'a refresh clears the last machine-readers reading, and a failed read says the sensor is unreachable rather than painting zeros' );

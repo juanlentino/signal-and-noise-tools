@@ -30,9 +30,10 @@ function snt_analytics_resolve_class( $c ) { return in_array( (string) $c, SN_AN
 function snt_analytics_resolve_window( $r ) { return 'all' === $r ? array( 'all', '2026-01-01', '2026-01-04' ) : array( (int) $r, '2026-01-03', '2026-01-04' ); }
 function sn_analytics_prior_window( $f, $t ) { return array( '2026-01-01', '2026-01-02' ); }
 function sn_analytics_canonical_path_sql( $c ) { return $c; }
-function sn_analytics_self_hosts() { return array( 'juanlentino.com' ); }
-function sn_analytics_canonical_source( $h, $self ) { return in_array( $h, $self, true ) || '' === $h ? '(direct)' : ( 'www.google.com' === $h ? 'Google' : $h ); }
-function sn_analytics_source_category_of_label( $l ) { return array( 'Google' => 'search', '(direct)' => 'direct' )[ $l ] ?? 'other'; }
+function home_url( $p = '' ) { return 'https://juanlentino.com' . $p; }
+function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
+function apply_filters( $h, $v ) { return $v; }
+function snt_arows_real_paths() { return array( '/' => true, '/a' => true, '/b' => true ); }
 
 // Fixture rows: [table, dim, day, value, views, visits, scroll_w, time_w].
 $GLOBALS['fx'] = array(
@@ -68,6 +69,9 @@ class Fake_WPDB {
 }
 $GLOBALS['wpdb'] = new Fake_WPDB();
 
+require __DIR__ . '/../inc/analytics-derive.php';
+require __DIR__ . '/../inc/analytics-sources.php';
+require __DIR__ . '/../inc/analytics-rows.php';
 require __DIR__ . '/../inc/sn-metrics-analytics-sections.php';
 require __DIR__ . '/../inc/sn-metrics-analytics-fetch.php';
 require __DIR__ . '/../inc/sn-metrics-analytics-vocab.php';

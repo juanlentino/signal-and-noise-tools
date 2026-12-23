@@ -547,6 +547,10 @@ ok( strpos( $qn, "'/" . str_repeat( 'a', 179 ) . "'" ) !== false && strpos( $qn,
 	'upsert: path truncated to 180 chars' );
 ok( strpos( $qn, ", 0, 0, '58.57', '12345.68'" ) !== false,
 	'upsert: negative counts clamp to 0; averages round to 2 decimals' );
+ar_reset();
+sn_analytics_rollup_upsert( array( array( 'day' => '2026-06-11', 'path' => '/' . str_repeat( "\u{20ac}", 200 ), 'views' => 1, 'visits' => 1 ) ) );
+ok( strpos( $GLOBALS['wpdb']->queries[0], "'/" . str_repeat( "\u{20ac}", 179 ) . "'" ) !== false,
+	'upsert: a path is cut at 180 characters, never inside one' );
 
 // Unknown class is rejected (never stored; defensive allow-list).
 ar_reset();

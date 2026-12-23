@@ -23,6 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/analytics-visitor-text.php'; // the labels the lists carry, and the prompt's data markers.
+
 // v9.64.2: key versioned _v2 — this cache is a FIXED key (not prompt-hashed
 // like the analytics-narrator artifacts), so the voice-contract change could
 // not bust it; the bump orphans any pre-voice digest (the old transient just
@@ -127,7 +129,9 @@ function snt_narration_collect_signals( $now = null ) {
 	// v9.68.1: top_sources reports a FAILED durable read as null — this payload
 	// feeds an AI prompt, so it degrades to [] (the safe prompt shape); the
 	// dashboard surfaces carry the honest read-failure fold instead.
-	$top_sources = function_exists( 'sn_analytics_top_sources' ) ? sn_analytics_top_sources( $from, $to, 'human', 10 ) : array();
+	$top_sources = function_exists( 'sn_analytics_top_sources' ) ? sn_analytics_top_sources( $from, $to, 'human', SN_ANALYTICS_LABEL_READ ) : array();
+	// The label and its counts: a row's member hosts are the stored referrers.
+	$top_sources = array_map( static fn( $r ) => array_diff_key( $r, array( 'hosts' => 1 ) ), sn_analytics_relabel_rows( $top_sources, 'value', 'sn_analytics_label_source', 10 ) ?? array() );
 
 	$signals = array(
 		'site'         => array(
@@ -143,9 +147,9 @@ function snt_narration_collect_signals( $now = null ) {
 		'totals'       => function_exists( 'sn_analytics_range_totals' ) ? sn_analytics_range_totals( $from, $to, 'human' ) : array(),
 		'deltas'       => function_exists( 'sn_analytics_period_deltas' ) ? sn_analytics_period_deltas( $from, $to, 'human' ) : array(),
 		'engaged_rate' => function_exists( 'sn_analytics_engaged_rate_delta' ) ? sn_analytics_engaged_rate_delta( $from, $to, 'human' ) : array(),
-		'top_paths'    => function_exists( 'sn_analytics_top_paths' ) ? sn_analytics_top_paths( $from, $to, 'human', 10 ) : array(),
-		'top_sources'  => is_array( $top_sources ) ? $top_sources : array(),
-		'top_events'   => function_exists( 'sn_analytics_top_events' ) ? sn_analytics_top_events( $from, $to, 10 ) : array(),
+		'top_paths'    => function_exists( 'sn_analytics_top_paths' ) ? sn_analytics_relabel_rows( sn_analytics_top_paths( $from, $to, 'human', SN_ANALYTICS_LABEL_READ ), 'path', 'sn_analytics_label_path', 10 ) : array(),
+		'top_sources'  => $top_sources,
+		'top_events'   => function_exists( 'sn_analytics_top_events' ) ? sn_analytics_relabel_rows( sn_analytics_top_events( $from, $to, SN_ANALYTICS_LABEL_READ ), 'name', 'sn_analytics_label_event', 10 ) : array(),
 		'collected_at' => time(),
 	);
 
@@ -338,7 +342,8 @@ Rules:
 - NO MARKDOWN in any string value: no asterisks, no underscores, no heading marks, no bullet characters, no emojis — plain prose only.
 - Keep the ENTIRE response under 200 words total (headline + all paragraphs + all highlights combined). This is a glance digest, not a report: prefer 2 short paragraphs and 3 highlights over exhausting every signal.
 - Output JSON only. No preamble, no markdown fences.
-INSTRUCTIONS;
+INSTRUCTIONS
+	. "\n\n" . SN_ANALYTICS_PROMPT_RULE;
 }
 
 /**
@@ -358,6 +363,7 @@ function snt_narration_call_ai( $signals, &$structured = null ) {
 	if ( ! is_string( $prompt ) ) {
 		return new WP_Error( 'snt_narration_encode_failed', 'Failed to encode signals as JSON.' );
 	}
+	$prompt = sn_analytics_prompt_data( $prompt );
 
 	// v9.51.2: raise the provider timeout for THIS call only: the 1024-token
 	// digest overruns the 30s default. Added then removed (never left registered),

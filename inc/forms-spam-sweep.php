@@ -26,6 +26,9 @@ function snt_fs_available() {
 		&& function_exists( 'alltfo_get_form_schema' ) && function_exists( 'alltfo_set_entry_status' );
 }
 
+/** How many characters of an entry's title the hint reads: the longest email address there is. */
+const SNT_FS_TITLE_MAX = 320;
+
 /**
  * A masked hint of an entry's title, which is the submitter's name or email:
  * `j***@domain.com` for an email, initials (`J. S.`) otherwise. The scan goes
@@ -35,7 +38,7 @@ function snt_fs_available() {
  * @return string
  */
 function snt_fs_mask_hint( $title ) {
-	$title = trim( (string) $title );
+	$title = mb_substr( trim( (string) $title ), 0, SNT_FS_TITLE_MAX );
 	if ( 1 === preg_match( '/([^\s@<>"]+)@([a-z0-9.-]+\.[a-z]{2,})/i', $title, $m ) ) {
 		return mb_substr( $m[1], 0, 1 ) . '***@' . strtolower( $m[2] );
 	}

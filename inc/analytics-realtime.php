@@ -314,7 +314,7 @@ function sn_analytics_realtime_refresh() {
 
 	// Third read: the pages behind the live count (inc/analytics-live-pages.php).
 	// Null on failure, so the list is absent rather than falsely empty.
-	$links = null; // Admin only: the coded résumé links read now (inc/link-codes.php), from the same query.
+	$links = null; // Admin only: the coded résumé and CV links read now (inc/link-codes.php), from the same query.
 	$pages = function_exists( 'sn_analytics_live_pages_read' ) ? sn_analytics_live_pages_read( $links ) : null;
 	// How far each listed page's readers have scrolled, admin only (inc/analytics-live-scroll.php). One more query.
 	if ( function_exists( 'sn_analytics_live_scroll_read' ) ) {

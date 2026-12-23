@@ -28,7 +28,9 @@ class WP_Error {
 function is_wp_error( $t ) { return $t instanceof WP_Error; }
 function __( $s, $d = null ) { return (string) $s; }
 function apply_filters( $t, $v ) { return $v; }
-function add_filter( $t, $c, $p = 10, $a = 1 ) { $GLOBALS['__filters'][ $t ][] = $c; return true; }
+function add_filter( $t, $c, $p = 10, $a = 1 ) { $GLOBALS['__filters'][ $t ][] = $c; $GLOBALS['__at'][ $t ][ (string) $c ] = $p; return true; }
+class WP_REST_Response { public function __construct( public $data = null, public $status = 200 ) {} }
+function rest_convert_error_to_response( $e ) { return new WP_REST_Response( array( 'code' => $e->code, 'message' => $e->message ), $e->data['status'] ); }
 function sanitize_text_field( $s ) { return (string) $s; }
 function wp_unslash( $s ) { return $s; }
 $GLOBALS['__options'] = array();
@@ -252,6 +254,15 @@ foreach ( sn_mcp_allowlist() as $slug ) {
 	if ( is_wp_error( sn_mcp_rw_guard_run_route( null, null, new RG_Req( run_route( $slug ) ) ) ) ) { $leaked[] = $slug; }
 }
 ok( array() === $leaked, 'and none of the ' . count( sn_mcp_allowlist() ) . ' read slugs is' . ( $leaked ? ' — LEAKED: ' . implode( ',', $leaked ) : '' ) );
+
+echo "\nGroup: a refusal is a response\n";
+// Core makes it one for a direct call. In a batch call it hands on what the guards gave, to filters that take a response.
+reset_state( $BOUND, $OTHER );
+$as = 'sn_mcp_refusal_as_response';
+$r  = function_exists( $as ) ? $as( sn_mcp_rw_guard_run_route( null, null, new RG_Req( run_route( $a_write ) ) ) ) : null;
+ok( $r instanceof WP_REST_Response && 403 === $r->status && 'sn_mcp_rw_credential_not_authorized' === $r->data['code'], 'with the status and the code of the refusal' );
+ok( function_exists( $as ) && null === $as( null ) && $r === $as( $r ), 'no answer, and an answer that is one already, stay as they are' );
+ok( PHP_INT_MAX === ( $GLOBALS['__at']['rest_pre_dispatch'][ $as ] ?? null ), 'after every guard has spoken' );
 
 echo "\nGroup: negative control — the instrument can fail\n";
 // Prove the refusal above came from the credential check and not from some

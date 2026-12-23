@@ -108,8 +108,18 @@ function snt_ai_record_usage( $feature, $model, $result ) {
 	// v9.26.0: also fold this call's cost into the durable monthly rollup, which
 	// (unlike the capped FIFO log above) never evicts — so the budget cap and the
 	// spend readout see a full month even under heavy use. Served model wins for
-	// attribution when the provider substituted a different one.
-	$cost = snt_ai_estimate_cost( '' !== $served_model ? $served_model : (string) $model, $prompt_t, $completion_t, $split );
+	// attribution when the provider substituted a different one. A model without
+	// a known price counts at the highest rate in the price table, so the budget
+	// sees every call of the plugin's own AI features that is recorded here; the
+	// usage summary still counts that call as unpriced.
+	$table = snt_ai_model_price_table();
+	$cost  = snt_ai_estimate_cost(
+		'' !== $served_model ? $served_model : (string) $model,
+		$prompt_t,
+		$completion_t,
+		$split,
+		array( 'in' => max( array_column( $table, 'in' ) ), 'out' => max( array_column( $table, 'out' ) ) )
+	);
 	snt_ai_add_month_spend( $cost );
 	// v13.21.0: the SAME figure, itemized under the feature label this call
 	// already carries. One $cost variable feeds both folds so the itemization

@@ -69,6 +69,8 @@ if ( 'child' === ( $argv[1] ?? '' ) ) {
 	$GLOBALS['wpdb'] = new class() {
 		public $prefix = 'wp_';
 		public $last_error = '';
+		public function prepare( $sql, ...$args ) { return $sql; }
+		public function get_var( $sql ) { return '0'; }
 		public function insert( $table, $row ) { $GLOBALS['__tracked']++; return 1; }
 	};
 	$post = (string) file_get_contents( "$fc_inc/post.php" );

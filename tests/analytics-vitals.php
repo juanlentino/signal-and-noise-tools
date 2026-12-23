@@ -3,7 +3,8 @@
  * Field Core Web Vitals as a read (theme audit idea 4, 2026-10-12):
  * inc/analytics-vitals.php and its live half. p75 and the good / needs
  * improvement / poor split per device and top path; unknown is never 0;
- * thin cells say small_sample; a failed or capped read is no answer.
+ * thin cells say small_sample; a failed or capped read is no answer. The
+ * per-path list names the site's pages, and its limit counts them.
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 
@@ -23,11 +24,19 @@ function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['__t'][ $k ] = $v; return 
 $GLOBALS['__q'] = array();
 function sn_analytics_query( $sql ) { $GLOBALS['__q'][] = $sql; return false !== strpos( $sql, 'blob2 IN' ) ? $GLOBALS['__path_rows'] : $GLOBALS['__dev_rows']; }
 $GLOBALS['__top_calls'] = 0;
-function sn_analytics_top_paths( $from, $to, $class, $limit ) { ++$GLOBALS['__top_calls']; return array( array( 'path' => '/notes/a/' ), array( 'path' => '/' ), array( 'path' => "/x') OR 1=1 --" ) ); }
+$GLOBALS['__top'] = array( array( 'path' => '/notes/a/' ), array( 'path' => '/' ), array( 'path' => "/x') OR 1=1 --" ) );
+function sn_analytics_top_paths( $from, $to, $class, $limit ) { ++$GLOBALS['__top_calls']; return array_slice( $GLOBALS['__top'], 0, $limit ); }
+function add_filter() {}
+function snt_arows_real_paths() { // reads the posts, so it clears the last database error, as any query does.
+	if ( isset( $GLOBALS['wpdb'] ) ) { $GLOBALS['wpdb']->last_error = ''; }
+	return array_fill_keys( array( '/', '/notes/a', '/notes/b', '/resume', '/cv', '/cv/talks' ), true );
+}
 $GLOBALS['__ae_err'] = null;
 function sn_analytics_last_error( $since = 0 ) { $e = $GLOBALS['__ae_err']; return is_array( $e ) && (int) $e['when'] >= (int) $since ? $e : null; } // as inc/analytics-api.php
 function sn_analytics_canonical_path( $p ) { $t = rtrim( (string) $p, '/' ); return '' === $t ? '/' : $t; }
 
+require_once __DIR__ . '/../inc/link-codes.php';
+require_once __DIR__ . '/../inc/analytics-rows.php';
 require_once __DIR__ . '/../inc/analytics-vitals.php';
 
 $pass = 0; $fail = 0;
@@ -111,6 +120,17 @@ ok( is_array( $d0 ) && 41 === $d0['site']['lcp']['samples'] && array() === $d0['
 ok( 1 === count( $GLOBALS['__q'] ) && 0 === $GLOBALS['__top_calls'], 'devices-only asks neither the top-paths table nor the path query' );
 ok( null !== sn_analytics_vitals_device_rows( $d0 ), 'devices-only: the Engagement device table has rows' );
 $GLOBALS['__path_rows'] = $saved;
+
+echo "\nGroup: the per-path list names the site's pages\n";
+$GLOBALS['__t']   = array();
+$GLOBALS['__q']   = array();
+$top              = $GLOBALS['__top'];
+$GLOBALS['__top'] = array_map( static fn( $p ) => array( 'path' => $p ), array( '/some-words', '/r/ab12', '/notes/a/', '/cv/ab12', '/cv/talks/', '/', '/notes/b' ) );
+$named            = sn_analytics_vitals( '2026-09-14', '2026-10-11', 'human', 3 );
+ok( array( '/notes/a', '/cv/talks', '/' ) === array_column( $named['paths'], 'path' ), 'the limit counts pages, one under /cv/ included: another path and a coded link take no place in the list' );
+ok( ! preg_match( '/ab12|some-words/', implode( ' ', $GLOBALS['__q'] ) ), 'the path query asks for the listed pages only' );
+ok( $v['site'] === $named['site'] && $v['devices'] === $named['devices'], 'the site and device cells are the same' );
+$GLOBALS['__top'] = $top;
 
 $GLOBALS['__t'] = array();
 $GLOBALS['wpdb'] = (object) array( 'last_error' => 'Table is marked as crashed' );

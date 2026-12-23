@@ -198,7 +198,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/clear-template-overrides', array(
 		'label'               => 'Clear database template overrides',
-		'description'         => 'Removes the active theme\'s wp_template and wp_template_part rows the Site Editor has saved that override the theme files (navigation menus and other themes\' rows are kept). Returns the count cleared. Use this if Site Editor edits have introduced regressions.',
+		'description'         => 'Removes the active theme\'s wp_template and wp_template_part rows the Site Editor has saved that override the theme files (navigation menus and other themes\' rows are kept). Returns the count cleared. Use this if Site Editor edits have introduced regressions. Works from wp-admin only: a call signed by an Application Password is refused and clears nothing. list-template-overrides shows what is stored.',
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),

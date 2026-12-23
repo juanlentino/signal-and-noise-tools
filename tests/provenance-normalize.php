@@ -178,6 +178,9 @@ if ( ! function_exists( 'wp_unslash' ) ) {
 if ( ! function_exists( 'update_post_meta' ) ) {
 	function update_post_meta( $id, $k, $v ) { $GLOBALS['__pm'][ $id ][ $k ] = wp_unslash( $v ); return true; }
 }
+if ( ! function_exists( 'add_post_meta' ) ) {
+	function add_post_meta( $id, $k, $v, $unique = false ) { return $unique && isset( $GLOBALS['__pm'][ $id ][ $k ] ) ? false : update_post_meta( $id, $k, $v ); }
+}
 if ( ! function_exists( 'delete_post_meta' ) ) {
 	function delete_post_meta( $id, $k ) { unset( $GLOBALS['__pm'][ $id ][ $k ] ); return true; }
 }

@@ -116,7 +116,7 @@ function snt_sn_apply_active_refusal( array $found, $field ) {
  *
  * @param array       $gate2       Gate-2 result, extended in place.
  * @param array       $resolved    Output of snt_sn_apply_resolve_target().
- * @param string|null $new_content Gate 1's proposed body; null for a type that has none.
+ * @param string|string[]|null $new_content Gate 1's proposed body, with the body as it was sent where the write filters it; null for a type that has none.
  * @param array       $payload     The change's payload: each text field is read as sent, then as core stores plain text.
  */
 function snt_sn_apply_active_content_gate( array &$gate2, array $resolved, $new_content, array $payload = array() ) {
@@ -124,7 +124,10 @@ function snt_sn_apply_active_content_gate( array &$gate2, array $resolved, $new_
 	if ( ! $post ) {
 		return;
 	}
-	$read   = null === $new_content ? array() : array( snt_sn_apply_splice_active_error( (string) $post->post_content, $new_content, 'change.payload' ) );
+	$read   = array();
+	foreach ( array_unique( (array) $new_content ) as $body ) {
+		$read[] = snt_sn_apply_splice_active_error( (string) $post->post_content, $body, 'change.payload' );
+	}
 	$fields = array( 'excerpt' => 1, 'text' => 1, 'alt_text' => 1 ) + snt_surface_meta_keys();
 	foreach ( array_intersect_key( array_filter( $payload, 'is_string' ), $fields ) as $field => $sent ) {
 		// A page prints an excerpt as markup. The others are plain words, where a < is a <.

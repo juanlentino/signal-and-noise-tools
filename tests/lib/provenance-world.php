@@ -6,13 +6,15 @@
  *
  * `posts` and `meta` are the database. `seen` is what this request has read of
  * them, core's object cache: elsewhere() runs another request, whose writes
- * this one does not see until it asks the database again.
+ * this one does not see until it asks the database again. `mute` counts the
+ * next questions of a kind (posts, post_meta, terms, add) the database leaves open.
  */
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 if ( ! defined( 'SNT_PATH' ) ) { define( 'SNT_PATH', dirname( __DIR__, 2 ) . '/' ); }
 require __DIR__ . '/wp-core-blocks.php'; // core's own WP_Block_Processor.
 
-$GLOBALS['w'] = array( 'lost' => 0, 'now' => 1800000000, 'notes' => true, 'posts' => array(), 'meta' => array(), 'seen' => array(), 'during' => null, 'ots' => 'confirmed', 'cron' => array(), 'hooks' => array(), 'sent' => array(), 'ledger' => array(), 'code' => 202 );
+$GLOBALS['wpdb'] = (object) array( 'last_error' => '' );
+$GLOBALS['w'] = array( 'mute' => array(), 'now' => 1800000000, 'notes' => true, 'posts' => array(), 'meta' => array(), 'seen' => array(), 'during' => null, 'ots' => 'confirmed', 'cron' => array(), 'hooks' => array(), 'sent' => array(), 'ledger' => array(), 'code' => 202 );
 function add_action( $t, $cb, $p = 10, $n = 1 ) { $GLOBALS['w']['hooks'][ $t ][ $p ][] = array( $cb, $n ); return true; }
 function add_filter( $t, $cb, $p = 10, $n = 1 ) { return add_action( $t, $cb, $p, $n ); }
 function do_action( $t, ...$a ) { $h = $GLOBALS['w']['hooks'][ $t ] ?? array(); ksort( $h ); foreach ( $h as $cbs ) { foreach ( $cbs as $c ) { call_user_func_array( $c[0], array_slice( $a, 0, $c[1] ) ); } } }
@@ -21,13 +23,21 @@ function get_option( $k, $d = false ) { return array( 'sn_prov_worker_url' => 'h
 function current_time( $type, $gmt = 0 ) { return $GLOBALS['w']['now'] + ( $gmt ? 0 : 7200 ); } // the site is two hours ahead of UTC.
 function wp_slash( $v ) { return is_array( $v ) ? array_map( 'wp_slash', $v ) : ( is_string( $v ) ? addslashes( $v ) : $v ); }
 function wp_unslash( $v ) { return is_array( $v ) ? array_map( 'wp_unslash', $v ) : ( is_string( $v ) ? stripslashes( $v ) : $v ); }
+/** One question to the database: is it answered? As core does, an open one gives an empty result that is kept, and last_error names it until the next question. */
+function asks( $of ) { $open = ( $GLOBALS['w']['mute'][ $of ] ?? 0 ) > 0; if ( $open ) { --$GLOBALS['w']['mute'][ $of ]; } $GLOBALS['wpdb']->last_error = $open ? 'the query was interrupted' : ''; return ! $open; }
 function wp_cache_delete( $id, $group ) { unset( $GLOBALS['w']['seen'][ $group ][ $id ] ); return true; }
-function get_post_meta( $id, $k, $single = false ) { $GLOBALS['w']['seen']['post_meta'][ $id ] ??= $GLOBALS['w']['meta'][ $id ] ?? array(); return $GLOBALS['w']['seen']['post_meta'][ $id ][ $k ] ?? ''; }
+function clean_object_term_cache( $id, $type ) { wp_cache_delete( $id, 'terms' ); }
+function get_post_meta( $id, $k, $single = false ) {
+	$GLOBALS['w']['seen']['post_meta'][ $id ] ??= asks( 'post_meta' ) ? $GLOBALS['w']['meta'][ $id ] ?? array() : array();
+	$v = $GLOBALS['w']['seen']['post_meta'][ $id ][ $k ] ?? null;
+	if ( null === $v && SN_PROV_SIGN_META === $k ) { get_post( $id ); } // the one key here that is registered with a default: core asks for the post's type to find it.
+	return $v ?? '';
+}
 function update_post_meta( $id, $k, $v ) { $GLOBALS['w']['meta'][ $id ][ $k ] = wp_unslash( $v ); return wp_cache_delete( $id, 'post_meta' ); }
+function add_post_meta( $id, $k, $v, $unique = false ) { return ! asks( 'add' ) || $unique && asks( 'post_meta' ) && isset( $GLOBALS['w']['meta'][ $id ][ $k ] ) ? false : update_post_meta( $id, $k, $v ); }
 function delete_post_meta( $id, $k ) { unset( $GLOBALS['w']['meta'][ $id ][ $k ] ); return wp_cache_delete( $id, 'post_meta' ); }
-function get_post( $id = 0 ) { // null too when the database does not answer: `lost` reads do that.
-	if ( ! isset( $GLOBALS['w']['seen']['posts'][ $id ] ) && $GLOBALS['w']['lost'] > 0 ) { --$GLOBALS['w']['lost']; return null; }
-	if ( ! isset( $GLOBALS['w']['seen']['posts'][ $id ] ) && isset( $GLOBALS['w']['posts'][ $id ] ) ) { $GLOBALS['w']['seen']['posts'][ $id ] = clone $GLOBALS['w']['posts'][ $id ]; }
+function get_post( $id = 0 ) { // null too when the database does not answer.
+	if ( ! isset( $GLOBALS['w']['seen']['posts'][ $id ] ) && asks( 'posts' ) && isset( $GLOBALS['w']['posts'][ $id ] ) ) { $GLOBALS['w']['seen']['posts'][ $id ] = clone $GLOBALS['w']['posts'][ $id ]; }
 	return isset( $GLOBALS['w']['seen']['posts'][ $id ] ) ? clone $GLOBALS['w']['seen']['posts'][ $id ] : null;
 }
 function get_posts( $a ) { // the public ones, as many as asked; `s` as core matches it, whole, in the columns named.
@@ -37,11 +47,11 @@ function get_posts( $a ) { // the public ones, as many as asked; `s` as core mat
 	$max = (int) ( $a['numberposts'] ?? $a['posts_per_page'] ?? 5 );
 	return array_slice( 'ids' === ( $a['fields'] ?? '' ) ? array_keys( $hit ) : array_values( $hit ), 0, $max < 0 ? null : $max );
 }
-function has_term( $t, $tax, $id ) { return $GLOBALS['w']['notes']; }
+function has_term( $t, $tax, $id ) { return $GLOBALS['w']['seen']['terms'][ $id ] ??= asks( 'terms' ) && $GLOBALS['w']['notes']; }
 function get_the_title( $p ) { return $p->post_title; }
 function get_the_author_meta( $f, $id ) { return 'Author'; }
 if ( ! function_exists( 'wp_json_encode' ) ) { function wp_json_encode( $d, $f = 0, $depth = 512 ) { return json_encode( $d, $f, $depth ); } }
-function wp_generate_uuid4() { return sprintf( '%08d-0000-4000-8000-000000000000', count( $GLOBALS['w']['meta'] ) + 1 ); }
+function wp_generate_uuid4() { $f = $GLOBALS['w']['making'] ?? null; $GLOBALS['w']['making'] = null; $f && $f(); return sprintf( '%08d-0000-4000-8000-000000000000', count( $GLOBALS['w']['meta'] ) + 1 ); } // `making`: another request, just before this one adds its uid.
 function wp_strip_all_tags( $s ) { return trim( strip_tags( preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $s ) ) ); }
 function wp_is_post_autosave( $id ) { return false; }
 function wp_is_post_revision( $id ) { return false; }
@@ -82,7 +92,7 @@ function save( $id, array $f ) {
 	wp_cache_delete( $id, 'posts' ); // the request that saves starts by reading the post.
 	$before = get_post( $id );
 	$GLOBALS['w']['posts'][ $id ] = (object) ( $f + (array) ( $before ?? array( 'ID' => $id, 'post_type' => 'post', 'post_title' => 'T', 'post_content' => '', 'post_status' => 'publish', 'post_password' => '', 'post_author' => 1, 'post_date' => '2026-01-01 00:00:00', 'post_date_gmt' => '2026-01-01 00:00:00' ) ) );
-	wp_cache_delete( $id, 'posts' );
+	wp_cache_delete( $id, 'posts' ); clean_object_term_cache( $id, 'post' );
 	do_action( 'wp_after_insert_post', $id, get_post( $id ), null !== $before, $before );
 	return $id;
 }

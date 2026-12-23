@@ -60,6 +60,7 @@ if ( ! function_exists( 'apply_filters' ) ) {
 	function apply_filters( $h, $v ) { foreach ( $GLOBALS['__filters'][ $h ] ?? array() as $cb ) { $v = $cb( $v ); } return $v; }
 }
 function tf_add_filter( $hook, $cb ) { $GLOBALS['__filters'][ $hook ][] = $cb; }
+function get_term_by( $field, $value, $taxonomy = '' ) { return (object) array( 'term_id' => 1 ); } // every slug is known here.
 
 $GLOBALS['__next_id']            = 1000;
 $GLOBALS['__posts']              = array(); // id => ARRAY_A row
@@ -143,7 +144,7 @@ if ( ! function_exists( 'parse_blocks' ) ) {
 		return $out;
 	}
 }
-if ( ! function_exists( 'serialize_block' ) )  { function serialize_block( $b ) { return json_encode( $b ); } }
+if ( ! function_exists( 'serialize_block' ) )  { function serialize_block( $b ) { return json_encode( $b, JSON_UNESCAPED_SLASHES ); } }
 if ( ! function_exists( 'serialize_blocks' ) ) { function serialize_blocks( $t ) { return json_encode( $t ); } }
 require_once __DIR__ . '/lib/wp-core-kses.php'; // The active-content refusal reads markup with core's HTML API and kses.
 require_once __DIR__ . '/lib/wp-core-blocks.php'; // Block delimiters are read with core's WP_Block_Processor.
@@ -302,6 +303,7 @@ require __DIR__ . '/../inc/ai-link-suggest.php';
 require __DIR__ . '/../inc/abilities-permission-helpers.php';
 require __DIR__ . '/../inc/abilities-update-post-surfaces.php';
 require __DIR__ . '/../inc/abilities-content.php';
+require __DIR__ . '/../inc/abilities-system-deploy-parts.php';
 require __DIR__ . '/../inc/abilities-provenance.php';
 require __DIR__ . '/../inc/sn-validate-checks.php';
 require __DIR__ . '/../inc/sn-validate-checks-media.php';
@@ -396,7 +398,7 @@ tf_post( 740, array( 'post_type' => 'attachment', 'post_status' => 'inherit' ) )
 $bm_block = array( 'blockName' => 'core/heading', 'attrs' => array( 'level' => 3 ), 'innerBlocks' => array(), 'innerHTML' => '<h3>H</h3>', 'innerContent' => array( '<h3>H</h3>' ) );
 tf_post( 750, array( 'post_content' => '<!-- wp:heading {"level":3} --><h3>H</h3><!-- /wp:heading -->' ) );
 $bm_fp          = snt_block_fp_fingerprint( $bm_block, 750, '0/0' );
-$bm_replacement = json_encode( array( 'blockName' => 'core/heading', 'attrs' => array( 'level' => 2 ), 'innerBlocks' => array(), 'innerHTML' => '<h2>H</h2>', 'innerContent' => array( '<h2>H</h2>' ) ) );
+$bm_replacement = json_encode( array( 'blockName' => 'core/heading', 'attrs' => array( 'level' => 2 ), 'innerBlocks' => array(), 'innerHTML' => '<h2>H</h2>', 'innerContent' => array( '<h2>H</h2>' ) ), JSON_UNESCAPED_SLASHES ); // an end tag stays one.
 
 // Post 760: drift_replace (for the all-types sweep).
 tf_post( 760, array( 'post_content' => 'Written recently, will drift.' ) );
@@ -888,7 +890,11 @@ foreach ( SNT_SN_APPLY_CHANGE_TYPES as $sweep_type ) {
 		'mode'   => $case['mode'],
 		// dry_run omitted on purpose — the DEFAULT must be the safe path.
 	) );
-	ok( ! is_wp_error( $res ) && false === ( $res['applied'] ?? null ), "SWEEP.$sweep_type: dry_run (defaulted) previews without applying" );
+	if ( 'clear_template_overrides' === $sweep_type ) {
+		ok( is_wp_error( $res ) && str_contains( $res->get_error_message(), 'wp-admin only' ), "SWEEP.$sweep_type: a call signed by an Application Password is told it works from wp-admin only" );
+	} else {
+		ok( ! is_wp_error( $res ) && false === ( $res['applied'] ?? null ), "SWEEP.$sweep_type: dry_run (defaulted) previews without applying" );
+	}
 	eq( 0, tf_total_writes(), "SWEEP.$sweep_type: ZERO write-primitive + side-effect calls" );
 	eq( $posts_snap, $GLOBALS['__posts'], "SWEEP.$sweep_type: post store byte-identical" );
 	eq( $meta_snap, $GLOBALS['__post_meta'], "SWEEP.$sweep_type: postmeta store byte-identical" );

@@ -36,6 +36,9 @@ $GLOBALS['__ae_err'] = null;
 function sn_analytics_last_error( $since = 0 ) { $e = $GLOBALS['__ae_err']; return is_array( $e ) && (int) $e['when'] >= (int) $since ? $e : null; }
 function sn_analytics_canonical_path( $p ) { $t = rtrim( (string) $p, '/' ); return '' === $t ? '/' : $t; }
 
+function add_filter() {}
+function snt_arows_real_paths() { return array( '/' => true, '/notes/a' => true ); }
+require_once __DIR__ . '/../inc/analytics-rows.php';
 require_once __DIR__ . '/../inc/analytics-vitals.php';
 
 $pass = 0; $fail = 0;
@@ -92,11 +95,22 @@ ok( 1 === count( $hostile ) && 'div.ok_1-x#y' === $hostile[0]['source'], 'a stor
 $capped = sn_analytics_vitals_sources_fold( $many );
 ok( 50 === count( $capped ) && 60 === $capped[0]['readings'] && 11 === $capped[49]['readings'], 'capped at 50, after the sort: the 50 with the most readings' );
 
+echo "\nGroup: the page of a row\n";
+$GLOBALS['__src_rows'] = array(
+	array( 'k' => '/', 's' => 'p', 'w' => '9', 'p' => '1', 'm' => '200' ),
+	array( 'k' => '/some-words-in-an-address/', 's' => 'p', 'w' => '3', 'p' => '1', 'm' => '300' ),
+	array( 'k' => '/other-words', 's' => 'p', 'w' => '2', 'p' => '0', 'm' => '150' ),
+);
+$p = sn_analytics_vitals_sources( '2026-09-14', '2026-10-11', 'human' )['cls_sources'];
+ok( array( '/', '(unmatched)' ) === array_column( $p, 'path' ), 'a page of the site has its name, any other path reads (unmatched)' );
+ok( array( 9, 5 ) === array_column( $p, 'readings' ) && 1 === $p[1]['poor'] && 0.3 === $p[1]['worst'], 'and the rows of one label add up, so the readings are all there' );
+$GLOBALS['__t'] = array(); $GLOBALS['__q'] = array();
+
 echo "\nGroup: the payload\n";
 $GLOBALS['__src_rows'] = $rows;
 $v = sn_analytics_vitals( '2026-09-14', '2026-10-11', 'human', 10 );
 ok( 4 === count( $GLOBALS['__q'] ), 'four queries: by device, by path, the sources, the unattributed count' );
-ok( is_array( $v ) && 3 === count( $v['cls_sources'] ?? array() ) && '/' === $v['cls_sources'][0]['path'], 'the payload carries cls_sources' );
+ok( is_array( $v ) && array( '(unmatched)', '/', '/notes/a', '/notes/a' ) === array_column( $v['cls_sources'] ?? array(), 'path' ), 'the payload carries cls_sources' );
 ok( 7 === ( $v['cls_sources_unattributed'] ?? null ) && '' === ( $v['cls_sources_failure'] ?? null ), 'and cls_sources_unattributed, with an empty failure' );
 ok( 15 * MINUTE_IN_SECONDS === end( $GLOBALS['__ttl'] ), 'cached 15 minutes' );
 sn_analytics_vitals( '2026-09-14', '2026-10-11', 'human', 10 );
@@ -144,7 +158,7 @@ ok( null === $cap['cls_sources'] && false !== strpos( $cap['cls_sources_failure'
 $GLOBALS['__t'] = array();
 $GLOBALS['__src_rows'] = $rows;
 $fine = sn_analytics_vitals( '2026-09-14', '2026-10-11', 'human', 10 );
-ok( 3 === count( $fine['cls_sources'] ) && '' === sn_analytics_vitals_failure(), 'a read that answers leaves no reason behind' );
+ok( 4 === count( $fine['cls_sources'] ) && '' === sn_analytics_vitals_failure(), 'a read that answers leaves no reason behind' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

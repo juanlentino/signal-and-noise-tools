@@ -121,7 +121,7 @@ function snt_audit_log_glance_cards( $summary ) {
 		),
 		array(
 			'label'     => 'Unique IPs (today)',
-			'value'     => number_format_i18n( (int) $summary['unique_attackers_24h'] ),
+			'value'     => number_format_i18n( (int) $summary['unique_attackers_24h'] ) . ( empty( $summary['unique_ips_floor'] ) ? '' : '+' ),
 			'meta_html' => 'hashed, not stored',
 		),
 		array(
@@ -182,7 +182,7 @@ function snt_audit_log_render_counter_table( $counters ) {
 		echo '<td>' . (int) $row['wp_login_404'] . '</td>';
 		echo '<td>' . (int) $row['wp_admin_unauth_404'] . '</td>';
 		echo '<td>' . (int) $row['password_reset'] . '</td>';
-		echo '<td>' . (int) $row['unique_ips_count'] . '</td>';
+		echo '<td>' . (int) $row['unique_ips_count'] . ( empty( $row['unique_ips_floor'] ) ? '' : '+' ) . '</td>';
 		echo '</tr>';
 	}
 	echo '</tbody>';

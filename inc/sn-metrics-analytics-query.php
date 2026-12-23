@@ -7,7 +7,10 @@
  * compares and orders in PHP. Every row is named (no floor since 2026-10-23;
  * `withheld` stays, always zero). compare:previous reads the
  * adjacent window of the same length (sn_analytics_prior_window) and adds
- * previous values, deltas and each row's share of the window's views.
+ * previous values, deltas and each row's share of the window's views. A path
+ * or a source is shown by the rules of inc/analytics-visitor-text.php, unless
+ * the caller names it in an include filter; a filter matches the stored value
+ * or the shown one.
  *
  * @package SignalNoiseTools
  * @since 20.4.0
@@ -16,6 +19,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/analytics-visitor-text.php';
 
 /**
  * Grouped rows for one window: key => {day?, dimension value, sums}.
@@ -35,6 +40,8 @@ function snt_mq_grouped( array $spec, $from, $to, $class ) {
 	}
 	$self   = 'referrer' === $base ? sn_analytics_self_hosts() : array();
 	$by_day = in_array( 'day', $spec['dims'], true );
+	$label  = array( 'path' => 'sn_analytics_label_path', 'source' => 'sn_analytics_label_source' )[ $dim ] ?? 'strval';
+	$shown  = array();
 	$out    = array();
 	foreach ( $rows as $r ) {
 		$value = $r['value'];
@@ -42,13 +49,14 @@ function snt_mq_grouped( array $spec, $from, $to, $class ) {
 			$value = sn_analytics_canonical_source( $value, $self );
 			$value = 'referrer_category' === $dim ? sn_analytics_source_category_of_label( $value ) : $value;
 		}
+		$shown[ $value ] ??= in_array( (string) $value, $spec['filters'][ $dim ]['include'] ?? array(), true ) ? (string) $value : $label( $value );
 		$cells = $by_day ? array( 'day' => $r['day'] ) : array();
 		if ( 'day' !== $dim ) {
-			$cells[ $dim ] = $value;
+			$cells[ $dim ] = $shown[ $value ];
 		}
 		foreach ( $spec['filters'] as $fd => $f ) {
-			$v = (string) ( $cells[ $fd ] ?? '' );
-			if ( ( $f['include'] && ! in_array( $v, $f['include'], true ) ) || in_array( $v, $f['exclude'], true ) ) {
+			$v = array( (string) ( $cells[ $fd ] ?? '' ), (string) ( 'day' === $fd ? $r['day'] : $value ) );
+			if ( ( $f['include'] && ! array_intersect( $v, $f['include'] ) ) || array_intersect( $v, $f['exclude'] ) ) {
 				continue 2;
 			}
 		}

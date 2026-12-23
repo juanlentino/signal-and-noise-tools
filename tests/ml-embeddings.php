@@ -22,7 +22,7 @@ function sn_setting( $p, $d = null ) { return $GLOBALS['__set'][ $p ] ?? $d; }
 function wp_json_encode( $v ) { return json_encode( $v ); }
 function wp_strip_all_tags( $s ) { return strip_tags( (string) $s ); }
 function get_the_title( $p ) { return $GLOBALS['__posts'][ $p ]['title'] ?? ''; }
-function get_post_field( $f, $p ) { return $GLOBALS['__posts'][ $p ]['content'] ?? ''; }
+function get_post_field( $f, $p ) { return $GLOBALS['__posts'][ $p ][ 'post_password' === $f ? 'password' : 'content' ] ?? ''; }
 function get_post_meta( $id, $k, $single = false ) { return $GLOBALS['__meta'][ $id ][ $k ] ?? ''; }
 function update_post_meta( $id, $k, $v ) { $GLOBALS['__meta'][ $id ][ $k ] = $v; return true; }
 class WP_Error {
@@ -99,6 +99,11 @@ ok( "T\n\nOn the page." === snt_ml_embed_text_for_post( 8 ), 'a note is embedded
 $GLOBALS['__http'] = array( 'code' => 200, 'body' => json_encode( array( 'result' => array( 'data' => array( array( 0.5, 0.5 ) ) ) ) ) );
 snt_ml_embedding_compare_corpus();
 ok( SNT_ML_EMBED_MODEL . ':' . md5( '<p>On the page.</p>' ) === get_post_meta( 8, SNT_ML_EMBED_STAMP_META, true ), 'and stamped with that text, so the vector is made again when a block opens' );
+
+$GLOBALS['__posts'][9] = array( 'title' => 'T', 'content' => 'body text', 'password' => 'pw' );
+$GLOBALS['__last_args'] = null;
+ok( '' === snt_ml_embed_text_for_post( 9 ) && null === snt_ml_embedding_for_post( 9, 'hash-a' ) && null === $GLOBALS['__last_args'], 'a note with a password has no text to embed: nothing is sent' );
+unset( $GLOBALS['__posts'][9] );
 
 echo "\nGroup: ranking is deterministic\n";
 $vectors = array( 1 => array( 1, 0 ), 2 => array( 0.9, 0.1 ), 3 => array( 0, 1 ), 4 => array( 0.9, 0.1 ) );

@@ -17,9 +17,11 @@ require_once __DIR__ . '/public-text.php';
 
 /**
  * A reader's search does not match the body of a post with a password, nor of
- * one that holds a Scheduled block: SQL cannot tell which of its blocks are
- * open. The latter is found by its title, its excerpt and the notes index,
- * which is built from the text on the page (inc/ml-artifacts.php). Only the
+ * one that holds a Scheduled block or core's visibility setting: SQL cannot tell
+ * which of its blocks are on the page. The latter is found by its title, its
+ * excerpt and the notes index, which is built from the text on the page
+ * (inc/ml-artifacts.php). The setting for screen sizes does not count: core
+ * stores it as an object, and a block that has it is on the page. Only the
  * column is rewritten: what stands between quotes is what the reader typed.
  *
  * @param string $sql Core's WHERE or ORDER BY for a search.
@@ -33,7 +35,7 @@ function sn_search_visible_body( $sql ) {
 	$body  = $posts . '.post_content';
 	return (string) preg_replace(
 		'/\'(?:[^\'\\\\]++|\\\\.)*+\'(*SKIP)(*FAIL)|' . preg_quote( $body, '/' ) . '/s',
-		"(CASE WHEN {$posts}.post_password <> '' OR {$body} LIKE '%signal-noise/scheduled%' THEN '' ELSE {$body} END)",
+		"(CASE WHEN {$posts}.post_password <> '' OR {$body} LIKE '%signal-noise/scheduled%' OR REPLACE( {$body}, '\"blockVisibility\":{', '' ) LIKE '%blockVisibility%' THEN '' ELSE {$body} END)",
 		(string) $sql
 	);
 }

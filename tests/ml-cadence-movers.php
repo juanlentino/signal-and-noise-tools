@@ -8,7 +8,9 @@
  * M, shortfall M minus N); "spread thin" when no single page dominates; the
  * SNT_MOVERS_FLOOR fold into "(withheld)" (its own constant since the owner's
  * analytics reads dropped their floor on 2026-10-23); no explanation and no extra read
- * when the watch does not fire; the health note carries the arithmetic.
+ * when the watch does not fire; the health note carries the arithmetic. A page
+ * keeps its name, a coded link counts for the page it opens, and every other
+ * path or source is added up under one label.
  *
  * Run: php tests/ml-cadence-movers.php
  */
@@ -22,6 +24,12 @@ define( 'HOUR_IN_SECONDS', 3600 );
 define( 'DAY_IN_SECONDS', 86400 );
 if ( ! defined( 'ARRAY_A' ) ) { define( 'ARRAY_A', 'ARRAY_A' ); }
 function apply_filters( $tag, $value ) { return $value; }
+function add_filter() {}
+function add_action() {}
+function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
+function home_url( $p = '' ) { return 'https://example.test' . $p; }
+function sn_analytics_source_rules() { return array( array( 'label' => 'Google' ), array( 'label' => 'Bluesky' ) ); } // the known labels the fixtures use.
+function snt_arows_real_paths() { return array_fill_keys( array_merge( array( '/a', '/b', '/c', '/tiny-one', '/tiny-two', '/resume', '/cv/talks' ), array_map( static fn( $n ) => "/p$n", range( 0, 19 ) ) ), true ); }
 function number_format_i18n( $n ) { return number_format( (float) $n ); }
 function sn_health_pack_check( $label, $findings, $fix_hint = '', $skipped = null ) {
 	return array( 'count' => count( $findings ), 'findings' => $findings, 'label' => $label, 'skipped' => $skipped );
@@ -46,6 +54,9 @@ function sn_analytics_top_sources( $from, $to, $class = 'human', $limit = 10 ) {
 	return $GLOBALS['__sources'][ $from ] ?? array();
 }
 
+require __DIR__ . '/../inc/analytics-derive.php';
+require __DIR__ . '/../inc/link-codes.php';
+require __DIR__ . '/../inc/analytics-rows.php';
 require __DIR__ . '/../inc/ml-kernel.php';
 require __DIR__ . '/../inc/ml-cadence.php';
 require __DIR__ . '/../inc/health-check-ml-cadence.php';
@@ -100,11 +111,11 @@ $vf  = $env['flags'][0] ?? array();
 ok( 'views' === ( $vf['kind'] ?? '' ), 'the quiet week fires the views flag' );
 $paths = $vf['movers']['paths'] ?? null;
 ok( is_array( $paths ), 'the fired flag carries movers.paths' );
-ok( array( '/a/', '/c/', '/b/' ) === array_column( (array) ( $paths['top'] ?? array() ), 'key' ), 'pages ranked by absolute shortfall: /a/ (70), /c/ (14), /b/ (7)' );
+ok( array( '/a', '/c', '/b' ) === array_column( (array) ( $paths['top'] ?? array() ), 'key' ), 'pages ranked by absolute shortfall: /a (70), /c (14), /b (7)' );
 $a = $paths['top'][0] ?? array();
-ok( 7 === ( $a['current'] ?? null ) && 77 === ( $a['usual'] ?? null ) && 70 === ( $a['shortfall'] ?? null ), '/a/: this week 7 vs usual 77 (median of 70 and 84 weeks), shortfall 70' );
+ok( 7 === ( $a['current'] ?? null ) && 77 === ( $a['usual'] ?? null ) && 70 === ( $a['shortfall'] ?? null ), '/a: this week 7 vs usual 77 (median of 70 and 84 weeks), shortfall 70' );
 $b = $paths['top'][2] ?? array();
-ok( 28 === ( $b['current'] ?? null ) && 35 === ( $b['usual'] ?? null ) && 7 === ( $b['shortfall'] ?? null ), '/b/: this week 28 vs usual 35, shortfall 7' );
+ok( 28 === ( $b['current'] ?? null ) && 35 === ( $b['usual'] ?? null ) && 7 === ( $b['shortfall'] ?? null ), '/b: this week 28 vs usual 35, shortfall 7' );
 ok( false === ( $paths['spread'] ?? null ), 'one page carries 70 of the 95-view drop: not spread thin' );
 $src = $vf['movers']['sources'] ?? null;
 ok( array( 'Google', '(direct)', 'Bluesky' ) === array_column( (array) ( $src['top'] ?? array() ), 'key' ), 'sources ranked by shortfall: Google (35), (direct) (20), Bluesky (2)' );
@@ -113,7 +124,7 @@ ok( 5 === ( $g['current'] ?? null ) && 40 === ( $g['usual'] ?? null ) && 35 === 
 ok( 13 === count( $GLOBALS['__src_log'] ) && 'human' === $GLOBALS['__src_log'][0][2], 'sources read once per week of the same baseline (12 history + current), human class' );
 $check = sn_health_check_ml_cadence_for( $env );
 $note  = (string) ( $check['findings'][0]['note'] ?? '' );
-ok( false !== strpos( $note, '/a/ (this week 7 vs usual 77)' ) && false !== strpos( $note, 'Google (this week 5 vs usual 40)' ), 'the health note carries the arithmetic: ' . $note );
+ok( false !== strpos( $note, '/a (this week 7 vs usual 77)' ) && false !== strpos( $note, 'Google (this week 5 vs usual 40)' ), 'the health note carries the arithmetic: ' . $note );
 
 echo "\nGroup: the floor folds small surfaces into (withheld)\n";
 ok( 3 === SNT_MOVERS_FLOOR, 'the movers noise floor stays at 3' );
@@ -122,6 +133,31 @@ ok( isset( $vf['movers'] ) && false === strpos( (string) $json, 'tiny-one' ) && 
 ok( array( 'items' => 2, 'current' => 0, 'usual' => 4, 'shortfall' => 4 ) === ( $paths['withheld'] ?? null ), 'the two tiny pages fold into one (withheld) bucket: 2 items, this week 0 vs usual 4' );
 ok( array( 'items' => 1, 'current' => 0, 'usual' => 2, 'shortfall' => 2 ) === ( $src['withheld'] ?? null ), 'the tiny referrer folds into (withheld) too' );
 ok( false !== strpos( $note, '(withheld)' ), 'the note says what was withheld, never who' );
+
+echo "\nGroup: what is not a page of the site, or not a known source, goes by its label\n";
+// History: /resume/ 14 or 28 a week (usual 21), two forms of one coded link 14
+// and 7, two other paths 14 each, a page under /cv/ 7. This week: /resume/ 7 and
+// 7 from the coded link.
+$rows = array();
+for ( $w = 1; $w <= 12; $w++ ) {
+	$s    = $cur0 - 7 * $w * DAY_IN_SECONDS;
+	$rows = array_merge( $rows, mv_week( $s, '/resume/', 0 === $w % 2 ? 2 : 4, 1 ), mv_week( $s, '/r/ab12', 2, 1 ), mv_week( $s, '/r/ab12/', 1, 1 ), mv_week( $s, '/some words here', 2, 1 ), mv_week( $s, '/not-a-page/', 2, 1 ), mv_week( $s, '/cv/talks/', 1, 1 ) );
+	$GLOBALS['__sources'][ $day( $s ) ] = array(
+		array( 'value' => 'two words', 'views' => 20, 'visits' => 7 ),
+		array( 'value' => 'example.org', 'views' => 15, 'visits' => 7 ),
+		array( 'value' => 'three more words', 'views' => 10, 'visits' => 7 ),
+	);
+}
+$rows = array_merge( $rows, mv_week( $cur0, '/resume/', 1, 1 ), mv_week( $cur0, '/r/ab12/', 1, 1 ) );
+$GLOBALS['__rows'] = $rows;
+$GLOBALS['__sources'][ $day( $cur0 ) ] = array( array( 'value' => 'two words', 'views' => 4, 'visits' => 2 ), array( 'value' => 'three more words', 'views' => 2, 'visits' => 2 ) );
+$env    = snt_ml_cadence_flags( $now );
+$movers = $env['flags'][0]['movers'] ?? array();
+$row    = static fn( $k, $c, $u ) => array( 'key' => $k, 'current' => $c, 'usual' => $u, 'shortfall' => $u - $c );
+ok( array( $row( '(unmatched)', 0, 28 ), $row( '/resume', 14, 42 ), $row( '/cv/talks', 0, 7 ) ) === ( $movers['paths']['top'] ?? null ), 'a coded link counts for the page it opens, a page under /cv/ is a page, and the other paths add up as (unmatched)' );
+ok( array( $row( '(invalid)', 6, 30 ), $row( 'example.org', 0, 15 ) ) === ( $movers['sources']['top'] ?? null ), 'a hostname keeps its name, and the names that are not one add up as (invalid)' );
+$note = (string) ( sn_health_check_ml_cadence_for( $env )['findings'][0]['note'] ?? '' );
+ok( '' !== $note && ! preg_match( '/ab12|words/', $note . json_encode( $env ) ), 'neither the flag nor the note names a code' );
 
 echo "\nGroup: spread thin when no single page dominates\n";
 $rows = array();

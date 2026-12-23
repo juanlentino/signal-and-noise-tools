@@ -204,11 +204,34 @@ function snt_sn_scan_scope_error( $message ) {
 }
 
 /**
+ * Whether a scan may read an id its caller named: an attachment for
+ * orphan_media, else a post inside the corpus statuses and public post types,
+ * the test the corpus reads apply (inc/corpus-inspect.php).
+ *
+ * @param int    $id
+ * @param string $scan_type
+ * @return bool
+ */
+function snt_sn_scan_id_allowed( $id, $scan_type ) {
+	$post = get_post( $id );
+	if ( ! $post ) {
+		return false;
+	}
+	if ( 'orphan_media' === $scan_type ) {
+		return 'attachment' === $post->post_type;
+	}
+	return in_array( (string) $post->post_status, SNT_CORPUS_STATUSES, true ) && snt_corpus_post_type_allowed( (string) $post->post_type );
+}
+
+/**
  * @param array  $scope
  * @param string $scan_type
+ * @param int    $skipped   Set to the number of named ids that resolve to nothing the scan may read.
  * @return array|null|WP_Error
  */
-function snt_sn_scan_resolve_scope( $scope, $scan_type ) {
+function snt_sn_scan_resolve_scope( $scope, $scan_type, &$skipped = 0 ) {
+	$skipped = 0;
+
 	$kind = isset( $scope['kind'] ) ? (string) $scope['kind'] : 'all';
 	if ( ! in_array( $kind, array( 'all', 'post_ids', 'modified_since' ), true ) ) {
 		return snt_sn_scan_scope_error( __( 'scope.kind must be one of: all, post_ids, modified_since.', 'signal-and-noise-tools' ) );
@@ -230,7 +253,11 @@ function snt_sn_scan_resolve_scope( $scope, $scan_type ) {
 		if ( empty( $ids ) ) {
 			return snt_sn_scan_scope_error( __( 'scope.kind "post_ids" requires a non-empty scope.post_ids array.', 'signal-and-noise-tools' ) );
 		}
-		return $ids;
+		$allowed = array_values( array_filter( $ids, static function ( $id ) use ( $scan_type ) {
+			return snt_sn_scan_id_allowed( $id, $scan_type );
+		} ) );
+		$skipped = count( $ids ) - count( $allowed );
+		return $allowed; // Empty means none: no adapter widens an empty list to every post.
 	}
 
 	// 'modified_since': walk the relevant corpus (posts for the five
@@ -382,7 +409,7 @@ function snt_ability_sn_scan_impl( $input ) {
 	}
 
 	$scope = is_array( $input['scope'] ?? null ) ? $input['scope'] : array();
-	$allowed_ids = snt_sn_scan_resolve_scope( $scope, $scan_type );
+	$allowed_ids = snt_sn_scan_resolve_scope( $scope, $scan_type, $ids_skipped );
 	if ( is_wp_error( $allowed_ids ) ) {
 		return $allowed_ids;
 	}
@@ -411,7 +438,7 @@ function snt_ability_sn_scan_impl( $input ) {
 	}
 
 	$posts_examined = (int) ( $raw['posts_examined'] ?? 0 );
-	$posts_skipped  = (int) ( $raw['posts_skipped'] ?? 0 );
+	$posts_skipped  = (int) ( $raw['posts_skipped'] ?? 0 ) + $ids_skipped;
 	$truncated_scan = ! empty( $raw['truncated'] );
 	$raw_candidates = is_array( $raw['candidates'] ?? null ) ? $raw['candidates'] : array();
 

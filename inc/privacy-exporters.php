@@ -8,8 +8,9 @@
  *
  * SCOPE — what counts as personal data here:
  *   The ONLY persisted per-person PII the plugin stores is the plaintext
- *   login username on each successful-login row in the audit log option
- *   `sn_audit_log_v1` (SN_AUDIT_OPTION) → `login_success[] = { ts, user }`
+ *   login username on each successful-login row of the audit log
+ *   (SN_AUDIT_EVENTS_OPTION, inc/audit-log-events.php) →
+ *   `login_success[] = { ts, user }`
  *   (see inc/audit-log.php::snt_audit_record_login_success_impl()).
  *
  *   Explicitly OUT of scope (no per-person PII, so nothing to export/erase):
@@ -42,10 +43,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * ════════════════════════════════════════════════════════════════════════ */
 
 /**
- * Split an audit blob's login_success rows into those belonging to a given
+ * Split the audit log's login_success rows into those belonging to a given
  * user_login and those that don't.
  *
- * @param array  $blob       The SN_AUDIT_OPTION blob (or any array; tolerant of a missing login_success key).
+ * @param array  $blob       snt_audit_get_events() (or any array; tolerant of a missing login_success key).
  * @param string $user_login The username to match (exact, case-sensitive — usernames are stored verbatim).
  * @return array{0:array,1:array} [ $matched_rows, $remaining_rows ] (both re-indexed).
  */
@@ -106,8 +107,7 @@ function sn_privacy_export_login_audit( $email, $page = 1 ) {
 		);
 	}
 
-	$blob = get_option( SN_AUDIT_OPTION, array() );
-	list( $matched ) = sn_privacy_match_login_rows( $blob, $user->user_login );
+	list( $matched ) = sn_privacy_match_login_rows( snt_audit_get_events(), $user->user_login );
 
 	$data = array();
 	foreach ( $matched as $i => $row ) {
@@ -158,8 +158,8 @@ add_filter( 'wp_privacy_personal_data_erasers', 'sn_privacy_register_eraser' );
  * Erase the login-audit rows for the user with the given email.
  *
  * Removes every successful-login row whose stored username matches the
- * resolved user_login, persisting the trimmed blob (other subtrees — counters,
- * schema_version — left untouched).
+ * resolved user_login; the other rows and the counters stay. When the store
+ * refuses the write, the rows are reported as retained.
  *
  * @param string $email Email address of the data subject.
  * @param int    $page  Page number (begins at 1). Unused — single page.
@@ -178,16 +178,19 @@ function sn_privacy_erase_login_audit( $email, $page = 1 ) {
 		);
 	}
 
-	$blob = get_option( SN_AUDIT_OPTION, array() );
-	list( $matched, $remaining ) = sn_privacy_match_login_rows( $blob, $user->user_login );
-
-	$removed = ! empty( $matched );
-	if ( $removed ) {
-		if ( ! is_array( $blob ) ) {
-			$blob = array();
+	$matched = array();
+	$stored  = snt_audit_update_events(
+		static function ( $events ) use ( $user, &$matched ) {
+			list( $matched, $events['login_success'] ) = sn_privacy_match_login_rows( $events, $user->user_login );
+			return $events;
 		}
-		$blob['login_success'] = $remaining;
-		update_option( SN_AUDIT_OPTION, $blob, true );
+	);
+
+	$removed = $stored && ! empty( $matched );
+	if ( ! $stored ) {
+		$messages[] = __( 'The Signal & Noise login-audit records could not be changed. Run the request again.', 'signal-and-noise-tools' );
+	}
+	if ( $removed ) {
 		$messages[] = sprintf(
 			/* translators: %d: number of login-audit rows removed. */
 			__( 'Removed %d Signal & Noise login-audit record(s).', 'signal-and-noise-tools' ),
@@ -197,7 +200,7 @@ function sn_privacy_erase_login_audit( $email, $page = 1 ) {
 
 	return array(
 		'items_removed'  => $removed,
-		'items_retained' => false,
+		'items_retained' => ! $stored,
 		'messages'       => $messages,
 		'done'           => true,
 	);

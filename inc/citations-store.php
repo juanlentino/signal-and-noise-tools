@@ -144,30 +144,45 @@ function sn_cit_record( $source, $target, $post_id = 0 ) {
 }
 
 /**
+ * Store that a claim has had its turn, before its page is asked for: whatever
+ * happens to the rest of the check, the queue moves on.
+ *
+ * @param int $id Row id.
+ * @return void
+ */
+function sn_cit_mark_checked( $id ) {
+	global $wpdb;
+	$wpdb->update( sn_cit_table(), array( 'last_checked_gmt' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+}
+
+/**
  * Write a verdict. The ONLY place tier is persisted. It writes nothing else of
  * the owner's: whether a citation is shown is sn_cit_set_approved()'s alone.
+ * A title the column cannot hold is left out, and the verdict is stored.
  *
- * @param int    $id
- * @param string $tier   One of SN_CIT_TIERS.
- * @param int    $status HTTP status observed, 0 when no response.
- * @param string $title  Source page title, best effort.
- * @return bool
+ * @param int         $id
+ * @param string      $tier   One of SN_CIT_TIERS.
+ * @param int         $status HTTP status observed, 0 when no response.
+ * @param string|null $title  Source page title, best effort; null keeps the stored one.
+ * @return bool Whether the verdict was written.
  */
-function sn_cit_update_verdict( $id, $tier, $status = 0, $title = '' ) {
+function sn_cit_update_verdict( $id, $tier, $status = 0, $title = null ) {
 	global $wpdb;
 	if ( ! in_array( $tier, SN_CIT_TIERS, true ) ) {
 		return false;
 	}
-	return (bool) $wpdb->update(
-		sn_cit_table(),
-		array(
-			'tier'             => $tier,
-			'last_status'      => (int) $status,
-			'source_title'     => substr( (string) $title, 0, 255 ),
-			'last_checked_gmt' => gmdate( 'Y-m-d H:i:s' ),
-		),
-		array( 'id' => (int) $id )
+	$set   = array(
+		'tier'             => $tier,
+		'last_status'      => (int) $status,
+		'source_title'     => mb_substr( (string) $title, 0, 255, 'UTF-8' ),
+		'last_checked_gmt' => gmdate( 'Y-m-d H:i:s' ),
 	);
+	$where = array( 'id' => (int) $id );
+	if ( null !== $title && false !== $wpdb->update( sn_cit_table(), $set, $where ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		return true;
+	}
+	unset( $set['source_title'] );
+	return false !== $wpdb->update( sn_cit_table(), $set, $where ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 }
 
 /**
@@ -298,7 +313,7 @@ function sn_cit_forgettable_all() {
 /**
  * Rows due for a check: never checked, or checked longer ago than the window.
  * Ordered never-checked first so a new claim is adjudicated before an old one is
- * re-adjudicated.
+ * re-adjudicated, then the one checked longest ago.
  *
  * @param int $limit
  * @param int $stale_days
@@ -314,7 +329,7 @@ function sn_cit_due_for_check( $limit = 10, $stale_days = 7 ) {
 			"SELECT * FROM {$table}
 			  WHERE last_checked_gmt IS NULL
 			     OR last_checked_gmt < ( UTC_TIMESTAMP() - INTERVAL %d DAY )
-			  ORDER BY ( last_checked_gmt IS NOT NULL ), first_seen_gmt ASC
+			  ORDER BY ( last_checked_gmt IS NOT NULL ), last_checked_gmt ASC, first_seen_gmt ASC
 			  LIMIT %d",
 			(int) $stale_days,
 			(int) $limit

@@ -8,10 +8,10 @@
  * screen the window does not reach. This is that reading's native twin:
  * the same option, the same render-time retention (`sn_httpdiag_visible()`,
  * never written back), the calls flattened across pages and sorted slowest
- * first. The log stores scheme+host+path; the ledger paints the host alone,
- * so no path segment (an id, a slug) reaches the window. The Site Health
- * panel stays: an export reads it. Same capability (manage_options), so no
- * new exposure. Read only; the module has no write to twin.
+ * first. The log stores scheme+host, and the path for WordPress's own API;
+ * the ledger paints the host alone. The Site Health panel stays: an export
+ * reads it. Same capability (manage_options), so no new exposure. Read only;
+ * the module has no write to twin.
  *
  * @package SignalNoiseTools
  * @since 17.4.0

@@ -154,58 +154,34 @@ function snt_deploy_history_get( $limit = null ) {
 }
 
 /**
- * Return true if a specific (package, version) pair is already in history.
+ * Whether the package's newest row is this version: its install is on record.
+ * An older version put back is not, its row is further down.
  *
- * Used by snt_deploy_history_version_check() to dedupe against records
- * the upgrader_process_complete hook may have written for the same
- * version. Linear scan over at most SNT_DEPLOY_HISTORY_MAX_ROWS rows;
- * no DB query (snt_deploy_history_get reads once).
- *
- * @since 4.1.5
- * @param string $package_key 'plugin' or 'theme'
- * @param string $version     Version string with or without leading 'v'.
+ * @param string $package_key 'plugin' or 'theme'.
+ * @param string $version     Version, with or without a leading 'v'.
  * @return bool
  */
-function snt_deploy_history_has_version( $package_key, $version ) {
-	if ( ! isset( SNT_DEPLOY_HISTORY_PACKAGES[ $package_key ] ) ) {
-		return false;
-	}
-	$repo       = SNT_DEPLOY_HISTORY_PACKAGES[ $package_key ]['repo'];
-	$target_ref = 'v' . ltrim( (string) $version, 'v' );
-
+function snt_deploy_history_is_newest( $package_key, $version ) {
+	$repo = SNT_DEPLOY_HISTORY_PACKAGES[ $package_key ]['repo'] ?? '';
 	foreach ( snt_deploy_history_get() as $row ) {
-		$row_repo = isset( $row['repo'] ) ? (string) $row['repo'] : '';
-		$row_ref  = isset( $row['ref'] )  ? (string) $row['ref']  : '';
-		if ( $row_repo === $repo && $row_ref === $target_ref ) {
-			return true;
+		if ( $repo === ( $row['repo'] ?? '' ) ) {
+			return 'v' . ltrim( (string) $version, 'v' ) === ( $row['ref'] ?? '' );
 		}
 	}
 	return false;
 }
 
 /**
- * When this version was last recorded in deploy history, as a Unix time, or
- * 0. 20.7.0: the rollover asks "did WordPress's updater install this just
- * now?", and presence alone cannot answer it (a rollback to an older version
- * finds its old row).
+ * Whether an update purge has run since the newest install. The theme sends
+ * one purge in an update request, once the new files are there; a package
+ * that the same request installs after it still has a purge to come.
  *
- * @param string $package_key 'plugin' or 'theme'.
- * @param string $version     Version, with or without a leading 'v'.
- * @return int
+ * @return bool
  */
-function snt_deploy_history_recorded_at( $package_key, $version ) {
-	if ( ! isset( SNT_DEPLOY_HISTORY_PACKAGES[ $package_key ] ) ) {
-		return 0;
-	}
-	$repo   = SNT_DEPLOY_HISTORY_PACKAGES[ $package_key ]['repo'];
-	$target = 'v' . ltrim( (string) $version, 'v' );
-	$latest = 0;
-	foreach ( snt_deploy_history_get() as $row ) {
-		if ( $repo === ( $row['repo'] ?? '' ) && $target === ( $row['ref'] ?? '' ) ) {
-			$latest = max( $latest, (int) strtotime( (string) ( $row['created_at'] ?? '' ) ) );
-		}
-	}
-	return $latest;
+function snt_deploy_history_update_purged() {
+	$now = time();
+	$at  = (int) strtotime( (string) ( snt_deploy_history_get( 1 )[0]['created_at'] ?? '' ) );
+	return $at > 0 && function_exists( 'snt_purge_ran_recently' ) && snt_purge_ran_recently( 'update', $now - $at, $now );
 }
 
 /**
@@ -260,69 +236,54 @@ function snt_deploy_history_merged( array $repos, $limit = 5 ) {
 }
 
 /**
- * Hook handler — records SN package installs into the local history.
+ * Hook handler: records an install of our plugin or theme as it happens. Any
+ * other package is ignored.
  *
- * `upgrader_process_complete` fires AFTER the install completes
- * successfully (a WP_Error from the upgrader prevents the hook).
- * So recording `conclusion=success` unconditionally is safe.
+ * WordPress names the packages of an update as a list on the Updates screen
+ * ('plugins', 'themes') and one at a time in the background ('plugin',
+ * 'theme'). The version is read from the file that has just been written, so
+ * a theme object this request built before the update does not answer for it.
+ * No row when that is still the newest row's version, or when a single update
+ * ended in an error: WordPress puts the old files back.
  *
- * Filters to *only* SN packages by matching the upgrader's hook_extra
- * against SNT_DEPLOY_HISTORY_PACKAGES — any other plugin/theme update
- * the user does in wp-admin (jetpack, woocommerce, etc.) is ignored.
- *
- * Versions are read POST-install via `get_plugin_data()` /
- * `wp_get_theme()` so the recorded `ref` reflects what's actually
- * on disk now (vs. what the upgrader claimed to be installing).
- *
- * @param WP_Upgrader $upgrader   The upgrader instance (unused; kept for hook signature).
- * @param array       $hook_extra { action, type, plugins[], themes[], bulk }
+ * @param WP_Upgrader $upgrader   The upgrader; its skin holds the result.
+ * @param array       $hook_extra { action, type, plugins[], themes[], plugin, theme }
  */
 function snt_deploy_history_on_upgrader_complete( $upgrader, $hook_extra ) {
-	unset( $upgrader );
-	if ( ! is_array( $hook_extra ) || empty( $hook_extra['type'] ) ) {
+	if ( ! is_array( $hook_extra ) || ! in_array( $hook_extra['action'] ?? '', array( 'update', 'install' ), true ) ) {
 		return;
 	}
-	$action = isset( $hook_extra['action'] ) ? (string) $hook_extra['action'] : '';
-	if ( 'update' !== $action && 'install' !== $action ) {
-		return;
-	}
-
-	if ( 'plugin' === $hook_extra['type'] && ! empty( $hook_extra['plugins'] ) && is_array( $hook_extra['plugins'] ) ) {
-		$target = SNT_DEPLOY_HISTORY_PACKAGES['plugin']['upgrader_id'];
-		foreach ( $hook_extra['plugins'] as $plugin_basename ) {
-			if ( (string) $plugin_basename !== $target ) {
-				continue;
-			}
-			if ( ! function_exists( 'get_plugin_data' ) ) {
-				require_once ABSPATH . 'wp-admin/includes/plugin.php';
-			}
-			$plugin_file = WP_PLUGIN_DIR . '/' . $target;
-			if ( ! file_exists( $plugin_file ) ) {
-				continue;
-			}
-			$data    = get_plugin_data( $plugin_file, false, false );
-			$version = isset( $data['Version'] ) ? (string) $data['Version'] : '';
-			if ( '' !== $version ) {
-				snt_deploy_history_record( 'plugin', $version );
-			}
+	foreach ( SNT_DEPLOY_HISTORY_PACKAGES as $key => $package ) {
+		$id     = $package['upgrader_id'];
+		$listed = in_array( $id, (array) ( $hook_extra[ $key . 's' ] ?? array() ), true );
+		$single = ( $hook_extra[ $key ] ?? '' ) === $id && ! is_wp_error( $upgrader->skin->result ?? null );
+		if ( ( $hook_extra['type'] ?? '' ) !== $key || ( ! $listed && ! $single ) ) {
+			continue;
 		}
-	}
-
-	if ( 'theme' === $hook_extra['type'] && ! empty( $hook_extra['themes'] ) && is_array( $hook_extra['themes'] ) ) {
-		$target = SNT_DEPLOY_HISTORY_PACKAGES['theme']['upgrader_id'];
-		foreach ( $hook_extra['themes'] as $theme_stylesheet ) {
-			if ( (string) $theme_stylesheet !== $target ) {
-				continue;
-			}
-			$theme   = wp_get_theme( $target );
-			$version = $theme->exists() ? (string) $theme->get( 'Version' ) : '';
-			if ( '' !== $version ) {
-				snt_deploy_history_record( 'theme', $version );
-			}
+		$file    = 'plugin' === $key ? WP_PLUGIN_DIR . '/' . $id : get_theme_root( $id ) . '/' . $id . '/style.css';
+		$version = is_readable( $file ) ? trim( (string) get_file_data( $file, array( 'version' => 'Version' ) )['version'] ) : '';
+		if ( ! snt_deploy_history_is_newest( $key, $version ) ) {
+			snt_deploy_history_record( $key, $version ); // refuses an empty version.
 		}
 	}
 }
 add_action( 'upgrader_process_complete', 'snt_deploy_history_on_upgrader_complete', 10, 2 );
+
+/**
+ * After a background run: when WordPress undid the plugin's update because of
+ * a fatal error, the version it put back (the one that runs now) is an
+ * install of its own.
+ *
+ * @param array $results Core's results, by type, one entry for each update.
+ */
+function snt_deploy_history_on_update_undone( $results ) {
+	foreach ( (array) ( $results['plugin'] ?? array() ) as $update ) {
+		if ( SNT_DEPLOY_HISTORY_PACKAGES['plugin']['upgrader_id'] === ( $update->item->plugin ?? '' ) && is_wp_error( $update->result ) && in_array( 'plugin_update_fatal_error_rollback_successful', $update->result->get_error_codes(), true ) ) {
+			snt_deploy_history_record( 'plugin', SNT_VERSION );
+		}
+	}
+}
+add_action( 'automatic_updates_complete', 'snt_deploy_history_on_update_undone' );
 
 /**
  * Admin-init version-check — self-heals the self-observation gap.
@@ -345,11 +306,9 @@ add_action( 'upgrader_process_complete', 'snt_deploy_history_on_upgrader_complet
  *   - Version compare is in-memory string equality.
  *   - DB write only on actual version change.
  *
- * Dedupe: the upgrader_process_complete hook (from v4.1.5+) WILL fire
- * correctly on future installs since the handler now exists in v4.1.4+
- * memory. To avoid double-recording the same version once that path
- * works, snt_deploy_history_has_version() scans existing history
- * before writing.
+ * Dedupe: the upgrader_process_complete hook records an install while it
+ * happens, so a version that is the package's newest row already
+ * (snt_deploy_history_is_newest()) gets no second one here.
  *
  * Capability check: only fires for users with `manage_options` — those
  * are the only users who see the dashboard anyway, so we don't burn
@@ -402,16 +361,10 @@ function snt_deploy_history_version_check() {
 	if ( '' !== $current_plugin ) {
 		$seen_plugin = isset( $sentinel['plugin'] ) ? (string) $sentinel['plugin'] : '';
 		if ( $seen_plugin !== $current_plugin ) {
-			// Sentinel says we haven't observed this version yet.
-			// Double-check via history scan in case the upgrader hook
-			// already recorded it during the install request (relevant
-			// for v4.1.5 → v4.1.6 and beyond).
-			// Installed through the updater only if its hook recorded this
-			// version in the last 15 minutes (a rollback finds an old row).
-			if ( snt_deploy_history_recorded_at( 'plugin', $current_plugin ) < time() - 15 * MINUTE_IN_SECONDS ) {
+			// The updater's hook records its updates, so a version that is not
+			// the newest row came another way: an upload, a copy, a rollback.
+			if ( ! snt_deploy_history_is_newest( 'plugin', $current_plugin ) ) {
 				$via_updater = false;
-			}
-			if ( ! snt_deploy_history_has_version( 'plugin', $current_plugin ) ) {
 				snt_deploy_history_record( 'plugin', $current_plugin );
 			}
 			$prior_plugin       = $seen_plugin;
@@ -423,12 +376,8 @@ function snt_deploy_history_version_check() {
 	if ( '' !== $current_theme ) {
 		$seen_theme = isset( $sentinel['theme'] ) ? (string) $sentinel['theme'] : '';
 		if ( $seen_theme !== $current_theme ) {
-			// Installed through the updater only if its hook recorded this
-			// version in the last 15 minutes (a rollback finds an old row).
-			if ( snt_deploy_history_recorded_at( 'theme', $current_theme ) < time() - 15 * MINUTE_IN_SECONDS ) {
+			if ( ! snt_deploy_history_is_newest( 'theme', $current_theme ) ) {
 				$via_updater = false;
-			}
-			if ( ! snt_deploy_history_has_version( 'theme', $current_theme ) ) {
 				snt_deploy_history_record( 'theme', $current_theme );
 			}
 			$sentinel['theme'] = $current_theme;
@@ -456,7 +405,7 @@ function snt_deploy_history_version_check() {
 		// 20.7.0: an update through WordPress already purged (the theme's
 		// update purge, inside the update request), so this second purge only
 		// emptied caches again. It stays for deploys that bypass the updater.
-		$update_purged = $via_updater && function_exists( 'snt_purge_ran_recently' ) && snt_purge_ran_recently( 'update', 15 * MINUTE_IN_SECONDS );
+		$update_purged = $via_updater && snt_deploy_history_update_purged();
 		// Owner 2026-10-05 (option B): a plugin-only change whose release says
 		// it changes nothing public needs no rollover either (the theme's update
 		// purge skips it for the same reason). A theme change always rolls over,
@@ -536,7 +485,7 @@ function snt_deploy_history_purge_rollover_run() {
 	// that bypassed the updater always runs: no update purge saw its files.
 	$bypassed = (bool) get_option( 'snt_rollover_bypassed_updater', false );
 	delete_option( 'snt_rollover_bypassed_updater' );
-	if ( ! $bypassed && function_exists( 'snt_purge_ran_recently' ) && snt_purge_ran_recently( 'update', 15 * MINUTE_IN_SECONDS ) ) {
+	if ( ! $bypassed && snt_deploy_history_update_purged() ) {
 		return;
 	}
 	if ( has_filter( 'sn_purge_all_caches_result' ) ) {

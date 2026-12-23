@@ -148,8 +148,14 @@ function snt_ml_vec_cosine( $a, $b ) {
 	return $dot / ( sqrt( $ma ) * sqrt( $mb ) );
 }
 
-/** The text a note is embedded from: title carries the argument, body carries the vocabulary. */
+/**
+ * The text a note is embedded from: title carries the argument, body carries the vocabulary.
+ * Empty for a post with a password: its text is sent to no service.
+ */
 function snt_ml_embed_text_for_post( $post ) {
+	if ( '' !== (string) get_post_field( 'post_password', $post ) ) {
+		return '';
+	}
 	$title = (string) get_the_title( $post );
 	$body  = (string) wp_strip_all_tags( sn_scheduled_visible_content( get_post_field( 'post_content', $post ) ) );
 	// bge truncates around 512 tokens; sending a whole 600-word note wastes the

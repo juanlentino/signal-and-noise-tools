@@ -16,6 +16,7 @@
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 
+require __DIR__ . '/lib/wp-core-blocks.php'; // core's own HTML reader.
 error_reporting( E_ALL );
 $GLOBALS['__php_errors'] = array();
 set_error_handler( function ( $no, $str, $file, $line ) {
@@ -151,6 +152,15 @@ $GLOBALS['__ctx_id']       = 10;
 ob_start(); sn_prov_machine_pointers_emit(); $out = ob_get_clean();
 ok( false !== strpos( $out, 'id="sn-verification-manifest"' ) && false !== strpos( $out, '0abc-def1' ), 'a signed singular subject emits the manifest' );
 ok( 1 === substr_count( $out, '</script>' ) && false !== strpos( $out, '\/' ), 'slash-escaping is ON (every / in the JSON is \/) and exactly ONE </script> exists — the tag closer — so no payload byte sequence can close the tag early' );
+$uid_10 = $GLOBALS['__uids'][10];
+foreach ( array( '</script><meta name="early">', '<!--<script>', '<!-- <SCRIPT ', ']]>' ) as $piece ) {
+	$GLOBALS['__uids'][10] = $piece;
+	ob_start(); sn_prov_machine_pointers_emit(); $out = ob_get_clean();
+	$tags = new WP_HTML_Tag_Processor( $out . '<meta name="after">' );
+	$tags->next_tag(); $json = $tags->get_modifiable_text(); $tags->next_tag();
+	ok( 'after' === $tags->get_attribute( 'name' ) && $piece === ( json_decode( $json, true )['subject']['uid'] ?? null ), 'a value that holds ' . $piece . ' is read back whole, and the next tag is the page\'s own' );
+}
+$GLOBALS['__uids'][10] = $uid_10;
 $GLOBALS['__ctx_id'] = 99;
 ob_start(); sn_prov_machine_pointers_emit(); $out2 = ob_get_clean();
 ok( '' === $out2, 'an unsigned subject emits NOTHING — absence, no empty scaffold' );

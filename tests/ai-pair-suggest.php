@@ -56,6 +56,7 @@ function mk_post( $id, $title, $name, $content, $status = 'publish' ) {
 	return $p;
 }
 function get_post( $id ) { return $GLOBALS['__posts'][ (int) $id ] ?? null; }
+function is_post_publicly_viewable( $p ) { return 'publish' === $p->post_status; } // Every fixture is a note.
 
 $GLOBALS['__can_edit'] = true;
 function current_user_can( $cap, $id = 0 ) { return $GLOBALS['__can_edit']; }

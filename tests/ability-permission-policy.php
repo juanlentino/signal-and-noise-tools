@@ -138,7 +138,7 @@ $tier_a = array(
 	'signal-noise/sn-posts', 'signal-noise/sn-scan', 'signal-noise/sn-validate',
 	'signal-noise/get-post-content', 'signal-noise/list-posts', 'signal-noise/duplicate-body-scan',
 	'signal-noise/draft-echoes', 'signal-noise/near-duplicate-scan', 'signal-noise/keyword-candidates',
-	'signal-noise/link-candidates', 'signal-noise/topic-clusters', 'signal-noise/cadence-flags',
+	'signal-noise/link-candidates', 'signal-noise/topic-clusters',
 );
 
 echo "\nGroup: Tier A reads at edit_others_posts\n";
@@ -148,7 +148,7 @@ foreach ( $tier_a as $slug ) {
 	// A write tier-A ability would be the whole policy inverted.
 	ok( 'true' === ( $reg[ $slug ]['readonly'] ?? '' ), "tier A is readonly: $slug" );
 }
-ok( 12 === count( $tier_a ), 'exactly 12 abilities in tier A' );
+ok( 11 === count( $tier_a ), 'exactly 11 abilities in tier A' );
 
 echo "\nGroup: nothing ELSE quietly joined tier A\n";
 $actual_a = array();
@@ -176,6 +176,7 @@ $must_stay = array(
 	'signal-noise/sn-site-facts'        => 'settings drift + telemetry',
 	'signal-noise/list-cron-events'     => 'scheduler internals',
 	'signal-noise/get-cron-history'     => 'scheduler internals',
+	'signal-noise/cadence-flags'        => 'scheduler internals + visitor analytics',
 	'signal-noise/get-deploy-status'    => 'deploy infrastructure',
 	'signal-noise/anchor-status'        => 'provenance chain state',
 );

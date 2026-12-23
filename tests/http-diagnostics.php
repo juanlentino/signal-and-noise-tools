@@ -3,9 +3,10 @@
  * Admin-request HTTP-call diagnosis — fixture tests.
  *
  * Covers inc/http-diagnostics.php:
- *   - sn_httpdiag_sanitize_url(): scheme+host+path ONLY — query/fragment/
- *     userinfo are UNSTORABLE (a hostile URL carrying a secret in its query
- *     string must never reach the returned string).
+ *   - sn_httpdiag_sanitize_url(): scheme+host ONLY, and the path for the
+ *     hosts in SN_HTTPDIAG_PATH_HOSTS; query/fragment/userinfo never.
+ *   - sn_httpdiag_visible() and sn_httpdiag_clean_stored(): stored entries
+ *     read, and are rewritten once, in that same form.
  *   - sn_httpdiag_capture(): duration math off the http_request_args
  *     stamp, unstamped calls skipped outright.
  *   - sn_httpdiag_record(): ring-buffer cap at 50 entries (oldest dropped),
@@ -61,7 +62,11 @@ $GLOBALS['__test_option_autoload'] = array();
 function get_option( $key, $default = false ) {
 	return array_key_exists( $key, $GLOBALS['__test_options'] ) ? $GLOBALS['__test_options'][ $key ] : $default;
 }
+$GLOBALS['__test_refuse_write'] = '';
+$GLOBALS['__test_writes'] = array();
 function update_option( $key, $value, $autoload = null ) {
+	$GLOBALS['__test_writes'][] = $key;
+	if ( $key === $GLOBALS['__test_refuse_write'] ) { return false; }
 	$GLOBALS['__test_options'][ $key ]          = $value;
 	$GLOBALS['__test_option_autoload'][ $key ] = $autoload;
 	return true;
@@ -90,10 +95,10 @@ $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "  PASS: $m\n"; } else { $fail++; echo "  FAIL: $m\n"; } }
 
 // ═══════════════════════════════════════════════════════════════════════
-echo "Group: sn_httpdiag_sanitize_url — scheme+host+path ONLY, secrets unstorable\n";
+echo "Group: sn_httpdiag_sanitize_url: scheme and host, a path only for the listed hosts\n";
 $hostile = 'https://api.example.com/sql?token=SECRET&key=x#f';
 $clean   = sn_httpdiag_sanitize_url( $hostile );
-ok( 'https://api.example.com/sql' === $clean, 'hostile URL reduced to scheme+host+path' );
+ok( 'https://api.example.com' === $clean, 'a URL is reduced to scheme and host' );
 ok( false === strpos( $clean, 'SECRET' ), 'the query-string SECRET is ABSENT from the stored value' );
 ok( false === strpos( $clean, 'token' ), 'the query key name itself is also absent' );
 ok( false === strpos( $clean, '#' ), 'the fragment is absent' );
@@ -101,9 +106,21 @@ ok( false === strpos( $clean, '#' ), 'the fragment is absent' );
 $userinfo = 'https://user:pass@api.example.com/path?x=1';
 $clean_ui = sn_httpdiag_sanitize_url( $userinfo );
 ok( false === strpos( $clean_ui, 'user' ) && false === strpos( $clean_ui, 'pass' ), 'userinfo (user:pass@) is absent' );
-ok( 'https://api.example.com/path' === $clean_ui, 'userinfo URL still reduces to scheme+host+path' );
+ok( 'https://api.example.com' === $clean_ui, 'userinfo URL still reduces to scheme and host' );
 
 ok( '' === sn_httpdiag_sanitize_url( 'not a url at all' ), 'unparseable URL (no host) returns empty string, never the raw input' );
+ok( array( 'api.wordpress.org' ) === SN_HTTPDIAG_PATH_HOSTS, "a path is kept for WordPress.org's API and no other host" );
+foreach ( array(
+	'https://api.wordpress.org/core/version-check/1.7/?version=7.2#x' => 'https://api.wordpress.org/core/version-check/1.7/',
+	'https://API.WordPress.org/plugins/update-check/1.1/'             => 'https://API.WordPress.org/plugins/update-check/1.1/',
+	'https://api.wordpress.org.example.com/a/b'                       => 'https://api.wordpress.org.example.com',
+	'https://api.wordpress.org@example.com/a/b'                       => 'https://example.com',
+	'https://example.com/services/T0/B0/abcdef'                       => 'https://example.com',
+	'http://example.com:8443/a?b=c'                                   => 'http://example.com',
+	'//example.com/a'                                                 => '//example.com',
+) as $url => $kept ) {
+	ok( $kept === sn_httpdiag_sanitize_url( $url ) && $kept === sn_httpdiag_sanitize_url( $kept ), "$url is kept as $kept, and stays so when it is read back" );
+}
 
 // ═══════════════════════════════════════════════════════════════════════
 echo "\nGroup: sn_httpdiag_capture — duration math + unstamped-call skip\n";
@@ -122,7 +139,7 @@ ok( 1 === count( $buf ), 'stamped call is captured' );
 ok( $buf[0]['ms'] >= 150 && $buf[0]['ms'] <= 500, 'captured duration is roughly the elapsed ~200ms (tolerant of CI jitter): got ' . $buf[0]['ms'] );
 ok( 200 === $buf[0]['code'], 'captured code == 200' );
 ok( false === $buf[0]['error'], 'captured error flag is false on a normal response' );
-ok( 'https://api.example.com/thing' === $buf[0]['url'], 'captured url is already sanitized (no query string)' );
+ok( 'https://api.example.com' === $buf[0]['url'], 'captured url is already sanitized (the host alone)' );
 
 // Unstamped call — no '_sn_httpdiag_t0' key at all.
 sn_httpdiag_capture( array( 'response' => array( 'code' => 500 ) ), 'response', 'WP_Http', array(), 'https://example.com/no-stamp' );
@@ -340,10 +357,13 @@ ok( isset( $panel['fields']['slow_0'], $panel['fields']['slow_1'], $panel['field
 ok( false !== strpos( $panel['fields']['slow_0']['label'], 'slowest' ) || false !== strpos( $panel['fields']['slow_0']['label'], '9.90s' ), 'field 0 is the 9.90s (slowest) entry' );
 ok( false !== strpos( $panel['fields']['slow_1']['label'], '3.20s' ), 'field 1 is the 3.20s (middle) entry' );
 ok( false !== strpos( $panel['fields']['slow_2']['label'], '1.50s' ), 'field 2 is the 1.50s (fastest-of-the-three) entry — SLOWEST-FIRST ordering' );
-ok( false !== strpos( $panel['fields']['slow_0']['value'], 'slow.example.com/b' ) && false !== strpos( $panel['fields']['slow_0']['value'], '9800ms' ), 'field 0 value lists its call as "host/path — Nms (code)"' );
+ok( 'https://slow.example.com. 9800ms (500) | https://slow.example.com. 50ms (200)' === $panel['fields']['slow_0']['value'], 'field 0 value lists each call as "host. Nms (code)"' );
 
 ok( false !== strpos( $panel['fields']['summary']['value'], '3' ), 'summary reports 3 total logged requests' );
-ok( false !== strpos( $panel['fields']['summary']['value'], 'slow.example.com/b' ), 'summary names the single slowest CALL (9800ms) across the whole log' );
+ok( '3 logged request(s); slowest call: https://slow.example.com' === $panel['fields']['summary']['value'], 'summary names the host of the single slowest CALL (9800ms) across the whole log' );
+$core_call = array( array( 't' => 4, 'screen' => 'update-core.php', 'wall_s' => 4.0, 'http' => array( array( 'url' => 'https://api.wordpress.org/themes/update-check/1.1/', 'ms' => 3000, 'code' => 200, 'error' => false ) ) ) );
+$core_info = sn_httpdiag_debug_information( array(), $core_call, 100 );
+ok( 'https://api.wordpress.org/themes/update-check/1.1/. 3000ms (200)' === $core_info['snt_httpdiag']['fields']['slow_0']['value'], "a call to WordPress.org's API says which one it was" );
 
 // The empty state.
 $empty_info  = sn_httpdiag_debug_information( array(), array() );
@@ -396,7 +416,7 @@ $mixed_panel = $mixed_info['snt_httpdiag'];
 ok( isset( $mixed_panel['fields']['slow_0'] ) && ! isset( $mixed_panel['fields']['slow_1'] ), 'a stale entry is excluded from the rows -- only the fresh one renders' );
 ok( false !== strpos( $mixed_panel['fields']['slow_0']['label'], 'fresh-page' ), 'the surviving row is the fresh entry, not the stale one' );
 ok( false !== strpos( $mixed_panel['fields']['summary']['value'], '1 logged request' ), 'summary count reflects the FILTERED set (1), not the raw log (2)' );
-ok( false !== strpos( $mixed_panel['fields']['summary']['value'], 'fresh.example.com/y' ), 'slowest-call in the summary is computed on the FILTERED set (the stale 99999ms call must never win)' );
+ok( false !== strpos( $mixed_panel['fields']['summary']['value'], 'slowest call: https://fresh.example.com;' ), 'slowest-call in the summary is computed on the FILTERED set (the stale 99999ms call must never win)' );
 ok( false === strpos( $mixed_panel['fields']['summary']['value'], 'stale.example.com' ), 'the stale entry\'s call never appears anywhere in the summary' );
 ok( false !== strpos( $mixed_panel['fields']['summary']['value'], '1 older entry hidden' ), 'summary appends the count-aware "older entries hidden" suffix (singular)' );
 
@@ -443,6 +463,45 @@ ok( array( 'fresh', 'no-t', 'edge' ) === $vis_screens, 'kept in order: a fresh e
 ok( array( 0, 1, 2 ) === array_keys( sn_httpdiag_visible( $vis_log, $vis_now ) ), 'the result is re-indexed' );
 
 // ═══════════════════════════════════════════════════════════════════════
+echo "\nGroup: stored entries are read, and rewritten once, as sn_httpdiag_sanitize_url() keeps a URL\n";
+
+$call        = static function ( $url, $ms ) { return array( 'url' => $url, 'ms' => $ms, 'code' => 200, 'error' => false ); };
+$stored_log  = array(
+	array( 't' => time() - 60, 'screen' => 'profile.php', 'wall_s' => 2.5, 'http' => array( $call( 'https://example.com/a/b', 900 ), $call( 'https://api.wordpress.org/core/version-check/1.7/', 80 ) ) ),
+	array( 'screen' => 'index.php', 'wall_s' => 1.0, 'http' => array( $call( 'https://two.example.com/c', 5 ), 'odd', array( 'ms' => 7 ) ) ),
+	'odd',
+);
+$as_kept     = $stored_log;
+$as_kept[0]['http'][0]['url'] = 'https://example.com';
+$as_kept[1]['http'][0]['url'] = 'https://two.example.com';
+$log_writes  = static function () { return count( array_keys( $GLOBALS['__test_writes'], 'snt_httpdiag_log', true ) ); };
+$seed        = static function () use ( $stored_log ) { $GLOBALS['__test_options'] = array( 'snt_httpdiag_log' => $stored_log ); $GLOBALS['__test_writes'] = array(); };
+
+$seed();
+ok( $as_kept === sn_httpdiag_visible( $stored_log, time() ), 'a reader gets every entry with its URLs in that form, and nothing else changed' );
+sn_httpdiag_record( array(), 3.0, 'new-entry', array() );
+ok( $as_kept === array_slice( get_option( 'snt_httpdiag_log' ), 1 ), 'a new entry stores the ones before it in that form' );
+
+$seed();
+$GLOBALS['__test_refuse_write'] = 'snt_httpdiag_log';
+sn_httpdiag_clean_stored();
+$GLOBALS['__test_refuse_write'] = '';
+ok( $stored_log === get_option( 'snt_httpdiag_log' ) && 1 === $log_writes(), 'a refused write leaves the entries as they were' );
+sn_httpdiag_clean_stored();
+ok( $as_kept === get_option( 'snt_httpdiag_log' ) && 2 === $log_writes(), 'and the next wp-admin page rewrites them' );
+ok( false === $GLOBALS['__test_option_autoload']['snt_httpdiag_log'], 'still not loaded with every request' );
+update_option( 'snt_httpdiag_log', $stored_log, false );
+$GLOBALS['__test_writes'] = array();
+sn_httpdiag_clean_stored();
+ok( array() === $GLOBALS['__test_writes'], 'after that it writes nothing' );
+
+$GLOBALS['__test_options'] = array();
+$GLOBALS['__test_writes']  = array();
+sn_httpdiag_clean_stored();
+sn_httpdiag_clean_stored();
+ok( false === get_option( 'snt_httpdiag_log' ) && 1 === count( $GLOBALS['__test_writes'] ), 'with no log yet it creates none, and marks itself done' );
+
+// ═══════════════════════════════════════════════════════════════════════
 echo "\nGroup: sn_httpdiag_register_hooks — admin-only wiring\n";
 
 $GLOBALS['__test_hooks']    = array();
@@ -458,6 +517,7 @@ $GLOBALS['__test_is_admin'] = true;
 sn_httpdiag_register_hooks();
 ok( in_array( 'http_request_args', $GLOBALS['__test_hooks']['filter'] ?? array(), true ), 'is_admin() === true: http_request_args registered' );
 ok( in_array( 'http_api_debug', $GLOBALS['__test_hooks']['action'] ?? array(), true ), 'is_admin() === true: http_api_debug registered' );
+ok( in_array( 'admin_init', $GLOBALS['__test_hooks']['action'] ?? array(), true ), 'the one rewrite of the stored entries is hooked on admin_init' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

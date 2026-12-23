@@ -31,6 +31,8 @@ function ok( $cond, $label ) {
 
 const SN_HEALTH_LINK_TIMEOUT   = 5;
 const SN_HEALTH_LINK_CACHE_TTL = 86400;
+const SN_HEALTH_LINK_MAX_PROBES  = 4;
+const SN_HEALTH_LINK_TIME_BUDGET = 1; // second.
 define( 'SNT_VERSION', '10.48.1-test' );
 
 $GLOBALS['__requested']  = array();   // every URL that reached the HTTP layer
@@ -45,18 +47,27 @@ function sn_health_probe_cache_key( $prefix, $url ) { return $prefix . md5( $url
 function is_wp_error( $t ) { return $t instanceof WP_Error; }
 function wp_remote_head( $url, $args = array() ) {
 	$GLOBALS['__requested'][] = $url;
+	if ( str_contains( $url, 'slow' ) ) { usleep( 1100000 ); }
 	return array( 'code' => $GLOBALS['__next_code'], 'headers' => array() );
 }
 function wp_remote_get( $url, $args = array() ) {
 	$GLOBALS['__requested'][] = $url;
-	return array( 'code' => $GLOBALS['__next_code'], 'headers' => array() );
+	$GLOBALS['__get_args']    = $args;
+	return array( 'code' => 200, 'headers' => array() );
 }
 function wp_remote_retrieve_response_code( $r ) { return $r['code'] ?? 0; }
 function wp_remote_retrieve_headers( $r ) { return $r['headers'] ?? array(); }
 function sn_health_is_bot_challenge( $code, $headers ) { return false; }
 function sn_health_is_edge_gated( $code, $headers ) { return false; }
 function sn_health_is_nonstandard_status( $code ) { return false; }
-function sn_health_pack_check( $label, $findings ) { return array( $label, $findings ); }
+function sn_health_pack_check( $label, $findings, $fix_hint = '', $skipped = null ) { return array( 'count' => count( $findings ), 'findings' => $findings, 'skipped' => $skipped ); }
+function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; }
+function __( $t, $d = '' ) { return $t; }
+const ARRAY_A = 'ARRAY_A';
+$GLOBALS['wpdb'] = new class {
+	public $posts = 'wp_posts';
+	public function get_results( $sql, $output = null ) { return array( array( 'ID' => 7, 'post_title' => 'Links', 'post_content' => $GLOBALS['__content'] ) ); }
+};
 
 class WP_Error {}
 
@@ -125,6 +136,38 @@ $GLOBALS['__next_code']  = 200;
 // SITE host, not on the address it resolves to, so a LAN/staging install is unaffected.
 $res = sn_health_link_status( 'https://example.test/on-a-private-lan/' );
 ok( 1 === count( $GLOBALS['__requested'] ), 'the site host is probed regardless of what it resolves to' );
+
+echo "\nGroup: a page that refuses HEAD is asked with GET, for its status only\n";
+$GLOBALS['__transients'] = array();
+$GLOBALS['__next_code']  = 405;
+$res   = sn_health_link_status( 'https://example.test/no-head/' );
+$limit = $GLOBALS['__get_args']['limit_response_size'] ?? 0;
+ok( true === $res['ok'] && 200 === $res['code'] && $limit > 0 && $limit <= 4096, 'the GET asks for a small response' );
+
+echo "\nGroup: one scan has a limit of probes and of time, and says what it did not reach\n";
+/** Scan one post that links to these paths; returns the check. */
+function scan( array $paths ) {
+	$GLOBALS['__content']   = implode( ' ', array_map( static fn( $p ) => "<a href=\"/$p/\">x</a>", $paths ) );
+	$GLOBALS['__requested'] = array();
+	return sn_health_check_broken_links();
+}
+$GLOBALS['__transients'] = array();
+$GLOBALS['__next_code']  = 200;
+$res = scan( array( 'p1', 'p2', 'p3', 'p4' ) );
+ok( 4 === count( $GLOBALS['__requested'] ) && 0 === $res['count'] && null === $res['skipped'], 'as many links as the limit: every one is probed, and the check ran in full' );
+$res = scan( array( 'p1', 'p2', 'p3', 'p4', 'p5', 'p6' ) );
+ok( 2 === count( $GLOBALS['__requested'] ) && null === $res['skipped'], 'a link whose answer is cached does not count' );
+$GLOBALS['__transients'] = array();
+$res = scan( array( 'p1', 'p2', 'p3', 'p4', 'p5', 'p6' ) );
+ok( 4 === count( $GLOBALS['__requested'] ) && '2 of 6 links not reached in this scan' === $res['skipped'], 'past the limit no probe is sent, and the check says how many links it did not reach' );
+$GLOBALS['__transients'] = array();
+$GLOBALS['__next_code']  = 404;
+$res = scan( array( 'p1', 'p2', 'p3', 'p4', 'p5' ) );
+ok( 4 === $res['count'] && '1 of 5 links not reached in this scan' === $res['skipped'], '...and still lists the broken ones it found' );
+$GLOBALS['__transients'] = array();
+$GLOBALS['__next_code']  = 200;
+$res = scan( array( 'slow', 'after' ) );
+ok( 1 === count( $GLOBALS['__requested'] ) && '1 of 2 links not reached in this scan' === $res['skipped'], 'past the time limit no probe is sent either' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

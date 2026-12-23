@@ -573,13 +573,22 @@ function snt_ability_ai_link_suggest( $input ) {
 
 /**
  * Execute callback for signal-noise/ai-link-apply.
- * Thin wrapper around snt_ai_link_apply_impl().
+ * Thin wrapper around snt_ai_link_apply_impl(). A call signed by an Application
+ * Password writes as sn-apply does: alone on its post, over the row as it read
+ * it (inc/sn-apply/one-writer.php). wp-admin's button writes at once.
  *
  * @since 7.4.0
  */
 function snt_ability_ai_link_apply( $input ) {
-	if ( ! function_exists( 'snt_ai_link_apply_impl' ) ) {
+	$signed = function_exists( 'sn_mcp_rw_authenticated_app_password_uuid' ) && '' !== sn_mcp_rw_authenticated_app_password_uuid();
+	if ( ! function_exists( $signed ? 'snt_sn_apply_write_alone' : 'snt_ai_link_apply_impl' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', 'Link-apply helper unavailable.', array( 'status' => 500 ) );
+	}
+	if ( $signed ) {
+		$post_id = (int) $input['post_id'];
+		$change  = array( 'fingerprint' => (string) $input['fingerprint'], 'payload' => array_intersect_key( $input, array_flip( array( 'anchor', 'context_snippet', 'target_url' ) ) ) );
+		$write   = snt_sn_apply_write_alone( snt_sn_apply_stored_words( $post_id ), 'link_insert', array( 'post_id' => $post_id ), $change, 'publish' );
+		return is_wp_error( $write ) ? $write : $write['write_result'];
 	}
 	return snt_ai_link_apply_impl(
 		(int) $input['post_id'],

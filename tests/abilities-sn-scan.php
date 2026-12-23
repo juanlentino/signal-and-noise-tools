@@ -149,7 +149,13 @@ if ( ! function_exists( 'get_posts' ) ) {
 	}
 }
 if ( ! function_exists( 'get_post' ) ) {
-	function get_post( $id ) { return $GLOBALS['__posts'][ (int) $id ] ?? null; }
+	function get_post( $id ) {
+		// An attachment row of the $wpdb stub is a post too: orphan_media names those ids.
+		foreach ( $GLOBALS['__attachments'] as $a ) {
+			if ( (int) $id === (int) $a['ID'] ) { return tf_post( (int) $id, 'inherit', '', array( 'post_type' => 'attachment', 'title' => $a['post_title'] ) ); }
+		}
+		return $GLOBALS['__posts'][ (int) $id ] ?? null;
+	}
 }
 if ( ! function_exists( 'get_post_status' ) ) {
 	function get_post_status( $id ) { $p = $GLOBALS['__posts'][ (int) $id ] ?? null; return $p ? $p->post_status : false; }
@@ -595,6 +601,25 @@ ok( 0 === count( $scoped['candidates'] ), 'scope.post_ids restricted away from t
 $scoped_in = snt_ability_sn_scan( array( 'scan_type' => 'block_migrations', 'scope' => array( 'kind' => 'post_ids', 'post_ids' => array( 303 ) ) ) );
 ok( 1 === count( $scoped_in['candidates'] ), 'scope.post_ids including the candidate post finds it' );
 
+// Named ids pass one gate for every scan type: the corpus statuses and public
+// post types of the other corpus reads. What does not pass is counted as skipped.
+$gate_body = json_encode( array( $h3_no_h2 ) );
+foreach ( array( 320 => array( 'publish', 'post' ), 321 => array( 'trash', 'post' ), 322 => array( 'publish', 'internal_type' ), 323 => array( 'inherit', 'revision' ), 324 => array( 'draft', 'post' ), 325 => array( 'publish', 'page' ), 326 => array( 'auto-draft', 'post' ) ) as $gid => $g ) {
+	$GLOBALS['__posts'][ $gid ] = tf_post( $gid, $g[0], $gate_body, array( 'title' => "Gate $gid", 'post_type' => $g[1] ) );
+}
+$gate_scope = array( 'kind' => 'post_ids', 'post_ids' => array( 320, 321, 322, 323, 324, 325, 326, 320, 999999 ) );
+foreach ( array_diff( SNT_SN_SCAN_TYPES, array( 'tag_hygiene', 'orphan_media' ) ) as $gate_type ) {
+	ok( array( 320, 324, 325 ) === snt_sn_scan_resolve_scope( $gate_scope, $gate_type ), "$gate_type: named ids resolve to the corpus posts and pages among them" );
+}
+$gated = snt_ability_sn_scan( array( 'scan_type' => 'emdash', 'scope' => $gate_scope ) );
+ok( array( 320, 324, 325 ) === array_values( array_unique( array_map( static function ( $c ) { return $c['targets'][0]['post_id']; }, snt_sn_scan_adapter_emdash( snt_sn_scan_resolve_scope( $gate_scope, 'emdash' ) )['candidates'] ) ) ), 'and the scan reads those posts only' );
+ok( 3 === $gated['corpus_state']['posts_examined'], 'three of the named ids are examined' );
+$gated_bm = snt_ability_sn_scan( array( 'scan_type' => 'block_migrations', 'scope' => $gate_scope ) );
+ok( 5 === $gated_bm['corpus_state']['posts_skipped'], 'the other five are reported in posts_skipped, a repeated id once (got ' . $gated_bm['corpus_state']['posts_skipped'] . ')' );
+$gated_none = snt_ability_sn_scan( array( 'scan_type' => 'block_migrations', 'scope' => array( 'kind' => 'post_ids', 'post_ids' => array( 321, 322 ) ) ) );
+ok( array() === $gated_none['candidates'] && 2 === $gated_none['corpus_state']['posts_skipped'], 'when no named id passes, the scan finds nothing: it does not widen to every post' );
+for ( $gid = 320; $gid <= 326; $gid++ ) { unset( $GLOBALS['__posts'][ $gid ] ); }
+
 /* ════════════════════════════════════════════════════════════════════════
  * duplicate_body: N-ary groups, targets holds every member.
  * ════════════════════════════════════════════════════════════════════════ */
@@ -708,6 +733,8 @@ ok( 2 === $om['corpus_state']['posts_examined'], 'orphan_media corpus_state repo
 
 $om_scoped = snt_ability_sn_scan( array( 'scan_type' => 'orphan_media', 'scope' => array( 'kind' => 'post_ids', 'post_ids' => array( 701 ) ) ) );
 ok( 0 === count( $om_scoped['candidates'] ), 'orphan_media scope.post_ids (attachment IDs) filters the finding away' );
+$om_named = snt_ability_sn_scan( array( 'scan_type' => 'orphan_media', 'scope' => array( 'kind' => 'post_ids', 'post_ids' => array( 702, 6001 ) ) ) );
+ok( 1 === count( $om_named['candidates'] ) && 1 === $om_named['corpus_state']['posts_skipped'], 'orphan_media takes attachment ids; a post id among them is reported as skipped' );
 
 /* ════════════════════════════════════════════════════════════════════════
  * emdash — ENVELOPE parity (AUDIT FIX 2026-08-08). v10.51.0's adapter

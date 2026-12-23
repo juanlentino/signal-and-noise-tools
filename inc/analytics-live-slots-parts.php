@@ -174,8 +174,9 @@ function sn_analytics_live_slots_merge( array $store, array $fresh, $now ) {
 
 /**
  * The stored slots of the last `$hours`, oldest first, each in the hour's
- * shape plus its detail: { t, readers, classes, pages, sources }. Slots past
- * the day are never returned, whether or not a write has pruned them yet.
+ * shape plus its detail: { t, readers, classes, pages, sources }; pages or
+ * sources null when that list was not read. Slots past the day are never
+ * returned, whether or not a write has pruned them yet.
  * PURE.
  *
  * @param array $store slot start => slot.

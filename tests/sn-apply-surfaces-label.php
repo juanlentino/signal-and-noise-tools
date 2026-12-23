@@ -13,6 +13,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); 
 define( 'ABSPATH', '/' );
 
 function get_post( $id ) { return null; }
+function is_wp_error( $x ) { return false; } // the writes are not loaded here, so none refuses.
 function __( $s, $d = '' ) { return $s; }
 function snt_sn_validate_finding( $surface, $check, $severity, $message, $observed, $expected, array $evidence, $identity ) {
 	return array( 'surface' => $surface, 'check' => $check, 'severity' => $severity, 'observed' => $observed );

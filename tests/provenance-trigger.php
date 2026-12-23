@@ -71,6 +71,11 @@ if ( ! function_exists( 'update_post_meta' ) ) {
 		$GLOBALS['__pv_meta'][ $id ][ $key ] = wp_unslash( $value );
 		return true; }
 }
+if ( ! function_exists( 'add_post_meta' ) ) {
+	function add_post_meta( $id, $k, $v, $unique = false ) { return $unique && isset( $GLOBALS['__pv_meta'][ $id ][ $k ] ) ? false : update_post_meta( $id, $k, $v ); }
+}
+if ( ! function_exists( 'clean_object_term_cache' ) ) { function clean_object_term_cache( $ids, $type ) {} }
+if ( ! function_exists( 'get_post' ) ) { function get_post( $id = null ) { return null; } }
 if ( ! function_exists( 'wp_generate_uuid4' ) ) {
 	function wp_generate_uuid4() {
 		return '00000000-0000-4000-8000-000000000000'; }

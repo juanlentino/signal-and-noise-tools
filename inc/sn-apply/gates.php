@@ -47,6 +47,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/../mcp/mcp-rw-lock.php';
+
 if ( ! defined( 'SN_APPLY_IDEMPOTENCY_OPTION' ) ) {
 	define( 'SN_APPLY_IDEMPOTENCY_OPTION', 'snt_sn_apply_idempotency_log' );
 }
@@ -55,6 +57,10 @@ if ( ! defined( 'SN_APPLY_IDEMPOTENCY_CAP' ) ) {
 	// SN_MCP_RW_AUDIT_CAP magnitude (a forensics/replay window, not a
 	// permanent ledger).
 	define( 'SN_APPLY_IDEMPOTENCY_CAP', 500 );
+}
+if ( ! defined( 'SN_APPLY_IDEMPOTENCY_BYTES' ) ) {
+	// The rows' size, too: an answer carries a post's text before and after.
+	define( 'SN_APPLY_IDEMPOTENCY_BYTES', 1048576 );
 }
 if ( ! defined( 'SN_APPLY_IDEMPOTENCY_RETENTION_DAYS' ) ) {
 	define( 'SN_APPLY_IDEMPOTENCY_RETENTION_DAYS', 14 );
@@ -154,21 +160,21 @@ function snt_sn_apply_gate_capability( $type, $requested_mode ) {
  * Get the idempotency blob, lazy-initializing if missing. Same lazy-init +
  * rows shape idiom as inc/mcp/mcp-rw-audit.php's sn_mcp_rw_audit_get_blob().
  *
- * @return array{rows:array<string,array{ts:int,result:mixed}>}
+ * @return array{rows:array<string,array{ts:int,result:mixed}>}|null Null when the database did not answer.
  */
 function snt_sn_apply_idempotency_get_blob() {
-	$blob = get_option( SN_APPLY_IDEMPOTENCY_OPTION, null );
-	if ( ! is_array( $blob ) || ! isset( $blob['rows'] ) || ! is_array( $blob['rows'] ) ) {
+	$blob = sn_mcp_rw_stored_log( SN_APPLY_IDEMPOTENCY_OPTION );
+	if ( null !== $blob && ( ! isset( $blob['rows'] ) || ! is_array( $blob['rows'] ) ) ) {
 		$blob = array( 'rows' => array() );
 	}
 	return $blob;
 }
 
 /**
- * Prune rows older than SN_APPLY_IDEMPOTENCY_RETENTION_DAYS, then cap to the
- * most recent SN_APPLY_IDEMPOTENCY_CAP rows by timestamp — same two-stage
- * (age then count) retention as inc/mcp/mcp-rw-audit.php's
- * sn_mcp_rw_audit_prune_rows().
+ * Prune rows older than SN_APPLY_IDEMPOTENCY_RETENTION_DAYS, then keep the
+ * most recent ones, as many as fit both SN_APPLY_IDEMPOTENCY_CAP rows and
+ * SN_APPLY_IDEMPOTENCY_BYTES. The oldest go first, and the newest always
+ * stays, whatever its size.
  *
  * @param array<string,array{ts:int,result:mixed}> $rows
  * @return array<string,array{ts:int,result:mixed}>
@@ -178,14 +184,19 @@ function snt_sn_apply_idempotency_prune_rows( $rows ) {
 	$rows   = array_filter( $rows, function( $row ) use ( $cutoff ) {
 		return isset( $row['ts'] ) && (int) $row['ts'] >= $cutoff;
 	} );
-	if ( count( $rows ) > SN_APPLY_IDEMPOTENCY_CAP ) {
-		// Oldest-first eviction: sort by ts ascending, drop the head.
-		uasort( $rows, function( $a, $b ) {
-			return (int) ( $a['ts'] ?? 0 ) <=> (int) ( $b['ts'] ?? 0 );
-		} );
-		$rows = array_slice( $rows, -1 * SN_APPLY_IDEMPOTENCY_CAP, null, true );
+	uasort( $rows, function( $a, $b ) {
+		return (int) ( $a['ts'] ?? 0 ) <=> (int) ( $b['ts'] ?? 0 );
+	} );
+	$kept  = 0;
+	$bytes = 0;
+	foreach ( array_reverse( $rows ) as $row ) {
+		$bytes += strlen( serialize( $row ) );
+		if ( $kept >= SN_APPLY_IDEMPOTENCY_CAP || ( $kept > 0 && $bytes > SN_APPLY_IDEMPOTENCY_BYTES ) ) {
+			break;
+		}
+		++$kept;
 	}
-	return $rows;
+	return array_slice( $rows, -$kept, null, true );
 }
 
 /**
@@ -436,18 +447,23 @@ function snt_sn_apply_idempotency_record( $idempotency_key, $canonical_target, a
 		return;
 	}
 
-	$blob = snt_sn_apply_idempotency_get_blob();
-	$key  = snt_sn_apply_idempotency_store_key( $idempotency_key, $canonical_target );
+	$key = snt_sn_apply_idempotency_store_key( $idempotency_key, $canonical_target );
+	$row = array( 'ts' => time(), 'target' => $canonical_target, 'result' => $response );
 
-	if ( isset( $blob['rows'][ $key ] ) ) {
-		// Defensive: the gate already short-circuits before a second execute
-		// happens, but never overwrite a first-seen record if this is ever
-		// reached anyway (last-write-wins here would defeat replay honesty).
-		return;
-	}
-
-	$blob['rows'][ $key ] = array( 'ts' => time(), 'target' => $canonical_target, 'result' => $response );
-	$blob['rows']         = snt_sn_apply_idempotency_prune_rows( $blob['rows'] );
-
-	update_option( SN_APPLY_IDEMPOTENCY_OPTION, $blob, false );
+	// Calls that arrive together take turns on the stored log: each waits up to
+	// five seconds for the one before it, then goes on.
+	sn_mcp_rw_alone(
+		SN_APPLY_IDEMPOTENCY_OPTION,
+		'options',
+		static function () use ( $key, $row ) {
+			$blob = snt_sn_apply_idempotency_get_blob();
+			if ( null === $blob || isset( $blob['rows'][ $key ] ) ) {
+				// Unread, the log stays as it is stored. And the first answer stands: a replay returns it, whatever ran after it.
+				return;
+			}
+			$blob['rows'][ $key ] = $row;
+			$blob['rows']         = snt_sn_apply_idempotency_prune_rows( $blob['rows'] );
+			update_option( SN_APPLY_IDEMPOTENCY_OPTION, $blob, false );
+		}
+	);
 }

@@ -143,10 +143,18 @@ function sn_prov_on_after_insert( $post_id, $post, $update, $post_before ) {
 	// v10.84.0: one resolver decides what is a subject and what kind it is.
 	// Empty means "not a subject" — a post outside the notes category, or a
 	// page the author has not opted in. See sn_prov_subject_kind(). What was
-	// recorded before it left and never sent goes with it.
+	// recorded before it left and never sent goes with it, once the database
+	// itself has said that it left.
 	if ( '' === sn_prov_subject_kind( $post ) ) {
-		sn_prov_drop_unsent( $post_id );
-		return;
+		sn_prov_read_again( $post_id );
+		clean_object_term_cache( $post_id, $post->post_type );
+		$read = get_post( $post_id ); // core asks for the post's type to find the setting's default. Kept now, so the setting is the last question.
+		if ( '' === sn_prov_subject_kind( $post ) ) {
+			if ( $read && ! sn_prov_read_failed() ) {
+				sn_prov_drop_unsent( $post_id );
+			}
+			return;
+		}
 	}
 	// v9.88.0: the commit payload carries the whole visible body to a PUBLIC,
 	// append-only ledger (git history and a Bitcoin anchor), so only a post that
