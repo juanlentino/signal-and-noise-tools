@@ -68,7 +68,37 @@ function snt_sn_apply_splice_active_error( $before, $after, $field ) {
 			$added[] = $construct[0];
 		}
 	}
+	if ( snt_sn_apply_held_blocks( $before ) !== snt_sn_apply_held_blocks( $after ) ) {
+		$added[] = 'a change to a scheduled or hidden block';
+	}
 	return snt_sn_apply_active_refusal( $added, $field . ' (as spliced into the post)' );
+}
+
+/**
+ * The blocks of a body that a page shows at some times or never: one on a
+ * schedule, and one hidden with WordPress's own setting. Each whole, as stored,
+ * so a write leaves it as the owner saved it. It may stand somewhere else.
+ *
+ * @param string $body A post's content.
+ * @return string[] Sorted.
+ */
+function snt_sn_apply_held_blocks( $body ) {
+	$held  = array();
+	$block = preg_match( '~signal-noise/scheduled|blockVisibility~', $body ) ? new WP_Block_Processor( $body ) : null;
+	while ( $block && $block->next_delimiter() ) {
+		$start    = $block->get_span()->start;
+		$settings = $block->allocate_and_return_parsed_attributes() ?? array();
+		if ( 'signal-noise/scheduled' !== $block->get_block_type() && ! isset( $settings['metadata']['blockVisibility'] ) ) {
+			continue;
+		}
+		if ( WP_Block_Processor::OPENER === $block->get_delimiter_type() ) {
+			$block->extract_full_block_and_advance(); // on to its own closer.
+		}
+		$span   = $block->get_span();
+		$held[] = substr( $body, $start, ( $span ? $span->start + $span->length : strlen( $body ) ) - $start );
+	}
+	sort( $held );
+	return $held;
 }
 
 /**

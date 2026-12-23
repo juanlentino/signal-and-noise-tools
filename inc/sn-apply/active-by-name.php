@@ -34,8 +34,10 @@ const SNT_SN_APPLY_BLOCK_TEXT = array( 'content', 'term', 'definition', 'body', 
 const SNT_SN_APPLY_ACTIVE_TEXT = array(
 	// A block comment leaves the page, and the two halves join.
 	'a shortcode split by a block' => '@\[[^<>&/\[\]\x00-\x20=]*<!--@',
-	// So does a character wp_kses() drops.
-	'a control character'          => '/[\x00-\x08\x0B\x0C\x0E-\x1F]/',
+	// So does a character wp_kses() drops. XML has no place for these, nor for U+FFFE and U+FFFF, and a feed is XML.
+	'a control character'          => '/[\x00-\x08\x0B\x0C\x0E-\x1F]|\xEF\xBF[\xBE\xBF]/',
+	// A feed prints an excerpt between <![CDATA[ and this.
+	'the end of a CDATA section'   => '/\]\]>/',
 	// Core ends a page or a teaser at one of these, and takes out what follows it up to an end of its own.
 	'a More or page break mark'    => '~<!--(?:| /?wp:)(?:more|nextpage)[^>]{0,80}~',
 );

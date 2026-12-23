@@ -463,6 +463,10 @@ foreach ( array( '<p>a <&#129;img src=x onerror=alert(1)></p>', '<p>a <&#1&#129;
 	ok( is_wp_error( $r ) && 1 === preg_match( '/the character code &#1\d\d;/', implode( ' ', $r->get_error_data()['constructs'] ) ), "a character code that WordPress changes when it saves is refused by name: $coded" );
 	ok( array( 'content', 'excerpt' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => 'T', 'content' => $coded, 'excerpt' => $coded ) ) ), '...in a new draft too' );
 }
+foreach ( array( 'a ]]> b', '<p>a <!-- ]]> --> b</p>' ) as $words ) {
+	ok( array( 'title', 'content', 'excerpt', 'meta_description' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => $words, 'content' => $words, 'excerpt' => $words, 'meta_description' => $words ) ) ), "the end of a CDATA section is refused in every field: $words" );
+}
+ok( is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', "<p>a \u{fffe}</p>", 'f' ) ) && is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', "<p>a \u{ffff}</p>", 'f' ) ) && true === snt_sn_apply_splice_active_error( '<p>a</p>', "<p>a \u{fffd}\u{feff}\u{1fffe} ]] > ]]&gt;</p>", 'f' ), 'so are the two characters XML has no place for, and no other' );
 ok( range( 128, 159 ) === array_values( array_filter( range( 1, 300 ), static fn( $n ) => is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', "<p>a &#$n; b</p>", 'f' ) ) ) ), '...all of them, from &#128; to &#159;, and no other' );
 ok( is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', '<p>a &#0129; b</p>', 'f' ) ) && is_wp_error( snt_sn_apply_splice_active_error( '<p>a</p>', "<p>a &#1\x0129; b</p>", 'f' ) ), '...and one that core\'s filter makes of what was written' );
 ok( true === snt_sn_apply_splice_active_error( '<p>a</p>', '<p>a</p><p>1914&#8211;18, &#1290; and &#x81;</p>', 'f' ), 'control: a longer code, or a hexadecimal one, passes' );
@@ -476,6 +480,28 @@ foreach ( array( 'title', 'excerpt' ) as $field ) {
 ok( array( 'title' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => "On\n\nhttps://example.com/a&quot;<p>\n\nand more", 'content' => '' ) ) ), 'a title is read with its tags and without them' );
 foreach ( array( "On\nhttps:&#47;&#47;example.com/a\nand more", "On\r\rhttps://example.com/a\r\rand more", 'On&#13;&#13;https://example.com/a&#13;&#13;and more' ) as $title ) {
 	ok( array( 'title' ) === array_keys( snt_sn_apply_create_draft_active_errors( array( 'title' => $title, 'content' => '' ) ) ), '...a title as a citation prints it too, decoded and with any line end: ' . addcslashes( $title, "\r\n" ) );
+}
+
+// ── A Scheduled block, and one hidden with core's own setting, stay as the owner saved them.
+$clip = '<!-- wp:html --><video src="/a.mp4"></video><!-- /wp:html -->';
+$line = '<!-- wp:paragraph --><p>Soon.</p><!-- /wp:paragraph -->';
+foreach ( array( 'Scheduled' => array( '<!-- wp:signal-noise/scheduled {"from":"2030-01-01T00:00"} -->', '<!-- /wp:signal-noise/scheduled -->' ), 'hidden' => array( '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div class="wp-block-group">', '</div><!-- /wp:group -->' ) ) as $kind => $wrap ) {
+	$held  = "<p>One.</p>$wrap[0]$line$clip$wrap[1]<p>Two.</p>";
+	$after = array(
+		'without its wrapper'     => "<p>One.</p>$line$clip<p>Two.</p>",
+		'with its wrapper beside' => "<p>One.</p>$wrap[0]$line$wrap[1]$clip<p>Two.</p>",
+		'closed early'            => str_replace( '<!-- wp:paragraph -->', '', $held ),
+		'changed inside'          => str_replace( 'Soon.', 'Now.', $held ),
+		'taken out'               => '<p>One.</p><p>Two.</p>',
+		'twice'                   => $held . $wrap[0] . $line . $wrap[1],
+	);
+	foreach ( $after as $how => $body ) {
+		$r = snt_sn_apply_splice_active_error( $held, $body, 'f' );
+		ok( is_wp_error( $r ) && in_array( 'a change to a scheduled or hidden block', $r->get_error_data()['constructs'], true ), "a $kind block $how is refused by name" );
+	}
+	ok( true === snt_sn_apply_splice_active_error( $held, str_replace( array( 'One.', 'Two.' ), array( 'One, and more.', 'Two.</p><p>Three.' ), $held ), 'f' ) && true === snt_sn_apply_splice_active_error( $held, "$wrap[0]$line$clip$wrap[1]<p>One.</p><p>Two.</p>", 'f' ), "control: the text around a $kind block may change, and it may move whole" );
+	$other = "$wrap[0]<p>Later.</p>$wrap[1]";
+	ok( true === snt_sn_apply_splice_active_error( $held . $other, $other . $held, 'f' ) && is_wp_error( snt_sn_apply_splice_active_error( $held . $wrap[0] . '<p>A</p>', $held . $wrap[0] . '<p>B</p>', 'f' ) ), "two $kind blocks may change places, and one with no end runs to the end of the text" );
 }
 
 // ── A block outside the list, once the owner has placed it, does not block an edit beside it.

@@ -57,6 +57,7 @@ $expected_surface = array(
 	'snt_sn_apply_active_content_error',
 	'snt_sn_apply_text_script_url',        // 2026-10-16: the refusal rebuilt on core keeps one text probe.
 	'snt_sn_apply_splice_active_error',    // 2026-10-16: a prose splice cannot break out of an attribute.
+	'snt_sn_apply_held_blocks',            // 2026-12-22: a Scheduled or hidden block stays as the owner saved it.
 	'snt_sn_apply_active_refusal',
 	'snt_sn_apply_apply_one',
 	'snt_sn_apply_apply_staged_meta_for_post',

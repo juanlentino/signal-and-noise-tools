@@ -88,6 +88,7 @@ libxml_use_internal_errors( true );
 $sx = simplexml_load_string( $xml );
 ok( false !== $sx && 0 === count( libxml_get_errors() ), 'a rendered item is well-formed XML' );
 ok( false !== $sx && 'An excerpt.' === (string) $sx->channel->item->description && $out === (string) $sx->channel->item->children( 'http://purl.org/rss/1.0/modules/content/' )->encoded, 'description stays the excerpt; content:encoded round-trips the full body' );
+ok( 'a <!-- ]]&gt;<b>c</b> --> d ]]&gt; e' === apply_filters( 'the_excerpt_rss', 'a <!-- ]]><b>c</b> --> d ]]> e' ), 'an excerpt keeps its own ]]> as text, so its CDATA section ends where the feed ends it' );
 
 // The main posts feed gets the same full text; outside both feeds the content is untouched.
 $_SERVER['REQUEST_URI'] = '/feed/';
