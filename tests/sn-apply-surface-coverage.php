@@ -101,7 +101,6 @@ $expected_surface = array(
 	'snt_sn_apply_changes_conflict',
 	'snt_sn_apply_changes_conflict_error',
 	'snt_sn_apply_changes_error',
-	'snt_sn_apply_compute_block_replacement',
 	'snt_sn_apply_create_draft_count_blocks',
 	'snt_sn_apply_create_draft_preview',
 	'snt_sn_apply_delete_draft_diff',
@@ -110,8 +109,10 @@ $expected_surface = array(
 	'snt_sn_apply_ensure_rollback_snapshot',
 	'snt_sn_apply_execute_write',
 	'snt_sn_apply_gate1_fingerprint',
+	'snt_sn_apply_gate1_previewed',           // The write itself says what a dry run shows.
 	'snt_sn_apply_gate1_change_class_backfill',
 	'snt_sn_apply_gate1_roadmap_board',
+	'snt_sn_apply_gate2_add_refusal',
 	'snt_sn_apply_gate2_change_class_backfill',
 	'snt_sn_apply_gate2_create_draft',
 	'snt_sn_apply_gate2_delete_draft',
@@ -165,6 +166,8 @@ $expected_surface = array(
 	'snt_sn_apply_write_surfaces',
 	'snt_sn_apply_surfaces_diff',
 	'snt_sn_apply_field_label_findings',
+	'snt_sn_apply_stored_words',              // What the gates read, for the write to find again.
+	'snt_sn_apply_write_alone',               // The write, alone on its post.
 );
 
 /* ── layout detection ──────────────────────────────────────────────────── */

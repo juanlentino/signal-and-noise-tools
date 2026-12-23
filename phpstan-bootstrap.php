@@ -23,6 +23,7 @@ defined( 'WP_CONTENT_DIR' ) || define( 'WP_CONTENT_DIR', ABSPATH . 'wp-content' 
 defined( 'WP_PLUGIN_DIR' ) || define( 'WP_PLUGIN_DIR', WP_CONTENT_DIR . '/plugins' );
 defined( 'WPMU_PLUGIN_DIR' ) || define( 'WPMU_PLUGIN_DIR', WP_CONTENT_DIR . '/mu-plugins' );
 defined( 'WP_LANG_DIR' ) || define( 'WP_LANG_DIR', WP_CONTENT_DIR . '/languages' );
+defined( 'DB_NAME' ) || define( 'DB_NAME', '' );
 defined( 'WP_DEBUG' ) || define( 'WP_DEBUG', true );
 defined( 'WP_DEBUG_LOG' ) || define( 'WP_DEBUG_LOG', true );
 defined( 'WP_DEBUG_DISPLAY' ) || define( 'WP_DEBUG_DISPLAY', false );

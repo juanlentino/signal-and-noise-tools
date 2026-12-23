@@ -19,7 +19,7 @@ function update_option( $k, $v, $a = null ) { $GLOBALS['__j']['opt'][ $k ] = $v;
 function delete_transient( $k ) { return true; }
 function sn_setting( $path, $d = null ) { return $GLOBALS['__j']['settings'][ $path ] ?? $d; }
 function get_post_meta( $id, $k = '', $single = false ) { return $GLOBALS['__j']['meta'][ $id ][ $k ] ?? ''; }
-function get_posts( $a ) { return array_keys( $GLOBALS['__j']['posts'] ); }
+function get_posts( $a ) { return array_keys( array_filter( $GLOBALS['__j']['posts'], static fn( $p ) => false !== ( $a['has_password'] ?? null ) || '' === ( $p->post_password ?? '' ) ) ); }
 function get_post( $id ) { return $GLOBALS['__j']['posts'][ $id ] ?? null; }
 function get_permalink( $id ) { return "https://x.test/notes/$id/"; }
 function admin_url( $p ) { return 'https://x.test/wp-admin/' . $p; }
@@ -100,6 +100,8 @@ ok( 1.2 === $v['title']['score'] && true === $v['title']['sure'] && false === $v
 ok( false === sn_jev_verdict_shape( array() )['title']['sure'], 'a missing answer is never sure' );
 
 echo "\nGroup D: the daily pass\n";
+$GLOBALS['__j']['posts'][9] = (object) array( 'ID' => 9, 'post_title' => 'With a password', 'post_excerpt' => '', 'post_content' => '', 'post_password' => 'pw' );
+ok( array( 7, 8 ) === sn_jev_note_ids(), 'the notes Jev reads: the ones without a password' );
 $GLOBALS['__j']['answer'] = static function ( $body ) use ( $ok200 ) { $aph = 'Bare' === $body['state']['search_title']; return $ok200( array( 'title_query' => array( 'type' => 'score', 'score' => $aph ? 0.2 : 1.8, 'confidence' => 0.95 ), 'description_says' => array( 'type' => 'score', 'score' => $aph ? 0.1 : 1.6, 'confidence' => 0.5 ), 'opening_names' => array( 'type' => 'noul', 'noul' => 0.7 ) ) ); };
 $GLOBALS['__j']['calls'] = array();
 $r = sn_jev_sync();

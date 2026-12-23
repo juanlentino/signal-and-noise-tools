@@ -14,6 +14,9 @@
  *
  *   '/broken-path' => array( 'count' => int, 'first_seen' => ts, 'last_seen' => ts, 'referer' => str )
  *
+ * An entry also carries 'near' (bool) once a full log has compared its path with
+ * the published ones: see sn_404_log_evict().
+ *
  * @package SignalNoiseTools
  * @since 8.10.0
  */
@@ -22,24 +25,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/unmatched-paths-clean.php'; // The form of a missing page's path the ability answers with.
+
 if ( ! defined( 'SN_404_LOG_OPT' ) ) {
 	define( 'SN_404_LOG_OPT', 'sn_404_log' );
 }
 if ( ! defined( 'SN_404_LOG_MAX' ) ) {
 	define( 'SN_404_LOG_MAX', 200 );
 }
+/** The longest path the log keeps, and the most it stores of a referring address. */
+if ( ! defined( 'SN_404_TEXT_MAX' ) ) {
+	define( 'SN_404_TEXT_MAX', 300 );
+}
 
 /**
- * Should this 404 path be logged? Filters out the site root and the executable /
- * config-file probes automated scanners fire in bulk (they aren't broken links
- * an owner can fix, and they'd swamp the log). Everything content-shaped passes.
+ * Should this 404 path be logged? Filters out the site root, a path longer than
+ * SN_404_TEXT_MAX, and the executable / config-file probes automated scanners
+ * fire in bulk (they aren't broken links an owner can fix, and they'd swamp the
+ * log). Everything content-shaped passes.
  *
  * @param string $path Request path (any form; normalized here).
  * @return bool True to capture, false to ignore.
  */
 function sn_404_should_capture( $path ) {
 	$path = sn_redirects_normalize_path( $path );
-	if ( '/' === $path ) {
+	if ( '/' === $path || strlen( $path ) > SN_404_TEXT_MAX ) {
 		return false;
 	}
 	$lower = strtolower( $path );
@@ -203,7 +213,7 @@ function sn_404_log_actionable() {
 /**
  * The full 404 log, path-keyed.
  *
- * @return array<string,array{count:int,first_seen:int,last_seen:int,referer:string}>
+ * @return array<string,array{count:int,first_seen:int,last_seen:int,referer:string,near?:bool}>
  */
 function sn_404_log_all() {
 	$log = get_option( SN_404_LOG_OPT, array() );
@@ -224,7 +234,7 @@ function sn_404_log_record( $uri, $referer = '' ) {
 		return false;
 	}
 	$path    = sn_redirects_normalize_path( $uri );
-	$referer = trim( (string) $referer );
+	$referer = substr( trim( (string) $referer ), 0, SN_404_TEXT_MAX );
 	$now     = time();
 	$log     = sn_404_log_all();
 
@@ -239,6 +249,7 @@ function sn_404_log_record( $uri, $referer = '' ) {
 	if ( isset( $log[ $path ] ) ) {
 		$log[ $path ]['count']     = (int) $log[ $path ]['count'] + 1;
 		$log[ $path ]['last_seen'] = $now;
+		unset( $log[ $path ]['near'] ); // Asked for again: compared again, with the pages published now.
 		if ( '' !== $referer ) {
 			$log[ $path ]['referer'] = $referer;
 		}
@@ -375,6 +386,11 @@ function sn_404_suggest_target( $path, array $candidates ) {
 		if ( '' === $slug ) {
 			continue;
 		}
+		// The percent below is 200 * shared / both lengths, and two slugs share at
+		// most the shorter one: a pair that cannot reach the floor is not compared.
+		if ( 200.0 * min( strlen( $needle ), strlen( $slug ) ) / ( strlen( $needle ) + strlen( $slug ) ) < SN_404_SUGGEST_MIN_PCT ) {
+			continue;
+		}
 		$pct = 0.0;
 		similar_text( $needle, $slug, $pct );
 		if ( $pct < SN_404_SUGGEST_MIN_PCT ) {
@@ -481,6 +497,11 @@ function sn_404_log_partition( array $log, array $candidates, $home_host = '' ) 
  * Order within each class is preserved, so the FIFO behaviour the tests already
  * pin still holds among probes.
  *
+ * The answer stays in the entry as 'near', so a full log compares a new path and
+ * not the other 200 again. It is kept only when there were published paths to
+ * compare with, and sn_404_log_record() drops it when the path is asked for again.
+ * The admin list never reads it: sn_404_log_partition() compares afresh.
+ *
  * @since 10.47.0
  * @param array    $log        Path-keyed log.
  * @param string[] $candidates Published candidate paths.
@@ -491,9 +512,20 @@ function sn_404_log_evict( array $log, array $candidates, $home_host = '' ) {
 	if ( count( $log ) <= SN_404_LOG_MAX ) {
 		return $log;
 	}
-	$part       = sn_404_log_partition( $log, $candidates, $home_host );
-	$actionable = $part['actionable'];
-	$probes     = $part['probes'];
+	$actionable = array();
+	$probes     = array();
+	foreach ( $log as $path => $entry ) {
+		$entry = (array) $entry;
+		$near  = $entry['near'] ?? sn_404_is_actionable( $path, $entry, $candidates, $home_host );
+		if ( $candidates ) {
+			$entry['near'] = $near;
+		}
+		if ( $near ) {
+			$actionable[ $path ] = $entry;
+		} else {
+			$probes[ $path ] = $entry;
+		}
+	}
 
 	// Actionable entries never lose their slot to a probe. If they alone exceed
 	// the cap, fall back to FIFO among them — a real backlog is the owner's to
@@ -507,7 +539,7 @@ function sn_404_log_evict( array $log, array $candidates, $home_host = '' ) {
 
 /**
  * Published post + page paths, the candidate set the 404 suggester ranks.
- * Bounded (one ids query, capped) and derived from real permalinks so custom
+ * Bounded (one capped query) and derived from real permalinks so custom
  * structures survive.
  *
  * @since 9.81.0
@@ -518,18 +550,19 @@ function sn_404_published_paths( $limit = 200 ) {
 	if ( ! function_exists( 'get_posts' ) ) {
 		return array();
 	}
-	$ids = get_posts(
+	$posts = get_posts( // whole posts: a permalink then needs no query of its own.
 		array(
-			'post_type'      => array( 'post', 'page' ),
-			'post_status'    => 'publish',
-			'posts_per_page' => max( 1, (int) $limit ),
-			'fields'         => 'ids',
-			'no_found_rows'  => true,
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'posts_per_page'         => max( 1, (int) $limit ),
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
 		)
 	);
 	$paths = array();
-	foreach ( (array) $ids as $id ) {
-		$p = (string) wp_parse_url( (string) get_permalink( (int) $id ), PHP_URL_PATH );
+	foreach ( (array) $posts as $post ) {
+		$p = (string) wp_parse_url( (string) get_permalink( $post ), PHP_URL_PATH );
 		if ( '' !== $p && '/' !== $p ) {
 			$paths[] = $p;
 		}
@@ -601,6 +634,11 @@ add_action( 'wp_abilities_api_init', 'snt_abilities_404_log_register' );
  * actionable log (junk filtered), most-recently-seen first, capped, each row
  * carrying the deterministic slug suggestion.
  *
+ * A path and a referrer are text a visitor sent, so the path is the cleaned one
+ * (snt_unmatched_clean_path(), with the letter case it was asked for in, which a
+ * redirect rule matches by) and the referrer is its hostname. Paths with the same
+ * cleaned text are one row, their hits added.
+ *
  * @since 9.81.0
  * @param array|null $input Unused.
  * @return array{total:int,entries:array[]}
@@ -614,22 +652,30 @@ function snt_ability_get_404_log( $input = null ) {
 		}
 	);
 	$candidates = sn_404_published_paths();
-	$entries    = array();
+	$rows       = array();
 	foreach ( $log as $path => $entry ) {
-		if ( count( $entries ) >= SN_404_LOG_ABILITY_MAX ) {
-			break;
+		$shown = snt_unmatched_clean_path( (string) $path );
+		$shown = strtolower( (string) $path ) === $shown ? (string) $path : $shown;
+		$first = (int) ( $entry['first_seen'] ?? 0 );
+		$host  = (string) wp_parse_url( (string) ( $entry['referer'] ?? '' ), PHP_URL_HOST );
+		$host  = '' === $host ? '' : snt_arows_host( $host );
+		if ( isset( $rows[ $shown ] ) ) {
+			$rows[ $shown ]['count']     += (int) ( $entry['count'] ?? 0 );
+			$rows[ $shown ]['first_seen'] = min( $rows[ $shown ]['first_seen'], $first );
+			$rows[ $shown ]['referer']    = '' === $rows[ $shown ]['referer'] ? $host : $rows[ $shown ]['referer'];
+		} elseif ( count( $rows ) < SN_404_LOG_ABILITY_MAX ) {
+			$rows[ $shown ] = array(
+				'path'       => $shown,
+				'count'      => (int) ( $entry['count'] ?? 0 ),
+				'first_seen' => $first,
+				'last_seen'  => (int) ( $entry['last_seen'] ?? 0 ),
+				'referer'    => $host,
+				'suggested'  => sn_404_suggest_target( (string) $path, $candidates ),
+			);
 		}
-		$entries[] = array(
-			'path'       => (string) $path,
-			'count'      => (int) ( $entry['count'] ?? 0 ),
-			'first_seen' => (int) ( $entry['first_seen'] ?? 0 ),
-			'last_seen'  => (int) ( $entry['last_seen'] ?? 0 ),
-			'referer'    => (string) ( $entry['referer'] ?? '' ),
-			'suggested'  => sn_404_suggest_target( (string) $path, $candidates ),
-		);
 	}
 	return array(
 		'total'   => count( $log ),
-		'entries' => $entries,
+		'entries' => array_values( $rows ),
 	);
 }

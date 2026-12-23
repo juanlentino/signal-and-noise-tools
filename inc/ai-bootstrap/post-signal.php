@@ -7,7 +7,7 @@
  *
  * This layer has no registry and no dispatch map — other modules call these
  * functions DIRECTLY, so the public surface is the contract.
- * tests/ai-bootstrap-surface-coverage.php pins all 21 declarations, the eight
+ * tests/ai-bootstrap-surface-coverage.php pins every declaration, the nine
  * SN_AI_* constants, the two load-time route registrations, and the single
  * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
  * rather than a silent behaviour change.
@@ -45,8 +45,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function snt_ai_extract_post_text( $post_id, $words = 1000 ) {
 	$post = get_post( (int) $post_id );
-	if ( ! $post ) {
-		return '';
+	if ( ! $post || '' !== (string) ( $post->post_password ?? '' ) ) {
+		return ''; // A post with a password gives a prompt no text.
 	}
 
 	$raw = $post->post_content;

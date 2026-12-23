@@ -4,8 +4,8 @@
  *
  * New accounts, role changes, an account's email changing, the three
  * registration/admin-email/default-role options, plugin activation,
- * deactivation and deletion, and theme switches land in the existing audit
- * blob as a bounded, retention-pruned list. No IP address, no email address,
+ * deactivation and deletion, and theme switches land in the audit log's rows
+ * as a bounded, retention-pruned list. No IP address, no email address,
  * no password. A grant of administrator is marked as the most important kind.
  *
  * Run: php tests/audit-log-changes.php
@@ -55,8 +55,8 @@ $GLOBALS['timestart']    = microtime( true ); // core's request start
 require dirname( __DIR__ ) . '/inc/audit-log.php';
 
 function fire( $hook, ...$args ) { return isset( $GLOBALS['__hooks'][ $hook ] ) ? call_user_func_array( $GLOBALS['__hooks'][ $hook ], $args ) : null; }
-function last_change() { $c = snt_audit_get_blob()['changes'] ?? array(); $l = end( $c ); return is_array( $l ) ? $l + array( 'kind' => '', 'subject' => '', 'detail' => '', 'high' => null, 'actor' => null ) : array( 'kind' => '', 'subject' => '', 'detail' => '', 'high' => null, 'actor' => null ); }
-function change_count() { return count( snt_audit_get_blob()['changes'] ?? array() ); }
+function last_change() { $c = snt_audit_get_events()['changes']; $l = end( $c ); return is_array( $l ) ? $l + array( 'kind' => '', 'subject' => '', 'detail' => '', 'high' => null, 'actor' => null ) : array( 'kind' => '', 'subject' => '', 'detail' => '', 'high' => null, 'actor' => null ); }
+function change_count() { return count( snt_audit_get_events()['changes'] ); }
 
 echo "\nGroup: every hook is registered on a core primitive\n";
 $hooks = array( 'user_register', 'set_user_role', 'add_user_role', 'remove_user_role', 'profile_update', 'update_option_users_can_register', 'update_option_default_role', 'update_option_admin_email', 'activated_plugin', 'deactivated_plugin', 'deleted_plugin', 'switch_theme' );
@@ -132,7 +132,7 @@ fire( 'activated_plugin', 'x/x.php', false );
 ok( '' === last_change()['actor'], 'a change with no one signed in has no actor' );
 
 echo "\nGroup: privacy\n";
-$json = json_encode( snt_audit_get_blob() );
+$json = json_encode( $GLOBALS['__options'] );
 ok( false === strpos( $json, '203.0.113.9' ), 'no IP address is stored' );
 ok( false === strpos( $json, '@example.test' ), 'no email address, old or new, is stored' );
 
@@ -142,13 +142,13 @@ for ( $i = 0; $i < 250 && function_exists( 'snt_audit_record_change_impl' ); $i+
 }
 ok( defined( 'SN_AUDIT_CHANGES_CAP' ) && 200 === change_count(), 'the list keeps at most 200 rows' );
 ok( 'p249/p.php' === last_change()['subject'], 'the newest row survives the cap' );
-$blob = snt_audit_get_blob();
-$blob['changes'] = array(
+$events            = snt_audit_get_events();
+$events['changes'] = array(
 	array( 'ts' => time() - 100 * DAY_IN_SECONDS, 'kind' => 'plugin_activated', 'actor' => 'a', 'subject' => 'old', 'detail' => '', 'high' => false ),
 	array( 'ts' => time() - 40 * DAY_IN_SECONDS, 'kind' => 'plugin_activated', 'actor' => 'a', 'subject' => 'mid', 'detail' => '', 'high' => false ),
 	array( 'ts' => time() - 60, 'kind' => 'role_set', 'actor' => 'a', 'subject' => 'new', 'detail' => 'editor → administrator', 'high' => true ),
 );
-update_option( SN_AUDIT_OPTION, $blob );
+update_option( SN_AUDIT_EVENTS_OPTION, $events );
 if ( ! function_exists( 'snt_audit_get_changes_impl' ) ) { echo "\nResult: $pass passed, " . ( $fail + 5 ) . " failed.\n"; exit( 1 ); }
 $rows = snt_audit_get_changes_impl( 30 );
 ok( 1 === count( $rows ) && 'new' === $rows[0]['subject'] && '' !== $rows[0]['formatted'], 'the 30-day reader returns only the window, with a formatted time' );

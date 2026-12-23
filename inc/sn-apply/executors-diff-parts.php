@@ -121,6 +121,7 @@ function snt_sn_apply_dry_run_diff( $type, array $resolved, array $change, array
 	switch ( $type ) {
 		case 'block_migration':
 		case 'pattern_adoption':
+		case 'emdash_replace':
 		case 'drift_replace':
 		case 'link_insert':
 		case 'sentence_replace':

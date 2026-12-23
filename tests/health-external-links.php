@@ -85,6 +85,7 @@ function wp_safe_remote_head( $url, $args = array() ) {
 	return 'ERR' === $r ? new WP_Error_Stub() : array( 'response' => $r );
 }
 function wp_safe_remote_get( $url, $args = array() ) {
+	$GLOBALS['__ext']['get_args'][ $url ] = $args;
 	$r = $GLOBALS['__ext']['http_get'][ $url ] ?? array( 'code' => 200 );
 	return 'ERR' === $r ? new WP_Error_Stub() : array( 'response' => $r );
 }
@@ -163,6 +164,8 @@ $GLOBALS['__ext']['http']['https://noheadsite.example/c']     = array( 'code' =>
 $GLOBALS['__ext']['http_get']['https://noheadsite.example/c'] = array( 'code' => 200 );
 $s = sn_health_external_link_status( 'https://noheadsite.example/c' );
 ok( true === $s['ok'] && 200 === $s['code'], 'HEAD 405 → GET fallback resolves to 200' );
+$limit = $GLOBALS['__ext']['get_args']['https://noheadsite.example/c']['limit_response_size'] ?? 0;
+ok( $limit > 0 && $limit <= 4096, 'the GET asks for a small response: only its status and headers are read' );
 
 // 2f. Network error on BOTH HEAD and GET → code 0, not ok, WITH the reason captured.
 $GLOBALS['__ext']['http']['https://dead.example/d']     = 'ERR';

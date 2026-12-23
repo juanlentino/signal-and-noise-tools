@@ -68,8 +68,19 @@ function snt_sn_apply_gate2_merge_tags( $change ) {
 			$identity
 		);
 	}
+	// The merge looks up every slug first, and one it does not know stops it.
+	$into    = (string) ( $payload['into_slug'] ?? '' );
+	$slugs   = array_map( 'strval', array_merge( (array) $from, '' === $into ? array() : array( $into ) ) );
+	$ids     = array_map( static fn( $slug ) => (int) ( get_term_by( 'slug', $slug, 'post_tag' )->term_id ?? 0 ), $slugs );
+	$unknown = array_diff_key( $slugs, array_filter( $ids ) );
+	if ( $unknown ) {
+		/* translators: %s: comma-separated tag slugs. */
+		$findings[] = snt_sn_validate_finding( 'merge_tags', 'known_slugs', 'error', sprintf( __( 'Unknown tag slug(s): %s.', 'signal-and-noise-tools' ), implode( ', ', $unknown ) ), implode( ', ', $unknown ), null, array(), $identity );
+	}
+	// Then it asks its own rule by id: two spellings can name one tag.
+	$refused = array() === $findings && function_exists( 'sn_tag_validate_merge' ) ? sn_tag_validate_merge( array_slice( $ids, 0, -1 ), end( $ids ) ) : null;
 
-	return array( 'passed' => empty( $findings ), 'findings' => $findings );
+	return snt_sn_apply_gate2_add_refusal( array( 'passed' => empty( $findings ), 'findings' => $findings ), 'merge_tags', $refused );
 }
 
 /**
@@ -77,9 +88,9 @@ function snt_sn_apply_gate2_merge_tags( $change ) {
  *
  * Mirrors the ability's OWN input (`hook`, optional `args`, optional `delay`,
  * read from inc/abilities-cron.php) rather than anything inferred from the
- * change type's name. The SN-owned bound itself is NOT re-checked here — that
- * lives in snt_cron_schedule_event_impl() and would drift if copied. Gate 2
- * fences the payload's SHAPE; the impl owns which hooks are schedulable.
+ * change type's name. Gate 2 fences the payload's SHAPE; which hooks are
+ * schedulable is the write's own rule, and gate 2 asks it
+ * (snt_cron_schedule_refusal()).
  *
  * @since 13.49.0
  * @param array $change
@@ -132,7 +143,9 @@ function snt_sn_apply_gate2_schedule_cron_event( $change ) {
 		}
 	}
 
-	return array( 'passed' => empty( $findings ), 'findings' => $findings );
+	$hook    = (string) ( $payload['hook'] ?? '' );
+	$refused = '' !== $hook && function_exists( 'snt_cron_schedule_refusal' ) ? snt_cron_schedule_refusal( $hook ) : null;
+	return snt_sn_apply_gate2_add_refusal( array( 'passed' => empty( $findings ), 'findings' => $findings ), 'schedule_cron_event', $refused );
 }
 
 /**
@@ -160,7 +173,12 @@ function snt_sn_apply_gate2_dismiss( $change ) {
 	$identity = 'dismiss|' . substr( (string) ( $payload['block_fingerprint'] ?? '' ), 0, 64 );
 
 	foreach ( array( 'surface', 'block_fingerprint', 'candidate_type' ) as $key ) {
-		$length = strlen( (string) ( $payload[ $key ] ?? '' ) );
+		$name   = (string) ( $payload[ $key ] ?? '' );
+		$length = strlen( $name );
+		if ( preg_match( '/[^A-Za-z0-9_-]/', $name ) ) { // the pattern it declares, as a scan writes these names.
+			/* translators: %s: the payload key. */
+			$findings[] = snt_sn_validate_finding( 'dismiss', 'payload_shape', 'error', sprintf( __( 'dismiss: payload.%s holds something other than letters, digits, _ and -.', 'signal-and-noise-tools' ), $key ), null, null, array(), $identity );
+		}
 		if ( $length > 64 ) { // the limit signal-noise/dismiss-candidate declares.
 			/* translators: %s: the payload key that is too long. */
 			$findings[] = snt_sn_validate_finding( 'dismiss', 'payload_length', 'error', sprintf( __( 'dismiss: payload.%s is longer than 64 characters.', 'signal-and-noise-tools' ), $key ), $length, 64, array(), $identity );
@@ -208,6 +226,8 @@ function snt_sn_apply_gate2_dismiss( $change ) {
 		);
 	}
 
-	return array( 'passed' => empty( $findings ), 'findings' => $findings );
+	$kind    = (string) ( $payload['candidate_type'] ?? '' );
+	$refused = 'corpus-integrity' === $surface && '' !== $kind && function_exists( 'snt_corpus_integrity_check_refusal' ) ? snt_corpus_integrity_check_refusal( $kind ) : null;
+	return snt_sn_apply_gate2_add_refusal( array( 'passed' => empty( $findings ), 'findings' => $findings ), 'dismiss', $refused );
 }
 

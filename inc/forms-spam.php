@@ -7,6 +7,8 @@
  * A strong signal alone marks spam; weak ones need two. The reason is kept
  * as `snt:<signals>` on the verdict so the entry says why it was caught.
  *
+ * The time the patterns take grows in proportion to the length of the text.
+ *
  * @package SignalNoiseTools
  */
 
@@ -77,7 +79,7 @@ function snt_fs_signals( array $values, array $schema ) {
 	}
 	$all = implode( ' ', $flat );
 
-	if ( 1 === preg_match( '#https?://|www\.|\b[a-z0-9-]+\.(com|org|net|ru|xyz|top)/#i', $name_text ) ) {
+	if ( 1 === preg_match( '#https?://|www\.|[a-z0-9-]\.(com|org|net|ru|xyz|top)/#i', $name_text ) ) {
 		$strong[] = 'link_in_name';
 	}
 	if ( 1 === preg_match( '/\b(usdt|cloud[- ]mining|new message|you have won|#H\d{3,})/i', $all ) ) {
@@ -89,7 +91,7 @@ function snt_fs_signals( array $values, array $schema ) {
 		$weak[] = 'crypto_word';
 	}
 	// "RobertBiB RonaldBiBGM", "NATREGTEGH475080NEHTYHYHTR": names no person has.
-	if ( 1 === preg_match( '/\b[A-Z][a-z]+[A-Z][a-zA-Z]*[A-Z]{2}\b|[A-Z]{5,}\d{3,}[A-Z]{3,}/', $name_text ) ) {
+	if ( 1 === preg_match( '/\b[A-Z][a-z]+[A-Z][a-zA-Z]*[A-Z]{2}\b|[A-Z]{5}\d{3,}[A-Z]{3}/', $name_text ) ) {
 		$strong[] = 'bot_name';
 	}
 	// Answers in two or more branches the form's logic hid (inc/forms-spam-logic.php).

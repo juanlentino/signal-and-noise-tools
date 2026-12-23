@@ -101,17 +101,30 @@ function home_url( $p = '' ) { return 'https://juanlentino.com' . $p; }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function esc_url_raw( $u ) { return $u; }
 function rest_url( $p = '' ) { return 'https://juanlentino.com/wp-json/' . ltrim( (string) $p, '/' ); }
-function get_option( $k, $d = false ) { return $d; }
-function sn_prov_pubkey_b64() { return base64_encode( str_repeat( "\x01", 32 ) ); }
+$GLOBALS['__opt'] = array();
+function get_option( $k, $d = false ) { return $GLOBALS['__opt'][ $k ] ?? $d; }
+function sn_prov_public_config( $const, $option ) { return (string) get_option( $option, '' ); }
+/** A key pair of this suite, by name: 'site' is the one the site publishes. */
+function bf_pair( $who ) { return sodium_crypto_sign_seed_keypair( hash( 'sha256', $who, true ) ); }
+function bf_pub( $who ) { return base64_encode( sodium_crypto_sign_publickey( bf_pair( $who ) ) ); }
+$GLOBALS['__pub'] = bf_pub( 'site' );
+function sn_prov_pubkey_b64() { return $GLOBALS['__pub']; }
 define( 'SN_PROV_CRED_TEST', true );
 define( 'SN_PROV_DID_TEST', true );
 require SNT_PATH . 'inc/provenance-did.php';
+require SNT_PATH . 'inc/provenance-author-key.php';
 require SNT_PATH . 'inc/provenance-credential.php';
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "  ok: $m\n"; } else { $fail++; echo "  FAIL: $m\n"; } }
 
 // ── Fixture helpers ─────────────────────────────────────────────────────────
+
+/** The record hashed and signed as the signer does: over the canonical payload, by $who, naming $key_id. */
+function bf_sign( $record, $who = 'site', $key_id = 'sn-ed25519-2026-07' ) {
+	$canonical = sn_prov_canonical_json( $record['payload'] );
+	return array_merge( $record, array( 'content_hash' => sn_prov_content_hash( $canonical ), 'signature' => base64_encode( sodium_crypto_sign_detached( $canonical, sodium_crypto_sign_secretkey( bf_pair( $who ) ) ) ), 'pubkey_id' => $key_id ) );
+}
 
 /** A ledger record whose content_hash REALLY matches its payload (or is tampered). */
 function bf_record( $uid, $tamper = false, $ots = null ) {
@@ -125,14 +138,8 @@ function bf_record( $uid, $tamper = false, $ots = null ) {
 		'title'        => 'T ' . $uid,
 		'version'      => 1,
 	);
-	$hash = sn_prov_content_hash( sn_prov_canonical_json( $payload ) );
-	return array(
-		'payload'      => $payload,
-		'content_hash' => $tamper ? str_repeat( '0', 64 ) : $hash,
-		'signature'    => 'sig==',
-		'pubkey_id'    => 'sn-ed25519-2026-07',
-		'ots'          => null === $ots ? array( 'status' => 'confirmed', 'bitcoin_block' => 958897 ) : $ots,
-	);
+	$record = bf_sign( array( 'payload' => $payload, 'ots' => null === $ots ? array( 'status' => 'confirmed', 'bitcoin_block' => 958897 ) : $ots ) );
+	return $tamper ? array_merge( $record, array( 'content_hash' => str_repeat( '0', 64 ) ) ) : $record;
 }
 
 /** Fetcher stub: url => {code, body}. */
@@ -287,7 +294,7 @@ echo "\nGroup: an imported commit must be VERIFIABLE (v10.67.0 — the assertion
 $rec_v = bf_record( 'aaaabbbb-cccc-4ddd-8eee-ffff00001111' );
 $built_v = sn_prov_backfill_commit_from_record( 'aaaabbbb-cccc-4ddd-8eee-ffff00001111', $rec_v );
 ok( ! empty( $built_v['ok'] ), 'the record builds' );
-ok( 'sig==' === ( $built_v['commit']['signature'] ?? '' ), 'the built commit CARRIES the ledger signature' );
+ok( $rec_v['signature'] === ( $built_v['commit']['signature'] ?? '' ), 'the built commit CARRIES the ledger signature' );
 ok( 'sn-ed25519-2026-07' === ( $built_v['commit']['pubkey_id'] ?? '' ), 'and the pubkey_id that names the key it was signed with' );
 
 // End to end: a post whose ONLY commit is an imported one must produce a credential.
@@ -313,6 +320,41 @@ $rec_blank = bf_record( 'eeee0000-1111-4222-8333-444455556666' );
 $rec_blank['signature'] = '';
 ok( 'record_unsigned' === ( sn_prov_backfill_commit_from_record( 'eeee0000-1111-4222-8333-444455556666', $rec_blank )['reason'] ?? '' ), 'an EMPTY signature is refused identically to a missing one' );
 
+echo "\nGroup: the signature verifies with a key this site publishes\n";
+$uid_k = 'ffff0000-1111-4222-8333-444455556666';
+$rec_k = bf_record( $uid_k );
+$long  = base64_encode( str_repeat( 'x', 65 ) );
+$GLOBALS['__opt']['sn_prov_author_key']  = array( 'id' => 'sn-author-ed25519-2026-10', 'public_key_base64' => bf_pub( 'author' ), 'introduced_at' => '2026-10-05' );
+$GLOBALS['__opt']['sn_prov_key_history'] = array( array( 'id' => 'sn-ed25519-2025-01', 'public_key_base64' => bf_pub( 'retired' ), 'valid_from' => '2025-01-01', 'valid_until' => '2026-07-09' ) );
+foreach ( array(
+	array( 'another key signed it', bf_sign( $rec_k, 'other' ), 'signature_invalid' ),
+	array( 'the signature is over another record', array_merge( $rec_k, array( 'signature' => $rec_v['signature'] ) ), 'signature_invalid' ),
+	array( 'the signature is not base64', array_merge( $rec_k, array( 'signature' => 'sig!' ) ), 'signature_invalid' ),
+	array( 'the signature is one byte too long', array_merge( $rec_k, array( 'signature' => $long ) ), 'signature_invalid' ),
+	array( 'the retired key signed it, and it names the active one', bf_sign( $rec_k, 'retired' ), 'signature_invalid' ),
+	array( 'it names a key this site does not publish', bf_sign( $rec_k, 'other', 'sn-ed25519-2099-12' ), 'key_not_published' ),
+	array( 'it names no key', array_diff_key( $rec_k, array( 'pubkey_id' => 1 ) ), 'key_not_published' ),
+	array( 'it names the author key, which signs no record', bf_sign( $rec_k, 'author', 'sn-author-ed25519-2026-10' ), 'key_not_published' ),
+) as $case ) {
+	bf_reset( array( 61 => $uid_k ) );
+	$GLOBALS['__http'][ 'notes/' . $uid_k ] = array( 'code' => 200, 'body' => json_encode( $case[1] ) );
+	$run_k = sn_prov_backfill_run( 'bf_fetcher' );
+	ok( 0 === $run_k['imported'] && array( $case[2] => 1 ) === $run_k['skipped'] && array() === sn_prov_get_chain( 61 ), $case[0] . ': refused as ' . $case[2] . ', nothing written: ' . json_encode( $run_k['skipped'] ) );
+}
+ok( in_array( 'sn-author-ed25519-2026-10', array_column( sn_prov_key_document()['keys'], 'id' ), true ), 'precondition: the author key is in the site document, with its role' );
+$old = sn_prov_backfill_commit_from_record( $uid_k, bf_sign( $rec_k, 'retired', 'sn-ed25519-2025-01' ) );
+ok( ! empty( $old['ok'] ) && 'sn-ed25519-2025-01' === $old['commit']['pubkey_id'], 'a record signed by a retired key that is still published: accepted' );
+$GLOBALS['__opt'] = array();
+$GLOBALS['__pub'] = '';
+ok( 'key_not_published' === ( sn_prov_backfill_commit_from_record( $uid_k, $rec_k )['reason'] ?? '' ), 'this site publishes no key: refused' );
+$GLOBALS['__pub'] = bf_pub( 'site' );
+$stored_k = array_diff_key( sn_prov_backfill_commit_from_record( $uid_k, $rec_k )['commit'], array( 'signature' => 1, 'pubkey_id' => 1 ) );
+bf_reset( array( 62 => $uid_k ) );
+$GLOBALS['__meta'][62][ SN_PROV_CHAIN_META ] = array( $stored_k );
+$GLOBALS['__http'][ 'notes/' . $uid_k ]      = array( 'code' => 200, 'body' => json_encode( bf_sign( $rec_k, 'other' ) ) );
+$run_k = sn_prov_backfill_run( 'bf_fetcher' );
+ok( 0 === $run_k['repaired'] && array( 'signature_invalid' => 1 ) === $run_k['skipped'] && array( $stored_k ) === sn_prov_get_chain( 62 ), 'a repair takes no such signature either: the stored commit stays as it is' );
+
 echo "\nGroup: repairing the ALREADY-imported unsigned commits (v10.67.0)\n";
 // Fixing the builder repairs nothing already written: those posts have a real
 // v1 commit, so chain_has_real_commit() excludes them and the panel never
@@ -336,7 +378,7 @@ $run_r = sn_prov_backfill_run( 'bf_fetcher' );
 ok( 1 === (int) ( $run_r['repaired'] ?? 0 ), 'the run reports it as REPAIRED, distinct from imported' );
 $chain_r = sn_prov_get_chain( 88 );
 ok( 1 === count( $chain_r ), 'repair REPLACES in place - it never appends a second v1' );
-ok( 'sig==' === ( $chain_r[0]['signature'] ?? '' ), 'the signature is now present' );
+ok( $rec_r['signature'] === ( $chain_r[0]['signature'] ?? '' ), 'the signature is now present' );
 ok( null !== sn_prov_credential( 88 ), 'and the Note can finally produce a credential' );
 
 // The safety gate: repair may only ever fill in a missing signature, never
@@ -359,7 +401,7 @@ echo "\nGroup: a repaired payload carrying backslashes still re-hashes (2026-10-
 $uid_s = 'ddddeeee-ffff-4000-8111-222233334444';
 $rec_s = bf_record( $uid_s );
 $rec_s['payload']['content'] = 'Body \\"q\\" a\\/b lone \\ end';
-$rec_s['content_hash']       = sn_prov_content_hash( sn_prov_canonical_json( $rec_s['payload'] ) );
+$rec_s                       = bf_sign( $rec_s );
 $unsigned_s                  = $unsigned;
 $unsigned_s['payload']       = $rec_s['payload'];
 $unsigned_s['content_hash']  = $rec_s['content_hash'];

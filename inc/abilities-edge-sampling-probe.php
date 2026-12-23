@@ -25,6 +25,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/edge-errors-agent-paths.php'; // snt_edge_agent_path().
+
 /**
  * Summarise GraphQL groups: rows, total count, count × sampleInterval, and the
  * sampleInterval range. PURE.
@@ -145,7 +147,7 @@ function snt_ability_edge_sampling_probe( $input = null ) {
 				'sample_interval' => (float) ( $g['avg']['sampleInterval'] ?? 1 ),
 				'edge'            => (int) ( $g['dimensions']['edgeResponseStatus'] ?? 0 ),
 				'origin'          => (int) ( $g['dimensions']['originResponseStatus'] ?? 0 ),
-				'path'            => sn_door_mask( $g['dimensions']['clientRequestPath'] ?? '' ),
+				'path'            => snt_edge_agent_path( sn_door_mask( $g['dimensions']['clientRequestPath'] ?? '' ) ),
 			);
 		}, $rows_a ), 0, 15 ),
 		'by_request_source' => is_array( $b ) ? $by_source : null,

@@ -11,11 +11,12 @@
  *
  * It is a third party's file, so nothing in it is trusted on sight: an id
  * must be well-formed, a price must be a positive number under a ceiling, a
- * read with too few rows is discarded, and a price that moved more than four
- * times against the stored one is HELD (the old price stays and the held id
- * is named on the settings screen) because the monthly budget cap pauses AI
- * features on this estimate. The table in inc/ai-bootstrap/pricing.php is
- * the seed and the fallback.
+ * read with too few rows is discarded, and a price more than four times away
+ * from the one in the table in code (for a model the table lacks, from the
+ * stored one) is HELD (that price stays and the held id is named on the
+ * settings screen) because the monthly budget cap pauses AI features on this
+ * estimate. The table in inc/ai-bootstrap/pricing.php is the reference and
+ * the fallback.
  *
  * @package SignalNoiseTools
  */
@@ -61,10 +62,10 @@ function sn_ai_prices_parse( $doc ) {
 }
 
 /**
- * Fold a new read into the known prices. PURE. A price that moved beyond the
- * jump factor in either direction keeps its old value and is named in `held`.
+ * Fold a new read into the known prices. PURE. A price beyond the jump factor
+ * in either direction keeps the known value and is named in `held`.
  *
- * @param array<string,array{in:float,out:float}> $known What is trusted now (the code table, then earlier reads).
+ * @param array<string,array{in:float,out:float}> $known What is trusted now (the code table; under it, earlier reads).
  * @param array<string,array{in:float,out:float}> $read  The new read.
  * @return array{prices:array<string,array{in:float,out:float}>,held:string[]}
  */
@@ -90,7 +91,7 @@ function sn_ai_prices_merge( array $known, array $read ) {
  * The daily read. A failed or implausible read changes nothing but the error.
  *
  * @param int|null   $now  Unix time; null reads the clock.
- * @param array|null $seed The code table (inc/ai-bootstrap/pricing.php) to compare a first read against.
+ * @param array|null $seed The code table (inc/ai-bootstrap/pricing.php): each read is compared with it where it has the model.
  * @return array The stored state.
  */
 function sn_ai_prices_refresh( $now = null, $seed = null ) {
@@ -102,7 +103,7 @@ function sn_ai_prices_refresh( $now = null, $seed = null ) {
 	if ( count( $read ) < SN_AI_PRICES_MIN ) {
 		$state['error'] = 'the price file could not be read, or held too few usable rows';
 	} else {
-		$merged           = sn_ai_prices_merge( $state['prices'] + (array) $seed, $read );
+		$merged           = sn_ai_prices_merge( (array) $seed + $state['prices'], $read );
 		$state['prices']  = array_intersect_key( $merged['prices'], $read ); // only what the file prices; the code table stays in code.
 		$state['held']    = $merged['held'];
 		$state['fetched'] = $now;
@@ -133,20 +134,25 @@ function sn_ai_prices_status_line( $now = null ) {
 	$now   = null === $now ? time() : (int) $now;
 	$state = function_exists( 'get_option' ) ? get_option( SN_AI_PRICES_OPT, array() ) : array();
 	$at    = is_array( $state ) ? (int) ( $state['fetched'] ?? 0 ) : 0;
+	// The month's spend stands beside this line, so it says how a call without a price is in it.
+	$unpriced = function_exists( 'snt_ai_usage_summary' ) && snt_ai_usage_summary( 30 )['cost_unpriced_calls'] > 0
+		? ' ' . __( 'Calls of a model with no known price count toward the monthly budget at the highest price in the built-in table.', 'signal-and-noise-tools' )
+		: '';
 	if ( $at < $now - SN_AI_PRICES_STALE ) {
-		return 'Prices: the built-in table (the public price list has not been read' . ( ! empty( $state['error'] ) ? ': ' . (string) $state['error'] : ' yet' ) . '). Read daily.';
+		return 'Prices: the built-in table (the public price list has not been read' . ( ! empty( $state['error'] ) ? ': ' . (string) $state['error'] : ' yet' ) . '). Read daily.' . $unpriced;
 	}
 	$held = array_filter( (array) ( $state['held'] ?? array() ), 'is_string' );
 	return sprintf( 'Prices: read %s UTC from LiteLLM\'s public price list (%d models), refreshed daily.', gmdate( 'Y-m-d H:i', $at ), count( (array) ( $state['prices'] ?? array() ) ) )
-		. ( $held ? ' Held at the old price because the new one moved more than 4x: ' . implode( ', ', array_slice( $held, 0, 5 ) ) . '.' : '' );
+		. ( $held ? ' Kept at the known price because the new one is more than 4x away: ' . implode( ', ', array_slice( $held, 0, 5 ) ) . '.' : '' )
+		. $unpriced;
 }
 
 /**
- * The cron callback: a new read is compared with what is trusted now, which
- * is the earlier reads and, under them, the table in code.
+ * The cron callback: a new read is compared with the table in code and, for a
+ * model the table lacks, with the earlier reads.
  *
  * @return void
  */
 function sn_ai_prices_cron() {
-	sn_ai_prices_refresh( null, function_exists( 'snt_ai_model_pricing' ) ? snt_ai_model_pricing() : array() );
+	sn_ai_prices_refresh( null, function_exists( 'snt_ai_model_price_table' ) ? snt_ai_model_price_table() : array() );
 }

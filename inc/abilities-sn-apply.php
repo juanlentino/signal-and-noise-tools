@@ -72,6 +72,7 @@ require_once __DIR__ . '/sn-apply/plan-changes.php';
 require_once __DIR__ . '/sn-apply/roadmap-board.php';
 require_once __DIR__ . '/sn-apply/change-class-backfill.php'; // labels for versions minted before change_class (2026-10-17)
 require_once __DIR__ . '/sn-apply/executors.php';
+require_once __DIR__ . '/sn-apply/one-writer.php';
 
 /**
  * A target's properties, for the schema's object branch, each batch item, and
@@ -456,11 +457,12 @@ function snt_sn_apply_apply_one( $type, $raw_target, array $change, $mode, $dry_
 		}
 	}
 
+	$read  = snt_sn_apply_stored_words( (int) ( $resolved['post_id'] ?? 0 ) ); // what the gates read, for the write to find again.
 	$gate1 = snt_sn_apply_gate1_fingerprint( $type, $resolved, $change );
-	$gate2 = snt_sn_apply_gate2_validation( $type, $resolved, $change, $gate1['new_content'] ?? null );
+	$gate2 = snt_sn_apply_gate2_validation( $type, $resolved, $change, $gate1['new_content'] ?? null, $mode ) + array( 'checks' => array() );
 	$gate3 = snt_sn_apply_gate_capability( $type, $mode );
 	snt_sn_apply_change_class_gate( $gate2, $change, $resolved, $gate1['new_content'] ?? null );
-	snt_sn_apply_active_content_gate( $gate2, $resolved, $gate1['new_content'] ?? null, (array) ( $change['payload'] ?? array() ) );
+	snt_sn_apply_active_content_gate( $gate2, $resolved, array_filter( array( $gate1['new_content'] ?? null, $gate1['as_sent'] ?? null ), 'is_string' ), (array) ( $change['payload'] ?? array() ) );
 
 	$has_error_finding = false;
 	foreach ( $gate2['findings'] as $f ) {
@@ -552,9 +554,10 @@ function snt_sn_apply_apply_one( $type, $raw_target, array $change, $mode, $dry_
 			// override (restore_revision's missing-fingerprint case: 422,
 			// distinct from the generic 409-stale default every other type
 			// still uses). Absent for every other type's gate1 return array,
-			// so `??` falls back to byte-identical prior behavior.
-			'code'    => ! $gate1['passed'] ? ( $gate1['error_code'] ?? 'snt_sn_apply_fingerprint_stale' ) : ( ! $gate2_passed ? 'snt_sn_apply_validation_failed' : 'snt_sn_apply_mode_not_granted' ),
-			'status'  => ! $gate1['passed'] ? ( $gate1['error_status'] ?? 409 ) : ( ! $gate2_passed ? 422 : 403 ),
+			// so `??` falls back to byte-identical prior behavior. Gate 2 may
+			// carry one too: the code and status of the write's own refusal.
+			'code'    => ! $gate1['passed'] ? ( $gate1['error_code'] ?? 'snt_sn_apply_fingerprint_stale' ) : ( ! $gate2_passed ? ( $gate2['error_code'] ?? 'snt_sn_apply_validation_failed' ) : 'snt_sn_apply_mode_not_granted' ),
+			'status'  => ! $gate1['passed'] ? ( $gate1['error_status'] ?? 409 ) : ( ! $gate2_passed ? ( $gate2['error_status'] ?? 422 ) : 403 ),
 		);
 		return $response;
 	}
@@ -572,13 +575,22 @@ function snt_sn_apply_apply_one( $type, $raw_target, array $change, $mode, $dry_
 		sn_prov_change_class_set_pending( $class_post, (string) ( $change['change_class'] ?? '' ) );
 	}
 	try {
-		$write = snt_sn_apply_execute_write( $type, $resolved, $change, $mode );
+		$write = snt_sn_apply_write_alone( $read, $type, $resolved, $change, $mode );
 	} finally {
 		if ( $class_post > 0 ) {
 			sn_prov_change_class_clear_pending( $class_post );
 		}
 	}
 	if ( is_wp_error( $write ) ) {
+		if ( 'snt_sn_apply_fingerprint_stale' === $write->get_error_code() ) {
+			// Another write came first: the first gate says so, with the fingerprint as it is now.
+			$gate1                            = snt_sn_apply_gate1_fingerprint( $type, $resolved, $change );
+			$response['gates']['fingerprint'] = array(
+				'passed'   => false,
+				'observed' => $gate1['observed'],
+				'detail'   => $write->get_error_message(),
+			) + $response['gates']['fingerprint'];
+		}
 		$response['diff']  = snt_sn_apply_dry_run_diff( $type, $resolved, $change, $gate1 );
 		// v13.2.0 (adversarial review): carry the write error's own MESSAGE,
 		// the same way snt_sn_apply_target_error_response() already does for

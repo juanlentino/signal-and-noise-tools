@@ -70,7 +70,7 @@ function snt_corpus_content_hash( $c ) { return md5( trim( (string) $c ) ); }
 // and still write exactly once (one revision, not N).
 function snt_sn_apply_stage_revision( $post_id, $new_content ) {
 	++$GLOBALS['__revisions'];
-	return 9000 + (int) $post_id;
+	return array( 'revision_id' => 9000 + (int) $post_id );
 }
 
 require_once __DIR__ . '/lib/wp-core-blocks.php'; // Block delimiters are read with core's WP_Block_Processor.

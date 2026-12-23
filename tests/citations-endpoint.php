@@ -18,7 +18,13 @@ if ( ! function_exists( 'headers_sent' ) ) { function headers_sent() { return fa
 if ( ! function_exists( 'sanitize_text_field' ) ) { function sanitize_text_field( $s ) { return trim( (string) $s ); } }
 if ( ! function_exists( 'wp_unslash' ) ) { function wp_unslash( $s ) { return $s; } }
 $GLOBALS['__transients'] = array();
-if ( ! function_exists( 'get_transient' ) ) { function get_transient( $k ) { return $GLOBALS['__transients'][ $k ] ?? false; } }
+$GLOBALS['__overlap'] = false; // true: requests overlap, so each reads before any other has written.
+if ( ! function_exists( 'get_transient' ) ) { function get_transient( $k ) { return $GLOBALS['__overlap'] ? false : ( $GLOBALS['__transients'][ $k ] ?? false ); } }
+$GLOBALS['__object_cache'] = null; // an array: a persistent object cache is there.
+function wp_using_ext_object_cache() { return is_array( $GLOBALS['__object_cache'] ); }
+function wp_cache_add( $k, $v, $g = '', $t = 0 ) { if ( isset( $GLOBALS['__object_cache'][ "$g:$k" ] ) ) { return false; } $GLOBALS['__object_cache'][ "$g:$k" ] = $v; $GLOBALS['__cache_ttl'] = $t; return true; }
+function wp_cache_incr( $k, $n = 1, $g = '' ) { return isset( $GLOBALS['__object_cache'][ "$g:$k" ] ) && empty( $GLOBALS['__cache_no_incr'] ) ? $GLOBALS['__object_cache'][ "$g:$k" ] += $n : false; }
+function wp_cache_decr( $k, $n = 1, $g = '' ) { return isset( $GLOBALS['__object_cache'][ "$g:$k" ] ) && empty( $GLOBALS['__cache_no_incr'] ) ? $GLOBALS['__object_cache'][ "$g:$k" ] -= $n : false; }
 if ( ! function_exists( 'set_transient' ) ) { function set_transient( $k, $v, $t = 0 ) { $GLOBALS['__transients'][ $k ] = $v; return true; } }
 $_SERVER['REMOTE_ADDR'] = '203.0.113.7';
 
@@ -31,13 +37,19 @@ function url_to_postid( $u ) { return $GLOBALS['__posts'][ $u ] ?? 0; }
 function is_post_publicly_viewable( $id ) { return ! in_array( (int) $id, $GLOBALS['__private'], true ); }
 function is_singular() { return $GLOBALS['__singular']; }
 function get_queried_object_id() { return $GLOBALS['__queried']; }
-$GLOBALS['__blocked'] = array( 'internal.local' );
-function sn_ssrf_host_blocked( $h ) { return in_array( strtolower( (string) $h ), $GLOBALS['__blocked'], true ); }
+$GLOBALS['__blocked'] = array( 'internal.local', '127.0.0.1', '10.0.0.5', '2130706433', '0x7f.1' );
+$GLOBALS['__looked_up'] = array();
+function sn_ssrf_host_blocked( $h ) { $GLOBALS['__looked_up'][] = $h; return in_array( strtolower( (string) $h ), $GLOBALS['__blocked'], true ); }
 
 // the claim recorder is spied, not exercised — the store has its own suite
 $GLOBALS['__recorded'] = array();
 $GLOBALS['__record_result'] = 'created';
-function sn_cit_record( $s, $t, $p = 0 ) { $GLOBALS['__recorded'][] = array( $s, $t, $p ); return $GLOBALS['__record_result']; }
+$GLOBALS['__in_flight'] = 0; // so many more requests arrive before the claim being recorded is done.
+function sn_cit_record( $s, $t, $p = 0 ) {
+	$GLOBALS['__recorded'][] = array( $s, $t, $p );
+	while ( $GLOBALS['__in_flight'] > 0 ) { $n = $GLOBALS['__in_flight']--; burst( "https://busy.example/p$n", "192.0.2.$n" ); }
+	return $GLOBALS['__record_result'];
+}
 
 // v13.109.5: refusals are WP_Error now, so the suite must read a status off two
 // shapes. sn_status_of() is the single reader -- a per-assertion `->status` or
@@ -278,6 +290,80 @@ ok( 429 === sn_status_of( $r ) && 'sn_cit_inbox_full' === $r->get_error_code(), 
 $GLOBALS['__record_result'] = 'created';
 $GLOBALS['__transients'] = array( 'sn_cit_rl_' . md5( 'ip|198.51.100.9' ) => array( 'n' => 10, 'until' => time() - 1 ) );
 ok( 202 === sn_status_of( burst( 'https://late.example/p', '198.51.100.9' ) ), 'an expired window lets the sender back in' );
+
+/* ── the source is another site ───────────────────────────────────────────── */
+foreach ( array( 'http://juanlentino.com/other/', 'https://www.juanlentino.com/', 'https://JuanLentino.com./other/', 'https://juanlentino.com:8443/other/', 'http://WWW.juanlentino.com.:8080/' ) as $own ) {
+	$r = post( $own, $good_target );
+	ok( 400 === sn_status_of( $r ) && 'sn_cit_source_not_offsite' === $r->get_error_code(), "the site's own host is not a source: $own" );
+}
+foreach ( array( 'https://notjuanlentino.com/p', 'https://notes.juanlentino.com/p', 'https://juanlentino.com.example/p', 'https://wwwjuanlentino.com/p' ) as $other ) {
+	ok( 202 === sn_status_of( post( $other, $good_target ) ), "another host is: $other" );
+}
+
+/* ── the request asks no name server ──────────────────────────────────────── */
+$GLOBALS['__looked_up'] = array();
+ok( 202 === sn_status_of( post( 'https://slow.example/p', $good_target ) ) && array() === $GLOBALS['__looked_up'], 'a name is accepted as it is: the hourly check looks it up' );
+foreach ( array( '127.0.0.1', '10.0.0.5', '127.0.0.1.', '2130706433', '0x7F.1', '[::1]', '[fd00::1]', 'localhost', 'LOCALHOST.', 'app.localhost', 'printer.local', 'db.internal', 'intranet', 'bücher.example', 'a..example' ) as $private ) {
+	$r = post( "http://$private/p", $good_target );
+	ok( 400 === sn_status_of( $r ) && 'sn_cit_source_unreachable' === $r->get_error_code() && array() === $GLOBALS['__recorded'], "refused at once: $private" );
+}
+foreach ( array( '203.0.113.80', 'abc.de', '0xcafe.example', 'xn--bcher-kva.example', 'my_blog.example', '9gag.example' ) as $public ) {
+	ok( 202 === sn_status_of( post( "http://$public/p", $good_target ) ), "accepted: $public" );
+}
+
+/* ── a host's budget counts the claims that took a place ──────────────────── */
+/** Twenty-five claims for one host from fresh addresses, then one good one: its status. */
+function after_25( $target, $result ) {
+	$GLOBALS['__transients'] = array();
+	$GLOBALS['__object_cache'] = is_array( $GLOBALS['__object_cache'] ) ? array() : null;
+	for ( $i = 1; $i <= 26; $i++ ) {
+		$_SERVER['REMOTE_ADDR'] = "192.0.2.$i";
+		$GLOBALS['__record_result'] = 26 === $i ? 'created' : $result;
+		$r = sn_cit_handle_webmention( new Fake_Request( array( 'source' => "https://blog.example/p$i", 'target' => 26 === $i ? 'https://juanlentino.com/notes/x/' : $target ) ) );
+	}
+	return sn_status_of( $r );
+}
+foreach ( array( 'transients' => null, 'a persistent object cache' => array() ) as $where => $cache ) {
+	$GLOBALS['__object_cache'] = $cache;
+	ok( 202 === after_25( 'https://juanlentino.com/nope/', 'created' ), "$where: a claim for a page that is not here leaves the host's budget alone" );
+	ok( 202 === after_25( $good_target, 'exists' ), "$where: so does a claim that is known already" );
+	ok( 202 === after_25( $good_target, 'capped' ), "$where: and one that found the inbox full" );
+	ok( 429 === after_25( $good_target, 'created' ), "$where: twenty-five that were recorded use it up" );
+
+	$GLOBALS['__object_cache']  = $cache;
+	$GLOBALS['__transients']    = array();
+	$GLOBALS['__recorded']      = array();
+	$GLOBALS['__record_result'] = 'exists';
+	$GLOBALS['__in_flight']     = 39;
+	burst( 'https://busy.example/p40', '192.0.2.40' );
+	ok( 20 === count( $GLOBALS['__recorded'] ), "$where: of forty claims in flight at once, twenty reach the store" );
+	$GLOBALS['__record_result'] = 'created';
+	$codes = array();
+	for ( $i = 1; $i <= 21; $i++ ) { $codes[] = sn_status_of( burst( "https://busy.example/new$i", "203.0.113.$i" ) ); }
+	ok( array_merge( array_fill( 0, 20, 202 ), array( 429 ) ) === $codes, "$where: ...and when none of the forty took a place, the whole budget is there" );
+}
+
+/* ── one number for each request ──────────────────────────────────────────── */
+$GLOBALS['__object_cache'] = array();
+$GLOBALS['__transients']   = array();
+$GLOBALS['__overlap']      = true;
+$codes = array();
+for ( $i = 1; $i <= 12; $i++ ) { $codes[] = sn_status_of( burst( "https://overlap-$i.example/p", '198.51.100.20' ) ); }
+ok( array_merge( array_fill( 0, 10, 202 ), array( 429, 429 ) ) === $codes, 'with a persistent object cache, twelve claims that overlap are numbered by the cache: ten pass' );
+$codes = array();
+for ( $i = 1; $i <= 22; $i++ ) { $codes[] = sn_status_of( burst( "https://one-host.example/p$i", '198.51.100.' . ( 100 + $i ) ) ); }
+ok( array_merge( array_fill( 0, 20, 202 ), array( 429, 429 ) ) === $codes && array() === $GLOBALS['__transients'], '...and twenty of twenty-two for one source host, with no transient written' );
+$window = time() - 1000; // its second window began a thousand seconds ago.
+sn_cit_rate_hit( 'edge', 1, $window );
+ok( str_ends_with( array_key_last( $GLOBALS['__object_cache'] ), '_1' ), 'a number belongs to one window: its key carries the index' );
+ok( abs( $window - 1000 - $GLOBALS['__cache_ttl'] ) < 60, '...and it is kept for the rest of that window' );
+$GLOBALS['__overlap']       = false;
+$GLOBALS['__cache_no_incr'] = true;
+$codes = array();
+for ( $i = 1; $i <= 12; $i++ ) { $codes[] = sn_status_of( burst( "https://no-incr-$i.example/p", '198.51.100.21' ) ); }
+ok( 429 === end( $codes ) && array() !== $GLOBALS['__transients'], 'a cache that cannot count falls back to the transient' );
+$GLOBALS['__cache_no_incr'] = false;
+$GLOBALS['__object_cache']  = null;
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

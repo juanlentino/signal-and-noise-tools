@@ -242,6 +242,42 @@ function snt_cron_unschedule_event_impl( $hook, $args = array() ) {
 }
 
 /**
+ * Why a hook may not be scheduled here, or null when it may. The dry run of
+ * sn-apply asks this too.
+ *
+ * @param string $hook
+ * @return WP_Error|null
+ */
+function snt_cron_schedule_refusal( $hook ) {
+	// REFUSE BY NAME, and name the alternative: a silent no-op would report a
+	// run that was never booked, and the caller would wait forever for it.
+	if ( ! snt_cron_is_sn_owned( $hook ) ) {
+		return new WP_Error(
+			'snt_cron_not_sn_owned',
+			sprintf(
+				/* translators: 1: requested hook, 2: the schedulable hooks. */
+				__( 'Refusing to schedule "%1$s": only Signal & Noise\'s own cron hooks may be scheduled here, because booking a third-party hook is deferred dispatch of code this plugin does not own. Schedulable hooks are: %2$s.', 'signal-and-noise-tools' ),
+				$hook,
+				implode( ', ', snt_cron_sn_owned_hooks() )
+			),
+			array( 'status' => 400 )
+		);
+	}
+	if ( false === has_action( $hook ) ) {
+		return new WP_Error(
+			'snt_cron_no_handler',
+			sprintf(
+				/* translators: %s: the requested hook. */
+				__( 'Refusing to schedule "%s": no handler is registered for it, so the booked run would fire into nothing.', 'signal-and-noise-tools' ),
+				$hook
+			),
+			array( 'status' => 400 )
+		);
+	}
+	return null;
+}
+
+/**
  * Schedule ONE future run of an SN-owned cron hook, then return immediately.
  *
  * THE POLARITY IS INVERTED FROM snt_cron_unschedule_event_impl(), deliberately,
@@ -280,30 +316,9 @@ function snt_cron_schedule_event_impl( $hook, $args = array(), $delay = 0 ) {
 	if ( ! is_string( $hook ) || '' === $hook ) {
 		return new WP_Error( 'snt_cron_invalid_hook', 'Hook name must be a non-empty string.', array( 'status' => 400 ) );
 	}
-	// REFUSE BY NAME, and name the alternative — a silent no-op would report a
-	// run that was never booked, and the caller would wait forever for it.
-	if ( ! snt_cron_is_sn_owned( $hook ) ) {
-		return new WP_Error(
-			'snt_cron_not_sn_owned',
-			sprintf(
-				/* translators: 1: requested hook, 2: the schedulable hooks. */
-				__( 'Refusing to schedule "%1$s": only Signal & Noise\'s own cron hooks may be scheduled here, because booking a third-party hook is deferred dispatch of code this plugin does not own. Schedulable hooks are: %2$s.', 'signal-and-noise-tools' ),
-				$hook,
-				implode( ', ', snt_cron_sn_owned_hooks() )
-			),
-			array( 'status' => 400 )
-		);
-	}
-	if ( false === has_action( $hook ) ) {
-		return new WP_Error(
-			'snt_cron_no_handler',
-			sprintf(
-				/* translators: %s: the requested hook. */
-				__( 'Refusing to schedule "%s": no handler is registered for it, so the booked run would fire into nothing.', 'signal-and-noise-tools' ),
-				$hook
-			),
-			array( 'status' => 400 )
-		);
+	$refused = snt_cron_schedule_refusal( $hook );
+	if ( $refused ) {
+		return $refused;
 	}
 
 	$args  = is_array( $args ) ? $args : array();

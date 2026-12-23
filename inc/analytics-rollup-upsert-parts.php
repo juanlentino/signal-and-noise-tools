@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/rollup-chunks.php'; // adds up the rows of one key, in statements of 100.
+
 /**
  * UPSERT AE result rows into the daily table.
  *
@@ -74,7 +76,7 @@ function sn_analytics_rollup_upsert( $rows ) {
 
 		$c = array(
 			'day'             => $day,
-			'path'            => substr( $path, 0, 180 ),
+			'path'            => mb_substr( $path, 0, 180, 'UTF-8' ), // characters, not bytes
 			'class'           => $class,
 			'views'           => max( 0, (int) round( (float) ( $r['views'] ?? 0 ) ) ),
 			'visits'          => max( 0, (int) round( (float) ( $r['visits'] ?? 0 ) ) ),
@@ -144,7 +146,7 @@ function sn_analytics_rollup_upsert( $rows ) {
 	$table   = $wpdb->prefix . SN_ANALYTICS_DAILY_TABLE;
 	$written = 0;
 
-	foreach ( array_chunk( $clean, 100 ) as $chunk ) {
+	foreach ( sn_rollup_chunks( $clean, array( 'day', 'path', 'class' ) ) as $chunk ) {
 		$placeholders = array();
 		$values       = array();
 		foreach ( $chunk as $c ) {

@@ -175,7 +175,7 @@ function sn_inbound_pass_run() {
 	}
 	$published = array();
 	$rel       = array();
-	foreach ( (array) get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids' ) ) as $id ) {
+	foreach ( (array) get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => -1, 'fields' => 'ids' ) ) as $id ) {
 		$published[]      = array( 'id' => (int) $id, 'key' => sn_path_join_key( (string) get_permalink( (int) $id ) ) );
 		$rel[ (int) $id ] = snt_ml_related_for_post( (int) $id, SN_INBOUND_PASS_RELATED );
 	}

@@ -33,6 +33,8 @@ require_once __DIR__ . '/analytics-generation.php'; // which dataset a read uses
 
 require_once __DIR__ . '/analytics-human-rule.php'; // the ONE counted-human rule
 
+require_once __DIR__ . '/rollup-chunks.php'; // adds up the rows of one key, in statements of 100.
+
 const SN_ANALYTICS_UTM_TABLE          = 'sn_analytics_utm';
 const SN_ANALYTICS_UTM_DB_VERSION     = '1';
 const SN_ANALYTICS_UTM_DB_VERSION_OPT = 'sn_analytics_utm_db_version';
@@ -217,7 +219,7 @@ function sn_analytics_utm_upsert( $rows ) {
 	$table   = $wpdb->prefix . SN_ANALYTICS_UTM_TABLE;
 	$written = 0;
 
-	foreach ( array_chunk( $clean, 100 ) as $chunk ) {
+	foreach ( sn_rollup_chunks( $clean, array( 'sig' ) ) as $chunk ) {
 		$placeholders = array();
 		$values       = array();
 		foreach ( $chunk as $c ) {

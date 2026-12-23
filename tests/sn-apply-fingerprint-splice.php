@@ -7,7 +7,7 @@
  * serialize_blocks() of the whole post, which rewrites bytes the edit never
  * touched (attribute JSON spelling, a core/ name, delimiter spacing), and on a
  * published note every changed byte mints a signed provenance version.
- * Both the preview (snt_sn_apply_compute_block_replacement) and the write
+ * Both the preview (snt_sn_apply_gate1_fingerprint) and the write
  * (snt_block_fp_apply) are pinned here, on core's real parser.
  *
  * Run: SNT_WP_HTML_API=<wp>/wp-includes/html-api php tests/sn-apply-fingerprint-splice.php
@@ -39,7 +39,9 @@ require_once __DIR__ . '/lib/wp-core-blocks.php';
 require __DIR__ . '/../inc/block-fingerprint-engine.php';
 require __DIR__ . '/../inc/sn-apply/block-delimiters.php';
 require __DIR__ . '/../inc/sn-apply/block-edit.php';
-require __DIR__ . '/../inc/sn-apply/validation-gate2-parts.php';
+require __DIR__ . '/../inc/block-migrations-apply.php';
+require __DIR__ . '/../inc/sn-apply/validation-fingerprint-parts.php';
+require __DIR__ . '/../inc/sn-apply/executors-write-parts.php';
 require __DIR__ . '/lib/parser-walker-agree.php';
 
 const POST = 7;
@@ -59,7 +61,8 @@ function fp_at( $content, array $path ) {
 /** Preview and write for one replacement; returns [preview, written]. */
 function run_both( $content, $fp, $markup ) {
 	$GLOBALS['snt_posts'][ POST ] = (object) array( 'post_content' => $content );
-	$preview = snt_sn_apply_compute_block_replacement( POST, $fp, $markup );
+	$gate    = snt_sn_apply_gate1_fingerprint( 'block_migration', array( 'post_id' => POST ), array( 'fingerprint' => $fp, 'payload' => array( 'replacement_markup' => $markup, 'migration_type' => 'heading-hierarchy-skip' ) ) );
+	$preview = $gate['passed'] ? $gate : new WP_Error( 'refused', (string) $gate['detail'], array( 'status' => $gate['error_status'] ?? 409 ) );
 	$written = null;
 	$result  = snt_block_fp_apply(
 		array(

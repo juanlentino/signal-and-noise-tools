@@ -84,7 +84,7 @@ class Wpdb { public $prefix = 'wp_'; public $last_error = ''; public $rows = arr
 	function get_var() { return 0; } function get_results() { return array(); } function esc_like( $s ) { return $s; } function get_charset_collate() { return ''; } }
 $GLOBALS['wpdb'] = new Wpdb();
 
-function sn_analytics_fetch_session_events( $from, $to, $class ) { return array( 'summaries' => array( array( 'exit' => '/fresh-exit/' ) ), 'visits' => array(), 'capped' => $GLOBALS['capped'], 'configured' => true ); }
+function sn_analytics_fetch_session_events( $from, $to, $class ) { return array( 'summaries' => array_map( fn( $p ) => array( 'exit' => $p ), $GLOBALS['exits'] ?? array( '/fresh-exit/' ) ), 'visits' => array(), 'capped' => $GLOBALS['capped'], 'configured' => true ); }
 function sn_session_metrics() { return array( 'visits' => 0, 'bounce_rate' => 0, 'pages_per_visit' => 0, 'median_duration' => 0 ); }
 foreach ( array( 'session-rollup', 'api', 'human-rule', 'rollup', 'dims', 'utm', 'buckets', 'pageroles', 'events', 'events-rollup' ) as $f ) {
 	require_once dirname( __DIR__ ) . "/inc/analytics-{$f}.php";
@@ -169,6 +169,20 @@ $GLOBALS['ae'] = array();
 sn_analytics_run_rollup();
 ok( $GLOBALS['wpdb']->has( 'sn_analytics_daily', $D, 'path', '/about/uses/' ) && array() === preg_grep( '/^DELETE/', $GLOBALS['wpdb']->log ), 'empty read: no DELETE in any rollup, every stored row stays' );
 
+// ── A run with a read that reached its row limit logs one line and is not marked fresh. ──
+$log  = tempnam( sys_get_temp_dir(), 'sn-cut' );
+$was  = ini_set( 'error_log', $log );
+$page = array( $pv( $D, '/new/' ) );
+$utm  = array( 'AS packed' => array( array(), true ) );
+foreach ( array( 'the main read' => array( $main => array( $page, true ) ), 'the UTM read' => array( $main => array( $page, false ) ) + $utm, 'two reads' => array( $main => array( $page, true ) ) + $utm, 'no read' => array( $main => array( $page, false ) ) ) as $cut => $ae ) {
+	$seed(); $GLOBALS['t'] = array(); $GLOBALS['ae'] = $ae; file_put_contents( $log, '' );
+	sn_analytics_run_rollup();
+	$lines = count( preg_grep( '/a read reached its row limit/', file( $log ) ) );
+	$fresh = false !== get_transient( SN_ANALYTICS_ROLLUP_FRESH_KEY );
+	ok( $GLOBALS['wpdb']->has( 'sn_analytics_daily', $D, 'path', '/new/' ) && ( 'no read' === $cut ? array( 0, true ) : array( 1, false ) ) === array( $lines, $fresh ), "row limit reached by $cut: the rows are stored, log lines $lines, marked fresh " . ( $fresh ? 'yes' : 'no' ) );
+}
+ini_set( 'error_log', (string) $was );
+
 // ── Each sibling writer replaces only its own scope. ──
 $db = $GLOBALS['wpdb']; $db->rows = array(); $db->log = array();
 sn_analytics_dims_upsert( array( array( 'day' => $D, 'dim' => 'referrer', 'value' => 'gone.example', 'class' => 'human', 'views' => 1, 'visits' => 1 ), array( 'day' => $D, 'dim' => 'country', 'value' => 'US', 'class' => 'human', 'views' => 1, 'visits' => 1 ) ) );
@@ -196,6 +210,15 @@ foreach ( array( true, false ) as $capped ) {
 	sn_session_rollup_run( $Y );
 	ok( $capped === $db->has( 'sn_analytics_page_roles', $Y, 'path', '/gone-exit/' ) && $db->has( 'sn_analytics_page_roles', $Y, 'path', '/entry/' ), $capped ? 'exit bridge: a row-capped read keeps the stored exit rows' : 'exit bridge: a complete read clears the stale exit row, entry rows untouched' );
 }
+// Two spellings of one page are one row to the table: counted together, and the replace commits.
+$db->rows = array(); $db->log = array(); $GLOBALS['exits'] = array( '/About/', '/about/', '/about/' );
+sn_session_rollup_run( $Y );
+ok( array( '/about/' => '3' ) === array_column( $db->rows['wp_sn_analytics_page_roles'] ?? array(), 'views', 'path' ), 'exit bridge: two spellings of one exit page are stored as one row with both counts' );
+ok( ! in_array( 'ROLLBACK', $db->log, true ), 'exit bridge: that write is complete, so the replace commits' );
+$kept = $db->rows; $db->log = array(); $GLOBALS['exits'] = array_map( fn( $i ) => "/e{$i}/", range( 1, 150 ) ); $db->inserts = 0; $db->fail_insert = 1;
+sn_session_rollup_run( $Y );
+$db->fail_insert = 0;
+ok( in_array( 'ROLLBACK', $db->log, true ) && $kept === $db->rows, 'exit bridge: with the first of two statements refused the write is short, and the stored exits stay' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

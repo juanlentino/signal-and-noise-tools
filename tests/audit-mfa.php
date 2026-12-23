@@ -45,7 +45,7 @@ $GLOBALS['outcomes'] = array();
 add_action( 'snt_login_auth_outcome', function ( $outcome ) { $GLOBALS['outcomes'][] = $outcome; } );
 $user = new WP_User( 7, 'owner' );
 do_action( 'wp_login', 'owner', $user );
-check( count( snt_audit_get_blob()['login_success'] ) === 1, 'normal login works without Two-Factor installed' );
+check( count( snt_audit_get_events()['login_success'] ) === 1, 'normal login works without Two-Factor installed' );
 
 // The provider predicate is the only plugin dependency. Events below follow
 // upstream validate_login_form_2fa/process_provider; no authentication is mocked as successful by the SUT.
@@ -58,26 +58,26 @@ function install_two_factor_fixture() {
 install_two_factor_fixture();
 Two_Factor_Core::$enabled = false;
 do_action( 'wp_login', 'owner', $user );
-check( count( snt_audit_get_blob()['login_success'] ) === 2, 'installed plugin with no enabled provider preserves normal logins' );
+check( count( snt_audit_get_events()['login_success'] ) === 2, 'installed plugin with no enabled provider preserves normal logins' );
 Two_Factor_Core::$enabled = true;
 foreach ( array( 'WebAuthn', 'TOTP', 'Backup codes' ) as $provider ) {
-	$before = count( snt_audit_get_blob()['login_success'] );
+	$before = count( snt_audit_get_events()['login_success'] );
 	do_action( 'wp_login', 'owner', $user );
-	check( count( snt_audit_get_blob()['login_success'] ) === $before, "$provider: correct password is not a completed login" );
+	check( count( snt_audit_get_events()['login_success'] ) === $before, "$provider: correct password is not a completed login" );
 	do_action( 'two_factor_user_authenticated', $user, (object) array( 'label' => $provider ) );
-	check( count( snt_audit_get_blob()['login_success'] ) === $before + 1, "$provider: verified completion creates exactly one record" );
+	check( count( snt_audit_get_events()['login_success'] ) === $before + 1, "$provider: verified completion creates exactly one record" );
 }
 $observed_before = count( $GLOBALS['outcomes'] );
-$before = count( snt_audit_get_blob()['login_success'] );
+$before = count( snt_audit_get_events()['login_success'] );
 do_action( 'wp_login', 'owner', $user );
 do_action( 'two_factor_user_revalidated', $user, new stdClass() );
 do_action( 'two_factor_webauthn_authentication_failed', $user, new Exception( 'private credential details' ) );
-check( count( snt_audit_get_blob()['login_success'] ) === $before, 'abandoned MFA, revalidation and rejected assertions do not create login records' );
+check( count( snt_audit_get_events()['login_success'] ) === $before, 'abandoned MFA, revalidation and rejected assertions do not create login records' );
 check( count( $GLOBALS['outcomes'] ) === $observed_before, 'abandoned MFA and revalidation do not emit a successful outcome' );
 check( empty( snt_audit_get_blob()['counters'] ), 'provider failure hook does not duplicate the subsequent core failure event' );
 do_action( 'wp_login', 'invalid', null );
 do_action( 'two_factor_user_authenticated', null );
-check( count( snt_audit_get_blob()['login_success'] ) === $before, 'invalid user callbacks are ignored' );
+check( count( snt_audit_get_events()['login_success'] ) === $before, 'invalid user callbacks are ignored' );
 $_SERVER['REMOTE_ADDR'] = '192.0.2.1';
 foreach ( array( array( 'incorrect_password' ), array( 'two_factor_invalid' ), array( 'two_factor_too_fast' ), array( 'two_factor_provider_missing' ), array( 'two_factor_invalid', 'two_factor_too_fast' ) ) as $codes ) {
 	do_action( 'wp_login_failed', 'owner', new WP_Error( $codes ) );
@@ -90,7 +90,7 @@ check( $row['unique_ips_count'] === 1, 'MFA subsets do not duplicate unique-IP o
 $summary = snt_audit_get_summary_impl();
 check( $summary['last_24h']['all_total'] === 6 && $summary['last_24h']['failed_total'] === 6, 'summary does not add subsets to failure totals' );
 check( $summary['last_7d_vs_prior']['current'] === 6, 'trend does not double count MFA errors' );
-$encoded = json_encode( snt_audit_get_blob() );
+$encoded = json_encode( array( snt_audit_get_blob(), snt_audit_get_events() ) );
 check( ! str_contains( $encoded, '192.0.2.1' ) && ! str_contains( $encoded, 'private credential details' ), 'raw IP and provider error details are not persisted' );
 $digest = snt_security_digest_collect();
 check( $digest['audit']['mfa_7d']['mfa_failed'] === 2 && $digest['audit']['failed_7d'] === 6, 'digest collects breakdown and unchanged total' );

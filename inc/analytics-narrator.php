@@ -18,6 +18,8 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+require_once __DIR__ . '/analytics-visitor-text.php'; // the prompt's data markers and the rule that goes with them.
+
 // 15 min mirrors the analytics worker's */15 refresh cadence — a cached
 // narrative/digest is never staler than the underlying data it describes.
 const SN_ANALYTICS_AI_CACHE_TTL = 15 * MINUTE_IN_SECONDS;
@@ -134,18 +136,21 @@ function sn_analytics_narrate( $summary, $signals ) {
 	return array( 'narrative' => sn_analytics_narrate_fallback( $summary, $signals ), 'source' => 'fallback', 'model' => null );
 }
 
+/** One signal as a bullet fact. Its label may hold a path or a campaign name, so it stays on one line. PURE. */
+function sn_analytics_signal_fact( $s ) {
+	return '- ' . preg_replace( '/[\r\n]+/', ' ', (string) ( $s['plain_label'] ?? '' ) ) . ' [' . (string) ( $s['kind'] ?? '' ) . ', confidence ' . (string) ( $s['confidence'] ?? '' ) . ']';
+}
+
 /** Pure prompt/system builder for the narrate artifact — no I/O, no AI call. Shared by the cache-check and the out-of-band generator so they can never drift out of sync (same inputs → same key). */
 function sn_analytics_narrate_ai_prompt( $signals ) {
-	$facts = array();
-	foreach ( $signals as $s ) {
-		$facts[] = '- ' . (string) ( $s['plain_label'] ?? '' ) . ' [' . (string) ( $s['kind'] ?? '' ) . ', confidence ' . (string) ( $s['confidence'] ?? '' ) . ']';
-	}
+	$facts  = array_map( 'sn_analytics_signal_fact', $signals );
 	$system = 'You are an analytics narrator. Narrate ONLY the signals given as bullet facts. NEVER invent or estimate a number that is not present.'
 		. ' In these signals "visits" counts unique visitor-days (any beacon day, including feed readers with zero pageviews), not pageview-gated visits; visitor-days exceeding views is structural, never an anomaly.'
 		. ' 2-3 short plain-English sentences: what happened, why it may matter, one concrete next step. State numbers plainly.'
 		. ' NO statistical jargon in prose: never write sigma, σ, backtest, interval, band, checks, robust, confidence, or point estimate.'
-		. ' Plain prose only: NO markdown: no asterisks, no underscores, no headings, no bullet lists, no emojis.';
-	$prompt = "Signals:\n" . implode( "\n", $facts ) . "\n\nWrite the brief.";
+		. ' Plain prose only: NO markdown: no asterisks, no underscores, no headings, no bullet lists, no emojis.'
+		. ' ' . SN_ANALYTICS_PROMPT_RULE;
+	$prompt = "Signals:\n" . sn_analytics_prompt_data( implode( "\n", $facts ) ) . "\n\nWrite the brief.";
 	return array( $prompt, $system );
 }
 
@@ -284,11 +289,9 @@ function sn_analytics_digest_ai_prompt( $summary, $signals, $top_action = '' ) {
 			$v['viewless']
 		);
 	}
-	foreach ( $signals as $s ) {
-		$facts[] = '- ' . (string) ( $s['plain_label'] ?? '' ) . ' [' . (string) ( $s['kind'] ?? '' ) . ', confidence ' . (string) ( $s['confidence'] ?? '' ) . ']';
-	}
+	$facts = array_merge( $facts, array_map( 'sn_analytics_signal_fact', $signals ) );
 	if ( '' !== trim( (string) $top_action ) ) {
-		$facts[] = '- Top recommended action: ' . trim( (string) $top_action );
+		$facts[] = '- Top recommended action: ' . preg_replace( '/[\r\n]+/', ' ', trim( (string) $top_action ) );
 	}
 	// v9.64.2 voice contract: the facts were right (v9.64.1) but the prose read
 	// like a stats appendix and rendered raw markdown. The audience is the site
@@ -302,8 +305,9 @@ function sn_analytics_digest_ai_prompt( $summary, $signals, $top_action = '' ) {
 		. ' Voice: at most 4-5 short plain-English sentences, plus optionally one final line starting "Worth a look:". State numbers plainly (47 views, 40 visits).'
 		. ' NO statistical jargon in prose: never write sigma, σ, backtest, interval, band, checks, robust, confidence, or point estimate: the signal chips and transparency footer under this digest already carry that machinery.'
 		. ' Mention a forecast only when it is actionable, in plain words ("expect a quiet week") — never as numbers with intervals.'
-		. ' Plain prose only: NO markdown: no asterisks, no underscores, no headings, no bullet lists, no emojis.';
-	$prompt = "Facts:\n" . implode( "\n", $facts ) . "\n\nWrite the weekly digest.";
+		. ' Plain prose only: NO markdown: no asterisks, no underscores, no headings, no bullet lists, no emojis.'
+		. ' ' . SN_ANALYTICS_PROMPT_RULE;
+	$prompt = "Facts:\n" . sn_analytics_prompt_data( implode( "\n", $facts ) ) . "\n\nWrite the weekly digest.";
 	return array( $prompt, $system );
 }
 

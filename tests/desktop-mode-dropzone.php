@@ -72,5 +72,9 @@ ok( false !== strpos( $dz, 'MAX_BYTES = 2 * 1024 * 1024' ), 'a named 2MB byte ce
 ok( false !== strpos( $dz, '( file.size || 0 ) <= MAX_BYTES' ), 'the claim branch checks file.size BEFORE any read' );
 ok( strpos( $dz, 'MAX_BYTES' ) < strpos( $dz, 'readAsText' ), 'the ceiling gates ahead of the unbounded readAsText' );
 
+// What a dropped file posts, and what the owner is told (tests/js/dropzone-title.cjs).
+$out = shell_exec( 'node ' . escapeshellarg( __DIR__ . '/js/dropzone-title.cjs' ) . ' 2>&1' );
+ok( false !== strpos( (string) $out, 'PASS: dropzone title' ), 'the heading of a dropped file becomes a plain-text title' . ( false === strpos( (string) $out, 'PASS' ) ? ': ' . trim( (string) $out ) : '' ) );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

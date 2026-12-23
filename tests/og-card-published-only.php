@@ -109,6 +109,14 @@ unlink( $es );
 $GLOBALS['__fonts'] = $GLOBALS['__edge'] = array();
 @fire( 'wp_after_insert_post', 40, $GLOBALS['__posts'][40], true, null );
 ok( array() === $GLOBALS['__edge'], 'a Spanish card that is not drawn again asks the edge nothing' );
+$GLOBALS['__fonts'] = array( 'bebas' => __FILE__, 'dmmono' => __FILE__ );
+$en                 = $GLOBALS['__posts'][40];
+unset( $GLOBALS['__posts'][40] ); // deleted without the trash: no save of it is left to follow.
+ok( isset( $GLOBALS['__hooks']['after_delete_post'] ), 'a permanent delete is followed when the page is gone' );
+@fire( 'after_delete_post', 40, $en );
+ok( file_exists( $es ) && array( "$folder/post-41.png" ) === $GLOBALS['__edge'], 'and the Spanish card is drawn again, without the page it quoted' );
+unlink( $es );
+$GLOBALS['__fonts'] = $GLOBALS['__edge'] = array();
 
 echo "\nGroup: a save of a published post makes its card\n";
 foreach ( array( 'post' => true, 'page' => true, 'wp_block' => false ) as $type => $drawn ) {

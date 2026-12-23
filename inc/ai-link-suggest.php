@@ -28,6 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/sn-apply/active-content.php'; // snt_sn_apply_splice_active_error(), used by the apply below.
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public().
 
 // Paired with SNT_AI_DRIFT_SYSTEM's design split: detection is zero-AI
 // (health-checks.php); this prompt only judges whether one located mention
@@ -318,7 +319,7 @@ function snt_ai_verdict_store_restamp( $post_id, $new_modified ) {
  *
  * WP_Error codes:
  *   snt_ai_unavailable         (gate)
- *   snt_ai_post_not_found      (404) — source or target missing / target unpublished
+ *   snt_ai_post_not_found      (404): source or target missing, target not open to visitors, or either has a password
  *   snt_ai_link_invalid        (422) — source == target
  *   snt_ai_link_already_linked (409) — source already links the target (stale finding)
  *   snt_ai_mention_drifted     (409) — mention no longer present
@@ -340,8 +341,10 @@ function snt_ai_link_suggest_impl( $source_id, $target_id ) {
 
 	$source = get_post( $source_id );
 	$target = get_post( $target_id );
-	if ( ! $source || ! $target || 'publish' !== $target->post_status ) {
-		return new WP_Error( 'snt_ai_post_not_found', __( 'Source or target post not found (target must be published).', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
+	// The target is a page a visitor can open and read; the source may be a draft.
+	if ( ! $source || '' !== (string) ( $source->post_password ?? '' )
+		|| ! sn_post_text_is_public( $target ) || ! is_post_publicly_viewable( $target ) ) {
+		return new WP_Error( 'snt_ai_post_not_found', __( 'Source or target post not found (the target must be published, and neither may have a password).', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 	}
 
 	$raw = (string) $source->post_content;

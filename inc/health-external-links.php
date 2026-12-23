@@ -137,12 +137,8 @@ function sn_health_external_link_status( $url ) {
 	// for a live citation. A second attempt via GET absorbs the blip; a genuinely
 	// dead host still fails both and is flagged.
 	if ( $head_err || 405 === $code || 501 === $code ) {
-		$resp2 = wp_safe_remote_get( $url, array(
-			'timeout'     => SN_HEALTH_LINK_TIMEOUT,
-			'redirection' => 0,
-			'sslverify'   => true,
-			'headers'     => $args['headers'],
-		) );
+		// The status and the headers are all that is read, so a small body will do.
+		$resp2 = wp_safe_remote_get( $url, $args + array( 'limit_response_size' => 1024 ) );
 		if ( is_wp_error( $resp2 ) ) {
 			$final   = null;
 			$code    = 0;

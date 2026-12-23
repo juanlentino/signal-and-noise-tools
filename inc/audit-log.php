@@ -19,11 +19,15 @@
  *
  * Plus a per-day `unique_ips_count` computed via an ephemeral hashed-IP
  * transient set with 25h TTL. The set rolls forward at day-flip into the
- * long-term counter; the hashes themselves never persist beyond 25h.
+ * long-term counter; the hashes themselves never persist beyond 25h. It holds
+ * at most SN_AUDIT_UNIQUE_IPS_CAP addresses, an IPv6 address counting by its
+ * /64 network; a day that saw more is marked `unique_ips_floor`.
  *
  * Storage:
- *   - Long-term: single autoloaded option `sn_audit_log_v1` (JSON-encoded,
- *     schema-versioned). Worst-case envelope ~100 KB after 90 days.
+ *   - Counters: the autoloaded option `sn_audit_log_v1` (schema-versioned),
+ *     one small bucket per day.
+ *   - Rows (sign-ins and changes): the option `sn_audit_events_v1`, not
+ *     autoloaded (inc/audit-log-events.php).
  *   - Ephemeral: transient `sn_audit_today_ips` (25h TTL), shaped
  *     `{ day: 'Y-m-d', ips: { hashed_ip_fragment => 1 } }`. Keyed to its own
  *     day so a day flip resets the set independent of the TTL (#1225).
@@ -47,9 +51,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 const SN_AUDIT_OPTION         = 'sn_audit_log_v1';
 const SN_AUDIT_TRANSIENT_IPS  = 'sn_audit_today_ips';
 const SN_AUDIT_IPS_TTL        = 25 * HOUR_IN_SECONDS;
+const SN_AUDIT_UNIQUE_IPS_CAP = 2000;
 const SN_AUDIT_LOGIN_SUCCESS_CAP = 500;
 const SN_AUDIT_PRUNE_HOOK     = 'sn_audit_log_prune';
 
+require_once __DIR__ . '/audit-log-events.php'; // the rows and their own option.
 require_once __DIR__ . '/audit-log-guard.php'; // lockouts from the login guard's decisions (2026-10-18).
 require_once __DIR__ . '/audit-log-changes.php'; // account and site setting changes (2026-10-18).
 require_once __DIR__ . '/audit-log-app-passwords.php'; // app-password sign-ins and lifecycle (2026-10-24).
@@ -65,7 +71,8 @@ const SN_AUDIT_COUNTER_TYPES = array(
 );
 
 /**
- * Get the audit log blob, lazy-initializing if missing.
+ * Get the counters blob, lazy-initializing if missing. Its two row lists stay
+ * in the shape, empty: the rows are read with snt_audit_get_events().
  *
  * @return array Always returns the valid schema-v1 shape.
  */
@@ -126,7 +133,11 @@ function snt_audit_increment_counter_impl( $event_type, $ip = null, $mfa_type = 
 		return;
 	}
 
-	$blob  = snt_audit_get_blob();
+	$blob = snt_audit_get_blob();
+	if ( snt_audit_has_rows( $blob ) ) {
+		snt_audit_update_events(); // An earlier version stored them here: move them first.
+		$blob = snt_audit_get_blob();
+	}
 	$today = snt_audit_today_key();
 
 	if ( ! isset( $blob['counters'][ $today ] ) ) {
@@ -148,9 +159,10 @@ function snt_audit_increment_counter_impl( $event_type, $ip = null, $mfa_type = 
 	// check and was undercounted, and the transient grew without bound.
 	// Keying the set to its own day and resetting on a day flip makes today's
 	// uniqueness check independent of the TTL entirely.
-	if ( null !== $ip && '' !== $ip ) {
-		$hash = snt_audit_hash_ip( $ip );
-		$set  = get_transient( SN_AUDIT_TRANSIENT_IPS );
+	if ( null !== $ip && '' !== $ip && empty( $blob['counters'][ $today ]['unique_ips_floor'] ) ) {
+		$is_v6 = false === strpos( $ip, '.' ) && filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 );
+		$hash  = snt_audit_hash_ip( $is_v6 ? wp_privacy_anonymize_ip( $ip ) : $ip ); // Core keeps the /64 network of an IPv6 address.
+		$set   = get_transient( SN_AUDIT_TRANSIENT_IPS );
 		if ( ! is_array( $set ) || ( $set['day'] ?? '' ) !== $today ) {
 			$set = array(
 				'day' => $today,
@@ -158,9 +170,13 @@ function snt_audit_increment_counter_impl( $event_type, $ip = null, $mfa_type = 
 			);
 		}
 		if ( ! isset( $set['ips'][ $hash ] ) ) {
-			$set['ips'][ $hash ] = 1;
-			set_transient( SN_AUDIT_TRANSIENT_IPS, $set, SN_AUDIT_IPS_TTL );
-			$blob['counters'][ $today ]['unique_ips_count'] = (int) ( $blob['counters'][ $today ]['unique_ips_count'] ?? 0 ) + 1;
+			if ( count( $set['ips'] ) >= SN_AUDIT_UNIQUE_IPS_CAP ) {
+				$blob['counters'][ $today ]['unique_ips_floor'] = true;
+			} else {
+				$set['ips'][ $hash ] = 1;
+				set_transient( SN_AUDIT_TRANSIENT_IPS, $set, SN_AUDIT_IPS_TTL );
+				$blob['counters'][ $today ]['unique_ips_count'] = (int) ( $blob['counters'][ $today ]['unique_ips_count'] ?? 0 ) + 1;
+			}
 		}
 	}
 
@@ -175,25 +191,25 @@ function snt_audit_increment_counter_impl( $event_type, $ip = null, $mfa_type = 
  * @param string $username  The login username (preserved as-stored, even if user later deleted).
  */
 function snt_audit_record_login_success_impl( $user_id, $username ) {
-	$blob = snt_audit_get_blob();
-	$blob['login_success'][] = array(
+	$row = array(
 		'ts'   => time(),
 		'user' => (string) $username,
 	);
-
-	// Cap to SN_AUDIT_LOGIN_SUCCESS_CAP — drop oldest entries.
-	if ( count( $blob['login_success'] ) > SN_AUDIT_LOGIN_SUCCESS_CAP ) {
-		$blob['login_success'] = array_slice( $blob['login_success'], -SN_AUDIT_LOGIN_SUCCESS_CAP );
-	}
-
-	update_option( SN_AUDIT_OPTION, $blob, true );
+	snt_audit_update_events(
+		static function ( $events ) use ( $row ) {
+			$events['login_success'][] = $row;
+			// Cap to SN_AUDIT_LOGIN_SUCCESS_CAP: drop the oldest rows.
+			$events['login_success'] = array_slice( $events['login_success'], -SN_AUDIT_LOGIN_SUCCESS_CAP );
+			return $events;
+		}
+	);
 }
 
 /**
  * Return the last N days of counter data, newest-first.
  *
  * @param int $days How many trailing days. Default 30, max 90.
- * @return array<int,array> Each row: { date, login_failed, wp_login_404, wp_admin_unauth_404, lockout_triggered, password_reset, unique_ips_count }
+ * @return array<int,array> Each row: { date, login_failed, wp_login_404, wp_admin_unauth_404, lockout_triggered, password_reset, unique_ips_count, unique_ips_floor }
  */
 function snt_audit_get_counters_impl( $days = 30 ) {
 	$days  = max( 1, min( (int) sn_setting( 'audit.retention_days', 90 ), (int) $days ) );
@@ -220,6 +236,7 @@ function snt_audit_get_counters_impl( $days = 30 ) {
 			'lockout_triggered'   => (int) ( $bucket['lockout_triggered']   ?? 0 ),
 			'password_reset'      => (int) ( $bucket['password_reset']      ?? 0 ),
 			'unique_ips_count'    => (int) ( $bucket['unique_ips_count']    ?? 0 ),
+			'unique_ips_floor'    => ! empty( $bucket['unique_ips_floor'] ),
 			'app_password_ok'     => $bucket['app_password_ok'],
 			'app_password_failed' => $bucket['app_password_failed'],
 		);
@@ -236,11 +253,10 @@ function snt_audit_get_counters_impl( $days = 30 ) {
  */
 function snt_audit_get_login_successes_impl( $days = 30 ) {
 	$days   = max( 1, min( (int) sn_setting( 'audit.retention_days', 90 ), (int) $days ) );
-	$blob   = snt_audit_get_blob();
 	$cutoff = time() - $days * DAY_IN_SECONDS;
 	$out    = array();
 
-	foreach ( $blob['login_success'] as $row ) {
+	foreach ( snt_audit_get_events()['login_success'] as $row ) {
 		if ( (int) $row['ts'] < $cutoff ) {
 			continue;
 		}
@@ -262,7 +278,7 @@ function snt_audit_get_login_successes_impl( $days = 30 ) {
 /**
  * Build the hero-card summary: last 24h totals, last 7d trend, unique attackers 24h, guard lockouts (7d).
  *
- * @return array { last_24h: { failed_total, recon_total, all_total }, last_7d_vs_prior: { current, prior, pct_delta }, unique_attackers_24h: int, guard: array }
+ * @return array { last_24h: { failed_total, recon_total, all_total }, last_7d_vs_prior: { current, prior, pct_delta }, unique_attackers_24h: int, unique_ips_floor: bool, guard: array }
  */
 function snt_audit_get_summary_impl() {
 	$counters_7  = snt_audit_get_counters_impl( 7 );  // includes today
@@ -303,6 +319,7 @@ function snt_audit_get_summary_impl() {
 			'pct_delta' => $pct_delta,
 		),
 		'unique_attackers_24h' => (int) ( $today_row['unique_ips_count'] ?? 0 ),
+		'unique_ips_floor'     => ! empty( $today_row['unique_ips_floor'] ), // The day saw more than the set holds.
 		'guard'                => snt_audit_guard_lockouts(),
 	);
 }
@@ -317,11 +334,27 @@ function snt_audit_get_summary_impl() {
  * @return array { counter_buckets_dropped: int, login_rows_dropped: int, change_rows_dropped: int }
  */
 function snt_audit_prune_impl() {
-	$blob        = snt_audit_get_blob();
 	$cutoff      = strtotime( '-' . (int) sn_setting( 'audit.retention_days', 90 ) . ' days' );
 	$cutoff_date = wp_date( 'Y-m-d', $cutoff );
 
+	// Prune the rows first: this also moves any still stored with the counters.
+	$dropped_rows    = 0;
+	$dropped_changes = 0;
+	$stored          = snt_audit_update_events(
+		static function ( $events ) use ( $cutoff, &$dropped_rows, &$dropped_changes ) {
+			$before                  = count( $events['login_success'] );
+			$events['login_success'] = array_values( array_filter( $events['login_success'], function( $row ) use ( $cutoff ) {
+				return (int) $row['ts'] >= $cutoff;
+			} ) );
+			$dropped_rows = $before - count( $events['login_success'] );
+
+			list( $events, $dropped_changes ) = snt_audit_prune_changes( $events, $cutoff );
+			return $events;
+		}
+	);
+
 	// Prune counter buckets.
+	$blob            = snt_audit_get_blob();
 	$dropped_buckets = 0;
 	foreach ( array_keys( $blob['counters'] ) as $date_key ) {
 		if ( $date_key < $cutoff_date ) {
@@ -330,22 +363,13 @@ function snt_audit_prune_impl() {
 		}
 	}
 
-	// Prune login_success rows.
-	$before                = count( $blob['login_success'] );
-	$blob['login_success'] = array_values( array_filter( $blob['login_success'], function( $row ) use ( $cutoff ) {
-		return (int) $row['ts'] >= $cutoff;
-	} ) );
-	$dropped_rows = $before - count( $blob['login_success'] );
-
-	list( $blob, $dropped_changes ) = snt_audit_prune_changes( $blob, $cutoff );
-
 	update_option( SN_AUDIT_OPTION, $blob, true );
 	snt_audit_app_pw_prune( $cutoff_date );
 
 	return array(
 		'counter_buckets_dropped' => $dropped_buckets,
-		'login_rows_dropped'      => $dropped_rows,
-		'change_rows_dropped'     => $dropped_changes,
+		'login_rows_dropped'      => $stored ? $dropped_rows : 0,
+		'change_rows_dropped'     => $stored ? $dropped_changes : 0,
 	);
 }
 

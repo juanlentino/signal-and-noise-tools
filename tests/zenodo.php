@@ -124,6 +124,17 @@ ok( false === sn_zenodo_request( 'GET', 'https://zenodo.org/api/x', null, 'produ
 sn_zenodo_upload_file( 'https://sandbox.zenodo.org/api/files/bucket-1', 'note.md', "# hi", 'sandbox', 'text/markdown' );
 $last = end( $GLOBALS['__z']['log'] );
 ok( 'PUT' === $last['method'] && 'https://sandbox.zenodo.org/api/files/bucket-1/note.md' === $last['url'] && "# hi" === $last['body'] && 'application/octet-stream' === $last['headers']['Content-Type'], 'upload: PUT raw bytes into the bucket under the filename as application/octet-stream, whatever type the caller names (the bucket refuses every other type, measured 2026-09-18)' );
+// A request goes to the environment's own host over https; an upload's address comes from the create answer.
+$GLOBALS['__z']['cred']['zenodo_token'] = 'prod-secret';
+foreach ( array( 'https://files.example.com/api/files/b', 'http://sandbox.zenodo.org/api/files/b', 'https://sandbox.zenodo.org@example.com/files/b', 'https://sandbox.zenodo.org.example.com/files/b', 'https://zenodo.org/api/files/b', '//sandbox.zenodo.org/api/files/b', '' ) as $bucket ) {
+	$GLOBALS['__z']['log'] = array();
+	$r = sn_zenodo_upload_file( $bucket, 'note.md', '# hi', 'sandbox' );
+	ok( array() === $GLOBALS['__z']['log'] && array( 'ok' => false, 'code' => 0, 'body' => null, 'error' => 'not an address on https://sandbox.zenodo.org/' ) === $r, "sandbox: no request to '$bucket'" );
+}
+sn_zenodo_upload_file( 'https://zenodo.org/api/files/b', 'note.md', '# hi', 'production' );
+$last = end( $GLOBALS['__z']['log'] );
+ok( 1 === count( $GLOBALS['__z']['log'] ) && 'https://zenodo.org/api/files/b/note.md' === $last['url'] && 'Bearer prod-secret' === $last['headers']['Authorization'], 'production: its own host takes the file' );
+unset( $GLOBALS['__z']['cred']['zenodo_token'] );
 
 echo "\nGroup D: readiness\n";
 mkpost( 7, 'two-kinds-of-provenance', 'Two kinds of provenance' );
@@ -175,6 +186,17 @@ $GLOBALS['__z']['http']['POST https://sandbox.zenodo.org/api/deposit/depositions
 $GLOBALS['__z']['log'] = array();
 $r = sn_zenodo_deposit( 9 );
 ok( true === $r['ok'] && 'GET https://sandbox.zenodo.org/api/deposit/depositions/777' === $GLOBALS['__z']['log'][0]['method'] . ' ' . $GLOBALS['__z']['log'][0]['url'], 'the next pass RESUMES the draft with GET; it never mints a second deposition' );
+// A bucket on another host: nothing is sent there, the draft is kept, and the error names the step and the file.
+mkpost( 14, 'the-pen', 'Another host' );
+$GLOBALS['__z']['chain'][14] = $GLOBALS['__z']['chain'][9];
+foreach ( array( 'json' => '{}', 'ots' => 'OTS' ) as $ext => $b ) { $GLOBALS['__z']['http'][ "GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-14/v1.$ext" ] = array( 'code' => 200, 'body' => $b ); }
+$create = $GLOBALS['__z']['http']['POST https://sandbox.zenodo.org/api/deposit/depositions'];
+$GLOBALS['__z']['http']['POST https://sandbox.zenodo.org/api/deposit/depositions'] = array( 'code' => 201, 'body' => json_encode( array( 'id' => 778, 'links' => array( 'bucket' => 'https://files.example.com/b-14' ) ) ) );
+$GLOBALS['__z']['log'] = array();
+$r = sn_zenodo_deposit( 14 );
+ok( false === $r['ok'] && 'upload' === $r['state'] && 1 === count( $GLOBALS['__z']['log'] ) && '778' === get_post_meta( 14, sn_zenodo_draft_meta_key( 'sandbox' ) ) && false !== strpos( get_post_meta( 14, SN_ZENODO_ERROR_META ), 'upload: the-pen.md: not an address on https://sandbox.zenodo.org/' ), 'a bucket on another host stops the deposit at the upload, with the draft kept' );
+$GLOBALS['__z']['http']['POST https://sandbox.zenodo.org/api/deposit/depositions'] = $create;
+unset( $GLOBALS['__z']['posts'][14], $GLOBALS['__z']['meta'][14], $GLOBALS['__z']['chain'][14] ); // this post is not part of the later counts
 // 16.1.3: a resume read that fails with a 5xx KEEPS the draft id (the next pass tries the same draft again); only a 404 forgets it.
 mkpost( 11, 'resume-500', 'Resume 500' );
 $GLOBALS['__z']['chain'][11] = array( array( 'version' => 1, 'status' => 'confirmed' ) );

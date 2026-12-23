@@ -67,7 +67,7 @@ function sn_mcp_rw_bound_uuid() { return 'owner'; }
 function sn_mcp_rw_authenticated_app_password_uuid() { return 'owner'; }
 function sn_mcp_rw_audit_record() { return null; }
 $GLOBALS['__audit_rows'] = array();
-function sn_mcp_rw_audit_get_blob() { return array( 'schema_version' => 1, 'created_at' => 0, 'rows' => $GLOBALS['__audit_rows'] ); }
+function sn_mcp_rw_audit_get_blob() { return null === $GLOBALS['__audit_rows'] ? null : array( 'schema_version' => 1, 'created_at' => 0, 'rows' => $GLOBALS['__audit_rows'] ); }
 
 require __DIR__ . '/../inc/provenance-core.php';
 require __DIR__ . '/../inc/abilities-provenance.php';
@@ -144,6 +144,12 @@ $wb = $body['diff']['change_classes_after'] ?? array();
 eq( array( 'reading_aid' => 1, 'correction' => 1, 'copy' => 0 ), array( 'reading_aid' => $wb['reading_aid'] ?? -1, 'correction' => $wb['correction'] ?? -1, 'copy' => $wb['copy'] ?? -1 ), 'CB1.10: the would-be totals move one copy to correction and one unclassified to reading_aid' );
 eq( 0, $GLOBALS['__writes'], 'CB1.11: nothing written' );
 $fp = (string) ( $body['gates']['fingerprint']['observed'] ?? '' );
+$log = $GLOBALS['__audit_rows'];
+$GLOBALS['__audit_rows'] = null;
+$body = cb_body( cb_call( $good ) );
+eq( array( 'audit_unavailable', 'audit_unavailable' ), array_column( $body['diff']['rows'] ?? array(), 'audit_match' ), 'CB1.12: a call log the database did not answer for is not a day without a write' );
+eq( $fp, (string) ( $body['gates']['fingerprint']['observed'] ?? '' ), 'CB1.13: ...and the fingerprint is the same' );
+$GLOBALS['__audit_rows'] = $log;
 
 echo "\nA dry run with the fingerprint previews cleanly and still writes nothing\n";
 $GLOBALS['__writes'] = 0;

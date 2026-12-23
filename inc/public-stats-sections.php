@@ -6,8 +6,8 @@
  *
  * Privacy: aggregates only, and any source or country with fewer than
  * SN_PUBLIC_STATS_MIN_GROUP visits folds into "Other" so no small group can
- * be picked out. Never-measured is not zero: a read that failed leaves its
- * list or section out.
+ * be picked out. Sources are named from the site's own brand rules.
+ * Never-measured is not zero: a read that failed leaves its list or section out.
  *
  * @package SignalNoiseTools
  */
@@ -38,13 +38,12 @@ function sn_public_stats_sessions_total( $days ) {
 	return (int) array_sum( array_map( static fn( $d ) => (int) ( $d['visits'] ?? 0 ), $days ) );
 }
 
-/** A source's public label; null folds it into Other. PURE. */
+/** A source's public label: Direct, or a name from the brand rules. Null folds it into Other. PURE. */
 function sn_public_stats_source_label( $value ) {
-	$value = (string) $value;
 	if ( '(direct)' === $value ) {
 		return __( 'Direct', 'signal-and-noise-tools' );
 	}
-	return ( '' === $value || '(unknown)' === $value ) ? null : $value;
+	return in_array( $value, array_column( sn_analytics_source_rules(), 'label' ), true ) ? $value : null;
 }
 
 /** A country's public name from its ISO code; null folds it into Other. PURE. */

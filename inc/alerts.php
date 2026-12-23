@@ -41,14 +41,17 @@ function snt_alerts_thresholds() {
 }
 
 /**
- * Text that came from a request (a path, a referrer host), made safe for a
- * plain-text email: printable ASCII only, bounded.
+ * Text from outside the site (a path, a referrer host, a story title), made
+ * safe for a plain-text email: printable ASCII only, bounded, and with the
+ * scheme of an address set apart ("https[:]//"), so the mail's link step
+ * (sn_mail_html_links()) leaves it as text. The mail's own links stand on
+ * labeled lines that never pass through here.
  *
  * @param string $text Untrusted text.
  * @return string
  */
 function snt_alerts_clean( $text ) {
-	return substr( (string) preg_replace( '/[^\x20-\x7E]/', '?', (string) $text ), 0, 120 );
+	return substr( str_replace( '://', '[:]//', (string) preg_replace( '/[^\x20-\x7E]/', '?', (string) $text ) ), 0, 120 );
 }
 
 /**

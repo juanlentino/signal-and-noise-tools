@@ -75,9 +75,9 @@ function snt_sn_apply_active_text( $text ) {
 	$codes = implode( '|', array_map( 'preg_quote', array_keys( array( 'allterrain_form' => 1 ) + (array) ( $GLOBALS['shortcode_tags'] ?? array() ) ) ) );
 	$bare  = array_map( 'strip_tags', array( $text, (string) preg_replace( '/<!--.*?-->/s', '', $text ) ) ); // a script's text is read too.
 	foreach ( array_merge( array( $text ), $bare ) as $read ) {
-		preg_match_all( "/\[?\[($codes)(?![\w-])[^\]]*/", $read, $hits, PREG_SET_ORDER ); // with a second [ before it, core prints one as text.
+		preg_match_all( "/\[?\[($codes)(?![\w-])[^\]]*\]{0,2}/", $read, $hits, PREG_SET_ORDER ); // between [[ and ]], core prints one as text.
 		foreach ( $hits as list( $hit, $code ) ) {
-			if ( ! preg_match( SNT_SN_APPLY_PLAIN_SHORTCODE, $hit ) ) {
+			if ( ! preg_match( SNT_SN_APPLY_PLAIN_SHORTCODE, rtrim( $hit, ']' ) ) ) {
 				$found[] = array( "the [$code] shortcode", $hit );
 			}
 		}

@@ -17,8 +17,9 @@
 # Usage:  bash tools/fetch-mcp-adapter-test.sh <dir>
 #         SNT_MCP_ADAPTER=<dir>/mcp-adapter php tests/mcp-adapter-parity-on-adapter.php
 #
-# To move the pin: change both lines below together, then run the on-adapter
-# suites. They are written to go red when the adapter's behavior moves.
+# To move the pin: change both lines below and SNT_MCP_ADAPTER_TESTED in
+# inc/watches.php together, then run the on-adapter suites. They are written to
+# go red when the adapter's behavior moves.
 #
 set -euo pipefail
 

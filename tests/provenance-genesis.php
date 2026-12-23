@@ -52,6 +52,9 @@ if ( ! function_exists( 'update_post_meta' ) ) {
 		$GLOBALS['__pv_meta'][ $id ][ $k ] = wp_unslash( $v );
 		return true; }
 }
+if ( ! function_exists( 'add_post_meta' ) ) {
+	function add_post_meta( $id, $k, $v, $unique = false ) { return $unique && isset( $GLOBALS['__pv_meta'][ $id ][ $k ] ) ? false : update_post_meta( $id, $k, $v ); }
+}
 if ( ! function_exists( 'wp_generate_uuid4' ) ) {
 	$GLOBALS['__pv_uidc'] = 0;
 	function wp_generate_uuid4() {

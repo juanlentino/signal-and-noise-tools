@@ -38,6 +38,13 @@ function snt_sn_site_facts_dispatch( $slug, $args ) { return array( 'dispatched'
 $GLOBALS['__opts'] = array();
 function get_option( $k, $d = null ) { return array_key_exists( $k, $GLOBALS['__opts'] ) ? $GLOBALS['__opts'][ $k ] : $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['__opts'][ $k ] = $v; return true; }
+// The run (2b): two published notes, 30 and 31, of which 31 has a password.
+function get_posts( $a ) { return 'publish' !== $a['post_status'] ? array() : ( false === ( $a['has_password'] ?? null ) ? array( 30 ) : array( 30, 31 ) ); }
+function get_permalink( $id ) { return "https://example.test/notes/$id"; }
+function sn_path_join_key( $url ) { return (string) parse_url( $url, PHP_URL_PATH ); }
+function snt_ml_related_for_post( $id, $n ) { return array( array( 'post_id' => 1, 'score' => 0.9 ) ); }
+function snt_ml_inbound_by_path() { return array(); }
+function snt_ai_pair_suggest_impl( $s, $t ) { $GLOBALS['__judged'][] = $t; return array( 'verdict' => 'skip' ); }
 
 require_once __DIR__ . '/../inc/inbound-pass.php';
 require_once __DIR__ . '/../inc/abilities-inbound-pass.php';
@@ -87,6 +94,12 @@ ok( 'ready' === $p[0]['outcome'] && 'a phrase in the prose' === $p[0]['anchor'] 
 $dead = function ( $s, $t ) { return new WP_Error( 'snt_ai_unavailable', 'no provider', array( 'status' => 503 ) ); };
 $ju   = sn_inbound_pass_judge( $sel2, $dead );
 ok( true === $ju['unavailable'] && array() === $ju['notes'] && 0 === $ju['counts']['ready'], 'FAIL-CLOSED: an unavailable provider aborts as unavailable — no note is reported judged' );
+
+// ─── (2b) the run ───
+sn_inbound_pass_run();
+$rep = sn_inbound_pass_report();
+ok( array( 30 ) === $GLOBALS['__judged'] && 1 === $rep['published'] && array( 30 ) === array_column( $rep['notes'], 'target_id' ), 'the run judges the published notes without a password' );
+$GLOBALS['__opts'] = array();
 
 // ─── (3) the verdict ───
 $h = sn_inbound_pass_health( null );

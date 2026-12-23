@@ -15,7 +15,8 @@
  * http_api_curl pin can bind. So the transport is pinned to `redirection => 0`
  * and each hop is re-validated through the guard before it is followed. A
  * source that redirects more than SN_CIT_MAX_HOPS times is left `unverified`:
- * unread, not disproved.
+ * unread, not disproved. So is one that redirects to another site: a page is
+ * credited to the site it is on, and the claim names the site that sent it.
  *
  * @package SignalNoiseTools
  * @since 11.27.0
@@ -30,7 +31,7 @@ const SN_CIT_CRON_HOOK  = 'sn_citations_verify_batch';
 const SN_CIT_MAX_BYTES  = 512000; // a citing page is prose; half a megabyte is generous.
 
 /**
- * Fetch a URL with the guard applied on every hop.
+ * Fetch a URL with the guard applied on every hop, within the site it names.
  *
  * @param string $url
  * @return array{ok:bool,status:int,body:string,final_url:string}
@@ -43,6 +44,7 @@ function sn_cit_fetch( $url ) {
 		'final_url' => '',
 	);
 	$next = sn_cit_normalize_url( $url );
+	$site = wp_parse_url( $next, PHP_URL_HOST );
 
 	for ( $hop = 0; $hop <= SN_CIT_MAX_HOPS; $hop++ ) {
 		if ( '' === $next ) {
@@ -74,6 +76,9 @@ function sn_cit_fetch( $url ) {
 			}
 			// Re-normalise, which also rejects a relative or non-http(s) Location.
 			$next = sn_cit_normalize_url( $loc );
+			if ( ! sn_host_same_site( $site, wp_parse_url( $next, PHP_URL_HOST ) ) ) {
+				return $out; // another site: its page is not this one's.
+			}
 			continue;
 		}
 		if ( 200 !== $code ) {
@@ -135,9 +140,11 @@ function sn_cit_probe_identity( $origin, $html ) {
  * @return string The tier written.
  */
 function sn_cit_verify_row( $row ) {
+	$id     = isset( $row->id ) ? (int) $row->id : 0;
 	$source = isset( $row->source_url ) ? (string) $row->source_url : '';
 	$target = isset( $row->target_url ) ? (string) $row->target_url : '';
-	$fetch  = sn_cit_fetch( $source );
+	sn_cit_mark_checked( $id );
+	$fetch = sn_cit_fetch( $source );
 
 	$link_present   = $fetch['ok'] && sn_cit_html_links_to( $fetch['body'], $target );
 	$identity_found = false;
@@ -147,24 +154,25 @@ function sn_cit_verify_row( $row ) {
 		$identity_found = sn_cit_probe_identity( sn_cit_origin( $source ), $fetch['body'] );
 	}
 
-	$tier = sn_cit_tier( $fetch['ok'], $link_present, $identity_found );
-	sn_cit_update_verdict(
-		isset( $row->id ) ? (int) $row->id : 0,
-		$tier,
-		(int) $fetch['status'],
-		$fetch['ok'] ? sn_cit_extract_title( $fetch['body'] ) : ''
-	);
+	$tier  = sn_cit_tier( $fetch['ok'], $link_present, $identity_found );
+	$title = sn_cit_extract_title( $fetch['body'] );
+	// A page that gave no title, or did not answer, keeps the stored one.
+	sn_cit_update_verdict( $id, $tier, (int) $fetch['status'], '' !== $title ? $title : null );
 	return $tier;
 }
 
 /**
  * Cron batch. Bounded so a burst of claims cannot turn one cron tick into a
- * crawl of the open web.
+ * crawl of the open web. Anyone may name a source, so sources are read only over
+ * a connection the guard can pin; without one the claims wait, unchecked.
  *
  * @param int $limit
  * @return int Rows adjudicated.
  */
 function sn_cit_verify_batch( $limit = 10 ) {
+	if ( ! sn_ssrf_pinning_available() ) {
+		return 0;
+	}
 	$rows = sn_cit_due_for_check( (int) $limit );
 	foreach ( $rows as $row ) {
 		sn_cit_verify_row( $row );

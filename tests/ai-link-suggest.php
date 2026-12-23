@@ -57,6 +57,8 @@ function mk_post( $id, $title, $name, $content, $status = 'publish' ) {
 	return $p;
 }
 function get_post( $id ) { return $GLOBALS['__posts'][ (int) $id ] ?? null; }
+// Core's rule, reduced to what these fixtures need: published, and of a type that has a page.
+function is_post_publicly_viewable( $p ) { return 'publish' === $p->post_status && 'post' === ( $p->post_type ?? 'post' ); }
 
 $GLOBALS['__can_edit'] = true;
 function current_user_can( $cap, $id = 0 ) { return $GLOBALS['__can_edit']; }
@@ -152,6 +154,21 @@ $GLOBALS['__ai_gate'] = null;
 ok( 'snt_ai_post_not_found' === snt_ai_link_suggest_impl( 99, 2 )->get_error_code(), 'missing source → 404 code' );
 ok( 'snt_ai_post_not_found' === snt_ai_link_suggest_impl( 1, 99 )->get_error_code(), 'missing target → 404 code' );
 ok( 'snt_ai_link_invalid' === snt_ai_link_suggest_impl( 1, 1 )->get_error_code(), 'self pair → invalid' );
+
+// The text of a post with a password stays out of the prompt; the target is a page a visitor can open.
+$same = $GLOBALS['__posts'][1]->post_content;
+mk_post( 5, 'A source with a password', 'locked-source', $same )->post_password = 'pw';
+mk_post( 6, 'Honesty has to be the cheap option', 'locked-target', '<p>target body</p>' )->post_password = 'pw';
+mk_post( 7, 'Honesty has to be the cheap option', 'no-page', '<p>target body</p>' )->post_type = 'no_page';
+mk_post( 8, 'A draft source', 'draft-source', $same, 'draft' );
+$asked = $GLOBALS['__ai_calls'];
+foreach ( array( array( 5, 2, 'a source with a password' ), array( 1, 6, 'a target with a password' ), array( 1, 7, 'a target of a type without a page' ) ) as list( $s, $t, $what ) ) {
+	$e = snt_ai_link_suggest_impl( $s, $t );
+	ok( is_wp_error( $e ) && 'snt_ai_post_not_found' === $e->get_error_code() && 404 === ( $e->get_error_data()['status'] ?? 0 ), $what . ' → 404' );
+}
+ok( $asked === $GLOBALS['__ai_calls'], 'and none of the three asks the AI' );
+$e = snt_ai_link_suggest_impl( 8, 2 );
+ok( is_array( $e ) && $asked + 1 === $GLOBALS['__ai_calls'], 'a draft source is judged' );
 
 // already linked → 409 (stale finding).
 mk_post( 3, 'Already linked source', 'source-b', '<p>see <a href="/notes/cheap-option/">honesty has to be the cheap option</a></p>' );

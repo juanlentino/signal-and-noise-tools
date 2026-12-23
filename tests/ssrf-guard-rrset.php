@@ -126,13 +126,14 @@ ok( sn_ssrf_ip_blocked( '' ), 'empty IP blocked (fail closed)' );
 
 echo "\nGroup: STEP 2 — connect-time pinning (v13.53.0)\n";
 //
-// THE DECISION UNDER TEST is "pin where we can, record where we cannot, never
-// refuse". These pin BOTH halves: that a pinnable request really binds, and
-// that an unpinnable one is made VISIBLE instead of passing silently.
+// The mapping, the port and the health verdict. What a connection does with them
+// is checked on real cURL handles in tests/ssrf-pin.php.
 
 // ── sn_ssrf_resolve_entries: the pure mapping ───────────────────────────
 $e = sn_ssrf_resolve_entries( 'example.com', 443, array( '93.184.216.34', '93.184.216.35' ) );
 ok( array( 'example.com:443:93.184.216.34', 'example.com:443:93.184.216.35' ) === $e, 'entries: one CURLOPT_RESOLVE line per validated address' );
+
+ok( array( 'example.com.:443:93.184.216.34', 'example.com:443:93.184.216.34' ) === sn_ssrf_resolve_entries( 'Example.com.', 443, array( '93.184.216.34' ) ), 'entries: a host with a final dot is bound with and without it' );
 
 // THE LAST GATE. A blocked address must never reach the pin, even if a caller
 // hands it over — binding it would give cURL the exact destination the guard
@@ -160,13 +161,11 @@ ok( 'good' === $h['status'], 'health: pinning available and nothing recorded => 
 $h = sn_ssrf_pinning_health( true, array( 'host' => 'drifty.test', 'at' => 123 ) );
 ok( 'recommended' === $h['status'] && false !== strpos( $h['summary'], 'drifty.test' ), 'health: a recorded unpinned request is surfaced BY HOST — the gap is visible, which is the whole decision' );
 
-// ── the decision itself: pinning NEVER refuses ──────────────────────────
-// sn_ssrf_pin_curl_handle() takes the handle by reference and returns void; a
-// null handle must simply do nothing rather than error, because a refusal here
-// would be a NEW failure mode on a path that has none today.
-$null_handle = null;
+// ── no handle, no pin ───────────────────────────────────────────────────
+$null_handle            = null;
+$GLOBALS['__ssrf_opts'] = array();
 sn_ssrf_pin_curl_handle( $null_handle, array(), 'https://example.com/x' );
-ok( true, 'pin: a missing handle is a no-op, never a refusal' );
+ok( null === $null_handle && array() === $GLOBALS['__ssrf_opts'], 'pin: without a handle nothing is bound and nothing is recorded' );
 
 echo "\n-- $pass passed, $fail failed --\n";
 exit( $fail > 0 ? 1 : 0 );

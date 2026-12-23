@@ -419,9 +419,10 @@ foreach ( array(
 	'a repeat, then a first boundary: each sends its own'  => array( array( 'again', 'first' ), array( true, false ) ),
 	'a first boundary, then a repeat: the repeat shares it' => array( array( 'first', 'again' ), array( false ) ),
 	'two repeats share one'                                 => array( array( 'again', 'again' ), array( true ) ),
+	'two first boundaries, seconds apart, share one'        => array( array( 'first', 'later' ), array( false ) ),
 ) as $what => $case ) {
 	$start += 100; $GLOBALS['__now'] = $start; $GLOBALS['__cf_kept'] = array(); sn_schedule_purge_memo_reset();
-	foreach ( $case[0] as $i => $kind ) { sn_schedule_fire( $row( $start . $i, 'again' === $kind ? -30 : -5, 'again' === $kind ? array( 'status' => 'error', 'last_run' => $at( -20 ) ) : array() ) ); }
+	foreach ( $case[0] as $i => $kind ) { sn_schedule_fire( $row( $start . $i, array( 'again' => -30, 'first' => -5, 'later' => -2 )[ $kind ], 'again' === $kind ? array( 'status' => 'error', 'last_run' => $at( -20 ) ) : array() ) ); }
 	eq( $case[1], $GLOBALS['__cf_kept'], "E.4 $what" );
 }
 

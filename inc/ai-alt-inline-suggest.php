@@ -134,7 +134,7 @@ function snt_ai_inline_img_stored_src( $post_content, $image_src ) {
  *
  * WP_Error codes:
  *   snt_ai_unavailable          (503) — AI client / provider not configured
- *   snt_ai_post_not_found       (404) — post_id doesn't resolve
+ *   snt_ai_post_not_found       (404): no such post, or it has a password
  *   snt_ai_img_not_found        (422) — image_src isn't in post_content
  *   snt_ai_empty_post           (422) — context after strip is empty
  *   snt_ai_insufficient_context (422) — AI returned ALT_INSUFFICIENT_CONTEXT marker
@@ -152,8 +152,8 @@ function snt_ai_alt_inline_suggest_impl( $post_id, $image_src ) {
 	$image_src = (string) $image_src;
 
 	$post = get_post( $post_id );
-	if ( ! $post ) {
-		return new WP_Error( 'snt_ai_post_not_found', __( 'Post not found.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
+	if ( ! $post || '' !== (string) ( $post->post_password ?? '' ) ) {
+		return new WP_Error( 'snt_ai_post_not_found', __( 'Post not found, or it has a password: that text is not sent to the AI.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 	}
 
 	$post_content = (string) $post->post_content;

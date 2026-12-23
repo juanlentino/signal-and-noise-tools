@@ -86,7 +86,7 @@ function sn_analytics_live_readers_from_rows( array $rows, $now, callable $resol
 			$seen[ $path ] = array_key_exists( $path, $seen ) ? $seen[ $path ] : $resolve( $path );
 			$hit           = $seen[ $path ];
 		}
-		// A coded résumé link reads as the pages list reads it ("Resume via hera"), with the résumé's own title and URL.
+		// A coded résumé or CV link reads as the pages list reads it ("Resume via hera"), with its page's own title and URL.
 		$coded  = null === $hit && null !== $path && function_exists( 'sn_link_codes_live_from_rows' ) ? sn_link_codes_live_from_rows( array( array( 'path' => rtrim( $path, '/' ), 'readers' => 1 ) ) ) : array();
 		$hit    = $hit ?? ( $coded ? array( $coded[0]['label'], $coded[0]['url'] ) : null );
 		$canon  = $views ? sn_analytics_canonical_source( (string) ( $first['ref'] ?? '' ), $self_hosts ) : '';

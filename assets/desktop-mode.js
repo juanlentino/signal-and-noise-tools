@@ -367,12 +367,14 @@
 		aiCallable: true,
 		run: function( args, ctx ) {
 			var summary = data.cronSummary || {};
-			toast(
-				'Cron: ' + ( summary.total || 0 ) + ' events, ' +
-				( summary.sn_count || 0 ) + ' SN-owned, ' +
-				( summary.orphans || 0 ) + ' orphan' + ( summary.orphans === 1 ? '' : 's' ),
-				'info'
-			);
+			if ( summary.total !== undefined ) {
+				toast(
+					'Cron: ' + summary.total + ' events, ' +
+					( summary.sn_count || 0 ) + ' SN-owned, ' +
+					( summary.orphans || 0 ) + ' orphan' + ( summary.orphans === 1 ? '' : 's' ),
+					'info'
+				);
+			}
 			navigate( pages.cron, ctx, 'Cron' );
 		}
 	} );
@@ -427,7 +429,7 @@
 						( s.last_24h.failed_total || 0 ) + ' failed, ' +
 						( s.last_24h.recon_total || 0 ) + ' recon). ' +
 						'7d trend: ' + ( pct >= 0 ? '+' : '' ) + pct + '%. ' +
-						'Unique IPs (24h): ' + ( s.unique_attackers_24h || 0 ) + '. ' +
+						'Unique IPs (24h): ' + ( s.unique_attackers_24h || 0 ) + ( s.unique_ips_floor ? '+' : '' ) + '. ' +
 						// 2026-10-18: the login guard's lockouts; a failed read says so, never 0.
 						'Guard lockouts (7d): ' + ( s.guard && 'ok' === s.guard.state ? ( s.guard.locked_out || 0 ) : ( s.guard && 'unavailable' === s.guard.state ? 'unavailable' : 'not configured' ) ) + '.';
 					return toast( msg, 'info' );

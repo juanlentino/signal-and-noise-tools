@@ -110,6 +110,22 @@ $embed = $seed;
 $embed['hero']['summary'] = 'https://e.example/p/';
 ok( is_wp_error( snt_resume_es_apply( array( 'document' => $embed ) ) ), 'a summary that is an address on its own, which core turns into an embed, is refused' );
 
+echo "\nGroup: a /cv/ page with words that wait\n";
+$soon = '<!-- wp:signal-noise/scheduled {"from":"2030-01-01T00:00"} --><p>Pronto.</p><!-- /wp:signal-noise/scheduled -->';
+$hid  = '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div class="wp-block-group">Pronto.</div><!-- /wp:group -->';
+$line = "<!-- wp:paragraph -->\n<p>Una línea.</p>\n<!-- /wp:paragraph -->\n\n";
+foreach ( array( 'a Scheduled block' => $line . $soon, 'a hidden block' => $line . $hid ) as $what => $body ) {
+	$GLOBALS['__page'] = (object) array( 'ID' => 1, 'post_content' => $body );
+	foreach ( array( 'the dry run' => true, 'the write' => false ) as $how => $dry_run ) {
+		$why = snt_resume_es_apply( array( 'document' => $seed, 'dry_run' => $dry_run ) );
+		ok( is_wp_error( $why ) && 'snt_resume_es_refused' === $why->get_error_code() && str_contains( $why->get_error_message(), 'scheduled or hidden block' ) && ! isset( $GLOBALS['__opt'][ SN_RESUME_ES_DOC_OPT ] ), "$what on the page: $how is refused with the reason, and nothing is stored" );
+	}
+	ok( $seed === snt_resume_es_apply( array() )['document'], "$what on the page: the document can still be read" );
+}
+$GLOBALS['__page'] = (object) array( 'ID' => 1, 'post_content' => $line );
+ok( ! is_wp_error( snt_resume_es_apply( array( 'document' => $seed ) ) ), 'a page with neither: the dry run answers' );
+$GLOBALS['__page'] = null;
+
 echo "\nGroup: dry run and write\n";
 $next = $seed;
 $next['hero']['summary'] = 'Resumen nuevo, de prueba.';

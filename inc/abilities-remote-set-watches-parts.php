@@ -9,19 +9,17 @@
  *
  * NOT byte-identical to signal-noise/watches, on purpose. The remote door is
  * reachable beyond the owner's machine (the claude.ai connector, cloud
- * sessions), and the notes of the account-security watches name what to
- * attack: which application password is stale, which administrator has no
- * second factor, where the login address is published. Two more are withheld
- * by name (SNT_REMOTE_WATCH_WITHHELD_IDS, a reason each): file_integrity,
- * whose note names modified files, and guard_routes, the login guard's
- * routes. An agent may still diagnose those two on the local door. So a row
- * whose remedy is `owner` (inc/watch-remedies.php) or whose id is on that
- * list leaves with its note replaced by
- * SNT_REMOTE_WATCH_WITHHELD, `read`, `why` and `key` empty, `finding` null
- * and `withheld` true. The key goes too: it is a short hash of the note, so a
- * reader could test guesses of the note against it, and nothing remote uses
- * it for a watch only the owner acts on. Its id, label and remedy still say a
- * watch is due.
+ * sessions), so the notes of the account-security watches stay off it. Three
+ * more are withheld by name (SNT_REMOTE_WATCH_WITHHELD_IDS, a reason each):
+ * file_integrity, whose note names modified files, guard_routes, the login
+ * guard's routes, and ipv6_build_ranges, a login guard reading. An agent may
+ * still act on those three on the local door. So a row whose remedy is `owner`
+ * (inc/watch-remedies.php) or whose id is on that list leaves with its note
+ * replaced by SNT_REMOTE_WATCH_WITHHELD, `read`, `why` and `key` empty,
+ * `finding` null and `withheld` true. The key goes too: it is a short hash of
+ * the note, so a reader could test guesses of the note against it, and nothing
+ * remote uses it for a watch only the owner acts on. Its id, label and remedy
+ * still say a watch is due.
  * Every other row passes through as the local read gives it. Pending rows
  * carry id, label, remedy, date_only and due only.
  *
@@ -39,8 +37,9 @@ const SNT_REMOTE_WATCH_WITHHELD = 'Withheld on the remote door: read it in WordP
 
 /** Watches withheld by name, whatever their remedy: id => the reason. */
 const SNT_REMOTE_WATCH_WITHHELD_IDS = array(
-	'file_integrity' => 'Its note names the files that differ from wordpress.org.',
-	'guard_routes'   => 'It is about the routes that guard the login address.',
+	'file_integrity'    => 'Its note names the files that differ from wordpress.org.',
+	'guard_routes'      => 'It is about the routes that guard the login address.',
+	'ipv6_build_ranges' => 'Its note is a login guard reading, and those stay on the local door.',
 );
 
 /** Permission callback: its own slug as a LITERAL, like every twin's. @return bool */

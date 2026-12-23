@@ -27,7 +27,9 @@ require_once __DIR__ . '/analytics-live-slots-parts.php';
 
 /**
  * The refresh's step: store the hour's completed slots when one is new.
- * Any failed read stores nothing; the next refresh tries again.
+ * Any failed read stores nothing; the next refresh tries again. A list that
+ * reached its row limit is stored as null, not read: the slots past the limit
+ * would look empty.
  *
  * The current slot is the hour's own last slot, never the clock read now: a
  * 5-minute boundary passing between the two reads must not store the slot
@@ -63,6 +65,12 @@ function sn_analytics_live_slots_step( $hour ) {
 		return false;
 	}
 	$fresh = sn_analytics_live_slots_from_rows( $hour, $classes, $pages, $sources, $now, 'sn_analytics_live_pages_resolve' );
+	foreach ( array( 'pages' => $pages, 'sources' => $sources ) as $part => $rows ) {
+		if ( count( $rows ) >= SN_ANALYTICS_LIVE_SLOTS_ROWS ) {
+			error_log( "[sn-live-slots] the {$part} read reached its row limit; stored as not read" );
+			$fresh = array_map( static fn( $slot ) => array_merge( $slot, array( $part => null ) ), $fresh );
+		}
+	}
 	return update_option( SN_ANALYTICS_LIVE_SLOTS_OPT, sn_analytics_live_slots_merge( $store, $fresh, $now ), false );
 }
 

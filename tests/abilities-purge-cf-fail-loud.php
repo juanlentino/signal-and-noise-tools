@@ -45,7 +45,7 @@ class WP_Error {
 function is_wp_error( $v ) { return $v instanceof WP_Error; }
 
 $GLOBALS['__has_purge_filter'] = true;
-function has_filter( $tag ) { return $GLOBALS['__has_purge_filter'] && 'sn_purge_all_caches_result' === $tag; }
+function has_filter( $tag ) { return $GLOBALS['__has_purge_filter'] && in_array( $tag, array( 'sn_purge_all_caches_result', 'sn_clear_template_overrides_result' ), true ); }
 
 // Theme-listener simulator: capture the dispatched args, return the override
 // count the real listener would (2 when template_overrides, else 0).
@@ -54,6 +54,10 @@ function apply_filters( $tag, $default, $args = array() ) {
 	if ( 'sn_purge_all_caches_result' === $tag ) {
 		$GLOBALS['__purge_filter_args'] = $args;
 		return ! empty( $args['template_overrides'] ) ? 2 : 0;
+	}
+	if ( 'sn_clear_template_overrides_result' === $tag ) {
+		$GLOBALS['__cleared'] = ( $GLOBALS['__cleared'] ?? 0 ) + 1;
+		return 3;
 	}
 	return $default;
 }
@@ -180,7 +184,11 @@ foreach ( array( array( 'include_template_overrides' => true ), array( 'flush_ob
 seed_report( array( 'accepted' => true, 'http' => 200, 'cf_success' => true ), true );
 $out = snt_ability_purge_all_caches( array( 'include_template_overrides' => false, 'flush_object_cache' => false ) );
 ok( true === ( $out['ok'] ?? null ) && false === ( $GLOBALS['__purge_filter_args']['object_cache'] ?? null ), 'S7.10 and the plain page-cache purge still works with one' );
+$out = snt_ability_clear_template_overrides();
+ok( is_wp_error( $out ) && 'snt_template_overrides_wp_admin_only' === $out->get_error_code() && 403 === ( $out->data['status'] ?? null ) && str_contains( $out->message, 'wp-admin only' ) && ! isset( $GLOBALS['__cleared'] ), 'S7.11 with an Application Password, clear-template-overrides is refused, 403, with the reason, and nothing is deleted' );
 $GLOBALS['__app_pw'] = '';
+$out = snt_ability_clear_template_overrides();
+ok( true === ( $out['ok'] ?? null ) && 3 === ( $out['count'] ?? null ) && 1 === $GLOBALS['__cleared'], 'S7.12 from wp-admin it clears them and says how many' );
 require_once __DIR__ . '/lib/inc-population.php'; // the module and its three parts files (split 2026-10-16)
 $sys_src = snt_test_abilities_system_src();
 ok( false === strpos( $sys_src, 'Use after deploys' ) && false !== strpos( $sys_src, 'NOT needed after a deploy or a post save' ), 'S7.7 the description no longer tells an agent to purge after deploys' );

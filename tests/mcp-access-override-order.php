@@ -18,6 +18,10 @@
  * If someone moves the floor to a later priority, the "owner's choice" pins
  * below go red.
  *
+ *   last          sn_mcp_adapter_follow_read_switch()  (inc/mcp/mcp-endpoint.php)
+ *                 with the read door's switch off, the read door's abilities
+ *                 are off the adapter as well. With it on, nothing changes.
+ *
  * The plugin's OWN doors never read meta.mcp.public. They serve from their
  * allowlists alone, so an override changes nothing there. The override reaches
  * only the MCP Adapter's default server (McpAbilityExposure::is_public(),
@@ -47,9 +51,12 @@ function get_option( $k, $d = false ) { return $GLOBALS['__opt'][ $k ] ?? $d; }
 function __( $s, $d = null ) { return $s; }
 
 require_once __DIR__ . '/../inc/mcp/mcp-capabilities.php';
+require_once __DIR__ . '/../inc/mcp/mcp-read-guard.php';
 require_once __DIR__ . '/../inc/mcp/mcp-endpoint.php';
 
-ok( isset( $GLOBALS['__f']['wp_register_ability_args'][10] ) && 1 === count( $GLOBALS['__f']['wp_register_ability_args'] ), 'the floor is hooked once, at priority 10: a default, ahead of the AI plugin\'s 100' );
+$hooked = $GLOBALS['__f']['wp_register_ability_args'];
+ok( array( array( 'sn_mcp_adapter_public_floor', 2 ) ) === $hooked[10], 'the floor is hooked once, at priority 10: a default, ahead of the AI plugin\'s 100' );
+ok( array( array( 'sn_mcp_adapter_follow_read_switch', 2 ) ) === ( $hooked[ PHP_INT_MAX ] ?? null ) && 2 === count( $hooked ), 'the read switch is followed last, after every other filter, and nothing else is hooked' );
 
 // The AI plugin's filter, for an ability outside its own namespace that is not
 // deprecated: untouched without a saved override, the saved flag with one.
@@ -85,6 +92,23 @@ ok( true === sn_mcp_is_allowed( $read, SN_MCP_DOOR_READ ), 'own doors, "hidden" 
 $held = 'signal-noise/clear-template-overrides';
 $GLOBALS['__opt']['wpai_mcp_exposed_abilities'][ $held ] = true;
 ok( false === sn_mcp_is_allowed( $held, SN_MCP_DOOR_READ ) && false === sn_mcp_is_allowed( $held, SN_MCP_DOOR_RW ) && true === $adapter_serves( $held, array() ), 'an ability held off both doors stays off both; an "exposed" override puts it on the adapter only' );
+
+// The read door's switch, off. It closes the read door's abilities here too,
+// whatever was saved for them; a choice about any other ability still stands.
+$read_two = sn_mcp_allowlist()[1];
+$GLOBALS['__opt']['wpai_mcp_exposed_abilities'] = array( $write => true, $read_two => true );
+ok( true === $adapter_serves( $read, $flagged ) && true === $adapter_serves( $read_two, array() ), 'read door on: its tools are served, one of them by a saved "exposed"' );
+$GLOBALS['__opt']['sn_mcp_read_enabled'] = '0';
+$left = array_filter( sn_mcp_allowlist(), static function ( $slug ) use ( $adapter_serves, $flagged ) {
+	return $adapter_serves( $slug, $flagged ) || $adapter_serves( $slug, array( 'public' => true ) ) || $adapter_serves( $slug, array() );
+} );
+ok( array() === $left, 'read door off: the adapter serves none of its ' . count( sn_mcp_allowlist() ) . ' tools, by either flag or by a saved "exposed"' );
+$off_args = apply_filters( 'wp_register_ability_args', array( 'label' => 'x', 'category' => 'tools', 'meta' => array( 'show_in_rest' => true, 'mcp' => array( 'public' => true, 'type' => 'tool' ) ) ), $read );
+ok( array( 'label' => 'x', 'category' => 'tools', 'meta' => array( 'show_in_rest' => true, 'mcp' => array( 'public' => false, 'type' => 'tool' ) ) ) === $off_args, 'only that one flag changes: the ability stays registered, for REST and for wp-admin' );
+ok( true === $adapter_serves( $write, $flagged ), 'read door off: the owner\'s "exposed" for an ability of no read door still stands' );
+ok( true === $adapter_serves( 'core/get-site-info', $flagged ), 'and another plugin\'s ability is never touched' );
+$GLOBALS['__opt']['sn_mcp_read_enabled'] = '1';
+ok( true === $adapter_serves( $read, $flagged ), 'read door on again: served again' );
 
 // What still stands on the adapter path: this plugin's transport floor.
 ok( 'manage_options' === apply_filters( 'mcp_adapter_default_transport_permission_user_capability', 'read' ), 'the adapter\'s transport still asks manage_options, override or not' );

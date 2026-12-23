@@ -141,7 +141,8 @@ function sn_analytics_live_slots_html( $get = null, $now = null ) {
 }
 
 /**
- * The chosen slot: its class split, pages and sources.
+ * The chosen slot: its class split, pages and sources. A list stored as null
+ * was not read, and says so.
  *
  * @param array|null $s    The stored slot, or null.
  * @param int        $pick The slot asked for (0: none).
@@ -156,9 +157,10 @@ function sn_analytics_live_slot_detail_html( $s, $pick ) {
 	$head = sprintf( __( '%1$s to %2$s', 'signal-and-noise-tools' ), sn_analytics_live_slot_clock( (int) $s['t'] ), sn_analytics_live_slot_clock( (int) $s['t'] + SN_ANALYTICS_LIVE_HOUR_SLOT ) );
 	/* translators: 1: human, 2: suspect, 3: bot readers. */
 	$split = sprintf( __( 'Human %1$s · Suspect %2$s · Bot %3$s', 'signal-and-noise-tools' ), number_format_i18n( (int) ( $c['human'] ?? 0 ) ), number_format_i18n( (int) ( $c['suspect'] ?? 0 ) ), number_format_i18n( (int) ( $c['bot'] ?? 0 ) ) );
+	$unread = __( 'Not read.', 'signal-and-noise-tools' );
 	return '<div class="sn-live-admin__slot"><h4 class="sn-live-admin__h">' . esc_html( $head ) . '</h4><p class="sn-live-admin__sub">' . esc_html( $split ) . '</p>'
 		. '<div class="sn-live-admin__cols">'
-		. sn_analytics_live_slot_list_html( __( 'Being read', 'signal-and-noise-tools' ), (array) ( $s['pages'] ?? array() ), __( 'Nobody on a published page.', 'signal-and-noise-tools' ) )
-		. sn_analytics_live_slot_list_html( __( 'Arrived from', 'signal-and-noise-tools' ), (array) ( $s['sources'] ?? array() ), __( 'No arrivals.', 'signal-and-noise-tools' ) )
+		. sn_analytics_live_slot_list_html( __( 'Being read', 'signal-and-noise-tools' ), (array) ( $s['pages'] ?? array() ), isset( $s['pages'] ) ? __( 'Nobody on a published page.', 'signal-and-noise-tools' ) : $unread )
+		. sn_analytics_live_slot_list_html( __( 'Arrived from', 'signal-and-noise-tools' ), (array) ( $s['sources'] ?? array() ), isset( $s['sources'] ) ? __( 'No arrivals.', 'signal-and-noise-tools' ) : $unread )
 		. '</div></div>';
 }

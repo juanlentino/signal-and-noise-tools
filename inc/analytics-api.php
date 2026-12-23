@@ -242,6 +242,21 @@ function sn_analytics_last_result_truncated( $set = null ) {
 }
 
 /**
+ * Whether any result since the last reset was row-cap truncated. The rollup run
+ * resets it before its first read and asks after its last one.
+ *
+ * @param bool|null $set True marks (sn_analytics_query only), false resets, null reads.
+ * @return bool
+ */
+function sn_analytics_any_result_truncated( $set = null ) {
+	static $any = false;
+	if ( null !== $set ) {
+		$any = (bool) $set;
+	}
+	return $any;
+}
+
+/**
  * Strict mode for the owner-run history recompute (inc/analytics-recompute.php).
  * Off for the nightly. While on, the FIRST failed or row-cap-truncated result
  * trips it, and every later sn_analytics_query() returns null without calling
@@ -355,6 +370,9 @@ function sn_analytics_query( $sql ) {
 			(int) $decoded['rows'] >= SN_ANALYTICS_AE_ROW_CAP
 			&& (int) $decoded['rows_before_limit_at_least'] > (int) $decoded['rows']
 		);
+	}
+	if ( sn_analytics_last_result_truncated() ) {
+		sn_analytics_any_result_truncated( true );
 	}
 	if ( sn_analytics_last_result_truncated() && sn_analytics_strict()['on'] ) {
 		sn_analytics_strict( 'an Analytics Engine result was truncated at the row cap' );

@@ -279,22 +279,19 @@ function sn_mcp_allowlist() {
  *     AND IT IS NOW LOAD-BEARING IN A SECOND WAY (v13.49.0): the `sn-apply`
  *     change type `schedule_cron_event` BOOKS a run of an SN-owned hook and
  *     returns, without dispatching anything. Dispatch is the hazard here and
- *     booking is not, which is exactly why one is reachable and this stays
+ *     booking is not, which is exactly why one is a change type and this stays
  *     held. Do not "unify" them.
  *   - signal-noise/ai-orphan-apply       — permanent delete, skips trash, no undo.
  *   - signal-noise/merge-tags            — sitewide term reassign + delete.
  *   - signal-noise/clear-template-overrides — wipes Site Editor template rows.
  *
- *     STILL TRUE OF THE DOOR, NO LONGER TRUE OF THE CAPABILITY (v13.49.0):
- *     neither slug is doored, and neither should be. But both are now reachable
- *     as `sn-apply` change types (`merge_tags`, `clear_template_overrides`), so
- *     "held out" describes the TOOL and not the reach. Both exclusion reasons
- *     above were written against a doored tool — a bare slug with no dry run, no
- *     gates and no audit row. As a change type each inherits `dry_run:true`,
- *     the four gates, idempotency and the rw audit trail, and both abilities are
- *     `manage_options`, the same tier `sn-apply` already carries, so no
- *     permission boundary moved. Same capability, different risk object. Read
- *     this list as "never a doored tool", never as "unreachable".
+ *     THE LAST TWO AND `sn-apply` (v13.49.0): neither slug is doored, and
+ *     neither should be. Both are `sn-apply` change types too, with the target
+ *     scopes `tags` and `template_overrides`. The scope list in its input schema
+ *     (snt_sn_apply_target_props()) does not hold them, so such a call is
+ *     answered as invalid input on every route. `clear_template_overrides` also
+ *     refuses a call signed by an Application Password, the dry run included
+ *     (snt_template_overrides_refusal()).
  *   - signal-noise/run-health-scan       — too slow to survive the wire. The MCP
  *     layer dispatches synchronously with no timeout and no execution budget;
  *     the scan takes roughly 35s today and up to ~105s when something is

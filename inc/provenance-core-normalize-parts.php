@@ -27,16 +27,25 @@ function sn_prov_active() {
  * call. This — not the WP post ID or slug — is the ledger key, so migrations
  * and slug changes never disturb the ledger.
  *
+ * A new one is made only after the database has answered that none is stored,
+ * and core adds it only when that still holds. So a uid the first read did not
+ * get, or one another request has just made, stays: the answer is always the
+ * stored one.
+ *
  * @param int $post_id
- * @return string RFC 4122 v4 UUID.
+ * @return string RFC 4122 v4 UUID, or '' when the database gives none.
  */
 function sn_prov_note_uid( $post_id ) {
-	$uid = get_post_meta( (int) $post_id, SN_PROV_UID_META, true );
-	if ( is_string( $uid ) && '' !== $uid ) {
-		return $uid;
+	$uid = (string) get_post_meta( (int) $post_id, SN_PROV_UID_META, true );
+	if ( '' === $uid ) {
+		sn_prov_read_again( $post_id );
+		$uid = (string) get_post_meta( (int) $post_id, SN_PROV_UID_META, true );
 	}
-	$uid = wp_generate_uuid4();
-	update_post_meta( (int) $post_id, SN_PROV_UID_META, $uid );
+	if ( '' === $uid && ! sn_prov_read_failed() ) {
+		add_post_meta( (int) $post_id, SN_PROV_UID_META, wp_generate_uuid4(), true );
+		sn_prov_read_again( $post_id );
+		$uid = (string) get_post_meta( (int) $post_id, SN_PROV_UID_META, true );
+	}
 	return $uid;
 }
 

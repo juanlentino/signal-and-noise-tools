@@ -172,9 +172,29 @@ function snt_deploy_runs_at( $runs ) {
 }
 
 /**
- * Execute callback for signal-noise/clear-template-overrides.
+ * The answer to a call that may not clear the template overrides, or null when
+ * it may. Clearing them is for a person in wp-admin: a call signed by an
+ * Application Password is told so. The dry run of sn-apply asks this too.
+ *
+ * @return WP_Error|null
+ */
+function snt_template_overrides_refusal() {
+	if ( ! function_exists( 'sn_mcp_rw_authenticated_app_password_uuid' ) || '' === sn_mcp_rw_authenticated_app_password_uuid() ) {
+		return null;
+	}
+	return new WP_Error( 'snt_template_overrides_wp_admin_only', 'Nothing was cleared: template overrides are cleared from wp-admin only. list-template-overrides shows them.', array( 'status' => 403 ) );
+}
+
+/**
+ * Execute callback for signal-noise/clear-template-overrides. Works from
+ * wp-admin only (snt_template_overrides_refusal() above).
  */
 function snt_ability_clear_template_overrides() {
+	$refused = snt_template_overrides_refusal();
+	if ( null !== $refused ) {
+		return $refused;
+	}
+
 	if ( ! has_filter( 'sn_clear_template_overrides_result' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', 'Template override helper unavailable: theme module not loaded.', array( 'status' => 500 ) );
 	}

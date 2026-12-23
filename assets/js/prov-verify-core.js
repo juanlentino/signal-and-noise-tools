@@ -644,6 +644,8 @@
 	 * Returns the payload for the CALLER to verify cryptographically. This
 	 * function decides relevance, never authenticity: an unsigned retraction
 	 * that withdrew a record would be a denial-of-service on our own corpus.
+	 * It reads signed_payload_b64, the bytes whose hash and signature the
+	 * caller checks, so what is shown is what is signed.
 	 *
 	 * @param {object} res     Fetch result { ok, status, json }.
 	 * @param {string} uid     The subject uid being verified.
@@ -661,7 +663,12 @@
 			out.unknown = true;
 			return out;
 		}
-		var payload = rec.payload || {};
+		var payload;
+		try {
+			payload = JSON.parse( base64ToUtf8( rec.signed_payload_b64 ) ) || {};
+		} catch ( e ) {
+			payload = {}; // no readable signed text: malformed, as below.
+		}
 		if ( 'retraction' !== String( payload.kind || '' ) ) {
 			out.unknown = true; // present but not a retraction: malformed, never "clean".
 			return out;
@@ -703,33 +710,36 @@
 	}
 
 	/**
-	 * Resolve the key a record NAMES out of the published key documents, and
-	 * return { jwk } for the caller to verify with — or { verdict } when the
-	 * named key is unpublished, corrupt, or published differently by the two
-	 * mirrors. A key the record names and nobody publishes is a FAIL, never a
-	 * quiet fall back to whichever key is active.
+	 * Resolve the key a record NAMES out of this site's own key document, and
+	 * return { jwk } for the caller to verify with, or { verdict } when the site
+	 * does not list the key, when it is corrupt, or when the ledger copy, which
+	 * is only compared, publishes other bytes for it. A key the record names and
+	 * the site does not list is a FAIL, never a quiet fall back to whichever key
+	 * is active; a site document that could not be read is UNREACHABLE.
 	 */
 	function resolveNamedKey( siteKeys, ledgerKeys, keyId ) {
 		var siteEntry   = keyEntryById( siteKeys, keyId );
 		var ledgerEntry = keyEntryById( ledgerKeys, keyId );
-		var named       = siteEntry || ledgerEntry;
-		if ( ! named ) {
-			return { verdict: { state: STATE.FAIL, detail: 'This record is signed by key "' + keyId + '", which no published key document lists. There is nothing to verify it against.' } };
+		if ( ! siteKeys ) {
+			return { verdict: { state: STATE.UNREACHABLE, detail: 'Could not reach this site\'s own key document, so there is no key to verify this record with.' } };
+		}
+		if ( ! siteEntry ) {
+			return { verdict: { state: STATE.FAIL, detail: 'This record is signed by key "' + keyId + '", which this site\'s own key document does not list. There is nothing to verify it against.' } };
 		}
 		// The author's key countersigns ledger records and signs no note,
 		// credential or retraction, so naming it here is a failure, not a pass.
-		if ( ( siteEntry && 'author' === siteEntry.role ) || ( ledgerEntry && 'author' === ledgerEntry.role ) ) {
+		if ( 'author' === siteEntry.role ) {
 			return { verdict: { state: STATE.FAIL, detail: 'This record names key "' + keyId + '", the author\'s countersigning key, which signs no notes.' } };
 		}
-		if ( siteEntry && ledgerEntry && siteEntry.public_key_base64 !== ledgerEntry.public_key_base64 ) {
+		if ( ledgerEntry && siteEntry.public_key_base64 !== ledgerEntry.public_key_base64 ) {
 			return { verdict: { state: STATE.FAIL, detail: 'Key mismatch: this site\'s own key mirror and the independent ledger copy publish different bytes for key "' + keyId + '".' } };
 		}
 		try {
-			base64ToBytes( named.public_key_base64 );
+			base64ToBytes( siteEntry.public_key_base64 );
 		} catch ( e ) {
 			return { verdict: { state: STATE.FAIL, detail: 'Key corrupt: the published bytes for key "' + keyId + '" cannot be decoded.' } };
 		}
-		return { jwk: { kty: 'OKP', crv: 'Ed25519', x: b64ToB64url( named.public_key_base64 ) } };
+		return { jwk: { kty: 'OKP', crv: 'Ed25519', x: b64ToB64url( siteEntry.public_key_base64 ) } };
 	}
 
 	/**

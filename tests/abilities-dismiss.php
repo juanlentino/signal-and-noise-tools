@@ -121,6 +121,12 @@ t_eq( 'snt_ability_perm_edit_post', $dc['permission_callback'] ?? '', 'A.4 per-r
 t_eq( array( 'surface', 'post_id', 'block_fingerprint', 'candidate_type' ), $dc['input_schema']['required'] ?? null, 'A.5 required quartet' );
 t_eq( array( 'block-migrations', 'pattern-adoption', 'corpus-integrity' ), $dc['input_schema']['properties']['surface']['enum'] ?? null, 'A.6 surface enum exact (v11.4.0 adds corpus-integrity)' );
 t_eq( array( 64, 64 ), array( $dc['input_schema']['properties']['block_fingerprint']['maxLength'] ?? null, $dc['input_schema']['properties']['candidate_type']['maxLength'] ?? null ), 'A.6b a fingerprint and a type are at most 64 characters: every stored one is shorter' );
+foreach ( array( 'block_fingerprint' => array( $FP, 'sweepfp' ), 'candidate_type' => array( 'heading-hierarchy-skip', 'pull-quote', 'intra_post_duplication' ) ) as $key => $names ) {
+	// Core reads a pattern this way (rest_validate_json_schema_pattern()).
+	$fits = static fn( $name ) => 1 === preg_match( '#' . ( $dc['input_schema']['properties'][ $key ]['pattern'] ?? '' ) . '#u', $name );
+	t_eq( $names, array_values( array_filter( $names, $fits ) ), "A.6c $key: the names a scan gives fit" );
+	t_eq( array(), array_values( array_filter( array( "ab\u{FFFE}cd", "ab\u{FFFF}", "ab\x0Bcd", "ab\0cd", 'ab cd', 'ab]]>', 'año' ), $fits ) ), "A.6d $key: letters, digits, _ and - only" );
+}
 t( ( $dc['meta']['annotations']['idempotent'] ?? null ) === true && ( $dc['meta']['annotations']['destructive'] ?? null ) === false, 'A.7 idempotent + non-destructive' );
 t( ( $dc['meta']['show_in_rest'] ?? false ) === true, 'A.8 show_in_rest' );
 
@@ -146,6 +152,13 @@ if ( function_exists( 'snt_ability_dismiss_candidate' ) ) {
 	) );
 	$stored = (array) ( $GLOBALS['__meta'][42]['_snt_block_migrations_dismissed'] ?? array() );
 	t_eq( 1, count( $stored ), 'B.4 idempotent — re-dismiss is a no-op (no duplicate key)' );
+
+	foreach ( array( 'block-migrations', 'pattern-adoption', 'corpus-integrity' ) as $surface ) {
+		foreach ( array( 'fingerprint' => array( $FP . "\n", 'date_coherence' ), 'type' => array( $FP, "date_coherence\n" ) ) as $which => list( $print, $type ) ) {
+			$out = snt_ability_dismiss_candidate( array( 'surface' => $surface, 'post_id' => 43, 'block_fingerprint' => $print, 'candidate_type' => $type ) );
+			t( is_wp_error( $out ) && array( 'snt_dismiss_invalid_name', 422 ) === array( $out->get_error_code(), $out->get_error_data()['status'] ?? 0 ) && ! isset( $GLOBALS['__meta'][43] ), "B.5 $surface: a line end after the $which is refused, and nothing is stored" );
+		}
+	}
 } else {
 	t( false, 'B.1 snt_ability_dismiss_candidate() exists' );
 	t( false, 'B.2 writes candidate_type:fingerprint into the REAL scanner store' );
@@ -199,8 +212,10 @@ if ( function_exists( 'snt_ability_dismiss_candidate' ) && function_exists( 'snt
 		'candidate_type'    => 'splice_artifact',
 	) );
 	t( is_array( $out2 ) && 1 === count( (array) ( $GLOBALS['__meta'][77]['_snt_corpus_integrity_dismissed'] ?? array() ) ), 'D.3 idempotent — re-dismiss is a no-op' );
+	$out3 = snt_ability_dismiss_candidate( array( 'surface' => 'corpus-integrity', 'post_id' => 78, 'block_fingerprint' => str_repeat( 'a', 32 ), 'candidate_type' => 'nonsense' ) );
+	t( is_wp_error( $out3 ) && 'snt_corpus_integrity_invalid_check' === $out3->get_error_code() && ! isset( $GLOBALS['__meta'][78] ), 'D.4 a check that does not exist is refused, and nothing is stored' );
 } else {
-	for ( $i = 1; $i <= 3; $i++ ) { t( false, "D.$i corpus-integrity dismiss available" ); }
+	for ( $i = 1; $i <= 4; $i++ ) { t( false, "D.$i corpus-integrity dismiss available" ); }
 }
 
 // (The v7.x Group D also executed the deprecated per-surface wrapper;

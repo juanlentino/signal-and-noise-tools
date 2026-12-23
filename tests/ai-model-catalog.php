@@ -145,5 +145,34 @@ $rates = snt_ai_model_pricing();
 ok( 3.0 === (float) $rates['claude-opus-6']['in'] && 0.75 === (float) $rates['gemini-3.8-flash']['in'] && 2.0 === (float) $rates['claude-sonnet-5']['in'], 'a read price wins over the table and prices a model the table lacks; a model the read lacks keeps its table price' );
 ok( false !== strpos( $src( 'inc/ai-model-discovery.php' ), "add_action( SN_AI_MODELS_HOOK, 'sn_ai_prices_cron', 11, 0 );" ), 'the price read rides the same daily cron as the model lists' );
 
+echo "\nA read price against the table in code\n";
+// Haiku 4.5 is in the table at $1/$5; the file's price for it changes each day.
+$run = static function ( $factor ) use ( $doc, $row ) {
+	$GLOBALS['opt'] = array();
+	$seen           = array();
+	for ( $day = 1; $day <= 4; $day++ ) {
+		$doc['claude-haiku-4-5'] = $row( 'anthropic', 1e-6 * $factor ** $day, 5e-6 * $factor ** $day );
+		$GLOBALS['http_body']    = json_encode( $doc );
+		sn_ai_prices_cron();
+		$seen[] = array( (float) snt_ai_model_pricing()['claude-haiku-4-5']['in'], $GLOBALS['opt'][ SN_AI_PRICES_OPT ]['held'] );
+	}
+	return $seen;
+};
+$up   = $run( 3 );
+$down = $run( 1 / 3 );
+ok( array( 3.0, array() ) === $up[0] && array( 0.3333, array() ) === $down[0], 'a price within four times of the table is applied' );
+$held = array_fill( 0, 3, array( 1.0, array( 'claude-haiku-4-5' ) ) );
+ok( $held === array_slice( $up, 1 ) && $held === array_slice( $down, 1 ), 'beyond that the price in the table is used, on every read' );
+ok( false !== strpos( sn_ai_prices_status_line(), 'claude-haiku-4-5' ), 'and the screen names the model' );
+$doc['claude-opus-6'] = $row( 'anthropic', 30e-6, 150e-6 );
+$GLOBALS['http_body'] = json_encode( $doc );
+sn_ai_prices_cron();
+ok( 3.0 === (float) snt_ai_model_pricing()['claude-opus-6']['in'] && in_array( 'claude-opus-6', $GLOBALS['opt'][ SN_AI_PRICES_OPT ]['held'], true ), 'a model the table lacks stays at its stored price in the same way' );
+$GLOBALS['opt'][ SN_AI_PRICES_OPT ]['prices']['claude-haiku-4-5'] = array( 'in' => 60.0, 'out' => 300.0 ); // Stored by an earlier read.
+$doc['claude-haiku-4-5'] = $row( 'anthropic', 1e-6, 5e-6 );
+$GLOBALS['http_body']    = json_encode( $doc );
+sn_ai_prices_cron();
+ok( 1.0 === (float) snt_ai_model_pricing()['claude-haiku-4-5']['in'] && ! in_array( 'claude-haiku-4-5', $GLOBALS['opt'][ SN_AI_PRICES_OPT ]['held'], true ), 'a stored price far from the table is replaced by the next read that is near it' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail ? 1 : 0 );

@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Build a commit for the current post state and append it to the chain,
  * coalescing trivial diffs. Emits `sn_prov_committed` for the Worker webhook
- * (Plan 3). Returns the full chain, or null when coalesced.
+ * (Plan 3). Returns the full chain, or null when coalesced, or when the stored
+ * chain or the uid could not be read: the next save records then.
  *
  * @param WP_Post|object $post
  * @param string         $author
@@ -28,9 +29,15 @@ function sn_prov_record( $post, $author ) {
 	}
 
 	sn_prov_read_again( $post->ID ); // a version may have been sent since this request read the chain.
-	$chain          = sn_prov_get_chain( $post->ID );
+	$chain = sn_prov_get_chain( $post->ID );
+	if ( ! $chain && sn_prov_read_failed() ) {
+		return null;
+	}
 	$bearing_fields = sn_prov_bearing_fields( $post, $author );
-	$bearing        = sn_prov_content_hash( sn_prov_canonical_json( $bearing_fields ) );
+	if ( '' === $bearing_fields['note_uid'] ) {
+		return null;
+	}
+	$bearing = sn_prov_content_hash( sn_prov_canonical_json( $bearing_fields ) );
 
 	if ( $chain ) {
 		$last = end( $chain );

@@ -24,16 +24,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param array  $resolved
  * @param array  $change
  * @param string $mode 'revision'|'publish'.
+ * @param callable|null $write What stores the new body, in place of the mode's own way. The first gate's preview gives one (block fingerprint and phrase types).
  * @return array{ok:bool,diff:array,revision_id:?int,write_result:array}|WP_Error
  */
-function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mode ) {
+function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mode, $write = null ) {
 	$payload = (array) ( $change['payload'] ?? array() );
 
 	switch ( $type ) {
 		case 'block_migration':
 		case 'pattern_adoption':
 			$revision_id = null;
-			$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
+			$cb          = $write ?? ( 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null );
 			$fp          = (string) ( $change['fingerprint'] ?? '' );
 			$markup      = (string) ( $payload['replacement_markup'] ?? '' );
 			if ( 'block_migration' === $type ) {
@@ -55,7 +56,7 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 		case 'drift_replace':
 		case 'link_insert':
 			$revision_id = null;
-			$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
+			$cb          = $write ?? ( 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null );
 			$fp          = (string) ( $change['fingerprint'] ?? '' );
 			// v10.66.0: N candidates in ONE post produce ONE write. Without this,
 			// a two-candidate post took two calls, two wp_update_post()s and — for

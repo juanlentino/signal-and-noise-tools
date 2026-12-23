@@ -10,9 +10,10 @@
  *
  * Markdown handling is deliberately md-lite: `#`-headings become
  * core/heading blocks, blank-line-separated paragraphs become
- * core/paragraph blocks, everything else stays literal text. The point
- * is a DRAFT to finish in the editor, not a converter — and the output
- * is always valid serialized block markup, never recovery-prone HTML.
+ * core/paragraph blocks, everything else, the title included, stays
+ * literal text. The point is a DRAFT to finish in the editor, not a
+ * converter, and the output is always valid serialized block markup,
+ * never recovery-prone HTML.
  *
  * v10.43.0: post-#475 OpenStation (WordPress/openstation PR #475, not yet in
  * any release) renames this filter to `os.drop.files-detected`
@@ -100,19 +101,20 @@
 	function draftFrom( file ) {
 		var reader = new FileReader();
 		reader.onload = function () {
-			var text = String( reader.result || '' );
+			var text  = String( reader.result || '' );
+			var title = titleFor( file, text );
 			window.wp.apiFetch( {
 				path:   '/wp/v2/posts',
 				method: 'POST',
 				data:   {
-					title:   titleFor( file, text ),
+					title:   escapeHtml( title ),
 					content: toBlocks( text ),
 					status:  'draft',
 				},
 			} ).then( function ( post ) {
 				notify(
 					'Draft created',
-					'"' + ( ( post && post.title && post.title.raw ) || file.name ) + '" is in Notes as a draft.',
+					'"' + ( title || file.name ) + '" is in Notes as a draft.',
 					function ( n ) {
 						if ( n && n.close ) { n.close(); }
 						if ( post && post.id ) {

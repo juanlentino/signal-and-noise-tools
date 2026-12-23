@@ -21,6 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/analytics-contact-direct.php'; // 2026-11-17: direct to contact, nothing sent.
+require_once __DIR__ . '/analytics-visitor-text.php'; // the event and source labels every door shares.
 
 const SN_ANALYTICS_SESSIONS_PER_PAGE = 50;
 const SN_ANALYTICS_SESSIONS_MAX_PAGE = 200;
@@ -91,10 +92,8 @@ function sn_analytics_session_row( array $events, $returning, $class, array $rea
 		'returning' => (bool) $returning,
 		'link_code' => $code,
 		'engaged'   => (bool) $sum['engaged'],
-		// Event names are the beacon's, not the site's, and reach a model's context:
-		// identifier-shaped names only (the site's own are share_copy, verify,
-		// contact-<alias>, resume_lane_music); a sentence reads (invalid).
-		'goals'     => array_values( array_map( static fn( $g ) => preg_match( '#^[A-Za-z0-9_.:-]{1,64}$#D', (string) $g ) ? (string) $g : '(invalid)', $sum['goals'] ) ),
+		// Event names are the beacon's, not the site's, and reach a model's context.
+		'goals'     => array_values( array_map( 'sn_analytics_label_event', $sum['goals'] ) ),
 		// The candidate; the sessions read settles it against form entries (inc/analytics-contact-direct.php).
 		'contact_direct' => sn_analytics_contact_direct_candidate( $views, $src, $pages[0]['time_ms'] ?? null ),
 	);
@@ -110,11 +109,7 @@ function sn_analytics_session_row( array $events, $returning, $class, array $rea
  * @return string
  */
 function sn_analytics_session_source( $ref ) {
-	$src = sn_analytics_canonical_source( (string) $ref );
-	if ( in_array( $src, array( '(direct)', '(internal)' ), true ) || in_array( $src, array_column( sn_analytics_source_rules(), 'label' ), true ) ) {
-		return $src;
-	}
-	return strlen( $src ) <= 253 && preg_match( '/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/', $src ) ? $src : '(invalid)';
+	return sn_analytics_label_source( sn_analytics_canonical_source( (string) $ref ) );
 }
 
 /**

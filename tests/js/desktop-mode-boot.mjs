@@ -293,6 +293,24 @@ const check = ( name, pass, detail ) => results.push( { name, pass: !! pass, det
 	);
 }
 
+// ── Scenario 8: the audit summary says when its count of addresses is a floor.
+{
+	const { ctx } = makeContext();
+	installShellApi( ctx );
+	const threw = attempt( () => run( SRC, ctx ) );
+	const answer = ( floor ) => {
+		ctx.sntAbilityRun = () => Promise.resolve( { summary: { last_24h: {}, last_7d_vs_prior: {}, guard: {}, unique_attackers_24h: 2000, unique_ips_floor: floor } } );
+		return ctx.commands[ 'sn-cmd-audit-summary' ].run( '', {} );
+	};
+	const atLeast = await answer( true );
+	const exact = await answer( false );
+	check(
+		'audit summary: a plus follows the count of addresses when it is a floor, and only then',
+		threw === null && atLeast.includes( 'Unique IPs (24h): 2000+. ' ) && exact.includes( 'Unique IPs (24h): 2000. ' ),
+		`floor: ${ JSON.stringify( atLeast ) }, exact: ${ JSON.stringify( exact ) }, threw: ${ threw }`
+	);
+}
+
 const failed = results.filter( ( r ) => ! r.pass );
 console.log( JSON.stringify( { passed: results.length - failed.length, failed: failed.length, results } ) );
 process.exit( failed.length ? 1 : 0 );

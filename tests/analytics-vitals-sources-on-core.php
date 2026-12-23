@@ -37,6 +37,8 @@ function snt_metrics_args( $i ) { return array( array( 'from' => '2026-09-14', '
 $GLOBALS['__reg'] = array();
 function wp_register_ability( $slug, $args ) { $GLOBALS['__reg'][ $slug ] = $args; }
 
+function snt_arows_real_paths() { return array( '/notes/a' => true ); }
+require_once __DIR__ . '/../inc/analytics-rows.php';
 require_once __DIR__ . '/../inc/analytics-vitals.php';
 // The registration alone: the file's requires pull the whole sn-metrics stack.
 eval( '?>' . preg_replace( '/^require_once [^\n]*\n/m', '', (string) file_get_contents( __DIR__ . '/../inc/abilities-analytics-sections.php' ) ) );

@@ -40,6 +40,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/host-name.php'; // sn_host_name().
+
 /**
  * Resolve a host to an IP address for range-checking.
  *
@@ -95,10 +97,8 @@ if ( ! function_exists( 'sn_ssrf_resolve_host' ) ) {
  * sweep, 2026-08-31. sn_ssrf_host_blocked() therefore takes the UNION of both
  * lookups rather than preferring either — see there.
  *
- * STILL IPv4-ONLY. gethostbynamel() reads A records, not AAAA, so an IPv6-only
- * host resolves to nothing and fails closed. That is the safe direction but it
- * is a false negative, not a policy: add dns_get_record($host, DNS_AAAA) here if
- * a caller ever needs one.
+ * gethostbynamel() reads A records, so a host that publishes only AAAA records
+ * is refused. The pin below binds the connection to the addresses read here.
  *
  * @since 13.51.0
  * @param string $host Host component of a URL.
@@ -159,34 +159,14 @@ if ( ! function_exists( 'sn_ssrf_ip_blocked' ) ) {
  * internal. FAILS CLOSED: an empty, unresolvable, or partially-internal host is
  * blocked.
  *
- * RESIDUAL RISK — DNS REBINDING. This is a check-then-fetch design: the guard
- * resolves here, and cURL resolves again when the request is issued. A
- * short-TTL record answering public-then-internal defeats any such design.
- * Enumerating the whole rrset closes the multi-address case completely; it does
- * NOT close rebinding. The complete answer is pinning host->IP at connect time
- * via CURLOPT_RESOLVE, which is NOT done here.
+ * A host is read in one spelling: lower case, no final dot, ASCII. WordPress
+ * sends an international name in its xn-- form, so that is the form to ask about.
  *
- * VERIFIED 2026-08-31, because the obvious reading is wrong twice. The
- * `http_api_curl` action IS reachable on the live path — but NOT from
- * WP_Http_Curl, which developer.wordpress.org names as its source and which was
- * DEPRECATED in 6.4.0 and is no longer on the request path (WP_Http::request()
- * calls WpOrg\Requests\Requests::request() and fires only http_api_debug).
- * What keeps it alive is WP_HTTP_Requests_Hooks::dispatch(), which bridges
- * Requests' own `curl.before_send` — passing the live handle by reference —
- * straight to do_action_ref_array('http_api_curl', ...). Reasoning from the
- * documented source gives the wrong answer in BOTH directions.
+ * The addresses of an accepted host are remembered for this process, and the pin
+ * below binds the connection to exactly those: the check and the request use one
+ * answer from the name server.
  *
- * The caveat that makes pinning its own arc rather than a follow-up line: that
- * bridge fires only when Requests selects the cURL transport. On a host without
- * the cURL extension it falls back to fsockopen, the hook never fires, and the
- * request goes out UNPINNED with nothing saying so — a silent fail-open, which
- * is the shape this guard exists to avoid. Pinning therefore needs a
- * transport-detection decision (refuse, or accept and record) before it ships.
- *
- * Accepted for now because every caller takes its host from owner-controlled
- * config or options, not anonymous input.
- *
- * This also does NOT replace `redirection => 0` on the actual request, which is
+ * This does NOT replace `redirection => 0` on the actual request, which is
  * what stops a validated host redirecting to an internal one — the host filter
  * only ever sees the first hop.
  *
@@ -195,7 +175,9 @@ if ( ! function_exists( 'sn_ssrf_ip_blocked' ) ) {
  * @return bool True if the host must be blocked.
  */
 function sn_ssrf_host_blocked( $host ) {
-	if ( '' === (string) $host ) {
+	$host = sn_host_name( $host );
+	sn_ssrf_accepted( $host, array() );
+	if ( '' === $host || preg_match( '/[^\x21-\x7e]/', $host ) ) {
 		return true;
 	}
 	// UNION of both lookups, never one or the other. The plural lookup is the
@@ -216,48 +198,53 @@ function sn_ssrf_host_blocked( $host ) {
 			return true; // ANY internal address in the rrset blocks the host
 		}
 	}
+	sn_ssrf_accepted( $host, $ips );
 	return false;
 }
 
+/**
+ * The addresses the guard accepted for a host, for the rest of this process.
+ *
+ * @param string        $host Host, in any spelling.
+ * @param string[]|null $ips  What to remember; null only reads.
+ * @return string[] Empty when the guard's last answer was no, or it was not asked.
+ */
+function sn_ssrf_accepted( $host, $ips = null ) {
+	static $accepted = array();
+	$host = sn_host_name( $host );
+	if ( null !== $ips ) {
+		$accepted[ $host ] = $ips;
+	}
+	return $accepted[ $host ] ?? array();
+}
+
 /* ════════════════════════════════════════════════════════════════════════
- * STEP 2 — connect-time pinning (v13.53.0).
+ * Connect-time pinning (v13.53.0): cURL connects to the addresses the guard
+ * accepted. For a host the guard was not asked about, the pin looks the name up
+ * and binds the connection to the allowed addresses of that answer.
  *
- * THE DECISION THIS ENCODES, taken 2026-09-01. The backlog recorded the first
- * step as a choice, not code: when the request cannot be pinned, do we REFUSE
- * it or PROCEED and record the gap?
+ * Without one allowed address:
+ *   - Every address is refused, and core holds the request to public ones
+ *     (wp_safe_remote_*): the request fails.
+ *   - Any other request goes on, and the case is recorded for Site Health. A name
+ *     server that is down for a moment does not stop a deploy probe or a health
+ *     check, and the site may call itself on a private network.
  *
- * PROCEED AND RECORD. The asymmetry against the read door's fail-closed
- * ceiling (v13.50.0) is deliberate, not an inconsistency:
- *   - That ceiling guards an INBOUND CREDENTIALED path. Refusing costs one
- *     caller a retry.
- *   - This guards OUTBOUND integrations. 16 files call this guard and 34 make
- *     requests; refusing when unpinnable would darken deploy probes, uptime,
- *     health checks, webhooks and citation verification on any host without
- *     the cURL extension — a self-inflicted outage, to prevent an attack that
- *     needs an attacker-controlled hostname against inputs that are largely
- *     owner-configured.
- * So this code is STRICTLY ADDITIVE: it pins where it can and makes the gap
- * VISIBLE where it cannot. It can never refuse a request that works today.
- *
- * WHY THE HOOK IS REACHABLE AT ALL — the obvious reading is wrong twice; see
- * this file's Step 1 docblock. `http_api_curl` is live via
- * WP_HTTP_Requests_Hooks::dispatch() bridging Requests' `curl.before_send`,
- * NOT via the deprecated WP_Http_Curl the docs name. But the bridge fires only
- * when Requests picks the cURL transport; on fsockopen it never fires, and
- * THAT is the gap this records rather than hides.
+ * `http_api_curl` is fired by WP_HTTP_Requests_Hooks::dispatch(), which bridges
+ * Requests' `curl.before_send`: it runs when Requests uses the cURL transport.
  * ════════════════════════════════════════════════════════════════════════ */
 
 /**
  * Can an outbound request be pinned on this host?
  *
- * Pinning needs BOTH: the cURL extension (so Requests selects the transport
- * whose hook we bridge) and CURLOPT_RESOLVE (so we can bind host->IP).
+ * Pinning needs BOTH: the two cURL functions Requests asks for (so it selects the
+ * transport whose hook we bridge) and CURLOPT_RESOLVE (so we can bind host->IP).
  *
  * @since 13.53.0
  * @return bool
  */
 function sn_ssrf_pinning_available() {
-	return function_exists( 'curl_init' ) && defined( 'CURLOPT_RESOLVE' );
+	return function_exists( 'curl_init' ) && function_exists( 'curl_exec' ) && defined( 'CURLOPT_RESOLVE' );
 }
 
 /**
@@ -266,18 +253,18 @@ function sn_ssrf_pinning_available() {
  * without a transport.
  *
  * Returns array() when there is nothing safe to pin, and array() must be read
- * as "do not pin", never as "pinned to nothing".
+ * as "do not pin", never as "pinned to nothing". A host written with a final dot
+ * gets entries with and without it: libcurl looks up one or the other, by version.
  *
  * @since 13.53.0
- * @param string   $host Host component.
+ * @param string   $host Host component, as the request has it.
  * @param int      $port Destination port.
  * @param string[] $ips  Addresses ALREADY validated by sn_ssrf_ip_blocked().
  * @return string[] CURLOPT_RESOLVE entries, e.g. "example.com:443:93.184.216.34".
  */
 function sn_ssrf_resolve_entries( $host, $port, $ips ) {
-	$host = (string) $host;
 	$port = (int) $port;
-	if ( '' === $host || $port <= 0 || ! is_array( $ips ) ) {
+	if ( '' === sn_host_name( $host ) || $port <= 0 || ! is_array( $ips ) ) {
 		return array();
 	}
 	$out = array();
@@ -289,7 +276,9 @@ function sn_ssrf_resolve_entries( $host, $port, $ips ) {
 		if ( '' === $ip || ! filter_var( $ip, FILTER_VALIDATE_IP ) || sn_ssrf_ip_blocked( $ip ) ) {
 			continue;
 		}
-		$out[] = $host . ':' . $port . ':' . $ip;
+		foreach ( array( strtolower( $host ), sn_host_name( $host ) ) as $name ) {
+			$out[] = $name . ':' . $port . ':' . $ip;
+		}
 	}
 	return array_values( array_unique( $out ) );
 }
@@ -340,17 +329,29 @@ function sn_ssrf_record_unpinned( $host ) {
 }
 
 /**
- * THE PIN ITSELF. Binds the host to the addresses the guard already validated,
- * so cURL connects to one of those and a rebinding answer arriving between
- * validation and connect cannot be followed.
+ * Does core hold this request to public addresses? The questions of
+ * wp_http_validate_url(): it was made with wp_safe_remote_*(), it is not for the
+ * site's own host, and the owner's filter does not let the host through.
  *
- * Fires on `http_api_curl` — reachable via WP_HTTP_Requests_Hooks::dispatch()
- * bridging Requests' `curl.before_send`, which passes the handle BY REFERENCE.
- * When Requests uses fsockopen this never runs, which is exactly the case
- * sn_ssrf_record_unpinned() exists to surface.
+ * @param string $host Host of the request.
+ * @param array  $args Request args.
+ * @param string $url  Request URL.
+ * @return bool
+ */
+function sn_ssrf_public_only( $host, $args, $url ) {
+	if ( empty( $args['reject_unsafe_urls'] ) || sn_host_name( $host ) === sn_host_name( wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ) ) {
+		return false;
+	}
+	/** This filter is documented in wp-includes/http.php */
+	return ! apply_filters( 'http_request_host_is_external', false, $host, $url );
+}
+
+/**
+ * THE PIN ITSELF. Binds the connection to the addresses the guard accepted, or to
+ * the allowed ones of its own lookup; see the section note above for a host that
+ * has none.
  *
- * Never refuses. A host we cannot pin is left to the pre-existing guard, which
- * has already blocked it if any resolved address was internal.
+ * Fires on `http_api_curl`, which passes the handle BY REFERENCE.
  *
  * @since 13.53.0
  * @param resource|\CurlHandle $handle cURL handle, by reference.
@@ -362,7 +363,10 @@ function sn_ssrf_pin_curl_handle( &$handle, $args = array(), $url = '' ) {
 	if ( ! sn_ssrf_pinning_available() || ! $handle ) {
 		return;
 	}
-	$host = (string) wp_parse_url( (string) $url, PHP_URL_HOST );
+	// The address on the handle is the one cURL asks for: the host is in its ASCII
+	// form there, and after a redirect it is the new one.
+	$url  = (string) curl_getinfo( $handle, CURLINFO_EFFECTIVE_URL ) ?: (string) $url;
+	$host = (string) wp_parse_url( $url, PHP_URL_HOST );
 	$port = sn_ssrf_url_port( $url );
 	if ( '' === $host || 0 === $port ) {
 		return;
@@ -371,16 +375,19 @@ function sn_ssrf_pin_curl_handle( &$handle, $args = array(), $url = '' ) {
 	if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
 		return;
 	}
-	$entries = sn_ssrf_resolve_entries( $host, $port, sn_ssrf_resolve_host_all( $host ) );
-	if ( array() === $entries ) {
-		// Resolution changed under us, or every address is now blocked. Do not
-		// pin to nothing — record and let the request take its chances with the
-		// guard that already ran. Refusing here would be a NEW failure mode on
-		// a path that has none today.
-		sn_ssrf_record_unpinned( $host );
+	$ips     = sn_ssrf_accepted( $host ) ?: sn_ssrf_resolve_host_all( sn_host_name( $host ) );
+	$entries = sn_ssrf_resolve_entries( $host, $port, $ips );
+	if ( array() !== $entries ) {
+		curl_setopt( $handle, CURLOPT_RESOLVE, $entries );
 		return;
 	}
-	curl_setopt( $handle, CURLOPT_RESOLVE, $entries );
+	if ( array() !== $ips && sn_ssrf_public_only( $host, $args, $url ) ) {
+		// No protocol has this name, so the transfer ends before it connects, and
+		// the caller gets a WP_Error that says why.
+		curl_setopt( $handle, CURLOPT_URL, 'internal-address-refused://' . $host . '/' );
+		return;
+	}
+	sn_ssrf_record_unpinned( $host );
 }
 
 /**
@@ -431,7 +438,7 @@ function sn_ssrf_pinning_health( $available, $last = null ) {
 		return array(
 			'status'  => 'recommended',
 			'summary' => sprintf(
-				'Pinning is available, but at least one outbound request went unpinned (last: %s). That happens when a host stops resolving to any allowed address between validation and connect.',
+				'Pinning is available, but at least one outbound request went unpinned (last: %s). That happens when a lookup returns no allowed address for the host.',
 				(string) ( $last['host'] ?? 'unknown' )
 			),
 		);

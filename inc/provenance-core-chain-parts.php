@@ -112,6 +112,18 @@ function sn_prov_read_again( $post_id ) {
 }
 
 /**
+ * Did the database leave its last question unanswered? Core hands the reader of
+ * a failed query an empty result and keeps it, so what could not be read looks
+ * like what is not there. Ask right after an empty read that went to the
+ * database: sn_prov_read_again() comes before it.
+ *
+ * @return bool
+ */
+function sn_prov_read_failed() {
+	return '' !== (string) ( $GLOBALS['wpdb']->last_error ?? '' );
+}
+
+/**
  * The ONE writer of the chain meta. update_post_meta() unslashes its value, so
  * an unslashed chain loses every backslash in a signed payload and the stored
  * payload stops matching its content_hash. Every write goes through here;

@@ -99,6 +99,7 @@ $expected = array(
 	'#1606 open: the native remap takes the URL, the palette closes, no iframe window, no page load',
 	'#1606 open: when the remap declines, ctx.openInWindow opens the page; location.href untouched',
 	'#1606 confirm: Full reset asks wp.os.confirm with the red button and never window.confirm',
+	'audit summary: a plus follows the count of addresses when it is a floor, and only then',
 );
 
 foreach ( $expected as $name ) {

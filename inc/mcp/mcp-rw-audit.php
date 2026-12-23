@@ -49,6 +49,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once dirname( __DIR__ ) . '/mail-send.php'; // the one sender: HTML with a plain-text alternative.
+require_once __DIR__ . '/mcp-rw-lock.php';
 
 const SN_MCP_RW_AUDIT_OPTION          = 'sn_mcp_rw_audit_log';
 const SN_MCP_RW_AUDIT_CAP             = 1000; // Rolling row cap — mirrors cron-history's per-hook magnitude (SNT_CRON_HISTORY_PER_HOOK_CAP).
@@ -283,11 +284,11 @@ function sn_mcp_rw_audit_build_row( $slug, $args, $outcome, $error_source, $user
  * Get the audit log blob, lazy-initializing if missing. Same shape idiom as
  * inc/audit-log.php's snt_audit_get_blob().
  *
- * @return array{schema_version:int,created_at:int,rows:array<int,array>}
+ * @return array{schema_version:int,created_at:int,rows:array<int,array>}|null Null when the database did not answer.
  */
 function sn_mcp_rw_audit_get_blob() {
-	$blob = get_option( SN_MCP_RW_AUDIT_OPTION, null );
-	if ( ! is_array( $blob ) || ! isset( $blob['schema_version'] ) || ! isset( $blob['rows'] ) || ! is_array( $blob['rows'] ) ) {
+	$blob = sn_mcp_rw_stored_log( SN_MCP_RW_AUDIT_OPTION );
+	if ( null !== $blob && ( ! isset( $blob['schema_version'] ) || ! isset( $blob['rows'] ) || ! is_array( $blob['rows'] ) ) ) {
 		$blob = array(
 			'schema_version' => 1,
 			'created_at'     => time(),
@@ -377,10 +378,21 @@ function sn_mcp_rw_audit_record( $slug, $args, $outcome, $error_source = null ) 
 
 		$row = sn_mcp_rw_audit_build_row( $slug, is_array( $args ) ? $args : array(), $outcome, $error_source, $user_id, $app_pw_uuid, $ip_hash, time() );
 
-		$blob           = sn_mcp_rw_audit_get_blob();
-		$blob['rows'][] = $row;
-		$blob['rows']   = sn_mcp_rw_audit_prune_rows( $blob['rows'] );
-		update_option( SN_MCP_RW_AUDIT_OPTION, $blob, false );
+		// Calls that arrive together take turns on the stored log: each waits up to
+		// five seconds for the one before it, then goes on.
+		sn_mcp_rw_alone(
+			SN_MCP_RW_AUDIT_OPTION,
+			'options',
+			static function () use ( $row ) {
+				$blob = sn_mcp_rw_audit_get_blob();
+				if ( null === $blob ) {
+					return; // unread, the log stays as it is stored.
+				}
+				$blob['rows'][] = $row;
+				$blob['rows']   = sn_mcp_rw_audit_prune_rows( $blob['rows'] );
+				update_option( SN_MCP_RW_AUDIT_OPTION, $blob, false );
+			}
+		);
 
 		if ( sn_mcp_rw_notify_enabled() ) {
 			sn_mcp_rw_notify_maybe_send( $row );

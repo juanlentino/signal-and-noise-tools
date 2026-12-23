@@ -8,9 +8,9 @@
  * row it is the UTM source and on a `ce` row the event's name. Both pageviews
  * datasets spell the column blob17; a legacy `vc` row holds '' there.
  *
- * Paths are named the way the by-path vitals read names them: canonical, and
- * only inside its character allowlist. Like that read there is no rule for a
- * coded path (/r/CODE): it is a path the owner's reads already name.
+ * Paths are canonical and go by the label of the other agent reads: a page of
+ * the site by its name, a coded link as it is, any other path as (unmatched),
+ * with its readings added up.
  *
  * @package SignalNoiseTools
  */
@@ -72,7 +72,7 @@ function sn_analytics_vitals_sources_fold( array $rows ) {
 		$path = sn_analytics_canonical_path( (string) ( $r['k'] ?? '' ) );
 		$src  = (string) ( $r['s'] ?? '' );
 		// The worker cleans a source, but a stored row is not trusted: its shape is checked again.
-		if ( 1 !== preg_match( '/^[A-Za-z][A-Za-z0-9_#.-]{0,95}\z/', $src ) || ! sn_analytics_vitals_path_ok( $path ) ) {
+		if ( 1 !== preg_match( '/^[A-Za-z][A-Za-z0-9_#.-]{0,95}\z/', $src ) || ( '(unmatched)' !== $path && ! sn_analytics_vitals_path_ok( $path ) ) ) {
 			continue;
 		}
 		$key         = $path . "\n" . $src;
@@ -109,6 +109,7 @@ function sn_analytics_vitals_sources( $from, $to, $class ) {
 	if ( null === $none ) {
 		return array( 'cls_sources' => null, 'cls_sources_unattributed' => null, 'cls_sources_failure' => sn_analytics_vitals_failure() );
 	}
+	$rows = array_map( static fn( $r ) => array( 'k' => sn_analytics_label_path( (string) ( ( (array) $r )['k'] ?? '' ) ) ) + (array) $r, $rows );
 	return array(
 		'cls_sources'              => sn_analytics_vitals_sources_fold( $rows ),
 		'cls_sources_unattributed' => (int) round( array_sum( array_map( static fn( $r ) => (float) ( ( (array) $r )['w'] ?? 0 ), $none ) ) ),

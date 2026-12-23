@@ -171,14 +171,14 @@ function snt_ai_alt_suggest_impl( $attachment_id ) {
 		);
 	}
 
-	// Build context: attachment title, caption, filename, parent post title (if any).
+	// Build context: attachment title, caption, filename, and the parent post's title when the caller may read that post.
 	$title    = trim( (string) $attachment->post_title );
 	$caption  = trim( (string) $attachment->post_excerpt );
 	$filename = wp_basename( (string) $attachment->guid );
 	$parent_title = '';
 	if ( $attachment->post_parent ) {
 		$parent = get_post( (int) $attachment->post_parent );
-		if ( $parent ) {
+		if ( $parent && current_user_can( 'read_post', $parent->ID ) ) {
 			$parent_title = trim( (string) $parent->post_title );
 		}
 	}
@@ -265,6 +265,25 @@ function snt_ai_alt_suggest_impl( $attachment_id ) {
 }
 
 /**
+ * Why a text may not be stored as alt text, or null when it may. The dry run
+ * of sn-apply asks this too.
+ *
+ * @param string $alt_text
+ * @return WP_Error|null
+ */
+function snt_ai_alt_refusal( $alt_text ) {
+	$alt_text = trim( (string) $alt_text );
+	if ( '' === $alt_text ) {
+		return new WP_Error( 'snt_ai_alt_empty', __( 'Alt text is empty.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
+	}
+	if ( mb_strlen( $alt_text ) > SNT_AI_ALT_APPLY_MAX_LENGTH ) { // #1227: characters, not bytes.
+		/* translators: %d is the maximum allowed number of characters */
+		return new WP_Error( 'snt_ai_alt_too_long', sprintf( __( 'Alt text exceeds %d characters.', 'signal-and-noise-tools' ), SNT_AI_ALT_APPLY_MAX_LENGTH ), array( 'status' => 422 ) );
+	}
+	return null;
+}
+
+/**
  * Pure impl: write alt text to an image attachment's _wp_attachment_image_alt meta.
  *
  * Validates input + capability. Uses update_post_meta() — note gotcha #10
@@ -287,13 +306,9 @@ function snt_ai_alt_suggest_impl( $attachment_id ) {
 function snt_ai_alt_apply_impl( $attachment_id, $alt_text ) {
 	$attachment_id = (int) $attachment_id;
 	$alt_text      = trim( (string) $alt_text );
-
-	if ( '' === $alt_text ) {
-		return new WP_Error( 'snt_ai_alt_empty', __( 'Alt text is empty.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
-	}
-	if ( mb_strlen( $alt_text ) > SNT_AI_ALT_APPLY_MAX_LENGTH ) { // #1227: characters, not bytes.
-		/* translators: %d is the maximum allowed number of characters */
-		return new WP_Error( 'snt_ai_alt_too_long', sprintf( __( 'Alt text exceeds %d characters.', 'signal-and-noise-tools' ), SNT_AI_ALT_APPLY_MAX_LENGTH ), array( 'status' => 422 ) );
+	$refused       = snt_ai_alt_refusal( $alt_text );
+	if ( $refused ) {
+		return $refused;
 	}
 	if ( ! current_user_can( 'edit_post', $attachment_id ) ) {
 		return new WP_Error( 'snt_ai_capability', __( 'You cannot edit this attachment.', 'signal-and-noise-tools' ), array( 'status' => 403 ) );

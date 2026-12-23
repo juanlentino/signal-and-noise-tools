@@ -51,6 +51,9 @@ if ( ! function_exists( 'update_post_meta' ) ) {
 		return true;
 	}
 }
+if ( ! function_exists( 'add_post_meta' ) ) {
+	function add_post_meta( $id, $k, $v, $unique = false ) { return $unique && isset( $GLOBALS['__pv_meta'][ $id ][ $k ] ) ? false : update_post_meta( $id, $k, $v ); }
+}
 // v11.11.8: sn_prov_append_commit()/sn_prov_replace_head_commit() now stamp the
 // denormalized freshness clock, and clearing it on an unstampable chain calls
 // delete_post_meta(). Real WordPress always defines it; this stub set did not,

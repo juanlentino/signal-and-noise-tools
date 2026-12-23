@@ -299,7 +299,8 @@ add_action( 'wp_abilities_api_init', function() {
 		'label'               => 'Scan operational rhythms for cadence deviations',
 		'description'         => 'Deterministic rhythm watch, no AI: z-score of the CURRENT gap against each rhythm\'s own history — the publishing cadence (EWMA) plus every cron hook with enough recorded firings (median/MAD, burst-resistant). One-sided (late only; a burst never flags), conservative (three sigmas). A hook never flags before 1.5x its registered interval — the registration is ground truth. Each flag carries expected_gap (the rhythm the history implies); the legacy ewma key mirrors it. Honest unknowns: thin history never flags, an on-demand hook with no registered recurrence is watched but never flagged (its cadence tracks site activity, not cron health), a rigid metronome is watched but unquantifiable, a window that has not spanned a week (and whose learned rhythm does not match its registered schedule) is watched but untrusted, and a failed cron-history read skips that section and says so (cron_skipped). Computed on demand from bounded local reads.',
 		'category'            => 'tools',
-		'permission_callback' => 'snt_ability_perm_read_corpus',
+		'permission_callback' => 'snt_ability_perm_manage_options',
+		'required_capabilities' => array( 'manage_options' ),
 		'execute_callback'    => 'snt_ability_corpus_cadence_flags',
 		'input_schema'        => array(
 			'type'                 => 'object',

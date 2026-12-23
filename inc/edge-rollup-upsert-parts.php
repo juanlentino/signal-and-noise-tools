@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/rollup-chunks.php'; // adds up the rows of one key, in statements of 100.
+
 /** UPSERT exact daily rows. @return int rows written. */
 function sn_edge_daily_upsert( $rows ) {
 	if ( ! is_array( $rows ) || empty( $rows ) ) {
@@ -61,7 +63,13 @@ function sn_edge_dims_upsert( $rows ) {
 		if ( ! is_array( $r ) || empty( $r['day'] ) || '' === (string) ( $r['value'] ?? '' ) ) {
 			continue;
 		}
-		$clean[] = $r;
+		$clean[] = array(
+			'day'      => (string) $r['day'],
+			'dim'      => (string) $r['dim'],
+			'value'    => mb_substr( (string) $r['value'], 0, 160, 'UTF-8' ),
+			'requests' => max( 0, (int) ( $r['requests'] ?? 0 ) ),
+			'bytes'    => max( 0, (int) ( $r['bytes'] ?? 0 ) ),
+		);
 	}
 	if ( empty( $clean ) ) {
 		return 0;
@@ -69,12 +77,12 @@ function sn_edge_dims_upsert( $rows ) {
 	global $wpdb;
 	$table   = $wpdb->prefix . SN_EDGE_DIMS_TABLE;
 	$written = 0;
-	foreach ( array_chunk( $clean, 100 ) as $chunk ) {
+	foreach ( sn_rollup_chunks( $clean, array( 'day', 'dim', 'value' ) ) as $chunk ) {
 		$ph   = array();
 		$vals = array();
 		foreach ( $chunk as $r ) {
 			$ph[]   = '(%s, %s, %s, %d, %d)';
-			array_push( $vals, (string) $r['day'], (string) $r['dim'], mb_substr( (string) $r['value'], 0, 160, 'UTF-8' ), max( 0, (int) ( $r['requests'] ?? 0 ) ), max( 0, (int) ( $r['bytes'] ?? 0 ) ) );
+			array_push( $vals, $r['day'], $r['dim'], $r['value'], $r['requests'], $r['bytes'] );
 		}
 		$sql = "INSERT INTO {$table} (day, dim, value, requests, bytes) VALUES "
 			. implode( ', ', $ph ) . ' ON DUPLICATE KEY UPDATE requests=VALUES(requests), bytes=VALUES(bytes)';
@@ -145,7 +153,7 @@ function sn_edge_errors_dims( array $rows ) {
 			// #1006: which path got which status. "<edge> <cache> <path>" in one value,
 			// capped at the column's 160 by cutting the PATH end, never the prefix.
 			$prefix = $edge . ' ' . ( '' !== $cache ? $cache : '-' ) . ' ';
-			$ps     = $prefix . substr( $path, 0, max( 0, 160 - strlen( $prefix ) ) );
+			$ps     = $prefix . mb_substr( $path, 0, max( 0, 160 - strlen( $prefix ) ), 'UTF-8' );
 			$out['err_path_status'][ $ps ] = ( $out['err_path_status'][ $ps ] ?? 0 ) + $req;
 		}
 		// Who asked for which path, with who answered: "<asker> <edge> <origin>
@@ -153,7 +161,7 @@ function sn_edge_errors_dims( array $rows ) {
 		// but no path and err_path_status the path but no asker, so a break
 		// alert could not tell a visitor's 522 from a Worker's 503 (2026-10-08).
 		$pa  = $ask . ' ' . $edge . ' ' . $orig . ' ' . ( '' !== $cache ? $cache : '-' ) . ' ';
-		$pa = $pa . substr( $path, 0, max( 0, 160 - strlen( $pa ) ) );
+		$pa = $pa . mb_substr( $path, 0, max( 0, 160 - strlen( $pa ) ), 'UTF-8' );
 		$out['err_path_asker'][ $pa ] = ( $out['err_path_asker'][ $pa ] ?? 0 ) + $req;
 	}
 

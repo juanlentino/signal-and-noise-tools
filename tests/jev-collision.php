@@ -15,7 +15,7 @@ function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['_
 function update_option( $k, $v, $a = null ) { $GLOBALS['__c']['opt'][ $k ] = $v; return true; }
 function get_post_meta( $id, $k = '', $single = false ) { return $GLOBALS['__c']['meta'][ $id ][ $k ] ?? ''; }
 function update_post_meta( $id, $k, $v ) { $GLOBALS['__c']['meta'][ $id ][ $k ] = $v; return true; }
-function get_posts( $a ) { $o = array(); foreach ( $GLOBALS['__c']['posts'] as $id => $p ) { if ( 'publish' === $p->post_status ) { $o[] = $id; } } return $o; }
+function get_posts( $a ) { $o = array(); foreach ( $GLOBALS['__c']['posts'] as $id => $p ) { if ( 'publish' === $p->post_status && ( false !== ( $a['has_password'] ?? null ) || '' === ( $p->post_password ?? '' ) ) ) { $o[] = $id; } } return $o; }
 function get_post( $id ) { return $GLOBALS['__c']['posts'][ $id ] ?? null; }
 function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
 function strip_shortcodes( $s ) { return $s; }
@@ -51,6 +51,10 @@ $corpus = sn_jev_collision_corpus( 3 );
 ok( array_keys( $corpus ) === array( 1, 2 ), 'A1 corpus is the published notes except the draft' );
 ok( 'Two kinds of provenance' === $corpus[1]['title'] && 'A & B' === $corpus[1]['description'], 'A2 title and description flattened and decoded' );
 ok( ! isset( sn_jev_collision_corpus( 1 )[1] ), 'A3 a published note is excluded from its own corpus' );
+
+mkpost( 4, 'publish', 'A note with a password' )->post_password = 'pw';
+ok( array( 1, 2 ) === array_keys( sn_jev_collision_corpus( 3 ) ), 'A4 a note with a password is not in the corpus' );
+unset( $GLOBALS['__c']['posts'][4] );
 
 // B: state carries the draft's opening (capped) and the corpus keyed by nID.
 $state = sn_jev_collision_state( get_post( 3 ), $corpus );
@@ -89,6 +93,10 @@ get_post( 3 )->post_title = 'A changed draft again';
 $r4 = sn_jev_collision_check( 3 );
 ok( 1 === $r4['collisions'] && str_contains( $r4['error'], 'boom' ), 'E6 a failed request keeps the previous rows and records the error' );
 ok( sn_jev_collision_check( 99 ) === array( 'error' => 'not-a-note' ), 'E7 unknown post is not-a-note' );
+$n = count( $GLOBALS['__c']['calls'] );
+mkpost( 4, 'draft', 'A draft with a password' )->post_password = 'pw';
+ok( array( 'error' => 'not-a-note' ) === sn_jev_collision_check( 4, true ) && $n === count( $GLOBALS['__c']['calls'] ) && '' === get_post_meta( 4, SN_JEV_COLLISION_META, true ), 'E9 a draft with a password is not judged: no request, nothing stored' );
+unset( $GLOBALS['__c']['posts'][4] );
 $GLOBALS['__c']['key'] = '';
 ok( sn_jev_collision_check( 3 ) === array( 'error' => 'no-key' ), 'E8 no key, no request' );
 $GLOBALS['__c']['key'] = 'k';

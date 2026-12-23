@@ -104,7 +104,7 @@ ok( snt_purge_ran_recently( 'update', 900, $now ), 'an update purge 2 minutes ag
 ok( ! snt_purge_ran_recently( 'update', 900, $now + 1000 ), 'not after 15 minutes' );
 ok( ! snt_purge_ran_recently( 'manual', 900, $now ), 'another trigger does not count' );
 $src = (string) file_get_contents( __DIR__ . '/../inc/deploy-history.php' );
-ok( 2 === substr_count( $src, "snt_purge_ran_recently( 'update', 15 * MINUTE_IN_SECONDS )" ) && false !== strpos( $src, "'object_cache' => false, 'trigger' => 'rollover'" ), 'the rollover checks it when queued AND when it runs (a delayed cron), and never flushes Redis' );
+ok( 2 === substr_count( $src, '&& snt_deploy_history_update_purged()' ) && false !== strpos( $src, "'object_cache' => false, 'trigger' => 'rollover'" ), 'the rollover checks it when queued AND when it runs (a delayed cron), and never flushes Redis' );
 
 echo "\nTwo writers do not drop each other's row\n";
 $GLOBALS['opt'] = array( SNT_PURGE_LEDGER_OPTION . '_lock' => time() - 60 );

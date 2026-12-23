@@ -4,8 +4,8 @@
  * text is public, and which part of a stored body is on the page now.
  *
  * The oracle is the block's own render callback over parse_blocks(), the way
- * core renders a page: the visible content must hold the words the page shows
- * and no others. The clock is fixed.
+ * core renders a page, with core's rule for a hidden block: the visible content
+ * must hold the words the page shows and no others. The clock is fixed.
  *
  * Run: SNT_WP_HTML_API=<wp>/wp-includes/html-api php tests/public-text-on-core.php
  */
@@ -16,16 +16,19 @@ define( 'SNT_TEST_WITH_BLOCKS_PHP', true );
 require_once __DIR__ . '/lib/wp-core-blocks.php';
 function apply_filters( $h, $v ) { return $v; } // core's parse_blocks() asks for the parser class.
 function current_time( $type, $gmt = 0 ) { return strtotime( '2026-06-01 12:00:00 UTC' ) + ( $gmt ? 0 : 7200 ); } // the site is two hours ahead of UTC.
+/** Core's list of block types: every one these bodies use but nope/unknown. */
+class WP_Block_Type_Registry { public static function get_instance() { return new self(); } public function is_registered( $name ) { return 'nope/unknown' !== $name; } }
 require_once __DIR__ . '/../inc/public-text.php';
 require_once __DIR__ . '/../inc/schedule-block.php';
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
 
-/** What the page shows: core's parse, each Scheduled block through its render callback. */
+/** What the page shows: core's parse, core's wp_render_block_visibility_support(), each Scheduled block through its render callback. */
 function page_html( array $blocks ) {
 	$out = '';
 	foreach ( $blocks as $block ) {
+		if ( false === ( $block['attrs']['metadata']['blockVisibility'] ?? null ) && WP_Block_Type_Registry::get_instance()->is_registered( $block['blockName'] ) ) { continue; }
 		$inner = 0; $html = '';
 		foreach ( $block['innerContent'] as $chunk ) { $html .= is_string( $chunk ) ? $chunk : page_html( array( $block['innerBlocks'][ $inner++ ] ) ); }
 		// Core drops an attribute whose type is not the declared one before it calls the block.
@@ -66,6 +69,26 @@ $cases = array(
 	'a void block'                              => array( 'w1 <!-- wp:signal-noise/scheduled ' . $later . ' /--> w2', 'w1 w2' ),
 	'the name in prose or an attribute'         => array( '<p title="signal-noise/scheduled">w1 signal-noise/scheduled</p>', 'w1' ),
 );
+$b    = static fn( $name, $attrs, $inner ) => "<!-- wp:$name $attrs -->\n$inner\n<!-- /wp:$name -->";
+$set  = static fn( $value ) => '{"metadata":{"blockVisibility":' . $value . '}}';
+$hide = $set( 'false' );
+$cases += array(
+	'a hidden block'                            => array( $p( 'w1' ) . $b( 'paragraph', $hide, '<p>w2</p>' ) . $p( 'w3' ), 'w1 w3' ),
+	'a hidden block and all it holds'           => array( $b( 'group', $hide, '<div>w1 ' . $p( 'w2' ) . $s( $since, $p( 'w3' ) ) . '</div>' ) . $p( 'w4' ), 'w4' ),
+	'a hidden block inside one that is shown'   => array( $b( 'group', '{}', '<div>' . $p( 'w1' ) . $b( 'heading', $hide, '<h2>w2</h2>' ) . $p( 'w3' ) . '</div>' ), 'w1 w3' ),
+	'a hidden void block'                       => array( 'w1 <!-- wp:signal-noise/sidenote {"content":"w2","metadata":{"name":"x","blockVisibility":false}} /--> w3', 'w1 w3' ),
+	'hidden inside an open Scheduled block'     => array( $s( $since, $p( 'w1' ) . $b( 'paragraph', $hide, '<p>w2</p>' ) ) . 'w3', 'w1 w3' ),
+	'an open Scheduled block that is hidden'    => array( $s( '{"from":"2020-01-01 00:00:00","metadata":{"blockVisibility":false}}', 'w1' ) . 'w2', 'w2' ),
+	'a hidden block with no closer'             => array( 'w1 <!-- wp:group ' . $hide . ' --><div>w2</div>' . $p( 'w3' ), 'w1' ),
+	'the name written with an escape'           => array( $b( 'paragraph', '{"metadata":{"block\u0056isibility":false}}', '<p>w1</p>' ) . 'w2', 'w2' ),
+	'hidden on one screen size: still served'   => array( $b( 'paragraph', $set( '{"viewport":{"mobile":false}}' ), '<p>w1</p>' ), 'w1' ),
+	'a value that is not the boolean false'     => array( $b( 'paragraph', $set( '"false"' ), 'w1' ) . $b( 'paragraph', $set( '0' ), 'w2' ) . $b( 'paragraph', $set( 'null' ), 'w3' ) . $b( 'paragraph', $set( 'true' ), 'w4' ) . $b( 'paragraph', '{"metadata":"blockVisibility","blockVisibility":false}', 'w5' ), 'w1 w2 w3 w4 w5' ),
+	'a type core does not know: still served'   => array( $b( 'nope/unknown', $hide, '<p>w1</p>' ), 'w1' ),
+	'the setting named in prose'                => array( '<p>w1 "blockVisibility":false \u0056</p>', 'w1' ),
+	'a closer with nothing open: the rest is served as it stands' => array( $p( 'w1' ) . '<!-- /wp:group -->' . $b( 'paragraph', $hide, '<p>w2</p>' ) . $s( $later, 'w3' ), 'w1 w2 w3' ),
+	'a hidden block is not an open one'         => array( $b( 'group', $hide, 'w1' ) . '<!-- /wp:group -->' . $b( 'paragraph', $hide, '<p>w2</p>' ), 'w2' ),
+	'closers in the wrong order still close'    => array( '<!-- wp:group -->w1 <!-- wp:quote -->w2 <!-- /wp:group --><!-- /wp:quote -->' . $b( 'paragraph', $hide, '<p>w3</p>' ) . 'w4', 'w1 w2 w4' ),
+);
 foreach ( $cases as $name => $case ) {
 	$seen = sn_scheduled_visible_content( $case[0] );
 	ok( $case[1] === words( $seen ) && $case[1] === words( page_html( parse_blocks( $case[0] ) ) ), "$name: " . $case[1] );
@@ -78,6 +101,9 @@ $wrap = static fn( $attrs, $inner ) => '<!-- wp:signal-noise/scheduled ' . $attr
 ok( $plain . $plain . $plain === sn_scheduled_visible_content( $plain . $wrap( $since, $plain ) . $plain ), 'an open block loses its two delimiters and no other byte' );
 ok( $plain . $plain === sn_scheduled_visible_content( $plain . '<!-- wp:signal-noise/scheduled ' . $since . ' /-->' . $plain ), 'an empty one leaves nothing, its settings included' );
 ok( $plain . $plain === sn_scheduled_visible_content( $plain . $s( $later, $plain ) . $plain ), 'around a closed block every other byte is as stored' );
+ok( $plain . $plain === sn_scheduled_visible_content( $plain . $b( 'group', $hide, $plain ) . $plain ), 'around a hidden block every other byte is as stored' );
+$sized = $plain . $b( 'group', $set( '{"viewport":{"mobile":false}}' ), $plain ) . $b( 'nope/unknown', $hide, $plain );
+ok( $sized === sn_scheduled_visible_content( $sized ), 'a body whose blocks are all served comes back byte for byte, whatever they are set to' );
 ok( '' === sn_scheduled_visible_content( null ) && '' === sn_scheduled_visible_content( '' ), 'an empty body is an empty string' );
 
 echo "\n$pass passed, $fail failed\n";

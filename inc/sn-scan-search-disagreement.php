@@ -164,9 +164,12 @@ function snt_search_disagreement_candidate( $detector, $path, $post_id, $impress
  * empty candidate list — empty means "measured, clean").
  *
  * @param int[]|null $allowed_ids null = every published post; [] = none.
- * @return array|WP_Error
+ * @return array|WP_Error 403 without the capability the other Search Console reads ask for.
  */
 function snt_sn_scan_adapter_search_disagreement( $allowed_ids ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return new WP_Error( 'snt_scan_forbidden', __( 'scan_type "search_disagreement" serves Search Console data and requires manage_options.', 'signal-and-noise-tools' ), array( 'status' => 403 ) );
+	}
 	if ( ! function_exists( 'snt_gsc_data' ) || ! function_exists( 'sn_path_join_key' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', __( 'Search Console store or path join key not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
 	}

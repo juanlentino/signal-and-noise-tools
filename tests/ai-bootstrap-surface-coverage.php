@@ -72,7 +72,10 @@ foreach ( $layer as $f ) {
 // is pinned precisely so a new function in this layer cannot arrive unnoticed.
 // 22 -> 24 in v13.21.0: snt_ai_add_month_feature_spend() +
 // snt_ai_spend_this_month_by_feature() joined spend.php (per-feature rollup).
-ok( 24 === count( $declared ), 'the layer declares 24 functions (found ' . count( $declared ) . ')' );
+// 24 -> 26 in 2026-12: snt_ai_model_price_table(), the table without the daily
+// read, and snt_ai_spend_stored(), the rollup as it is stored now.
+// 26 -> 27 in 2026-12: snt_ai_model_rate(), the rate of one model.
+ok( 27 === count( $declared ), 'the layer declares 27 functions (found ' . count( $declared ) . ')' );
 
 // The by-reference declaration specifically — the one a naive regex misses.
 ok( isset( $declared['snt_ai_availability_cache'] ),
@@ -93,6 +96,7 @@ $api = array(
 	'snt_ai_register_economy_model_route', 'snt_ai_record_usage', 'snt_ai_spend_month_key',
 	'snt_ai_add_month_spend', 'snt_ai_spend_this_month', 'snt_ai_model_pricing',
 	'snt_ai_add_month_feature_spend', 'snt_ai_spend_this_month_by_feature',
+	'snt_ai_model_price_table', 'snt_ai_spend_stored', 'snt_ai_model_rate',
 	'snt_ai_estimate_cost', 'snt_ai_usage_summary', 'snt_ai_extract_post_text',
 	'snt_ai_post_signal', 'snt_register_status_script', 'snt_ai_enqueue_editor_script',
 );

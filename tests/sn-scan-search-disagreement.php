@@ -103,6 +103,13 @@ ok( false !== stripos( $qdet, 'NOT derivable' ) && false !== strpos( $qdet, (str
 // ─── (3) never synced → 503, never an empty list ───
 $GLOBALS['__gsc'] = null;
 function snt_gsc_data() { return $GLOBALS['__gsc']; }
+// The scan serves Search Console queries and pages, so it asks for the same
+// capability as the search reads. The scan types beside it do not.
+$GLOBALS['__caps'] = array( 'edit_others_posts' );
+function current_user_can( $cap, ...$args ) { return in_array( $cap, $GLOBALS['__caps'], true ); }
+$denied = snt_sn_scan_adapter_search_disagreement( null );
+ok( is_wp_error( $denied ) && 'snt_scan_forbidden' === $denied->get_error_code() && 403 === ( $denied->get_error_data()['status'] ?? 0 ), 'without manage_options the scan answers 403' );
+$GLOBALS['__caps'] = array( 'edit_others_posts', 'manage_options' );
 $e = snt_sn_scan_adapter_search_disagreement( null );
 ok( is_wp_error( $e ) && 503 === ( $e->get_error_data()['status'] ?? 0 ), 'never synced: WP_Error 503 — a skip must not become "measured, clean"' );
 

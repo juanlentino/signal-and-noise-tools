@@ -455,6 +455,20 @@ function snt_corpus_integrity_run_scan() {
 }
 
 /**
+ * Why a finding of this check may not be dismissed, or null when it may. The
+ * dry run of sn-apply asks this too.
+ *
+ * @param string $check
+ * @return WP_Error|null
+ */
+function snt_corpus_integrity_check_refusal( $check ) {
+	if ( in_array( $check, array( 'intra_post_duplication', 'splice_artifact', 'date_coherence' ), true ) ) {
+		return null;
+	}
+	return new WP_Error( 'snt_corpus_integrity_invalid_check', __( 'candidate_type must be one of: intra_post_duplication, splice_artifact, date_coherence.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
+}
+
+/**
  * Dismiss one corpus-integrity finding: append "<check>:<fingerprint>" to
  * the post's dismiss meta and drop that finding from the user's cached scan. Mirrors
  * snt_block_migrations_dismiss_impl() including the phantom-empty-entry
@@ -473,8 +487,9 @@ function snt_corpus_integrity_dismiss_impl( $post_id, $fingerprint, $check ) {
 	if ( ! $post_id || ! $fingerprint || ! $check ) {
 		return new WP_Error( 'snt_corpus_integrity_invalid_input', __( 'post_id, block_fingerprint, and candidate_type are required.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
 	}
-	if ( ! in_array( $check, array( 'intra_post_duplication', 'splice_artifact', 'date_coherence' ), true ) ) {
-		return new WP_Error( 'snt_corpus_integrity_invalid_check', __( 'candidate_type must be one of: intra_post_duplication, splice_artifact, date_coherence.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
+	$refused = snt_corpus_integrity_check_refusal( $check );
+	if ( $refused ) {
+		return $refused;
 	}
 
 	$existing = array_values( array_filter(

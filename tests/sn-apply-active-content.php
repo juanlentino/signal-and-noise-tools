@@ -272,6 +272,10 @@ script:alert(1)\' )">x</p>'                         => 'javascript:',
 	'<dialog open>x</dialog>'                                                             => '<dialog',
 	// A bracket that runs into a shortcode joins what follows it.
 	'<p>[[sn_email]video src="/a.mp4"]</p>'                                               => 'a shortcode split by a shortcode',
+	// A list of contents takes a heading's text up to its end.
+	'<h2>One<p>Two.</p>'                                                                  => 'a heading left open',
+	'<!-- wp:signal-noise/sidenote {"content":"\u003ch2\u003eOne"} /-->'                  => 'a heading left open',
+	'<h2>One</h2><p>Two.</p><h2 class="wp-block-heading">Three'                           => 'a heading left open',
 	'<p>[vi[sn_email]deo src="/a.mp4"]</p>'                                               => 'a shortcode split by a shortcode',
 	'<p>[<em>vi</em>[current_year]deo src="/a.mp4"]</p>'                                  => 'a shortcode split by a shortcode',
 	'<p>[/vi[sn_email]deo]</p>'                                                           => 'a shortcode split by a shortcode',
@@ -486,7 +490,11 @@ foreach ( array( "On\nhttps:&#47;&#47;example.com/a\nand more", "On\r\rhttps://e
 $line  = '<!-- wp:paragraph --><p>Soon.</p><!-- /wp:paragraph -->';
 $group = "<!-- wp:group --><div class=\"wp-block-group\">$line$line</div><!-- /wp:group -->";
 $break = '<!-- wp:nextpage --><!--nextpage--><!-- /wp:nextpage -->';
-foreach ( array( 'Scheduled' => array( '<!-- wp:signal-noise/scheduled {"from":"2030-01-01T00:00"} -->', '<!-- /wp:signal-noise/scheduled -->' ), 'hidden' => array( '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div class="wp-block-group">', '</div><!-- /wp:group -->' ) ) as $kind => $wrap ) {
+foreach ( array(
+	'Scheduled'              => array( '<!-- wp:signal-noise/scheduled {"from":"2030-01-01T00:00"} -->', '<!-- /wp:signal-noise/scheduled -->' ),
+	'hidden'                 => array( '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div class="wp-block-group">', '</div><!-- /wp:group -->' ),
+	'hidden on small screen' => array( '<!-- wp:group {"metadata":{"blockVisibility":{"viewport":{"mobile":false}}}} --><div class="wp-block-group">', '</div><!-- /wp:group -->' ),
+) as $kind => $wrap ) {
 	$held  = "<p>One.</p>$wrap[0]$line$wrap[1]<p>Two.</p>";
 	$coded = str_replace( 'blockVisibility', 'block\u0056isibility', $held );
 	foreach ( array(
@@ -499,6 +507,7 @@ foreach ( array( 'Scheduled' => array( '<!-- wp:signal-noise/scheduled {"from":"
 		'a text beside it goes'             => array( $held, substr( $held, strlen( '<p>One.</p>' ) ) ),
 		'a block comes in beside it'        => array( $held, $held . $line ),
 		'its setting is in a JSON code'     => array( $coded, str_replace( 'One.', 'One, and more.', $coded ) ),
+		'a paragraph stands above it'       => array( $line . $held, str_replace( 'One.', 'One, and more.', $line . $held ) ),
 		'it has no end'                     => array( "<p>One.</p>$wrap[0]", "<p>Two.</p>$wrap[0]" ),
 		'one comes into a post without one' => array( $line, $held ),
 	) as $how => $pair ) {
@@ -509,6 +518,9 @@ foreach ( array( 'Scheduled' => array( '<!-- wp:signal-noise/scheduled {"from":"
 }
 $named = '<p>The names signal-noise/scheduled and blockVisibility, in words.</p>' . $line;
 ok( true === snt_sn_apply_splice_active_error( $named, str_replace( 'in words', 'as words', $named ), 'f' ), 'control: a post that only names them in its text takes an edit' );
+
+$called = '<!-- wp:group {"metadata":{"name":"Caf\u00e9"}} --><div class="wp-block-group">' . $line . '</div><!-- /wp:group -->';
+ok( true === snt_sn_apply_splice_active_error( $called, str_replace( 'Soon.', 'Now.', $called ), 'f' ), 'control: a group with only a name, written with a JSON code, takes an edit' );
 
 // ── In any post an edit leaves every block marker with its pair.
 foreach ( array( 'the start goes' => '<p>Soon.</p><!-- /wp:paragraph -->', 'the end goes' => '<!-- wp:paragraph --><p>Soon.</p>', 'the start loses its name' => str_replace( '<!-- wp:', '<!-- ', $line ), 'the start closes itself' => str_replace( '<!-- wp:paragraph -->', '<!-- wp:paragraph /-->', $line ), 'the end gets another name' => str_replace( '<!-- /wp:paragraph -->', '<!-- /wp:group -->', $line ) ) as $how => $body ) {
@@ -551,6 +563,16 @@ ok( 'snt_sn_apply_active_content' === code_of( snt_sn_apply_splice_active_error(
 $twice = snt_sn_apply_splice_active_error( $owned, $owned . '<!-- wp:post-date {"format":"F j, Y"} /-->', 'f' );
 ok( 'snt_sn_apply_active_content' === code_of( $twice ) && array( 'the core/post-date block' ) === $twice->data['constructs'], 'and so is a second copy' );
 ok( 'snt_sn_apply_active_content' === code_of( snt_sn_apply_splice_active_error( '<p>[allterrain_form id="1"]</p>', '<p>[allterrain_form id="2"]</p>', 'f' ) ), 'the shortcode the owner placed stays as it is' );
+// Two brackets on each side print a shortcode as text. Core reads both, and so does this.
+foreach ( array( 'gallery' => '[[gallery]]', 'video' => '[[video src="/a.mp4"]]', 'sn_email' => '[[sn_email]]' ) as $code => $shown ) {
+	$r = snt_sn_apply_splice_active_error( "<p>$shown</p>", '<p>' . substr( $shown, 0, -1 ) . '</p>', 'f' );
+	ok( is_wp_error( $r ) && array( "the [$code] shortcode" ) === $r->data['constructs'], "$shown keeps its last bracket" );
+	ok( true === snt_sn_apply_splice_active_error( "<p>$shown Two.</p>", "<p>$shown Two, and more.</p>", 'f' ), "control: the text beside $shown takes an edit" );
+}
+ok( true === snt_sn_apply_active_content_error( '<p>[sn_email] and [sn_email]</p>', 'f' ), "control: a shortcode of this site's own still comes in" );
+// A heading the post left open stays as it is, and the text after it takes an edit.
+ok( true === snt_sn_apply_splice_active_error( '<h2>One<p>Two.</p>', '<h2>One<p>Two, and more.</p>', 'f' ) && true === snt_sn_apply_splice_active_error( '<h2>One<p>Two.</p>', '<h2>One</h2><p>Two.</p>', 'f' ), 'an edit after a heading left open passes, and so does its end' );
+ok( true === snt_sn_apply_active_content_error( '<h2>One</h2><p>Two.</p><!-- wp:signal-noise/sidenote {"content":"\u003ch2\u003eOne\u003c/h2\u003e"} /-->', 'f' ), 'control: a heading with its end passes, in a sidenote too' );
 // A first tag, or one that core's filter changes, does not change how often one is counted.
 foreach ( array( '[allterrain_form id="1"]', '<!-- wp:post-date {"format":"F j, Y"} /-->', '<!-- wp:paragraph --><p>https://e.example/p/</p><!-- /wp:paragraph -->' ) as $one ) {
 	foreach ( array( '<em>x</em>', '5 < 6 & 7', '<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>', '<!-- wp:separator --><hr class="wp-block-separator"/><!-- /wp:separator -->', '<!-- a -->' ) as $new ) {

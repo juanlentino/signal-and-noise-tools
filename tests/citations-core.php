@@ -28,6 +28,8 @@ ok( sn_cit_normalize_url( '/relative/path' ) === '', 'a relative URL is not a us
 ok( sn_cit_normalize_url( 'javascript:alert(1)' ) === '', 'a non-http(s) scheme is rejected' );
 ok( sn_cit_normalize_url( 'ftp://example.com/x' ) === '', 'ftp is rejected too' );
 ok( sn_cit_normalize_url( '' ) === '', 'the empty string is not a URL' );
+ok( sn_cit_normalize_url( 'https://./p' ) === '', 'a host of dots only is no host' );
+ok( ! sn_host_same_site( '', '' ), 'two missing hosts are not the same site' );
 
 // ── origin ──────────────────────────────────────────────────────────────────
 ok( sn_cit_origin( 'https://Example.com/deep/path?q=1' ) === 'https://example.com', 'origin strips path and query' );

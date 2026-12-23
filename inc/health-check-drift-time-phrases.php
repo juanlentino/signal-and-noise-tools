@@ -136,6 +136,7 @@ function sn_health_check_drift_time_phrases() {
 		"SELECT ID, post_title, post_content, post_modified_gmt
 		 FROM {$wpdb->posts}
 		 WHERE post_status = 'publish'
+		   AND post_password = ''
 		   AND post_type IN ('post','page')
 		   AND post_content REGEXP '(as of [0-9]{4}|this (year|month|week)|currently|recently|just (released|launched|announced|shipped|published)|the latest|now (available|free|paid|in beta|in alpha)|today|yesterday|tomorrow|last (year|month|week)|next (year|month|week))'
 		 LIMIT 500",

@@ -24,6 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/analytics-visitor-text.php'; // sn_analytics_label_path(), sn_analytics_label_source().
+
 const SNT_ML_RHYTHM_MOVERS_TOP = 3; // Movers named per dimension.
 const SNT_MOVERS_FLOOR = 3;          // Usual weekly visits under this are noise, folded into (withheld).
 
@@ -79,7 +81,9 @@ function snt_ml_views_movers_rank( array $weekly, array $history_starts, $curren
 
 /**
  * The movers for a fired views flag: pages from the rows the watch already
- * read, sources from one referrer read per week of the same baseline.
+ * read, sources from one referrer read per week of the same baseline. A name
+ * is what the other agent reads show (inc/analytics-visitor-text.php), and a
+ * coded link counts for the page it opens; rows of one name are added up.
  *
  * @param array $rows           The watch's sn_analytics_daily_range() rows.
  * @param int[] $history_starts Post-birth history week starts.
@@ -91,6 +95,12 @@ function snt_ml_views_movers( array $rows, array $history_starts, $current_start
 	$week = 7 * DAY_IN_SECONDS;
 	$keep = array_flip( array_merge( $history_starts, array( $current_start ) ) );
 
+	$named = static function ( $path ) {
+		$name = sn_analytics_label_path( $path );
+		$code = function_exists( 'sn_link_code_from_path' ) ? sn_link_code_from_path( $name ) : '';
+		return '' === $code || isset( snt_arows_real_paths()[ $name ] ) ? $name : sn_analytics_label_path( '/' . sn_link_code_page( $code ) ); // A page under /cv/ is a page.
+	};
+	$names = array(); // stored path => name, worked out once.
 	$paths = array();
 	foreach ( $rows as $row ) {
 		$ts = is_array( $row ) ? strtotime( (string) ( $row['day'] ?? '' ) . ' UTC' ) : false;
@@ -102,6 +112,7 @@ function snt_ml_views_movers( array $rows, array $history_starts, $current_start
 			continue;
 		}
 		$path = (string) ( $row['path'] ?? '' );
+		$path = $names[ $path ] ??= $named( $path );
 		$paths[ $path ][ $start ]['views']  = ( $paths[ $path ][ $start ]['views'] ?? 0 ) + max( 0, (int) ( $row['views'] ?? 0 ) );
 		$paths[ $path ][ $start ]['visits'] = ( $paths[ $path ][ $start ]['visits'] ?? 0 ) + max( 0, (int) ( $row['visits'] ?? 0 ) );
 	}
@@ -116,7 +127,9 @@ function snt_ml_views_movers( array $rows, array $history_starts, $current_start
 				break;
 			}
 			foreach ( $read as $r ) {
-				$sources[ (string) ( $r['value'] ?? '' ) ][ $start ] = array( 'views' => (int) ( $r['views'] ?? 0 ), 'visits' => (int) ( $r['visits'] ?? 0 ) );
+				$source = sn_analytics_label_source( (string) ( $r['value'] ?? '' ) );
+				$sources[ $source ][ $start ]['views']  = ( $sources[ $source ][ $start ]['views'] ?? 0 ) + (int) ( $r['views'] ?? 0 );
+				$sources[ $source ][ $start ]['visits'] = ( $sources[ $source ][ $start ]['visits'] ?? 0 ) + (int) ( $r['visits'] ?? 0 );
 			}
 		}
 	}

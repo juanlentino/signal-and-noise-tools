@@ -18,11 +18,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/html-hrefs.php'; // sn_html_a_hrefs(): link targets, read by core's HTML parser.
 
+// What one scan may spend on live probes, so that every scan ends.
+if ( ! defined( 'SN_HEALTH_LINK_MAX_PROBES' ) ) {
+	define( 'SN_HEALTH_LINK_MAX_PROBES', 500 );
+}
+if ( ! defined( 'SN_HEALTH_LINK_TIME_BUDGET' ) ) {
+	define( 'SN_HEALTH_LINK_TIME_BUDGET', 180 ); // seconds of cumulative probing
+}
+
 /* ─────────────────────────────────────────────────────────────────────
  * CHECK 3: broken internal links
  * Extract internal links (same-site origin OR root-relative) from
- * post_content of published posts. HEAD each (24h transient-cached).
- * Flag 4xx + 5xx + network failures.
+ * post_content of published posts. HEAD each (24h transient-cached), up to
+ * a number of probes and of seconds. Flag 4xx + 5xx + network failures.
  * ───────────────────────────────────────────────────────────────────── */
 function sn_health_check_broken_links() {
 	global $wpdb;
@@ -56,8 +64,18 @@ function sn_health_check_broken_links() {
 		}
 	}
 
-	// Probe each unique URL.
+	// Probe each unique URL. A cached answer is free and is always read.
+	$probes  = 0;
+	$missed  = 0;
+	$started = microtime( true );
 	foreach ( $url_to_posts as $url => $usages ) {
+		if ( false === get_transient( sn_health_probe_cache_key( 'sn_health_link_', $url ) ) ) {
+			if ( $probes >= SN_HEALTH_LINK_MAX_PROBES || ( microtime( true ) - $started ) > SN_HEALTH_LINK_TIME_BUDGET ) {
+				++$missed;
+				continue;
+			}
+			++$probes;
+		}
 		$status = sn_health_link_status( $url );
 		if ( ! empty( $status['skipped'] ) || $status['ok'] ) {
 			continue; // healthy, or a live page behind a bot challenge (not broken)
@@ -72,7 +90,11 @@ function sn_health_check_broken_links() {
 		);
 	}
 
-	return sn_health_pack_check( 'Broken internal links', $findings, 'Update or remove each link in the editor. Probe results cache for 24h.' );
+	$partial = $missed > 0
+		/* translators: 1: number of links not reached, 2: number of links. */
+		? sprintf( __( '%1$d of %2$d links not reached in this scan', 'signal-and-noise-tools' ), $missed, count( $url_to_posts ) )
+		: null;
+	return sn_health_pack_check( 'Broken internal links', $findings, 'Update or remove each link in the editor. Probe results cache for 24h.', $partial );
 }
 
 /**
@@ -157,7 +179,8 @@ function sn_health_link_status( $url ) {
 		$code   = (int) wp_remote_retrieve_response_code( $resp );
 		// Some sites reject HEAD with 405; retry with GET in that case.
 		if ( 405 === $code || 501 === $code ) {
-			$resp2 = wp_remote_get( $url, array( 'timeout' => SN_HEALTH_LINK_TIMEOUT, 'redirection' => 0 ) );
+			// The status and the headers are all that is read, so a small body will do.
+			$resp2 = wp_remote_get( $url, array( 'timeout' => SN_HEALTH_LINK_TIMEOUT, 'redirection' => 0, 'limit_response_size' => 1024 ) );
 			if ( is_wp_error( $resp2 ) ) {
 				return array( 'ok' => true, 'code' => 0, 'skipped' => true, 'reason' => 'no_answer' );
 			} else {

@@ -6,7 +6,8 @@
  * reads it, checks a replacement and, when asked, writes it and re-renders /cv
  * and its PDF. Dry run by default. A phone is refused anywhere in the document:
  * contact details always come from the English résumé. The page it would render is
- * held to the rule every agent write of a body is held to.
+ * held to the rule every agent write of a body is held to, and the page is left
+ * as it is while it holds a scheduled or hidden block.
  *
  * @package SignalNoiseTools
  */
@@ -15,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/sn-apply/active-content.php'; // snt_sn_apply_active_in_body(), used by the refusal below.
+require_once __DIR__ . '/sn-apply/active-content.php'; // snt_sn_apply_active_in_body() and snt_sn_apply_holds_timed_block(), used below.
 
 /** The largest Spanish document the write takes, in bytes of JSON. */
 const SN_RESUME_ES_APPLY_MAX = 200000;
@@ -103,8 +104,12 @@ function snt_resume_es_apply( $input = null ) {
 	if ( ! array_key_exists( 'document', $input ) ) {
 		return $base + array( 'document' => $current );
 	}
-	$doc = $input['document'];
-	$why = snt_resume_es_refusal( $doc );
+	$doc  = $input['document'];
+	$why  = snt_resume_es_refusal( $doc );
+	$page = get_page_by_path( SN_RESUME_ES_SLUG, OBJECT, 'page' );
+	if ( '' === $why && $page && snt_sn_apply_holds_timed_block( (string) $page->post_content ) ) {
+		$why = 'the /cv/ page holds a scheduled or hidden block, and this write replaces the whole page: take the block out in the editor first';
+	}
 	if ( '' !== $why ) {
 		return new WP_Error( 'snt_resume_es_refused', $why, array( 'status' => 422 ) );
 	}
@@ -134,7 +139,7 @@ add_action(
 			'signal-noise/resume-es-apply',
 			array(
 				'label'               => __( 'Spanish CV apply', 'signal-and-noise-tools' ),
-				'description'         => __( 'The Spanish CV (/cv/) as stored text, in the English résumé document\'s shape (hero, pdf, experience, earlier, education, affiliations, publications, skills, stats, built, variants.operations for the one-résumé layout, translated_from). Without document: returns the current document, its source (stored or the bundled seed), the English version code and the stale diff. With document: refuses a phone anywhere and a document that does not render, then returns the line diff; dry_run false stores it and re-renders /cv/ and JuanLentino_CV.pdf. Contact details always come from the English résumé. No plugin release is needed for a Spanish update.', 'signal-and-noise-tools' ),
+				'description'         => __( 'The Spanish CV (/cv/) as stored text, in the English résumé document\'s shape (hero, pdf, experience, earlier, education, affiliations, publications, skills, stats, built, variants.operations for the one-résumé layout, translated_from). Without document: returns the current document, its source (stored or the bundled seed), the English version code and the stale diff. With document: refuses a phone anywhere, a document that does not render, and any document while the /cv/ page holds a scheduled or hidden block, then returns the line diff; dry_run false stores it and re-renders /cv/ and JuanLentino_CV.pdf. Contact details always come from the English résumé. No plugin release is needed for a Spanish update.', 'signal-and-noise-tools' ),
 				'category'            => 'content',
 				'permission_callback' => 'snt_ability_perm_manage_options',
 				'required_capabilities' => array( 'manage_options' ),

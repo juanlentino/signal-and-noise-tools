@@ -5,10 +5,10 @@
  * The address a visitor asked for is never printed. It is looked up in this map,
  * and the page's own path stands in the list: the home page, the archives,
  * published notes and pages with no password, and tag archives. An address that
- * leads to one of them now, by a rename or a redirect, counts for that page. A
- * page the owner hides from search is named here no more than in the live list.
- * An address that reads as a code (link-codes.php) is never in this map, so no
- * code, and no number of one, reaches a public page.
+ * leads to one of them now, by a rename, a merged tag or a redirect, counts for
+ * that page. A page the owner hides from search is named here no more than in
+ * the live list. An address that reads as a code (link-codes.php) is never in
+ * this map, so no code, and no number of one, reaches a public page.
  *
  * @package SignalNoiseTools
  */
@@ -41,11 +41,19 @@ function sn_public_stats_own_paths() {
 			$before[ rtrim( dirname( $now ), '/' ) . '/' . $slug ] = $now;
 		}
 	}
+	foreach ( (array) get_option( 'sn_tag_redirects', array() ) as $merged => $kept ) { // tag-consolidation-redirects.php: slug => the slug it was merged into.
+		$link = get_term_link( (string) $kept, 'post_tag' );
+		if ( is_string( $link ) ) {
+			$before[ dirname( $path_of( $link ) ) . '/' . $merged ] = $path_of( $link );
+		}
+	}
 	$home = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 	foreach ( function_exists( 'sn_redirects_all' ) ? array_keys( sn_redirects_all() ) : array() as $from ) {
 		$to  = (string) ( sn_redirect_target( $from )['to'] ?? '' ); // where a visitor is sent: maybe to another site, or to /?p=1.
 		$now = $path_of( $to ) ?: '/'; // the bare site address is the home page.
-		if ( 0 === strcasecmp( $home, (string) wp_parse_url( $to, PHP_URL_HOST ) ) && ( '/' !== $now || ! wp_parse_url( $to, PHP_URL_QUERY ) ) ) {
+		if ( 0 !== strcasecmp( $home, (string) wp_parse_url( $to, PHP_URL_HOST ) ) ) {
+			unset( $before[ $from ] ); // an old name too.
+		} elseif ( '/' !== $now || ! wp_parse_url( $to, PHP_URL_QUERY ) ) {
 			$before[ $from ] = $now;
 		}
 	}

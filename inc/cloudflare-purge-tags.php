@@ -12,7 +12,9 @@
  * reaches an answer at whatever address and query string the edge stored it.
  *
  * A reader with a session, post-password or commenter cookie gets answers made
- * for that reader. They leave with core's no-cache headers.
+ * for that reader. They leave with core's no-cache headers. For the last two
+ * cookies the rule is also the last word on every answer, whatever
+ * Cache-Control its route has written.
  *
  * @package SignalNoiseTools
  */
@@ -74,3 +76,16 @@ function sn_cf_rest_answer_no_store( $send ) {
 	return $send || sn_cf_answer_is_personal();
 }
 add_filter( 'rest_send_nocache_headers', 'sn_cf_rest_answer_no_store' );
+
+/**
+ * PHP runs core's no-cache function as the headers leave, after all that a
+ * route has sent, so a route that writes its own Cache-Control obeys the rule
+ * and needs no line of its own. The theme registers a callback of its own for
+ * anonymous requests only, told by the same cookie names and the login's.
+ *
+ * @return bool Whether this request's answer leaves that way.
+ */
+function sn_cf_answer_no_store_last() {
+	return preg_grep( '/^(?:wp-postpass_|comment_author_)/', array_keys( $_COOKIE ) ) && header_register_callback( 'nocache_headers' );
+}
+sn_cf_answer_no_store_last();

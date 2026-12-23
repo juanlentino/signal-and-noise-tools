@@ -68,7 +68,7 @@ function snt_sn_apply_mode_support( $type ) {
 		case 'clear_template_overrides':
 			return array(
 				'modes'  => array( 'publish' ),
-				'reason' => 'clear_template_overrides removes Site Editor template rows: not a post field, and there is no WordPress revision of a deleted override. Publish-only; dry_run:true is the review step.',
+				'reason' => 'clear_template_overrides removes Site Editor template rows: not a post field, and there is no WordPress revision of a deleted override. Publish-only, and it works from wp-admin only.',
 			);
 		case 'schedule_cron_event':
 			return array(

@@ -1,8 +1,8 @@
 <?php
 /**
- * Tests: coded résumé links (inc/link-codes.php). /r/CODE serves the résumé
- * page itself (200, no redirect) so the code survives email apps; the code is
- * read back out of the stored path, never stored apart. Owner request,
+ * Tests: coded links (inc/link-codes.php). /r/CODE serves the résumé page and
+ * /cv/CODE the CV (200, no redirect) so the code survives email apps; the code
+ * is read back out of the stored path, never stored apart. Owner request,
  * 2026-10-31.
  *
  * Run: php tests/link-codes.php
@@ -20,7 +20,8 @@ function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function __( $s, $d = null ) { return $s; }
 function home_url( $p = '' ) { return 'https://x.test' . $p; }
 function get_permalink( $p = 0 ) { return 'https://x.test/' . ( 3411 === $p ? 'cv' : 'resume' ) . '/'; }
-function get_the_title( $p = 0 ) { return 3411 === $p ? 'Curriculum vitae' : 'Resume'; }
+$GLOBALS['titles'] = array( 1184 => 'Resume', 3411 => 'Curriculum vitae' );
+function get_the_title( $p = 0 ) { return $GLOBALS['titles'][ $p ] ?? 'Press'; }
 $GLOBALS['page'] = (object) array( 'ID' => 1184, 'post_status' => 'publish', 'post_password' => '' );
 $GLOBALS['cv']   = array( 'cv' => (object) array( 'ID' => 3411 ) ); // the CV, published.
 function sn_jsonresume_page( $slug ) { return 'resume' === $slug ? $GLOBALS['page'] : ( $GLOBALS['cv'][ $slug ] ?? null ); }
@@ -40,10 +41,10 @@ foreach ( array( '/r/a', '/r/' . str_repeat( 'a', 41 ), '/r/Hera', '/r/Bad_Code!
 }
 
 echo "\nGroup: the Spanish CV's codes\n";
-foreach ( array( '/cv/json-lee' => 'cv/json-lee', '/cv/hera' => 'cv/hera', '/cv/hera/' => 'cv/hera', '/cv/ab' => 'cv/ab', '/cv/start-her-2' => 'cv/start-her-2', '/cv/feeds' => 'cv/feeds', '/cv/newsfeed' => 'cv/newsfeed', '/cv/pages' => 'cv/pages', '/cv/2026' => 'cv/2026', '/r/feed' => 'feed', '/r/json' => 'json' ) as $p => $want ) {
+foreach ( array( '/cv/json-lee' => 'cv/json-lee', '/cv/hera' => 'cv/hera', '/cv/hera/' => 'cv/hera', '/cv/ab' => 'cv/ab', '/cv/start-her-2' => 'cv/start-her-2', '/cv/feeds' => 'cv/feeds', '/cv/newsfeed' => 'cv/newsfeed', '/cv/pages' => 'cv/pages', '/cv/page' => 'cv/page', '/cv/page/' => 'cv/page', '/cv/2026' => 'cv/2026', '/r/feed' => 'feed', '/r/json' => 'json' ) as $p => $want ) {
 	ok( $want === sn_link_code_from_path( $p ), "$p -> $want" );
 }
-foreach ( array( '/cv/', '/cv', '/cv/a', '/cv/Hera', '/cv/hera/x', '/cvx/hera', '/cv/json-resume.json', '/cv/json', '/cv/json/', '/cv/feed/', '/cv/feed/rss2/', '/cv/rdf', '/cv/rss', '/cv/rss2/', '/cv/atom', '/cv/embed/', '/cv/trackback/', '/cv/page/2/', '/cv/page2/', '/cv/page', '/cv/comment-page-3/', '/cv.md' ) as $p ) {
+foreach ( array( '/cv/', '/cv', '/cv/a', '/cv/Hera', '/cv/hera/x', '/cvx/hera', '/cv/json-resume.json', '/cv/json', '/cv/json/', '/cv/feed/', '/cv/feed/rss2/', '/cv/rdf', '/cv/rss', '/cv/rss2/', '/cv/atom', '/cv/embed/', '/cv/trackback/', '/cv/page/2/', '/cv/page2/', '/cv/comment-page-3/', '/cv.md' ) as $p ) {
 	ok( '' === sn_link_code_from_path( $p ), "not a code: '$p'" );
 }
 ok( array( 'page_id' => 3411 ) === sn_link_code_request( array( 'pagename' => 'cv/hera' ), '/cv/hera?utm_source=x' ), '/cv/hera asks WordPress for the Spanish CV itself' );
@@ -103,6 +104,9 @@ ok( array( array( 'label' => 'Curriculum vitae via hera', 'url' => 'https://x.te
 $GLOBALS['cv'] = array();
 ok( array( array( 'label' => 'CV via hera', 'url' => 'https://x.test/cv/', 'readers' => 1 ) ) === sn_link_codes_live_from_rows( array( array( 'path' => '/cv/hera', 'readers' => 1 ) ) ), 'no published CV: its plain name and address' );
 $GLOBALS['cv'] = array( 'cv' => (object) array( 'ID' => 3411 ) );
+$GLOBALS['titles'][1184] = 'A writer&#8217;s r&eacute;sum&eacute; &#038; work'; // as WordPress prepares a title for a page's HTML.
+ok( array( 'A writer’s résumé & work via hera' ) === array_column( sn_link_codes_live_from_rows( array( array( 'path' => '/r/hera', 'readers' => 1 ) ) ), 'label' ), 'the label is plain text: a title with a quote, an accent or an ampersand reads as written' );
+$GLOBALS['titles'][1184] = 'Resume';
 ok( 'resume' === sn_link_code_page( 'cvent' ) && 'cv' === sn_link_code_page( 'cv/ent' ), 'a résumé code that starts with cv is the résumé\'s' );
 
 echo "\nGroup: the production path (core passes one argument; the URI is the request's)\n";
@@ -150,6 +154,12 @@ $pages = sn_analytics_live_pages_read( $links );
 ok( array( array( 'label' => 'Resume via hera', 'url' => 'https://x.test/resume/', 'readers' => 2 ), array( 'label' => 'Curriculum vitae via 2026', 'url' => 'https://x.test/cv/', 'readers' => 1 ) ) === $links, 'the same read fills the admin list' );
 ok( array() === $pages, 'and the public list stays without them (a coded path, a number too, resolves to no page)' );
 ok( null !== sn_analytics_live_pages_resolve( '/cv/prensa' ), 'a page published under /cv/ is listed as any other' );
+$GLOBALS['under']['cv/ana'] = (object) array( 'ID' => 11, 'post_status' => 'draft' );
+$GLOBALS['reader']    = 11; // the owner, who may read the draft.
+$GLOBALS['live_rows'] = array( array( 'path' => '/cv/prensa/', 'readers' => 3 ), array( 'path' => '/cv/ana', 'readers' => 2 ) );
+$pages = sn_analytics_live_pages_read( $links );
+ok( array( 'Press' ) === array_column( $pages, 'label' ) && array( 'Curriculum vitae via ana' ) === array_column( $links, 'label' ), 'and only there: no coded row repeats it. A name only a draft has is a code to every reader, so its row stays, for the draft\'s author too' );
+$GLOBALS['reader'] = 0;
 $GLOBALS['live_rows'] = null;
 $links = 'stale';
 ok( null === sn_analytics_live_pages_read( $links ) && null === $links, 'a failed read: both absent, never a stale list' );

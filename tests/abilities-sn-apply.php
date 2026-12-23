@@ -208,6 +208,7 @@ require __DIR__ . '/../inc/ai-link-suggest.php';
 require __DIR__ . '/../inc/abilities-permission-helpers.php';
 require __DIR__ . '/../inc/abilities-update-post-surfaces.php';
 require __DIR__ . '/../inc/abilities-content.php';
+require __DIR__ . '/../inc/abilities-system-deploy-parts.php';
 require __DIR__ . '/../inc/abilities-provenance.php';
 require __DIR__ . '/../inc/sn-validate-checks.php';
 require __DIR__ . '/../inc/sn-validate-checks-media.php';
@@ -325,7 +326,7 @@ snt_test_envelope_refusal( $r2, 'snt_sn_apply_fingerprint_stale', 'ok', 'eq', 'T
 echo "\nAcceptance test 3: validation error refuses at gate 2 even with a valid/no-scheme fingerprint\n";
 $r3 = snt_ability_sn_apply( array(
 	'target' => array( 'attachment_id' => 400 ),
-	'change' => array( 'type' => 'alt_text', 'payload' => array( 'text' => '' ) ), // empty -> char_range error
+	'change' => array( 'type' => 'alt_text', 'payload' => array( 'text' => '' ) ), // empty -> char_range error, and the write's own refusal
 	'mode'   => 'publish', 'dry_run' => true,
 ) );
 ok( is_wp_error( $r3 ), 'Test 3.1: refuses' );
@@ -333,7 +334,7 @@ eq( 422, (int) ( $r3->get_error_data()['status'] ?? 0 ), 'Test 3.2: status 422' 
 $decoded3 = json_decode( $r3->get_error_message(), true );
 eq( true, $decoded3['gates']['fingerprint']['passed'], 'Test 3.3: gate 1 (fingerprint) PASSED — alt_text has no scheme, always trivially passes' );
 eq( false, $decoded3['gates']['validation']['passed'], 'Test 3.4: gate 2 (validation) FAILED' );
-snt_test_envelope_refusal( $r3, 'snt_sn_apply_validation_failed', 'ok', 'eq', 'Test 3.6' );
+snt_test_envelope_refusal( $r3, 'snt_ai_alt_empty', 'ok', 'eq', 'Test 3.6' );
 ok( ! empty( $decoded3['gates']['validation']['findings'] ), 'Test 3.5: findings array is non-empty' );
 $has_error_sev = false;
 foreach ( $decoded3['gates']['validation']['findings'] as $f ) { if ( 'error' === ( $f['severity'] ?? '' ) ) { $has_error_sev = true; } }
@@ -590,6 +591,19 @@ foreach ( array( 'block_fingerprint', 'candidate_type' ) as $sn_k ) {
 		ok( $sn_refused === is_wp_error( $sn_r ), "a $sn_k of $sn_len characters " . ( $sn_refused ? 'is refused' : 'is accepted' ) );
 	}
 }
+// And their shape: they go out in WordPress's export file, which is XML.
+foreach ( array( 'block_fingerprint', 'candidate_type' ) as $sn_k ) {
+	foreach ( array( "ab\u{FFFE}cd", "ab\x0Bcd", 'ab cd' ) as $sn_v ) {
+		$sn_r = snt_ability_sn_apply( array(
+			'target'  => array( 'post_id' => 100 ),
+			'change'  => array( 'type' => 'dismiss', 'payload' => array( $sn_k => $sn_v ) + array( 'surface' => 'block-migrations', 'block_fingerprint' => 'abc', 'candidate_type' => 'x' ) ),
+			'mode'    => 'publish',
+			'dry_run' => true,
+		) );
+		ok( is_wp_error( $sn_r ) && str_contains( $sn_r->get_error_message(), "payload.$sn_k holds something other than" ), "a $sn_k with " . json_encode( $sn_v ) . ' in it is refused by name' );
+	}
+}
+ok( array() === $sn_dis_dry['gates']['validation']['checks'], 'a type with no list of checks answers an empty one' );
 $sn_ids = array_map( static fn( $print ) => snt_sn_apply_gate2_dismiss( array( 'payload' => array( 'surface' => 'block-migrations', 'block_fingerprint' => $print, 'candidate_type' => '' ) ) )['findings'][0]['finding_id'] ?? null, array( 'abc', 'abd' ) );
 ok( isset( $sn_ids[0], $sn_ids[1] ) && $sn_ids[0] !== $sn_ids[1], 'the finding is named after its candidate' );
 
@@ -605,6 +619,7 @@ echo "\nGroup: two exclusions the options framing reverses (Phase 3)\n";
 // Both abilities are snt_ability_perm_manage_options — the same gate sn-apply
 // carries — so nothing crosses a permission tier.
 
+function get_term_by( $field, $value, $taxonomy = '' ) { return (object) array( 'term_id' => 1 ); } // every slug is known here.
 ok( in_array( 'merge_tags', SNT_SN_APPLY_CHANGE_TYPES, true ), 'merge_tags is a declared change type' );
 ok( in_array( 'clear_template_overrides', SNT_SN_APPLY_CHANGE_TYPES, true ), 'clear_template_overrides is a declared change type' );
 
@@ -623,6 +638,7 @@ foreach ( array(
 	) );
 	ok( is_wp_error( $sn_r ), "$sn_t refuses mode:revision" );
 }
+ok( str_contains( json_decode( $sn_r->get_error_message(), true )['gates']['capability']['reason'] ?? '', 'from wp-admin only' ), '...and for clear_template_overrides the reason says that it works from wp-admin only' );
 
 // merge_tags mirrors the ability's OWN required input (from_slugs, into_slug),
 // read from inc/abilities-content.php rather than assumed from the tool's
@@ -640,14 +656,24 @@ foreach ( array( 'from_slugs', 'into_slug' ) as $sn_k ) {
 }
 
 // clear_template_overrides takes NO payload — its ability's input_schema has an
-// empty properties map. Requiring one would invent a contract.
-$sn_cto = snt_ability_sn_apply( array(
-	'target'  => array( 'scope' => 'template_overrides' ),
-	'change'  => array( 'type' => 'clear_template_overrides', 'payload' => array() ),
-	'mode'    => 'publish',
-	'dry_run' => true,
-) );
-ok( ! is_wp_error( $sn_cto ), 'clear_template_overrides dry-runs with an empty payload' );
+// empty properties map. Requiring one would invent a contract. It works from
+// wp-admin only: a call signed by an Application Password gets the reason in
+// the dry run, and the same answer from the write.
+$sn_cto = array(
+	'target' => array( 'scope' => 'template_overrides' ),
+	'change' => array( 'type' => 'clear_template_overrides', 'payload' => array() ),
+	'mode'   => 'publish',
+);
+foreach ( array( 'dry run' => true, 'write' => false ) as $sn_what => $sn_dry ) {
+	$sn_r = snt_ability_sn_apply( $sn_cto + array( 'dry_run' => $sn_dry ) );
+	$sn_g = is_wp_error( $sn_r ) ? json_decode( $sn_r->get_error_message(), true )['gates'] : array();
+	ok( is_wp_error( $sn_r ) && 'snt_sn_apply_validation_failed' === $sn_r->get_error_code() && str_contains( $sn_g['validation']['findings'][0]['message'] ?? '', 'wp-admin only' ), "clear_template_overrides with an Application Password: the $sn_what is refused with the reason" );
+}
+$GLOBALS['__auth_uuid'] = '';
+$sn_r = snt_ability_sn_apply( $sn_cto + array( 'dry_run' => true ) );
+$sn_g = is_wp_error( $sn_r ) ? json_decode( $sn_r->get_error_message(), true )['gates'] : $sn_r['gates'];
+ok( true === $sn_g['validation']['passed'] && array() === $sn_g['validation']['findings'], 'clear_template_overrides without one: an empty payload has nothing to refuse' );
+$GLOBALS['__auth_uuid'] = $GLOBALS['__bound_uuid'];
 
 // Explicit scope targets, the anchor_sweep/roadmap_board posture: name the
 // surface exactly rather than accepting any object at all.

@@ -129,12 +129,12 @@ function sn_schedule_sync_post( $post_id, $post = null ) {
 	$permalink  = (string) get_permalink( $post_id );
 	$purge_urls = wp_json_encode( array( $permalink ) );
 
-	// A boundary whose purge Cloudflare refused stays on the list the tick tries
-	// again, whatever is saved meanwhile.
-	$refused = array();
+	// A boundary the tick has not purged for yet, or whose purge Cloudflare
+	// refused, stays on its list, whatever is saved meanwhile.
+	$stored = array();
 	foreach ( $blocks ? sn_schedule_all() : array() as $row ) {
-		if ( 'error' === (string) $row['status'] && (string) $post_id === (string) $row['target_ref'] ) {
-			$refused[] = (string) $row['schedule_id'];
+		if ( (string) $post_id === (string) $row['target_ref'] ) {
+			$stored[ (string) $row['schedule_id'] ] = (string) $row['status'];
 		}
 	}
 
@@ -148,6 +148,7 @@ function sn_schedule_sync_post( $post_id, $post = null ) {
 		$starts_at = sn_schedule_normalize_boundary( $attrs['from'] ?? '' );
 		$ends_at   = sn_schedule_normalize_boundary( $attrs['until'] ?? '' );
 		$window    = sn_schedule_status_now( $starts_at, $ends_at );
+		$was       = $stored[ $schedule_id ] ?? 'done';
 
 		sn_schedule_upsert( array(
 			'schedule_id' => $schedule_id,
@@ -157,7 +158,7 @@ function sn_schedule_sync_post( $post_id, $post = null ) {
 			'starts_at'   => $starts_at,
 			'ends_at'     => $ends_at,
 			'purge_urls'  => $purge_urls,
-			'status'      => 'queued' !== $window && in_array( $schedule_id, $refused, true ) ? 'error' : $window,
+			'status'      => 'queued' === $window || 'done' === $was ? $window : $was,
 		) );
 
 		$keep_ids[] = $schedule_id;
@@ -181,8 +182,9 @@ function sn_schedule_sync_post( $post_id, $post = null ) {
 }
 
 /**
- * Where a window is now, in the fire handler's words. A save clears the caches
- * it changes, so a boundary that passed before it has nothing left to do.
+ * Where a window is now, in the fire handler's words: how a new row starts. The
+ * save that adds it clears the caches, so a boundary that passed before has
+ * nothing left to do.
  *
  * @param string|null $starts_at UTC DATETIME, or null.
  * @param string|null $ends_at   UTC DATETIME, or null.

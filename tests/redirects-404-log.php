@@ -9,7 +9,8 @@ define( 'ABSPATH', '/' );
 $fails = 0; $passes = 0;
 function ok( $c, $m ) { global $fails, $passes; if ( $c ) { echo "PASS: $m\n"; $passes++; } else { echo "FAIL: $m\n"; $fails++; } }
 
-$GLOBALS['__opts'] = array();
+$GLOBALS['__opts']  = array();
+$GLOBALS['__links'] = array(); // published posts: id => path.
 function get_option( $k, $d = false ) { return $GLOBALS['__opts'][ $k ] ?? $d; }
 function update_option( $k, $v ) { $GLOBALS['__opts'][ $k ] = $v; return true; }
 function delete_option( $k ) { unset( $GLOBALS['__opts'][ $k ] ); return true; }
@@ -17,6 +18,7 @@ function home_url( $p = '' ) { return 'https://x.test' . $p; }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 
 require __DIR__ . '/../inc/redirects-store.php'; // shared path normalizer
+require __DIR__ . '/../inc/analytics-rows.php';   // the hostname rule the ability answers with
 require __DIR__ . '/../inc/redirects-404-log.php';
 
 // ── junk filter (bot-probe suppression) ──
@@ -138,8 +140,10 @@ $GLOBALS['__abilities'] = array();
 $GLOBALS['__actions']   = array();
 function wp_register_ability( $slug, $args ) { $GLOBALS['__abilities'][ $slug ] = $args; return true; }
 function add_action( $tag, $cb = null ) { $GLOBALS['__actions'][ $tag ][] = $cb; return true; }
-function get_posts( $args = array() ) { return array(); } // ability path: suggestion candidates come from here.
-function get_permalink( $id ) { return ''; }
+// Ability path: suggestion candidates come from here. A permalink asked for by id reads its post first, a whole post does not.
+$GLOBALS['__reads'] = 0;
+function get_posts( $args = array() ) { return 'ids' === ( $args['fields'] ?? '' ) ? array_keys( $GLOBALS['__links'] ) : array_map( static fn( $id ) => (object) array( 'ID' => $id ), array_keys( $GLOBALS['__links'] ) ); }
+function get_permalink( $post ) { if ( ! is_object( $post ) ) { ++$GLOBALS['__reads']; } return 'https://x.test' . $GLOBALS['__links'][ is_object( $post ) ? $post->ID : $post ]; }
 
 // Re-include registers the hook now that add_action exists (the first include
 // ran before the stub, so the registrar call was skipped as undefined).
@@ -396,6 +400,95 @@ foreach ( array(
 ) as $real ) {
 	ok( sn_404_should_capture( $real ), "STILL ACTIONABLE (negative control): $real" );
 }
+
+// ── What the ability answers: a cleaned path, the referring host ──
+echo "\n-- the ability answers a cleaned path and the referring host --\n";
+$GLOBALS['__links'] = array( 1 => '/notes/design-tokens/', 2 => '/about/' );
+$GLOBALS['__opts']  = array( SN_404_LOG_OPT => array(
+	'/notes/desing-tokens'             => array( 'count' => 3, 'first_seen' => 100, 'last_seen' => 900, 'referer' => 'https://www.Ref.example/some/page?with=words' ),
+	'/Notes/Older-Post'                => array( 'count' => 2, 'first_seen' => 45, 'last_seen' => 850, 'referer' => '' ),
+	'/notes/other words; also written' => array( 'count' => 2, 'first_seen' => 70, 'last_seen' => 800, 'referer' => '/a/relative/one' ),
+	'/notes/some words, written here!' => array( 'count' => 5, 'first_seen' => 50, 'last_seen' => 700, 'referer' => 'https://second.example/' ),
+	'/abuot/someone@mail'              => array( 'count' => 1, 'first_seen' => 55, 'last_seen' => 500, 'referer' => 'https://not a host/x' ),
+	'/abuot'                           => array( 'count' => 4, 'first_seen' => 40, 'last_seen' => 400, 'referer' => 'https://x.test/notes/' ),
+) );
+$res  = snt_ability_get_404_log( null );
+$rows = array_column( $res['entries'], null, 'path' );
+ok( array( '/notes/desing-tokens', '/Notes/Older-Post', '/notes/{text}', '/abuot/{email}', '/abuot' ) === array_keys( $rows ), 'ability: the path is the cleaned one, latest first; an ordinary path reads as it is, letter case included' );
+ok( array( 'path' => '/notes/{text}', 'count' => 7, 'first_seen' => 50, 'last_seen' => 800, 'referer' => 'second.example', 'suggested' => '' ) === ( $rows['/notes/{text}'] ?? null ), 'ability: paths that clean to one text are one row: hits added, first and last seen kept, the latest referrer there is' );
+ok( array( 'ref.example', '', '(invalid)', 'x.test' ) === array_map( static fn( $p ) => $rows[ $p ]['referer'] ?? null, array( '/notes/desing-tokens', '/Notes/Older-Post', '/abuot/{email}', '/abuot' ) ), 'ability: the referrer is its hostname, empty when there is none' );
+ok( '/notes/design-tokens' === $rows['/notes/desing-tokens']['suggested'] && '/about' === $rows['/abuot']['suggested'], 'ability: the suggestion is computed from the logged path' );
+ok( 6 === $res['total'] && 17 === array_sum( array_column( $res['entries'], 'count' ) ), 'ability: total still counts the logged paths, and the hits add up to the log' );
+$GLOBALS['__opts'] = array( SN_404_LOG_OPT => array() );
+for ( $i = 0; $i < SN_404_LOG_ABILITY_MAX; $i++ ) { $GLOBALS['__opts'][ SN_404_LOG_OPT ][ $i ? "/kept-$i" : '/kept/as words, first' ] = array( 'count' => 1, 'first_seen' => 9, 'last_seen' => 900 - $i, 'referer' => '' ); }
+$GLOBALS['__opts'][ SN_404_LOG_OPT ]['/past-the-cap'] = array( 'count' => 1, 'first_seen' => 9, 'last_seen' => 5, 'referer' => '' );
+$GLOBALS['__opts'][ SN_404_LOG_OPT ]['/kept/as words, second'] = array( 'count' => 6, 'first_seen' => 3, 'last_seen' => 4, 'referer' => '' );
+$res = snt_ability_get_404_log( null );
+ok( SN_404_LOG_ABILITY_MAX === count( $res['entries'] ) && '/kept/{text}' === $res['entries'][0]['path'] && 7 === $res['entries'][0]['count'] && 3 === $res['entries'][0]['first_seen'] && ! in_array( '/past-the-cap', array_column( $res['entries'], 'path' ), true ), 'ability: past the row cap a path still adds to the row it belongs to, and opens none' );
+$GLOBALS['__links'] = array();
+
+// ── Bounds: ordinary lengths are kept ──
+echo "\n-- the log keeps paths of ordinary length --\n";
+$at = '/' . str_repeat( 'a', 299 );
+ok( true === sn_404_should_capture( $at ) && false === sn_404_should_capture( $at . 'a' ), 'filter: a path of 300 bytes is kept, one of 301 is not' );
+$GLOBALS['__opts'] = array( SN_404_LOG_OPT => array( $at . 'a' => array( 'count' => 1, 'first_seen' => 1, 'last_seen' => 1, 'referer' => '' ) ) );
+ok( array() === sn_404_log_actionable(), 'actionable: a longer one already stored is not shown' );
+sn_404_log_record( '/missing', 'https://ref.example/' . str_repeat( 'b', 5000 ) );
+$log = sn_404_log_all();
+ok( array( '/missing' ) === array_keys( $log ) && 300 === strlen( $log['/missing']['referer'] ) && 'ref.example' === wp_parse_url( $log['/missing']['referer'], PHP_URL_HOST ), 'record: the next write drops it, and a referrer is stored up to 300 characters, its host intact' );
+
+// ── The similarity floor: the lengths alone can rule a pair out ──
+echo "\n-- pairs that cannot reach the floor are not compared --\n";
+$plain = static function ( $path, $cands ) { // the rule itself, every pair compared.
+	$best = ''; $top = array( PHP_INT_MAX, 0.0 );
+	foreach ( $cands as $c ) {
+		similar_text( basename( $path ), basename( $c ), $pct );
+		$lev = levenshtein( basename( $path ), basename( $c ) );
+		if ( $pct >= SN_404_SUGGEST_MIN_PCT && ( $lev < $top[0] || ( $lev === $top[0] && $pct > $top[1] ) ) ) { $best = $c; $top = array( $lev, $pct ); }
+	}
+	return $best;
+};
+$same = true;
+for ( $n = 1; $n <= 40; $n++ ) {
+	for ( $m = 1; $m <= 40; $m++ ) {
+		$pair = array( '/' . str_repeat( 'a', $n ), '/x/' . str_repeat( 'a', $m ) );
+		$same = $same && $plain( $pair[0], array( $pair[1] ) ) === sn_404_suggest_target( $pair[0], array( $pair[1] ) );
+	}
+}
+ok( $same && '/x/' . str_repeat( 'a', 16 ) === sn_404_suggest_target( '/' . str_repeat( 'a', 9 ), array( '/x/' . str_repeat( 'a', 16 ) ) ) && '' === sn_404_suggest_target( '/' . str_repeat( 'a', 9 ), array( '/x/' . str_repeat( 'a', 17 ) ) ), 'suggest: the answer is the same at every pair of lengths, 9 against 16 (72% at best) included' );
+$long  = str_repeat( 'ab', 4000 );
+$short = str_repeat( 'ab', 1000 );
+$t     = hrtime( true ); similar_text( $long, $short ); $one = hrtime( true ) - $t;
+$t     = hrtime( true ); sn_404_suggest_target( '/' . $long, array_fill( 0, 5, '/x/' . $short ) ); $five = hrtime( true ) - $t;
+ok( $five < $one, 'suggest: five pairs whose lengths rule them out take less time than comparing one' );
+
+// ── A full log compares a path with the published ones once ──
+echo "\n-- a full log compares each path once --\n";
+$GLOBALS['__links'] = array( 1 => '/notes/design-tokens/', 2 => '/about/', 3 => '/' );
+$GLOBALS['__reads'] = 0;
+ok( array( '/notes/design-tokens/', '/about/' ) === sn_404_published_paths() && 0 === $GLOBALS['__reads'], 'published paths: read as whole posts, so no permalink reads its post again' );
+class Counted_Path { public static $asked = 0; public function __toString() { ++self::$asked; return '/notes/design-tokens'; } }
+$over = array();
+for ( $i = 0; $i < SN_404_LOG_MAX; $i++ ) { $over[ '/other-' . $i ] = array( 'count' => 1, 'referer' => '' ); }
+$over['/notes/desing-tokens'] = array( 'count' => 1, 'referer' => '' );
+$full  = sn_404_log_evict( $over, array( new Counted_Path() ) );
+$first = Counted_Path::$asked; Counted_Path::$asked = 0;
+$next  = sn_404_log_evict( $full + array( '/another-one' => array( 'count' => 1, 'referer' => '' ) ), array( new Counted_Path() ) );
+ok( SN_404_LOG_MAX + 1 === $first && 1 === Counted_Path::$asked, 'evict: entries stored without an answer are compared once, and the next miss compares only its own path' );
+ok( SN_404_LOG_MAX === count( $next ) && isset( $next['/notes/desing-tokens'], $next['/another-one'] ) && ! isset( $next['/other-0'], $next['/other-1'] ), 'evict: the near miss stays and the oldest of the others leaves' );
+Counted_Path::$asked = 0;
+$unread = sn_404_log_evict( $over, array() );
+sn_404_log_evict( $unread + array( '/another-one' => array( 'count' => 1, 'referer' => '' ) ), array( new Counted_Path() ) );
+ok( SN_404_LOG_MAX + 1 === Counted_Path::$asked, 'evict: with no published path to compare with, no answer is kept, and the next miss compares them all' );
+$GLOBALS['__opts']  = array( SN_404_LOG_OPT => $next );
+$GLOBALS['__links'] = array( 1 => '/notes/design-tokens/', 2 => '/notes/another-one-more/' ); // the second one was published since.
+sn_404_log_record( '/another-one', '' );
+sn_404_log_record( '/one-new-path', '' );
+$log = sn_404_log_all();
+ok( SN_404_LOG_MAX === count( $log ) && 2 === $log['/another-one']['count'], 'record: a full log stays at its cap' );
+for ( $i = 0; $i < SN_404_LOG_MAX; $i++ ) { sn_404_log_record( '/flood-' . $i, '' ); }
+$log = sn_404_log_all();
+ok( isset( $log['/another-one'], $log['/notes/desing-tokens'] ) && ! isset( $log['/one-new-path'] ), 'record: a path asked for again is compared again, so one that is near a page published since then keeps its place' );
 
 echo "\n$passes passed, $fails failed\n";
 exit( $fails === 0 ? 0 : 1 );

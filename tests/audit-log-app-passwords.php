@@ -66,7 +66,20 @@ $_SERVER['PHP_AUTH_PW']   = 'abcd EFGH ijkl MNOP qrst UVWX';
 require dirname( __DIR__ ) . '/inc/audit-log.php';
 
 function fire( $hook, ...$args ) { return isset( $GLOBALS['__hooks'][ $hook ] ) ? call_user_func_array( $GLOBALS['__hooks'][ $hook ], array_slice( $args, 0, $GLOBALS['__args'][ $hook ] ) ) : null; }
-function rows() { return array_values( (array) ( snt_audit_get_blob()['changes'] ?? array() ) ); }
+function rows() { return array_values( snt_audit_get_events()['changes'] ); }
+// The stored password lists, and a save as core makes it: the list is written
+// only when the name differs, and the update hook fires either way.
+$GLOBALS['__apps'] = array( 1 => array( array( 'uuid' => 'u-1', 'name' => 'Claude MCP', 'last_used' => null ), array( 'uuid' => 'u-9', 'name' => 'Phone', 'last_used' => null ) ) );
+function get_user_meta( $id, $key, $single = false ) { $GLOBALS['__meta_reads'][] = $key; return '_application_passwords' === $key ? ( $GLOBALS['__apps'][ $id ] ?? '' ) : ''; }
+function store_list( $id, array $list ) { fire( 'update_user_meta', 77, $id, '_application_passwords', $list ); $GLOBALS['__apps'][ $id ] = $list; }
+function save_name( $id, $uuid, $name ) {
+	$list = $GLOBALS['__apps'][ $id ];
+	foreach ( $list as &$item ) {
+		if ( $uuid !== $item['uuid'] ) { continue; }
+		if ( $name !== $item['name'] ) { $item['name'] = $name; store_list( $id, $list ); }
+		fire( 'wp_update_application_password', $id, $item, array( 'name' => $name ) );
+	}
+}
 function last_row() { $r = rows(); return end( $r ) ?: array( 'kind' => '', 'subject' => '', 'detail' => '', 'actor' => null, 'high' => null ); }
 function today_counts() { $c = snt_audit_get_counters_impl( 1 ); return $c[0] ?? array(); }
 
@@ -114,8 +127,25 @@ ok( 'app_password_created' === $c['kind'] && 'alice' === $c['subject'] && 'Claud
 ok( true === $c['high'], 'an app password on an administrator account is marked high (it signs in past 2FA)' );
 fire( 'wp_create_application_password', 2, array( 'uuid' => 'u-2', 'name' => 'Feed reader' ), 'X', array() );
 ok( false === last_row()['high'], 'on an editor account it is not high' );
-fire( 'wp_update_application_password', 1, array( 'uuid' => 'u-1', 'name' => 'Claude door' ), array( 'name' => 'Claude door' ) );
-ok( 'app_password_updated' === last_row()['kind'] && 'Claude door' === last_row()['detail'], 'renamed: the new name' );
+fire( 'wp_create_application_password', 2, array( 'uuid' => 'u-3', 'name' => 'a' . str_repeat( 'é', 60 ) ), 'X', array() );
+ok( 'a' . str_repeat( 'é', 49 ) === last_row()['detail'], 'a long accented name is kept up to 100 bytes, cut between two characters' );
+$before = count( rows() );
+save_name( 1, 'u-1', 'Claude door' );
+ok( $before + 1 === count( rows() ) && 'app_password_updated' === last_row()['kind'] && 'Claude door' === last_row()['detail'], 'renamed: one row with the new name' );
+save_name( 1, 'u-1', 'Claude door' );
+save_name( 1, 'u-9', 'Phone' );
+ok( $before + 1 === count( rows() ), 'a save that keeps the name is no row, whether or not this request renamed it before' );
+$GLOBALS['__whoami'] = 0;
+$used                = $GLOBALS['__apps'][1];
+$used[1]['last_used'] = time();
+store_list( 1, $used );
+save_name( 1, 'u-9', 'Phone' );
+ok( $before + 1 === count( rows() ) && 0 === $GLOBALS['__whoami'], 'the daily last-used write is no rename, and never asks who the current user is' );
+$GLOBALS['__meta_reads'] = array();
+fire( 'update_user_meta', 78, 1, 'another_setting', array( array( 'uuid' => 'u-9', 'name' => 'Lamp' ) ) );
+ok( array() === $GLOBALS['__meta_reads'], 'saving any other setting of an account reads nothing' );
+save_name( 1, 'u-9', 'Tablet' );
+ok( $before + 2 === count( rows() ) && 'Tablet' === last_row()['detail'], 'the next real rename is a row' );
 fire( 'wp_delete_application_password', 1, array( 'uuid' => 'u-1', 'name' => 'Claude door', 'last_ip' => '198.51.100.7' ) );
 ok( 'app_password_revoked' === last_row()['kind'] && 'alice' === last_row()['subject'] && 'Claude door' === last_row()['detail'], 'revoked: the account and the name' );
 

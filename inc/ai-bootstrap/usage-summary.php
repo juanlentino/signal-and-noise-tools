@@ -7,7 +7,7 @@
  *
  * This layer has no registry and no dispatch map — other modules call these
  * functions DIRECTLY, so the public surface is the contract.
- * tests/ai-bootstrap-surface-coverage.php pins all 21 declarations, the eight
+ * tests/ai-bootstrap-surface-coverage.php pins every declaration, the nine
  * SN_AI_* constants, the two load-time route registrations, and the single
  * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
  * rather than a silent behaviour change.
@@ -88,9 +88,10 @@ function snt_ai_usage_summary( $days = 30 ) {
 		if ( '' === $pmodel ) {
 			$pmodel = (string) ( $entry['model'] ?? '' );
 		}
-		if ( isset( $rates[ $pmodel ]['in'], $rates[ $pmodel ]['out'] ) ) {
-			$c = ( $prompt_t * (float) $rates[ $pmodel ]['in']
-				+ $completion_t * (float) $rates[ $pmodel ]['out'] ) / 1000000.0;
+		$rate = snt_ai_model_rate( $pmodel, $rates );
+		if ( isset( $rate['in'], $rate['out'] ) ) {
+			$c = ( $prompt_t * (float) $rate['in']
+				+ $completion_t * (float) $rate['out'] ) / 1000000.0;
 			$out['cost']                     += $c;
 			$out['by_feature'][ $f ]['cost'] += $c;
 		} else {

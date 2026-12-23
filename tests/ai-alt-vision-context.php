@@ -201,6 +201,14 @@ $le = end( $GLOBALS['__gen_calls'] );
 vc_eq( '', $le['image'] ?? 'MISSING', 'inline impl stays TEXT-ONLY for an external/unresolvable URL (never hands a URL to the provider)' );
 vc_eq( 'alt-text', $le['feature'] ?? null, 'inline impl still routes to Gemini (feature=alt-text) even without an image' );
 
+// ─── Inline impl: the text of a post with a password stays out of the prompt ───
+$GLOBALS['__posts'][201] = clone $GLOBALS['__posts'][200];
+$GLOBALS['__posts'][201]->post_password = 'pw';
+$GLOBALS['__gen_calls'] = array();
+$rp = snt_ai_alt_inline_suggest_impl( 201, 'https://example.test/photo.jpg' );
+vc_true( is_wp_error( $rp ) && 'snt_ai_post_not_found' === $rp->get_error_code(), 'inline impl: a post with a password answers as a missing one' );
+vc_eq( array(), $GLOBALS['__gen_calls'], 'inline impl: and nothing is sent' );
+
 // ── Cleanup ──
 @unlink( $orig_path );
 @unlink( $large_path );

@@ -41,7 +41,7 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/block-migrations-suggest` | Generate a block-migration suggestion preview | tools | — |
 | `signal-noise/cache-freshness` | Edge Cache Freshness | diagnostics | READ |
 | `signal-noise/cadence-flags` | Scan operational rhythms for cadence deviations | tools | — |
-| `signal-noise/clear-template-overrides` | Clear database template overrides | maintenance | — |
+| `signal-noise/clear-template-overrides` | Clear database template overrides | maintenance | wp-admin only |
 | `signal-noise/cloudflare-status` | Cloudflare Status | diagnostics | READ |
 | `signal-noise/content-queue` | Content queue | content | — |
 | `signal-noise/corpus-integrity-scan` | Scan the corpus for content-integrity defects | tools | — |
@@ -281,8 +281,8 @@ Two optional arguments. Without them both tools answer exactly what they did bef
 | `t` | Slot start, unix seconds |
 | `readers` | Human readers, the same figure as that slot's bar in `hour` |
 | `classes` | `{ human, suspect, bot }`, Reading now's per-class count for the slot |
-| `pages` | Top five published, indexable notes and pages, `{ label, url, readers }`, as `pages` |
-| `sources` | Top five sources, `{ label, readers }`, in the dashboard's source names, as `sources` |
+| `pages` | Top five published, indexable notes and pages, `{ label, url, readers }`, as `pages`, or null when that read reached its row limit |
+| `sources` | Top five sources, `{ label, readers }`, in the dashboard's source names, as `sources`, or null when that read reached its row limit |
 
 A slot is stored by the first realtime refresh after it completes and kept 24 hours (`sn_live_slot_detail`, not autoloaded). A slot no refresh saw is absent, never 0. No withholding floor, as live has none. Aggregates only: never a visitor id, IP, user agent, cookie or request text.
 
@@ -562,7 +562,7 @@ These abilities spend AI budget and/or modify content. Exposed on the write door
 
 #### Template + Cache Maintenance
 - `signal-noise/list-template-overrides` | `manage_options` — Inspect DB template overrides
-- `signal-noise/clear-template-overrides` | **⛔ EXCLUDED** — Delete template overrides (Site Editor regression risk)
+- `signal-noise/clear-template-overrides` | **⛔ EXCLUDED**: Delete template overrides (Site Editor regression risk). Works from wp-admin only: a call signed by an Application Password is refused.
 - `signal-noise/purge-all-caches` | `manage_options` : object cache, page cache and CDN purge (v10.4.1: CF leg runs verified/blocking; response carries a `cloudflare` verdict and `ok:false` when the CF purge could not run or was rejected)
 
 #### Content Scans (2 abilities)
@@ -605,7 +605,7 @@ These 4 abilities are NOT exposed on any MCP door:
 **Reason:** Sitewide term reassignment + deletion with large blast radius. Bounded to declared inputs but high consequence on error.
 
 #### `signal-noise/clear-template-overrides` ⛔
-**Reason:** Deletes the active theme's wp_template/wp_template_part DB rows (menus are kept). Can regress the Site Editor if run without inspection. Pair with `list-template-overrides` for manual review before deletion (not exposed automatically).
+**Reason:** Deletes the active theme's wp_template/wp_template_part DB rows (menus are kept). Can regress the Site Editor if run without inspection. Pair with `list-template-overrides` for manual review before deletion (not exposed automatically). It works from wp-admin only: a call signed by an Application Password is refused, through `sn-apply` too.
 
 ---
 

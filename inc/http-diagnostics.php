@@ -19,14 +19,14 @@
  * every captured call) is prepended to a small ring-buffer option. Site
  * Health's Info tab then surfaces the 10 slowest snapshots ever logged.
  *
- * SECURITY: outbound admin HTTP calls routinely carry short-lived
- * tokens/keys as query params (a webhook URL, a signed API call). This log
- * is a plain wp_options row — any admin (or a future export) can read it —
- * so a secret must be UNSTORABLE by construction, not merely unlikely to
- * appear. sn_httpdiag_sanitize_url() rebuilds every stored URL from its
- * scheme+host+path components via wp_parse_url(); it NEVER touches the
- * query string, fragment, or userinfo, so there is no code path by which a
- * token could reach storage. The same discipline applies to the "screen"
+ * SECURITY: a URL can carry a token or a key. This log is a plain
+ * wp_options row that any admin (or an export) can read, so
+ * sn_httpdiag_sanitize_url() rebuilds every URL from its scheme and host, the
+ * part that names who was slow. The path is added only for the hosts in
+ * SN_HTTPDIAG_PATH_HOSTS, whose paths are public endpoint names; the query
+ * string, fragment and userinfo never are. Stored entries pass through it
+ * each time they are read or written (sn_httpdiag_visible()). The same
+ * discipline applies to the "screen"
  * label: only a hardcoded whitelist of query keys (page/tab/sub/sn_view —
  * the same keys inc/admin-page.php and inc/admin-tabs.php already read to
  * route the request) is read, and every value is sanitize_key()'d. The
@@ -57,31 +57,33 @@ const SN_HTTPDIAG_HTTP_MAX = 20;
 /** The ONLY query keys ever read for the "screen" label — a whitelist, not a blacklist. */
 const SN_HTTPDIAG_SCREEN_QUERY_KEYS = array( 'page', 'tab', 'sub', 'sn_view' );
 
+/** The hosts whose path is kept: WordPress's own API, where it says which check was slow. */
+const SN_HTTPDIAG_PATH_HOSTS = array( 'api.wordpress.org' );
+
 /** Entries older than this (by their recorded `t`) are pruned at write time and hidden at render time — see sn_httpdiag_record() and sn_httpdiag_debug_information(). */
 const SN_HTTPDIAG_RETENTION_S = 30 * 86400;
 
 /**
- * Reduce a request URL to scheme+host+path ONLY. Query string, fragment,
- * and userinfo (user:pass@) are always discarded — see the file header for
- * why this is a hard security boundary, not a convenience trim.
+ * Reduce a request URL to scheme+host, plus the path for a host in
+ * SN_HTTPDIAG_PATH_HOSTS. Query string, fragment, and userinfo (user:pass@)
+ * are always discarded: see the file header for why this is a hard security
+ * boundary, not a convenience trim. A URL already reduced comes back as it is.
  *
  * @param string $url
- * @return string e.g. "https://api.example.com/v1/things", or '' when the
- *                URL has no parseable host (never falls back to the raw
- *                string — that could still carry the query).
+ * @return string e.g. "https://api.example.com", or '' when the URL has no
+ *                parseable host (never falls back to the raw string).
  */
 function sn_httpdiag_sanitize_url( $url ) {
-	$url    = (string) $url;
-	$scheme = (string) wp_parse_url( $url, PHP_URL_SCHEME );
-	$host   = (string) wp_parse_url( $url, PHP_URL_HOST );
-	$path   = (string) wp_parse_url( $url, PHP_URL_PATH );
+	$parts = wp_parse_url( (string) $url );
+	$host  = (string) ( $parts['host'] ?? '' );
 
 	if ( '' === $host ) {
 		return '';
 	}
 
-	$prefix = '' !== $scheme ? $scheme . '://' : '';
-	return $prefix . $host . $path;
+	$scheme = isset( $parts['scheme'] ) ? $parts['scheme'] . ':' : '';
+	$path   = in_array( strtolower( $host ), SN_HTTPDIAG_PATH_HOSTS, true ) ? (string) ( $parts['path'] ?? '' ) : '';
+	return $scheme . '//' . $host . $path;
 }
 
 /**
@@ -230,7 +232,7 @@ function sn_httpdiag_record( array $http, $wall_s, $pagenow_override = null, $qu
 }
 
 /**
- * Render one captured call as "host/path — Nms (code)" for the Site Health
+ * Render one captured call as "url. Nms (code)" for the Site Health
  * value string. Pure formatting — no WP calls, no translation (a unit
  * abbreviation, not prose; mirrors sn_footprint_format_bytes()' stance).
  *
@@ -308,10 +310,11 @@ function sn_httpdiag_find_slowest_call( array $log ) {
 }
 
 /**
- * The entries still inside the retention window relative to $now: the one
- * prune both the write path (sn_httpdiag_record) and the read paths (the
- * Site Health panel, the Site > Performance ledger) apply. Entries with no
- * usable `t` are kept: an unknown age is never treated as stale.
+ * The entries still inside the retention window relative to $now, each URL as
+ * sn_httpdiag_sanitize_url() keeps it: the one pass both the write path
+ * (sn_httpdiag_record) and the read paths (the Site Health panel, the Site >
+ * Performance ledger) apply. Entries with no usable `t` are kept: an unknown
+ * age is never treated as stale.
  *
  * @param array $log
  * @param int   $now Reference "now" (the entry being written, or time()).
@@ -319,7 +322,7 @@ function sn_httpdiag_find_slowest_call( array $log ) {
  */
 function sn_httpdiag_visible( array $log, $now ) {
 	$cutoff = (int) $now - SN_HTTPDIAG_RETENTION_S;
-	return array_values(
+	$kept   = array_values(
 		array_filter(
 			$log,
 			function ( $row ) use ( $cutoff ) {
@@ -327,6 +330,14 @@ function sn_httpdiag_visible( array $log, $now ) {
 			}
 		)
 	);
+	foreach ( $kept as $i => $row ) {
+		foreach ( is_array( $row['http'] ?? null ) ? $row['http'] : array() as $j => $call ) {
+			if ( is_array( $call ) && isset( $call['url'] ) ) {
+				$kept[ $i ]['http'][ $j ]['url'] = sn_httpdiag_sanitize_url( $call['url'] );
+			}
+		}
+	}
+	return $kept;
 }
 
 if ( function_exists( 'add_action' ) ) {
@@ -358,6 +369,24 @@ if ( function_exists( 'add_action' ) ) {
 		// type on every slow no-HTTP request (the v9.46.0→v9.46.2 incident).
 		add_action( 'shutdown', 'sn_httpdiag_shutdown', 10, 0 );
 		add_filter( 'debug_information', 'sn_httpdiag_debug_information' );
+		add_action( 'admin_init', 'sn_httpdiag_clean_stored' );
+	}
+
+	/**
+	 * `admin_init`: rewrite the stored entries once, as sn_httpdiag_visible()
+	 * gives them. A write that failed is tried again on the next wp-admin page.
+	 *
+	 * @return void
+	 */
+	function sn_httpdiag_clean_stored() {
+		if ( get_option( 'snt_httpdiag_log_clean' ) ) {
+			return;
+		}
+		$log   = get_option( 'snt_httpdiag_log' );
+		$clean = is_array( $log ) ? sn_httpdiag_visible( $log, time() ) : $log;
+		if ( $clean === $log || update_option( 'snt_httpdiag_log', $clean, false ) ) {
+			update_option( 'snt_httpdiag_log_clean', 1, true );
+		}
 	}
 
 	/**
@@ -509,7 +538,7 @@ if ( function_exists( 'add_action' ) ) {
 
 			$slowest_call  = sn_httpdiag_find_slowest_call( $visible );
 			$summary_value = sprintf(
-				/* translators: 1: total logged requests, 2: the single slowest host+path across the log. */
+				/* translators: 1: total logged requests, 2: the address of the single slowest call across the log. */
 				__( '%1$d logged request(s); slowest call: %2$s', 'signal-and-noise-tools' ),
 				count( $visible ),
 				'' !== $slowest_call ? $slowest_call : __( 'none captured', 'signal-and-noise-tools' )

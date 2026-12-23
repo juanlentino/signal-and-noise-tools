@@ -31,13 +31,13 @@ const SN_JEV_COLLISION_OPENING = 1200;
 const SN_JEV_COLLISION_KEEP    = 5;
 
 /**
- * The corpus a draft is judged against: every published note but itself,
- * as {id: {title, description}}.
+ * The corpus a draft is judged against: the newest 200 published notes without
+ * a password, the draft itself left out, as {id: {title, description}}.
  *
  * @since 16.4.0
  */
 function sn_jev_collision_corpus( $except_id = 0 ) {
-	$ids = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 200, 'fields' => 'ids', 'no_found_rows' => true ) );
+	$ids = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => 200, 'fields' => 'ids', 'no_found_rows' => true ) );
 	$out = array();
 	foreach ( (array) $ids as $id ) {
 		$id = (int) $id;
@@ -141,12 +141,13 @@ function sn_jev_collision_judge( array $answers, array $corpus ) {
 /**
  * Judge one post now and store the reading on it. Returns the stored
  * record or {error}. Skips the request when the state hash is unchanged.
+ * The text of a post with a password is not sent.
  *
  * @since 16.4.0
  */
 function sn_jev_collision_check( $post_id, $force = false ) {
 	$post = get_post( (int) $post_id );
-	if ( ! $post || 'post' !== $post->post_type ) {
+	if ( ! $post || 'post' !== $post->post_type || '' !== (string) ( $post->post_password ?? '' ) ) {
 		return array( 'error' => 'not-a-note' );
 	}
 	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {

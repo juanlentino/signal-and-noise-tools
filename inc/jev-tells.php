@@ -215,11 +215,12 @@ function sn_jev_tells_judge( array $answers, array $paragraphs ) {
 /**
  * Judge one note now and store the reading on it. Skips the request when
  * the paragraphs have not changed; the deterministic tells are recomputed
- * every time (they cost nothing).
+ * every time (they cost nothing). The text of a post with a password is
+ * not sent.
  */
 function sn_jev_tells_check( $post_id, $force = false ) {
 	$post = get_post( (int) $post_id );
-	if ( ! $post || 'post' !== $post->post_type ) {
+	if ( ! $post || 'post' !== $post->post_type || '' !== (string) ( $post->post_password ?? '' ) ) {
 		return array( 'error' => 'not-a-note' );
 	}
 	$paragraphs = sn_jev_tells_paragraphs( $post->post_content );
@@ -272,8 +273,9 @@ add_action( 'init', function () {
 } );
 
 /**
- * The corpus pass: every published note, one request each, one option. A
- * reading, never a remedy: published notes are not edited.
+ * The corpus pass: the newest 200 published notes without a password, one
+ * request each, one option. A reading, never a remedy: published notes are not
+ * edited.
  *
  * @return array{ok:bool,judged:int,failed:int,flagged:int,error:string}
  */
@@ -281,7 +283,7 @@ function sn_jev_tells_pass() {
 	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
 		return array( 'ok' => false, 'judged' => 0, 'failed' => 0, 'flagged' => 0, 'error' => 'no-key' );
 	}
-	$ids    = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 200, 'fields' => 'ids', 'no_found_rows' => true ) );
+	$ids    = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => 200, 'fields' => 'ids', 'no_found_rows' => true ) );
 	$notes  = array();
 	$judged = 0;
 	$failed = 0;

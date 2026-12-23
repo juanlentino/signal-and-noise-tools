@@ -39,8 +39,8 @@
  * feature ledger's buckets must sum to the total the cap reads. Same YYYY-MM
  * shape as SN_AI_SPEND_ROLLUP_OPT, same SN_AI_SPEND_MONTHS window.
  *
- * A call that cannot be priced (a model id the pricing table lacks, zero
- * tokens) is COUNTED in a sibling option, never a silent $0.00.
+ * A call that cannot be priced (a model without a price, zero tokens) is
+ * COUNTED in a sibling option, never a silent $0.00.
  *
  * Cache tokens: the provider sums cache reads and writes into the prompt
  * count (WordPress/ai-provider-for-anthropic#33), so every prompt token is
@@ -189,7 +189,7 @@ add_action( 'wp_ai_client_after_generate_result', 'snt_ai_spend_record_call' );
 /**
  * Price one call carrying `{ usage, model }` into a spend bucket, or count it
  * in the unpriced bucket when it cannot be priced (usage or model absent, a
- * model id the table lacks, zero tokens).
+ * model without a price, zero tokens).
  *
  * @param array  $run          `usage` { prompt, completion } and `model` { id }.
  * @param string $spend_opt    YYYY-MM option for the dollar figure.

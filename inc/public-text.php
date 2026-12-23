@@ -6,7 +6,8 @@
  * prints it, signs it or indexes it for people who are not signed in:
  *
  *   sn_post_text_is_public()         is the text of this post public at all?
- *   sn_scheduled_visible_content()   which part of its body is on the page now?
+ *   sn_scheduled_visible_content()   which part of its body is on the page now:
+ *                                    no hidden block, no closed Scheduled one.
  *
  * Both read what is stored, never the reader: the edge keeps one copy of a page
  * for everybody, so an answer cannot depend on one visitor's password cookie.
@@ -55,33 +56,62 @@ function sn_scheduled_block_is_open( array $attrs ) {
 }
 
 /**
- * A stored body as the page holds it now: a Scheduled block whose window is
- * closed is cut out whole, with everything nested in it, and an open one loses
- * only its two delimiters, because the page adds no wrapper either.
+ * Whether core prints nothing for a block because its author hides it with the
+ * editor's own setting. Core decides it the same way for every type it knows
+ * (wp_render_block_visibility_support()). A block that is hidden only on some
+ * screen sizes is in the page source, so it is not hidden here.
+ *
+ * @param string $name  Block type, namespace included.
+ * @param array  $attrs The block's attributes.
+ * @return bool
+ */
+function sn_block_is_hidden( $name, array $attrs ) {
+	return false === ( $attrs['metadata']['blockVisibility'] ?? null )
+		&& WP_Block_Type_Registry::get_instance()->is_registered( $name );
+}
+
+/**
+ * A stored body as the page holds it now: a hidden block, and a Scheduled block
+ * whose window is closed, are cut out whole, with everything nested in them. An
+ * open Scheduled block loses only its two delimiters, because the page adds no
+ * wrapper either.
  *
  * Core's WP_Block_Processor finds the blocks, as it does for the page itself.
  * Every other byte is returned as stored: nothing is parsed and written again,
- * and a body without a Scheduled block comes back identical.
+ * and a body without such a block comes back identical.
  *
  * @param string $content Stored block markup (post_content).
  * @return string
  */
 function sn_scheduled_visible_content( $content ) {
 	$content = (string) $content;
-	if ( false === strpos( $content, 'signal-noise/scheduled' ) ) {
+	if ( ! preg_match( '~signal-noise/scheduled|blockVisibility|\\\\u~', $content ) ) { // \u: JSON may write any letter of the setting's name that way.
 		return $content;
 	}
 	$out   = '';
 	$kept  = 0;
+	$open  = 0;
 	$block = new WP_Block_Processor( $content );
-	while ( $block->next_delimiter( 'signal-noise/scheduled' ) ) {
-		$span = $block->get_span();
-		$out .= substr( $content, $kept, $span->start - $kept );
-		if ( WP_Block_Processor::OPENER === $block->get_delimiter_type() && ! sn_scheduled_block_is_open( $block->allocate_and_return_parsed_attributes() ?? array() ) ) {
-			$block->extract_full_block_and_advance(); // closed: on to its own closer.
-			$span = $block->get_span();
+	while ( $block->next_delimiter() ) {
+		$type = $block->get_delimiter_type();
+		if ( WP_Block_Processor::CLOSER === $type && 0 === $open ) {
+			break; // it closes nothing: core prints the rest of the body as it stands.
 		}
-		$kept = $span ? $span->start + $span->length : strlen( $content ); // no closer: core closes it at the end.
+		$name      = (string) $block->get_block_type();
+		$attrs     = $block->allocate_and_return_parsed_attributes() ?? array();
+		$opener    = WP_Block_Processor::OPENER === $type;
+		$scheduled = 'signal-noise/scheduled' === $name;
+		$cut       = sn_block_is_hidden( $name, $attrs ) || ( $scheduled && $opener && ! sn_scheduled_block_is_open( $attrs ) );
+		$span      = $block->get_span();
+		if ( $cut || $scheduled ) {
+			$out .= substr( $content, $kept, $span->start - $kept );
+			if ( $cut && $opener ) {
+				$block->extract_full_block_and_advance(); // on to its own closer.
+				$span = $block->get_span();
+			}
+			$kept = $span ? $span->start + $span->length : strlen( $content ); // no closer: core closes it at the end.
+		}
+		$open += WP_Block_Processor::CLOSER === $type ? -1 : (int) ( $opener && ! $cut );
 	}
 	return $out . substr( $content, $kept );
 }

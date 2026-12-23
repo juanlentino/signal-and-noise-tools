@@ -114,7 +114,8 @@ add_action( SN_SCHEDULE_FIRE_HOOK, 'sn_schedule_fire' );
  *
  * Boundaries that had passed when a purge was sent share it. One that passes
  * later in the same request, and one whose turn comes after a repeat, sends its
- * own (the memo is in schedule-cache.php).
+ * own. A window with no start shares any purge the request has sent (the memo is
+ * in schedule-cache.php).
  *
  * @param array    $row A schedule row.
  * @param int|null $due When the boundary passed (Unix time); null for a window with no start.
@@ -159,8 +160,8 @@ function sn_schedule_clear_row_crons( $row_id ) {
  *      status has not advanced to match, call sn_schedule_fire( id ) to run the
  *      missed transition NOW. The predicate is the inverse of the fire state
  *      machine's "is anything due":
- *        - a queued/error row whose start has passed, or an error row with no
- *          start (reveal overdue), OR
+ *        - a queued/error row with no start, or whose start has passed (reveal
+ *          overdue), OR
  *        - an active/error row whose end has passed (hide overdue), OR
  *        - a queued row whose end has passed (both-passed missed event).
  *      A `done` row is terminal and never re-fires; an `active` row with no end
@@ -192,7 +193,7 @@ function sn_schedule_reconcile() {
 
 		// CATCH UP a missed boundary: is anything due that the status has not
 		// advanced past? Mirrors the fire state machine's due-tests.
-		$reveal_overdue = null === $start_ts ? 'error' === $status : $now >= $start_ts && in_array( $status, array( 'queued', 'error' ), true );
+		$reveal_overdue = ( null === $start_ts || $now >= $start_ts ) && in_array( $status, array( 'queued', 'error' ), true );
 		$hide_overdue   = ( null !== $end_ts && $now >= $end_ts && in_array( $status, array( 'queued', 'active', 'error' ), true ) );
 		if ( $reveal_overdue || $hide_overdue ) {
 			sn_schedule_fire( $row_id );

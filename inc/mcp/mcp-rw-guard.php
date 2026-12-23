@@ -712,7 +712,20 @@ function sn_mcp_rw_guard_run_route_audit( $response, $handler = null, $request =
 	return $response;
 }
 
+/**
+ * rest_pre_dispatch, after every guard: a refusal as the response core makes of
+ * it for a direct call. A batch call hands each guard's answer on as it is, to
+ * filters of core that take a response, so there it is one already.
+ *
+ * @param mixed $result
+ * @return mixed
+ */
+function sn_mcp_refusal_as_response( $result ) {
+	return is_wp_error( $result ) ? rest_convert_error_to_response( $result ) : $result;
+}
+
 if ( function_exists( 'add_filter' ) ) {
+	add_filter( 'rest_pre_dispatch', 'sn_mcp_refusal_as_response', PHP_INT_MAX );
 	add_filter( 'rest_pre_dispatch', 'sn_mcp_rw_guard_run_route', 10, 3 );
 	add_filter( 'rest_request_before_callbacks', 'sn_mcp_rw_guard_run_route_before', 10, 3 );
 	add_filter( 'rest_request_after_callbacks', 'sn_mcp_rw_guard_run_route_audit', 10, 3 );

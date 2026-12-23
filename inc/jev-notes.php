@@ -173,11 +173,12 @@ function sn_jev_data() {
 	return is_array( $d ) && isset( $d['synced_at'] ) ? $d : null;
 }
 
-/** Every published and scheduled note, ids only. */
+/** The newest 200 published and scheduled notes without a password, ids only. */
 function sn_jev_note_ids() {
 	$ids = get_posts( array(
 		'post_type'      => 'post',
 		'post_status'    => array( 'publish', 'future' ),
+		'has_password'   => false,
 		'posts_per_page' => 200,
 		'fields'         => 'ids',
 		'orderby'        => 'date',

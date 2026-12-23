@@ -5,8 +5,8 @@
  * 2026-10-18: nothing recorded who made an account, granted a role, changed
  * an account's email, opened registration, changed the default role or the
  * site admin email, or activated, deactivated or deleted a plugin or switched
- * the theme. These rows ride the existing `sn_audit_log_v1` blob as a bounded
- * list, shaped like `login_success`: capped at SN_AUDIT_CHANGES_CAP (oldest
+ * the theme. These rows are a bounded list beside the sign-in rows
+ * (inc/audit-log-events.php): capped at SN_AUDIT_CHANGES_CAP (oldest
  * dropped) and pruned by the retention window. Each row is a time, a kind, the
  * signed-in username that made it, the account or item it touched, and a
  * short detail (role names, a theme name). No IP address, no email address,
@@ -43,10 +43,7 @@ function snt_audit_record_change_impl( $kind, $subject, $detail = '', $high = fa
 		$user  = function_exists( 'wp_get_current_user' ) ? wp_get_current_user() : null;
 		$actor = is_object( $user ) && ! empty( $user->ID ) ? (string) $user->user_login : '';
 	}
-	$blob = snt_audit_get_blob();
-	$rows = isset( $blob['changes'] ) && is_array( $blob['changes'] ) ? $blob['changes'] : array();
-
-	$rows[] = array(
+	$row = array(
 		'ts'      => time(),
 		'kind'    => (string) $kind,
 		'actor'   => (string) $actor,
@@ -54,8 +51,13 @@ function snt_audit_record_change_impl( $kind, $subject, $detail = '', $high = fa
 		'detail'  => (string) $detail,
 		'high'    => (bool) $high,
 	);
-	$blob['changes'] = snt_audit_trim_changes( $rows, SN_AUDIT_CHANGES_CAP );
-	update_option( SN_AUDIT_OPTION, $blob, true );
+	snt_audit_update_events(
+		static function ( $events ) use ( $row ) {
+			$events['changes'][] = $row;
+			$events['changes']   = snt_audit_trim_changes( $events['changes'], SN_AUDIT_CHANGES_CAP );
+			return $events;
+		}
+	);
 }
 
 /**
@@ -107,7 +109,7 @@ function snt_audit_get_changes_impl( $days = 30 ) {
 	$days   = max( 1, min( (int) sn_setting( 'audit.retention_days', 90 ), (int) $days ) );
 	$cutoff = time() - $days * DAY_IN_SECONDS;
 	$out    = array();
-	foreach ( (array) ( snt_audit_get_blob()['changes'] ?? array() ) as $row ) {
+	foreach ( snt_audit_get_events()['changes'] as $row ) {
 		if ( ! is_array( $row ) || (int) ( $row['ts'] ?? 0 ) < $cutoff ) {
 			continue;
 		}
@@ -133,12 +135,12 @@ function snt_audit_get_changes_impl( $days = 30 ) {
 /**
  * Drop changes older than the cutoff. Used by snt_audit_prune_impl().
  *
- * @param array $blob   The audit blob.
+ * @param array $events The audit log's rows (snt_audit_get_events()).
  * @param int   $cutoff Unix time; older rows go.
- * @return array{0:array,1:int} The pruned blob and how many rows were dropped.
+ * @return array{0:array,1:int} The pruned rows and how many were dropped.
  */
-function snt_audit_prune_changes( array $blob, $cutoff ) {
-	$rows = isset( $blob['changes'] ) && is_array( $blob['changes'] ) ? $blob['changes'] : array();
+function snt_audit_prune_changes( array $events, $cutoff ) {
+	$rows = isset( $events['changes'] ) && is_array( $events['changes'] ) ? $events['changes'] : array();
 	$kept = array_values(
 		array_filter(
 			$rows,
@@ -147,8 +149,8 @@ function snt_audit_prune_changes( array $blob, $cutoff ) {
 			}
 		)
 	);
-	$blob['changes'] = $kept;
-	return array( $blob, count( $rows ) - count( $kept ) );
+	$events['changes'] = $kept;
+	return array( $events, count( $rows ) - count( $kept ) );
 }
 
 /**

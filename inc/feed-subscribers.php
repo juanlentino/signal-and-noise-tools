@@ -25,6 +25,8 @@ const SNT_FEED_SUBS_OPT     = 'snt_feed_subscribers';
 const SNT_FEED_SUBS_DAYS    = 90;
 const SNT_FEED_SUBS_PER_DAY = 200;     // keys kept per bucket per day; bounds a UA-spraying flood (90 days stay ~3 MB).
 const SNT_FEED_SUBS_CAP     = 1000000; // a claim above this is spoofed or broken: capped and flagged.
+// The readers that report a count, by the name the parser gives them; any other name is shown as "(other)".
+const SNT_FEED_SUBS_READERS = array( 'Feedly', 'NewsBlur Feed Fetcher', 'Feedbin', 'inoreader.com', 'Inoreader', 'theoldreader.com', 'BazQux' );
 
 /**
  * Parse a fetcher UA. PURE.
@@ -92,6 +94,18 @@ function snt_feed_subs_day( array $row ) {
 }
 
 /**
+ * The fetcher of a stored key as the summary shows it: a reader on the list by
+ * its name, or "(other)". The stored name comes from a User-Agent. PURE.
+ *
+ * @param string $key "fetcher|feed".
+ * @return string
+ */
+function snt_feed_subs_label( $key ) {
+	$known = array_combine( array_map( 'strtolower', SNT_FEED_SUBS_READERS ), SNT_FEED_SUBS_READERS );
+	return $known[ strtolower( (string) strtok( (string) $key, '|' ) ) ] ?? '(other)';
+}
+
+/**
  * The 7-day reading: the busiest day's estimate in the last 7 days. Not the
  * latest day, which is partial until every fetcher has polled; never a sum
  * of days, which would count the same subscribers seven times. PURE.
@@ -111,7 +125,7 @@ function snt_feed_subs_summary( array $store, $now ) {
 	$row  = null === $peak ? array() : (array) $store[ $peak ];
 	$aggs = array();
 	foreach ( (array) ( $row['agg'] ?? array() ) as $key => $n ) {
-		$f          = strtok( (string) $key, '|' );
+		$f          = snt_feed_subs_label( $key );
 		$aggs[ $f ] = ( $aggs[ $f ] ?? 0 ) + (int) $n;
 	}
 	arsort( $aggs );
@@ -127,7 +141,7 @@ function snt_feed_subs_summary( array $store, $now ) {
 		'peak_day'       => $peak,
 		'aggregators'    => $list,
 		'direct_readers' => count( (array) ( $row['direct'] ?? array() ) ),
-		'flagged'        => array_values( array_unique( array_map( static fn( $k ) => strtok( (string) $k, '|' ), array_keys( (array) ( $row['flag'] ?? array() ) ) ) ) ),
+		'flagged'        => array_values( array_unique( array_map( 'snt_feed_subs_label', array_keys( (array) ( $row['flag'] ?? array() ) ) ) ) ),
 	);
 }
 

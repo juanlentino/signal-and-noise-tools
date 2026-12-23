@@ -45,23 +45,34 @@ function sn_og_sync_card_on_save( $post_id, $post ) {
 }
 
 /**
+ * Draw the card of a Spanish page again: it may quote its English page, so it
+ * follows a save and a permanent delete of that page.
+ *
+ * @param int $en_id The English page's id.
+ */
+function sn_og_sync_spanish_card( $en_id ) {
+	$es = function_exists( 'sn_lang_es_counterpart' ) ? sn_lang_es_counterpart( $en_id ) : 0;
+	if ( $es && sn_og_sync_card_on_save( $es, get_post( $es ) ) && function_exists( 'sn_cf_purge_prefix' ) ) {
+		sn_cf_purge_prefix( sn_og_upload_dir()['url'] . '/post-' . $es . '.png' ); // its ?v= is the Spanish page's own date.
+	}
+}
+
+/**
  * Rebuild the cached card whenever a post or page is saved. Skips
- * revisions/autosaves; delegates the rest to sn_og_sync_card_on_save(). The
- * card of a Spanish page may quote its English page, so it follows that save.
+ * revisions/autosaves; delegates the rest to sn_og_sync_card_on_save().
  */
 add_action( 'wp_after_insert_post', function( $post_id, $post, $update, $post_before ) {
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 		return;
 	}
 	sn_og_sync_card_on_save( $post_id, $post );
-	$es = function_exists( 'sn_lang_es_counterpart' ) ? sn_lang_es_counterpart( $post_id ) : 0;
-	if ( $es && sn_og_sync_card_on_save( $es, get_post( $es ) ) && function_exists( 'sn_cf_purge_prefix' ) ) {
-		sn_cf_purge_prefix( sn_og_upload_dir()['url'] . '/post-' . $es . '.png' ); // its ?v= is the Spanish page's own date.
-	}
+	sn_og_sync_spanish_card( $post_id );
 }, 20, 4 );
 
 // A permanent delete never reaches the save hook, so it removes the card itself.
+// The Spanish card waits until the page is gone, from the cache too.
 add_action( 'before_delete_post', 'sn_og_delete_card', 10, 1 );
+add_action( 'after_delete_post', 'sn_og_sync_spanish_card', 10, 1 );
 
 /**
  * Backfill option flag — set to a unix timestamp once the migration

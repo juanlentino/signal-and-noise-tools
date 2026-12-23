@@ -36,14 +36,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/html-hrefs.php'; // sn_html_a_hrefs(): link targets, read by core's HTML parser.
+require_once __DIR__ . '/host-name.php'; // sn_host_name(), sn_host_same_site().
 
 /** The four states, in descending order of what the site can actually claim. */
 const SN_CIT_TIERS = array( 'verified', 'unattributed', 'asserted', 'unverified' );
 
 /**
- * Normalise a URL for comparison: lowercase scheme and host, drop a default
- * port, drop the fragment, drop a trailing slash on the path. The query is
- * KEPT — ?p=12 and ?p=13 are different targets. Pure.
+ * Normalize a URL for comparison: lowercase scheme and host, drop the host's
+ * final dot, drop a default port, drop the fragment, drop a trailing slash on
+ * the path. The query is KEPT: ?p=12 and ?p=13 are different targets. Pure.
  *
  * @param string $url
  * @return string '' when the input is not a usable absolute http(s) URL.
@@ -58,7 +59,10 @@ function sn_cit_normalize_url( $url ) {
 	if ( 'http' !== $scheme && 'https' !== $scheme ) {
 		return '';
 	}
-	$host = strtolower( $parts['host'] );
+	$host = sn_host_name( $parts['host'] );
+	if ( '' === $host ) {
+		return '';
+	}
 	$port = '';
 	if ( ! empty( $parts['port'] ) ) {
 		$default = ( 'https' === $scheme ) ? 443 : 80;

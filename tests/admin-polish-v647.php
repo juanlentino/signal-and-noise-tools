@@ -121,6 +121,8 @@ ap_ok( false !== strpos( $h, 'class="sn-fieldset"' ), '#2 Maintenance block is c
 // ── Group: rss glance hero (#4) ─────────────────────────────────────────────
 echo "\nGroup: rss — activity hero via the shared glance grid\n";
 require_once __DIR__ . '/../inc/rss-feed-tracker.php';
+if ( ! defined( 'DAY_IN_SECONDS' ) ) { define( 'DAY_IN_SECONDS', 86400 ); }
+$GLOBALS['wpdb'] = new class() { public $prefix = 'wp_'; public function prepare( $sql ) { return $sql; } public function get_col( $sql ) { return array(); } }; // no day was full
 $stats = array(
 	'windows'     => array(
 		1  => array( 'total' => 5, 'uniques' => 3 ),

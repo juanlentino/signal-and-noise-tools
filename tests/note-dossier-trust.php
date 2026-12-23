@@ -40,6 +40,7 @@ function sn_cit_approval_state( $r ) { return 'state:' . ( $r->tier ?? '' ) . ':
 function sn_cit_ago_label( $gmt ) { return null === $gmt || '' === $gmt ? 'never' : '2 hours ago'; }
 function snt_desktop_admin_url( $slug, $sub = '' ) { return 'https://example.test/wp-admin/admin.php?page=sn-theme-options&slug=' . $slug . '&sub=' . $sub; }
 
+require __DIR__ . '/../inc/analytics-rows.php'; // the hostname rule.
 require __DIR__ . '/../inc/note-dossier.php';
 require __DIR__ . '/../inc/note-dossier-trust.php';
 
@@ -69,7 +70,16 @@ $signer = by_heading( $b, 'Signer' );
 ok( 'success' === $signer['tone'] && false !== strpos( $signer['text'], 'sn-ed25519-2026-07' ) && false !== strpos( $signer['text'], 'the followed key' ), 'signed by the followed key, and the ledger publishes it' );
 $cits = by_heading( $b, 'Citations received' );
 ok( 0 === strpos( (string) ( $cits['rows'][0]['note'] ?? '' ), 'state:' . $cits['rows'][0]['tier']['text'] . ':' ) && in_array( 'On the note', array_column( $cits['columns'] ?? array(), 'label' ), true ), 'citations: each row says whether it is on the note, read through sn_cit_approval_state(), in an "On the note" column' );
-ok( 'table' === $cits['kind'] && 2 === count( $cits['rows'] ) && 'success' === $cits['rows'][0]['tier']['tone'] && 'A post' === $cits['rows'][0]['source'] && 'x.example.net' === $cits['rows'][1]['source'] && 'never' === $cits['rows'][1]['checked'], 'citations: tier as a toned cell, title or host, never vs a time' );
+ok( 'table' === $cits['kind'] && 2 === count( $cits['rows'] ) && 'success' === $cits['rows'][0]['tier']['tone'] && 'blog.example.org' === $cits['rows'][0]['source'] && 'x.example.net' === $cits['rows'][1]['source'] && 'never' === $cits['rows'][1]['checked'], 'citations: tier as a toned cell, the citing page by its host, never vs a time' );
+$sn_all_cits       = $GLOBALS['__cits'];
+$GLOBALS['__cits'] = array(
+	(object) array( 'tier' => 'asserted', 'source_url' => 'https://www.Blog.example.org/p?a=words+here', 'source_title' => 'A sentence that the other page chose for its title', 'last_checked_gmt' => null ),
+	(object) array( 'tier' => 'asserted', 'source_url' => 'words that are no address', 'source_title' => 'Another title', 'last_checked_gmt' => null ),
+	(object) array( 'tier' => 'asserted', 'source_url' => 'https://not a host/x', 'source_title' => '', 'last_checked_gmt' => null ),
+);
+$cits = by_heading( sn_note_dossier_trust( 7, $fetch ), 'Citations received' );
+ok( array( 'blog.example.org', '(invalid)', '(invalid)' ) === array_column( $cits['rows'], 'source' ), 'citations: the source is a hostname or (invalid), never the title or the address of the other page' );
+$GLOBALS['__cits'] = $sn_all_cits;
 
 // 2026-10-17: the author's change class per version, as its own block, set
 // apart from the anchor proof: a label, not something the signature covers.

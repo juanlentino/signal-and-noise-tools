@@ -122,6 +122,34 @@ $GLOBALS['answer'] = static function ( $sql ) use ( $respond ) { return false !=
 ok( false === sn_analytics_live_slots_step( $hour ) && ! isset( $GLOBALS['o'][ SN_ANALYTICS_LIVE_SLOTS_OPT ] ), 'one failed read: no write, the next refresh tries again' );
 ok( false === sn_analytics_live_slots_step( null ), 'an hour that was not read: nothing to store' );
 
+echo "\nGroup: a list that reached its row limit is stored as not read\n";
+$many = static fn( $n, $key ) => array_map( static fn( $i ) => array( 'slot' => (string) ( $last - 300 ), $key => "x$i.test", 'readers' => 1 ), range( 1, $n ) );
+$GLOBALS['answer'] = static function ( $sql ) use ( $respond, $many ) { return false !== strpos( $sql, 'blob2 AS path' ) ? $many( SN_ANALYTICS_LIVE_SLOTS_ROWS, 'path' ) : $respond( $sql ); };
+$log = (string) tempnam( sys_get_temp_dir(), 'slots' );
+$was = ini_set( 'error_log', $log );
+sn_analytics_live_slots_step( $hour );
+ini_set( 'error_log', (string) $was );
+ok( 1 === substr_count( (string) file_get_contents( $log ), 'the pages read reached its row limit' ), 'one line in the error log names the list' );
+unlink( $log );
+$slot = sn_analytics_live_slots( 1 );
+$slot = end( $slot );
+ok( $last === $slot['t'] && null === $slot['pages'] && 2 === $slot['readers'] && array( 'Direct', 'Google' ) === array_column( $slot['sources'], 'label' ), 'pages at the limit are null, and the readers and sources of the slot are stored' );
+$html = sn_analytics_live_slot_detail_html( $slot, $last );
+ok( 1 === substr_count( $html, 'Not read.' ) && false === strpos( $html, 'Nobody on a published page.' ) && false !== strpos( $html, 'Google' ), 'the admin says that list was not read, never that nobody was there' );
+$GLOBALS['o']      = array();
+$GLOBALS['answer'] = static function ( $sql ) use ( $respond, $many ) { return false !== strpos( $sql, ' AS host, ' ) ? $many( SN_ANALYTICS_LIVE_SLOTS_ROWS, 'host' ) : $respond( $sql ); };
+sn_analytics_live_slots_step( $hour );
+$slot = $GLOBALS['o'][ SN_ANALYTICS_LIVE_SLOTS_OPT ][ $last ];
+ok( null === $slot['sources'] && array( 'Alpha' ) === array_column( $slot['pages'], 'label' ) && array( 'arrived', 'classes', 'engaged', 'pages', 'readers', 'sources' ) === ( static function ( $k ) { sort( $k ); return $k; } )( array_keys( $slot ) ), 'sources at the limit are null the same way, and the slot keeps its shape' );
+$html = sn_analytics_live_slot_detail_html( array( 't' => $last ) + $slot, $last );
+ok( 1 === substr_count( $html, 'Not read.' ) && false === strpos( $html, 'No arrivals.' ), 'the admin says that list was not read, never that nobody arrived' );
+$GLOBALS['o']      = array();
+$GLOBALS['answer'] = static function ( $sql ) use ( $respond, $many ) { return false !== strpos( $sql, ' AS host, ' ) ? $many( SN_ANALYTICS_LIVE_SLOTS_ROWS - 1, 'host' ) : $respond( $sql ); };
+sn_analytics_live_slots_step( $hour );
+$slot = $GLOBALS['o'][ SN_ANALYTICS_LIVE_SLOTS_OPT ][ $last ];
+ok( array() === $slot['sources'] && false !== strpos( sn_analytics_live_slot_detail_html( array( 't' => $last ) + $slot, $last ), 'No arrivals.' ), 'one row below the limit, a slot without a source is a measured empty list' );
+$GLOBALS['o'] = array();
+
 echo "\nGroup: kept 24 hours, then gone\n";
 $GLOBALS['answer'] = $respond;
 $GLOBALS['o'][ SN_ANALYTICS_LIVE_SLOTS_OPT ] = array( $cur - 86400 - 600 => array( 'readers' => 5 ), $cur - 86400 + 600 => array( 'readers' => 4 ) );

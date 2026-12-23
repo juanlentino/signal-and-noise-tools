@@ -135,7 +135,7 @@ add_action( 'wp_abilities_api_init', function() {
 				'view'     => array( 'type' => 'string', 'enum' => array( 'summary', 'counters', 'logins' ) ),
 				'summary'  => array(
 					'type'        => array( 'object', 'null' ),
-					'description' => 'Non-null only for view=summary: { last_24h, last_7d_vs_prior, unique_attackers_24h, guard }.',
+					'description' => 'Non-null only for view=summary: { last_24h, last_7d_vs_prior, unique_attackers_24h, unique_ips_floor, guard }. unique_ips_floor true: the day saw more addresses than the count holds.',
 				),
 				'counters' => array(
 					'type'        => array( 'array', 'null' ),
