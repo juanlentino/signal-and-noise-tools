@@ -103,7 +103,7 @@ function sn_mcp_rw_credential_scope( $result, $server = null, $request = null ) 
 		return $result;
 	}
 	if ( function_exists( 'sn_mcp_rw_audit_record' ) ) {
-		// Truncated: the route is caller-chosen, and the row is stored as is.
+		// Truncated: the route is caller-chosen.
 		sn_mcp_rw_audit_record( ( $tag ?? 'route:' ) . substr( $route, 0, 120 ), array(), 'denied', $error );
 	}
 	return $error;

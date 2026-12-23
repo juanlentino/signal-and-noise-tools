@@ -84,6 +84,12 @@ if ( ! function_exists( 'parse_blocks' ) ) {
 		return $GLOBALS['__test_blocks'][ $content ] ?? array();
 	}
 }
+// UTC now: before every date below, unless a case moves it.
+$GLOBALS['__now'] = strtotime( '2026-06-01 00:00:00 UTC' );
+if ( ! function_exists( 'current_time' ) ) {
+	function current_time( $type, $gmt = 0 ) { return $GLOBALS['__now']; }
+}
+
 // Cron re-arm: record-only. Each call appends a [ event, args, ts? ] tuple.
 if ( ! function_exists( 'wp_clear_scheduled_hook' ) ) {
 	function wp_clear_scheduled_hook( $hook, $args = array() ) {
@@ -413,6 +419,32 @@ ok(
 	strtotime( $by_sid['uuid-a']['starts_at'] . ' UTC' ) === strtotime( '2026-07-01T00:00:00 UTC' ),
 	'normalized starts_at parses to the same UTC instant as the raw block value'
 );
+
+// ─── Group: a save after a boundary ───────────────────────────────────
+echo "\nGroup: a save after a boundary has passed\n";
+$GLOBALS['wpdb']->rows[ $table ] = array();
+$windows = array(
+	ss_block( 'open', '2026-07-01T00:00:00', '2026-09-01T00:00:00' ),
+	ss_block( 'over', '2026-07-01T00:00:00', '2026-08-01T00:00:00' ),
+	ss_block( 'later', '2026-08-15T00:00:01', '' ),
+	ss_block( 'until', '', '2026-09-01T00:00:00' ),
+);
+$GLOBALS['__now'] = strtotime( '2026-08-15 00:00:00 UTC' );
+foreach ( array( 'the first save', 'the next one' ) as $n => $which ) {
+	ss_reset();
+	$GLOBALS['__test_blocks']['POST-150'] = $windows;
+	sn_schedule_sync_post( 150, ss_post( 150, 'POST-150', 0 === $n ? 'publish' : 'draft' ) );
+	ok( array( 'open' => 'active', 'over' => 'done', 'later' => 'queued', 'until' => 'active' ) === array_column( ss_rows_for( 150 ), 'status', 'schedule_id' ), "$which records where each window is now" );
+	ok( array( '2026-08-15 00:00:01', '2026-09-01 00:00:00', '2026-09-01 00:00:00' ) === ( static function () { $at = array_map( static fn( $s ) => gmdate( 'Y-m-d H:i:s', $s['ts'] ), $GLOBALS['__test_scheduled'] ); sort( $at ); return $at; } )(), 'and only the boundaries still to come are armed' );
+}
+sn_schedule_upsert( array( 'schedule_id' => 'open', 'target_ref' => '151', 'status' => 'error' ) ); // the same block, copied into another post.
+sn_schedule_sync_post( 150, ss_post( 150, 'POST-150' ) );
+ok( 'active' === array_column( ss_rows_for( 150 ), 'status', 'schedule_id' )['open'], 'a purge refused for another post says nothing about this one' );
+foreach ( $GLOBALS['wpdb']->rows[ $table ] as $i => $row ) { $GLOBALS['wpdb']->rows[ $table ][ $i ]['status'] = 'error'; }
+sn_schedule_sync_post( 150, ss_post( 150, 'POST-150' ) );
+ok( array( 'open' => 'error', 'over' => 'error', 'later' => 'queued', 'until' => 'error' ) === array_column( ss_rows_for( 150 ), 'status', 'schedule_id' ), 'a boundary whose purge was refused stays on the list the tick tries again' );
+$GLOBALS['wpdb']->rows[ $table ] = array_values( array_filter( $GLOBALS['wpdb']->rows[ $table ], static fn( $r ) => ! in_array( (string) $r['target_ref'], array( '150', '151' ), true ) ) );
+$GLOBALS['__now'] = strtotime( '2026-06-01 00:00:00 UTC' );
 
 // ─── Group: idempotent re-save ────────────────────────────────────────
 echo "\nGroup: idempotent re-save (same blocks)\n";

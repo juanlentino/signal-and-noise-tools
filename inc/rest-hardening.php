@@ -46,9 +46,9 @@ function snt_rest_hardening_endpoints( $endpoints ) {
 add_filter( 'rest_endpoints', 'snt_rest_hardening_endpoints' );
 
 /**
- * Empty content.rendered / excerpt.rendered for anonymous callers, leaving
- * every other field intact. Emptied rather than unset so schema-validating
- * clients keep a well-formed response — the payload is the leak, not the shape.
+ * Empty content.rendered / excerpt.rendered and the footnotes for anonymous
+ * callers, leaving every other field intact. Emptied rather than unset so
+ * schema-validating clients keep a well-formed response.
  *
  * @param object $response Prepared REST response.
  * @return object
@@ -64,6 +64,9 @@ function snt_rest_hardening_strip_rendered( $response ) {
 		if ( isset( $response->data[ $field ]['rendered'] ) ) {
 			$response->data[ $field ]['rendered'] = '';
 		}
+	}
+	if ( isset( $response->data['meta']['footnotes'] ) ) {
+		$response->data['meta']['footnotes'] = '';
 	}
 	return $response;
 }

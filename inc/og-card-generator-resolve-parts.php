@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_scheduled_visible_content().
+
 /**
  * Resolve the upload dir for OG cards. Creates the subdirectory on
  * first call. Returns false if WP can't determine an upload dir at all
@@ -51,9 +53,7 @@ function sn_og_upload_dir() {
  * @return bool
  */
 function sn_og_card_allowed_for_post( $post ) {
-	return $post
-		&& 'publish' === (string) ( $post->post_status ?? '' )
-		&& '' === (string) ( $post->post_password ?? '' );
+	return sn_post_text_is_public( $post );
 }
 
 /**
@@ -272,8 +272,7 @@ function sn_og_card_dek_source( $post ) {
 			return $html . ' ';
 		};
 		// Shortcodes go BEFORE the blocks are rendered, not after: a
-		// render_block listener may expand one (inc/reading-time.php turns
-		// [sn_reading_time] into "6 min read"), and the dek never carried a
+		// render_block listener may expand one, and the dek never carried a
 		// shortcode's output.
 		add_filter( 'render_block', $gap );
 		try {

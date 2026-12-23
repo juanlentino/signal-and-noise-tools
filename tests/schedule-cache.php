@@ -93,6 +93,8 @@ $GLOBALS['__cf_purge_calls']  = array();
 $ret = sn_schedule_purge_urls( array( 'https://example.com/x' ) );
 ok( $ret === false, 'configured: forwards a false return from sn_cf_purge_urls' );
 ok( count( $GLOBALS['__cf_purge_calls'] ) === 1, 'configured: sn_cf_purge_urls still called when it returns false' );
+sn_schedule_purge_urls( array( 'https://example.com/x' ) );
+ok( count( $GLOBALS['__cf_purge_calls'] ) === 2, 'configured: a refused purge is sent again when it is asked for again' );
 
 // ─── Group: unconfigured -> false, NOT called ─────────────────────────
 echo "\nGroup: unconfigured\n";

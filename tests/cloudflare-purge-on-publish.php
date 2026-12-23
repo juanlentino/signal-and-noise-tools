@@ -224,8 +224,22 @@ foreach ( array( 'an edit' => array( 'publish', 'publish' ), 'a first publish' =
 	$r = fire( $s[0], $s[1] );
 	$b = $bodies();
 	ok( array( 'tags' => array( 'sn-render' ) ) === $b[0] && ! $r['everything'], "$what: one tag purge, never the whole zone" );
-	ok( array( 'https://example.test/wp-sitemap.xml', 'https://example.test/notes/post-7/?output_format=markdown' ) === array_values( array_filter( $r['urls'], static fn( $u ) => false === strpos( $u, 'wp-sitemap-posts-' ) ) ) && ! in_array( 'https://example.test/notes/post-7/', $r['urls'], true ), "$what: the only URLs sent are core's sitemaps and the post's Markdown twin, which carry no tag" );
+	ok( array( 'https://example.test/wp-sitemap.xml', 'https://example.test/notes/post-7/?output_format=markdown' ) === array_values( array_filter( $r['urls'], static fn( $u ) => false === strpos( $u, 'wp-sitemap-posts-' ) ) ) && ! in_array( 'https://example.test/notes/post-7/', $r['urls'], true ), "$what: the only URLs sent are core's sitemaps and the post's Markdown twin, at their plain addresses" );
 }
+
+echo "\nGroup: a published post deleted for good\n";
+$delete = static function ( $status, $type = 'post' ) use ( $bodies ) {
+	$GLOBALS['__http'] = array();
+	foreach ( $GLOBALS['__hooked']['after_delete_post'] ?? array() as $cb ) {
+		$cb( 7, new WP_Post( array( 'ID' => 7, 'post_type' => $type, 'post_status' => $status ) ) );
+	}
+	return $bodies();
+};
+$b = $delete( 'publish' );
+ok( array( 'tags' => array( 'sn-render' ) ) === ( $b[0] ?? null ), 'deleting a published note purges the site tag' );
+ok( in_array( 'https://example.test/notes/post-7/?output_format=markdown', (array) ( $b[1]['files'] ?? array() ), true ), 'and the addresses its save would send' );
+ok( array( 'tags' => array( 'sn-render' ) ) === ( $delete( 'publish', 'page' )[0] ?? null ), 'a published page too' );
+ok( array() === $delete( 'trash' ) && array() === $delete( 'draft' ) && array() === $delete( 'publish', 'attachment' ), 'emptying the trash, a draft or another post type sends nothing' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/login-door-mask.php'; // The sign-in address reads as /(login) in every stored path.
 require_once __DIR__ . '/edge-error-labels.php'; // The 5xx responder rows in words (short labels and their legend).
 require_once __DIR__ . '/edge-error-when.php'; // When each 5xx happened (its own query; local door only).
 require_once __DIR__ . '/edge-error-probes.php'; // Scanner probes on core library files, counted apart from the 5xx total.

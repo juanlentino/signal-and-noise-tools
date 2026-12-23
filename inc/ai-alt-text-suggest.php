@@ -305,7 +305,7 @@ function snt_ai_alt_apply_impl( $attachment_id, $alt_text ) {
 	}
 
 	global $wpdb;
-	$written = update_post_meta( $attachment_id, '_wp_attachment_image_alt', $alt_text );
+	$written = update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( $alt_text ) );
 
 	// update_post_meta returns false for "no change" AND for "real error".
 	// Disambiguate via $wpdb->last_error per WORDPRESS-REFERENCE.md gotcha #10.

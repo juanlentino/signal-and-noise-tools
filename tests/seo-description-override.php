@@ -92,6 +92,19 @@ ok( 'Theme route copy.' === sn_seo_resolve_singular_description( $mk( '' ) ), 't
 $GLOBALS['__filter'] = '';
 ok( '' === sn_seo_resolve_singular_description( $mk( '' ) ), 'empty when override, excerpt, and filter are all empty' );
 
+echo "\nGroup: a Spanish page with no description takes its English page's, while that page is public\n";
+function sn_lang_en_counterpart( $id ) { return (int) ( $GLOBALS['__pairs'][ $id ] ?? 0 ); }
+function get_post( $id ) { return $GLOBALS['__en'][ $id ] ?? null; }
+function get_option( $k, $d = false ) { return $d; }
+$GLOBALS['__pairs'] = array( $mk( '' )->ID => 9001 );
+foreach ( array( 'public' => array( 'publish', '', 'The English line.' ), 'a draft' => array( 'draft', '', '' ), 'private' => array( 'private', '', '' ), 'behind a password' => array( 'publish', 'pw', '' ) ) as $how => $case ) {
+	$GLOBALS['__en'][9001] = (object) array( 'ID' => 9001, 'post_name' => 'english', 'post_status' => $case[0], 'post_password' => $case[1], 'post_excerpt' => 'The English line.' );
+	ok( $case[2] === sn_seo_resolve_singular_description( $mk( '' ) ), "English page $how: " . ( $case[2] ? 'its line' : 'no description' ) );
+}
+$GLOBALS['__en'] = array();
+ok( '' === sn_seo_resolve_singular_description( $mk( '' ) ), 'English page deleted: no description' );
+$GLOBALS['__pairs'] = array();
+
 echo "\nGroup: identical to the pre-v9.7.0 inline chain (oracle)\n";
 $cases = array(
 	array( 'ov' => 'Override', 'ex' => 'Excerpt',   'fl' => 'Filter' ),

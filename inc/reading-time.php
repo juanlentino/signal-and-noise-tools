@@ -173,39 +173,6 @@ add_shortcode( 'sn_reading_time', function( $atts ) {
 } );
 
 /**
- * Process [sn_reading_time] inside block template parts (mirror of the
- * pattern used for [current_year] in inc/setup.php).
- *
- * Two specific strpos checks rather than a prefix-match: catches the
- * no-args form `[sn_reading_time]` AND the slug-attributed form
- * `[sn_reading_time slug="..."]`, but does NOT false-positive on
- * lookalikes (e.g. `[sn_reading_timex]`) the way a prefix-match would.
- *
- * Why both forms need to be caught here: post_content shortcodes
- * resolve via WordPress core's `the_content` filter chain (do_shortcode
- * at priority 11) regardless of this hook. But TEMPLATE files like
- * page-notes.html aren't post_content — they're rendered through the
- * block template engine, which doesn't apply `the_content`. So any
- * shortcode used in template markup needs this render_block bridge.
- *
- * History note: an earlier change (commit 949007e) used a loose
- * prefix-match `[sn_reading_time` and was suspected of causing the
- * /notes hang incident. Subsequent diagnosis (e006841 onward)
- * identified the actual root cause as the OG generator's UTF-8
- * truncation loop in inc/og-image.php — completely unrelated to this
- * filter. The targeted two-strpos form here is correct by design and
- * shouldn't be conflated with the loose prefix-match that was
- * reverted defensively at the time.
- */
-add_filter( 'render_block', function( $block_content, $block ) {
-	if ( false !== strpos( $block_content, '[sn_reading_time]' )
-		|| false !== strpos( $block_content, '[sn_reading_time slug=' ) ) {
-		$block_content = do_shortcode( $block_content );
-	}
-	return $block_content;
-}, 10, 2 );
-
-/**
  * Scan posts/pages for legacy hand-typed reading-time strings.
  *
  * Returns an array keyed by post ID, each entry containing the post

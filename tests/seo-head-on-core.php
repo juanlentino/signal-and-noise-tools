@@ -93,7 +93,7 @@ function get_queried_object() { return sh_v( 'term' ) ?? ( sh_v( 'id' ) ? get_po
 function get_queried_object_id() { return (int) sh_v( 'id', 0 ); }
 function get_post( $p = null ) {
 	$id = is_object( $p ) ? (int) $p->ID : (int) $p;
-	return ( $id && $id === (int) sh_v( 'id' ) ) ? (object) array( 'ID' => $id, 'post_type' => sh_v( 'type' ), 'post_name' => sh_v( 'slug', '' ), 'post_status' => 'publish', 'post_content' => '', 'post_excerpt' => '', 'post_title' => 'T' ) : null;
+	return ( $id && $id === (int) sh_v( 'id' ) ) ? (object) array( 'ID' => $id, 'post_type' => sh_v( 'type' ), 'post_name' => sh_v( 'slug', '' ), 'post_status' => sh_v( 'status', 'publish' ), 'post_password' => sh_v( 'pw', '' ), 'post_content' => '', 'post_excerpt' => sh_v( 'excerpt', '' ), 'post_title' => 'T' ) : null;
 }
 function get_post_status( $p = null ) { return 'publish'; }
 function get_post_type( $p = null ) { $p = get_post( $p ); return $p ? $p->post_type : false; }
@@ -197,6 +197,16 @@ ob_start();
 wp_robots(); // As core calls it from login_head, embed_head and wp_die: not in wp_head.
 $off = (string) ob_get_clean();
 ok( false === strpos( $off, 'max-snippet' ), 'outside wp_head (login, embed, wp_die) the plugin adds nothing to core robots' );
+
+echo "\nGroup: what the head says of a post with a password (the description, og and twitter tags all read this)\n";
+$meta = static function ( array $view ) { $GLOBALS['V'] = $view; return sn_seo_meta_for_current_view(); };
+add_filter( 'sn_seo_view_description', static fn( $d ) => sh_v( 'lane' ) ?? $d );
+foreach ( array( 'its excerpt' => array( 'excerpt' => 'Words of the post.' ), 'a line a filter names' => array( 'lane' => 'Words of the post.' ) ) as $from => $with ) {
+	$open = $meta( $note + $with );
+	ok( 'Words of the post.' === $open[1], "without a password the description is $from" );
+	ok( array( $open[0], '', $open[2] ) === $meta( $note + $with + array( 'pw' => 'x' ) ) && '' !== $open[0] && '' !== $open[2], "with one there is no description, with $from too; the title and the address stay" );
+}
+ok( 'Words of the post.' === $meta( $note + array( 'excerpt' => 'Words of the post.', 'status' => 'draft' ) )[1], 'the preview of a draft keeps its description' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

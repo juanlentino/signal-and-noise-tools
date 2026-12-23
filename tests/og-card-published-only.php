@@ -94,6 +94,22 @@ $GLOBALS['__keep'] = $file;
 ok( false === sn_og_delete_card( 3 ) && array() === $GLOBALS['__edge'], 'a file the disk will not delete: the answer is false, and the edge is not asked' );
 $GLOBALS['__keep'] = '';
 
+echo "\nGroup: a page and its translation\n";
+function sn_lang_es_counterpart( $id ) { return 40 === $id ? 41 : 0; }
+foreach ( array( 40, 41 ) as $id ) { post_in( $id, 'publish' )->post_type = 'page'; $GLOBALS['__posts'][ $id ]->post_excerpt = 'A line.'; }
+$es                 = sn_og_upload_dir()['path'] . '/post-41.png';
+$GLOBALS['__fonts'] = array( 'bebas' => __FILE__, 'dmmono' => __FILE__ );
+@fire( 'wp_after_insert_post', 40, $GLOBALS['__posts'][40], true, null );
+ok( file_exists( $es ), 'a save of the English page draws the Spanish card again: it may quote that page' );
+ok( in_array( "$folder/post-41.png", $GLOBALS['__edge'], true ), 'and the edge drops its address, which stays the same' );
+unlink( $es ); post_in( 40, 'draft' );
+@fire( 'wp_after_insert_post', 40, $GLOBALS['__posts'][40], true, null );
+ok( file_exists( $es ), 'and so does taking the English page down' );
+unlink( $es );
+$GLOBALS['__fonts'] = $GLOBALS['__edge'] = array();
+@fire( 'wp_after_insert_post', 40, $GLOBALS['__posts'][40], true, null );
+ok( array() === $GLOBALS['__edge'], 'a Spanish card that is not drawn again asks the edge nothing' );
+
 echo "\nGroup: a save of a published post makes its card\n";
 foreach ( array( 'post' => true, 'page' => true, 'wp_block' => false ) as $type => $drawn ) {
 	$post = post_in( 3, 'publish' );

@@ -120,6 +120,7 @@ t_eq( 'tools', $dc['category'] ?? '', 'A.3 category tools (deterministic, not ai
 t_eq( 'snt_ability_perm_edit_post', $dc['permission_callback'] ?? '', 'A.4 per-resource edit_post gate (no IDOR via blanket cap)' );
 t_eq( array( 'surface', 'post_id', 'block_fingerprint', 'candidate_type' ), $dc['input_schema']['required'] ?? null, 'A.5 required quartet' );
 t_eq( array( 'block-migrations', 'pattern-adoption', 'corpus-integrity' ), $dc['input_schema']['properties']['surface']['enum'] ?? null, 'A.6 surface enum exact (v11.4.0 adds corpus-integrity)' );
+t_eq( array( 64, 64 ), array( $dc['input_schema']['properties']['block_fingerprint']['maxLength'] ?? null, $dc['input_schema']['properties']['candidate_type']['maxLength'] ?? null ), 'A.6b a fingerprint and a type are at most 64 characters: every stored one is shorter' );
 t( ( $dc['meta']['annotations']['idempotent'] ?? null ) === true && ( $dc['meta']['annotations']['destructive'] ?? null ) === false, 'A.7 idempotent + non-destructive' );
 t( ( $dc['meta']['show_in_rest'] ?? false ) === true, 'A.8 show_in_rest' );
 

@@ -9,9 +9,9 @@
  * create_draft and the front-end readers in post-settings.php still spell the
  * keys themselves; tests/abilities-sn-posts.php pins this map to the publish
  * write's keys. No hooks: loaded by require_once from
- * inc/sn-apply/executors-diff-parts.php, inc/sn-apply/validation-gate2-parts.php
- * and inc/abilities-sn-posts.php. The length check reads two later-loaded
- * files' thresholds at call time.
+ * inc/sn-apply/executors-diff-parts.php, inc/sn-apply/validation-gate2-parts.php,
+ * inc/sn-apply/active-content.php and inc/abilities-sn-posts.php. The length check
+ * reads two later-loaded files' thresholds at call time.
  *
  * @package SignalNoiseTools
  */

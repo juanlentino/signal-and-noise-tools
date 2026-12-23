@@ -20,7 +20,7 @@ function sanitize_email( $s ) { return (string) $s; }
 $GLOBALS['__options'] = array();
 function get_option( $k, $d = false ) { return $GLOBALS['__options'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; }
-function add_action() {}
+function add_action( $h, $cb, $p = 10, $n = 1 ) { $GLOBALS['__hooks'][ $h ][] = array( $cb, $p, $n ); }
 function apply_filters( $t, $v ) { return $v; }
 $GLOBALS['__page'] = null; $GLOBALS['__updates'] = array();
 function get_page_by_path( $p ) { return $GLOBALS['__page']; }
@@ -40,6 +40,7 @@ if ( ! defined( 'OBJECT' ) ) { define( 'OBJECT', 'OBJECT' ); }
 require_once __DIR__ . '/../inc/resume-page.php';
 require_once __DIR__ . '/../inc/resume-sync-engine.php';
 require_once __DIR__ . '/../inc/resume-es.php';
+require_once __DIR__ . '/../inc/resume-jsonresume-route.php'; // sn_jsonresume_page(): is /cv/ public?
 require_once __DIR__ . '/../inc/split-hero-migration.php'; // The real SN_RESUME_ENGINE_REV.
 
 echo "\nTest: the Spanish file\n";
@@ -67,7 +68,7 @@ $en_body = sn_resume_body_html( $en );
 ok( false !== strpos( $en_body, '>RESUME<' ) && false !== strpos( $en_body, 'Download PDF' ) && false === strpos( $en_body, 'Descargar' ), 'the English body is untouched' );
 
 echo "\nTest: filling /cv/\n";
-$GLOBALS['__page'] = (object) array( 'ID' => 3650, 'post_content' => '' );
+$GLOBALS['__page'] = (object) array( 'ID' => 3650, 'post_status' => 'publish', 'post_password' => '', 'post_content' => '' );
 $GLOBALS['__options'][ SN_RESUME_ES_PDF_OPT ] = array( 'url' => 'https://x.test/uploads/resume/JuanLentino_CV.pdf?v=abcd1234' );
 ok( true === sn_resume_es_sync_page() && 1 === count( $GLOBALS['__updates'] ), '/cv/ is written once' );
 ok( array( 'ID', 'post_content' ) === array_keys( $GLOBALS['__updates'][0] ), 'only its content is written: the status stays the owner\'s' );
@@ -82,7 +83,7 @@ echo "\nTest: a page-engine bump re-renders /cv/ once\n";
 $live = sn_resume_doc_get();
 $rev  = SN_RESUME_ENGINE_REV;
 ok( sn_resume_es_sync_state( $live, $rev ) !== sn_resume_es_sync_state( $live, $rev + 1 ) && sn_resume_es_sync_state( $live, $rev ) === sn_resume_es_sync_state( $live, $rev ), 'the engine revision is part of what /cv/ was rendered from (same inputs, same state)' );
-$GLOBALS['__page']    = (object) array( 'ID' => 3650, 'post_content' => '' );
+$GLOBALS['__page']    = (object) array( 'ID' => 3650, 'post_status' => 'publish', 'post_password' => '', 'post_content' => '' );
 $GLOBALS['__updates'] = array();
 $GLOBALS['__options'][ SN_RESUME_ES_SYNC_OPT ] = sn_resume_es_sync_state( $live, $rev - 1 );
 sn_resume_es_maybe_sync();
@@ -90,6 +91,64 @@ ok( 1 === count( $GLOBALS['__updates'] ) && array( 'ID', 'post_content' ) === ar
 $GLOBALS['__page']->post_content = 'stale';
 sn_resume_es_maybe_sync();
 ok( 1 === count( $GLOBALS['__updates'] ), 'once: the next admin load leaves /cv/ alone' );
+
+echo "\nTest: the Spanish PDF exists only while /cv/ is public\n";
+$GLOBALS['__dir'] = sys_get_temp_dir() . '/sn-resume-es-' . getmypid(); mkdir( $GLOBALS['__dir'] );
+$GLOBALS['__prefixes'] = array();
+if ( true ) { // declared here, not hoisted: the cases above run without them.
+	function sn_resume_pdf_location() { return array( 'dir' => $GLOBALS['__dir'], 'url' => 'https://x.test/uploads/resume' ); }
+	function wp_mkdir_p( $d ) { return is_dir( $d ); }
+	function wp_delete_file( $f ) { if ( empty( $GLOBALS['__stuck'] ) ) { unlink( $f ); } }
+	function sn_resume_pdf_record_error( $k, $e ) { $GLOBALS['__options'][ $k ]['error'] = $e->get_error_message(); }
+	function delete_option( $k ) { unset( $GLOBALS['__options'][ $k ] ); return true; }
+	function sn_cf_purge_prefix( $u ) { $GLOBALS['__prefixes'][] = $u; return true; }
+	function get_bloginfo( $k ) { return 'Name'; }
+	function home_url( $p = '' ) { return 'https://x.test' . $p; }
+	function sn_resume_pdf_render() { return array( 'bytes' => '%PDF-1.7' ); }
+}
+$file  = $GLOBALS['__dir'] . '/' . SN_RESUME_ES_PDF_FILE;
+$check = static function () { sn_resume_es_pdf_check(); clearstatcache(); };
+$public = sn_resume_es_sync_state( $live, $rev );
+foreach ( array( 'a draft' => array( 'draft', '' ), 'behind a password' => array( 'publish', 'pw' ) ) as $how => $page ) {
+	$GLOBALS['__page'] = (object) array( 'ID' => 3650, 'post_status' => 'publish', 'post_password' => '', 'post_content' => 'x' );
+	$GLOBALS['__prefixes'] = array();
+	ok( true === sn_resume_es_pdf_generate() && file_exists( $file ) && isset( $GLOBALS['__options'][ SN_RESUME_ES_PDF_OPT ]['sha256'] ), '/cv/ public: Generate writes the file and its facts' );
+	ok( array( 'https://x.test/uploads/resume/JuanLentino_CV.pdf' ) === $GLOBALS['__prefixes'], 'and drops every older ?v= copy at the edge' );
+	$GLOBALS['__prefixes'] = array();
+	$check();
+	ok( file_exists( $file ) && array() === $GLOBALS['__prefixes'], 'and the check leaves them' );
+	$GLOBALS['__page'] = (object) array( 'ID' => 3650, 'post_status' => $page[0], 'post_password' => $page[1], 'post_content' => 'x' );
+	$GLOBALS['__stuck'] = true;
+	$check();
+	ok( file_exists( $file ) && array() === $GLOBALS['__prefixes'] && '' !== (string) ( $GLOBALS['__options'][ SN_RESUME_ES_PDF_OPT ]['error'] ?? '' ), "/cv/ is $how and the file cannot be removed: nothing is purged, and the PDF box says so" );
+	$GLOBALS['__stuck'] = false;
+	$GLOBALS['__options'][ SN_RESUME_ES_SYNC_OPT ] = $public;
+	$check();
+	ok( ! file_exists( $file ) && ! isset( $GLOBALS['__options'][ SN_RESUME_ES_PDF_OPT ] ), "/cv/ is $how: the file and its facts go" );
+	ok( array( 'https://x.test/uploads/resume/JuanLentino_CV.pdf' ) === $GLOBALS['__prefixes'], 'and every ?v= copy at the edge, in one purge' );
+	$check();
+	ok( 1 === count( $GLOBALS['__prefixes'] ), 'with no file, nothing more is sent' );
+	ok( false === sn_resume_es_pdf_generate() && ! file_exists( $file ) && ! isset( $GLOBALS['__options'][ SN_RESUME_ES_PDF_OPT ]['error'] ), "Generate writes no file while /cv/ is $how, and reports no failure" );
+	$last = end( $GLOBALS['__updates'] );
+	ok( false === strpos( $last['post_content'], 'JuanLentino_CV.pdf' ) && array( 'ID', 'post_content' ) === array_keys( $last ), 'and /cv/ is rendered without the Download button, its status untouched' );
+	$GLOBALS['__options'][ SN_RESUME_ES_SYNC_OPT ] = $public;
+	sn_resume_es_maybe_sync();
+	ok( $public !== $GLOBALS['__options'][ SN_RESUME_ES_SYNC_OPT ], 'what /cv/ was synced as says it was not public, so publishing it builds the PDF again' );
+	// Withdrawn and published again with no admin load in between.
+	$GLOBALS['__page'] = (object) array( 'ID' => 3650, 'post_status' => 'publish', 'post_password' => '', 'post_content' => 'x' );
+	sn_resume_es_pdf_generate();
+	$GLOBALS['__options'][ SN_RESUME_ES_SYNC_OPT ] = $public;
+	$GLOBALS['__page']->post_status = 'private';
+	$check();
+	$GLOBALS['__page']->post_status = 'publish';
+	sn_resume_es_maybe_sync();
+	ok( file_exists( $file ) && $public === $GLOBALS['__options'][ SN_RESUME_ES_SYNC_OPT ], 'published again at once: the next admin load builds it' );
+}
+unlink( $file );
+foreach ( array( 'wp_after_insert_post' => 'every save', 'after_delete_post' => 'every deletion', 'sn_schedule_reconcile' => 'every tick' ) as $hook => $when ) {
+	ok( in_array( 'sn_resume_es_pdf_check', array_column( $GLOBALS['__hooks'][ $hook ] ?? array(), 0 ), true ), "it is asked after $when" );
+}
+rmdir( $GLOBALS['__dir'] );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

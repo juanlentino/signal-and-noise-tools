@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public().
+
 const SN_ZENODO_ORCID     = '0009-0006-8151-5920';
 const SN_ZENODO_LICENSE   = 'cc-by-nd-4.0';
 const SN_ZENODO_HOOK      = 'sn_zenodo_deposit_one';
@@ -140,7 +142,7 @@ function sn_zenodo_head_commit( $post_id ) {
  */
 function sn_zenodo_readiness( $post_id ) {
 	$post = get_post( (int) $post_id );
-	if ( ! $post || 'publish' !== $post->post_status ) {
+	if ( ! sn_post_text_is_public( $post ) ) {
 		return array( 'ready' => false, 'reason' => 'not-published', 'commit' => null, 'kind' => '' );
 	}
 	$kind = function_exists( 'sn_prov_subject_kind' ) ? (string) sn_prov_subject_kind( $post ) : '';
@@ -152,6 +154,11 @@ function sn_zenodo_readiness( $post_id ) {
 		return array( 'ready' => false, 'reason' => 'no-commit', 'commit' => null, 'kind' => $kind );
 	}
 	if ( 'confirmed' !== (string) ( $head['status'] ?? '' ) ) {
+		return array( 'ready' => false, 'reason' => 'anchor-pending', 'commit' => $head, 'kind' => $kind );
+	}
+	// A Scheduled block opened or closed since: the files would say one thing
+	// and the signed record another, so the next version comes first.
+	if ( function_exists( 'sn_prov_schedule_moved' ) && sn_prov_schedule_moved( $post ) ) {
 		return array( 'ready' => false, 'reason' => 'anchor-pending', 'commit' => $head, 'kind' => $kind );
 	}
 	return array( 'ready' => true, 'reason' => '', 'commit' => $head, 'kind' => $kind );
@@ -295,6 +302,16 @@ function sn_zenodo_deposit( $post_id ) {
 	if ( '' === $bucket ) {
 		return $fail( 'create', 'no-bucket' );
 	}
+	$drop = static function () use ( $post_id, $draft_key, $id, $env ) {
+		if ( sn_zenodo_delete_deposition( $id, $env )['ok'] ) {
+			delete_post_meta( $post_id, $draft_key );
+		}
+	};
+	// A kept draft can hold files of the post's earlier address: start again, so one record holds one text.
+	if ( array_diff( array_column( (array) ( $dep['body']['files'] ?? array() ), 'filename' ), array_keys( $bundle['files'] ) ) ) {
+		$drop();
+		return $fail( 'resume', 'the draft held files of another address' );
+	}
 
 	foreach ( $bundle['files'] as $name => $file ) {
 		$up = sn_zenodo_upload_file( $bucket, $name, $file['bytes'], $env, $file['type'] );
@@ -305,6 +322,14 @@ function sn_zenodo_deposit( $post_id ) {
 	$meta = sn_zenodo_set_metadata( $id, sn_zenodo_metadata_for( sn_zenodo_document( $post_id, $ready['commit'] ) ), $env );
 	if ( ! $meta['ok'] ) {
 		return $fail( 'metadata', $meta['error'] );
+	}
+	// The uploads take a while and a deposit is permanent: read the post again.
+	// A draft that will not be published goes, with the files in it.
+	clean_post_cache( $post_id );
+	$now = sn_zenodo_readiness( $post_id );
+	if ( ! $now['ready'] ) {
+		$drop();
+		return $fail( $now['reason'], 'changed during the upload' );
 	}
 	$pub = sn_zenodo_publish( $id, $env );
 	if ( ! $pub['ok'] || ! is_array( $pub['body'] ) ) {
@@ -381,7 +406,7 @@ function sn_zenodo_doi_for( $post_id ) {
 function sn_zenodo_subject_ids() {
 	$ids = array();
 	foreach ( array( 'post', 'page' ) as $type ) {
-		$q = get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'numberposts' => 500, 'fields' => 'ids', 'suppress_filters' => false ) );
+		$q = get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'has_password' => false, 'numberposts' => 500, 'fields' => 'ids', 'suppress_filters' => false ) );
 		foreach ( (array) $q as $id ) {
 			if ( function_exists( 'sn_prov_subject_kind' ) && '' !== (string) sn_prov_subject_kind( get_post( (int) $id ) ) ) {
 				$ids[] = (int) $id;

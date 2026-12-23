@@ -73,6 +73,7 @@ function snt_sn_apply_stage_revision( $post_id, $new_content ) {
 	return 9000 + (int) $post_id;
 }
 
+require_once __DIR__ . '/lib/wp-core-blocks.php'; // Block delimiters are read with core's WP_Block_Processor.
 require_once __DIR__ . '/../inc/ai-drift-phrase-suggest.php';
 require_once __DIR__ . '/../inc/sn-apply/sentence-replace.php';
 require_once __DIR__ . '/../inc/sn-apply/batch-edits.php';

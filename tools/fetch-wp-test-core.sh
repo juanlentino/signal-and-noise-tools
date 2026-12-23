@@ -12,6 +12,7 @@
 # /resume parse-and-re-save pin (tests/resume-one.php) and for every
 # reader that walks parse_blocks(), and blocks.php for excerpt_remove_blocks()
 # (tests/lib/wp-html-api.php loads them for the suites that need them). The
+# shortcode API (shortcodes.php) is for tests/template-shortcodes-on-core.php. The
 # block processor is for the suites that load tests/lib/wp-core-blocks.php. The
 # hook API (plugin.php) and the post-content render callback are for
 # tests/bilingual-fallback-on-core.php. The REST schema validator
@@ -47,7 +48,7 @@ mkdir -p "$dest/html-api" "$dest/blocks" "$dest/abilities-api" "$dest/rest-api/f
 for f in class-wp-html-tag-processor.php class-wp-html-attribute-token.php class-wp-html-span.php class-wp-html-text-replacement.php class-wp-html-decoder.php html5-named-character-references.php class-wp-html-doctype-info.php class-wp-html-unsupported-exception.php class-wp-html-active-formatting-elements.php class-wp-html-open-elements.php class-wp-html-token.php class-wp-html-stack-event.php class-wp-html-processor-state.php class-wp-html-processor.php; do
 	curl -sSfL "$base/html-api/$f" -o "$dest/html-api/$f"
 done
-for f in class-wp-token-map.php kses.php formatting.php robots-template.php link-template.php class-wp.php post.php class-wp-block-processor.php class-wp-block-parser.php class-wp-block-parser-block.php class-wp-block-parser-frame.php blocks.php plugin.php class-wp-hook.php class-wp-filter-sentinel.php blocks/post-content.php class-wp-error.php rest-api.php json-schema.php abilities-api/class-wp-ability.php class-wp-http-response.php rest-api/class-wp-rest-response.php rest-api/class-wp-rest-request.php rest-api/class-wp-rest-server.php meta.php class-wp-metadata-lazyloader.php rest-api/fields/class-wp-rest-meta-fields.php rest-api/fields/class-wp-rest-post-meta-fields.php; do
+for f in class-wp-token-map.php kses.php formatting.php robots-template.php link-template.php class-wp.php post.php class-wp-block-processor.php class-wp-block-parser.php class-wp-block-parser-block.php class-wp-block-parser-frame.php blocks.php shortcodes.php plugin.php class-wp-hook.php class-wp-filter-sentinel.php blocks/post-content.php class-wp-error.php rest-api.php json-schema.php abilities-api/class-wp-ability.php class-wp-http-response.php rest-api/class-wp-rest-response.php rest-api/class-wp-rest-request.php rest-api/class-wp-rest-server.php meta.php class-wp-metadata-lazyloader.php rest-api/fields/class-wp-rest-meta-fields.php rest-api/fields/class-wp-rest-post-meta-fields.php; do
 	curl -sSfL "$base/$f" -o "$dest/$f"
 done
 

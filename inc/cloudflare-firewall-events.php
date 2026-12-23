@@ -22,6 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/login-door-mask.php'; // The sign-in address reads as /(login) in the paths.
+
 const SN_CF_FW_EVENTS_OPT = 'sn_cf_firewall_events';
 // ponytail: one page; a zone past 10,000 samples a day reads a floor (`truncated`). Page when it happens.
 const SN_CF_FW_EVENTS_LIMIT = 10000;
@@ -114,6 +116,7 @@ function sn_cf_firewall_events_top( array $rows, $field, $n = 8 ) {
 	$counts = array();
 	foreach ( $rows as $row ) {
 		$key            = (string) ( $row[ $field ] ?? '' );
+		$key            = 'clientRequestPath' === $field ? sn_door_mask( $key ) : $key;
 		$key            = '' !== $key ? $key : '(none)';
 		$counts[ $key ] = ( $counts[ $key ] ?? 0 ) + max( 1, (int) ( $row['weight'] ?? 1 ) );
 	}

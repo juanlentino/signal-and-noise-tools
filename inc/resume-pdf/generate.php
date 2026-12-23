@@ -246,7 +246,7 @@ function sn_resume_pdf_build() {
 	// path, which does nothing when Cloudflare is not configured.
 	$retired = sn_resume_pdf_retire_file( $loc, SN_RESUME_PDF_RETIRED_FILE, $issued ); // removed whether or not Cloudflare is set up: a static file shadows the redirect.
 	if ( function_exists( 'sn_cf_purge_urls' ) ) {
-		// The agent copies name the new ?v= link and are cached untagged: by URL too.
+		// The agent copies name the new ?v= link, so their URLs go with the file's.
 		$copies = function_exists( 'sn_cf_resume_format_urls' ) ? sn_cf_resume_format_urls( (object) array( 'post_type' => 'page', 'post_name' => 'resume' ) ) : array();
 		sn_cf_purge_urls( array_merge( sn_resume_pdf_purge_urls( $meta, $issued ), $copies, $retired ) );
 	}

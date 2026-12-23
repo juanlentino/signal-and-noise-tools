@@ -54,11 +54,13 @@ add_action( 'wp_abilities_api_init', function() {
 				'block_fingerprint' => array(
 					'type'        => 'string',
 					'minLength'   => 1,
+					'maxLength'   => 64,
 					'description' => 'Block fingerprint from the scan output.',
 				),
 				'candidate_type'    => array(
 					'type'        => 'string',
 					'minLength'   => 1,
+					'maxLength'   => 64,
 					'description' => 'migration_type (block-migrations) or pattern_type (pattern-adoption) from the scan output.',
 					'examples'    => array( 'heading-hierarchy-skip', 'pull-quote', 'steps-enumerated' ),
 				),

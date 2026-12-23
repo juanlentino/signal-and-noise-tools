@@ -21,7 +21,8 @@ function get_post_meta( $id, $k = '', $single = false ) { return $GLOBALS['__z']
 function update_post_meta( $id, $k, $v ) { $GLOBALS['__z']['meta'][ $id ][ $k ] = $v; return true; }
 function delete_post_meta( $id, $k ) { unset( $GLOBALS['__z']['meta'][ $id ][ $k ] ); return true; }
 function get_post( $id = null ) { return $GLOBALS['__z']['posts'][ (int) $id ] ?? null; }
-function get_posts( $args ) { $out = array(); foreach ( $GLOBALS['__z']['posts'] as $p ) { if ( $p->post_type === $args['post_type'] && 'publish' === $p->post_status ) { $out[] = $p->ID; } } return $out; }
+function clean_post_cache( $id ) { foreach ( $GLOBALS['__z']['saved'][ $id ] ?? array() as $k => $v ) { $GLOBALS['__z']['posts'][ $id ]->$k = $v; } } // what another request saved, seen from here on.
+function get_posts( $args ) { $out = array(); foreach ( $GLOBALS['__z']['posts'] as $p ) { if ( $p->post_type === $args['post_type'] && 'publish' === $p->post_status && ( ! isset( $args['has_password'] ) || '' === (string) ( $p->post_password ?? '' ) ) ) { $out[] = $p->ID; } } return $out; }
 function get_the_title( $p ) { $p = is_object( $p ) ? $p : get_post( $p ); return $p ? $p->post_title : ''; }
 function get_permalink( $p ) { $p = is_object( $p ) ? $p : get_post( $p ); return $p ? 'https://juanlentino.com/notes/' . $p->post_name . '/' : ''; }
 function get_post_time( $f, $gmt, $p ) { return '2026-07-25'; }
@@ -33,13 +34,14 @@ function is_wp_error( $t ) { return $t instanceof WP_Error; }
 class WP_Error { public function get_error_message() { return 'boom'; } }
 function wp_remote_retrieve_response_code( $r ) { return (int) ( $r['code'] ?? 0 ); }
 function wp_remote_retrieve_body( $r ) { return (string) ( $r['body'] ?? '' ); }
-function wp_remote_request( $url, $args ) { $GLOBALS['__z']['log'][] = array( 'url' => $url, 'method' => $args['method'], 'headers' => $args['headers'], 'body' => $args['body'] ?? null, 'redirection' => $args['redirection'] ); $k = $args['method'] . ' ' . preg_replace( '/\?.*$/', '', $url ); return $GLOBALS['__z']['http'][ $k ] ?? array( 'code' => 404, 'body' => '{"message":"not found"}' ); }
+function wp_remote_request( $url, $args ) { if ( isset( $GLOBALS['__z']['during'] ) && 'PUT' === $args['method'] ) { ( $GLOBALS['__z']['during'] )(); } $GLOBALS['__z']['log'][] = array( 'url' => $url, 'method' => $args['method'], 'headers' => $args['headers'], 'body' => $args['body'] ?? null, 'redirection' => $args['redirection'] ); $k = $args['method'] . ' ' . preg_replace( '/\?.*$/', '', $url ); return $GLOBALS['__z']['http'][ $k ] ?? array( 'code' => 404, 'body' => '{"message":"not found"}' ); }
 function wp_safe_remote_get( $url, $args ) { return $GLOBALS['__z']['http'][ 'GET ' . $url ] ?? array( 'code' => 404, 'body' => '' ); }
 function wp_next_scheduled( $h, $a = array() ) { return $GLOBALS['__z']['scheduled'][ $h ] ?? false; }
 function wp_schedule_single_event( $t, $h, $a = array() ) { $GLOBALS['__z']['scheduled'][ $h ] = $t; return true; }
 function wp_schedule_event( $t, $r, $h ) { $GLOBALS['__z']['scheduled'][ $h ] = $t; return true; }
 function sn_credential( $id ) { return $GLOBALS['__z']['cred'][ $id ] ?? ''; }
 function sn_prov_get_chain( $id ) { return $GLOBALS['__z']['chain'][ $id ] ?? array(); }
+function sn_prov_schedule_moved( $p ) { return ! empty( $GLOBALS['__z']['moved'] ); }
 function sn_prov_subject_kind( $p ) { return $p && 'post' === $p->post_type ? 'note' : ( $p && ! empty( $GLOBALS['__z']['meta'][ $p->ID ]['_sn_prov_sign'] ) ? 'page' : '' ); }
 function sn_prov_note_uid( $id ) { return 'uid-' . $id; }
 function sn_prov_ledger_dir( $k ) { return 'note' === $k ? 'notes' : 'pages'; }
@@ -193,6 +195,43 @@ $GLOBALS['__z']['log'] = array();
 $r = sn_zenodo_deposit( 11 ); // environment is sandbox here
 ok( 'POST https://sandbox.zenodo.org/api/deposit/depositions' === $GLOBALS['__z']['log'][0]['method'] . ' ' . $GLOBALS['__z']['log'][0]['url'] && '555' === get_post_meta( 11, SN_ZENODO_DRAFT_META ), 'on sandbox a production draft is neither resumed nor forgotten; sandbox creates its own' );
 unset( $GLOBALS['__z']['posts'][11], $GLOBALS['__z']['meta'][11], $GLOBALS['__z']['chain'][11] ); // this post is not part of the later counts
+// A deposit is permanent, so the post must be public when it starts and still public when it ends.
+mkpost( 12, 'the-pen', 'Locked' );
+$GLOBALS['__z']['chain'][12] = $GLOBALS['__z']['chain'][9];
+foreach ( array( 'json' => '{}', 'ots' => 'OTS' ) as $ext => $b ) { $GLOBALS['__z']['http'][ "GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-12/v1.$ext" ] = array( 'code' => 200, 'body' => $b ); }
+$GLOBALS['__z']['posts'][12]->post_password = 'x';
+$GLOBALS['__z']['log'] = array();
+$r = sn_zenodo_deposit( 12 );
+ok( false === $r['ok'] && 'not-published' === $r['state'] && array() === $GLOBALS['__z']['log'] && ! in_array( 12, sn_zenodo_subject_ids(), true ), 'a post with a password is not deposited, and is not in the list' );
+$GLOBALS['__z']['posts'][12]->post_password = '';
+$GLOBALS['__z']['moved'] = true;
+$r = sn_zenodo_deposit( 12 );
+ok( false === $r['ok'] && 'anchor-pending' === $r['state'] && array() === $GLOBALS['__z']['log'], 'a Scheduled block opened or closed since the last version: the deposit waits for the next one' );
+$GLOBALS['__z']['moved'] = false;
+$GLOBALS['__z']['http']['DELETE https://sandbox.zenodo.org/api/deposit/depositions/777'] = array( 'code' => 204, 'body' => '' );
+$GLOBALS['__z']['during'] = static function () { $GLOBALS['__z']['saved'][12] = array( 'post_password' => 'x' ); };
+$r = sn_zenodo_deposit( 12 );
+unset( $GLOBALS['__z']['during'] );
+ok( false === $r['ok'] && 'not-published' === $r['state'] && array() === array_filter( $GLOBALS['__z']['log'], static function ( $l ) { return false !== strpos( $l['url'], '/actions/publish' ); } ) && '' === get_post_meta( 12, sn_zenodo_draft_meta_key( 'sandbox' ) ), 'a password set during the upload stops the deposit before it is published, and its draft is deleted with the files in it' );
+$GLOBALS['__z']['saved'][12] = array( 'post_password' => '' ); clean_post_cache( 12 );
+$GLOBALS['__z']['http']['DELETE https://sandbox.zenodo.org/api/deposit/depositions/777'] = array( 'code' => 500, 'body' => '{}' );
+$GLOBALS['__z']['during'] = static function () { $GLOBALS['__z']['saved'][12] = array( 'post_status' => 'draft' ); };
+sn_zenodo_deposit( 12 );
+unset( $GLOBALS['__z']['during'] );
+ok( '777' === get_post_meta( 12, sn_zenodo_draft_meta_key( 'sandbox' ) ), 'a draft Zenodo could not delete keeps its id, so it is not forgotten' );
+// A draft kept from an earlier address: its files are not this deposit's.
+$GLOBALS['__z']['saved'][12] = array( 'post_status' => 'publish' ); clean_post_cache( 12 );
+$draft = 'https://sandbox.zenodo.org/api/deposit/depositions/777'; $links = array( 'bucket' => 'https://sandbox.zenodo.org/api/files/b-9' );
+$calls = static function () { return array_map( static fn( $l ) => $l['method'] . ' ' . $l['url'], $GLOBALS['__z']['log'] ); };
+$GLOBALS['__z']['http'][ "GET $draft" ] = array( 'code' => 200, 'body' => json_encode( array( 'id' => 777, 'links' => $links, 'files' => array( array( 'filename' => 'the-pen.md' ), array( 'filename' => 'the-old-pen.md' ) ) ) ) );
+$GLOBALS['__z']['log'] = array(); $r = sn_zenodo_deposit( 12 );
+ok( false === $r['ok'] && 'resume' === $r['state'] && array( "GET $draft", "DELETE $draft" ) === $calls() && '777' === get_post_meta( 12, sn_zenodo_draft_meta_key( 'sandbox' ) ), 'a kept draft that holds a file of another address is deleted, not added to; while Zenodo refuses, nothing is published' );
+$GLOBALS['__z']['http'][ "DELETE $draft" ] = array( 'code' => 204, 'body' => '' ); sn_zenodo_deposit( 12 );
+ok( '' === get_post_meta( 12, sn_zenodo_draft_meta_key( 'sandbox' ) ), 'once it is deleted its id goes, so the next pass starts clean' );
+update_post_meta( 12, sn_zenodo_draft_meta_key( 'sandbox' ), '777' );
+$GLOBALS['__z']['http'][ "GET $draft" ] = array( 'code' => 200, 'body' => json_encode( array( 'id' => 777, 'links' => $links, 'files' => array( array( 'filename' => 'the-pen.md' ) ) ) ) );
+$r = sn_zenodo_deposit( 12 ); ok( true === $r['ok'] && 'published' === $r['state'], 'a kept draft with only this deposit\'s files goes on' );
+unset( $GLOBALS['__z']['posts'][12], $GLOBALS['__z']['meta'][12], $GLOBALS['__z']['chain'][12] );
 // Bundle gate: no proof, no deposit.
 mkpost( 10, 'no-proof', 'No proof' );
 $GLOBALS['__z']['chain'][10] = array( array( 'version' => 1, 'status' => 'confirmed' ) );

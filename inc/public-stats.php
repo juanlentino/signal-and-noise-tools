@@ -39,7 +39,7 @@ require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp 
 // _v2: the payload gained the 'daily' series (charts that speak). The key
 // carries the shape version so an hour-old pre-series payload can never be
 // served into a render that expects the series (the narration _v2 pattern).
-const SN_PUBLIC_STATS_CACHE_KEY = 'sn_public_stats_v4'; // v4: Visits is site-wide sessions; sources, countries, reading and machines join the payload.
+const SN_PUBLIC_STATS_CACHE_KEY = 'sn_public_stats_v5'; // v5: Most read holds the site's own pages only, each under its own path.
 const SN_PUBLIC_STATS_CACHE_TTL = HOUR_IN_SECONDS;
 const SN_PUBLIC_STATS_DAYS      = 30;
 const SN_PUBLIC_STATS_TOP_N     = 8;
@@ -47,6 +47,7 @@ const SN_PUBLIC_STATS_TOP_N     = 8;
 require_once __DIR__ . '/public-stats-sections.php';
 require_once __DIR__ . '/public-stats-machines.php'; // Humans and machines: readers, AI training claimed against proof.
 require_once __DIR__ . '/public-stats-live.php'; // the live strip, filled client-side
+require_once __DIR__ . '/public-stats-paths.php'; // the pages Most read may name.
 
 /**
  * The window: the last 30 COMPLETE UTC days, ending yesterday.
@@ -70,9 +71,11 @@ function sn_public_stats_window() {
  * @param array{0:string,1:string}|null             $window       [from, to] YYYY-MM-DD; null derives the live window.
  * @param int|null                                  $pv_visits    Site-wide sessions over the window (sn_public_stats_sessions_total());
  *                                                                null when not measured, and the tile is left out.
+ * @param array<string,string>                      $own          Address => the page's own path (sn_public_stats_own_paths()): only these are named.
+ *                                                                Any other path is whatever a visitor asked for, and a coded link can hold a name.
  * @return array{views:int,visits:int,automated_views:int,top:array<string,int>,days:int,daily:array<string,int>}|null
  */
-function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $pv_visits = null ) {
+function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $pv_visits = null, array $own = array() ) {
 	$class_totals = is_array( $class_totals ) ? $class_totals : array();
 	$human_rows   = is_array( $human_rows ) ? $human_rows : array();
 	if ( array() === $class_totals && array() === $human_rows ) {
@@ -114,18 +117,16 @@ function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $
 		if ( array_key_exists( $day, $daily ) ) {
 			$daily[ $day ] += (int) ( $row['views'] ?? 0 );
 		}
-		// v10.65.1: rollup paths are stored as requested, so "/notes" and
-		// "/notes/" arrive as separate rows and would rank as two half-sized
-		// entries (measured live: the notes archive displayed split 36+21
-		// instead of ranking #2 at 57). Normalize to the site's canonical
-		// trailing-slash form before aggregating.
-		$path = '/' === $path ? '/' : rtrim( $path, '/' ) . '/';
-		// A coded résumé link (/r/CODE, inc/link-codes.php) counts in the series
-		// but never ranks: a code can be a person's name, and this page is public.
-		if ( function_exists( 'sn_link_code_from_path' ) && '' !== sn_link_code_from_path( $path ) ) {
+		// Every view counts in the series; only the site's own pages are named.
+		// Paths are stored as requested, so one page arrives as several rows
+		// ("/notes" and "/notes/", another letter case, the address before a
+		// rename): they rank as one, under the page's own path.
+		$at = $own[ strtolower( sn_analytics_canonical_path( $path ) ) ] ?? null;
+		if ( null === $at ) {
 			continue;
 		}
-		$by_path[ $path ] = ( $by_path[ $path ] ?? 0 ) + (int) ( $row['views'] ?? 0 );
+		$at             = '/' === $at ? '/' : $at . '/';
+		$by_path[ $at ] = ( $by_path[ $at ] ?? 0 ) + (int) ( $row['views'] ?? 0 );
 	}
 	arsort( $by_path );
 
@@ -355,7 +356,8 @@ function sn_public_stats_data() {
 		function_exists( 'sn_analytics_class_totals' ) ? sn_analytics_class_totals( $from, $to ) : array(),
 		function_exists( 'sn_analytics_daily_range' ) ? sn_analytics_daily_range( $from, $to, 'human' ) : array(),
 		array( $from, $to ),
-		sn_public_stats_sessions_total( $sessions )
+		sn_public_stats_sessions_total( $sessions ),
+		sn_public_stats_own_paths()
 	);
 	if ( null !== $assembled ) {
 		$assembled['visits_days'] = null === $coverage ? null : $coverage['days'];
@@ -377,37 +379,11 @@ function sn_public_stats_data() {
 }
 
 /**
- * Whether a path's last segment is the slug of a post or page that is not
- * public: a draft, pending, scheduled, private or trashed one (trash renames
- * the slug to slug__trashed). Read with suppress_filters, so a plugin's query
- * filter cannot hide one.
- *
- * @param string $path Site-relative path.
- * @return bool
- */
-function sn_public_stats_path_names_hidden_post( $path ) {
-	$slug = basename( rtrim( (string) $path, '/' ) );
-	if ( '' === $slug || ! function_exists( 'get_posts' ) ) {
-		return false;
-	}
-	$hit = get_posts(
-		array(
-			'post_name__in'    => array( $slug, $slug . '__trashed' ),
-			'post_type'        => array( 'post', 'page' ),
-			'post_status'      => array( 'draft', 'pending', 'future', 'private', 'trash' ),
-			'numberposts'      => 1,
-			'fields'           => 'ids',
-			'suppress_filters' => true,
-		)
-	);
-	return ! empty( $hit );
-}
-
-/**
  * A path's public label: the published page's own title when the path
- * resolves to one, the path itself otherwise — never a dead guess. '' when
- * the path resolves to a post that is not publicly viewable (a draft, a
- * private or a protected post), so the caller drops the row.
+ * resolves to one, the path itself for another of the site's own paths. '' for
+ * any other path, for one that reads as a link code, and for a post that is not
+ * publicly viewable (a draft, a private or a protected post) or is hidden from
+ * search, so the caller drops the row.
  *
  * @param string $path Site-relative path from the rollup row.
  * @return string
@@ -417,8 +393,8 @@ function sn_public_stats_path_label( $path ) {
 	if ( '/' === $path ) {
 		return __( 'Home', 'signal-and-noise-tools' );
 	}
-	if ( function_exists( 'sn_link_code_from_path' ) && '' !== sn_link_code_from_path( $path ) ) {
-		return ''; // a coded résumé link never surfaces on the public page (the code can be a name).
+	if ( '' !== sn_link_code_from_path( $path ) || ! isset( snt_arows_real_paths()[ sn_analytics_canonical_path( $path ) ] ) ) {
+		return '';
 	}
 	if ( function_exists( 'url_to_postid' ) && function_exists( 'get_the_title' ) ) {
 		$post_id = url_to_postid( home_url( $path ) );
@@ -430,8 +406,8 @@ function sn_public_stats_path_label( $path ) {
 				return '';
 			}
 			// Core counts a password-protected post as publicly viewable; this
-			// page does not (2026-10-25).
-			if ( function_exists( 'get_post_field' ) && '' !== (string) get_post_field( 'post_password', $post_id ) ) {
+			// page does not (2026-10-25), nor one the owner hides from search.
+			if ( ( function_exists( 'get_post_field' ) && '' !== (string) get_post_field( 'post_password', $post_id ) ) || '1' === (string) get_post_meta( $post_id, '_sn_noindex', true ) ) {
 				return '';
 			}
 			$title = (string) get_the_title( $post_id );
@@ -448,13 +424,6 @@ function sn_public_stats_path_label( $path ) {
 				return $title;
 			}
 		}
-	}
-	// 2026-10-25: url_to_postid() resolves published posts only, so a note
-	// unpublished, scheduled, made private or trashed resolved to 0 and its
-	// bare path, which carries the slug, fell through to the list. A path
-	// whose last segment names such a post is dropped.
-	if ( sn_public_stats_path_names_hidden_post( $path ) ) {
-		return '';
 	}
 	return $path;
 }

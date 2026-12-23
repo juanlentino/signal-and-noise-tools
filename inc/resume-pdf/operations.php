@@ -227,9 +227,9 @@ function sn_resume_ops_pdf_maybe_serve() {
 	if ( null === $config || '/resume/' . $config['pdf_file'] !== $path ) {
 		return;
 	}
-	$bytes = sn_resume_ops_pdf_bytes();
+	$bytes = null !== sn_jsonresume_page( 'resume' ) ? sn_resume_ops_pdf_bytes() : '';
 	if ( '' === $bytes ) {
-		return; // not generated yet: the ordinary 404.
+		return; // not generated yet, or /resume is not public: the ordinary 404.
 	}
 	status_header( 200 );
 	header( 'Content-Type: application/pdf' );

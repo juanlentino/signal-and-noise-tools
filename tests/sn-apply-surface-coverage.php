@@ -41,9 +41,24 @@ $root = dirname( __DIR__ );
 $expected_surface = array(
 	'snt_ability_sn_apply',
 	'snt_sn_apply_active_constructs',      // 2026-10-16 audit: the active-content refusal.
+	'snt_sn_apply_active_content_gate',    // 2026-12-22: the same refusal as one gate-2 finding for every body edit.
+	'snt_sn_apply_active_found',
+	'snt_sn_apply_active_kept',            // 2026-12-22: each text is read as written and as core's filter leaves it.
+	'snt_sn_apply_active_read',
+	'snt_sn_apply_active_block',           // 2026-12-22: what WordPress prints in place of a name.
+	'snt_sn_apply_active_in_body',
+	'snt_sn_apply_active_text',
+	'snt_sn_apply_active_style',
+	'snt_sn_apply_active_attributes',      // 2026-12-22: an element's attributes are a list too.
+	'snt_sn_apply_active_id',
+	'snt_sn_apply_attribute_is_plain',
+	'snt_sn_apply_active_in_tag',
+	'snt_sn_apply_create_draft_active_errors',
 	'snt_sn_apply_active_content_error',
 	'snt_sn_apply_text_script_url',        // 2026-10-16: the refusal rebuilt on core keeps one text probe.
 	'snt_sn_apply_splice_active_error',    // 2026-10-16: a prose splice cannot break out of an attribute.
+	'snt_sn_apply_holds_timed_block',      // 2026-12-23: whether a body holds a block shown at some times or never.
+	'snt_sn_apply_blocks_paired',          // 2026-12-23: whether every block marker of a body has its pair.
 	'snt_sn_apply_active_refusal',
 	'snt_sn_apply_apply_one',
 	'snt_sn_apply_apply_staged_meta_for_post',
@@ -104,6 +119,7 @@ $expected_surface = array(
 	'snt_sn_apply_gate2_merge_tags',
 	'snt_sn_apply_gate2_restore_revision',
 	'snt_sn_apply_gate2_roadmap_board',
+	'snt_sn_apply_roadmap_board_problems',
 	'snt_sn_apply_gate2_schedule_cron_event',
 	'snt_sn_apply_gate2_validation',
 	'snt_sn_apply_gate_capability',

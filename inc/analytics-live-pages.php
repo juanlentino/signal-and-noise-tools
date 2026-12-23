@@ -99,6 +99,10 @@ function sn_analytics_live_pages_resolve( $path ) {
 	if ( '/' === $path ) {
 		return array( __( 'Home', 'signal-and-noise-tools' ), home_url( '/' ) );
 	}
+	// Core reads /cv/2026 as page 2026 of the CV; here it is a code, and the public list names none.
+	if ( function_exists( 'sn_link_code_requested' ) && '' !== sn_link_code_requested( $path ) ) {
+		return null;
+	}
 	$id = url_to_postid( home_url( $path ) );
 	if ( $id < 1 || 'publish' !== get_post_status( $id ) || post_password_required( $id ) || '' !== (string) get_post_field( 'post_password', $id ) ) {
 		return null;

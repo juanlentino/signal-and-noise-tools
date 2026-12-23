@@ -23,6 +23,7 @@ function home_url( $p = '' ) { return 'https://example.test' . $p; }
 if ( ! function_exists( 'get_page_by_path' ) ) { function get_page_by_path( $p ) { return 'music' === $p && ! empty( $GLOBALS['music_page'] ) ? (object) array( 'ID' => 9 ) : null; } } // /music, the verified credits (sn_resume_credits_url()).
 if ( ! function_exists( 'get_post_status' ) ) { function get_post_status( $p ) { return 'publish'; } }
 if ( ! function_exists( 'get_permalink' ) ) { function get_permalink( $p ) { return 'https://example.test/music/'; } }
+function sn_jsonresume_page( $slug ) { return (object) array( 'ID' => 1 ); } // /resume and /cv are public.
 function apply_filters( $t, $v ) { return 'sn_resume_pdf_name' === $t ? $GLOBALS['name'] : $v; }
 function get_bloginfo( $k ) { return 'Juan Lentino'; }
 function wp_upload_dir( $a = null, $b = true ) { return array( 'basedir' => $GLOBALS['tmp'], 'baseurl' => 'https://example.test/up', 'error' => $GLOBALS['up_error'] ?? false ); }

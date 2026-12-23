@@ -3,7 +3,10 @@
  * Signal & Noise Tools: scheduled-content purge seam.
  *
  * Task 6 of the scheduled-content subsystem. One thin wrapper, sn_schedule_purge_urls,
- * over the plugin's existing Cloudflare purge-by-URL function (inc/cloudflare-purge.php).
+ * over the plugin's existing Cloudflare purges (inc/cloudflare-purge.php). With a theme
+ * that tags its answers it sends one purge of the site's tag, which covers the block's
+ * page at every address and query string, its Markdown copy, the lists and the feeds;
+ * without one it sends the URL list.
  * The fire handler (inc/schedule-engine.php) calls THIS, never sn_cf_purge_urls
  * directly, so there is a single named seam to stub in tests and a single place
  * that decides "is purging even possible right now".
@@ -30,16 +33,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * sn_cf_purge_urls (inc/cloudflare-purge.php). The single purge seam the
  * scheduled-content fire handler calls at each window boundary.
  *
- * Fire-and-forget semantics (inherited from sn_cf_purge_urls, which dispatches a
- * non-blocking wp_remote_post): a TRUE return means "the purge was DISPATCHED",
- * NOT "Cloudflare acknowledged it". The caller cannot learn synchronously whether
- * the edge actually dropped the URLs. A FALSE return is the only failure the
- * caller can act on synchronously, and it means exactly one of two things:
+ * A TRUE return means Cloudflare confirmed the purge or a retry is stored. A
+ * FALSE return means one of three things:
  *   - the site has no Cloudflare credentials (sn_cf_is_configured() is false), or
- *   - there was nothing valid to purge (empty $urls).
- * The fire handler treats FALSE as "could not purge -> hold the row for retry";
- * on a configured site with a non-empty list it always returns TRUE and the
- * boundary advances.
+ *   - there was nothing valid to purge (empty $urls), or
+ *   - Cloudflare refused the purge.
+ * The fire handler treats FALSE as "could not purge -> hold the row for retry".
  *
  * The array is passed through UNTOUCHED: sn_cf_purge_urls already de-dupes,
  * filters non-string/empty entries, and chunks at 30 URLs per CF call, so this
@@ -74,15 +73,20 @@ function sn_schedule_purge_urls( array $urls ) {
 	// the boundary sees every flip. The key is order-insensitive (sorted) and
 	// only a SUCCESSFUL dispatch marks the memo, so a failed/unconfigured
 	// attempt stays retryable.
+	$tagged = function_exists( 'sn_cf_tagged' ) && sn_cf_tagged();
 	$sorted = array_map( 'strval', $urls );
 	sort( $sorted );
-	$key = md5( implode( "\n", $sorted ) );
+	$key = $tagged ? '*tag*' : md5( implode( "\n", $sorted ) ); // one tag purge covers every post whose boundary this is.
 	if ( sn_schedule_purge_memo_seen( $key ) ) {
 		return true; // already dispatched this exact set in this request.
 	}
 
-	// Pass through verbatim; sn_cf_purge_urls owns de-dupe + chunk-at-30.
-	$dispatched = (bool) sn_cf_purge_urls( $urls );
+	// One tag, or the list verbatim: sn_cf_purge_urls owns de-dupe + chunk-at-30.
+	if ( $tagged ) {
+		$dispatched = sn_cf_purge_tag( 'schedule' ) || 'queued' === sn_cf_send_last();
+	} else {
+		$dispatched = (bool) sn_cf_purge_urls( $urls );
+	}
 	if ( $dispatched ) {
 		sn_schedule_purge_memo_seen( $key, true );
 	}
@@ -92,9 +96,9 @@ function sn_schedule_purge_urls( array $urls ) {
 /**
  * Per-request purge memo backing the v8.0.0 coalescing above. One static
  * store, three modes: seen($key) queries, seen($key, true) marks, and
- * sn_schedule_purge_memo_reset() clears (tests + long-running CLI).
+ * sn_schedule_purge_memo_reset() clears.
  *
- * @param string $key  Digest of the sorted URL set ('*zone*' for a zone purge).
+ * @param string $key  Digest of the sorted URL set ('*zone*' for a zone purge, '*tag*' for the site's tag).
  * @param bool   $mark When true, record the key as dispatched.
  * @return bool Whether the key was already recorded (query mode).
  */
@@ -112,8 +116,8 @@ function sn_schedule_purge_memo_seen( $key, $mark = false ) {
 }
 
 /**
- * Clear the per-request purge memo. Tests pin purge counts across cases with
- * this; production requests never need it (the memo dies with the request).
+ * Clear the per-request purge memo: a boundary that passed after the last purge
+ * needs one of its own (sn_schedule_try_purge()).
  *
  * @return void
  */

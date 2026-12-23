@@ -110,7 +110,7 @@ function sn_edge_errors_when_reading( $from, $to ) {
 	$rows = array();
 	foreach ( $found as $r ) {
 		if ( 1 === preg_match( '/^(\S+) (\S+) (\d+) (\S+) (\S+)$/', (string) ( $r['value'] ?? '' ), $m ) ) {
-			$rows[] = array( 'at' => $m[1], 'asker' => $m[2], 'edge' => (int) $m[3], 'colo' => $m[4], 'path' => $m[5], 'requests' => (int) ( $r['requests'] ?? 0 ) );
+			$rows[] = array( 'at' => $m[1], 'asker' => $m[2], 'edge' => (int) $m[3], 'colo' => $m[4], 'path' => sn_door_mask( $m[5] ), 'requests' => (int) ( $r['requests'] ?? 0 ) );
 		}
 	}
 	$query = get_option( SN_EDGE_ERRORS_WHEN_OPT, null );

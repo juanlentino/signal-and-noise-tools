@@ -49,7 +49,7 @@ function snt_sn_apply_write_surfaces( $post_id, array $payload, $mode, $fingerpr
 	$revision_id = null;
 	$staged_meta = array();
 	if ( array_key_exists( 'excerpt', $payload ) ) {
-		$staged = snt_sn_apply_stage_revision( $post_id, array( 'post_excerpt' => (string) $payload['excerpt'] ) );
+		$staged = snt_sn_apply_stage_revision( $post_id, array( 'post_excerpt' => sanitize_textarea_field( (string) $payload['excerpt'] ) ) );
 		if ( is_wp_error( $staged ) ) {
 			return $staged;
 		}
@@ -90,7 +90,7 @@ function snt_sn_apply_surfaces_diff( $post_id, array $payload ) {
 	if ( array_key_exists( 'excerpt', $payload ) ) {
 		$post              = get_post( $post_id );
 		$before['excerpt'] = $post ? (string) $post->post_excerpt : '';
-		$after['excerpt']  = (string) $payload['excerpt'];
+		$after['excerpt']  = sanitize_textarea_field( (string) $payload['excerpt'] );
 	}
 	foreach ( array_keys( snt_surface_meta_keys() ) as $field ) {
 		if ( array_key_exists( $field, $payload ) ) {

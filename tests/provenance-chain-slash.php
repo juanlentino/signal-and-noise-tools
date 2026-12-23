@@ -107,7 +107,7 @@ ok( slash_chain_verifies( 1 ) && 2 === count( sn_prov_get_chain( 1 ) ), 'replace
 
 // Reseed directly (as stored, no write path) so each writer below is judged on its own write.
 $GLOBALS['__meta'][1][ SN_PROV_CHAIN_META ] = array( slash_commit( 1 ), slash_commit( 2 ) );
-ok( true === sn_prov_update_commit( 1, 1, array( 'status' => 'confirmed', 'bitcoin_block' => 1 ) ), 'update (webhook confirmation) found the commit' );
+ok( true === sn_prov_update_commit( 1, 1, array( 'status' => 'confirmed', 'bitcoin_block' => 1 ), slash_commit( 1 )['content_hash'] ), 'update (webhook confirmation) found the commit' );
 ok( slash_chain_verifies( 1 ), 'update (webhook confirmation): every stored payload re-hashes' );
 ok( 'confirmed' === sn_prov_get_chain( 1 )[0]['status'], 'update: the merged field landed' );
 

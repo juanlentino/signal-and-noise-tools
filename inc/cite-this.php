@@ -60,7 +60,8 @@ function sn_cite_this_for( $post_id ) {
 	if ( ! $post ) {
 		return null;
 	}
-	$title     = html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' );
+	// One line, as the theme's cite line prints it: a line end the title holds, written out or as a numeric code, is a space.
+	$title     = trim( (string) preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' ) ) );
 	$url       = (string) get_permalink( $post );
 	$published = (string) get_post_time( 'Y-m-d', true, $post );
 	$head      = sn_zenodo_head_commit( (int) $post->ID );

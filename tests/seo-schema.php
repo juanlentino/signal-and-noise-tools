@@ -155,6 +155,8 @@ if ( ! function_exists( 'is_wp_error' ) ) {
 }
 // v10.24.0: snt_word_count() is a real runtime dependency (pure module).
 require_once __DIR__ . '/../inc/word-count.php';
+require_once __DIR__ . '/lib/wp-core-blocks.php'; // core's own WP_Block_Processor, for a Scheduled block.
+function current_time( $type, $gmt = 0 ) { return strtotime( '2026-06-01 12:00:00 UTC' ); }
 if ( ! function_exists( 'sn_get_reading_time' ) ) {
 	function sn_get_reading_time( $post = null ) {
 		return (int) $GLOBALS['__ss']['reading_time'];
@@ -177,9 +179,10 @@ if ( ! function_exists( 'sn_post_settings_get_description' ) ) {
 }
 if ( ! function_exists( 'get_post_ancestors' ) ) {
 	function get_post_ancestors( $post ) {
-		return array();
+		return $GLOBALS['__ancestors'] ?? array();
 	}
 }
+function is_post_publicly_viewable( $id ) { return ! in_array( $id, $GLOBALS['__withdrawn'] ?? array(), true ); }
 
 class WP_Error_Stub {}
 
@@ -224,6 +227,13 @@ $article = sn_schema_article();
 ss_true( is_array( $article ), 'Article schema is built on a singular post' );
 ss_true( isset( $article['wordCount'] ) && is_int( $article['wordCount'] ) && $article['wordCount'] > 0, 'wordCount is a positive int' );
 ss_eq( 'PT4M', $article['timeRequired'] ?? null, 'timeRequired === PT4M' );
+$words              = $article['wordCount'];
+$post->post_content = $post->post_content . ' <!-- wp:signal-noise/scheduled {"from":"2099-01-01 00:00:00"} --><p>Five words that open later.</p><!-- /wp:signal-noise/scheduled -->';
+ss_eq( $words, sn_schema_article()['wordCount'], 'wordCount counts the words the page shows now' );
+$post->post_password = 'pw';
+$locked              = sn_schema_article();
+unset( $post->post_password );
+ss_true( 'My Post' === ( $locked['headline'] ?? '' ) && ! isset( $locked['wordCount'] ) && ! isset( $locked['timeRequired'] ) && ! isset( $locked['isAccessibleForFree'] ), 'a post with a password: its title, without a word count, a reading time or a free-to-read mark' );
 ss_eq( 'foo, bar', $article['keywords'] ?? null, 'keywords === "foo, bar"' );
 // 15.9.2: dateModified is the PROVENANCE COMMIT when there is one; the row's
 // post_modified only without it. A title-tag override on every note bumped
@@ -488,6 +498,27 @@ ss_true( isset( $inner['breadcrumb']['@id'] ), 'non-front page: the reference is
 $crumbs = sn_schema_breadcrumb_list();
 ss_true( is_array( $crumbs ) && ! empty( $crumbs['itemListElement'] ), 'non-front page: the node exists with a non-empty itemListElement' );
 ss_eq( $crumbs['@id'] ?? null, $inner['breadcrumb']['@id'] ?? 'MISSING', 'reference @id and node @id agree — the dangling-ref class is closed both ways' );
+
+echo "\nGroup: the breadcrumb names the parents a visitor can open\n";
+$GLOBALS['__ss']['queried']->post_parent = 41;
+$GLOBALS['__ancestors'] = array( 41, 40 ); // nearest first, as core returns them.
+$at = static fn( $list ) => array_column( $list['itemListElement'], 'position' );
+ss_eq( array( 1, 2, 3, 4 ), $at( sn_schema_breadcrumb_list() ), 'home, two public parents, the page' );
+$GLOBALS['__withdrawn'] = array( 40 );
+ss_eq( array( 1, 2, 3 ), $at( sn_schema_breadcrumb_list() ), 'a parent that is not public is left out, and the positions stay in step' );
+$GLOBALS['__withdrawn'] = array( 40, 41 );
+ss_eq( array( 1, 2 ), $at( sn_schema_breadcrumb_list() ), 'with no public parent: home and the page' );
+$GLOBALS['__ancestors'] = $GLOBALS['__withdrawn'] = array();
+$GLOBALS['__ss']['queried']->post_parent = 0;
+
+echo "\nGroup: a post with a password has no description in either node\n";
+$was = $GLOBALS['__ss']['queried'];
+$GLOBALS['__ss']['queried'] = (object) array( 'ID' => 13, 'post_title' => 'A note', 'post_name' => 'a-note', 'post_content' => '', 'post_excerpt' => 'Words of the post.', 'post_password' => '' );
+ss_eq( array( 'Words of the post.', 'Words of the post.' ), array( sn_schema_article()['description'] ?? null, sn_schema_webpage()['description'] ?? null ), 'without one, the Article and the WebPage carry it' );
+$GLOBALS['__ss']['queried']->post_password = 'x';
+ss_eq( array( null, null, true, true ), array( sn_schema_article()['description'] ?? null, sn_schema_webpage()['description'] ?? null, isset( sn_schema_article()['headline'] ), isset( sn_schema_webpage()['name'] ) ), 'with one, neither does, and both keep their title' );
+$GLOBALS['__ss']['queried'] = $was;
+
 $GLOBALS['__ss']['is_front_page'] = false;
 
 // ─── /notes: WebPage and CollectionPage must not share one @id (#1224) ───

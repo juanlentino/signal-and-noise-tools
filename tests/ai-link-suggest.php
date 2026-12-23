@@ -410,7 +410,7 @@ foreach ( array(
 	$raw = $GLOBALS['__posts'][ $id ]->post_content;
 	$fpa = snt_ai_drift_fingerprint( $raw, 'honesty has to be the cheap option', strpos( $raw, 'honesty' ) );
 	$e   = snt_ai_link_apply_impl( $id, 'honesty has to be the cheap option', '', $fpa, 'https://x.test/onclick=alert(1)' );
-	ok( is_wp_error( $e ) && 'snt_sn_apply_active_content' === $e->get_error_code() && in_array( 'onclick=', $e->get_error_data()['constructs'] ?? array(), true ) && null === $GLOBALS['__updated'], "link_insert into an attribute value refuses the onclick its target_url adds, writing nothing (post $id)" );
+	ok( is_wp_error( $e ) && 'snt_sn_apply_active_content' === $e->get_error_code() && array( 30 === $id ? 'a < or > inside <img' : 'a < or > inside <span' ) === ( $e->get_error_data()['constructs'] ?? array() ) && null === $GLOBALS['__updated'], "link_insert into an attribute value is refused by the name of the tag it would break, writing nothing (post $id)" );
 }
 // Control: the same target_url in a TEXT node is a harmless (odd) path, so it links.
 mk_post( 32, 'Text source', 'text-32', '<p>Plainly, honesty has to be the cheap option for everyone.</p>' );

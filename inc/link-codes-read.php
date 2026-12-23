@@ -1,6 +1,7 @@
 <?php
 /**
- * Signal & Noise Tools: the Links view's reads (coded résumé links, 2026-10-31).
+ * Signal & Noise Tools: the Links view's reads (coded résumé and CV links,
+ * inc/link-codes.php; 2026-10-31).
  *
  * Both read what the analytics already keep; nothing new is stored.
  * - Per code (durable): first and last day, views and visitor-days by class,
@@ -30,13 +31,13 @@ const SN_LINK_CODES_PAGES_LIMIT = 5000;
 const SN_LINK_CODES_VID_CHUNK = 250; // hashes per IN list: 250 x 19 characters stays well under the SQL cap.
 
 /**
- * The durable read, for $wpdb->prepare( sql, like, from, to ). PURE.
+ * The durable read, for $wpdb->prepare( sql, from, to ). PURE.
  *
  * @param string $table The daily rollup table.
  * @return string
  */
 function sn_link_codes_summary_sql( $table ) {
-	return "SELECT path, class, MIN(day) AS first_day, MAX(day) AS last_day, SUM(views) AS views, SUM(pageview_visits) AS visitor_days FROM {$table} WHERE path LIKE %s AND day BETWEEN %s AND %s GROUP BY path, class";
+	return "SELECT path, class, MIN(day) AS first_day, MAX(day) AS last_day, SUM(views) AS views, SUM(pageview_visits) AS visitor_days FROM {$table} WHERE " . str_replace( '%', '%%', sn_link_code_paths_sql( 'path' ) ) . ' AND day BETWEEN %s AND %s GROUP BY path, class';
 }
 
 /**
@@ -75,7 +76,7 @@ function sn_link_codes_summary( array $rows ) {
  */
 function sn_link_codes_summary_read( $from, $to ) {
 	global $wpdb;
-	$rows = $wpdb->get_results( $wpdb->prepare( sn_link_codes_summary_sql( $wpdb->prefix . SN_ANALYTICS_DAILY_TABLE ), $wpdb->esc_like( '/r/' ) . '%', (string) $from, (string) $to ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- the table name is the plugin's constant; values are prepared.
+	$rows = $wpdb->get_results( $wpdb->prepare( sn_link_codes_summary_sql( $wpdb->prefix . SN_ANALYTICS_DAILY_TABLE ), (string) $from, (string) $to ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery -- the table name is the plugin's constant; values are prepared.
 	return is_array( $rows ) && '' === (string) $wpdb->last_error ? sn_link_codes_summary( $rows ) : null;
 }
 
@@ -95,7 +96,7 @@ function sn_link_codes_visits_sql( $days, $tz, $source = '', $range = '' ) {
 	return 'SELECT ' . SN_AE_VID . ' AS vid, ' . $day_col . ' AS day, blob2 AS path, blob11 AS city, blob4 AS country, blob5 AS device, '
 		. sn_analytics_rollup_class_parts( true )[0] . ' AS class, sum(_sample_interval) AS views'
 		. ' FROM ' . $source
-		. " WHERE blob1 = 'pv' AND blob2 LIKE '/r/%' AND timestamp >= {$lower}{$range}"
+		. " WHERE blob1 = 'pv' AND " . sn_link_code_paths_sql( 'blob2' ) . " AND timestamp >= {$lower}{$range}"
 		. ' GROUP BY vid, day, path, city, country, device, class ORDER BY day DESC LIMIT ' . SN_LINK_CODES_LIMIT;
 }
 

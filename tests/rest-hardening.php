@@ -192,6 +192,7 @@ function rh_post_response() {
 		'title'   => array( 'rendered' => 'A Note' ),
 		'content' => array( 'rendered' => '<p>Full body text.</p>', 'protected' => false ),
 		'excerpt' => array( 'rendered' => '<p>Teaser.</p>', 'protected' => false ),
+		'meta'    => array( 'footnotes' => '[{"id":"a","content":"A note."}]', 'other' => 'kept' ),
 	);
 	return $r;
 }
@@ -204,11 +205,13 @@ rh_check( array_key_exists( 'rendered', $stripped->data['content'] ), 'anon: con
 rh_check( false === $stripped->data['content']['protected'], 'anon: content.protected preserved' );
 rh_check( 42 === $stripped->data['id'] && 'a-note' === $stripped->data['slug'], 'anon: metadata (id, slug) intact' );
 rh_check( 'A Note' === $stripped->data['title']['rendered'], 'anon: title.rendered NOT stripped (metadata, not payload)' );
+rh_check( array( 'footnotes' => '', 'other' => 'kept' ) === $stripped->data['meta'], 'anon: the footnotes are text too, emptied; other meta intact' );
 
 $GLOBALS['__test_logged_in'] = true;
 $kept = snt_rest_hardening_strip_rendered( rh_post_response() );
 rh_check( '<p>Full body text.</p>' === $kept->data['content']['rendered'], 'logged-in: content.rendered preserved' );
 rh_check( '<p>Teaser.</p>' === $kept->data['excerpt']['rendered'], 'logged-in: excerpt.rendered preserved' );
+rh_check( '' !== $kept->data['meta']['footnotes'], 'logged-in: footnotes preserved' );
 
 // Sparse response (?_fields=id) must not warn or fatal.
 $GLOBALS['__test_logged_in'] = false;

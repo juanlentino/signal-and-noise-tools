@@ -48,6 +48,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+require_once __DIR__ . '/public-text.php'; // sn_scheduled_block_is_open(): the one window rule.
 
 /**
  * Render callback for the sn/scheduled dynamic block.
@@ -71,18 +72,7 @@ require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp 
  * @return string $content when the window is open, '' when it is closed.
  */
 function sn_scheduled_block_render( array $attrs, $content ) {
-	// Half-open window boundaries from the comment-JSON attributes. Trim so a
-	// whitespace-only value collapses to the gate's unbounded ('') case rather
-	// than aliasing to "now" inside strtotime (an early-leak guard).
-	$from  = trim( (string) ( $attrs['from'] ?? '' ) );
-	$until = trim( (string) ( $attrs['until'] ?? '' ) );
-
-	// UTC-now as a Unix timestamp. current_time( 'timestamp', true ) is a WP
-	// function (stubbable in tests) and the GMT flag makes the integer UTC, the
-	// basis the gate parses its UTC string boundaries against.
-	$now_utc = (int) current_time( 'timestamp', true );
-
-	if ( sn_schedule_is_open( $from, $until, $now_utc ) ) {
+	if ( sn_scheduled_block_is_open( $attrs ) ) {
 		// OPEN: byte-identical passthrough. No wrapper, no attribute, no markup.
 		return (string) $content;
 	}

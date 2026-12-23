@@ -290,7 +290,7 @@ update_post_meta( 42, SN_PROV_UID_META, 'u' );
 // below ("body carries the subject kind, explicitly") was fixture-fed by the
 // very coercion that misfiled a page, and would have stayed green through it.
 $GLOBALS['__wh_has_term'] = true;
-$GLOBALS['__wh_post']     = (object) array( 'ID' => 42, 'post_type' => 'post' );
+$GLOBALS['__wh_post']     = (object) array( 'ID' => 42, 'post_type' => 'post', 'post_status' => 'publish' );
 
 $GLOBALS['__pv_http'] = array();
 $commit   = array( 'version' => 1, 'content_hash' => 'aa' );
@@ -328,7 +328,7 @@ wh_eq( 'note', $body['kind'], 'body carries the subject kind, explicitly' );
 // 2026-08-19, and notes/ is where it stays. The ledger is append-only and
 // anchored; that is the whole point of it.
 $GLOBALS['__wh_has_term'] = false;
-$GLOBALS['__wh_post']     = (object) array( 'ID' => 42, 'post_type' => 'post' );
+$GLOBALS['__wh_post']     = (object) array( 'ID' => 42, 'post_type' => 'post', 'post_status' => 'publish' );
 $GLOBALS['__pv_http']     = array();
 sn_prov_dispatch( 42, $commit, $canonical );
 wh_eq( 0, count( $GLOBALS['__pv_http'] ), 'a post that is NOT a note does not dispatch at all — a missed dispatch is recoverable, a misfiled anchored record is not' );
@@ -348,7 +348,7 @@ wh_eq( 'subject-kind-unresolved', $refused_row['dispatch_refused_reason'] ?? '',
 
 // A PAGE that opted in dispatches as 'page' — the case the whole kind field
 // exists for. Filed under pages/, never notes/.
-$GLOBALS['__wh_post'] = (object) array( 'ID' => 42, 'post_type' => 'page' );
+$GLOBALS['__wh_post'] = (object) array( 'ID' => 42, 'post_type' => 'page', 'post_status' => 'publish' );
 $GLOBALS['__pv_meta'][42][ SN_PROV_SIGN_META ] = '1';
 $GLOBALS['__pv_http'] = array();
 sn_prov_dispatch( 42, $commit, $canonical );
@@ -364,7 +364,7 @@ sn_prov_dispatch( 42, $commit, $canonical );
 wh_eq( 0, count( $GLOBALS['__pv_http'] ), 'an un-opted page does not dispatch — under the old code this became kind=note and landed in notes/' );
 
 $GLOBALS['__wh_has_term'] = true;
-$GLOBALS['__wh_post']     = (object) array( 'ID' => 42, 'post_type' => 'post' );
+$GLOBALS['__wh_post']     = (object) array( 'ID' => 42, 'post_type' => 'post', 'post_status' => 'publish' );
 wh_eq( $canonical, $body['canonical'], 'body carries canonical bytes' );
 
 $chain = sn_prov_get_chain( 42 );
@@ -467,7 +467,7 @@ function sn_prov_integrity_fetch_json( $url, $fetcher ) {
 	$j   = 200 === (int) $res['code'] ? json_decode( (string) $res['body'], true ) : null;
 	return array( 'code' => (int) $res['code'], 'json' => is_array( $j ) ? $j : null );
 }
-$GLOBALS['__wh_post'] = (object) array( 'ID' => 77, 'post_type' => 'post' );
+$GLOBALS['__wh_post'] = (object) array( 'ID' => 77, 'post_type' => 'post', 'post_status' => 'publish' );
 $ledger_url = 'https://ledger.test/notes/w/v1.json';
 // (a) 404: nothing changes — absence of evidence is not a confirmation.
 sn_prov_reconcile_post( 77 );
@@ -492,7 +492,7 @@ wh_eq( 0, count( $GLOBALS['__pv_http'] ), 'healing from the ledger posts nothing
 $GLOBALS['__pv_ledger_gets'] = array();
 sn_prov_reconcile_post( 77 );
 wh_eq( array(), $GLOBALS['__pv_ledger_gets'], 'a confirmed commit never asks the ledger again' );
-$GLOBALS['__wh_post'] = (object) array( 'ID' => 42, 'post_type' => 'post' ); // as the earlier tasks left it
+$GLOBALS['__wh_post'] = (object) array( 'ID' => 42, 'post_type' => 'post', 'post_status' => 'publish' ); // as the earlier tasks left it
 
 // The cron sweep must not silently stop after the first 50 Notes.
 $GLOBALS['__pv_get_posts_pages'] = array(

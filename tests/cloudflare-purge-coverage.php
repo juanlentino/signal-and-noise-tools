@@ -117,7 +117,7 @@ ok( ! in_array( 'https://example.test/.well-known/agents.json', $urls, true ) &&
 	'agents.json and opensearch.xml are NOT purged: a post save changes neither' );
 ok( count( array_unique( $urls ) ) <= 30, 'the whole set still fits one Cloudflare purge call (' . count( array_unique( $urls ) ) . ' of 30 URLs)' );
 
-echo "\nGroup 3b: the résumé's agent copies (cached untagged, so only a URL purge reaches them)\n";
+echo "\nGroup 3b: the résumé's agent copies go by their own URLs too\n";
 $resume = (object) array( 'ID' => 9, 'post_type' => 'page', 'post_status' => 'publish', 'post_parent' => 0, 'post_name' => 'resume' );
 $ru     = sn_cf_post_purge_urls( 9, $resume );
 foreach ( array( '/resume.md', '/resume/json-resume.json', '/resume/contact.vcf', '/cv.md', '/cv/json-resume.json' ) as $copy ) {

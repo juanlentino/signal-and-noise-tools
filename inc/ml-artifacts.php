@@ -28,6 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_scheduled_visible_content().
 require_once __DIR__ . '/html-hrefs.php'; // sn_html_a_hrefs(): link targets, read by core's HTML parser.
 
 const SNT_ML_RELATED_META       = '_snt_ml_related';
@@ -84,7 +85,9 @@ if ( ! function_exists( 'snt_ml_build_corpus' ) ) {
 	 * @return array{ok:bool,posts:int,pairs:int,built_at:int}
 	 */
 	function snt_ml_build_corpus() {
-		$posts    = snt_corpus_fetch_posts( 'publish', 'post' );
+		// What this build stores is read on public pages, so it reads only what
+		// is public: no post with a password, no closed Scheduled block.
+		$posts    = array_filter( snt_corpus_fetch_posts( 'publish', 'post' ), 'sn_post_text_is_public' );
 		$built_at = time();
 
 		$docs    = array();
@@ -92,7 +95,7 @@ if ( ! function_exists( 'snt_ml_build_corpus' ) ) {
 		$stamp   = array();
 		foreach ( $posts as $post ) {
 			$id           = (int) $post->ID;
-			$content      = (string) ( $post->post_content ?? '' );
+			$content      = sn_scheduled_visible_content( $post->post_content ?? '' );
 			$docs[ $id ]  = snt_ml_tokenize( $content );
 			$profile[ $id ] = array(
 				'slug'      => (string) ( $post->post_name ?? '' ),
@@ -151,7 +154,7 @@ if ( ! function_exists( 'snt_ml_build_corpus' ) ) {
 			&& snt_ml_embed_configured();
 		if ( $use_embed ) {
 			foreach ( $ids as $id ) {
-				$vec = snt_ml_embedding_for_post( (int) $id, snt_corpus_content_hash( (string) get_post_field( 'post_content', (int) $id ) ) );
+				$vec = snt_ml_embedding_for_post( (int) $id, snt_corpus_content_hash( sn_scheduled_visible_content( get_post_field( 'post_content', (int) $id ) ) ) );
 				if ( is_wp_error( $vec ) || ! is_array( $vec ) || ! $vec ) {
 					// One failure disqualifies the whole pass rather than
 					// producing a half-embedded ranking.
@@ -301,9 +304,9 @@ if ( ! function_exists( 'snt_ml_related_for_post' ) ) {
 		$post_id = (int) $post_id;
 		$limit   = max( 1, min( SNT_ML_TOP_N, (int) $limit ) );
 
-		$rows = get_post_meta( $post_id, SNT_ML_RELATED_META, true );
+		$rows = sn_post_text_is_public( get_post( $post_id ) ) ? get_post_meta( $post_id, SNT_ML_RELATED_META, true ) : null;
 		if ( ! is_array( $rows ) ) {
-			return array(); // Post not indexed (yet): an empty ANSWER, not "not built".
+			return array(); // Post not in the index: an empty ANSWER, not "not built".
 		}
 
 		$out = array();
@@ -312,7 +315,7 @@ if ( ! function_exists( 'snt_ml_related_for_post' ) ) {
 				continue; // Malformed row: skip, never fabricate.
 			}
 			$rid = (int) $row['post_id'];
-			if ( $rid <= 0 || $rid === $post_id || 'publish' !== get_post_status( $rid ) ) {
+			if ( $rid <= 0 || $rid === $post_id || ! sn_post_text_is_public( get_post( $rid ) ) ) {
 				continue;
 			}
 			$out[] = array(
@@ -437,6 +440,7 @@ if ( ! function_exists( 'snt_ml_on_transition' ) ) {
 	}
 }
 add_action( 'transition_post_status', 'snt_ml_on_transition', 10, 3 );
+add_action( 'sn_schedule_fire', 'snt_ml_schedule_rebuild', 20 ); // SN_SCHEDULE_FIRE_HOOK: a Scheduled block opened or closed.
 
 if ( ! function_exists( 'snt_ml_schedule_daily' ) ) {
 	/**

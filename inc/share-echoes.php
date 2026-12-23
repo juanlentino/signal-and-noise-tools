@@ -110,7 +110,7 @@ function sn_share_echoes_rows( array $raw ) {
 		}
 		// Meta's facebookexternalhit also crawls on its own schedule (about 300
 		// page fetches a day here, 2026-11), so an agent-matched Meta fetch is a
-		// share only on an /r/ link, which nothing finds without being sent it.
+		// share only on an /r/ or /cv/ link, which nothing finds without being sent it.
 		if ( 'meta' === $family && ! $by_net && 0 !== strpos( $key, 'r:' ) ) {
 			continue;
 		}
@@ -119,7 +119,7 @@ function sn_share_echoes_rows( array $raw ) {
 	usort( $rows, static fn( $a, $b ) => $a['ms'] <=> $b['ms'] );
 	// One share per burst per app: a later fetch within the window replaces the
 	// burst's share with itself, so the last page fetched is the one kept. Except
-	// an /r/ link is never replaced by a plain page: the app then followed the
+	// an /r/ or /cv/ link is never replaced by a plain page: the app then followed the
 	// link's og:url (/r/CODE names /resume/), it did not send /resume (2026-11-14
 	// 20:01 ET, Telegram: /r/prueba sent, /resume/ fetched after it).
 	$out  = array();

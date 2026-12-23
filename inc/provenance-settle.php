@@ -36,11 +36,9 @@ const SN_PROV_SETTLE_DEFAULT = 300;
 /**
  * Hard ceiling for the settle window.
  *
- * The hourly reconcile sweep (SN_PROV_CONFIRM_HOOK) dispatches any commit still
- * 'unanchored'. A settle window at or beyond that interval could let the sweep
- * dispatch a commit the debounce still believes is private, so the window must
- * stay comfortably inside it. Half an hour leaves the sweep an unambiguous
- * margin.
+ * The hourly sweep (SN_PROV_CONFIRM_HOOK) leaves a post whose dispatch is still
+ * waiting to that dispatch, and sends for one whose dispatch was lost. Half an
+ * hour keeps the window well inside that interval.
  */
 const SN_PROV_SETTLE_MAX = 1800;
 
@@ -94,20 +92,40 @@ function sn_prov_settle_seconds() {
  * @return bool
  */
 function sn_prov_commit_is_supersedable( $commit, $dispatch_pending ) {
-	if ( ! is_array( $commit ) ) {
+	return true === $dispatch_pending && sn_prov_commit_is_unsent( $commit );
+}
+
+/**
+ * Is the post's newest version still in its settle window? One whose event is
+ * gone gets a new one, so nothing but the end of a window ever sends it.
+ *
+ * @param int $post_id
+ * @return bool
+ */
+function sn_prov_is_settling( $post_id ) {
+	if ( sn_prov_dispatch_pending( $post_id ) ) {
+		return true;
+	}
+	sn_prov_read_again( $post_id );
+	$chain = sn_prov_get_chain( $post_id );
+	$head  = end( $chain );
+	if ( ! sn_prov_commit_is_unsent( $head ) || time() - (int) strtotime( (string) ( $head['committed_at'] ?? '' ) ) >= sn_prov_settle_seconds() ) {
 		return false;
 	}
-	if ( true !== $dispatch_pending ) {
-		return false;
-	}
-	if ( 'unanchored' !== (string) ( $commit['status'] ?? '' ) ) {
-		return false;
-	}
-	if ( '' !== (string) ( $commit['signature'] ?? '' ) ) {
-		return false;
-	}
-	if ( ! empty( $commit['dispatch_attempted'] ) ) {
-		return false;
-	}
+	sn_prov_enqueue_dispatch( $post_id );
 	return true;
+}
+
+/**
+ * Has this commit never left the site? The Worker has not answered for it
+ * (status, signature) and no send was started (dispatch_attempted).
+ *
+ * @param mixed $commit A chain entry.
+ * @return bool
+ */
+function sn_prov_commit_is_unsent( $commit ) {
+	return is_array( $commit )
+		&& 'unanchored' === (string) ( $commit['status'] ?? '' )
+		&& '' === (string) ( $commit['signature'] ?? '' )
+		&& empty( $commit['dispatch_attempted'] );
 }

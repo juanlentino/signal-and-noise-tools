@@ -157,10 +157,15 @@ function snt_sn_apply_gate2_schedule_cron_event( $change ) {
 function snt_sn_apply_gate2_dismiss( $change ) {
 	$payload  = isset( $change['payload'] ) && is_array( $change['payload'] ) ? $change['payload'] : array();
 	$findings = array();
-	$identity = 'dismiss|' . (string) ( $payload['block_fingerprint'] ?? '' );
+	$identity = 'dismiss|' . substr( (string) ( $payload['block_fingerprint'] ?? '' ), 0, 64 );
 
 	foreach ( array( 'surface', 'block_fingerprint', 'candidate_type' ) as $key ) {
-		if ( '' === (string) ( $payload[ $key ] ?? '' ) ) {
+		$length = strlen( (string) ( $payload[ $key ] ?? '' ) );
+		if ( $length > 64 ) { // the limit signal-noise/dismiss-candidate declares.
+			/* translators: %s: the payload key that is too long. */
+			$findings[] = snt_sn_validate_finding( 'dismiss', 'payload_length', 'error', sprintf( __( 'dismiss: payload.%s is longer than 64 characters.', 'signal-and-noise-tools' ), $key ), $length, 64, array(), $identity );
+		}
+		if ( 0 === $length ) {
 			$findings[] = snt_sn_validate_finding(
 				'dismiss',
 				'payload_complete',

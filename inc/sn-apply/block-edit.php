@@ -231,11 +231,6 @@ function snt_sn_apply_block_edit_payload_error( $type, array $payload ) {
 	if ( '' === trim( $blocks ) ) {
 		return new WP_Error( 'snt_sn_apply_invalid_blocks', __( 'payload.blocks is empty — it must be serialized Gutenberg block markup.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
 	}
-	$active = snt_sn_apply_active_content_error( $blocks, 'payload.blocks' );
-	if ( is_wp_error( $active ) ) {
-		return $active;
-	}
-
 	$parsed = parse_blocks( $blocks );
 	// The freeform check MUST come before the round-trip check: a malformed
 	// delimiter parses as freeform and byte-round-trips cleanly, so the
@@ -264,7 +259,9 @@ function snt_sn_apply_block_edit_payload_error( $type, array $payload ) {
 		return new WP_Error( 'snt_sn_apply_markup_roundtrip', __( 'payload.blocks does not survive a parse/serialize round-trip byte-identically — re-emit it in canonical serialized form (core\'s own serialize_blocks output) so what is reviewed is exactly what is stored.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
 	}
 
-	return true;
+	// Added blocks are read whole. A replacement may send back what the owner placed in that
+	// block, so there the posts before and after are compared (active-content.php).
+	return 'block_replace' === $type ? true : snt_sn_apply_active_content_error( $blocks, 'payload.blocks' );
 }
 
 /** The shared 422 for a present-but-sub-sentence anchor. */

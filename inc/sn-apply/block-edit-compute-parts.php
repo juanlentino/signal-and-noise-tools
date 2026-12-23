@@ -259,6 +259,10 @@ function snt_sn_apply_block_edit_impl( $post_id, $type, array $payload, $fingerp
 		return $computed;
 	}
 	$new_content = $computed['new_content'];
+	$active      = snt_sn_apply_splice_active_error( $current_content, $new_content, 'payload.blocks' );
+	if ( is_wp_error( $active ) ) {
+		return $active;
+	}
 
 	// v13.94.0: the scheduled-post guarantee now lives in ONE place
 	// (snt_sn_apply_write_preserving_schedule, inc/sn-apply/plan-changes.php)

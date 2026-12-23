@@ -65,7 +65,7 @@ function sn_related_manifest_emit() {
 	if ( $post_id <= 0 ) {
 		return;
 	}
-	// Slash-escaping stays on: '</script>' inside a title can never close the tag.
-	printf( '<script type="application/json" id="sn-related">%s</script>' . "\n", wp_json_encode( sn_related_manifest( $post_id ) ) );
+	// JSON_HEX_TAG writes every < and > of a title as a JSON code, so to the page a title is only text.
+	printf( '<script type="application/json" id="sn-related">%s</script>' . "\n", wp_json_encode( sn_related_manifest( $post_id ), JSON_HEX_TAG ) );
 }
 add_action( 'wp_head', 'sn_related_manifest_emit' );

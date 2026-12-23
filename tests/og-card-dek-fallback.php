@@ -214,7 +214,7 @@ foreach ( $dek_cases as $name => $content ) {
 }
 ok( array() === ( $GLOBALS['__filters']['render_block'] ?? array() ), 'the spacing filter on render_block is gone once the dek is derived' );
 
-// A render_block listener that expands a shortcode, as inc/reading-time.php does on the live site. The
+// A render_block listener that expands a shortcode. The
 // regex path stripped the shortcode and never rendered a block, so the dek never carried its output.
 $expand = static fn( $html ) => str_replace( '[sn_reading_time]', '6 min read', $html );
 add_filter( 'render_block', $expand );

@@ -33,9 +33,9 @@ function get_post_modified_time( $f, $gmt, $p ) { return '2026-09-16T10:00:00+00
 function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); }
 function sanitize_text_field( $s ) { return $s; } function wp_unslash( $s ) { return $s; }
 function status_header( $c ) { $GLOBALS['__status'][] = $c; }
-function get_posts( $args ) { $out = array(); foreach ( $GLOBALS['__posts'] as $p ) { if ( $p->post_type === $args['post_type'] ) { $out[] = $p; } } return $out; }
+function get_posts( $args ) { $out = array(); foreach ( $GLOBALS['__posts'] as $p ) { if ( in_array( $p->post_type, (array) $args['post_type'], true ) && $p->post_status === $args['post_status'] && ( empty( $args['include'] ) || in_array( $p->ID, $args['include'], true ) ) ) { $out[] = $p; } } return $out; }
 function sn_prov_machine_pointers_manifest( $id ) { return in_array( $id, $GLOBALS['__signed'], true ) ? array( 'x' => 1 ) : null; }
-function mk( $id, $type, $title, $url, $pw = '' ) { return (object) array( 'ID' => $id, 'post_type' => $type, 'post_title' => $title, 'url' => $url, 'post_password' => $pw ); }
+function mk( $id, $type, $title, $url, $pw = '' ) { return (object) array( 'ID' => $id, 'post_type' => $type, 'post_title' => $title, 'url' => $url, 'post_status' => 'publish', 'post_password' => $pw ); }
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "  FAIL: $m\n"; } }
 
@@ -80,6 +80,29 @@ ok( false === $GLOBALS['__autoload']['sn_site_map'] && 3 === sn_site_map_read()[
 ob_start(); sn_site_map_send(); $out = ob_get_clean();
 ok( array( 200 ) === $GLOBALS['__status'] && 3 === json_decode( $out, true )['counts']['notes'] && false !== strpos( $out, 'https://x.test/notes/two-kinds/' ), 'built: 200 with the JSON, slashes unescaped' );
 ok( sn_site_map_is_request( '/notes/index.json' ) && sn_site_map_is_request( '/notes/index.json?x=1' ) && ! sn_site_map_is_request( '/notes/' ) && ! sn_site_map_is_request( '/notes/index.jsonx' ), 'the route matches the path only' );
+$before = $GLOBALS['__opt'];
+$was    = array_map( static fn( $p ) => clone $p, $GLOBALS['__posts'] );
+$served = static function () { ob_start(); sn_site_map_send(); return (string) ob_get_clean(); };
+foreach ( array( 'draft', 'private', 'trash' ) as $status ) {
+	$GLOBALS['__posts'][12]->post_status = $status;
+	ok( false === strpos( $served(), 'Services' ) && 2 === sn_site_map_read()['counts']['pages'], "a page that is now $status is not in the map, before any rebuild" );
+}
+$GLOBALS['__posts'][12] = clone $was[12];
+$GLOBALS['__posts'][12]->post_password = 'pw';
+ok( false === strpos( $served(), 'Services' ), 'nor one that has a password now' );
+$GLOBALS['__posts'][12] = clone $was[12];
+$GLOBALS['__meta'][12]['_sn_noindex'] = '1';
+ok( false === strpos( $served(), 'Services' ), 'nor one that is noindex now' );
+unset( $GLOBALS['__meta'][12], $GLOBALS['__posts'][20] );
+$m = sn_site_map_read();
+ok( array( 21, 22 ) === array_column( $m['notes'], 'id' ) && array( 21 ) === $m['pillars'][0]['notes'] && 2 === $m['counts']['notes'], 'a deleted note leaves the notes, its pillar and the count' );
+$GLOBALS['__posts'][20] = $was[20];
+$GLOBALS['__posts'][10]->post_status = 'draft';
+$m = sn_site_map_read();
+ok( array( 'Provenance as Substrate' ) === array_column( $m['pillars'], 'title' ) && 1 === $m['counts']['pillars'], 'a withdrawn pillar leaves the pillars' );
+$GLOBALS['__posts'] = $was;
+ksort( $GLOBALS['__posts'] );
+ok( $before['sn_site_map'] === sn_site_map_read() && $before === $GLOBALS['__opt'], 'with nothing withdrawn the map reads exactly as stored, and reading never writes it' );
 $hooked = array_column( array_merge( $GLOBALS['__actions']['snt_ml_rebuild'] ?? array(), $GLOBALS['__actions']['snt_ml_rebuild_async'] ?? array() ), 0 );
 ok( array( 'sn_site_map_refresh', 'sn_site_map_refresh' ) === $hooked, 'rides both ML rebuild hooks' );
 

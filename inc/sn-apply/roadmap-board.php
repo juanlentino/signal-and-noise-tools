@@ -25,10 +25,11 @@
  *   always carries the current hash and diff.before the current board, so
  *   a caller needs no separate read tool — deliberate, per the MCP
  *   consolidation program's no-new-tools posture.
- * - Gate 2 delegates to sn_maturity_roadmap_board_problems(): structure
+ * - Gate 2 delegates to snt_sn_apply_roadmap_board_problems(): structure
  *   bounds, plain-prose-only, and the banned-token sweep that mirrors the
  *   public page's leak-sweep test — a board that would fail the page's
- *   security contract is refused at the door, never rendered.
+ *   security contract is refused at the door, never rendered. The text of
+ *   the board is held to what an agent's text may hold, as every field is.
  * - payload.reset === true deletes the override (back to code-canonical);
  *   otherwise payload.board is the FULL replacement board (wholesale, like
  *   the option it writes — there is no per-cell patch shape).
@@ -75,8 +76,29 @@ function snt_sn_apply_gate1_roadmap_board( array $change ) {
 }
 
 /**
+ * Every problem of a board an agent sends: the shared validator's, and what an
+ * agent's text may not hold (active-by-name.php), in a label or in an item. The
+ * page prints both as plain words.
+ *
+ * @param mixed $board payload.board as sent.
+ * @return string[] Empty when the board may be written.
+ */
+function snt_sn_apply_roadmap_board_problems( $board ) {
+	$items = (array) $board;
+	$words = array_keys( $items );
+	array_walk_recursive(
+		$items,
+		static function ( $item ) use ( &$words ) {
+			$words[] = (string) $item;
+		}
+	);
+	$active = snt_sn_apply_active_refusal( array_column( snt_sn_apply_active_text( implode( "\n", $words ) ), 0 ), 'change.payload.board' );
+	return array_merge( sn_maturity_roadmap_board_problems( $board ), is_wp_error( $active ) ? array( $active->get_error_message() ) : array() );
+}
+
+/**
  * Gate 2 (server-side validation) for roadmap_board — every problem the
- * shared validator reports becomes an error-severity finding, which the
+ * check above reports becomes an error-severity finding, which the
  * orchestrator already treats as a blocking gate failure (422). reset:true
  * skips board validation entirely: there is nothing to validate about a
  * deletion, and requiring a valid board alongside reset would make the
@@ -91,7 +113,7 @@ function snt_sn_apply_gate2_roadmap_board( array $change ) {
 		return array( 'checks' => array( 'roadmap_board' ), 'findings' => array() );
 	}
 	$findings = array();
-	foreach ( sn_maturity_roadmap_board_problems( $payload['board'] ?? null ) as $problem ) {
+	foreach ( snt_sn_apply_roadmap_board_problems( $payload['board'] ?? null ) as $problem ) {
 		$findings[] = array(
 			'check'    => 'roadmap_board',
 			'severity' => 'error',
@@ -179,7 +201,7 @@ function snt_sn_apply_write_roadmap_board( array $payload ) {
 	}
 
 	$board = $payload['board'] ?? null;
-	if ( array() !== sn_maturity_roadmap_board_problems( $board ) ) {
+	if ( array() !== snt_sn_apply_roadmap_board_problems( $board ) ) {
 		return new WP_Error( 'snt_sn_apply_roadmap_board_invalid', __( 'payload.board failed validation at the write step.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
 	}
 	// Record the static board this override was derived from. That base is what

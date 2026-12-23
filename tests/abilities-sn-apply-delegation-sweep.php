@@ -570,6 +570,19 @@ $rrb3 = snt_ability_sn_apply( array(
 ) );
 ok( is_wp_error( $rrb3 ) && 'snt_sn_apply_validation_failed' === $rrb3->get_error_code(), 'RB3.1: a banned internal token refuses at gate 2 — the leak sweep enforced at the DOOR, not just asserted on the page' );
 
+// The board's words are held to what an agent's text may hold, in an item and in a label, and the write holds alone.
+foreach ( array(
+	array( 'done' => array( 'Show [sn_reading_time] beside [audio src=/a.mp3] in a note.' ) ),
+	'[audio src=/a.mp3]' => array( 'done' => array( 'Words.' ) ),
+) as $rb_label => $rb_columns ) {
+	$rb_hostile = array( is_string( $rb_label ) ? $rb_label : 'Writing' => $rb_columns );
+	$rrb3 = snt_sn_apply_gate2_roadmap_board( array( 'payload' => array( 'board' => $rb_hostile ) ) )['findings'];
+	ok( array( 'error' ) === array_column( $rrb3, 'severity' ) && 0 === strpos( $rrb3[0]['message'], 'change.payload.board holds something an agent write may not add: the [audio] shortcode' ), 'RB3.2: a shortcode in the board is refused by its name: ' . key( $rb_hostile ) );
+	$rrb3 = snt_sn_apply_write_roadmap_board( array( 'board' => $rb_hostile ) );
+	ok( is_wp_error( $rrb3 ) && 'snt_sn_apply_roadmap_board_invalid' === $rrb3->get_error_code(), 'RB3.3: and the write refuses it on its own' );
+}
+ok( array() === snt_sn_apply_gate2_roadmap_board( array( 'payload' => array( 'board' => array( 'Writing [sic]' => array( 'done' => array( 'A note, [1] and 100%.' ) ) ) ) ) )['findings'], 'RB3.4: control: ordinary words with a bracket pass' );
+
 // mode:revision refuses structurally (publish-only, og_card's posture).
 $rrb4 = snt_ability_sn_apply( array(
 	'target' => $rb_target,
@@ -880,6 +893,27 @@ foreach ( SNT_SN_APPLY_CHANGE_TYPES as $sweep_type ) {
 	eq( $posts_snap, $GLOBALS['__posts'], "SWEEP.$sweep_type: post store byte-identical" );
 	eq( $meta_snap, $GLOBALS['__post_meta'], "SWEEP.$sweep_type: postmeta store byte-identical" );
 	eq( $opts_snap, $GLOBALS['__options'], "SWEEP.$sweep_type: options store byte-identical (no staged-meta or idempotency row from a dry run without a key)" );
+}
+
+echo "\nBeside a Scheduled or a hidden block: a change with no body of its own leaves the post's blocks out of it\n";
+foreach ( array( 'Scheduled' => '<!-- wp:signal-noise/scheduled {"from":"2030-01-01T00:00"} --><p>Soon.</p><!-- /wp:signal-noise/scheduled -->', 'hidden' => '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div>Soon.</div><!-- /wp:group -->' ) as $kind => $held ) {
+	foreach ( array( 'surfaces' => array( 700 ), 'og_card' => array( 730 ), 'dismiss' => array( 730 ), 'delete_draft' => array( 790 ) ) as $held_type => $rows ) {
+		$posts_snap = $GLOBALS['__posts'];
+		foreach ( $rows as $row ) { $GLOBALS['__posts'][ $row ]['post_content'] .= $held; }
+		$case = $sweep_calls[ $held_type ];
+		if ( isset( $case['change']['fingerprint'] ) ) { $case['change']['fingerprint'] = snt_corpus_content_hash( $GLOBALS['__posts'][ $rows[0] ]['post_content'] ); }
+		$res = snt_ability_sn_apply( $case );
+		ok( ! is_wp_error( $res ), "HELD.$held_type: previews on a post with a $kind block" );
+	}
+	foreach ( array( 'with other words' => array( 770, 771 ), "without the $kind block" => array( 770 ) ) as $how => $rows ) {
+		$GLOBALS['__posts'] = $posts_snap;
+		foreach ( $rows as $row ) { $GLOBALS['__posts'][ $row ]['post_content'] .= $held; }
+		$case = $sweep_calls['restore_revision'];
+		$case['change']['fingerprint'] = snt_corpus_content_hash( $GLOBALS['__posts'][770]['post_content'] );
+		$res = snt_ability_sn_apply( $case );
+		ok( is_wp_error( $res ) && str_contains( $res->get_error_message(), 'a change to the text of a post with a scheduled or hidden block' ), "HELD.restore_revision: a revision $how is refused by name" );
+	}
+	$GLOBALS['__posts'] = $posts_snap;
 }
 
 echo "\nResult: $pass passed, $fail failed.\n";

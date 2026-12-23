@@ -53,6 +53,7 @@ require_once dirname( __DIR__ ) . '/mail-send.php'; // the one sender: HTML with
 const SN_MCP_RW_AUDIT_OPTION          = 'sn_mcp_rw_audit_log';
 const SN_MCP_RW_AUDIT_CAP             = 1000; // Rolling row cap — mirrors cron-history's per-hook magnitude (SNT_CRON_HISTORY_PER_HOOK_CAP).
 const SN_MCP_RW_AUDIT_RETENTION_DAYS  = 30;    // Age cutoff — mirrors cron-history's SNT_CRON_HISTORY_RETENTION_DAYS; this is a forensics window, not a permanent ledger.
+const SN_MCP_RW_AUDIT_TEXT_MAX        = 160;   // Bytes kept of any text a caller supplied.
 
 const SN_MCP_RW_NOTIFY_OPTION            = 'sn_mcp_rw_notify';              // Opt-in, default OFF.
 const SN_MCP_RW_NOTIFY_LAST_SENT_OPTION  = 'sn_mcp_rw_notify_last_sent';
@@ -130,6 +131,18 @@ function sn_mcp_rw_audit_safe_arg_keys() {
 }
 
 /**
+ * A caller's text as a row keeps it: valid UTF-8, so the database always takes
+ * the row, and at most SN_MCP_RW_AUDIT_TEXT_MAX bytes. Anything but a string
+ * passes through.
+ *
+ * @param mixed $value
+ * @return mixed
+ */
+function sn_mcp_rw_audit_text( $value ) {
+	return is_string( $value ) ? mb_strcut( mb_scrub( $value, 'UTF-8' ), 0, SN_MCP_RW_AUDIT_TEXT_MAX, 'UTF-8' ) : $value;
+}
+
+/**
  * Redact a tools/call args array down to only the known-safe scalar keys.
  * DEFAULT-DROP: a key not on the allowlist is gone, full stop — there is no
  * path by which an unlisted key (or a listed key holding a non-scalar value)
@@ -155,7 +168,7 @@ function sn_mcp_rw_audit_safe_args( $slug, $args ) {
 		// A safe KEY holding an unsafe SHAPE (array/object) is still dropped —
 		// the allowlist gates key AND scalar-ness, not key alone.
 		if ( is_scalar( $value ) || null === $value ) {
-			$safe[ $key ] = $value;
+			$safe[ $key ] = sn_mcp_rw_audit_text( $value );
 		}
 	}
 	return $safe;
@@ -252,7 +265,7 @@ function sn_mcp_rw_audit_error_code_from( $error_source ) {
 function sn_mcp_rw_audit_build_row( $slug, $args, $outcome, $error_source, $user_id, $app_pw_uuid, $ip_hash, $ts ) {
 	$row = array(
 		'ts'            => (int) $ts,
-		'slug'          => (string) $slug,
+		'slug'          => sn_mcp_rw_audit_text( (string) $slug ),
 		'args_redacted' => sn_mcp_rw_audit_safe_args( $slug, $args ),
 		'user_id'       => (int) $user_id,
 		'app_pw_uuid'   => (string) $app_pw_uuid,
@@ -285,10 +298,11 @@ function sn_mcp_rw_audit_get_blob() {
 }
 
 /**
- * Prune rows older than SN_MCP_RW_AUDIT_RETENTION_DAYS, then cap to the most
- * recent SN_MCP_RW_AUDIT_CAP rows. Age first, then count — matches
+ * Prune rows older than SN_MCP_RW_AUDIT_RETENTION_DAYS, then cap to
+ * SN_MCP_RW_AUDIT_CAP rows. Age first, then count: matches
  * inc/cron-history.php's two-stage retention (age OR count, whichever is
- * shorter).
+ * shorter). When the log is full, refusals make room before calls that ran,
+ * and the newest row always stays.
  *
  * @param array<int,array> $rows
  * @return array<int,array>
@@ -298,14 +312,26 @@ function sn_mcp_rw_audit_prune_rows( $rows ) {
 	$rows   = array_values( array_filter( $rows, function( $row ) use ( $cutoff ) {
 		return isset( $row['ts'] ) && (int) $row['ts'] >= $cutoff;
 	} ) );
-	if ( count( $rows ) > SN_MCP_RW_AUDIT_CAP ) {
-		$rows = array_slice( $rows, -SN_MCP_RW_AUDIT_CAP );
+	$over = count( $rows ) - SN_MCP_RW_AUDIT_CAP;
+	if ( $over > 0 ) {
+		// The oldest refusals first; then, if that is not enough, the oldest rows.
+		$newest = array_pop( $rows );
+		$rows   = array_filter( $rows, static function ( $row ) use ( &$over ) {
+			return 'denied' !== ( $row['outcome'] ?? '' ) || $over-- <= 0;
+		} );
+		$rows[] = $newest;
+		$rows   = array_slice( $rows, -SN_MCP_RW_AUDIT_CAP );
 	}
 	return $rows;
 }
 
 /**
- * LIVE: record one rw-door tools/call outcome. This is the ONE function
+ * LIVE: record one rw-door tools/call outcome. A call that ran always gets a
+ * row, whoever made it, and so does a refusal to an administrator. A refusal
+ * outside a door is also counted by rule (mcp-door-refusals.php), so its count
+ * stays when its row makes room; one inside a door is in the call log.
+ *
+ * This is the ONE function
  * inc/mcp/mcp-tools.php's sn_mcp_call_tool() calls, at three tail call sites,
  * ONLY when $door === SN_MCP_DOOR_RW. Gathers real WP state (current user,
  * authenticated app-password UUID, remote IP, current time), builds the pure
@@ -330,11 +356,21 @@ function sn_mcp_rw_audit_prune_rows( $rows ) {
  * @param array  $args
  * @param string $outcome      'ok'|'error'|'denied'.
  * @param mixed  $error_source WP_Error|false|null.
- * @return array<string,mixed>|null The row that was recorded, or null if
+ * @return array<string,mixed>|null The row that was recorded; null for a
+ *                                  refusal to any other account, or when
  *                                  recording itself failed (never thrown).
  */
 function sn_mcp_rw_audit_record( $slug, $args, $outcome, $error_source = null ) {
 	try {
+		if ( 'denied' === $outcome ) {
+			if ( function_exists( 'sn_door_refusals_record' ) && ! sn_door_refusals_in_mcp_request() ) {
+				sn_door_refusals_record( 'direct', sn_mcp_rw_audit_error_code_from( $error_source ) );
+			}
+			if ( function_exists( 'current_user_can' ) && ! current_user_can( 'manage_options' ) ) {
+				return null;
+			}
+		}
+
 		$user_id     = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
 		$app_pw_uuid = sn_mcp_rw_audit_authenticated_app_password_uuid();
 		$ip_hash     = sn_mcp_rw_audit_hash_ip( sn_mcp_rw_audit_current_ip() );

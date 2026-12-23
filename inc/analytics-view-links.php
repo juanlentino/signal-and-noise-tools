@@ -1,8 +1,9 @@
 <?php
 /**
- * Signal & Noise Tools: Analytics view, Links (coded résumé links, 2026-10-31).
+ * Signal & Noise Tools: Analytics view, Links (coded résumé and CV links,
+ * 2026-10-31).
  *
- * Which /r/CODE link was opened (inc/link-codes.php). Per code from the
+ * Which /r/CODE or /cv/CODE link was opened (inc/link-codes.php). Per code from the
  * durable rollup over the chosen range; per visitor-day from the last 90 days
  * of Analytics Engine, with the other pages that visitor-day read
  * (inc/link-codes-read.php). The class filter does not narrow it: class is a
@@ -66,7 +67,7 @@ function snt_analytics_links_cols( array $cols ) {
  */
 function snt_analytics_render_view_links( $from, $to ) {
 	echo '<p class="sn-an-sep sn-an-sep--full">'
-		. esc_html__( 'Coded résumé links: each person gets their own /r/CODE link, which shows the résumé. The code is read out of the page address; no cookie is set. A visitor-day ends at local midnight, so the rest of a visit is joined within that day only. Likely automated: a visitor-day the beacon\'s bot signals flag, such as an email scanner opening a link before its person does.', 'signal-and-noise-tools' )
+		. esc_html__( 'Coded links: each person gets their own, /r/CODE for the résumé and /cv/CODE for the CV in Spanish. A code is 2 to 40 lowercase letters, digits and hyphens. A CV link is listed as cv/CODE. A page or a file published under /cv/ with the same name takes the address, and its own views are listed here as cv/NAME. The code is read out of the page address; no cookie is set. A visitor-day ends at local midnight, so the rest of a visit is joined within that day only. Likely automated: a visitor-day the beacon\'s bot signals flag, such as an email scanner opening a link before its person does.', 'signal-and-noise-tools' )
 		. '</p>';
 
 	$codes = function_exists( 'sn_link_codes_summary_read' ) ? sn_link_codes_summary_read( (string) $from, (string) $to ) : null;
@@ -82,7 +83,7 @@ function snt_analytics_render_view_links( $from, $to ) {
 			array_map( static fn( $c ) => array( $c['code'], $c['first_seen'], $c['last_seen'], number_format_i18n( $c['views'] ), $reads( $c['code'] ), number_format_i18n( $c['human'] ), number_format_i18n( $c['suspect'] ), number_format_i18n( $c['bot'] ) ), $codes ),
 			snt_analytics_links_cols( array( __( 'Code', 'signal-and-noise-tools' ) => '', __( 'First seen', 'signal-and-noise-tools' ) => '', __( 'Last seen', 'signal-and-noise-tools' ) => '', __( 'Views', 'signal-and-noise-tools' ) => 'num', __( 'Reads', 'signal-and-noise-tools' ) => 'num', __( 'Human', 'signal-and-noise-tools' ) => 'num', __( 'Suspect', 'signal-and-noise-tools' ) => 'num', __( 'Bot', 'signal-and-noise-tools' ) => 'num' ) ),
 			array(
-				'empty'        => __( 'No coded link was opened in this range. Send /r/CODE, for example /r/hera, and it shows here once opened.', 'signal-and-noise-tools' ),
+				'empty'        => __( 'No coded link was opened in this range. Send /r/CODE for the résumé or /cv/CODE for the CV, for example /r/hera, and it shows here once opened.', 'signal-and-noise-tools' ),
 				'data_colname' => true,
 				'footer'       => '<p class="sn-an-note">' . esc_html__( 'Human, Suspect and Bot count visitor-days, from the daily rollup (today\'s may lag an hour): an estimate, since a visitor-day that opened both /r/x and /r/x/ counts twice.', 'signal-and-noise-tools' ) . ( defined( 'SN_ANALYTICS_READS_DEFINITION' ) ? ' ' . esc_html( SN_ANALYTICS_READS_DEFINITION ) . ' ' . esc_html__( 'Reads are human, from the nightly store.', 'signal-and-noise-tools' ) : '' ) . '</p>',
 			)

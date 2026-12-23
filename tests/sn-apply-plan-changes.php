@@ -275,5 +275,23 @@ $r = snt_sn_apply_plan_changes( pc_content(), array(
 ok( ! is_wp_error( $r ) && false !== strpos( $r['new_content'], '68 percent' ) && false !== strpos( $r['new_content'], 'ends the note properly' ),
 	'two non-overlapping prose edits still batch into one content string' );
 
+/* ── 11. Active content is named with its change, and by the whole when only two together make it ── */
+$fine = array( 'type' => 'sentence_replace', 'payload' => array( 'phrase' => 'A closing paragraph that ends the note cleanly.', 'replacement' => 'A closing paragraph that ends the note properly.' ) );
+$part = static function ( $phrase, $words ) { return array( 'type' => 'sentence_replace', 'payload' => array( 'phrase' => $phrase, 'replacement' => $words ) ); };
+$r    = snt_sn_apply_plan_changes( '<!-- wp:html --><i title="The title of this one element here.">x</i><!-- /wp:html -->' . pc_content(), array( $fine, $part( 'The title of this one element here.', 'x" onfocus="y()' ) ) );
+ok( is_wp_error( $r ) && 'snt_sn_apply_active_content' === $r->get_error_code() && 0 === strpos( $r->get_error_message(), 'change 2: ' ) && in_array( 'onfocus=', $r->get_error_data()['constructs'], true ), 'a change that adds active content is named by its index' );
+$one = '<!-- wp:paragraph --><p>%s</p><!-- /wp:paragraph -->';
+$box = static function ( $words ) use ( $one ) { return sprintf( $one, $words . ' [allterrain_form id="1"]' ); };
+$put = static function ( $path, $blocks ) { return array( 'type' => 'block_replace', 'payload' => array( 'block_path' => $path, 'blocks' => $blocks ) ); };
+$bad = sprintf( $one, '<i data-x="1">z</i>' );
+$r   = snt_sn_apply_plan_changes( $box( 'Old words.' ) . sprintf( $one, 'Last.' ), array( $put( '0/0', $box( 'New words.' ) ), $put( '0/1', $bad ) ) );
+ok( is_wp_error( $r ) && 0 === strpos( $r->get_error_message(), 'change 2: ' ), 'a change that corrects words beside the form is not the one named' );
+$r = snt_sn_apply_plan_changes( $bad . sprintf( $one, 'Last.' ), array( $put( '0/0', str_replace( 'z', 'y', $bad ) ), $put( '0/1', $bad ) ) );
+ok( is_wp_error( $r ) && 0 === strpos( $r->get_error_message(), 'change 2: ' ), '...nor one that keeps an attribute of the kind another change adds' );
+$r = snt_sn_apply_plan_changes( sprintf( $one, 'First.' ) . $box( '' ) . sprintf( $one, 'Last.' ), array( $put( '0/0', $box( 'Words.' ) ), array( 'type' => 'block_delete', 'payload' => array( 'block_path' => '0/1' ) ), $put( '0/2', $bad ) ) );
+ok( is_wp_error( $r ) && 0 === strpos( $r->get_error_message(), 'change 3: ' ) && array( 'data-x=' ) === $r->get_error_data()['constructs'], 'and neither is one that moves the form' );
+$r = snt_sn_apply_plan_changes( '<p>The first half of these words is here. The second half of these words is here.</p>', array( $part( 'The first half of these words is here.', 'See [allterrain' ), $part( ' The second half of these words is here.', '_form id=1] there.' ) ) );
+ok( is_wp_error( $r ) && 'snt_sn_apply_active_content' === $r->get_error_code() && 0 === strpos( $r->get_error_message(), 'payload.changes' ), 'two that make it only together are refused as a whole' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

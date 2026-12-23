@@ -465,16 +465,16 @@ ok( ! is_wp_error( $r5ok ), 'Test 5.balanced: real, balanced block-comment marku
 // remediation (v10.40.0) — pinned here as PERMANENT regression guards, not
 // re-derived ad hoc: nested blocks sharing the SAME name (the stack must
 // track two independent frames, not just presence/absence of a name);
-// a namespaced third-party block name (the '/' must survive the
+// a namespaced block name (the '/' must survive the
 // name-capture groups intact); and JSON attrs containing a literal '-->'
 // inside a STRING VALUE (the attrs group must not treat that as the
 // comment's own closing delimiter).
 $delim_regression_cases = array(
 	'nested_same_name' => '<!-- wp:group --><!-- wp:group --><p>inner</p><!-- /wp:group --><!-- /wp:group -->',
-	'namespaced'        => '<!-- wp:create-block/foo --><div>x</div><!-- /wp:create-block/foo -->',
+	'namespaced'        => '<!-- wp:signal-noise/sidenote --><div>x</div><!-- /wp:signal-noise/sidenote -->',
 	// As core's serializer writes "-->" inside attribute JSON. A LITERAL "-->" there ends the comment
 	// for core's WP_Block_Processor (and for a browser), so that spelling is refused below, not here.
-	'dashdash_in_json'  => '<!-- wp:paragraph {"content":"a \\u002d\\u002d\\u003e b","note":"c \\u002d\\u002d\\u003e d"} --><p>x</p><!-- /wp:paragraph -->',
+	'dashdash_in_json'  => '<!-- wp:signal-noise/pull-quote {"body":"a \\u002d\\u002d\\u003e b","attribution":"c \\u002d\\u002d\\u003e d"} --><p>x</p><!-- /wp:signal-noise/pull-quote -->',
 );
 foreach ( $delim_regression_cases as $case_name => $case_content ) {
 	$rdelim = snt_ability_sn_apply( array(

@@ -34,15 +34,18 @@ const pick = ( sel ) => {
 const cfg = { url: 'https://x.test/wp-json/signal-noise/v1/live', interval: 60, updated: 'Updated %s', unknown: 'Not measured right now.', nobody: 'Nobody on a page right now.', readers: 'readers', reader: 'reader', hourPeak: '%1$s' };
 global.document = {
 	hidden: false, readyState: 'complete',
-	getElementById: ( id ) => ( 'sn-live-now-config' === id ? { textContent: JSON.stringify( cfg ) } : null ),
-	querySelector: ( sel ) => sel.split( ',' ).map( pick ).flat()[ 0 ] || null,
+	// Text in the page can hold the same id before the settings do. Only the script is the settings.
+	getElementById: ( id ) => ( 'sn-live-now-config' === id ? { textContent: '{"url":"https://elsewhere.example/"}' } : null ),
+	querySelector: ( sel ) => ( 'script#sn-live-now-config' === sel ? { textContent: JSON.stringify( cfg ) } : sel.split( ',' ).map( pick ).flat()[ 0 ] || null ),
 	querySelectorAll: pick,
 	addEventListener() {},
 };
-global.window = { setInterval() {} };
+// A page element's id is also a name on the window.
+global.window = { setInterval() {}, snLiveNow: { url: 'https://elsewhere.example/' } };
 // 'null': a 200 whose body the strip cannot use (apply() throws on it).
-global.fetch = () => ( 'fail' === mode ? Promise.reject( new Error( 'offline' ) ) : Promise.resolve( { ok: true, json: () => Promise.resolve( JSON.parse( mode ) ) } ) );
+const asked = [];
+global.fetch = ( url ) => asked.push( String( url ).split( '?' )[ 0 ] ) && ( 'fail' === mode ? Promise.reject( new Error( 'offline' ) ) : Promise.resolve( { ok: true, json: () => Promise.resolve( JSON.parse( mode ) ) } ) );
 const snap = () => ( { busy: section.getAttribute( 'aria-busy' ), now: now.textContent, today: today.textContent, li: li.textContent, meta: meta.textContent, pending: all.filter( ( e ) => has( e, 'data-sn-live-pending' ) ).length } );
 require( path.join( __dirname, '../../assets/live-now.js' ) );
 const before = snap();
-setTimeout( () => process.stdout.write( JSON.stringify( { before, after: snap() } ) ), 20 );
+setTimeout( () => process.stdout.write( JSON.stringify( { before, after: snap(), asked } ) ), 20 );

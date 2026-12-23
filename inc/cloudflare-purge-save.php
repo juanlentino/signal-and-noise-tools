@@ -15,7 +15,7 @@
  * the feeds that carry its body, so it purges two tags in one call: the
  * note's own (every copy of its page, whatever the query string, in every
  * tier) and the lists' (home, /notes/, archives, /provenance/, feeds,
- * llms.txt). Core's sitemaps carry no tag and go by URL, as before. The
+ * llms.txt). Core's sitemaps carry the lists' tag and go by URL as well. The
  * post-save probe checks the note's page afterward.
  *
  * Not URLs: Cloudflare keys a cached copy by its query string, so a share or

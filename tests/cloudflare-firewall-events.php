@@ -27,6 +27,7 @@ function wp_next_scheduled( $h ) { return false; }
 function wp_schedule_event( $t, $r, $h ) { return true; }
 function wp_date( $f, $ts = null ) { return gmdate( $f, null === $ts ? time() : (int) $ts ); }
 function human_time_diff( $from, $to ) { return '1 hour'; }
+function sn_setting( $k, $d = '' ) { return 'login.slug' === $k ? 'door-k7q' : $d; }
 
 require dirname( __DIR__ ) . '/inc/cloudflare-monitor.php';
 require dirname( __DIR__ ) . '/inc/cloudflare-firewall-events.php';
@@ -59,6 +60,8 @@ $rows = array( $row( array( 'clientRequestPath' => '/a', 'sampleInterval' => 3 )
 $parsed = sn_cf_firewall_events_from( array( 'http' => 200, 'body' => array( 'data' => array( 'viewer' => array( 'zones' => array( array( 'firewallEventsAdaptive' => $rows ) ) ) ) ), 'error' => '' ) );
 ok( array( '/a' => 3, '/b' => 2, '/c' => 1 ) === sn_cf_firewall_events_top( $parsed['rows'], 'clientRequestPath' ), 'top paths weigh the sampleInterval: /a once at 3 outranks /b twice at 1' );
 ok( array( 'US' => 5, '(none)' => 1 ) === sn_cf_firewall_events_top( $parsed['rows'], 'clientCountryName' ) && array( '/a' => 3 ) === sn_cf_firewall_events_top( $parsed['rows'], 'clientRequestPath', 1 ), 'an empty value is named (none); n caps the list' );
+
+ok( array( '/(login)' => 2, '/door-k7q-notes/' => 1 ) === sn_cf_firewall_events_top( array( array( 'clientRequestPath' => '/door-k7q' ), array( 'clientRequestPath' => '/%64oor-k7q' ), array( 'clientRequestPath' => '/door-k7q-notes/' ) ), 'clientRequestPath' ), 'the custom sign-in address reads as /(login), in one row' );
 
 // ── The abilities witness, with its negative controls
 $hit_path  = $row();

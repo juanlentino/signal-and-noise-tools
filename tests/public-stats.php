@@ -39,17 +39,20 @@ $GLOBALS['__transients'] = array();
 function get_transient( $k ) { return $GLOBALS['__transients'][ $k ] ?? false; }
 function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['__transients'][ $k ] = $v; return true; }
 function delete_transient( $k ) { unset( $GLOBALS['__transients'][ $k ] ); return true; }
-// Path→title resolution: only /notes/alpha/ resolves; everything else falls
-// back to the raw path (the "never a dead guess" contract).
-function url_to_postid( $url ) { return false !== strpos( (string) $url, '/notes/alpha/' ) ? 77 : 0; }
+// Path→title resolution: only /notes/alpha/ resolves; another of the site's own
+// paths (a tag archive) falls back to the path itself.
+function url_to_postid( $url ) { return 1 === preg_match( '~/notes/alpha/|/cv/2026/~', (string) $url ) ? 77 : 0; } // core reads a number under a page as its page number.
 function get_the_title( $id ) { return 77 === (int) $id ? 'Alpha & the <Signal>' : ( 12 === (int) $id ? 'Notes' : '' ); }
 $GLOBALS['__not_public'] = array();
 function is_post_publicly_viewable( $id ) { return ! in_array( (int) $id, $GLOBALS['__not_public'], true ); }
 function get_permalink( $id ) { return 12 === (int) $id ? 'https://example.com/notes/' : ''; }
-// Hunt 2026-10-25: non-public slugs (by name, as WP_Query matches) and post passwords.
-$GLOBALS['__hidden_slugs'] = array();
-$GLOBALS['__pw']           = array();
-function get_posts( $a ) { return array() !== array_intersect( (array) ( $a['post_name__in'] ?? array() ), $GLOBALS['__hidden_slugs'] ) && array( 'draft', 'pending', 'future', 'private', 'trash' ) === ( $a['post_status'] ?? null ) && ! empty( $a['suppress_filters'] ) ? array( 99 ) : array(); }
+$GLOBALS['__noindex'] = array();
+function get_post_meta( $id, $key, $single = false ) { return '_sn_noindex' === $key && in_array( (int) $id, $GLOBALS['__noindex'], true ) ? '1' : ''; }
+function get_posts( $args ) { return array(); } // renamed and hidden pages: tests/public-stats-paths.php.
+// The site's own paths, as inc/analytics-rows-fetch.php lists them, and post passwords.
+$GLOBALS['__own'] = array( '/' => true, '/notes' => true, '/notes/alpha' => true, '/notes/beta' => true );
+function snt_arows_real_paths() { return $GLOBALS['__own']; }
+$GLOBALS['__pw']  = array();
 function get_post_field( $f, $id ) { return 'post_password' === $f ? (string) ( $GLOBALS['__pw'][ (int) $id ] ?? '' ) : ''; }
 if ( ! function_exists( 'wp_parse_url' ) ) { function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); } }
 
@@ -107,6 +110,7 @@ function sn_analytics_is_excluded_path( $path ) {
 }
 
 if ( ! function_exists( 'add_filter' ) ) { function add_filter() {} }
+require __DIR__ . '/../inc/analytics-derive.php'; // the canonical spelling of a path.
 require __DIR__ . '/../inc/link-codes.php';
 require __DIR__ . '/../inc/public-stats.php';
 list( $__wf, $__wt ) = sn_public_stats_window();
@@ -148,7 +152,8 @@ $rows = array(
 	array( 'day' => $win_day( 2 ), 'path' => '/', 'views' => 50 ),
 	array( 'day' => $win_day( 1 ), 'path' => '/notes/beta', 'views' => 100 ),
 );
-$a = sn_public_stats_assemble( $ct, $rows, null, 640 );
+$map = array_combine( array_keys( $GLOBALS['__own'] ), array_keys( $GLOBALS['__own'] ) ) + array( '/notes/old-beta' => '/notes/beta' );
+$a   = sn_public_stats_assemble( $ct, $rows, null, 640, $map );
 ok( 900 === $a['views'] && 640 === $a['visits'], 'assemble carries the visits figure it is handed' );
 ok( 640 === sn_public_stats_sessions_total( $GLOBALS['__sessions'] ), 'Visits is site-wide sessions: the session rollup visits summed over the window (400 + 240)' );
 // One reader, one sitting, two pages: the session rollup holds ONE visit for it.
@@ -158,6 +163,9 @@ ok( null === sn_public_stats_sessions_total( array() ), 'an empty session rollup
 ok( null === sn_public_stats_assemble( $ct, $rows )['visits'], 'unmeasured pageview visits stay null, never 0' );
 ok( 100 === $a['automated_views'], 'automated = suspect + bot views summed' );
 ok( array( '/notes/alpha/' => 500, '/notes/beta/' => 450, '/' => 50 ) === $a['top'], 'top aggregates a path ACROSS days AND across slash variants (/notes/beta + /notes/beta/ = one entry), sorts by views, and the admin path NEVER surfaces (v10.65.1: the live split-ranking fix)' );
+ok( array() === sn_public_stats_assemble( $ct, $rows, null, 640 )['top'], 'without the site\'s own list of paths, none is named' );
+$moved = sn_public_stats_assemble( $ct, array_merge( $rows, array( array( 'day' => $win_day( 1 ), 'path' => '/notes/old-beta/', 'views' => 90 ), array( 'day' => $win_day( 1 ), 'path' => '/Notes/Beta', 'views' => 10 ) ) ), null, 640, $map );
+ok( array( '/notes/beta/' => 550, '/notes/alpha/' => 500, '/' => 50 ) === $moved['top'], 'a renamed page keeps the views of its old address, and another letter case is the same page: one row, under its own path' );
 
 echo "\nGroup: data — cache + the no-data sentinel\n";
 $GLOBALS['__ct_return'] = array(); $GLOBALS['__dr_return'] = array();
@@ -183,7 +191,7 @@ ok( false !== strpos( $html, '>100<' ), 'the automated tile renders — the filt
 ok( false !== strpos( $html, 'Alpha &amp; the &lt;Signal&gt;' ), 'a resolved title renders ESCAPED' );
 $GLOBALS['__options']['page_for_posts'] = 12;
 ok( 'Notes' === sn_public_stats_path_label( '/notes/' ), 'the posts page (which url_to_postid does not resolve) reads by its title in Most read, not as a raw path (live audit P2-7)' );
-ok( '/gone/' === sn_public_stats_path_label( '/gone/' ), 'an unresolved path still reads as itself' );
+ok( '' === sn_public_stats_path_label( '/gone/' ), 'a path the site does not serve has no label' );
 unset( $GLOBALS['__options']['page_for_posts'] );
 // 2026-10-16 audit: a path that resolves to a draft or private post must not
 // leak its title, and its path carries the slug, so the row is dropped.
@@ -194,21 +202,17 @@ ok( false === strpos( $hidden, 'Alpha &amp; the' ) && false === strpos( $hidden,
 ok( false !== strpos( $hidden, '/notes/beta/' ), '...while the other rows still render' );
 $GLOBALS['__not_public'] = array();
 ok( 'Alpha & the <Signal>' === sn_public_stats_path_label( '/notes/alpha/' ), 'control: once public, the title is the label again' );
-// Hunt 2026-10-25: url_to_postid() resolves published posts only, so a note
-// taken out of publish resolved to 0 and its bare path, slug and all, listed.
-$GLOBALS['__hidden_slugs'] = array( 'beta' );
-ok( '' === sn_public_stats_path_label( '/notes/beta/' ), 'a path naming a draft, scheduled, private or pending post is dropped, not listed as its bare path' );
-$GLOBALS['__hidden_slugs'] = array( 'beta__trashed' );
-ok( '' === sn_public_stats_path_label( '/notes/beta/' ), 'a trashed post (slug renamed to slug__trashed) is dropped too' );
-$GLOBALS['__hidden_slugs'] = array( 'notes' );
-$GLOBALS['__options']['page_for_posts'] = 12;
-ok( 'Notes' === sn_public_stats_path_label( '/notes/' ), 'the posts page still reads by its title: the hidden-slug check runs after it' );
-unset( $GLOBALS['__options']['page_for_posts'] );
-$GLOBALS['__hidden_slugs'] = array();
-ok( '/notes/beta/' === sn_public_stats_path_label( '/notes/beta/' ), 'control: a path naming no hidden post still reads as itself' );
+// A note taken out of publish is no longer one of the site's own paths.
+unset( $GLOBALS['__own']['/notes/beta'] );
+ok( '' === sn_public_stats_path_label( '/notes/beta/' ), 'a path naming a draft, scheduled, private, pending or trashed post is dropped, not listed as its bare path' );
+$GLOBALS['__own']['/notes/beta'] = true;
+ok( '/notes/beta/' === sn_public_stats_path_label( '/notes/beta/' ), 'control: one of the site\'s own paths with no title of its own reads as itself' );
 $GLOBALS['__pw'] = array( 77 => 'secret' );
 ok( '' === sn_public_stats_path_label( '/notes/alpha/' ), 'a password-protected post is dropped: core calls it viewable, /stats does not' );
 $GLOBALS['__pw'] = array();
+$GLOBALS['__noindex'] = array( 77 );
+ok( '' === sn_public_stats_path_label( '/notes/alpha/' ), 'a page the owner hides from search is dropped, as the live list drops it' );
+$GLOBALS['__noindex'] = array();
 ok( false !== strpos( $html, '/notes/beta/' ), 'an unresolvable path falls back to the path itself' );
 ok( false !== strpos( $html, 'Home' ), 'the homepage path renders as Home' );
 ok( false === strpos( $html, 'wp-admin' ), 'no admin path anywhere in the public render' );
@@ -301,7 +305,7 @@ ok( false === strpos( $html4, 'sn-public-stats__twin' ), 'and no twin — a tabl
 ok( false !== strpos( $html4, 'sn-public-stats__stat' ), 'while the tiles still render (totals exist)' );
 // A stale cached payload from before the series existed must not fatal or
 // half-render: the key carries a version so it can never be read again.
-ok( 'sn_public_stats_v4' === SN_PUBLIC_STATS_CACHE_KEY, 'cache key bumped to _v4: the payload gained sessions, sources, countries, reading and machines' );
+ok( 'sn_public_stats_v5' === SN_PUBLIC_STATS_CACHE_KEY, 'cache key bumped to _v5: Most read holds the site\'s own pages only' );
 
 echo "\nGroup: the redesign (v4): tiles, peak, sections\n";
 $fresh = static function () { delete_transient( SN_PUBLIC_STATS_CACHE_KEY ); return call_user_func( $GLOBALS['__shortcodes']['sn_public_stats'] ); };
@@ -506,11 +510,24 @@ echo "\nGroup: /stats is visitor information; the backend is the owner's (owner,
 $coded = array_merge( $rows, array(
 	array( 'day' => $win_day( 2 ), 'path' => '/r/hera', 'views' => 900 ),
 	array( 'day' => $win_day( 1 ), 'path' => '/r/hera/', 'views' => 5 ),
+	array( 'day' => $win_day( 1 ), 'path' => '/cv/hera', 'views' => 800 ),
+	array( 'day' => $win_day( 1 ), 'path' => '/cv/Hera', 'views' => 700 ),
+	array( 'day' => $win_day( 1 ), 'path' => '/r/hera/x', 'views' => 600 ),
+	array( 'day' => $win_day( 1 ), 'path' => '//cv/hera', 'views' => 500 ),
+	array( 'day' => $win_day( 1 ), 'path' => '/any-words-at-all', 'views' => 400 ),
 ) );
-$ac = sn_public_stats_assemble( $ct, $coded, null, 640 );
-ok( ! array_filter( array_keys( $ac['top'] ), static fn( $p ) => 0 === strpos( $p, '/r/' ) ), 'a coded résumé link never ranks in Most read, however many views (a code can be a name)' );
-ok( $a['top'] === $ac['top'], 'Most read keeps its real pages, untouched' );
-ok( '' === sn_public_stats_path_label( '/r/hera/' ), 'and a coded path has no public label' );
+$ac = sn_public_stats_assemble( $ct, $coded, null, 640, $map );
+ok( $a['top'] === $ac['top'], 'Most read ranks the site\'s own pages only: no coded link, in any spelling (a code can be a name), and no address a visitor typed, however many views' );
+ok( array_sum( $a['daily'] ) + 3905 === array_sum( $ac['daily'] ), 'their views still count in the series' );
+foreach ( array( '/Notes/Beta/', '/r/hera/', '/cv/hera/', '/cv/Hera/', '/r/hera/x/', '/cv/2026/', '/any-words-at-all/' ) as $p ) {
+	ok( '' === sn_public_stats_path_label( $p ), "no public label: $p" );
+}
+$GLOBALS['__own'] += array( '/cv/press' => true, '/cv' => true );
+ok( '' === sn_public_stats_path_label( '/cv/press/' ) && '/cv/' === sn_public_stats_path_label( '/cv/' ), 'nor for a page published under /cv/, whose address reads as a code; the CV itself keeps its own' );
+$GLOBALS['__ct_return'] = $ct; $GLOBALS['__dr_return'] = $coded;
+delete_transient( SN_PUBLIC_STATS_CACHE_KEY );
+$hc = call_user_func( $GLOBALS['__shortcodes']['sn_public_stats'] );
+ok( false === stripos( $hc, 'hera' ) && false === strpos( $hc, 'any-words' ) && false !== strpos( $hc, 'Alpha &amp; the' ), 'the page itself: the pages by title, and none of those addresses' );
 
 // 2026-11-14 (owner): reads, first in How they read, only for a fully measured window.
 $__full = array( 'reads' => 27, 'days' => 30, 'measured_days' => 30, 'partial' => false );

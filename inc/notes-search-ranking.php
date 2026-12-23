@@ -21,6 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_scheduled_visible_content().
+
 /** Hard cap on ranked ids reaching SQL — FIELD() with hundreds of args is fine, thousands is not. */
 const SNT_SEARCH_RANK_CAP = 500;
 
@@ -162,9 +164,10 @@ function snt_search_snippet( $excerpt, $post_id, $term ) {
 	if ( ! $post || '' === trim( (string) ( $post->post_content ?? '' ) ) ) {
 		return $excerpt;
 	}
+	$body  = sn_scheduled_visible_content( $post->post_content ); // quote only what the note's page shows now.
 	$prose = function_exists( 'sn_prov_normalize_v2' )
-		? sn_prov_normalize_v2( (string) $post->post_content )
-		: wp_strip_all_tags( preg_replace( '/<!--.*?-->/s', ' ', (string) $post->post_content ) );
+		? sn_prov_normalize_v2( $body )
+		: wp_strip_all_tags( preg_replace( '/<!--.*?-->/s', ' ', $body ) );
 	$prose = trim( preg_replace( '/\s+/u', ' ', (string) $prose ) );
 	if ( '' === $prose ) {
 		return $excerpt;

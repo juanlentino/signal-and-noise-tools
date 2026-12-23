@@ -129,6 +129,15 @@ function sn_schedule_sync_post( $post_id, $post = null ) {
 	$permalink  = (string) get_permalink( $post_id );
 	$purge_urls = wp_json_encode( array( $permalink ) );
 
+	// A boundary whose purge Cloudflare refused stays on the list the tick tries
+	// again, whatever is saved meanwhile.
+	$refused = array();
+	foreach ( $blocks ? sn_schedule_all() : array() as $row ) {
+		if ( 'error' === (string) $row['status'] && (string) $post_id === (string) $row['target_ref'] ) {
+			$refused[] = (string) $row['schedule_id'];
+		}
+	}
+
 	foreach ( $blocks as $block ) {
 		$attrs       = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 		$schedule_id = isset( $attrs['scheduleId'] ) ? (string) $attrs['scheduleId'] : '';
@@ -138,6 +147,7 @@ function sn_schedule_sync_post( $post_id, $post = null ) {
 
 		$starts_at = sn_schedule_normalize_boundary( $attrs['from'] ?? '' );
 		$ends_at   = sn_schedule_normalize_boundary( $attrs['until'] ?? '' );
+		$window    = sn_schedule_status_now( $starts_at, $ends_at );
 
 		sn_schedule_upsert( array(
 			'schedule_id' => $schedule_id,
@@ -147,7 +157,7 @@ function sn_schedule_sync_post( $post_id, $post = null ) {
 			'starts_at'   => $starts_at,
 			'ends_at'     => $ends_at,
 			'purge_urls'  => $purge_urls,
-			'status'      => 'queued',
+			'status'      => 'queued' !== $window && in_array( $schedule_id, $refused, true ) ? 'error' : $window,
 		) );
 
 		$keep_ids[] = $schedule_id;
@@ -168,6 +178,23 @@ function sn_schedule_sync_post( $post_id, $post = null ) {
 	// rows back from the queue (rather than from $blocks) gives us the row id
 	// (the cron event's payload) and the canonical normalized datetimes.
 	sn_schedule_arm_post_crons( $post_id );
+}
+
+/**
+ * Where a window is now, in the fire handler's words. A save clears the caches
+ * it changes, so a boundary that passed before it has nothing left to do.
+ *
+ * @param string|null $starts_at UTC DATETIME, or null.
+ * @param string|null $ends_at   UTC DATETIME, or null.
+ * @return string queued, active or done.
+ */
+function sn_schedule_status_now( $starts_at, $ends_at ) {
+	$now = (int) current_time( 'timestamp', true );
+	$end = sn_schedule_boundary_ts( $ends_at );
+	if ( null !== $end && $now >= $end ) {
+		return 'done';
+	}
+	return $now >= (int) sn_schedule_boundary_ts( $starts_at ) ? 'active' : 'queued';
 }
 
 /**
@@ -278,13 +305,9 @@ function sn_schedule_clear_removed_crons( $post_id, array $keep_ids ) {
  * first (sn_schedule_clear_row_crons, both shapes) so a re-save after a date
  * edit re-arms cleanly rather than stacking a second event.
  *
- * Past boundaries are NOT pre-filtered out: we arm every non-null boundary,
- * including ones already in the past. WP-Cron fires a past-due single event on
- * its next run, and Task 6's reconcile tick repairs any boundary that was
- * missed entirely. Arming all boundaries is the simpler, safer choice: pruning past boundaries here would be a second place
- * that has to agree with the reconcile about what "past" means, and getting it
- * wrong would silently skip a purge. The reconcile owns "did this boundary
- * already happen"; the sync just declares the boundaries.
+ * A boundary that has passed is not armed: the row's status already says where
+ * the window is (sn_schedule_status_now()). One that passes later without its
+ * event is caught by the reconcile tick.
  *
  * @param int $post_id The post whose fragment rows are (re)armed.
  * @return void
@@ -311,8 +334,8 @@ function sn_schedule_arm_post_crons( $post_id ) {
 				continue; // NULL/empty boundary: nothing to fire on this side.
 			}
 			$ts = strtotime( $boundary . ' UTC' );
-			if ( ! $ts ) {
-				continue; // unparseable: skip (the gate treats it as unbounded too).
+			if ( ! $ts || $ts <= (int) current_time( 'timestamp', true ) ) {
+				continue; // unparseable (the gate treats it as unbounded too), or passed (the row's status says so already).
 			}
 			wp_schedule_single_event( $ts, SN_SCHEDULE_FIRE_HOOK, array( $row_id, $side ) );
 		}

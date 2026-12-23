@@ -108,7 +108,7 @@ if ( ! function_exists( 'sn_edge_cache_note_tag' ) ) {
 echo "\nGroup: a save that changed no list purges the note's tag and the lists' tag\n";
 $r = save( array( 'post_content' => str_replace( 'closing line.', 'closing lines.', $body ) ) );
 ok( array( 'sn-note-7', 'sn-lists' ) === $r['tags'], 'one call carrying the note\'s tag and the lists\' tag, never the whole tag: every ?utm_source= copy and every tier goes with them' );
-ok( 'https://example.test/wp-sitemap.xml' === ( $r['files'][0] ?? '' ) && 2 === count( $r['files'] ) && 1 === preg_match( '#^https://example\.test/notes/[^/]+/\?output_format=markdown$#', (string) ( $r['files'][1] ?? '' ) ), 'the only URLs sent are core\'s sitemap and the note\'s Markdown twin, which carry no tag: ' . implode( ' ', (array) $r['files'] ) );
+ok( 'https://example.test/wp-sitemap.xml' === ( $r['files'][0] ?? '' ) && 2 === count( $r['files'] ) && 1 === preg_match( '#^https://example\.test/notes/[^/]+/\?output_format=markdown$#', (string) ( $r['files'][1] ?? '' ) ), 'the only URLs sent are core\'s sitemap and the note\'s Markdown twin, at their plain addresses: ' . implode( ' ', (array) $r['files'] ) );
 ok( array( 'save', 'note', true ) === array( $r['ledger'][0]['trigger'] ?? '', $r['ledger'][0]['scope'] ?? '', $r['ledger'][0]['edge'] ?? null ) && 1 === count( $r['ledger'] ), 'one ledger row, scope note, edge confirmed' );
 ok( $r['probe'], 'the post-save probe is scheduled for the note' );
 ok( ! $whole( save() ), 'a save that changed nothing at all is narrow too' );

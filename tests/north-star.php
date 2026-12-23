@@ -69,6 +69,8 @@ $g = snt_nsm_tally( array(
 ok( 1 === $g['resume_downloads'], 'a download on /resume is a resume download, twice in a day counts once; a PDF elsewhere is not' );
 $cv = snt_nsm_tally( array( array( $ev( 'c', 'ce', '/cv/', array( 'ce' => 'download' ) ) ), array( $ev( 'd', 'ce', '/cvx/', array( 'ce' => 'download' ) ) ) ), $cfg );
 ok( 1 === $cv['resume_downloads'], 'a download on /cv, the Spanish résumé, is a resume download too; /cvx is not' );
+$coded = snt_nsm_tally( array( array( $ev( 'e', 'ce', '/r/hera', array( 'ce' => 'download' ) ) ), array( $ev( 'f', 'ce', '/cv/hera', array( 'ce' => 'download' ) ) ), array( $ev( 'g', 'ce', '/rx/', array( 'ce' => 'download' ) ) ) ), $cfg );
+ok( 2 === $coded['resume_downloads'], 'and so is one on a coded link to either' );
 ok( 1 === $g['subscribes'], 'a subscribe click counts' );
 ok( 1 === $g['verifies'], 'a signature check from the provenance chip counts' );
 ok( 2 === $g['shares'], 'Copy link and the share sheet both count as shares' );

@@ -55,11 +55,15 @@ ok( 2 === substr_count( $html, 'could not be read (read failure: not an empty wi
 $GLOBALS['codes'] = array(); $GLOBALS['visits'] = array();
 $html = $render();
 ok( false !== strpos( $html, 'No coded link was opened in this range' ) && false !== strpos( $html, 'No coded link was opened in the last 90 days' ), 'nothing opened: the empty notes' );
+ok( 2 === substr_count( $html, '/cv/CODE' ) && 2 === substr_count( $html, '/r/CODE' ), 'the note and the empty text name both links, the résumé\'s and the CV\'s' );
+ok( false !== strpos( $html, 'A code is 2 to 40 lowercase letters, digits and hyphens.' ), 'the note says what a code is made of' );
+ok( false !== strpos( $html, 'A CV link is listed as cv/CODE. A page or a file published under /cv/ with the same name takes the address, and its own views are listed here as cv/NAME.' ), 'and the note says what takes a CV link\'s address, and how that page is listed' );
 
 $src = (string) file_get_contents( __DIR__ . '/../inc/analytics-admin-resolve-parts.php' );
 ok( 1 === preg_match( "/'campaigns'\s*=> 'Campaigns',\s*(?:\/\/[^\n]*\n\s*)*'links'\s*=> 'Links',/", $src ), 'the Links tab, beside Campaigns' );
 $painter = (string) file_get_contents( __DIR__ . '/../apps/sn-analytics/parts/painters/view-links.php' );
 ok( false !== strpos( $painter, "\$painters['view/links']" ), 'a native painter is registered (frame.php falls back to .snt-classic without one)' );
+ok( false !== strpos( $painter, '/cv/CODE' ), 'whose empty text names both links too' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

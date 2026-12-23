@@ -127,7 +127,7 @@ function snt_arows_events_sql( array $q, $lo, $hi, $tz, $pv_only, $source = '', 
 	$where = "timestamp >= toDateTime('{$lo}') AND timestamp < toDateTime('{$hi}')" . ( sn_analytics_split_range_ok( $range ) ? $range : '' )
 		. ' AND ' . sn_analytics_class_where( $q['class'] ) . sn_analytics_excluded_path_sql()
 		. ( $pv_only ? " AND blob1 = 'pv'" : '' )
-		. ( in_array( 'link_code', $q['dims'], true ) ? " AND blob2 LIKE '/r/%'" : '' )
+		. ( in_array( 'link_code', $q['dims'], true ) ? ' AND ' . sn_link_code_paths_sql( 'blob2' ) : '' )
 		. ( null !== $q['path'] ? " AND (blob2 = '{$q['path']}' OR blob2 = '{$q['path']}/')" : '' )
 		. $ref;
 	return 'SELECT ' . implode( ', ', array_merge( $cols, $metrics ) )

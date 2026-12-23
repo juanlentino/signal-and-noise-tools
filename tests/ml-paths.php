@@ -67,6 +67,7 @@ if ( ! function_exists( 'wp_clear_scheduled_hook' ) ) { function wp_clear_schedu
 // Render-context stubs, mutable per group.
 $GLOBALS['__ctx'] = array( 'singular' => true, 'id' => 20, 'viewable' => array(), 'titles' => array() );
 if ( ! function_exists( 'is_singular' ) ) { function is_singular( $t = '' ) { return $GLOBALS['__ctx']['singular']; } }
+function get_post( $id ) { return (object) array( 'ID' => $id, 'post_status' => 'publish', 'post_password' => $GLOBALS['__locked'][ $id ] ?? '' ); }
 if ( ! function_exists( 'get_the_ID' ) ) { function get_the_ID() { return $GLOBALS['__ctx']['id']; } }
 if ( ! function_exists( 'is_post_publicly_viewable' ) ) { function is_post_publicly_viewable( $id ) { return in_array( (int) $id, $GLOBALS['__ctx']['viewable'], true ); } }
 if ( ! function_exists( 'get_the_title' ) ) { function get_the_title( $id ) { return $GLOBALS['__ctx']['titles'][ (int) $id ] ?? ''; } }
@@ -109,6 +110,9 @@ ok( 'prov · ledger' === $row['label'], 'the row carries its cluster label' );
 $head = snt_ml_path_for_post( 11 );
 ok( null === $head['prev'] && 10 === $head['next'], 'the chain head has no prev — null, not a wraparound' );
 ok( array() === snt_ml_path_for_post( 99 ), 'a post on no path → [] — a REAL answer, distinct from null' );
+$GLOBALS['__locked'] = array( 12 => 'pw' );
+ok( array() === snt_ml_path_for_post( 10 ) && 2 === ( snt_ml_path_for_post( 21 )['position'] ?? 0 ), 'one of its notes has a password: the path waits for the next build, and the other path stays' );
+$GLOBALS['__locked'] = array();
 
 echo "\nGroup: the pipeline envelope\n";
 ok( isset( snt_ml_pipelines()['reading-path'] ) && 11 === count( snt_ml_pipelines() ), "the registry carries 'reading-path' as pipeline #10 of eleven (reader-anomalies is #11)" );

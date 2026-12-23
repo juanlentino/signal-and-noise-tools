@@ -154,8 +154,9 @@ function sn_404_should_capture( $path ) {
 	// Anchored to a two-letter FIRST SEGMENT followed by more path, so a real
 	// single-segment page keeps working: /es alone is not matched, and neither is
 	// /essays/… -- the segment must be exactly two letters. A regional form
-	// (/en-gb/, /pt-br/) is matched too.
-	if ( preg_match( '#^/[a-z]{2}(-[a-z]{2})?/.+#', $lower ) ) {
+	// (/en-gb/, /pt-br/) is matched too. /cv/ is the site's own: a mistyped coded
+	// link (inc/link-codes.php) is logged under it as it is under /r/.
+	if ( preg_match( '#^/(?!cv/)[a-z]{2}(-[a-z]{2})?/.+#', $lower ) ) {
 		return false;
 	}
 

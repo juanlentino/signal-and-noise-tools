@@ -169,9 +169,15 @@ function sn_prov_dispatch( $post_id, $commit, $canonical ) {
 	//
 	// So: refuse. A missed dispatch is recoverable (the sweep retries, and this
 	// commit stays unanchored); a misfiled anchored record is not.
-	$kind = function_exists( 'sn_prov_subject_kind' )
-		? (string) sn_prov_subject_kind( get_post( $post_id ) )
-		: '';
+	//
+	// Asked of the database at this moment: is the post still public, and is this
+	// version still the one its chain holds?
+	sn_prov_read_again( $post_id );
+	$post = get_post( $post_id );
+	if ( ! sn_post_text_is_public( $post ) || ! in_array( $commit['content_hash'], array_column( sn_prov_get_chain( $post_id ), 'content_hash' ), true ) ) {
+		return;
+	}
+	$kind = function_exists( 'sn_prov_subject_kind' ) ? (string) sn_prov_subject_kind( $post ) : '';
 	if ( '' === $kind ) {
 		// Recorded, not silent. A refusal that leaves no trace is indistinguishable
 		// from a dispatch that never had a reason to run, and the reconcile sweep
@@ -179,7 +185,7 @@ function sn_prov_dispatch( $post_id, $commit, $canonical ) {
 		sn_prov_update_commit( (int) $post_id, (int) $commit['version'], array(
 			'dispatch_refused'        => time(),
 			'dispatch_refused_reason' => 'subject-kind-unresolved',
-		) );
+		), $commit['content_hash'] );
 		return;
 	}
 	$body = wp_json_encode( array(
@@ -198,7 +204,7 @@ function sn_prov_dispatch( $post_id, $commit, $canonical ) {
 	// public record.
 	sn_prov_update_commit( (int) $post_id, (int) $commit['version'], array(
 		'dispatch_attempted' => time(),
-	) );
+	), $commit['content_hash'] );
 	$response = wp_remote_post( $url, array(
 		'timeout'     => 15,
 		'redirection' => 0,
@@ -221,7 +227,7 @@ function sn_prov_dispatch( $post_id, $commit, $canonical ) {
 		'signature'   => (string) ( $out['signature'] ?? '' ),
 		'pubkey_id'   => (string) ( $out['pubkey_id'] ?? '' ),
 		'ledger_path' => (string) ( $out['ledger_path'] ?? '' ),
-	) );
+	), $commit['content_hash'] );
 }
 
 const SN_PROV_DISPATCH_ASYNC_HOOK = 'sn_prov_dispatch_async';
@@ -285,6 +291,8 @@ function sn_prov_dispatch_pending( $post_id ) {
 }
 add_action( 'sn_prov_committed', 'sn_prov_enqueue_dispatch', 10, 1 );
 add_action( SN_PROV_DISPATCH_ASYNC_HOOK, 'sn_prov_reconcile_post', 10, 1 );
+
+require_once __DIR__ . '/provenance-schedule.php'; // the record follows a Scheduled block.
 
 /**
  * Trigger the Worker's on-demand upgrade sweep (POST /sweep) — the hourly cron's
@@ -370,16 +378,20 @@ function sn_prov_worker_version() {
 
 /**
  * Merge fields into the chain entry matching $version. Returns true if found.
+ * Read again first: the answer took a while, and another request may have
+ * recorded a version since.
  *
- * @param int   $post_id
- * @param int   $version
- * @param array $fields
+ * @param int    $post_id
+ * @param int    $version
+ * @param array  $fields
+ * @param string $content_hash The version's hash: an answer about another text under the same number is not its answer.
  * @return bool
  */
-function sn_prov_update_commit( $post_id, $version, array $fields ) {
+function sn_prov_update_commit( $post_id, $version, array $fields, $content_hash ) {
+	sn_prov_read_again( $post_id );
 	$chain = sn_prov_get_chain( $post_id );
 	foreach ( $chain as $i => $entry ) {
-		if ( (int) ( $entry['version'] ?? 0 ) === (int) $version ) {
+		if ( (int) ( $entry['version'] ?? 0 ) === (int) $version && $content_hash === ( $entry['content_hash'] ?? null ) ) {
 			$chain[ $i ] = array_merge( $entry, $fields );
 			sn_prov_put_chain( $post_id, $chain );
 			return true;
@@ -511,7 +523,7 @@ function sn_prov_apply_confirmation( $uid, $version, array $data ) {
 	if ( isset( $data['confirmations'] ) ) {
 		$fields['confirmations'] = max( 0, (int) $data['confirmations'] );
 	}
-	$written = sn_prov_update_commit( $post_id, (int) $version, $fields );
+	$written = sn_prov_update_commit( $post_id, (int) $version, $fields, $data['content_hash'] ?? null );
 	if ( $written && 'confirmed' === $status ) {
 		/**
 		 * Fires when a commit's anchor is Bitcoin-confirmed (15.11.0). The
@@ -585,13 +597,22 @@ function sn_prov_confirm_handler( $request ) {
  * @param int $post_id
  */
 function sn_prov_reconcile_post( $post_id ) {
-	// v9.88.0: mirror the recording gate — an already-recorded commit for a
-	// now-protected post must not be pushed later by the hourly sweep.
-	if ( function_exists( 'get_post' ) ) {
-		$sn_rp = get_post( $post_id );
-		if ( is_object( $sn_rp ) && '' !== (string) ( $sn_rp->post_password ?? '' ) ) {
-			return false;
+	// The recording gate, asked again: every sender (the settle event, both
+	// sweeps, the owner's retry) comes through here, and sn_prov_dispatch() asks
+	// once more before each send.
+	sn_prov_read_again( $post_id );
+	$post = get_post( $post_id );
+	if ( ! sn_post_text_is_public( $post ) ) {
+		if ( $post ) { // a row the database did not answer says nothing about the post: its version waits for the next sweep.
+			sn_prov_drop_unsent( $post_id ); // nothing left waiting for a post that is not public.
 		}
+		return false;
+	}
+	// A Scheduled block opened or closed since the last record: record what the
+	// page says now, in place of anything still unsent.
+	if ( sn_prov_schedule_moved( $post ) ) {
+		sn_prov_drop_unsent( $post_id );
+		sn_prov_record( $post, sn_prov_author( $post ) );
 	}
 
 	foreach ( sn_prov_get_chain( $post_id ) as $commit ) {
@@ -678,7 +699,9 @@ function sn_prov_reconcile_sweep() {
 			'meta_key'       => SN_PROV_UID_META,
 		) );
 		foreach ( $ids as $id ) {
-			sn_prov_reconcile_post( (int) $id );
+			if ( ! sn_prov_is_settling( (int) $id ) ) { // a version still in its window is left to its own event.
+				sn_prov_reconcile_post( (int) $id );
+			}
 		}
 		++$page;
 	} while ( count( $ids ) === $batch_size );

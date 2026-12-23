@@ -51,7 +51,10 @@ $GLOBALS['__wp_cache']              = array();
 $GLOBALS['__transients']            = array();
 $GLOBALS['__using_ext_object_cache'] = false;
 if ( ! function_exists( 'wp_using_ext_object_cache' ) ) { function wp_using_ext_object_cache() { return $GLOBALS['__using_ext_object_cache']; } }
-if ( ! function_exists( 'wp_cache_get' ) ) { function wp_cache_get( $k, $g = '' ) { return array_key_exists( "$g:$k", $GLOBALS['__wp_cache'] ) ? $GLOBALS['__wp_cache']["$g:$k"] : false; } }
+if ( ! function_exists( 'wp_cache_get' ) ) { function wp_cache_get( $k, $g = '' ) { $c = $GLOBALS['__wp_cache_seen'] ?? $GLOBALS['__wp_cache']; return array_key_exists( "$g:$k", $c ) ? $c["$g:$k"] : false; } }
+// $GLOBALS['__wp_cache_seen']: what calls that arrive together all read. add and incr stay atomic, as Redis runs them.
+if ( ! function_exists( 'wp_cache_add' ) ) { function wp_cache_add( $k, $v, $g = '', $ttl = 0 ) { if ( array_key_exists( "$g:$k", $GLOBALS['__wp_cache'] ) ) { return false; } $GLOBALS['__wp_cache']["$g:$k"] = $v; $GLOBALS['__wp_cache_ttl']["$g:$k"] = $ttl; return true; } }
+if ( ! function_exists( 'wp_cache_incr' ) ) { function wp_cache_incr( $k, $n = 1, $g = '' ) { return empty( $GLOBALS['__wp_cache_no_incr'] ) && array_key_exists( "$g:$k", $GLOBALS['__wp_cache'] ) ? $GLOBALS['__wp_cache']["$g:$k"] += $n : false; } }
 if ( ! function_exists( 'wp_cache_set' ) ) { function wp_cache_set( $k, $v, $g = '', $ttl = 0 ) { $GLOBALS['__wp_cache']["$g:$k"] = $v; return true; } }
 if ( ! function_exists( 'get_transient' ) ) { function get_transient( $k ) { return array_key_exists( $k, $GLOBALS['__transients'] ) ? $GLOBALS['__transients'][ $k ] : false; } }
 if ( ! function_exists( 'set_transient' ) ) { function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['__transients'][ $k ] = $v; return true; } }
@@ -241,6 +244,26 @@ ok( false === $over['allow'], 'the 31st call inside the same minute is denied' )
 ok( 10 === $over['retry_after'], 'retry_after is the remainder of the minute, not a full window (' . $over['retry_after'] . ')' );
 $next = sn_mcp_rw_rate_limit_check( $key, $t0 + 50 );
 ok( true === $next['allow'], 'the first call of the NEXT minute is allowed, ten seconds after the last accepted one' );
+
+echo "\n-- R7 rate limit: with a persistent object cache, calls that arrive together are counted one by one --\n";
+$GLOBALS['__using_ext_object_cache'] = true;
+$burst = static function ( $key, $calls, $now ) {
+	$allowed = 0;
+	for ( $i = 0; $i < $calls; $i++ ) { $allowed += sn_mcp_rw_rate_limit_check( $key, $now )['allow'] ? 1 : 0; }
+	return $allowed;
+};
+$t1 = 1700000000 - ( 1700000000 % 60 ) + 15;
+$GLOBALS['__wp_cache_seen'] = array(); // every call of the burst reads the count as it was before the burst
+ok( SN_MCP_RW_RATE_LIMIT_PER_MINUTE === $burst( 'uuid:burst', 45, $t1 ), 'of 45 calls that read the same count, exactly ' . SN_MCP_RW_RATE_LIMIT_PER_MINUTE . ' are allowed' );
+unset( $GLOBALS['__wp_cache_seen'] );
+$late = sn_mcp_rw_rate_limit_check( 'uuid:burst', $t1 + 5 );
+ok( false === $late['allow'] && 40 === $late['retry_after'], 'the next call in that minute is refused, and told when the minute ends' );
+ok( true === sn_mcp_rw_rate_limit_check( 'uuid:burst', $t1 + 45 )['allow'], 'the next minute starts a new count' );
+ok( 45 === ( $GLOBALS['__wp_cache_ttl'][ SN_MCP_RW_RATE_LIMIT_CACHE_GROUP . ':' . sn_mcp_rw_rate_limit_key( 'uuid:burst' ) . '_' . intdiv( $t1, 60 ) ] ?? null ), 'a count lives until its own minute ends' );
+$GLOBALS['__wp_cache_no_incr'] = true;
+ok( SN_MCP_RW_RATE_LIMIT_PER_MINUTE === $burst( 'uuid:no-incr', 45, $t1 ), 'a cache that cannot increment still holds the limit, one call after another' );
+$GLOBALS['__wp_cache_no_incr'] = false;
+$GLOBALS['__using_ext_object_cache'] = false;
 
 echo "\n-- R7 rate limit: live gate gathers real identity + is exempt for nothing but the caller decides the door --\n";
 $GLOBALS['__transients'] = array();

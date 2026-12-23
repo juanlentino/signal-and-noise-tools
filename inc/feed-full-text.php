@@ -144,6 +144,9 @@ add_filter(
 	}
 );
 
+// Every feed prints an excerpt in a CDATA section. Its own ]]> is text there, as core makes it in a body.
+add_filter( 'the_excerpt_rss', static fn( $text ) => str_replace( ']]>', ']]&gt;', (string) $text ), 99 );
+
 add_filter(
 	'the_content_feed',
 	static function ( $content ) {

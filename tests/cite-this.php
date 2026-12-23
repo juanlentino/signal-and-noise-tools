@@ -94,6 +94,12 @@ ok( 1 === sn_zenodo_doi_version( 17 ) && '' === sn_cite_this_for( 17 )['doi'], '
 mknote( 18, 'genesis-only', 'Genesis only', '2026-10-01 10:00:00', '2026-10-01 10:00:00', array( array( 'version' => 0, 'genesis' => true, 'committed_at' => '2026-10-01T10:00:00Z' ) ), '10.5281/zenodo.118' );
 ok( '' === sn_cite_this_for( 18 )['doi'], 'a founding snapshot claims no version, so it is never matched to a DOI' );
 
+echo "\nGroup F: one line\n";
+mknote( 19, 'two-lines', "One.\n\nhttps://example.com/a\"&#13;&#10;&#10;Two,\tand &lt;b&gt;.", '2026-10-16 20:08:00', '2026-10-17 01:58:28', array( array( 'version' => 1 ) ) );
+$c = sn_cite_this_for( 19 );
+ok( 'One. https://example.com/a" Two, and <b>.' === $c['title'], 'a title is one line in its citation, whatever line ends it holds, written out or as numeric codes' );
+ok( str_contains( $c['apa'], "). {$c['title']} (Version 1)." ) && str_contains( $c['bibtex'], '  title = {One. https://example.com/a" Two, and <b>.},' ), '...in APA and in BibTeX' );
+
 echo "\nGroup C: what is missing stays missing\n";
 mknote( 8, 'a-remix', 'A remix &#8220;inherits&#8221; nothing &amp; more', '2026-10-24 17:06:20', '2026-10-24 17:06:47', array( array( 'version' => 0, 'genesis' => true ) ) );
 $c = sn_cite_this_for( 8 );

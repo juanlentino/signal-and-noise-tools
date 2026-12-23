@@ -79,8 +79,8 @@ two pages, and an operations file without `X-Robots-Tag: noindex`.
 
 **The operations file's noindex.** A static file's headers belong to the web server, so the operations PDF is not a file in
 uploads. Its bytes live in an option, and WordPress serves them at `/resume/<file name>` with
-`X-Robots-Tag: noindex, nofollow` (`sn_resume_ops_pdf_maybe_serve()`); before the first generation
-that address is the ordinary 404. Every generation reads the header back and flags it if missing.
+`X-Robots-Tag: noindex, nofollow` (`sn_resume_ops_pdf_maybe_serve()`) while /resume is published without a
+password; otherwise, and before the first generation, that address is the ordinary 404. Every generation reads the header back and flags it if missing.
 The address is in no sitemap. Since 2026-11-12 it is /resume's only Download, and the format
 list and llms.txt name it.
 

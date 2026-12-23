@@ -50,7 +50,7 @@ $q = $v( array( 'dimensions' => array( 'link_code', 'day' ) ) );
 snt_arows_fetch( $q, '2026-10-01', '2026-10-31' );
 $sql = $GLOBALS['wpdb']->sql;
 ok( false !== strpos( $sql, 'FROM wp_sn_analytics_daily' ) && false !== strpos( $sql, 'CANON(path) AS link_code' ), 'from the daily rollup, the stored path as link_code' );
-ok( false !== strpos( $sql, 'AND path LIKE %s' ) && in_array( '/r/%', $GLOBALS['wpdb']->args, true ), 'coded paths only (a prepared LIKE)' );
+ok( false !== strpos( $sql, ' AND ' . str_replace( '%', '%%', sn_link_code_paths_sql( 'path' ) ) . ' GROUP BY' ), 'coded paths only, the résumé\'s and the CV\'s' );
 ok( false !== strpos( $sql, 'GROUP BY CANON(path), day' ), 'grouped by path and day' );
 
 echo "\nGroup: the answer\n";
@@ -62,11 +62,14 @@ $out = snt_arows_shape( array(
 ), $v( array( 'dimensions' => array( 'link_code' ) ) ), array() );
 ok( array( 'hera', '(invalid)', 'zed' ) === array_column( $out['rows'], 'link_code' ), 'the code itself, both spellings merged, most views first then by name; a malformed code is (invalid)' );
 ok( 3 === $out['rows'][0]['views'] && 2 === $out['rows'][0]['pageview_visits'], 'counts summed per code' );
+$cv = snt_arows_shape( array( array( 'link_code' => '/r/hera', 'views' => 1, 'visits' => 1, 'pageview_visits' => 1 ), array( 'link_code' => '/cv/hera', 'views' => 2, 'visits' => 1, 'pageview_visits' => 1 ) ), $v( array( 'dimensions' => array( 'link_code' ) ) ), array() );
+ok( array( 'cv/hera' => 2, 'hera' => 1 ) === array_column( $cv['rows'], 'views', 'link_code' ), 'a CV link reads cv/CODE, apart from the résumé link with the same code' );
+ok( '/cv/hera' === snt_arows_clean( 'path', '/cv/hera/', array() ) && '(unmatched)' === snt_arows_clean( 'path', '/cv/Bad_Code', array() ), 'as a path it is served content too' );
 
 echo "\nGroup: the schema and the words\n";
 $schema = snt_analytics_rows_output_schema();
 ok( array( 'type' => 'string' ) === ( $schema['properties']['rows']['items']['properties']['link_code'] ?? null ), 'each row may carry link_code (a string)' );
-ok( false !== strpos( snt_analytics_rows_description(), 'link_code' ), 'the description names link_code' );
+ok( false !== strpos( snt_analytics_rows_description(), 'link_code' ) && false !== strpos( snt_analytics_rows_description(), '/cv/hera returns cv/hera' ), 'the description names link_code, and both links' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
