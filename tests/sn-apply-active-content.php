@@ -499,9 +499,43 @@ foreach ( array( 'Scheduled' => array( '<!-- wp:signal-noise/scheduled {"from":"
 		$r = snt_sn_apply_splice_active_error( $held, $body, 'f' );
 		ok( is_wp_error( $r ) && in_array( 'a change to a scheduled or hidden block', $r->get_error_data()['constructs'], true ), "a $kind block $how is refused by name" );
 	}
+	// Beside one of them every block marker keeps its pair, so the page finds each block where it stands.
+	$among = "<!-- wp:group --><div class=\"wp-block-group\">$line$held$line</div><!-- /wp:group -->";
+	$pairs = array(
+		'the start of a block before it goes' => substr( $among, strlen( '<!-- wp:group -->' ) ),
+		'a second end stands before it'       => str_replace( $held, '<!-- /wp:paragraph --><!-- /wp:group -->' . $held, $among ),
+		'the end of a block around it goes'   => substr( $among, 0, -strlen( '<!-- /wp:group -->' ) ),
+		'a marker never ends'                 => $among . '<!-- wp:paragraph',
+	);
+	// A page prints the post split at its page breaks, and REST prints it whole: the pairs stand in both.
+	$break = '<!-- wp:nextpage --><!--nextpage--><!-- /wp:nextpage -->';
+	$two   = "<!-- wp:group --><div class=\"wp-block-group\">$line$line</div><!-- /wp:group -->$break$held";
+	$into  = str_replace( array( $break, $line . $line ), array( '', $line . $break . $line ), $two );
+	foreach ( array( 'a page break goes into a group' => $into, 'the start of a page break goes' => str_replace( '<!-- wp:nextpage -->', '', $two ) ) as $how => $body ) {
+		$r = snt_sn_apply_splice_active_error( $two, $body, 'f' );
+		ok( is_wp_error( $r ) && array( 'a block marker without its pair' ) === $r->get_error_data()['constructs'], "with a $kind block in the post: $how, and the change is refused by name" );
+	}
+	ok( true === snt_sn_apply_splice_active_error( $two, $held . str_replace( $held, '', $two ), 'f' ) && true === snt_sn_apply_splice_active_error( $two, str_replace( 'Two.', 'Two, and more.', $two ), 'f' ), "control: on a post with a page break a $kind block may move whole, and the text beside it may change" );
+	foreach ( $pairs as $how => $body ) {
+		$r = snt_sn_apply_splice_active_error( $among, $body, 'f' );
+		ok( is_wp_error( $r ) && in_array( 'a block marker without its pair', $r->get_error_data()['constructs'], true ), "with a $kind block in the post: $how, and the change is refused by name" );
+	}
+	$open = $held . '<!-- wp:group --><div class="wp-block-group">';
+	ok( is_wp_error( snt_sn_apply_splice_active_error( $open, '<!-- /wp:paragraph -->' . $open, 'f' ) ) && is_wp_error( snt_sn_apply_splice_active_error( $open, str_replace( 'One.', 'One, and more.', $open ), 'f' ) ), "with a $kind block in the post, a text whose markers have no pairs takes no change" );
+	$coded = preg_replace_callback( '/blockVisibility/', static fn() => 'block\u0056isibility', $held );
+	ok( is_wp_error( snt_sn_apply_splice_active_error( $coded, $after['without its wrapper'], 'f' ) ), "a $kind block is known by its setting, written with a JSON code too" );
+	ok( true === snt_sn_apply_splice_active_error( $among, str_replace( $held, $line . $held, $among ), 'f' ) && true === snt_sn_apply_splice_active_error( $among, str_replace( $line . $held, $held, $among ), 'f' ), "control: a whole block may be added or taken away beside a $kind block" );
 	ok( true === snt_sn_apply_splice_active_error( $held, str_replace( array( 'One.', 'Two.' ), array( 'One, and more.', 'Two.</p><p>Three.' ), $held ), 'f' ) && true === snt_sn_apply_splice_active_error( $held, "$wrap[0]$line$clip$wrap[1]<p>One.</p><p>Two.</p>", 'f' ), "control: the text around a $kind block may change, and it may move whole" );
 	$other = "$wrap[0]<p>Later.</p>$wrap[1]";
-	ok( true === snt_sn_apply_splice_active_error( $held . $other, $other . $held, 'f' ) && is_wp_error( snt_sn_apply_splice_active_error( $held . $wrap[0] . '<p>A</p>', $held . $wrap[0] . '<p>B</p>', 'f' ) ), "two $kind blocks may change places, and one with no end runs to the end of the text" );
+	error_clear_last();
+	ok( true === snt_sn_apply_splice_active_error( $held . $other, $other . $held, 'f' ) && is_wp_error( snt_sn_apply_splice_active_error( $held . $wrap[0] . '<p>A</p>', $held . $wrap[0] . '<p>B</p>', 'f' ) ) && null === error_get_last(), "two $kind blocks may change places, and one with no end runs to the end of the text" );
+}
+
+// ── In any post an edit leaves every block marker with its pair.
+foreach ( array( 'the start goes' => '<p>Soon.</p><!-- /wp:paragraph -->', 'the end goes' => '<!-- wp:paragraph --><p>Soon.</p>', 'the start loses its name' => str_replace( '<!-- wp:', '<!-- ', $line ), 'the start closes itself' => str_replace( '<!-- wp:paragraph -->', '<!-- wp:paragraph /-->', $line ) ) as $how => $body ) {
+	$r = snt_sn_apply_splice_active_error( $line . $line, $body . $line, 'f' );
+	ok( is_wp_error( $r ) && array( 'a block marker without its pair' ) === $r->get_error_data()['constructs'], "$how, and the change is refused by name" );
+	ok( true === snt_sn_apply_splice_active_error( $body . $line, str_replace( 'Soon.', 'Now.', $body ) . $line, 'f' ), "control: a post saved this way, with nothing scheduled or hidden, still takes an edit: $how" );
 }
 
 // ── A block outside the list, once the owner has placed it, does not block an edit beside it.
@@ -548,6 +582,11 @@ $g = array( 'checks' => array( 'body' ), 'findings' => array() );
 snt_sn_apply_active_content_gate( $g, array( 'post_id' => 1 ), '<p>changed</p>' );
 snt_sn_apply_active_content_gate( $g, array(), null );
 ok( array( 'body' ) === $g['checks'] && array() === $g['findings'], 'control: a clean body, and a type with no body, add nothing' );
+$GLOBALS['__post'] = (object) array( 'post_content' => $held, 'post_excerpt' => '' );
+snt_sn_apply_active_content_gate( $g, array( 'post_id' => 1 ), null, array( 'excerpt' => 'A plain excerpt.' ) );
+ok( array() === $g['findings'], 'a type with no body leaves a hidden block of the post out of its reading' );
+snt_sn_apply_active_content_gate( $g, array( 'post_id' => 1 ), '' );
+ok( array( 'a change to a scheduled or hidden block' ) === array_column( $g['findings'], 'observed' ), '...and an empty body takes it out, so it is refused by name' );
 // An excerpt has the same check: a list on a page prints it before shortcodes run.
 $GLOBALS['__post'] = (object) array( 'post_content' => '<p>x</p>', 'post_excerpt' => 'Old, with [audio src="/a.mp3"].' );
 $g = array( 'checks' => array( 'excerpt' ), 'findings' => array() );

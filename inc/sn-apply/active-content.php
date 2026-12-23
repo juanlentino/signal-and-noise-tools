@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/../surface-fields.php';
 require_once __DIR__ . '/active-constructs.php';
+require_once __DIR__ . '/held-blocks.php';
 
 /**
  * The active constructs a fragment carries, each name once.
@@ -68,37 +69,15 @@ function snt_sn_apply_splice_active_error( $before, $after, $field ) {
 			$added[] = $construct[0];
 		}
 	}
-	if ( snt_sn_apply_held_blocks( $before ) !== snt_sn_apply_held_blocks( $after ) ) {
+	$held = snt_sn_apply_held_blocks( $after );
+	if ( snt_sn_apply_held_blocks( $before ) !== $held ) {
 		$added[] = 'a change to a scheduled or hidden block';
 	}
-	return snt_sn_apply_active_refusal( $added, $field . ' (as spliced into the post)' );
-}
-
-/**
- * The blocks of a body that a page shows at some times or never: one on a
- * schedule, and one hidden with WordPress's own setting. Each whole, as stored,
- * so a write leaves it as the owner saved it. It may stand somewhere else.
- *
- * @param string $body A post's content.
- * @return string[] Sorted.
- */
-function snt_sn_apply_held_blocks( $body ) {
-	$held  = array();
-	$block = preg_match( '~signal-noise/scheduled|blockVisibility~', $body ) ? new WP_Block_Processor( $body ) : null;
-	while ( $block && $block->next_delimiter() ) {
-		$start    = $block->get_span()->start;
-		$settings = $block->allocate_and_return_parsed_attributes() ?? array();
-		if ( 'signal-noise/scheduled' !== $block->get_block_type() && ! isset( $settings['metadata']['blockVisibility'] ) ) {
-			continue;
-		}
-		if ( WP_Block_Processor::OPENER === $block->get_delimiter_type() ) {
-			$block->extract_full_block_and_advance(); // on to its own closer.
-		}
-		$span   = $block->get_span();
-		$held[] = substr( $body, $start, ( $span ? $span->start + $span->length : strlen( $body ) ) - $start );
+	// Every block marker keeps its pair, so the page finds each block where it stands.
+	if ( ! snt_sn_apply_blocks_paired( $after ) && ( $held || snt_sn_apply_blocks_paired( $before ) ) ) {
+		$added[] = 'a block marker without its pair';
 	}
-	sort( $held );
-	return $held;
+	return snt_sn_apply_active_refusal( $added, $field . ' (as spliced into the post)' );
 }
 
 /**
@@ -145,7 +124,7 @@ function snt_sn_apply_active_content_gate( array &$gate2, array $resolved, $new_
 	if ( ! $post ) {
 		return;
 	}
-	$read   = array( snt_sn_apply_splice_active_error( (string) $post->post_content, (string) $new_content, 'change.payload' ) );
+	$read   = null === $new_content ? array() : array( snt_sn_apply_splice_active_error( (string) $post->post_content, $new_content, 'change.payload' ) );
 	$fields = array( 'excerpt' => 1, 'text' => 1, 'alt_text' => 1 ) + snt_surface_meta_keys();
 	foreach ( array_intersect_key( array_filter( $payload, 'is_string' ), $fields ) as $field => $sent ) {
 		// A page prints an excerpt as markup. The others are plain words, where a < is a <.

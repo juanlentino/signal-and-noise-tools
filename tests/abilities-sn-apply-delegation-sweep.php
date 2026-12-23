@@ -895,5 +895,21 @@ foreach ( SNT_SN_APPLY_CHANGE_TYPES as $sweep_type ) {
 	eq( $opts_snap, $GLOBALS['__options'], "SWEEP.$sweep_type: options store byte-identical (no staged-meta or idempotency row from a dry run without a key)" );
 }
 
+echo "\nBeside a Scheduled or a hidden block: a change with no body of its own leaves the post's blocks out of it\n";
+foreach ( array( 'Scheduled' => '<!-- wp:signal-noise/scheduled {"from":"2030-01-01T00:00"} --><p>Soon.</p><!-- /wp:signal-noise/scheduled -->', 'hidden' => '<!-- wp:group {"metadata":{"blockVisibility":false}} --><div>Soon.</div><!-- /wp:group -->' ) as $kind => $held ) {
+	foreach ( array( 'surfaces' => array( 700 ), 'og_card' => array( 730 ), 'dismiss' => array( 730 ), 'delete_draft' => array( 790 ), 'restore_revision' => array( 770, 771 ) ) as $held_type => $rows ) {
+		$posts_snap = $GLOBALS['__posts'];
+		foreach ( $rows as $row ) { $GLOBALS['__posts'][ $row ]['post_content'] .= $held; }
+		$case = $sweep_calls[ $held_type ];
+		if ( isset( $case['change']['fingerprint'] ) ) { $case['change']['fingerprint'] = snt_corpus_content_hash( $GLOBALS['__posts'][ $rows[0] ]['post_content'] ); }
+		$res = snt_ability_sn_apply( $case );
+		ok( ! is_wp_error( $res ), "HELD.$held_type: previews on a post with a $kind block" );
+	}
+	$GLOBALS['__posts'][771]['post_content'] = 'Sweep restore proposed content.';
+	$res = snt_ability_sn_apply( $case );
+	ok( is_wp_error( $res ) && str_contains( $res->get_error_message(), 'a change to a scheduled or hidden block' ), "HELD.restore_revision: a revision without the $kind block is refused by name" );
+	$GLOBALS['__posts'] = $posts_snap;
+}
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -228,6 +228,7 @@ $GLOBALS['wpdb'] = new SN_Test_Wpdb_Apply();
 /* ════════════════════════════════════════════════════════════════════════
  * Load the SUT
  * ════════════════════════════════════════════════════════════════════════ */
+require_once __DIR__ . '/lib/wp-core-blocks.php'; // Block delimiters are read with core's WP_Block_Processor.
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/block-fingerprint-engine.php';
 require __DIR__ . '/../inc/block-migrations-apply.php';
