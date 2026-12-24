@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * What the configuration leaf reads: the sensor read (for its pills), the
- * worker's version document, the crawler-list status and the settings. The
+ * worker's version document, the crawler-list status and the token's state. The
  * readings live in S&N Analytics (Machine readers, Reader evidence).
  * Data only, no HTML here.
  *
@@ -27,8 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array<string,mixed>
  */
 function machine_readers_data( $reread = false ) {
-	$days   = 30;
-	$result = function_exists( '\snt_mr_fetch' ) ? \snt_mr_fetch( $days ) : array( 'ok' => false, 'rows' => array() );
+	$result = function_exists( '\snt_mr_fetch' ) ? \snt_mr_fetch( 30 ) : array( 'ok' => false, 'rows' => array() );
 
 	// Re-read now drops the 15-minute cache first (2026-10-12 audit: the box
 	// said "purge caches to read it now", and no purge clears this transient).
@@ -39,15 +38,11 @@ function machine_readers_data( $reread = false ) {
 	$status = function_exists( '\snt_mr_crawler_list_status' ) ? \snt_mr_crawler_list_status() : null;
 
 	return array(
-		'days'         => $days,
 		'result'       => $result,
 		'info'         => $info,
 		'status'       => $status,
-		'url_locked'   => defined( 'SN_MR_WORKER_URL' ) && '' !== (string) SN_MR_WORKER_URL,
 		'token_locked' => defined( 'SN_MR_READ_TOKEN' ) && '' !== (string) SN_MR_READ_TOKEN,
-		'stored_url'   => function_exists( '\sn_setting' ) ? (string) \sn_setting( 'machine_readers.worker_url', '' ) : '',
 		'has_token'    => function_exists( '\sn_setting' ) && '' !== (string) \sn_setting( 'machine_readers.read_token', '' ),
-		'default_url'  => defined( 'SN_MR_DEFAULT_ENDPOINT' ) ? SN_MR_DEFAULT_ENDPOINT : '',
 	);
 }
 
