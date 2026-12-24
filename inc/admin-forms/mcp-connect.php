@@ -6,7 +6,7 @@
  * — no side effects outside the one exception below) documenting the MCP
  * servers this site can answer through and how to point an external client
  * (Claude Code, Claude Desktop, …) at one of them. All content is static +
- * escaped at the point of output (the inc/analytics-maturity-page.php idiom);
+ * escaped at the point of output (the inc/maturity-page.php idiom);
  * every tool list and count on this page is read LIVE from the allowlist
  * functions (sn_mcp_allowlist(), sn_mcp_rw_allowlist()) so it can never drift
  * from what tools/list actually advertises on either door.

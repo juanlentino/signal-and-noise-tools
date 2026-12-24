@@ -3,9 +3,9 @@
    system pages, which share one shape: a heading, an intro and a table, then
    heading + content pairs. Loaded in the head on a page carrying a maturity
    shortcode (inc/maturity-layout.php), so the first paint is already wide.
-   Each family's own sheet keeps its look; this owns only the layout. Its
-   rules lead with `body` because the family sheets load later (render time,
-   footer) and would win a tie on their heading margins. */
+   maturity-front.css and maturity-index-front.css keep the look; this owns
+   only the layout. Its rules lead with `body` to win over the heading margins
+   there in either load order. */
 
 /* The page track (1320px, as on Resume, the colophon and /stats), title and
    rule with it. Beats core's :where() constrained rule. */

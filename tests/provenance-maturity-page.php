@@ -62,9 +62,9 @@ foreach ( array( 'Canonical', 'Signed', 'Anchored', 'Verifiable' ) as $layer ) {
 	ok( false !== strpos( $html, '>' . $layer . '<' ), "names the $layer layer" );
 }
 ok( 1 === count( $GLOBALS['__enq'] ), 'render enqueues the stylesheet exactly once' );
-ok( 'sn-prov-maturity-front' === $GLOBALS['__enq'][0][0], 'enqueue handle is sn-prov-maturity-front' );
-ok( 'assets/provenance-maturity-front.css' === substr( $GLOBALS['__enq'][0][1], -strlen( 'assets/provenance-maturity-front.css' ) ), 'enqueue src points at assets/provenance-maturity-front.css' );
-ok( file_exists( SNT_PATH . 'assets/provenance-maturity-front.css' ), 'the stylesheet exists on disk' );
+ok( 'sn-maturity-front' === $GLOBALS['__enq'][0][0], 'enqueue handle is sn-maturity-front, the sheet of all seven pages' );
+ok( 'assets/maturity-front.css' === substr( $GLOBALS['__enq'][0][1], -strlen( 'assets/maturity-front.css' ) ), 'enqueue src points at assets/maturity-front.css' );
+ok( file_exists( SNT_PATH . 'assets/maturity-front.css' ), 'the stylesheet exists on disk' );
 
 echo "\nGroup: layer copy — verified claims only\n";
 // Canonical: the normalization + hash story (sn-normalize-v1, provenance-core.php).
@@ -94,10 +94,10 @@ ok( false !== strpos( $html, 'never impersonates cryptographic failure' ), 'prin
 ok( false !== strpos( $html, 'password-protected' ), 'principle: gated content never reaches the ledger' );
 ok( false !== strpos( $html, 'not an inclusion proof' ), 'principle: anchor walk is an attestation, worded per the verifier' );
 ok( false !== strpos( $html, 'No certificate authority' ), 'principle: no CA, no annual ritual' );
-ok( 8 === substr_count( sn_prov_maturity_principles_html(), '<li>' ), 'exactly 8 principles' );
+ok( 8 === substr_count( sn_prov_maturity_shortcode( array( 'format' => 'principles' ) ), '<li>' ), 'exactly 8 principles' );
 
 echo "\nGroup: scope — the expansion flags\n";
-$scope_html = sn_prov_maturity_scope_html();
+$scope_html = sn_prov_maturity_shortcode( array( 'format' => 'scope' ) );
 ok( false !== strpos( $scope_html, 'sn-prov-maturity-scope-badge--live' ), 'scope renders the live badge class' );
 ok( 1 === substr_count( $scope_html, '--live' ) && 0 === substr_count( $scope_html, '--planned' ), 'defaults: notes live, NO planned badges — the future tense lives on the roadmap page' );
 ok( false !== strpos( $scope_html, '>Notes<' ) && false === strpos( $scope_html, '>Pages<' ) && false === strpos( $scope_html, '>Media<' ), 'scope names only the anchored surface — Pages/Media wait on the roadmap page, not here' );
@@ -108,15 +108,16 @@ add_filter( 'sn_prov_maturity_scope', function ( $scope ) {
 	$scope['pages'] = array( 'Pages', 'planned' );
 	return $scope;
 } );
-$flipped = sn_prov_maturity_scope_html();
+$flipped = sn_prov_maturity_shortcode( array( 'format' => 'scope' ) );
 ok( 1 === substr_count( $flipped, '--live' ) && 1 === substr_count( $flipped, '--planned' ), 'a filter-added planned row renders — the expansion is an array add, not a re-code' );
 // Hostile status value from a filter never reaches the class attribute raw.
 add_filter( 'sn_prov_maturity_scope', function ( $scope ) {
-	$scope['media'] = array( 'Media', '"><script>alert(1)</script>' );
+	$scope['media'] = array( '<b>Media</b>', '"><script>alert(1)</script>' );
 	return $scope;
 } );
-$hostile = sn_prov_maturity_scope_html();
+$hostile = sn_prov_maturity_shortcode( array( 'format' => 'scope' ) );
 ok( false === strpos( $hostile, 'script>' ) && false !== strpos( $hostile, 'sn-prov-maturity-scope-badge--planned' ), 'unknown status falls back to planned — the whitelist guards the class attribute' );
+ok( false !== strpos( $hostile, '<strong>&lt;b&gt;Media&lt;/b&gt;</strong>' ), 'a surface name from the filter is escaped' );
 remove_all_filters( 'sn_prov_maturity_scope' );
 
 echo "\nGroup: escaping pins\n";
@@ -157,14 +158,6 @@ $expected_compact = '<div class="sn-prov-maturity sn-prov-maturity--compact">'
 	. '<span class="sn-prov-maturity-badge sn-prov-maturity-badge--verifiable">Verifiable</span>'
 	. '</div></div>';
 ok( $expected_compact === $c, 'compact variant is byte-identical to the pinned shape (one sentence + badge strip)' );
-// The compact-intro margin must WIN its cascade fight (the maturity-front.css
-// lesson, pinned here from day one): the generic `.sn-prov-maturity p` rule is
-// 0,1,1 and a bare class selector is only 0,1,0 — permanently overridden.
-$css = (string) file_get_contents( SNT_PATH . 'assets/provenance-maturity-front.css' );
-ok( false !== strpos( $css, '.sn-prov-maturity p.sn-prov-maturity-compact-intro{margin:0 0 .75rem}' ), 'stylesheet carries the compact-intro margin at winning specificity (0,2,1)' );
-ok( 0 === preg_match( '/(?<!p)\.sn-prov-maturity-compact-intro\s*\{/', $css ), 'the dead 0,1,0 bare-class form is absent' );
-ok( false !== strpos( $css, '.sn-prov-maturity p{margin:0 0 1.25rem}' ), 'the generic paragraph rule exists for the full format' );
-ok( false !== strpos( $css, 'sn-prov-maturity-scope-badge--planned' ), 'stylesheet styles the planned scope badge (the expansion flag is visible, not just semantic)' );
 
 echo "\nGroup: whitelist fallback (pinned)\n";
 $bogus = sn_prov_maturity_shortcode( array( 'format' => 'bogus' ) );
@@ -179,7 +172,7 @@ ok( $upper === $html, 'the whitelist is exact-match (case-sensitive, pinned) —
 echo "\nGroup: every render enqueues (idempotence is core's job)\n";
 ok( count( $GLOBALS['__enq'] ) >= 6, 'each render call passed through the enqueue gate' );
 $handles = array_unique( array_map( function ( $e ) { return $e[0]; }, $GLOBALS['__enq'] ) );
-ok( array( 'sn-prov-maturity-front' ) === array_values( $handles ), 'only the sn-prov-maturity-front handle is ever enqueued' );
+ok( array( 'sn-maturity-front' ) === array_values( $handles ), 'only the sn-maturity-front handle is ever enqueued' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

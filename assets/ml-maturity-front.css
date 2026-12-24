@@ -1,9 +1,5 @@
-/* Signal & Noise — [sn_ml_maturity] front-end styling (v10.18.0).
-   The maturity-front.css skeleton on the ML explainer: white-first
-   brutalist to match the public site — hard borders, square corners, generous
-   spacing, mono accents. Inherits the theme's typography and colors
-   (currentColor throughout) — light-only, like the site. Everything scoped to
-   .sn-ml-maturity; enqueued only when the shortcode renders. */
+/* Kept for pages that are still in a cache and ask for this address. The pages
+   themselves load maturity-front.css, which holds these rules for all seven. */
 .sn-ml-maturity{margin:2rem 0;line-height:1.6}
 .sn-ml-maturity h2{margin:0 0 .75rem}
 .sn-ml-maturity h3{margin:2.25rem 0 .75rem}
