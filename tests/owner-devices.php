@@ -242,6 +242,7 @@ $GLOBALS['wpdb']->reads = true;
 $GLOBALS['__refused']   = array( 'sn_owner_revoked' );
 $as_it_was = $lists();
 ok( 'owner_device_busy' === $revoke( 0 ) && $as_it_was === $lists(), 'a device leaves the list only once its id is on the revoked list' );
+ok( 'owner_device_busy' === sn_owner_device_revoke_all( $now ) && $as_it_was === $lists(), 'revoke all: the same for every device' );
 $GLOBALS['__refused'] = array();
 ok( true === sn_owner_devices_change( static fn( $devices ) => $devices ), 'a list that is stored as it should be counts as stored' );
 
