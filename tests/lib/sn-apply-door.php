@@ -72,10 +72,11 @@ function get_post( $id = 0, $output = 'OBJECT' ) {
 function get_option( $key, $default = false ) { return snt_door_read( 'options', $key ) ?? $default; }
 function update_option( $key, $value, $autoload = null ) { $GLOBALS['db']['options'][ $key ] = $GLOBALS['seen']['options'][ $key ] = $value; return true; }
 function delete_option( $key ) { unset( $GLOBALS['db']['options'][ $key ], $GLOBALS['seen']['options'][ $key ] ); return true; }
-/** As core: the row it has in hand, with the changed fields, is stored whole. */
+/** As core: the row it has in hand, with the changed fields, is stored whole. That publishes a scheduled post whose time is under a minute away or past. */
 function wp_update_post( $change, $wp_error = false ) {
 	$id  = (int) $change['ID'];
 	$row = array_merge( snt_door_read( 'posts', $id ), $change );
+	if ( 'future' === $row['post_status'] && strtotime( $row['post_date_gmt'] ) - strtotime( gmdate( 'Y-m-d H:i:s' ) ) < 60 ) { $row['post_status'] = 'publish'; }
 	$GLOBALS['did'][] = "write posts $id";
 	$GLOBALS['db']['posts'][ $id ] = $GLOBALS['seen']['posts'][ $id ] = $row;
 	return $id;

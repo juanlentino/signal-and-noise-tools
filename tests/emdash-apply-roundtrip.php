@@ -49,7 +49,7 @@ function current_user_can( $cap, $id = null ) { return true; }
 function get_post( $id ) {
 	$id = (int) $id;
 	if ( ! isset( $GLOBALS['__posts'][ $id ] ) ) { return null; }
-	return (object) array( 'ID' => $id, 'post_content' => $GLOBALS['__posts'][ $id ] );
+	return (object) array( 'ID' => $id, 'post_content' => $GLOBALS['__posts'][ $id ], 'post_status' => 'publish', 'post_date' => '2026-01-01 00:00:00', 'post_date_gmt' => '2026-01-01 00:00:00' );
 }
 function wp_update_post( $arr, $wp_error = false ) {
 		$arr = wp_unslash( $arr );
@@ -88,6 +88,7 @@ require_once __DIR__ . '/../inc/emdash-scan.php';
 require_once __DIR__ . '/../inc/ai-drift-phrase-suggest.php';
 require_once __DIR__ . '/../inc/sn-apply/active-content.php'; // the batch refuses added active content (2026-10-16 audit)
 require_once __DIR__ . '/../inc/sn-apply/batch-edits.php';
+require_once __DIR__ . '/../inc/sn-apply/plan-changes.php'; // the write that keeps a post's schedule.
 
 /**
  * Scan → apply → return the resulting stored content.

@@ -102,10 +102,10 @@ function snt_sn_apply_sentence_pair_error( $phrase, $replacement ) {
  * Replace one sentence-scale span of a post's content, gated on the LIVE
  * content_hash.
  *
- * Same splice/write contract as snt_ai_drift_apply_impl() — locate in
- * raw content, substr_replace, write via $write_callback (revision
- * staging) or wp_update_post — with the fingerprint scheme swapped to
- * the whole-post binding described in the file docblock.
+ * Same splice contract as snt_ai_drift_apply_impl(): locate in raw content,
+ * then substr_replace. The fingerprint is the whole-post binding described in
+ * the file docblock, and the write is the one that keeps a post's schedule,
+ * snt_sn_apply_write_preserving_schedule().
  *
  * @param int           $post_id         Target post ID.
  * @param string        $phrase          Exact span to replace (byte-exact).
@@ -152,27 +152,9 @@ function snt_sn_apply_sentence_replace_impl( $post_id, $phrase, $replacement, $f
 		return $spliced;
 	}
 
-	if ( is_callable( $write_callback ) ) {
-		$result = call_user_func( $write_callback, $post_id, $new_content );
-	} else {
-		$result = wp_update_post(
-			// v13.109.6: core wp_unslash()es what it is handed, so an unslashed write
-			// eats literal backslashes -- \u003cem\u003e in a block delimiter attribute,
-			// a BEM --modifier in a className. wp_slash() restores WP's convention:
-			// callers hand core SLASHED data. NOT fixable in the caller;
-			// serialize_block() output is already correct.
-			wp_slash(
-				array(
-					'ID'           => $post_id,
-					'post_content' => $new_content,
-				)
-			),
-			true
-		);
-	}
-	if ( is_wp_error( $result ) ) {
-		/* translators: %s is the error message from the write step */
-		return new WP_Error( 'snt_sn_apply_write_failed', sprintf( __( 'Write failed: %s', 'signal-and-noise-tools' ), $result->get_error_message() ), array( 'status' => 500 ) );
+	$written = snt_sn_apply_write_preserving_schedule( $post, $new_content, $write_callback );
+	if ( is_wp_error( $written ) ) {
+		return $written;
 	}
 
 	return array(

@@ -218,8 +218,8 @@ function snt_sn_apply_block_edit_prose_delta( $old_content, $new_content ) {
 }
 
 /**
- * Apply one block edit, gated on the LIVE content_hash — sentence_replace's
- * splice/write contract, plus this type's scheduled-post guard: post_status
+ * Apply one block edit, gated on the LIVE content_hash: sentence_replace's
+ * splice/write contract, its scheduled-post guard included: post_status
  * and post_date are captured before the write, passed EXPLICITLY through
  * it, and re-asserted after. A violation attempts a restore and fails
  * LOUDLY — a silently early-published scheduled post is the worst outcome

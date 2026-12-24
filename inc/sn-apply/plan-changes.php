@@ -446,10 +446,11 @@ function snt_sn_apply_plan_changes( $content, $changes ) {
  * Extracted verbatim from snt_sn_apply_block_edit_impl() so the batch path
  * cannot drift from the single path on the one guarantee where drift is a
  * disaster rather than an inconsistency: a scheduled note publishing early as
- * a side effect of an edit. Both callers now share ONE implementation. The
- * refusal and violation strings are kept BYTE-IDENTICAL, because the existing
- * block-edit suite asserts against them and a reworded safety message is a
- * silent test change dressed up as a copy-edit.
+ * a side effect of an edit. The block edits, both batches, sentence_replace,
+ * link_reshape and unlink share this ONE implementation. The refusal and
+ * violation strings are kept BYTE-IDENTICAL, because the existing block-edit
+ * suite asserts against them and a reworded safety message is a silent test
+ * change dressed up as a copy-edit.
  *
  * Three parts, each earned by a real failure:
  *   1. An OVERDUE 'future' post refuses UP FRONT — core coerces an explicit

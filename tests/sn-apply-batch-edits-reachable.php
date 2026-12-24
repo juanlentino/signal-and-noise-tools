@@ -45,7 +45,7 @@ $GLOBALS['__revisions']   = 0;
 function current_user_can( $cap, $id = null ) { return true; }
 function get_post( $id ) {
 	$id = (int) $id;
-	return isset( $GLOBALS['__posts'][ $id ] ) ? (object) array( 'ID' => $id, 'post_content' => $GLOBALS['__posts'][ $id ] ) : null;
+	return isset( $GLOBALS['__posts'][ $id ] ) ? (object) array( 'ID' => $id, 'post_content' => $GLOBALS['__posts'][ $id ], 'post_status' => 'publish', 'post_date' => '2026-01-01 00:00:00', 'post_date_gmt' => '2026-01-01 00:00:00' ) : null;
 }
 function wp_update_post( $arr, $wp_error = false ) {
 		$arr = wp_unslash( $arr );
@@ -77,6 +77,7 @@ require_once __DIR__ . '/lib/wp-core-blocks.php'; // Block delimiters are read w
 require_once __DIR__ . '/../inc/ai-drift-phrase-suggest.php';
 require_once __DIR__ . '/../inc/sn-apply/sentence-replace.php';
 require_once __DIR__ . '/../inc/sn-apply/batch-edits.php';
+require_once __DIR__ . '/../inc/sn-apply/plan-changes.php'; // the write that keeps a post's schedule.
 require_once __DIR__ . '/../inc/emdash-scan.php';
 require_once __DIR__ . '/../inc/sn-apply/executors.php';
 
