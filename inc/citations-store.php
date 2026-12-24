@@ -235,13 +235,6 @@ function sn_cit_set_approved( $id, $approved ) {
 /**
  * Every citation, newest claim first, bounded by the caller.
  *
- * The Integrity leaf has listed the table since v11.27.0 through an inline
- * query of its own with a hard LIMIT 100 (inc/citations-admin.php). A second
- * reader — the app's Citations section, whose cap is SN_OS_APP_ITEM_CAP — is
- * the point at which that query stops being the leaf's private business, so
- * the store gets the read and the bound becomes an argument. The leaf's own
- * query is left where it is; this is an addition, not a migration.
- *
  * Ordered by first_seen_gmt, NOT by last_checked_gmt: when a claim arrived is
  * a fact about every row, when it was last checked is NULL for a row nobody
  * has looked at yet, and ordering on it would sort "never measured" as if it

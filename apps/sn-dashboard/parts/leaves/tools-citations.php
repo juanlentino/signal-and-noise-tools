@@ -12,9 +12,8 @@
  *
  * Same readers as the classic leaf: `sn_cit_counts()`, `sn_cit_glance_cards()`,
  * `sn_cit_tier_gloss()`, `sn_cit_summary_sentence()`, `sn_cit_endpoint_url()`,
- * `sn_cit_tier_sentence()`, `sn_cit_table()`, and the same raw
- * `SELECT * FROM {$table} ORDER BY first_seen_gmt DESC LIMIT 100` the classic
- * renderer issues. `sn_cit_render_row()` echoes directly (tier pill markup +
+ * `sn_cit_tier_sentence()` and `sn_cit_all( 100 )`.
+ * `sn_cit_render_row()` echoes directly (tier pill markup +
  * two anchors per row), so its per-row logic is mirrored line for line in
  * `citations_row()` (tools-citations-parts.php) rather than reused, per
  * the port brief.
@@ -106,11 +105,8 @@ function citations_approval_forms( array $rows ) {
  */
 function paint_tools_citations( array $ctx ) {
 	unset( $ctx );
-	global $wpdb;
 	$counts = function_exists( 'sn_cit_counts' ) ? sn_cit_counts() : array();
-	$table  = function_exists( 'sn_cit_table' ) ? sn_cit_table() : '';
-	$rows   = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY first_seen_gmt DESC LIMIT 100" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery
-	$rows   = is_array( $rows ) ? $rows : array();
+	$rows   = function_exists( 'sn_cit_all' ) ? sn_cit_all( 100 ) : array();
 
 	$out  = '<section aria-label="' . \snt_kit_esc( __( 'Citations at a glance', 'signal-and-noise-tools' ) ) . '">' . citations_glance( $counts ) . '</section>'
 		. citations_legend();

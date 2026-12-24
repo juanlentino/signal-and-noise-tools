@@ -78,6 +78,7 @@ class SN_Cit_Test_WPDB {
 	public $counts = array();
 	public function get_results( $query ) { return false !== strpos( $query, 'GROUP BY tier' ) ? $this->counts : $this->rows; }
 	public function get_var( $query ) { return 1; }
+	public function prepare( $query, ...$args ) { return vsprintf( $query, $args ); }
 }
 $wpdb = new SN_Cit_Test_WPDB();
 $GLOBALS['wpdb'] = $wpdb;

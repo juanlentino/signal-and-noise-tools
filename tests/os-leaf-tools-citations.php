@@ -14,8 +14,8 @@
 require_once __DIR__ . '/lib/os-leaf-harness.php';
 
 // ── A minimal $wpdb stand-in: get_results() answers either the counts query
-// or the claims query by sniffing the SQL, exactly as the classic renderer
-// issues them; get_var() answers the never-checked count.
+// or the claims query by sniffing the SQL, and honors the claims query's LIMIT;
+// get_var() answers the never-checked count.
 class SNT_Citations_Test_WPDB {
 	public $prefix = 'wp_';
 	public $counts_rows = array();
@@ -27,9 +27,13 @@ class SNT_Citations_Test_WPDB {
 			return $this->counts_rows;
 		}
 		if ( false !== strpos( $sql, 'ORDER BY first_seen_gmt' ) ) {
-			return $this->claim_rows;
+			return array_slice( $this->claim_rows, 0, (int) substr( $sql, strpos( $sql, 'LIMIT ' ) + 6 ) );
 		}
 		return array();
+	}
+
+	public function prepare( $sql, ...$args ) {
+		return vsprintf( $sql, $args );
 	}
 
 	public function get_var( $sql ) {

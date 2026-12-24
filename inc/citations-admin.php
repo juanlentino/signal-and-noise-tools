@@ -222,10 +222,8 @@ function sn_cit_render_row( $r ) {
 
 /** Render the Integrity → Citations leaf. */
 function sn_admin_render_citations_section() {
-	global $wpdb;
 	$counts = sn_cit_counts();
-	$table  = sn_cit_table();
-	$rows   = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY first_seen_gmt DESC LIMIT 100" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery
+	$rows   = sn_cit_all( 100 );
 
 	// The hero: the four tiers at a glance, every one printed.
 	echo '<section aria-label="' . esc_attr__( 'Citations at a glance', 'signal-and-noise-tools' ) . '">';
