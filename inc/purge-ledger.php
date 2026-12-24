@@ -22,6 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/mcp/mcp-rw-lock.php';
+
 const SNT_PURGE_LEDGER_OPTION = 'snt_purge_ledger';
 const SNT_PURGE_LEDGER_CAP    = 50;
 
@@ -33,34 +35,20 @@ const SNT_PURGE_LEDGER_CAP    = 50;
  */
 function snt_purge_ledger_add( array $row ) {
 	// Overlapping purges are what this ledger exists to see, so two writers
-	// must not drop each other's row. add_option() fails when the name exists
-	// (one INSERT on a unique key), which makes it a lock; a lock older than
-	// 10 seconds is a crashed writer and is taken over.
-	$lock = SNT_PURGE_LEDGER_OPTION . '_lock';
-	$have = false;
-	// Up to ~12 s: a lock older than 10 s is a crashed writer and is taken
-	// over, so a live wait always ends holding the lock.
-	for ( $i = 0; $i < 120; $i++ ) {
-		if ( add_option( $lock, time(), '', false ) ) {
-			$have = true;
-			break;
+	// must not drop each other's row: each waits up to five seconds for the
+	// other, and nothing is written when the database did not give the lock.
+	sn_mcp_rw_alone(
+		SNT_PURGE_LEDGER_OPTION,
+		'options',
+		static function ( $held, $given ) use ( $row ) {
+			if ( ! $given ) {
+				return;
+			}
+			$rows = snt_purge_ledger_rows();
+			array_unshift( $rows, array_merge( array( 'time' => time() ), $row ) );
+			update_option( SNT_PURGE_LEDGER_OPTION, array_slice( $rows, 0, SNT_PURGE_LEDGER_CAP ), false );
 		}
-		if ( (int) get_option( $lock, 0 ) < time() - 10 ) {
-			delete_option( $lock );
-			continue;
-		}
-		usleep( 100000 );
-	}
-	if ( ! $have ) {
-		return; // Never write, or release, without holding the lock.
-	}
-	if ( function_exists( 'wp_cache_delete' ) ) {
-		wp_cache_delete( SNT_PURGE_LEDGER_OPTION, 'options' ); // Read the row the other writer just stored.
-	}
-	$rows = snt_purge_ledger_rows();
-	array_unshift( $rows, array_merge( array( 'time' => time() ), $row ) );
-	update_option( SNT_PURGE_LEDGER_OPTION, array_slice( $rows, 0, SNT_PURGE_LEDGER_CAP ), false );
-	delete_option( $lock );
+	);
 }
 
 /**

@@ -218,12 +218,16 @@ foreach ( array( 'held by another call past the wait' => '0', 'without an answer
 	ok( "signal-noise/$how" === end( $GLOBALS['__db'][ $audit ]['rows'] )['slug'] && $has( $how ), "a lock $how: both rows are stored all the same" );
 	ok( ( null === $answer ? 2 : 0 ) === count( array_filter( $steps, static fn( $s ) => str_contains( $s, 'RELEASE_LOCK' ) ) ), '...and only a lock this call may hold is freed' );
 }
+foreach ( array( array( '1', array( true, true ) ), array( '0', array( false, false ) ), array( null, array( true, false ) ) ) as list( $answer, $told ) ) {
+	$GLOBALS['wpdb']->answer = $answer;
+	ok( $told === sn_mcp_rw_alone( 'x', 'options', static fn( ...$told ) => $told ), 'the step is told that ' . array( '1' => 'the lock is held, by the database', '0' => 'another call kept it', '' => 'it may go on, and that the database did not answer' )[ (string) $answer ] );
+}
 $GLOBALS['wpdb']->answer = '1';
 $steps = array();
 try { $did( static function () { sn_mcp_rw_alone( 'x', 'options', static function () { throw new RuntimeException( 'stopped' ); } ); } ); } catch ( RuntimeException $e ) { $steps = $GLOBALS['__did']; }
 ok( str_contains( (string) end( $steps ), 'RELEASE_LOCK' ), 'a step that throws frees its lock' );
 $GLOBALS['wpdb'] = null;
-ok( true === sn_mcp_rw_alone( 'x', 'options', static fn( $held ) => $held ), 'without a database there is nothing to wait for' );
+ok( array( true, true ) === sn_mcp_rw_alone( 'x', 'options', static fn( ...$told ) => $told ), 'without a database there is nothing to wait for' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
