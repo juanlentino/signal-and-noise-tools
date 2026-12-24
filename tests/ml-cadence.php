@@ -293,11 +293,6 @@ ok( 'Cadence deviations' === $check['label'] && 1 === $check['count'], 'adapter 
 ok( false !== strpos( (string) $check['findings'][0]['subject_label'], 'Publishing' ), 'the publish flag names its subject' );
 ok( false !== strpos( (string) $check['findings'][0]['note'], 'z ' ) && false !== strpos( (string) $check['findings'][0]['note'], 'expected gap' ), 'the note carries the z and the humanized gaps' );
 
-echo "\nGroup: the pipeline wrapper\n";
-require __DIR__ . '/../inc/ml-pipelines.php';
-$via = snt_ml_run( 'cadence-flags', array() );
-ok( is_array( $via ) && true === $via['ok'] && 1 === count( $via['flags'] ), 'registry route returns the live envelope' );
-
 echo "\nGroup: views rhythm — the pure statistic (traffic rhythm flags)\n";
 // R4 row: "the deterministic cadence watch extended from cron to views" —
 // the same robust median/MAD posture as the cron path, one-sided QUIET only.

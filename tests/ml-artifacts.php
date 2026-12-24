@@ -211,7 +211,6 @@ require_once __DIR__ . '/lib/wp-core-blocks.php'; // WP_Block_Processor, for a b
 if ( ! function_exists( 'current_time' ) ) { function current_time( $type, $gmt = 0 ) { return strtotime( '2026-06-01 12:00:00 UTC' ); } }
 require __DIR__ . '/../inc/ml-kernel.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/ml-artifacts.php';
 require __DIR__ . '/../inc/ml-related-render.php';
 
@@ -223,9 +222,6 @@ echo "ML artifacts + related render — plugin v10.15.0\n\n";
 // ─── (a) Not built: the null answer, asserted BEFORE any build ───────
 echo "Group (a): unbuilt artifacts\n";
 ok( null === snt_ml_related_for_post( 1, 4 ), '(a) no corpus option → null (not built), never []' );
-$unbuilt = snt_ml_run( 'related', array( 'post_id' => 1 ) );
-ok( is_wp_error( $unbuilt ) && 'snt_ml_not_built' === $unbuilt->get_error_code(),
-	'(a) pipeline maps the null to snt_ml_not_built (503-shaped)' );
 $GLOBALS['__ctx'] = array( 'singular' => true, 'loop' => true, 'main' => true, 'the_id' => 1 );
 ok( 'BODY' === snt_ml_related_render( 'BODY' ), '(a) render is SILENT on unbuilt artifacts (reader surface, not an error surface)' );
 ok( null === snt_ml_topics_get(), '(a) topics reader: NULL before the first build — never a fabricated empty list' );
@@ -347,10 +343,6 @@ $gated = snt_ml_related_for_post( 1, 4 );
 $gated_ids = array_column( $gated, 'post_id' );
 ok( ! in_array( 2, $gated_ids, true ), '(d) a post unpublished since the build vanishes at READ time, before any rebuild' );
 $GLOBALS['__posts'][2]->post_status = 'publish';
-
-$piped = snt_ml_run( 'related', array( 'post_id' => 1, 'limit' => 2 ) );
-ok( is_array( $piped ) && true === $piped['ok'] && 2 === $piped['related'][0]['post_id'],
-	'(d) the registry pipeline serves the same rows end-to-end' );
 
 // ─── (e) The weights filter is applied at BUILD time ─────────────────
 echo "\nGroup (e): snt_ml_related_weights filter\n";

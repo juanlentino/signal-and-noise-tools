@@ -48,13 +48,6 @@ $GLOBALS['__test_actions'] = array();
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( $tag, $cb, $p = 10, $a = 1 ) { $GLOBALS['__test_actions'][ $tag ][] = $cb; return true; }
 }
-$GLOBALS['__filters'] = array();
-if ( ! function_exists( 'apply_filters' ) ) {
-	function apply_filters( $h, $v ) {
-		foreach ( $GLOBALS['__filters'][ $h ] ?? array() as $cb ) { $v = $cb( $v ); }
-		return $v;
-	}
-}
 if ( ! function_exists( 'home_url' ) ) { function home_url( $p = '' ) { return 'https://juanlentino.com' . $p; } }
 if ( ! function_exists( 'wp_parse_url' ) ) { function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); } }
 if ( ! function_exists( 'admin_url' ) ) { function admin_url( $p = '' ) { return 'https://juanlentino.com/wp-admin/' . $p; } }
@@ -89,7 +82,6 @@ if ( ! function_exists( 'get_posts' ) ) {
 
 require_once __DIR__ . '/lib/wp-html-api.php'; // core's real HTML API: the code under test reads markup through it.
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-link-isolation.php';
 
@@ -260,7 +252,7 @@ $iso = snt_ml_link_isolation();
 ok( 3 === $iso['posts_scanned'], 'the isolation report stays notes-only: pages never count toward its "of N published notes"' );
 
 /* ══════════════════════════════════════════════════════════════════
- * 5. PIPELINE + SURFACE
+ * 5. LIMIT + SURFACE
  * ══════════════════════════════════════════════════════════════════ */
 
 $GLOBALS['__posts'] = array(
@@ -268,15 +260,7 @@ $GLOBALS['__posts'] = array(
 	2 => tf_post( 2, 'publish', 'b', $link( '/notes/a/' ) ),
 );
 
-$pipelines = snt_ml_pipelines();
-ok( isset( $pipelines['link-isolation'] ) && 'snt_ml_pipeline_link_isolation' === $pipelines['link-isolation'],
-	"'link-isolation' is registered in the ML pipeline registry (the single dispatch seam)" );
-
-$via = snt_ml_run( 'link-isolation', array() );
-ok( is_array( $via ) && 1 === $via['isolated_count'] && 2 === (int) $via['isolated'][0]['post_id'],
-	'the pipeline reaches the impl and returns the same envelope' );
-
-$capped = snt_ml_run( 'link-isolation', array( 'limit' => 1 ) );
+$capped = snt_ml_link_isolation( 1 );
 ok( 1 === count( $capped['isolated'] ), 'limit caps the reported rows' );
 ok( 1 === $capped['isolated_total'] || 1 === $capped['isolated_count'],
 	'the envelope still reports the true total, so a cap never reads as "that is all there is"' );

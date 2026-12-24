@@ -1,7 +1,7 @@
 <?php
 /**
- * Corpus drift (R4 4A, v11.2.0): inc/ml-drift.php + the 'corpus-drift'
- * pipeline + the ABSENCES that are the row's actual contract.
+ * Corpus drift (R4 4A, v11.2.0): inc/ml-drift.php + the ABSENCES that are the
+ * row's actual contract.
  *
  * The kernel arithmetic (per-term movement, the thin gate, determinism) is
  * pinned in tests/ml-kernel.php against the pure fns. This suite owns the glue:
@@ -38,13 +38,6 @@ if ( ! class_exists( 'WP_Error' ) ) {
 if ( ! function_exists( 'is_wp_error' ) ) { function is_wp_error( $x ) { return $x instanceof WP_Error; } }
 if ( ! function_exists( '__' ) ) { function __( $s, $d = null ) { return $s; } }
 if ( ! function_exists( 'add_action' ) ) { function add_action( $t, $c, $p = 10, $a = 1 ) { return true; } }
-$GLOBALS['__filters'] = array();
-if ( ! function_exists( 'apply_filters' ) ) {
-	function apply_filters( $h, $v ) {
-		foreach ( $GLOBALS['__filters'][ $h ] ?? array() as $cb ) { $v = $cb( $v ); }
-		return $v;
-	}
-}
 
 // The corpus fetch stub mirrors tests/ml-link-isolation.php's: status- and
 // type-aware over $GLOBALS['__posts'], because the module's published-only
@@ -75,7 +68,6 @@ if ( ! function_exists( 'get_posts' ) ) {
 }
 
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-drift.php';
 
@@ -145,12 +137,6 @@ ok( true === $one['ok'] && 1 === count( $one['years'] ) && array() === $one['pai
 $GLOBALS['__posts'] = array();
 $none = snt_ml_drift_report();
 ok( true === $none['ok'] && array() === $none['years'] && array() === $none['pairs'], 'an empty corpus is a real answer, not an error' );
-
-echo "\nGroup: the pipeline gate\n";
-ok( isset( snt_ml_pipelines()['corpus-drift'] ), "the registry carries 'corpus-drift' (pipeline #9)" );
-ok( 11 === count( snt_ml_pipelines() ), 'eleven pipelines registered — drift is #9, reading-path #10 (v11.3.0), reader-anomalies #11 (v13.76.0); live surge is an analytics signal, deliberately not here' );
-$via = snt_ml_run( 'corpus-drift', array() );
-ok( is_array( $via ) && true === $via['ok'], 'the dispatcher reaches the module' );
 
 echo "\nGroup: THE ABSENCES — shown to the writer, never to a model\n";
 // The row's contract is what this surface must NOT be. Grep-pin the codebase:

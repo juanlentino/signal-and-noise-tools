@@ -433,9 +433,7 @@ function snt_ability_corpus_duplicate_scan( $input ) {
 }
 
 /**
- * Ability wrapper: routes through the ML pipeline registry to
- * snt_ml_cousin_pairs() — the registry (snt_ml_run) is the single dispatch
- * seam for every ML surface, so the ability stays a thin door.
+ * Ability wrapper: delegates to snt_ml_cousin_pairs() (inc/ml-cousins.php).
  *
  * @param array|null $input Validated against input_schema above.
  * @return array|WP_Error
@@ -443,9 +441,6 @@ function snt_ability_corpus_duplicate_scan( $input ) {
  * @since 10.16.0
  */
 function snt_ability_corpus_near_duplicate_scan( $input ) {
-	if ( ! function_exists( 'snt_ml_run' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'ML pipeline registry not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	// v10.34.0: this is the one uncached O(n^2) pair comparison in the corpus
 	// set, and the native run-route has no rate limit — throttle a runaway loop
 	// (cap generous enough that no human hits it). Admin-only either way.
@@ -455,16 +450,11 @@ function snt_ability_corpus_near_duplicate_scan( $input ) {
 			return $gate;
 		}
 	}
-	$args = array();
-	if ( is_array( $input ) && isset( $input['threshold'] ) && is_numeric( $input['threshold'] ) ) {
-		$args['threshold'] = (float) $input['threshold']; // Clamp 0.3..0.95 lives in the impl.
-	}
-	return snt_ml_run( 'near-duplicates', $args );
+	return snt_ml_cousin_pairs( $input['threshold'] ?? SNT_ML_COUSIN_THRESHOLD_DEFAULT ); // Clamp 0.3..0.95 lives in the impl.
 }
 
 /**
- * Ability wrapper: routes through the ML pipeline registry to
- * snt_ml_draft_echoes() (inc/ml-draft-echoes.php).
+ * Ability wrapper: delegates to snt_ml_draft_echoes() (inc/ml-draft-echoes.php).
  *
  * Rate-gated like its sibling. This walk is O(n) rather than the cousin scan's
  * O(n^2), but it is reachable from the post editor, which means it can be asked
@@ -477,38 +467,22 @@ function snt_ability_corpus_near_duplicate_scan( $input ) {
  * @since 10.77.0
  */
 function snt_ability_corpus_draft_echoes( $input ) {
-	if ( ! function_exists( 'snt_ml_run' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'ML pipeline registry not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	if ( function_exists( 'snt_ability_rate_gate' ) ) {
 		$gate = snt_ability_rate_gate( 'draft_echoes', 30, 60 );
 		if ( is_wp_error( $gate ) ) {
 			return $gate;
 		}
 	}
-	$args = array();
-	if ( is_array( $input ) ) {
-		if ( isset( $input['post_id'] ) ) {
-			$args['post_id'] = (int) $input['post_id'];
-		}
-		// array_key_exists: an empty editor is a real body, not an absent one.
-		if ( array_key_exists( 'content', $input ) && is_string( $input['content'] ) ) {
-			$args['content'] = $input['content'];
-		}
-		if ( isset( $input['threshold'] ) && is_numeric( $input['threshold'] ) ) {
-			$args['threshold'] = (float) $input['threshold'];
-		}
-		if ( isset( $input['limit'] ) && is_numeric( $input['limit'] ) ) {
-			$args['limit'] = (int) $input['limit'];
-		}
+	if ( empty( $input['post_id'] ) && ! isset( $input['content'] ) ) {
+		return new WP_Error( 'snt_ml_bad_request', 'Provide a post_id, content, or both.', array( 'status' => 400 ) );
 	}
-	return snt_ml_run( 'draft-echoes', $args );
+	// No content means "read the saved body"; '' is a real one, an empty editor.
+	return snt_ml_draft_echoes( $input['post_id'] ?? 0, $input['content'] ?? null, $input['threshold'] ?? null, $input['limit'] ?? 3 );
 }
 
 /**
- * Ability wrapper: routes through the ML pipeline registry to the stored
- * topic partition — the registry (snt_ml_run) stays the single ML dispatch
- * seam.
+ * Ability wrapper: the STORED topic partition (inc/ml-artifacts.php). Reads the
+ * artifact, never recomputes; 503 while it is not built.
  *
  * @param array|null $input Validated against input_schema above (input-less).
  * @return array|WP_Error
@@ -516,15 +490,21 @@ function snt_ability_corpus_draft_echoes( $input ) {
  * @since 10.21.0
  */
 function snt_ability_corpus_topic_clusters( $input ) {
-	if ( ! function_exists( 'snt_ml_run' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'ML pipeline registry not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
+	$clusters = snt_ml_topics_get();
+	if ( null === $clusters ) {
+		return new WP_Error( 'snt_ml_not_built', 'ML artifacts are not built yet; the topic index is unavailable.', array( 'status' => 503 ) );
 	}
-	return snt_ml_run( 'topic-clusters', array() );
+	$stored = get_option( SNT_ML_TOPICS_OPT );
+	return array(
+		'ok'            => true,
+		'clusters'      => $clusters,
+		'cluster_count' => count( $clusters ),
+		'built_at'      => is_array( $stored ) ? (int) ( $stored['built_at'] ?? 0 ) : 0,
+	);
 }
 
 /**
- * Ability wrapper: routes through the ML pipeline registry to the cadence
- * scan — the registry stays the single ML dispatch seam.
+ * Ability wrapper: delegates to snt_ml_cadence_flags() (inc/ml-cadence.php).
  *
  * @param array|null $input Validated against input_schema above (input-less).
  * @return array|WP_Error
@@ -532,15 +512,11 @@ function snt_ability_corpus_topic_clusters( $input ) {
  * @since 10.22.0
  */
 function snt_ability_corpus_cadence_flags( $input ) {
-	if ( ! function_exists( 'snt_ml_run' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'ML pipeline registry not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
-	return snt_ml_run( 'cadence-flags', array() );
+	return snt_ml_cadence_flags();
 }
 
 /**
- * Ability wrapper: routes through the ML pipeline registry to
- * snt_ml_keyword_candidates() — snt_ml_run stays the single ML dispatch seam.
+ * Ability wrapper: delegates to snt_ml_keyword_candidates() (inc/ml-candidates.php).
  *
  * @param array|null $input Validated against input_schema above.
  * @return array|WP_Error
@@ -548,21 +524,11 @@ function snt_ability_corpus_cadence_flags( $input ) {
  * @since 10.17.0
  */
 function snt_ability_corpus_keyword_candidates( $input ) {
-	if ( ! function_exists( 'snt_ml_run' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'ML pipeline registry not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
-	$args = array(
-		'post_id' => is_array( $input ) && isset( $input['post_id'] ) ? (int) $input['post_id'] : 0,
-	);
-	if ( is_array( $input ) && isset( $input['limit'] ) && is_numeric( $input['limit'] ) ) {
-		$args['limit'] = (int) $input['limit']; // Clamp 1..20 lives in the impl.
-	}
-	return snt_ml_run( 'extract-keywords', $args );
+	return snt_ml_keyword_candidates( $input['post_id'], $input['limit'] ?? SNT_ML_KEYWORD_LIMIT_DEFAULT ); // Clamp 1..20 lives in the impl.
 }
 
 /**
- * Ability wrapper: routes through the ML pipeline registry to
- * snt_ml_link_candidates() — snt_ml_run stays the single ML dispatch seam.
+ * Ability wrapper: delegates to snt_ml_link_candidates() (inc/ml-candidates.php).
  *
  * @param array|null $input Validated against input_schema above.
  * @return array|WP_Error
@@ -570,16 +536,7 @@ function snt_ability_corpus_keyword_candidates( $input ) {
  * @since 10.17.0
  */
 function snt_ability_corpus_link_candidates( $input ) {
-	if ( ! function_exists( 'snt_ml_run' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'ML pipeline registry not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
-	$args = array(
-		'post_id' => is_array( $input ) && isset( $input['post_id'] ) ? (int) $input['post_id'] : 0,
-	);
-	if ( is_array( $input ) && isset( $input['limit'] ) && is_numeric( $input['limit'] ) ) {
-		$args['limit'] = (int) $input['limit']; // Clamp 1..10 lives in the impl.
-	}
-	return snt_ml_run( 'link-candidates', $args );
+	return snt_ml_link_candidates( $input['post_id'], $input['limit'] ?? SNT_ML_LINK_LIMIT_DEFAULT ); // Clamp 1..10 lives in the impl.
 }
 
 /**

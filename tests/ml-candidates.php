@@ -1,8 +1,7 @@
 <?php
 /**
  * Standalone tests for the candidate generators (v10.17.0):
- * inc/ml-candidates.php + the 'extract-keywords' / 'link-candidates'
- * pipeline registrations + the two corpus abilities.
+ * inc/ml-candidates.php + the two corpus abilities.
  *
  * Fixture design notes (per the repo's stub-drift + echo-testing rules):
  *   - Every keyword weight below is HAND-DERIVED from the formula
@@ -164,7 +163,6 @@ $GLOBALS['__posts'] = array(
 // ─── Load the SUT (kernel is PURE — required directly, no stubs) ─────
 require_once __DIR__ . '/lib/wp-html-api.php'; // core's real HTML API: the code under test reads markup through it.
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-artifacts.php';
 require __DIR__ . '/../inc/ml-candidates.php';
@@ -260,25 +258,6 @@ $markup = snt_ml_keyword_candidates( 105 );
 ok( is_array( $markup ) && true === $markup['ok'] && 0 === $markup['count'],
 	'a markup-only tokenless body is the same empty ANSWER' );
 
-// ─── Pipeline registry: both new slugs ship next to the existing two ─
-$map = snt_ml_pipelines();
-ok( isset( $map['extract-keywords'] ) && 'snt_ml_pipeline_extract_keywords' === $map['extract-keywords'],
-	"'extract-keywords' ships in the registry, bound to snt_ml_pipeline_extract_keywords" );
-ok( isset( $map['link-candidates'] ) && 'snt_ml_pipeline_link_candidates' === $map['link-candidates'],
-	"'link-candidates' ships in the registry, bound to snt_ml_pipeline_link_candidates" );
-ok( isset( $map['related'] ) && isset( $map['near-duplicates'] ), 'related + near-duplicates survive — the map is extended, not replaced' );
-
-$piped = snt_ml_run( 'extract-keywords', array( 'post_id' => 101 ) );
-ok( is_array( $piped ) && 5 === $piped['count'] && 'music provenance' === $piped['candidates'][0]['term'],
-	'snt_ml_run routes extract-keywords to the impl (default limit 8)' );
-$piped2 = snt_ml_run( 'extract-keywords', array( 'post_id' => 101, 'limit' => 2 ) );
-ok( 2 === $piped2['count'] && 2 === $piped2['limit'], 'snt_ml_run threads the limit through the wrapper' );
-$bad = snt_ml_run( 'extract-keywords', array() );
-ok( is_wp_error( $bad ) && 'snt_ml_invalid_args' === $bad->get_error_code() && 400 === ( $bad->get_error_data()['status'] ?? 0 ),
-	'missing post_id is snt_ml_invalid_args, 400-shaped' );
-$bad = snt_ml_run( 'link-candidates', array( 'post_id' => 0 ) );
-ok( is_wp_error( $bad ) && 'snt_ml_invalid_args' === $bad->get_error_code(), 'link-candidates pipeline rejects a non-positive post_id' );
-
 // ─── Ability registration (capture wp_abilities_api_init) ────────────
 $GLOBALS['__abilities'] = array();
 function wp_register_ability( $slug, $args ) { $GLOBALS['__abilities'][ $slug ] = $args; }
@@ -309,12 +288,14 @@ $ln_lim = $GLOBALS['__abilities']['signal-noise/link-candidates']['input_schema'
 ok( 1 === ( $ln_lim['minimum'] ?? 0 ) && 10 === ( $ln_lim['maximum'] ?? 0 ) && 5 === ( $ln_lim['default'] ?? 0 ),
 	'link-candidates limit schema pins 1..10 default 5' );
 
-// Keyword ability wrapper delegates through snt_ml_run.
+// Keyword ability wrapper delegation.
 $w = snt_ability_corpus_keyword_candidates( array( 'post_id' => 101, 'limit' => 2 ) );
 ok( is_array( $w ) && 2 === $w['count'] && 'music provenance' === $w['candidates'][0]['term'],
-	'keyword ability wrapper threads post_id + limit through snt_ml_run' );
+	'keyword ability wrapper threads post_id + limit' );
 $w = snt_ability_corpus_keyword_candidates( array( 'post_id' => 999 ) );
 ok( is_wp_error( $w ) && 'snt_ml_no_post' === $w->get_error_code(), 'keyword ability wrapper surfaces the 404 verbatim' );
+$w = snt_ability_corpus_keyword_candidates( array( 'post_id' => 101 ) );
+ok( is_array( $w ) && 5 === $w['count'] && 8 === $w['limit'], 'keyword ability wrapper without a limit uses the default 8' );
 
 // ─── Phase 2 registry: the LINK corpus (swapped wholesale — keyword ─
 // weights above depend on N/df, so the two fixtures must never mix). ─
@@ -331,7 +312,7 @@ $GLOBALS['__posts'] = array(
 // ─── Not built FIRST: option still absent (get_option default shape) ─
 $nb = snt_ml_link_candidates( 201 );
 ok( is_wp_error( $nb ) && 'snt_ml_not_built' === $nb->get_error_code() && 503 === ( $nb->get_error_data()['status'] ?? 0 ),
-	'unbuilt artifacts are snt_ml_not_built, 503-shaped — the related pipeline contract' );
+	'unbuilt artifacts are snt_ml_not_built, 503-shaped' );
 
 // Build state: stamp the corpus option + the target's related meta. The
 // related rows deliberately outrank the survivors with EXCLUDED targets, so
@@ -372,13 +353,11 @@ $fresh = snt_ml_link_candidates( 204 );
 ok( is_array( $fresh ) && true === $fresh['ok'] && 0 === $fresh['count'] && array() === $fresh['candidates'],
 	'no meta row under a stamped corpus reads as ok + [] — an empty ANSWER, never re-conflated with not-built' );
 
-// Pipeline + ability wrapper delegation for the link surface.
-$piped = snt_ml_run( 'link-candidates', array( 'post_id' => 201 ) );
-ok( is_array( $piped ) && 2 === $piped['count'] && 204 === $piped['candidates'][0]['post_id'], 'snt_ml_run routes link-candidates to the impl' );
+// Ability wrapper delegation for the link surface.
 $w = snt_ability_corpus_link_candidates( array( 'post_id' => 201, 'limit' => 1 ) );
-ok( is_array( $w ) && 1 === $w['count'] && 204 === $w['candidates'][0]['post_id'], 'link ability wrapper threads post_id + limit through snt_ml_run' );
-$w = snt_ability_corpus_link_candidates( null );
-ok( is_wp_error( $w ) && 'snt_ml_invalid_args' === $w->get_error_code(), 'link ability wrapper on null input surfaces the 400 (post_id is required upstream anyway)' );
+ok( is_array( $w ) && 1 === $w['count'] && 204 === $w['candidates'][0]['post_id'], 'link ability wrapper threads post_id + limit' );
+$w = snt_ability_corpus_link_candidates( array( 'post_id' => 201 ) );
+ok( is_array( $w ) && 2 === $w['count'] && 5 === $w['limit'], 'link ability wrapper without a limit uses the default 5' );
 
 echo "\nGroup: no PHP notices/warnings anywhere in the suite\n";
 ok( array() === $GLOBALS['__php_errors'], 'zero notices/warnings/deprecations raised: ' . implode( ' | ', $GLOBALS['__php_errors'] ) );

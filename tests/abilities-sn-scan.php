@@ -404,7 +404,6 @@ require __DIR__ . '/../inc/pattern-adoption-suggest.php';
 require __DIR__ . '/../inc/pattern-adoption-apply.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/ml-artifacts.php';
 require __DIR__ . '/../inc/ml-cousins.php';
 require __DIR__ . '/../inc/ml-candidates.php';

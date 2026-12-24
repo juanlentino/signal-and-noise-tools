@@ -1,17 +1,9 @@
 <?php
 /**
- * Tests for the SN ML kernel (inc/ml-kernel.php, PURE) and the pipeline
- * registry (inc/ml-pipelines.php, thin WP glue).
+ * Tests for the SN ML kernel (inc/ml-kernel.php, PURE).
  *
  * The kernel has ZERO WordPress calls, so it is require()d directly — no
- * stubs, no seams (test-unguarded-fn-declarations rule). The registry file
- * needs only apply_filters + WP_Error, stubbed here with the registry-aware
- * pattern from tests/mcp-capabilities.php. The artifact fn
- * snt_ml_related_for_post() is deliberately defined MID-SUITE: the not-built
- * path must be asserted while the fn is genuinely absent (the real shape of
- * "artifacts not written yet"), then the built path against a fn honouring
- * the docblock contract — including [] as a real "nothing related" ANSWER
- * distinct from null "not built" (realtime-zero-vs-null rule).
+ * stubs, no seams (test-unguarded-fn-declarations rule).
  *
  * Run: php tests/ml-kernel.php
  * @since plugin v10.14.0 (SN ML kernel, stage 1)
@@ -29,41 +21,13 @@ set_error_handler( function ( $no, $str, $file, $line ) {
 	return true;
 } );
 
-// Registry-aware apply_filters stub (pattern: tests/mcp-capabilities.php) —
-// pass-through until add_test_filter() registers an override.
-$GLOBALS['__filters'] = array();
-if ( ! function_exists( 'apply_filters' ) ) {
-	function apply_filters( $h, $v ) {
-		foreach ( $GLOBALS['__filters'][ $h ] ?? array() as $cb ) { $v = $cb( $v ); }
-		return $v;
-	}
-}
-function add_test_filter( $h, $cb ) { $GLOBALS['__filters'][ $h ][] = $cb; }
-
-if ( ! class_exists( 'WP_Error' ) ) {
-	// Models the three accessors the registry's callers rely on.
-	class WP_Error {
-		public $code; public $message; public $data;
-		public function __construct( $code = '', $message = '', $data = null ) {
-			$this->code = $code; $this->message = $message; $this->data = $data;
-		}
-		public function get_error_code() { return $this->code; }
-		public function get_error_message() { return $this->message; }
-		public function get_error_data() { return $this->data; }
-	}
-}
-if ( ! function_exists( 'is_wp_error' ) ) {
-	function is_wp_error( $t ) { return $t instanceof WP_Error; }
-}
-
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 
 $pass = 0; $fail = 0;
 function ok( $cond, $msg ) { global $pass, $fail; if ( $cond ) { ++$pass; echo "PASS: $msg\n"; } else { ++$fail; echo "FAIL: $msg\n"; } }
 function feq( $a, $b, $eps = 1e-9 ) { return is_float( $a ) && abs( $a - $b ) < $eps; }
 
-echo "SN ML kernel — pure primitives + pipeline registry\n\n";
+echo "SN ML kernel — pure primitives\n\n";
 
 echo "Group (a): tokenizer — determinism, stripping, stopwords, unicode\n";
 $raw = '<!-- wp:paragraph {"dropCap":true} --><p>The Signal AND the Noise: 42 patterns, café-grade résumés!</p><!-- /wp:paragraph -->';
@@ -218,74 +182,6 @@ foreach ( array( 'apply_filters', 'get_posts', 'get_option', 'add_filter', 'add_
 // docblock/regex is not a call and must not trip this).
 ok( '' !== $kernel_src && 0 === preg_match( '/\bwp_\w+\s*\(/', $kernel_src ), '(h) no wp_*() call of ANY name in the kernel file' );
 ok( '' !== $kernel_src && 0 === preg_match( '/\besc_\w+\s*\(/', $kernel_src ), '(h) no esc_*() call either — the kernel returns data, renderers escape' );
-
-echo "\nGroup (i): pipeline registry — shipped map, unknown slug, filter seam\n";
-$map = snt_ml_pipelines();
-ok( isset( $map['related'] ) && 'snt_ml_pipeline_related' === $map['related'], '(i) \'related\' ships in the registry, bound to snt_ml_pipeline_related' );
-$err = snt_ml_run( 'no-such-pipeline' );
-ok( is_wp_error( $err ) && 'snt_ml_unknown_pipeline' === $err->get_error_code(), '(i) unknown slug → WP_Error snt_ml_unknown_pipeline' );
-ok( is_array( $err->get_error_data() ) && 404 === $err->get_error_data()['status'], '(i) unknown-pipeline error is 404-shaped' );
-add_test_filter( 'snt_ml_pipelines', function ( $p ) {
-	$p['echo'] = function ( $args ) { return array( 'ok' => true, 'echo' => $args ); };
-	return $p;
-} );
-$echoed = snt_ml_run( 'echo', array( 'x' => 1 ) );
-ok( is_array( $echoed ) && array( 'x' => 1 ) === $echoed['echo'], '(i) a filter-registered pipeline resolves and runs through snt_ml_run' );
-ok( isset( snt_ml_pipelines()['related'] ), '(i) filter EXTENDS the map — the shipped pipeline survives' );
-
-echo "\nGroup (j): 'related' pipeline — args gate, not-built vs built vs empty\n";
-$bad = snt_ml_run( 'related', array() );
-ok( is_wp_error( $bad ) && 'snt_ml_invalid_args' === $bad->get_error_code(), '(j) missing post_id → snt_ml_invalid_args (400-shaped)' );
-// The artifact fn does not exist yet at this point in the suite — the REAL
-// pre-build state, not a stub of it.
-ok( ! function_exists( 'snt_ml_related_for_post' ), '(j) precondition: artifact fn genuinely absent' );
-$unbuilt = snt_ml_run( 'related', array( 'post_id' => 5 ) );
-ok( is_wp_error( $unbuilt ) && 'snt_ml_not_built' === $unbuilt->get_error_code(), '(j) absent artifact layer → WP_Error snt_ml_not_built' );
-ok( is_array( $unbuilt->get_error_data() ) && 503 === $unbuilt->get_error_data()['status'], '(j) not-built error is 503-shaped (temporarily unavailable, not 404)' );
-
-// Now the artifact layer "arrives", honouring the docblock contract: a
-// score-descending list of {post_id, score}, [] for no matches, null for
-// not-built. The stub records its received $limit so the clamp is observable.
-// Declared CONDITIONALLY: an unconditional top-level `function` is hoisted at
-// compile time and would exist before the not-built asserts above ran.
-if ( ! function_exists( 'snt_ml_related_for_post' ) ) {
-	function snt_ml_related_for_post( $post_id, $limit ) {
-		$GLOBALS['__artifact_calls'][] = array( 'post_id' => $post_id, 'limit' => $limit );
-		if ( ! empty( $GLOBALS['__artifact_null'] ) ) { return null; }
-		if ( ! empty( $GLOBALS['__artifact_empty'] ) ) { return array(); }
-		$rows = array();
-		for ( $i = 1; $i <= 12; $i++ ) {
-			$rows[] = array( 'post_id' => 100 + $i, 'score' => round( 1.0 - $i * 0.05, 4 ) );
-		}
-		return $rows;
-	}
-}
-
-$GLOBALS['__artifact_calls'] = array();
-$out = snt_ml_run( 'related', array( 'post_id' => 5 ) );
-ok( is_array( $out ) && true === $out['ok'], '(j) built path returns ok => true' );
-ok( 4 === count( $out['related'] ), '(j) default limit 4 rows returned' );
-ok( array( 'post_id' => 101, 'score' => 0.95 ) === $out['related'][0], '(j) rows keep {post_id, score} shape, top score first' );
-ok( is_int( $out['related'][0]['post_id'] ) && is_float( $out['related'][0]['score'] ), '(j) types pinned: int post_id, float score' );
-ok( array( array( 'post_id' => 5, 'limit' => 4 ) ) === $GLOBALS['__artifact_calls'], '(j) artifact fn called once with (5, 4)' );
-
-$GLOBALS['__artifact_calls'] = array();
-$capped = snt_ml_run( 'related', array( 'post_id' => 5, 'limit' => 99 ) );
-ok( 10 === count( $capped['related'] ) && 10 === $GLOBALS['__artifact_calls'][0]['limit'], '(j) limit 99 clamps to the cap of 10 — both requested and returned' );
-$floor = snt_ml_run( 'related', array( 'post_id' => 5, 'limit' => -3 ) );
-ok( 1 === count( $floor['related'] ), '(j) limit −3 clamps to the floor of 1' );
-
-$GLOBALS['__artifact_empty'] = true;
-$none_related = snt_ml_run( 'related', array( 'post_id' => 5 ) );
-ok( is_array( $none_related ) && true === $none_related['ok'] && array() === $none_related['related'],
-	'(j) [] from artifacts is an ANSWER: ok => true with zero rows, NOT an error' );
-$GLOBALS['__artifact_empty'] = false;
-
-$GLOBALS['__artifact_null'] = true;
-$went_null = snt_ml_run( 'related', array( 'post_id' => 5 ) );
-ok( is_wp_error( $went_null ) && 'snt_ml_not_built' === $went_null->get_error_code(),
-	'(j) null from artifacts (index vanished) → snt_ml_not_built — never conflated with the real 0-match answer' );
-$GLOBALS['__artifact_null'] = false;
 
 echo "\nGroup (l): topic clusters — deterministic components over the cosine graph (v10.21.0)\n";
 // Vectors BY CONSTRUCTION (memberships provable on paper, never echoed from

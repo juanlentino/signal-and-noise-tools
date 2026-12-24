@@ -8,9 +8,8 @@
  *
  * READER-SURFACE SILENCE: unbuilt artifacts (null) and an empty answer ([])
  * both render NOTHING here — build state is an admin concern, never a
- * reader-visible error. The null/[] distinction still matters upstream
- * (inc/ml-pipelines.php maps them differently); this surface just happens
- * to be silent on both.
+ * reader-visible error. The null/[] distinction still matters to other
+ * readers; this surface just happens to be silent on both.
  *
  * @package SignalNoiseTools
  * @since 10.15.0

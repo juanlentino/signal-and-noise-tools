@@ -270,8 +270,3 @@ function snt_ml_reader_anomalies_record_shape() {
 if ( defined( 'SN_MR_SNAPSHOT_HOOK' ) && function_exists( 'add_action' ) ) {
 	add_action( SN_MR_SNAPSHOT_HOOK, 'snt_ml_reader_anomalies_record_shape', 20 );
 }
-
-/** Pipeline entry for snt_ml_pipelines(). */
-function snt_ml_pipeline_reader_anomalies( $args = array() ) {
-	return snt_ml_reader_anomalies( isset( $args['now'] ) ? (int) $args['now'] : null );
-}
