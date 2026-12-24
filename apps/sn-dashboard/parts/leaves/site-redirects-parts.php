@@ -38,9 +38,8 @@ function redirects_data() {
 	$redirects  = \sn_redirects_all();
 	$log        = \sn_404_log_actionable();
 	$candidates = function_exists( 'sn_404_published_paths' ) ? \sn_404_published_paths() : array();
-	$host       = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 	$part       = function_exists( 'sn_404_log_partition' )
-		? \sn_404_log_partition( $log, $candidates, $host )
+		? \sn_404_log_partition( $log, $candidates )
 		: array( 'actionable' => $log, 'probes' => array() );
 	$busiest    = static function ( $a, $b ) {
 		return (int) ( $b['count'] ?? 0 ) <=> (int) ( $a['count'] ?? 0 );

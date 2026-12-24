@@ -30,9 +30,6 @@ function sn_redirects_render_admin_tab() {
 		return;
 	}
 	$redirects = sn_redirects_all();
-	// Actionable view: hides probe/auto-asset noise (incl. entries logged under an
-	// older, narrower filter) so the list stays broken-links-worth-fixing only.
-	$log       = sn_404_log_actionable();
 
 	echo '<p class="sn-prose">Send old or broken URLs to a new destination with a 301 (permanent) or 302 (temporary) redirect. Targets can be an on-site path (<code>/new-page</code>) or a full external URL (<code>https://…</code>). Paths visitors actually hit that don&rsquo;t exist are listed under <a href="' . esc_url( admin_url( 'admin.php?page=sn-theme-options&tab=site&sub=broken-links' ) ) . '">Site &rarr; Broken links</a>, where one click turns any of them into a redirect.</p>';
 	echo '<p class="sn-prose">' . esc_html( sn_redirects_finding( $redirects ) ) . '</p>';
@@ -141,14 +138,12 @@ function sn_redirects_render_broken_links_tab() {
 	// no human generated.
 	//
 	// The split is sn_404_log_partition(): a path earns a card when it resembles
-	// something published here or when something on this site linked to it.
-	// Everything else collapses into one line with one bulk dismiss. Nothing is
-	// deleted on read — the probes are still counted and still dismissible; they
-	// just stop impersonating work.
+	// something published here. Everything else collapses into one line with one
+	// bulk dismiss. Nothing is deleted on read — the probes are still counted and
+	// still dismissible; they just stop impersonating work.
 	$sn_404_candidates = function_exists( 'sn_404_published_paths' ) ? sn_404_published_paths() : array();
-	$sn_404_host       = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 	$sn_404_part       = function_exists( 'sn_404_log_partition' )
-		? sn_404_log_partition( $log, $sn_404_candidates, $sn_404_host )
+		? sn_404_log_partition( $log, $sn_404_candidates )
 		: array( 'actionable' => $log, 'probes' => array() );
 	$log         = $sn_404_part['actionable'];
 	$sn_404_junk = $sn_404_part['probes'];
@@ -356,8 +351,7 @@ function sn_handle_redirect_404_clear_probes( $post ) {
 	}
 	$part = sn_404_log_partition(
 		$log,
-		function_exists( 'sn_404_published_paths' ) ? sn_404_published_paths() : array(),
-		(string) wp_parse_url( home_url(), PHP_URL_HOST )
+		function_exists( 'sn_404_published_paths' ) ? sn_404_published_paths() : array()
 	);
 	if ( empty( $part['probes'] ) ) {
 		return 'redirect_404_probes_none';
