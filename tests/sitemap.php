@@ -115,21 +115,6 @@ sm_eq( array( 99, 13, 14 ), $qa['exclude'], 'the taxonomy provider excludes the 
 $qa = apply_filters( 'wp_sitemaps_taxonomies_query_args', array( 'x' => 1 ), 'custom' );
 sm_eq( array( 'x' => 1 ), $qa, 'another taxonomy\'s args are untouched' );
 
-
-// ─── v13.66.0: per-URL lastmod ───
-echo "\nGroup: v13.66.0 lastmod\n";
-sm_eq( '2026-08-29T20:36:28+00:00', sn_sitemap_lastmod( '2026-08-29 20:36:28' ), 'a real GMT modified time → ISO 8601 with +00:00' );
-sm_eq( null, sn_sitemap_lastmod( '0000-00-00 00:00:00' ), 'the zero date → null (nothing emitted)' );
-sm_eq( null, sn_sitemap_lastmod( '' ), 'empty → null' );
-sm_eq( null, sn_sitemap_lastmod( '2026-02-30 12:00:00' ), 'an impossible date → null, never a normalised guess' );
-sm_eq( null, sn_sitemap_lastmod( 'yesterday' ), 'garbage → null' );
-$sm_post = (object) array( 'ID' => 7, 'post_modified_gmt' => '2026-08-29 20:36:28' );
-$sm_entry = apply_filters( 'wp_sitemaps_posts_entry', array( 'loc' => 'https://juanlentino.com/notes/x/' ), $sm_post, 'post' );
-sm_eq( array( 'loc' => 'https://juanlentino.com/notes/x/', 'lastmod' => '2026-08-29T20:36:28+00:00' ), $sm_entry, 'the entry filter adds lastmod beside loc' );
-$sm_bad = apply_filters( 'wp_sitemaps_posts_entry', array( 'loc' => 'https://juanlentino.com/notes/y/', 'lastmod' => '2026-08-29T17:36:28-03:00' ), (object) array( 'ID' => 8, 'post_modified_gmt' => '0000-00-00 00:00:00' ), 'post' );
-sm_true( ! array_key_exists( 'lastmod', $sm_bad ), 'a post with no real modified time gets NO lastmod key — a fabricated date is the inconsistency Google ignores the field for' );
-sm_true( isset( $GLOBALS['__filters']['wp_sitemaps_posts_entry'] ), 'the wp_sitemaps_posts_entry filter is registered' );
-
 // ─── 2026-10-22: the posts provider asks the ONE indexable predicate ───
 echo "\nGroup: the sitemap excludes exactly what sn_post_is_indexable() refuses\n";
 $GLOBALS['sm_posts'] = array(
@@ -163,10 +148,12 @@ $qa = apply_filters( 'wp_sitemaps_posts_query_args', array(), 'post' );
 sm_true( ! isset( $qa['post__not_in'] ), 'nothing excluded when every note is indexable' );
 
 echo "\nGroup: lastmod is the content-change clock the JSON-LD dateModified reads\n";
+$sm_entry = apply_filters( 'wp_sitemaps_posts_entry', array( 'loc' => 'https://juanlentino.com/notes/x/', 'lastmod' => '2026-08-29T17:36:28-03:00' ), (object) array( 'ID' => 9, 'post_modified_gmt' => '2026-08-29 20:36:28' ), 'post' );
+sm_eq( array( 'loc' => 'https://juanlentino.com/notes/x/', 'lastmod' => '2026-08-29T20:36:28+00:00' ), $sm_entry, 'without a commit the lastmod is the modified time, in GMT, beside loc' );
 $sm_c = apply_filters( 'wp_sitemaps_posts_entry', array( 'loc' => 'https://juanlentino.com/provenance/as-substrate/' ), (object) array( 'ID' => 7, 'post_modified_gmt' => '2026-09-24 20:35:11' ), 'page' );
 sm_eq( '2026-09-14T05:10:06+00:00', $sm_c['lastmod'] ?? null, 'a provenance commit is the lastmod, as it is the dateModified (not the row\'s later save)' );
 $sm_bad = apply_filters( 'wp_sitemaps_posts_entry', array( 'loc' => 'https://juanlentino.com/notes/y/', 'lastmod' => '2026-08-29T17:36:28-03:00' ), (object) array( 'ID' => 8, 'post_modified_gmt' => '0000-00-00 00:00:00' ), 'post' );
-sm_true( ! array_key_exists( 'lastmod', $sm_bad ), 'still no lastmod for a post with no real modified time and no commit' );
+sm_true( ! array_key_exists( 'lastmod', $sm_bad ), 'no lastmod for a post with no real modified time and no commit' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

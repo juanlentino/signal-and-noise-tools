@@ -144,70 +144,16 @@ add_filter(
 	2
 );
 
-/**
- * v13.66.0: per-URL <lastmod>.
- *
- * Core's sitemap already carries a date: WP_Sitemaps_Posts::get_url_list()
- * sets `lastmod` on every post entry from post_modified_gmt, formatted with
- * wp_date() in the site timezone, before the wp_sitemaps_posts_entry filter
- * runs. Google uses <lastmod> to decide what to recrawl when it is accurate
- * and consistent, and the first URL Inspection reading (v13.63.0) showed 13
- * of 37 notes not indexed with the sitemap fetched 185 times in a month:
- * Google could find them and declined. This function formats the date the
- * filter below writes over core's: GMT, W3C format, +00:00, so the sitemap
- * and the JSON-LD agree. It returns null for a value that is not a real time,
- * and the filter then removes core's lastmod, so the entry carries no date
- * rather than one that disagrees with the schema.
- *
- * @param string $modified_gmt post_modified_gmt ('Y-m-d H:i:s', GMT).
- * @return string|null ISO 8601 with a +00:00 offset, or null.
- */
-function sn_sitemap_lastmod( $modified_gmt ) {
-	$modified_gmt = trim( (string) $modified_gmt );
-	if ( '' === $modified_gmt || 0 === strpos( $modified_gmt, '0000-00-00' ) ) {
-		return null;
-	}
-	$dt = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $modified_gmt, new DateTimeZone( 'UTC' ) );
-	if ( false === $dt || $dt->format( 'Y-m-d H:i:s' ) !== $modified_gmt ) {
-		return null; // Not a real timestamp: no guess. The filter then emits no lastmod.
-	}
-	return $dt->format( 'Y-m-d\TH:i:s+00:00' );
-}
-
-/**
- * The lastmod for one post: the content-change clock the JSON-LD dateModified
- * reads (sn_schema_date_modified(): the provenance commit, else
- * post_modified), so the sitemap and the schema name one date. 2026-10-22:
- * the sitemap read post_modified_gmt alone and said 2026-09-24 where the
- * Article said 2026-09-14. Null when neither is a real time; the filter
- * below then removes the lastmod core put in the entry.
- *
- * @param object $post WP_Post-like.
- * @return string|null
- */
-function sn_sitemap_lastmod_for( $post ) {
-	if ( ! is_object( $post ) ) {
-		return null;
-	}
-	$c = function_exists( 'sn_schema_date_modified' ) ? sn_schema_date_modified( $post ) : false;
-	$t = is_string( $c ) && '' !== $c ? strtotime( $c ) : false;
-	if ( false !== $t && $t > 0 ) {
-		return gmdate( 'Y-m-d\TH:i:s+00:00', $t );
-	}
-	return sn_sitemap_lastmod( (string) ( $post->post_modified_gmt ?? '' ) );
-}
-
+// Each URL's <lastmod> is the clock the JSON-LD dateModified reads
+// (sn_schema_date_modified(): the provenance commit, else post_modified_gmt),
+// so the sitemap and the schema name one date, in GMT. A post with no real
+// date carries none, not the one core wrote.
 add_filter(
 	'wp_sitemaps_posts_entry',
 	function ( $entry, $post ) {
-		$lastmod = sn_sitemap_lastmod_for( $post );
-		if ( ! is_array( $entry ) ) {
-			return $entry;
-		}
-		if ( null !== $lastmod ) {
-			$entry['lastmod'] = $lastmod;
-		} else {
-			unset( $entry['lastmod'] ); // No real date: emit none, not core's.
+		$entry['lastmod'] = sn_schema_date_modified( $post );
+		if ( ! $entry['lastmod'] ) {
+			unset( $entry['lastmod'] );
 		}
 		return $entry;
 	},
