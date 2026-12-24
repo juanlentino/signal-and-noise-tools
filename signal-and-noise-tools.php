@@ -753,7 +753,6 @@ require_once __DIR__ . '/inc/maturity-index-page.php';   // v10.11.0: [sn_maturi
 require_once __DIR__ . '/inc/maturity-layout.php';         // 2026-10-06: the maturity pages on the page track, spec-sheet bands
 require_once __DIR__ . '/inc/legacy-page-redirects.php'; // v10.12.0: the one 404-only 301 map of old page paths (the maturity family's, then 2026-10 Search Console paths)
 require_once __DIR__ . '/inc/ml-maturity-page.php';       // v10.18.0: [sn_ml_maturity] — the ML-kernel explainer (three never badges; leak-proof by test contract)
-require_once __DIR__ . '/inc/ml-candidates-ui.php';       // v10.19.0: editor buttons for keyword/link candidates (pure kernel — no AI gate; posts only)
 require_once __DIR__ . '/inc/ml-cadence.php';             // v10.22.0: cadence flags (publish + cron rhythm deviations — ML pipeline #5)
 require_once __DIR__ . '/inc/colophon-page.php';             // v10.13.0: [sn_colophon] — the colophon moves from theme template to CMS (theme stays frozen)
 require_once __DIR__ . '/inc/colophon-front.php';            // 2026-10-06: the colophon's stylesheet and its one real record
