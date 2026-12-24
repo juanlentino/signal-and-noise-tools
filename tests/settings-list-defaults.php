@@ -24,6 +24,10 @@ function add_action() {}
 function __( $text ) { return $text; }
 require __DIR__ . '/../inc/settings.php';
 require __DIR__ . '/../inc/north-star.php';
+require_once __DIR__ . '/../inc/north-star-settings.php';
+function delete_transient() { return true; }
+function sanitize_key( $key ) { return (string) $key; }
+function wp_unslash( $value ) { return $value; }
 
 $pass = 0;
 $fail = 0;
@@ -50,6 +54,9 @@ ok( array() === $filled, 'no default is a list with entries' . ( $filled ? ': ' 
 
 $groups = array_keys( snt_nsm_sections() );
 ok( $groups === snt_nsm_config()['sections'], 'with nothing stored, every page group counts' );
+$shown = array( 'sn_nsm_sections' => $groups, 'sn_nsm_scroll' => 50, 'sn_nsm_dwell_s' => 30 );
+ok( 'north_star_unchanged' === sn_handle_north_star_save( $shown ) && array() === $GLOBALS['__options'], 'saving the form as it is shown stores nothing' );
+ok( 'north_star_saved' === sn_handle_north_star_save( array( 'sn_nsm_sections' => array( 'about' ) ) + $shown ), 'saving another choice stores it' );
 $wrong = array();
 for ( $bits = 1; $bits < 2 ** count( $groups ); $bits++ ) {
 	$chosen = array_values( array_filter( $groups, static fn( $i ) => $bits & ( 1 << $i ), ARRAY_FILTER_USE_KEY ) );

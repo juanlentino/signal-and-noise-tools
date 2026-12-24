@@ -37,8 +37,8 @@ function sn_handle_north_star_save( $post ) {
 		'scroll'   => max( 1, min( 100, (int) ( $post['sn_nsm_scroll'] ?? 50 ) ) ),
 		'dwell_s'  => max( 1, min( 600, (int) ( $post['sn_nsm_dwell_s'] ?? 30 ) ) ),
 	);
-	$prev = (array) sn_setting( 'north_star', array() );
-	if ( ( $prev['sections'] ?? null ) === $next['sections'] && (int) ( $prev['scroll'] ?? 0 ) === $next['scroll'] && (int) ( $prev['dwell_s'] ?? 0 ) === $next['dwell_s'] ) {
+	$now = snt_nsm_config();
+	if ( $now['sections'] === $next['sections'] && $now['scroll'] === $next['scroll'] && $now['dwell_ms'] === 1000 * $next['dwell_s'] ) {
 		return 'north_star_unchanged';
 	}
 	$ok = sn_setting_update( 'north_star', $next );

@@ -989,20 +989,21 @@ hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'gemini
 
 // ─── Test 33: economy-tier model routing for one-liner features (v9.26.0) ──
 //
-// Short prose one-liners (meta_desc, excerpt, og_title, drift_phrase,
-// tag_suggest) route to Haiku 5.5; reasoning + structured-JSON features stay on
-// the default. Registered at priority 20 — a HARD FLOOR over the owner dropdown.
+// Short prose one-liners (meta_desc, excerpt, og_title, drift_phrase) route to
+// Haiku 5.5; reasoning + structured-JSON features stay on the default. Registered at priority 20 — a HARD FLOOR over the owner dropdown.
 // The harness clears filters on fixture_reset() and runs them in registration
 // order, so re-register the route each block (and any dropdown filter BEFORE
 // it), mirroring the alt-text route tests above.
 echo "\nTest 33: economy-tier model routing (v9.26.0)\n";
 
-// (a) an economy feature routes to Haiku (+ the Sonnet 5 fallback net).
-fixture_reset();
-snt_ai_register_economy_model_route();
-snt_ai_generate_with_constraints( 'p', 's', 150, 'meta_desc' );
-hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'claude-haiku-5-5', 'claude-sonnet-5' ) ),
-	'economy feature meta_desc routes to Haiku 5.5' );
+// (a) each economy feature routes to Haiku (+ the Sonnet 5 fallback net).
+foreach ( array( 'meta_desc', 'excerpt', 'og_title', 'drift_phrase' ) as $economy ) {
+	fixture_reset();
+	snt_ai_register_economy_model_route();
+	snt_ai_generate_with_constraints( 'p', 's', 150, $economy );
+	hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'claude-haiku-5-5', 'claude-sonnet-5' ) ),
+		"economy feature $economy routes to Haiku 5.5" );
+}
 
 // (b) a reasoning feature is NOT economy — stays on the default (deduped).
 fixture_reset();
