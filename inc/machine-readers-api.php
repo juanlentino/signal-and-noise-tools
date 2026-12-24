@@ -166,8 +166,8 @@ function snt_mr_normalize_rows( $data ) {
 const SNT_MR_VIEWS = array( 'aggregate', 'unknown', 'rights', 'totals', 'unknown-network', 'echoes' );
 
 /**
- * The display-transient key for one (window, view) pair — the ONE builder,
- * so a flush and the fetch can never disagree on the spelling again (#1206).
+ * The display-transient key for one (window, view, filter): the ONE builder.
+ * Every key ends in the generation that snt_mr_cache_flush() bumps (#1206).
  *
  * @param int    $days   Window (already clamped by the caller).
  * @param string $view   One of SNT_MR_VIEWS.
@@ -184,12 +184,7 @@ function snt_mr_cache_key( $days, $view, array $filter = array() ) {
 	if ( ! empty( $filter['exclude_purpose'] ) ) {
 		$key .= '_x' . implode( '-', (array) $filter['exclude_purpose'] );
 	}
-	// A filtered key carries the cache generation: snt_mr_cache_flush() bumps
-	// it, so every filtered read refetches without a delete per possible key.
-	if ( $filter ) {
-		$key .= '_g' . (int) get_option( 'snt_mr_cache_gen', 0 );
-	}
-	return $key;
+	return $key . '_g' . (int) get_option( 'snt_mr_cache_gen', 0 );
 }
 
 /** The purposes rights evidence leaves out of the rights stream: our own probes and dev traffic. */
@@ -227,23 +222,15 @@ function snt_mr_rights_filter( array $filter ) {
 }
 
 /**
- * Drop every cached rows window/view. Called when the worker URL or token
- * changes: the old handler deleted `sn_mr_rows_30`, a key that stopped
- * existing in v10.79.0, so new credentials kept serving the previous result
- * for up to 15 minutes (#1206). 90 windows x 4 views = 360 deletes at most,
- * on a settings save; cheap, and correct by construction.
+ * Make every snt_mr_fetch() go out again. Called when the worker URL or token
+ * changes, so the previous result is not served for up to 15 minutes (#1206).
+ * A new generation gives every window, view and filter a new key; the old
+ * entries expire on their own.
  *
  * @return void
  */
 function snt_mr_cache_flush() {
 	snt_mr_memo( null );
-	for ( $days = 1; $days <= 90; $days++ ) {
-		foreach ( SNT_MR_VIEWS as $view ) {
-			delete_transient( snt_mr_cache_key( $days, $view ) );
-		}
-	}
-	// Filtered keys are not walked: a new generation orphans them all (they
-	// expire on their own 15 minutes) and every filtered read refetches.
 	update_option( 'snt_mr_cache_gen', (int) get_option( 'snt_mr_cache_gen', 0 ) + 1 );
 }
 

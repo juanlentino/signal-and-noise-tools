@@ -459,10 +459,10 @@ filter through `snt_mr_rights_filter()`: the family must be one of
 `snt_mr_ai_training_families()`, each purpose one of `snt_mr_valid_purposes()`.
 A refused filter returns `bad_filter` with no request; it never falls back to
 an unfiltered read. The filter is part of the cache key
-(`sn_mr_rows_<days>_rights_f<family>_x<purposes>_g<generation>`), and
-`snt_mr_cache_flush()` bumps the generation (option `snt_mr_cache_gen`) instead
-of deleting every possible filtered key, so after a flush every filtered read
-refetches; unfiltered keys carry no generation and are deleted as before. Rights evidence reads the stream
+(`sn_mr_rows_<days>_rights_f<family>_x<purposes>_g<generation>`). Every key,
+filtered or not, ends in the generation (option `snt_mr_cache_gen`), and
+`snt_mr_cache_flush()` bumps it, so after a flush every `snt_mr_fetch()` goes out
+again. Rights evidence reads the stream
 once per family per pass with `exclude_purpose=dev,ops` (`SNT_MR_RIGHTS_EXCLUDE`):
 our own probes and scripted clients are not evidence of anything.
 

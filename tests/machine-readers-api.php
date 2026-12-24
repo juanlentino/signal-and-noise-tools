@@ -248,22 +248,25 @@ $GLOBALS['__transients'] = array();
 // #1206 -- the settings-save handler deleted `sn_mr_rows_30`, a key that
 // stopped existing in v10.79.0 (`sn_mr_rows_{days}_{view}`), so a new worker
 // URL / token kept serving the old credentials' rows for up to 15 minutes.
-// One flush beside the key builder, so a key change can never orphan it again.
-echo "\nGroup: #1206 — the cache flush clears every window/view key the fetch can build\n";
+// A flush moves on the generation that every key carries.
+echo "\nGroup: #1206: after a cache flush every read goes out again\n";
 function delete_transient( $k ) { $GLOBALS['__deletes'] = ( $GLOBALS['__deletes'] ?? 0 ) + 1; unset( $GLOBALS['__transients'][ $k ] ); return true; }
 $GLOBALS['__cache_on']   = true;
-$GLOBALS['__transients'] = array(
-	'sn_mr_rows_30_aggregate' => array( 'ok' => true, 'rows' => array( 'stale' ) ),
-	'sn_mr_rows_30_unknown'   => array( 'ok' => true, 'rows' => array( 'stale' ) ),
-	'sn_mr_rows_7_rights'     => array( 'ok' => true, 'rows' => array( 'stale' ) ),
-	'sn_mr_rows_90_totals'    => array( 'ok' => true, 'rows' => array( 'stale' ) ),
-	'sn_mr_unrelated'         => 'keep',
-);
-snt_mr_cache_flush();
-ok( array( 'sn_mr_unrelated' => 'keep' ) === $GLOBALS['__transients'], 'snt_mr_cache_flush() deletes every rows key across windows and views and touches nothing else (#1206)' );
+$GLOBALS['__transients'] = array();
+$GLOBALS['__response']   = array( 'code' => 200, 'body' => json_encode( array( 'data' => array() ) ) );
+$every = static function () { // a new request that reads every view over four windows; returns the calls that went out
+	$GLOBALS['__requests'] = array();
+	snt_mr_memo( null );
+	foreach ( SNT_MR_VIEWS as $v ) {
+		array_map( static fn( $d ) => snt_mr_fetch( $d, $v ), array( 1, 7, 30, 90 ) );
+	}
+	return count( $GLOBALS['__requests'] );
+};
+$n = 4 * count( SNT_MR_VIEWS );
+ok( $n === $every() && 0 === $every(), 'every view and window is held in its transient across requests' );
 $GLOBALS['__deletes'] = 0;
 snt_mr_cache_flush();
-ok( 90 * count( SNT_MR_VIEWS ) === $GLOBALS['__deletes'], 'the flush deletes only the unfiltered window x view keys (' . $GLOBALS['__deletes'] . ' deletes), never a walk over every hypothetical filtered key' );
+ok( $n === $every() && 0 === $GLOBALS['__deletes'], 'after a flush every view and window goes out again, with no delete per key (' . $GLOBALS['__deletes'] . ')' );
 $GLOBALS['__transients'] = array(); $GLOBALS['__requests'] = array();
 $GLOBALS['__response'] = array( 'code' => 200, 'body' => json_encode( array( 'data' => array(), 'filter' => array( 'family' => 'anthropic', 'exclude_purpose' => array( 'dev', 'ops' ) ) ) ) );
 $ff = array( 'family' => 'anthropic', 'exclude_purpose' => SNT_MR_RIGHTS_EXCLUDE );
@@ -272,7 +275,7 @@ snt_mr_fetch( 45, 'rights', $ff ); snt_mr_memo( null ); snt_mr_fetch( 45, 'right
 ok( 1 === count( $GLOBALS['__requests'] ), 'a filtered read is held in its transient across requests' );
 snt_mr_cache_flush();
 snt_mr_fetch( 45, 'rights', $ff );
-ok( 2 === count( $GLOBALS['__requests'] ) && $k0 !== snt_mr_cache_key( 45, 'rights', $ff ) && 'sn_mr_rows_45_rights' === snt_mr_cache_key( 45, 'rights' ), 'a flush makes every filtered read refetch: the generation in the filtered key moves on, the unfiltered key does not change' );
+ok( 2 === count( $GLOBALS['__requests'] ) && $k0 !== snt_mr_cache_key( 45, 'rights', $ff ), 'a flush makes a filtered read refetch: the generation in its key moves on' );
 $GLOBALS['__cache_on']   = false;
 $GLOBALS['__transients'] = array();
 
@@ -282,7 +285,7 @@ $GLOBALS['__response'] = array( 'code' => 200, 'body' => json_encode( array( 'da
 snt_mr_memo( null );
 $r = snt_mr_fetch( 30, 'rights', array( 'family' => 'openai', 'exclude_purpose' => array( 'ops', 'dev', 'ops' ) ) );
 ok( $r['ok'] && 1 === count( $GLOBALS['__requests'] ) && str_ends_with( $GLOBALS['__requests'][0]['url'], 'days=30&view=rights&family=openai&exclude_purpose=dev,ops' ), 'F2a the filter reaches the URL allowlisted, purposes sorted and unique: ' . ( $GLOBALS['__requests'][0]['url'] ?? '' ) );
-ok( 'sn_mr_rows_30_rights_fopenai_xdev-ops_g' . (int) get_option( 'snt_mr_cache_gen', 0 ) === snt_mr_cache_key( 30, 'rights', snt_mr_rights_filter( array( 'family' => 'openai', 'exclude_purpose' => array( 'ops', 'dev' ) ) ) ) && 'sn_mr_rows_30_rights' === snt_mr_cache_key( 30, 'rights' ), 'F2b a filtered read has its own cache key; the unfiltered key is unchanged' );
+ok( 'sn_mr_rows_30_rights_fopenai_xdev-ops_g' . (int) get_option( 'snt_mr_cache_gen', 0 ) === snt_mr_cache_key( 30, 'rights', snt_mr_rights_filter( array( 'family' => 'openai', 'exclude_purpose' => array( 'ops', 'dev' ) ) ) ) && 'sn_mr_rows_30_rights_g' . (int) get_option( 'snt_mr_cache_gen', 0 ) === snt_mr_cache_key( 30, 'rights' ), 'F2b a filtered read has its own cache key, apart from the unfiltered one' );
 ok( '1.3.1' === $r['taxonomy_version'], 'F6a the envelope taxonomy rides the result, shape-stripped' );
 foreach ( array( array( 'data' => array() ), array( 'data' => array(), 'filter' => array( 'family' => 'anthropic', 'exclude_purpose' => array( 'dev', 'ops' ) ) ), array( 'data' => array(), 'filter' => array( 'family' => 'openai', 'exclude_purpose' => array( 'ops' ) ) ) ) as $i => $body ) {
 	$GLOBALS['__response'] = array( 'code' => 200, 'body' => json_encode( $body ) );
