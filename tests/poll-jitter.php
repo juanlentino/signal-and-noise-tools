@@ -6,7 +6,7 @@
  * at 0 ms in one tick, and the pulse woke its subscribers in one call, so a
  * small PHP pool took the whole desktop at once. Each wait now passes through
  * sntPollCadence.jitter (0 to SPREAD_MS added), and SN Queue backs off after
- * a failed read as its siblings do.
+ * a failed read as its siblings do (tests/desktop-status-resilience.cjs).
  *
  * Run: php tests/poll-jitter.php
  */
@@ -27,10 +27,6 @@ foreach ( array( 'desktop-mode-widget.js', 'desktop-mode-widget-health.js', 'des
 }
 $pulse = (string) file_get_contents( $a . 'snt-pulse.js' );
 ok( 1 === preg_match( '/function fire[\s\S]*?setTimeout\([\s\S]*?jitter/', $pulse ), 'the pulse wakes each subscriber after its own jitter, not all in one call' );
-
-echo "\nThe interval poller backs off\n";
-$out = (string) shell_exec( 'node ' . escapeshellarg( __DIR__ . '/desktop-status-resilience.cjs' ) . ' 2>&1' );
-ok( 1 === preg_match( '/^PASS/m', $out ) && false === stripos( $out, 'AssertionError' ), 'tests/desktop-status-resilience.cjs passes (it drives SN Queue through a doubled wait)' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -1,6 +1,6 @@
 // The change-label step in Node: the pure decisions (assets/editor-change-label-logic.js)
 // and the real panel script (assets/editor-change-label.js) wired to a fake wp.
-// Run through tests/editor-change-label-logic.php.
+// Run through tests/node-suites.php.
 'use strict';
 const path = require( 'path' );
 let pass = 0, fail = 0;
