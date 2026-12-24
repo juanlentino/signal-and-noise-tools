@@ -389,10 +389,14 @@ require __DIR__ . '/../inc/block-fingerprint-engine.php';
 // stands in so the scan-to-apply round trip still runs.
 if ( ! function_exists( 'snt_sn_apply_fp_splice' ) ) {
 	function snt_sn_apply_fp_splice( $content, $fingerprint, array $replacement_node, $post_id ) {
-		$tree  = parse_blocks( $content );
-		$found = false;
-		snt_block_fp_replace_in_tree( $tree, $fingerprint, $replacement_node, $found, (int) $post_id );
-		return $found ? serialize_blocks( $tree ) : null;
+		$tree = parse_blocks( $content );
+		foreach ( $tree as $i => $block ) {
+			if ( snt_block_fp_fingerprint( $block, (int) $post_id, '0/' . $i ) === $fingerprint ) {
+				$tree[ $i ] = $replacement_node;
+				return serialize_blocks( $tree );
+			}
+		}
+		return null;
 	}
 }
 require __DIR__ . '/../inc/block-migrations-detect.php';
