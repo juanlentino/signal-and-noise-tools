@@ -20,9 +20,9 @@
  * COST. Upstream is explicit that opening Station Home must not trigger
  * expensive work — its own snapshot reads CACHED update data rather than
  * initiating an update check. The callback below therefore makes exactly the
- * call the SN Dashboard glance card already makes on every admin page render,
- * and returns null the moment analytics is unconfigured, so an unconfigured
- * site does no work and shows no card.
+ * call the SN Dashboard makes for its own seven-day views, a read of the
+ * stored daily table, and returns null the moment analytics is unconfigured,
+ * so an unconfigured site does no work and shows no card.
  *
  * @package SignalNoiseTools
  * @since 12.10.0

@@ -48,9 +48,6 @@ require_once __DIR__ . '/../inc/admin-glance.php'; // sn_admin_glance_grid
 echo "Group: CSS locks (a11y + consistency)\n";
 $css = (string) file_get_contents( __DIR__ . '/../assets/admin.css' );
 ap_ok( false !== strpos( $css, '.sn-sub-tab:focus-visible' ), '#1 cross-page sub-tab nav has a focus-visible ring' );
-$gd      = strpos( $css, '.sn-glance-delta--up' );
-$gd_line = false !== $gd ? substr( $css, $gd, 40 ) : '';
-ap_ok( false !== strpos( $gd_line, '#0a7c2f' ), '#7 glance delta up uses the AA-passing #0a7c2f (not var(--sn-ok))' );
 ap_ok( false !== strpos( $css, '.sn-health-findings .sn-fieldset' ), '#8 Health findings carry a scoped full-width uncap' );
 ap_ok( false === strpos( $css, '.sn-prepop-notice' ), '#14 the retired auto-generated notice has no rule left' );
 ap_ok( false !== strpos( $css, '.sn-url-preview:focus-visible' ), '#19 url-preview link has a focus-visible ring' );

@@ -130,7 +130,7 @@ function snt_deploy_worker_status_for( $id, $opts = array() ) {
  *
  * $opts:
  *   - force (bool)         Bypass caches.
- *   - probe_budget (int)   Max cold live probes this call. Dashboard uses 1 so
+ *   - probe_budget (int)   Max cold live probes this call. Dashboard uses 2 so
  *                          a cold page load never fans out five HTTP calls;
  *                          the ability uses a high budget. Cached rows never
  *                          spend budget. Tags always resolve (separate cache).
@@ -230,9 +230,9 @@ add_filter( 'cron_schedules', 'snt_deploy_workers_cron_schedules' ); // phpcs:ig
 /**
  * Keep the fleet's live-probe cache warm ahead of any human arriving.
  *
- * WHY THIS EXISTS. The dashboard renders with `probe_budget => 1` across FIVE
+ * WHY THIS EXISTS. The dashboard renders with `probe_budget => 2` across FIVE
  * workers so a cold edge can never block the page. That is correct — but it
- * means a cold cache leaves four rows reading "warming…", and the cache lives
+ * means a cold cache leaves three rows reading "warming…", and the cache lives
  * ten minutes. The previous design healed that reactively: a render that left
  * workers cold scheduled a ONE-OFF warm. That fixes the NEXT render and
  * nothing after it, so on an admin screen visited every few hours the caches

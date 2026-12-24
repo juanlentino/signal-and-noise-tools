@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Registry of owned Cloudflare workers on the Deploy Status surface.
  *
  * Filterable via `snt_deploy_workers_registry`. Each entry:
- *   - label         Display name (glance card / ability).
+ *   - label         Display name (dashboard card / ability).
  *   - repo          GitHub owner/repo for tag lookup.
  *   - probe_url     Absolute HTTPS URL, or null when the worker has no public
  *                   version/status route (live becomes "unprobeable").

@@ -118,12 +118,10 @@ function snt_dashboard_render_attention_strip( $runs, $override_count ) {
  * when any exist. 2026.10.4 audit: it was a fold whose summary said "click to
  * expand" on a box that was already open; the native twin is a plain list.
  *
+ * @param array<int,string> $names snt_dashboard_override_names().
  * @return void
  */
-function snt_dashboard_render_diagnostics() {
-	$names = snt_dashboard_override_names(
-		get_posts( snt_template_override_query_args() )
-	);
+function snt_dashboard_render_diagnostics( array $names ) {
 	$n = count( $names );
 	if ( 0 === $n ) {
 		return;

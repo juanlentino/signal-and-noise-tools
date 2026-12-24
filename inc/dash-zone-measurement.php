@@ -58,16 +58,6 @@ function snt_dashboard_measurement_data() {
 				$data['views_strict'] = sn_analytics_strict_human( $from, $to, array( 'views' => $data['views_7d'] ) );
 			}
 		}
-
-		// The hero's trend, from the same accessor the Analytics widget uses.
-		// sn_analytics_daily_series() memoises on from|to|class|granularity, so
-		// this costs nothing beyond the first call in a request.
-		if ( function_exists( 'sn_analytics_daily_series' ) && function_exists( 'snt_analytics_sparkline' ) ) {
-			$series = sn_analytics_daily_series( $from, $to, 'human', 'day' );
-			if ( ! empty( $series ) && is_array( $series ) ) {
-				$data['views_series'] = $series;
-			}
-		}
 	}
 
 	if ( function_exists( 'snt_ai_usage_summary' ) ) {
