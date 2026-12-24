@@ -112,7 +112,8 @@ function sn_settings_save( $raw ) {
 
 	// One record holds every setting, and this form holds five of its parts. The
 	// other parts are written on other screens and stay as they are stored.
-	return (bool) update_option( SN_SETTINGS_OPTION, $sanitized + (array) get_option( SN_SETTINGS_OPTION, array() ) );
+	$stored = get_option( SN_SETTINGS_OPTION, array() );
+	return (bool) update_option( SN_SETTINGS_OPTION, $sanitized + ( is_array( $stored ) ? $stored : array() ) );
 }
 
 /**

@@ -12,6 +12,10 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Fixed
+- **The north star counts the page groups that were chosen, and only those.** Saved lists are laid over their default by position, and this default held all four groups, so a shorter choice was read back with others beside it. The default list is empty now, which the reading takes as every group (`inc/settings-defaults-parts.php`). Test: `tests/settings-list-defaults.php` (new) saves and reads all 15 selections, and finds a default list with entries anywhere in the settings.
+- **Drafted tag descriptions come without em dashes** (`inc/ai-tag-describe.php`). Test: `tests/ai-tag-describe.php`.
+
 ## [2026.12.19] - 2026-12-24 — Short AI suggestions come back whole, and the Identity form keeps every setting
 
 ### Fixed

@@ -164,7 +164,7 @@ function sn_settings_defaults() {
 		),
 		// R6a: the daily Operations morning brief is a new mail surface, so it
 		// is opt-in and dormant on every existing install. scheduled_reads
-		// lives in the same subtree (one preservation branch) even though the
+		// lives in the same subtree even though the
 		// board files it under AI: both are opt-in daily crons off this tab.
 		'operations' => array(
 			'morning_brief_enabled'   => false,
@@ -208,7 +208,7 @@ function sn_settings_defaults() {
 		// 18.x: the north star (inc/north-star.php). Which page groups count as
 		// the site's core reading, and what counts as reading one: scroll OR dwell.
 		'north_star' => array(
-			'sections' => array( 'notes', 'provenance', 'resume', 'about' ),
+			'sections' => array(), // Empty means every group (snt_nsm_config()).
 			'scroll'   => 50,
 			'dwell_s'  => 30,
 		),

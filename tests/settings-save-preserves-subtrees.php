@@ -69,8 +69,7 @@ assertEq( false, sn_setting( 'insights.weekly_cron_enabled', 'SENTINEL' ), 'fres
 assertEq( array(), sn_setting( 'analytics.exclude_roles', 'SENTINEL' ), 'fresh install: analytics.exclude_roles defaults to empty array (deep-merge)' );
 
 // D5 (v6.17.0): the availability line lives IN the identity subtree (written by
-// the Identity form itself), so it defaults to empty and round-trips directly —
-// no separate preserve block needed (it's never a cross-tab orphan).
+// the Identity form itself), so it defaults to empty and round-trips directly.
 assertEq( '', sn_setting( 'identity.availability', 'SENTINEL' ), 'fresh install: identity.availability defaults to empty string' );
 
 // 1. Configure cross-tab settings the Identity form does NOT touch:
@@ -124,8 +123,7 @@ assertEq( true, sn_setting( 'insights.weekly_cron_enabled', false ), 'insights.w
 assertEq( array( 'administrator' ), sn_setting( 'analytics.exclude_roles', array() ), 'analytics.exclude_roles survives an Identity save (v6.23.0 guard)' );
 
 // D5 (v6.17.0): a second Identity save carrying the availability field persists
-// it directly, and the cross-tab subtrees still survive (availability didn't
-// disturb the preserve blocks).
+// it directly, and the parts of other screens still survive.
 sn_settings_save( array(
 	'identity_site_name'    => 'New Site Name',
 	'identity_availability' => 'Available for select mixing work',
@@ -170,6 +168,14 @@ update_option( SN_SETTINGS_OPTION, $stored );
 sn_setting_reset_cache();
 sn_settings_save( array( 'identity_person_name' => 'After', 'identity_job_title' => '' ) );
 assertEq( false, isset( get_option( SN_SETTINGS_OPTION )['identity']['job_title'] ), 'a cleared field does not come back from the stored record' );
+// A record that is not an array adds nothing: only the form's parts are stored.
+update_option( SN_SETTINGS_OPTION, 'not a record' );
+sn_setting_reset_cache();
+sn_settings_save( array( 'identity_person_name' => 'After' ) );
+$keys = array_keys( get_option( SN_SETTINGS_OPTION ) );
+sort( $keys );
+sort( $form );
+assertEq( $form, $keys, 'a stored value that is not a record leaves no part of its own' );
 
 echo "\n--- $pass passed, $fail failed ---\n";
 exit( $fail > 0 ? 1 : 0 );

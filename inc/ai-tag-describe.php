@@ -64,7 +64,7 @@ function snt_ai_tag_describe_impl( $names = array() ) {
 		$prompt = snt_ai_tag_describe_prompt( $term, $shots );
 		$text   = snt_ai_generate_with_constraints(
 			$prompt,
-			'You write one-sentence tag descriptions for a personal site about music provenance, in the site owner\'s voice. The sentence doubles as the tag archive\'s hero dek and the page\'s meta description. Match the register of the examples exactly: declarative, concrete, often an em-dash turn; no filler, no "This tag", no "Explore", under 170 characters. Return ONLY the sentence.',
+			'You write one-sentence tag descriptions for a personal site about music provenance, in the site owner\'s voice. The sentence doubles as the tag archive\'s hero dek and the page\'s meta description. Match the register of the examples exactly: declarative, concrete, often a turn after a colon or a comma. Never write an em dash, even where an example has one; no filler, no "This tag", no "Explore", under 170 characters. Return ONLY the sentence.',
 			SN_AI_TAG_DESCRIBE_MAX_TOKENS,
 			'tag_describe'
 		);
