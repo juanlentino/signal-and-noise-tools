@@ -6,7 +6,7 @@
  * WHY THIS FILE EXISTS (adversarial-review fix 2):
  *   Here we drive the REAL function, snt_deploy_history_version_check(),
  *   through a DIRTY state (sentinel version differs from the on-disk version)
- *   and assert — via a spy on the `sn_purge_all_caches_result` filter — that a
+ *   and assert, via a spy on the `sn_purge_all_caches_result` filter, that a
  *   version change SCHEDULES the rollover (does NOT fire the filter inline on
  *   admin_init) and that the scheduled event's own handler,
  *   snt_deploy_history_purge_rollover_run(), fires the filter exactly once with

@@ -43,6 +43,13 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 2
 
+# Suites that cannot run standalone. Each entry needs a reason, because an
+# unexplained skip is how a suite quietly stops being run at all.
+#   contracts-smoke.php — needs a live WP bootstrap; standalone it no-ops with
+#     "ABSPATH not set" and asserts nothing, which the zero-assertion gate below
+#     would (correctly) call a false green. Run it with `wp eval-file`.
+SKIP="contracts-smoke.php"
+
 only="${1:-}"
 # A COUNT, not a flag. This was `fail=1` set in three places and printed as
 # "$fail SUITE(S) FAILED", so three broken suites reported as ONE. The exit code
@@ -50,6 +57,7 @@ only="${1:-}"
 # line below was added to fix, surviving inside the fix itself.
 fail=0
 total=0
+skipped=0
 passed=0
 
 # ::error annotations are Actions-only; locally they would just be noise.
@@ -67,6 +75,14 @@ for f in tests/*.php; do
 	if [ -n "$only" ] && [ "$base" != "$only" ]; then
 		continue
 	fi
+
+	case " $SKIP " in
+		*" $base "*)
+			echo "SKIP (cannot run standalone): $base"
+			skipped=$((skipped + 1))
+			continue
+			;;
+	esac
 
 	total=$((total + 1))
 	out=$(php "$f" 2>&1) || true
@@ -105,12 +121,12 @@ for f in tests/*.php; do
 	fi
 done
 
-if [ -n "$only" ] && [ "$total" -eq 0 ]; then
+if [ -n "$only" ] && [ "$total" -eq 0 ] && [ "$skipped" -eq 0 ]; then
 	echo "ERROR: no suite matched '$only'"
 	exit 2
 fi
 
-# The summary line reports FAILURES. It used to print only the passed count,
+# The summary line reports FAILURES. It used to print only passed + skipped,
 # so a suite failing two assertions still contributed its passing ones and the
 # tail read healthy while the script exited 1. That is a real trap: the theme
 # repo's sibling runner has the same shape, and a session there quoted
@@ -118,7 +134,7 @@ fi
 # from a run that was failing. The exit code was always right; the sentence a
 # human reads was not, and the sentence is what gets quoted.
 if [ "$fail" -gt 0 ]; then
-	echo "-- swept $total suites, $passed assertions passed, $fail SUITE(S) FAILED --"
+	echo "-- swept $total suites, $passed assertions passed, $fail SUITE(S) FAILED, $skipped skipped --"
 	if [ -z "${SNT_WP_HTML_API:-}" ]; then
 		echo "   SNT_WP_HTML_API is unset: suites that run core's HTML API or kses fail without it."
 		echo "   Fetch it with: bash tools/fetch-wp-test-core.sh <dir>, then SNT_WP_HTML_API=<dir>/wp-includes/html-api bash tests/run.sh"
@@ -133,5 +149,5 @@ if [ "$fail" -gt 0 ]; then
 	exit 1
 fi
 
-echo "-- swept $total suites, $passed assertions passed, 0 failed --"
+echo "-- swept $total suites, $passed assertions passed, 0 failed, $skipped skipped --"
 exit 0
