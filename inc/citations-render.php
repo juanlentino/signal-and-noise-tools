@@ -128,38 +128,6 @@ function sn_cit_public_html( $post_id ) {
 }
 
 /**
- * Append the aside to main-query singular note content.
- *
- * The get_the_excerpt guard: core's wp_trim_excerpt() runs the_content, so
- * without it an auto-excerpt generated inside the singular loop would leak the
- * aside's text into the excerpt.
- *
- * @param string $content
- * @return string
- */
-function sn_cit_render_append( $content ) {
-	// On a block theme the aside is placed AFTER the post-content element
-	// (sn_cit_render_after_content): that element is the region the public
-	// ledger's checker reads against the signed text, and nothing of ours
-	// may sit inside it.
-	if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) {
-		return $content;
-	}
-	if ( ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() ) {
-		return $content;
-	}
-	if ( function_exists( 'doing_filter' ) && doing_filter( 'get_the_excerpt' ) ) {
-		return $content;
-	}
-	$post_id = (int) get_the_ID();
-	if ( $post_id <= 0 ) {
-		return $content;
-	}
-	$html = sn_cit_public_html( $post_id );
-	return '' === $html ? $content : $content . $html;
-}
-
-/**
  * Place the aside after the note's post-content element, never inside it.
  *
  * The public ledger's checker reads the served page from the post-content
@@ -198,8 +166,4 @@ function sn_cit_block_queried_post_id( $instance = null ) {
 
 if ( ! defined( 'SN_CIT_TEST' ) || ! SN_CIT_TEST ) {
 	add_filter( 'render_block_core/post-content', 'sn_cit_render_after_content', 21, 3 );
-	// Priority 21: after the provenance panel and the related-notes aside (both
-	// at 20), so inbound citations read last — the note, then what it says, then
-	// who says they took it.
-	add_filter( 'the_content', 'sn_cit_render_append', 21 );
 }

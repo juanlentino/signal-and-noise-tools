@@ -18,16 +18,10 @@ if ( ! function_exists( 'add_filter' ) ) { function add_filter() { return true; 
 $GLOBALS['__rows'] = array();
 function sn_cit_for_post( $id, $public_only = true ) { return $GLOBALS['__rows']; }
 
-// Loop-guard state, controllable so the guards themselves are testable.
-$GLOBALS['__singular'] = true; $GLOBALS['__inloop'] = true; $GLOBALS['__mainq'] = true;
-$GLOBALS['__excerpt'] = false; $GLOBALS['__id'] = 42;
+// The page being read, controllable so the guards themselves are testable.
+$GLOBALS['__singular'] = true; $GLOBALS['__id'] = 42; $GLOBALS['__queried'] = 0;
 function is_singular( $t = '' ) { return $GLOBALS['__singular']; }
-function in_the_loop() { return $GLOBALS['__inloop']; }
-function is_main_query() { return $GLOBALS['__mainq']; }
-function doing_filter( $f ) { return ( 'get_the_excerpt' === $f ) ? $GLOBALS['__excerpt'] : false; }
 function get_the_ID() { return $GLOBALS['__id']; }
-$GLOBALS['__block_theme'] = false; $GLOBALS['__queried'] = 0;
-function wp_is_block_theme() { return $GLOBALS['__block_theme']; }
 function get_queried_object_id() { return $GLOBALS['__queried']; }
 
 require __DIR__ . '/../inc/citations-core.php';
@@ -41,7 +35,6 @@ echo "citation graph — public render — v11.28.0\n\n";
 // ── silent absence ──────────────────────────────────────────────────────────
 $GLOBALS['__rows'] = array();
 ok( sn_cit_public_html( 42 ) === '', 'no citations renders NOTHING — not an empty heading' );
-ok( sn_cit_render_append( 'BODY' ) === 'BODY', 'and the content filter returns the body untouched' );
 $GLOBALS['__rows'] = null;
 ok( sn_cit_public_html( 42 ) === '', 'a non-array result is silent too, not a warning' );
 
@@ -95,26 +88,9 @@ $GLOBALS['__rows'] = array( row( 'verified', 'https://example.com/p', '<script>a
 $h = sn_cit_public_html( 42 );
 ok( false === strpos( $h, '<script>' ), 'a hostile remote title is escaped, never emitted as markup' );
 
-// ── the loop guards ─────────────────────────────────────────────────────────
-$GLOBALS['__rows'] = array( row( 'verified', 'https://example.com/p', 'T' ) );
-ok( false !== strpos( sn_cit_render_append( 'BODY' ), 'Cited by' ), 'control: inside the singular main loop the aside appends' );
-foreach ( array( '__singular', '__inloop', '__mainq' ) as $g ) {
-	$GLOBALS[ $g ] = false;
-	ok( sn_cit_render_append( 'BODY' ) === 'BODY', "the aside stands down when $g is false" );
-	$GLOBALS[ $g ] = true;
-}
-$GLOBALS['__excerpt'] = true;
-ok( sn_cit_render_append( 'BODY' ) === 'BODY', 'the aside never leaks into an auto-excerpt (wp_trim_excerpt runs the_content)' );
-$GLOBALS['__excerpt'] = false;
-$GLOBALS['__id'] = 0;
-ok( sn_cit_render_append( 'BODY' ) === 'BODY', 'no post id means no aside' );
-$GLOBALS['__id'] = 42;
-
-// ── on a block theme the aside is a SIBLING of the post-content element ──────
+// ── the aside is a SIBLING of the post-content element ──────────────────────
 $GLOBALS['__rows'] = array( row( 'unattributed', 'https://quiet.example/p' ) );
-$GLOBALS['__singular'] = true; $GLOBALS['__inloop'] = true; $GLOBALS['__mainq'] = true; $GLOBALS['__excerpt'] = false; $GLOBALS['__id'] = 7; $GLOBALS['__queried'] = 7;
-$GLOBALS['__block_theme'] = true;
-ok( 'BODY' === sn_cit_render_append( 'BODY' ), 'on a block theme the_content is left alone: nothing of ours goes inside the element the ledger checks' );
+$GLOBALS['__id'] = 7; $GLOBALS['__queried'] = 7;
 $el  = '<div class="entry-content wp-block-post-content"><p>Signed.</p></div>';
 $out = sn_cit_render_after_content( $el );
 ok( 0 === strpos( $out, $el ) && strpos( $out, '<aside class="snt-cit"' ) === strlen( $el ), 'the aside follows the closing tag of the post-content element, so it is outside the signed region' );
@@ -124,10 +100,9 @@ $GLOBALS['__singular'] = false;
 ok( $el === sn_cit_render_after_content( $el ), 'and none off a single note' );
 $GLOBALS['__singular'] = true; $GLOBALS['__rows'] = array();
 ok( $el === sn_cit_render_after_content( $el ), 'no public citation: the element is returned untouched' );
-$GLOBALS['__block_theme'] = false;
 
 // ── owner approval: belt and braces in the loop, as for the tier ─────────────
-$GLOBALS['__block_theme'] = false; $GLOBALS['__id'] = 42;
+$GLOBALS['__id'] = 42;
 $GLOBALS['__rows'] = array( row( 'verified', 'https://example.com/p', 'T', '0' ) );
 ok( '' === sn_cit_public_html( 42 ), 'default hidden: a verified row the owner has not approved renders NOTHING even if the query hands it over' );
 $bare = (object) array( 'tier' => 'unattributed', 'source_url' => 'https://example.com/p', 'source_title' => '' );
