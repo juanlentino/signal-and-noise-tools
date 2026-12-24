@@ -380,8 +380,8 @@ $node = trim( (string) shell_exec( 'command -v node' ) );
 if ( '' === $node ) {
 	echo "SKIP: node not on PATH, poller render pins not run\n";
 } else {
-	$poll = static function ( array $attrs, array $pending ) use ( $node ) {
-		return json_decode( (string) shell_exec( escapeshellarg( $node ) . ' ' . escapeshellarg( __DIR__ . '/js/provenance-poller-render.js' ) . ' ' . escapeshellarg( json_encode( array( 'attrs' => $attrs + array( 'data-endpoint' => 'x' ), 'payload' => array( 'pending' => $pending ) ) ) ) ), true );
+	$poll = static function ( array $attrs, array $pending, $error = null ) use ( $node ) {
+		return json_decode( (string) shell_exec( escapeshellarg( $node ) . ' ' . escapeshellarg( __DIR__ . '/js/provenance-poller-render.js' ) . ' ' . escapeshellarg( json_encode( array( 'attrs' => $attrs + array( 'data-endpoint' => 'x' ), 'payload' => array( 'pending' => $pending ), 'error' => $error ) ) ) ), true );
 	};
 	$cut_attrs = array(
 		'data-unlisted'       => '2',
@@ -396,6 +396,10 @@ if ( '' === $node ) {
 	ok( 1 === count( $rows ) && 'None of the newest 100 subjects has a proof waiting; 2 older ones do.' === ( $rows[0]['text'] ?? '' ), 'poller: an empty poll says the cut once, as the empty sentence' );
 	$rows = (array) $poll( array( 'data-unlisted' => '0', 'data-text-cut' => '' ), $minted );
 	ok( 1 === count( $rows ), 'poller: with nothing cut, no cut row' );
+	$rows = (array) $poll( array( 'data-text-error' => 'Check failed' ), array(), array( 'code' => 'x', 'message' => 'Server words', 'data' => array( 'status' => 500 ) ) );
+	ok( 'Check failed (HTTP 500)' === ( $rows[0]['text'] ?? '' ), 'poller: a refused check says the HTTP status' );
+	$rows = (array) $poll( array( 'data-text-error' => 'Check failed' ), array(), array( 'code' => 'fetch_error', 'message' => 'No answer' ) );
+	ok( 'Check failed (No answer)' === ( $rows[0]['text'] ?? '' ), 'poller: a check with no status says why it failed' );
 }
 
 // One older proof: the singular, on both lines.

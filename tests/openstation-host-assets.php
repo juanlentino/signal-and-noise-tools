@@ -313,8 +313,8 @@ ok( snt_has_all( $unshadow_fn, array( 'window.setTimeout(', "querySelectorAll( '
 echo "\nGroup P: every paint re-arms the leaf scripts\n";
 // The nine handles the host appends are first-open window companions: each ran
 // once, against a root holding only the spinner, and nothing called them again.
-// Cron's Run now / Unschedule / history, the Webhooks uptime rail and the
-// Provenance stepper were inert for the life of the window.
+// Cron's Run now / Unschedule / history and the Webhooks uptime rail were
+// inert for the life of the window.
 $pass_code = snt_js_code( $pass_fn );
 $i_scripts_c = strpos( $pass_code, 'runScripts(' );
 $i_anchor_c  = strpos( $pass_code, 'scrollToAnchor(' );
@@ -324,11 +324,10 @@ ok( false !== $i_paint && false !== $i_scripts_c && $i_scripts_c < $i_paint, 'OR
 ok( false !== $i_paint && false !== $i_anchor_c && $i_anchor_c < $i_paint, 'ORDER: AFTER the anchor scroll — a leaf painting into the section underneath would otherwise undo the landing' );
 ok( false !== strpos( $pass_code, 'detail: { root: root }' ), 'the painted root rides in detail.root, so a subscriber arms THAT window and not the desktop' );
 
-// (b) The four scripts that bind to leaf elements, or fetch for one, at load.
+// (b) The three scripts that bind to leaf elements, or fetch for one, at load.
 $seamed = array(
 	'cron-dashboard.js'            => 'Cron: Run now, Unschedule, the history toggles and the filter',
 	'uptime-status.js'             => 'the Webhooks + Health uptime mounts',
-	'provenance-admin.js'          => 'the Provenance live commits stepper',
 	'analytics/analytics-brush.js' => 'the Views-per-day brush',
 );
 foreach ( $seamed as $rel => $what ) {
@@ -384,11 +383,6 @@ $i_mark  = strpos( $boot_fn, 'm.setAttribute( PAINTED' );
 $i_run   = strpos( $boot_fn, 'window.sntAbilityRun(' );
 ok( '' !== $boot_fn && false !== $i_mark && false !== $i_run && $i_mark < $i_run, 'ORDER: uptime marks each mount BEFORE the ability call — the mark is itself a mutation, so the no-op pass it schedules must not start a second round trip' );
 ok( false !== strpos( $boot_fn, ':not([' ), 'and only unpainted mounts are collected, so a mount already answered is left alone' );
-
-$prov = (string) file_get_contents( __DIR__ . '/../assets/provenance-admin.js' );
-ok( 1 === substr_count( $prov, 'setInterval(' ), 'the provenance stepper starts EXACTLY ONE interval in the file — a per-paint re-arm that started another would poll N times per 30s and never stop' );
-ok( false !== strpos( $prov, 'armed.has(live)' ) && false !== strpos( $prov, 'armed.add(live)' ), 'and the interval is started once per live region, tracked in a WeakSet' );
-ok( false !== strpos( $prov, 'clearInterval(timer)' ) && false !== strpos( $prov, 'live.isConnected' ), 'the interval stops itself when the window that owned it is closed — a detached tbody must not be polled forever' );
 
 $brush = (string) file_get_contents( __DIR__ . '/../assets/analytics/analytics-brush.js' );
 ok( false !== strpos( $brush, 'armed.has(wrap)' ) && false !== strpos( $brush, 'armed.add(wrap)' ), 'the brush binds its pointer handlers once per wrap' );

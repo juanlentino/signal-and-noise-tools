@@ -2,30 +2,14 @@
  * Signal & Noise Tools — the Provenance leaf's live commits stepper.
  *
  * The commits table's <tbody> is the live region AND the config carrier: it
- * holds the poll endpoint/nonce/ledger base (the section renders no outer
- * wrapper — the dispatcher's .sn-section is the only ancestor).
+ * holds the poll endpoint and ledger base (the section renders no outer
+ * wrapper: the dispatcher's .sn-section is the only ancestor).
  *
- * IN AN OPENSTATION WINDOW this file ran once, against the window's first
- * paint — a spinner — found no .sn-prov-live and never polled again. It now
- * arms through init( root ): once at load with `document` (the classic page,
- * unchanged) and again on every `snt:paint` the host script dispatches.
- * Exactly one interval is started per live region, held on the element, and it
- * stops itself when the window that owned it is closed.
+ * The classic page only: the window's leaf refreshes through the runtime's
+ * own poll (snt_kit_poll()). wp.apiFetch carries the REST nonce and asks for a
+ * new one when it has expired, so a page left open keeps its table current.
  */
 (function () {
-  // One interval per live region, and the poll that feeds it. Held OFF the
-  // DOM: a repaint removes every attribute the server does not paint (zt,
-  // offset 26198 of app-runtime.min.js) while REUSING the node, so an
-  // attribute marker would start a second interval on every paint.
-  var armed = new WeakSet();
-  var repoll = new WeakMap();
-
-  // The paint guard is an attribute for the opposite reason: the repaint that
-  // clears it is the same repaint that replaced our rows with the server's, so
-  // its absence means "the answer on screen is stale", and its presence stops
-  // the no-op pass our own render schedules from polling again.
-  var PAINTED = 'data-snt-prov-painted';
-
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -175,70 +159,19 @@
   function renderError(live, e) {
     clear(live);
     var msg = text(live, 'error', 'Status check failed: reload the page to check again.');
-    if (e && e.message) msg += ' (' + e.message + ')';
+    var status = e && e.data && e.data.status;
+    var why = status ? 'HTTP ' + status : e && e.message;
+    if (why) msg += ' (' + why + ')';
     live.appendChild(messageRow(msg, 'sn-prov-error'));
   }
 
-  /**
-   * Give one live region its poll and its 30s interval, once. The endpoint and
-   * nonce are re-read from the element on every poll: a repaint can hand back
-   * a freshly nonced attribute on the same node.
-   */
-  function arm(live) {
-    function poll() {
-      var endpoint = live.getAttribute('data-endpoint');
-      // Inside the station the shell's fetch (wp.os.fetch, Stable) stamps its
-      // heartbeat-refreshed nonce at call time, silent because a 30 s tick is
-      // not the owner's activity; the data-nonce the server painted expires
-      // under a long-open window. The classic tab keeps the bare fetch. #1601
-      var shell = window.wp && window.wp.os && typeof window.wp.os.fetch === 'function';
-      ( shell
-        ? window.wp.os.fetch(endpoint, { credentials: 'same-origin' }, { silent: true })
-        : fetch(endpoint, { headers: { 'X-WP-Nonce': live.getAttribute('data-nonce') } }) )
-        .then(function (r) {
-          if (!r.ok) { throw new Error('HTTP ' + r.status); }
-          return r.json();
-        })
-        .then(function (d) { render(live, d); })
-        .catch(function (e) { renderError(live, e); });
-    }
-    var timer = setInterval(function () {
-      // A closed window leaves the tbody detached. Without this the interval
-      // outlives the window it was polling for, forever.
-      if (false === live.isConnected) {
-        clearInterval(timer);
-        return;
-      }
-      live.setAttribute(PAINTED, '1');
-      poll();
-    }, 30000);
-    return poll;
+  var live = document.querySelector('.sn-prov-live');
+  if (!live) return;
+  function poll() {
+    window.wp.apiFetch({ url: live.getAttribute('data-endpoint') })
+      .then(function (d) { render(live, d); })
+      .catch(function (e) { renderError(live, e); });
   }
-
-  /**
-   * Arm the live region inside `root` and poll it if what is on screen is the
-   * server's markup rather than ours.
-   *
-   * @param {Element|Document} root Subtree to arm. Defaults to `document`.
-   */
-  function init(root) {
-    var scope = root || document;
-    var live = scope.querySelector('.sn-prov-live');
-    if (!live) return;
-    if (!armed.has(live)) {
-      armed.add(live);
-      repoll.set(live, arm(live));
-    }
-    if (live.hasAttribute(PAINTED)) return;
-    live.setAttribute(PAINTED, '1');
-    (repoll.get(live))();
-  }
-
-  init(document);
-
-  // assets/os-host.js dispatches this on `document` after every window paint,
-  // with the painted root in detail.root. The classic page never fires it.
-  document.addEventListener('snt:paint', function (e) {
-    init((e.detail && e.detail.root) || document);
-  });
+  poll();
+  setInterval(poll, 30000);
 })();
