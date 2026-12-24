@@ -176,7 +176,7 @@ ok( $decorative < 3.0, sprintf( 'documented: the numeral IS %.2f:1 — exempt as
 // relationships would pass a checker and read wrong.
 echo "\n-- dark mode --\n";
 
-// The two dark blocks cannot be merged (one is inside a media query), so the
+// The two dark blocks cannot be merged (each is inside its own media query), so the
 // duplication is structural. Assert they AGREE rather than trusting anyone to
 // keep them in step — the same reasoning that retired the hand-synced --signal.
 $dark_media = ( 1 === preg_match( '/@media \(prefers-color-scheme: dark\)\{\s*:root:not\(\[data-theme="light"\]\)\{(.*?)\n\t\}\n\}/s', $css, $dm ) ) ? $dm[1] : '';
