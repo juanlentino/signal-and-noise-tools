@@ -621,7 +621,7 @@ html[data-os-display="standalone"] .snt-app textarea {
 	color: var(--os-ui-fg);
 	min-width: 0;
 }
-.snt-app[data-os-app] :is([data-sn-uptime-detail], [data-sn-uptime-lazy-detail]) {
+.snt-app[data-os-app] [data-sn-uptime-lazy-detail] {
 	overflow-x: auto;
 }
 .snt-app[data-os-app] .sn-uw-table {

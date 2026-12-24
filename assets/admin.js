@@ -231,21 +231,10 @@
 	}
 } )();
 
-/* v8.5.0: Analytics row clamp + collapsible panels. The clamp is
- * display-only (rows are already in the DOM, so zero extra queries). A
- * collapsible panel is a native <details> (2026-11-10, inc/analytics-panels.php):
- * the browser toggles it, and an open is announced as sn-an-panel-open so lazy
- * consumers (the uptime detail tier) fetch on first expand, not on page load. */
+/* v8.5.0: Analytics row clamp. The clamp is display-only (rows are already
+ * in the DOM, so zero extra queries). */
 ( function () {
 	'use strict';
-
-	// Capture phase: 'toggle' does not bubble.
-	document.addEventListener( 'toggle', function ( e ) {
-		var panel = e.target;
-		if ( panel && panel.matches && panel.matches( 'details[data-sn-an-collapsible]' ) && panel.open ) {
-			panel.dispatchEvent( new CustomEvent( 'sn-an-panel-open', { bubbles: true } ) );
-		}
-	}, true );
 
 	document.addEventListener( 'click', function ( e ) {
 		var viewall = e.target.closest( '.sn-an-viewall' );
