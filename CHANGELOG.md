@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Fixed
+- **`/verify/`, the provenance seal and version list on a note, and the numbers on `/maturity/roadmap/` print in light colors.** A reader who chose dark and printed these pages got the colors of the dark palette on paper. The palette of the dark switch applies on screen only, in `assets/css/prov-verify.css`, `assets/maturity-roadmap-front.css` and `assets/provenance-front.css`. Test: `tests/front-dark-on-screen-only.php`.
+
 ### Changed
 - **The note under the lists on /stats says that sources this site does not know by name are grouped as Other too** (`inc/public-stats-sections.php`). Test: `tests/public-stats.php`.
 
