@@ -1,17 +1,12 @@
 <?php
 /**
- * Regression test: sn_settings_save() (the Identity-tab form handler) must
- * NOT clobber settings subtrees that are configured on OTHER tabs.
+ * Test: sn_settings_save(), the handler of the Identity form, keeps every part
+ * of the settings record that its form does not hold.
  *
- * sn_settings_save() does a whole-option replace with only the Identity-form
- * keys. Any subtree written elsewhere via sn_setting_update() — login.slug
- * (Login/Security tab) and audit.retention_days (Security tab → Audit-log
- * sub-tab) — must be re-included, or it reverts to defaults on the next save.
- *
- * login.slug has been preserved since v1.9.0; audit.retention_days was added
- * in v4.2.0 but NOT added to the preservation list — so saving Identity
- * silently reset a configured retention back to the 90-day default. This test
- * locks in preservation of BOTH subtrees.
+ * All settings live in one option and the form writes it whole. The parts of
+ * other screens come from what is stored, not from a list of names, so a part
+ * added later is kept without a change here. The last group stores one that no
+ * code knows.
  *
  * @since plugin v4.5.2
  */
@@ -149,6 +144,32 @@ sn_setting_update( 'machine_readers.read_token', 'secret-token' );
 sn_settings_save( array( 'identity_site_name' => 'Another Save' ) );
 sn_setting_reset_cache();
 assertEq( 'secret-token', sn_setting( 'machine_readers.read_token', '' ), 'machine_readers.read_token survives an Identity save' );
+
+// Every part the form does not hold stays exactly as stored: the ones with
+// defaults, the ones without, and one that no code knows yet.
+$form   = array( 'identity', 'social', 'og', 'login', 'seo_copy' );
+$others = array_diff( array_keys( sn_settings_defaults() ), $form );
+$others = array_merge( $others, array( 'machine_readers', 'a_part_added_later' ) );
+$stored = array( 'identity' => array( 'person_name' => 'Before' ), 'login' => array( 'slug' => 'my-secret-login' ) );
+foreach ( $others as $part ) {
+	$stored[ $part ] = array( 'marker' => $part, 'list' => array( 1, 2 ) );
+}
+update_option( SN_SETTINGS_OPTION, $stored );
+sn_setting_reset_cache();
+sn_settings_save( array( 'identity_person_name' => 'After' ) );
+$after = get_option( SN_SETTINGS_OPTION );
+assertEq( true, count( $others ) >= 12, 'parts outside the form were read from the defaults (' . count( $others ) . ', floor 12)' );
+foreach ( $others as $part ) {
+	assertEq( $stored[ $part ], $after[ $part ] ?? null, "$part is stored as before after an Identity save" );
+}
+assertEq( 'After', $after['identity']['person_name'], 'the form still writes its own part' );
+assertEq( array( 'slug' => 'my-secret-login' ), $after['login'], 'the sign-in part keeps its value when the form does not send it' );
+// A field cleared in the form is cleared in the record, not brought back from it.
+$stored['identity']['job_title'] = 'Old title';
+update_option( SN_SETTINGS_OPTION, $stored );
+sn_setting_reset_cache();
+sn_settings_save( array( 'identity_person_name' => 'After', 'identity_job_title' => '' ) );
+assertEq( false, isset( get_option( SN_SETTINGS_OPTION )['identity']['job_title'] ), 'a cleared field does not come back from the stored record' );
 
 echo "\n--- $pass passed, $fail failed ---\n";
 exit( $fail > 0 ? 1 : 0 );

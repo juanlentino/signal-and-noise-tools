@@ -20,9 +20,9 @@
  * THE WORKING CONFIGURATION, live-verified on the agent path 2026-08-07: an
  * explicit effort config makes thinking DEMAND-bounded (~3.7k tokens rather
  * than however much is offered), and a ceiling modestly above demand leaves
- * room for the answer. This module is that same seam, scoped to the Insights
- * call — which needed its own, because the agent seam is armed only from the
- * agent runner and explicitly never fires for SN's own AI helpers.
+ * room for the answer. This module is that same seam for SN's own AI calls,
+ * which need their own, because the agent seam is armed only from the agent
+ * runner and explicitly never fires for them.
  *
  * HOW IT REACHES THE REQUEST. Through the AI Client. `thinking` and
  * `output_config` are Anthropic parameters the builder has no method for, so
@@ -32,15 +32,18 @@
  * prepareGenerateTextParams()). The ceiling goes through using_max_tokens and
  * the timeout through core's wp_ai_client_default_request_timeout filter. All
  * three are options of snt_ai_generate_with_constraints(), which keeps its 4096
- * clamp for every caller that does not pass a ceiling.
+ * clamp for a request that goes out without them.
  *
  * Through 2026.11.20 this module rewrote the JSON body on `http_request_args`
  * at PHP_INT_MAX, on the premise that the builder could not carry these keys.
  * The request that reaches Anthropic is the same; nothing is decoded or
  * re-encoded on the way out any more.
  *
- * SCOPE. The options are returned for the one call in snt_insights_call_ai()
- * and belong to that call's builder, so no other feature can see them.
+ * SCOPE. The Insights scan passes these options itself. Every feature that
+ * passes none of its own gets them from snt_ai_generate_with_constraints(), with
+ * a timeout of at least 60 seconds, because thinking can use up a short limit before the
+ * answer starts. The effort and ceiling filters below steer both. A model list
+ * with anything but Claude 5 in it gets none.
  *
  * @package SignalNoiseTools
  * @since   13.20.6

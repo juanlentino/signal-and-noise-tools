@@ -14,7 +14,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "PASS: $m\n"; } else { ++$fail; echo "FAIL: $m\n"; } }
 
-/** Whether the text names the chosen dark palette, in any spelling CSS accepts. */
+/** Whether the text names the chosen dark palette, with any quotes or none, with or without spaces. */
 function sn_names_dark( $css ) {
 	return 1 === preg_match( '/\[\s*data-theme\s*=\s*["\']?dark["\']?\s*\]/i', $css );
 }
