@@ -29,6 +29,13 @@ ok( '3.1.6' === snt_pdf_engine_installed(), 'the vendored Dompdf reads as 3.1.6 
 ok( snt_pdf_engine_patched(), 'the vendored Cpdf carries our patch' );
 ok( ! snt_pdf_engine_patched( '<?php class Cpdf {}' ), 'control: an unpatched Cpdf reads as unpatched' );
 ok( '' === snt_pdf_engine_installed( '{"packages":[]}' ) && '' === snt_pdf_engine_installed( 'not json' ), 'no dompdf package, or no JSON, reads as unknown' );
+// The code that runs is the committed vendor/, so a changed lock file alone updates nothing.
+$versions = static fn( $f ) => array_column( json_decode( (string) file_get_contents( SNT_PATH . 'lib/pdf/' . $f ), true )['packages'] ?? array(), 'version', 'name' );
+$locked   = $versions( 'composer.lock' );
+$shipped  = $versions( 'vendor/composer/installed.json' );
+ksort( $locked );
+ksort( $shipped );
+ok( $locked && $locked === $shipped, 'every package in composer.lock is the version in vendor/ (else run composer install in lib/pdf and commit vendor/)' );
 
 echo "\nThe line\n";
 ok( false !== strpos( snt_pdf_engine_line( '3.1.6', true, '3.1.6' ), 'Up to date.' ), 'same version: up to date' );

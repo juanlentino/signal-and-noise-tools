@@ -203,7 +203,11 @@ the same with the phone set and public.
 - **Design:** the owner's navy (`#1f3864`) and gold (`#c9a227`) rebrand, in
   `inc/resume-pdf/template.php` only. Block flow and tables, no flex or grid.
 
-To update Dompdf: `cd lib/pdf && composer update`, then run `php tests/resume-pdf.php`.
+To update the library: `cd lib/pdf && composer update --no-dev`, and commit `vendor/` together with
+`composer.lock`. If a pull request changes the lock file only, run `composer install --no-dev` on its
+branch and commit `vendor/`. A new Dompdf overwrites the "Signal & Noise patch" in
+`vendor/dompdf/dompdf/lib/Cpdf.php`: put it back, unless that release fixes dompdf/dompdf#3771. Then run
+`php tests/pdf-engine-status.php` (lock and `vendor/` agree, the patch is in) and `php tests/resume-pdf.php`.
 
 ## Tests
 
