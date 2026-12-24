@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise: edge-analytics rollup, the daily rollup run and the totals reads (the run, the snapshot-dims clear, the range totals, the daily series, the top dim).
+ * Signal & Noise: edge-analytics rollup, the daily rollup run and the totals reads (the run, the range totals, the daily series, the top dim).
  *
  * Split from inc/edge-rollup.php (house line cap, 2026-10-14); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param string|null $today YYYY-MM-DD reference day (defaults to now, UTC).
  */
-function sn_edge_run_rollup( $today = null, $adaptive_only = false ) {
+function sn_edge_run_rollup( $today = null ) {
 	if ( ! function_exists( 'sn_edge_config' ) || ! sn_edge_config() ) {
 		return;
 	}
@@ -51,10 +51,8 @@ function sn_edge_run_rollup( $today = null, $adaptive_only = false ) {
 	$daily_rows = array();
 	$dim_rows   = array();
 
-	// 1. Exact daily (httpRequests1dGroups). Skipped by the 17.9.1 repair,
-	// which re-rolls only the sampled snapshots and must not re-pull a
-	// year of exact history once per day it repairs.
-	$zone = $adaptive_only ? null : sn_edge_query( sn_edge_daily_query(), array( 'from' => $from_day, 'to' => $today ) );
+	// 1. Exact daily (httpRequests1dGroups).
+	$zone = sn_edge_query( sn_edge_daily_query(), array( 'from' => $from_day, 'to' => $today ) );
 	if ( is_array( $zone ) && is_array( $zone['httpRequests1dGroups'] ?? null ) ) {
 		foreach ( $zone['httpRequests1dGroups'] as $g ) {
 			$day = (string) ( $g['dimensions']['date'] ?? '' );
@@ -189,33 +187,8 @@ function sn_edge_run_rollup( $today = null, $adaptive_only = false ) {
 		sn_edge_daily_upsert( $daily_rows );
 	}
 	if ( ! empty( $dim_rows ) ) {
-		if ( $adaptive_only ) {
-			sn_edge_clear_snapshot_dims( $snap, array_unique( array_column( $dim_rows, 'dim' ) ) );
-		}
 		sn_edge_dims_upsert( $dim_rows );
 	}
-}
-
-/**
- * 17.9.1 repair only: drop a day's rows for the dims a re-fetch just returned,
- * so a value that fell out of the new top-N does not keep its inflated count.
- * Only dims present in the re-fetch are cleared: a sub-query that failed
- * leaves its dim as it was rather than empty.
- *
- * @param string   $day  YYYY-MM-DD.
- * @param string[] $dims Dims the re-fetch returned rows for.
- * @return void
- */
-function sn_edge_clear_snapshot_dims( $day, array $dims ) {
-	global $wpdb;
-	$dims = array_values( array_filter( array_map( 'strval', $dims ), static function ( $d ) { return '' !== $d && 'country' !== $d; } ) );
-	if ( ! $wpdb || array() === $dims ) {
-		return;
-	}
-	$table = $wpdb->prefix . SN_EDGE_DIMS_TABLE;
-	$in    = implode( ', ', array_fill( 0, count( $dims ), '%s' ) );
-	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- table name from the prefix + a constant; values prepared.
-	$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE day = %s AND dim IN ({$in})", array_merge( array( (string) $day ), $dims ) ) );
 }
 
 /**

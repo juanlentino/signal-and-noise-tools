@@ -143,7 +143,7 @@ ok( 1 === snt_purge_ledger_summary()['redis_flushes_7d'], 'an old timeout (redis
 ok( ! function_exists( 'snt_purge_wants_app_purge' ), 'the gate that told the Cloudways call when to stand down went with it' );
 
 echo "\nA Cloudflare zone purge on its own (admin bar, first publish, a schedule) is a row\n";
-function wp_remote_post( $url = '', $args = array() ) { $GLOBALS['cf_urls'][] = (string) $url; return array( 'response' => array( 'code' => 200 ), 'body' => '{"success":true}' ); }
+function wp_remote_post( $url = '', $args = array() ) { $GLOBALS['cf_urls'][] = (string) $url; return array( 'response' => array( 'code' => $GLOBALS['cf_code'] ?? 200 ), 'body' => '{"success":true}' ); }
 if ( ! function_exists( 'is_wp_error' ) ) { function is_wp_error( $t ) { return false; } }
 if ( ! function_exists( 'wp_remote_retrieve_response_code' ) ) { function wp_remote_retrieve_response_code( $r ) { return (int) ( $r['response']['code'] ?? 0 ); } }
 if ( ! function_exists( 'wp_remote_retrieve_body' ) ) { function wp_remote_retrieve_body( $r ) { return (string) ( $r['body'] ?? '' ); } }
@@ -169,10 +169,16 @@ sn_cf_purge_everything( 'probe' );
 $row = snt_purge_ledger_rows()[0] ?? array();
 ok( 'probe' === ( $row['trigger'] ?? '' ) && 'zone' === ( $row['scope'] ?? '' ) && 'purge_cache' === basename( (string) end( $GLOBALS['cf_urls'] ) ), "a probe's zone fallback is a hard purge and its row says probe, zone" );
 
-require_once __DIR__ . '/lib/inc-population.php';
-$cfsrc = snt_test_cloudflare_purge_src(); // the module and its parts files (split 2026-10-15)
-$vfn = substr( $cfsrc, (int) strpos( $cfsrc, 'function sn_cf_purge_everything_verified()' ), 1500 );
-ok( false !== strpos( $vfn, "if ( ! empty( \$out['cf_success'] ) && isset( \$GLOBALS['snt_purge_current'] ) ) {" ) && false !== strpos( $vfn, "\$GLOBALS['snt_purge_edge'] = true;" ), 'the manual (verified) purge marks its row\'s edge when Cloudflare confirms' );
+// The button's purge (sn_cf_purge_everything_verified()) runs inside the chain.
+foreach ( array( 200 => true, 403 => false, 500 => false ) as $code => $edge ) {
+	$GLOBALS['cf_code'] = $code;
+	$before = count( snt_purge_ledger_rows() );
+	snt_purge_ledger_open( array( 'trigger' => 'manual' ) );
+	sn_cf_purge_everything_verified();
+	snt_purge_ledger_close();
+	$row = snt_purge_ledger_rows()[0];
+	ok( $before + 1 === count( snt_purge_ledger_rows() ) && 'manual' === $row['trigger'] && $edge === $row['edge'], "the button's purge, answered $code, writes one row, edge " . ( $edge ? 'true' : 'false' ) );
+}
 
 echo "\nThe summary\n";
 $GLOBALS['opt'] = array();

@@ -82,7 +82,7 @@ $tabs = snt_mr_admin_register( $tabs_in );
 ok( false !== strpos( json_encode( $tabs ), 'machine-readers' ), 'v10.0.0 GA: the tab no longer depends on the preview option (retired; its row is deleted by the orphan migration)' );
 $GLOBALS['__opts']['sn_machine_readers_preview'] = '1';
 
-echo "\nGroup: settings save — subtree preservation (the 4x-bitten class) + write-only token\n";
+echo "\nGroup: settings save: subtree preservation (the 4x-bitten class)\n";
 $settings_in = array(
 	'analytics'       => array( 'exclude_roles' => array( 'editor' ) ),
 	'seo'             => array( 'copy' => 'x' ),
@@ -91,11 +91,9 @@ $settings_in = array(
 $snapshot = json_encode( $settings_in );
 $out = snt_mr_settings_save( array( 'worker_url' => 'https://juanlentino.com/_sn/rights-signals/machine-readers', 'read_token' => 'new-secret' ), $settings_in );
 ok( ( $out['machine_readers']['worker_url'] ?? '' ) === 'https://juanlentino.com/_sn/rights-signals/machine-readers', 'worker_url saved under the machine_readers subtree' );
-ok( ( $out['machine_readers']['read_token'] ?? '' ) === 'new-secret', 'token saved when provided' );
+ok( ( $out['machine_readers']['read_token'] ?? '' ) === 'old-secret', 'the stored read token stays as it was: the keyring saves it, not this form' );
 ok( ( $out['analytics']['exclude_roles'][0] ?? '' ) === 'editor' && ( $out['seo']['copy'] ?? '' ) === 'x', 'every foreign subtree preserved' );
 ok( json_encode( $settings_in ) === $snapshot, 'input settings array not mutated (immutability)' );
-$out2 = snt_mr_settings_save( array( 'worker_url' => 'https://juanlentino.com/_sn/rights-signals/machine-readers', 'read_token' => '' ), $settings_in );
-ok( ( $out2['machine_readers']['read_token'] ?? '' ) === 'old-secret', 'blank token field keeps the stored token (write-only semantics)' );
 
 echo "\nGroup: v10.2.3 — the tab IS the Analytics leaf silhouette (owner UAT, third pass)\n";
 ob_start();

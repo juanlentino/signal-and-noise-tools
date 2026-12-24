@@ -126,8 +126,8 @@ function sn_admin_post_handlers() {
 		'bind_mcp_rw_credential'     => 'sn_handle_bind_mcp_rw_credential',
 		// 2026-10-26 audit N0: the read door's optional credential binding.
 		'bind_mcp_read_credential'   => 'sn_handle_bind_mcp_read_credential',
-		// v9.85.0 (Session 3): Machine Readers sensor settings (worker URL +
-		// write-only read token under the machine_readers subtree).
+		// v9.85.0 (Session 3): Machine Readers sensor settings (the worker URL
+		// under the machine_readers subtree).
 		'machine_readers_save'       => 'sn_handle_machine_readers_save',
 		'gsc_credential_save'        => 'sn_handle_gsc_credential_save',
 		'gsc_test'                   => 'sn_handle_gsc_test',

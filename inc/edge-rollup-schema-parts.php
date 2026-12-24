@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise: edge-analytics rollup, the tables and the schedule (the two schema SQLs, the installer and its init hook, the one-shot resample repair and its hooks, the daily rollup hooks, SN_EDGE_ROLLUP_AT, the next-run time and the scheduler).
+ * Signal & Noise: edge-analytics rollup, the tables and the schedule (the two schema SQLs, the installer and its init hook, the daily rollup hooks, SN_EDGE_ROLLUP_AT, the next-run time and the scheduler).
  *
  * Split from inc/edge-rollup.php (house line cap, 2026-10-14); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -68,51 +68,6 @@ function sn_edge_maybe_install() {
 	}
 }
 add_action( 'init', 'sn_edge_maybe_install' );
-
-/**
- * 17.9.1: the one-shot repair of the sampled dims (threat, colo, atk_*, err_*),
- * which were counted twice over (see sn_edge_corrected()). Every day the
- * adaptive dataset still retains is re-rolled with the fixed arithmetic; the
- * upsert replaces a row's values, so the re-roll overwrites the inflated ones.
- * Days older than the retention cannot be recomputed (the per-row sample
- * intervals are gone), so they stay as stored and SN_EDGE_HONEST_FROM_OPT
- * records where the honest counts begin, rather than deleting history.
- * Scheduled once, from init, on the first request after the upgrade.
- */
-function sn_edge_resample_repair() {
-	if ( false !== get_option( SN_EDGE_HONEST_FROM_OPT, false ) || ! function_exists( 'sn_edge_config' ) || ! sn_edge_config() ) {
-		return;
-	}
-	// 17.9.2: WP-Cron removes a single event from the queue BEFORE running it,
-	// and a re-roll of a month takes longer than a minute, so the init hook
-	// below saw "not done, nothing queued" mid-run and queued a second repair,
-	// every minute until the first finished (measured 2026-09-23). The lock
-	// is what the init hook reads; it expires, so a run that dies is retried.
-	set_transient( SN_EDGE_RESAMPLE_LOCK, time(), 30 * MINUTE_IN_SECONDS );
-	$days  = function_exists( 'sn_edge_adaptive_retention' ) ? (int) floor( (int) sn_edge_adaptive_retention() / DAY_IN_SECONDS ) : 0;
-	$days  = max( 1, min( 31, $days ) );
-	$today = strtotime( gmdate( 'Y-m-d' ) . ' 00:00:00 UTC' );
-	for ( $d = 0; $d < $days; $d++ ) {
-		sn_edge_run_rollup( gmdate( 'Y-m-d', $today - $d * DAY_IN_SECONDS ), true );
-	}
-	update_option( SN_EDGE_HONEST_FROM_OPT, gmdate( 'Y-m-d', $today - $days * DAY_IN_SECONDS ), false );
-	delete_transient( SN_EDGE_RESAMPLE_LOCK );
-}
-add_action( SN_EDGE_RESAMPLE_HOOK, 'sn_edge_resample_repair' );
-/**
- * Queue the repair once: not when it is done, not while one is running
- * (SN_EDGE_RESAMPLE_LOCK), not when one is already queued.
- *
- * @return bool Whether an event was queued.
- */
-function sn_edge_resample_maybe_schedule() {
-	if ( false !== get_option( SN_EDGE_HONEST_FROM_OPT, false ) || false !== get_transient( SN_EDGE_RESAMPLE_LOCK ) || ! function_exists( 'wp_next_scheduled' ) || wp_next_scheduled( SN_EDGE_RESAMPLE_HOOK ) ) {
-		return false;
-	}
-	wp_schedule_single_event( time() + 60, SN_EDGE_RESAMPLE_HOOK );
-	return true;
-}
-add_action( 'init', 'sn_edge_resample_maybe_schedule' );
 
 /** Daily cron: re-pull + upsert. WP passes no args → today defaults to now (UTC). */
 add_action( SN_EDGE_ROLLUP_HOOK, 'sn_edge_run_rollup' );

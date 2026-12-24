@@ -222,39 +222,18 @@ function sn_cf_api_post_blocking( $path, $body ) {
  *   http       — the HTTP status (0 on transport error).
  *   cf_success — CF's body confirmed {success:true}.
  * Unconfigured ⇒ no HTTP call, all-false (fail-safe like sn_cf_purge_everything).
+ * sn_cf_api_send() keeps the record: the purge times when Cloudflare confirms,
+ * a retry or a failure record when it does not.
  *
  * @return array{accepted:bool,http:int,cf_success:bool}
  */
 function sn_cf_purge_everything_verified() {
-	if ( ! sn_cf_is_configured() ) {
-		return array( 'accepted' => false, 'http' => 0, 'cf_success' => false );
-	}
-
-	$r   = sn_cf_api_post_blocking(
-		'/zones/' . sn_cf_get_zone() . '/purge_cache',
-		array( 'purge_everything' => true )
-	);
-	$out = array(
-		'accepted'   => ( 200 === $r['http'] ),
-		'http'       => $r['http'],
-		'cf_success' => $r['cf_success'],
-	);
-
-	if ( ! empty( $out['cf_success'] ) ) {
-		sn_cf_purge_failure_clear( array( 'purge_everything' => true ) ); // the whole zone supersedes any recorded failure.
-	}
-	if ( ! empty( $out['cf_success'] ) && isset( $GLOBALS['snt_purge_current'] ) ) {
+	$GLOBALS['sn_cf_send_http'] = 0; // stays 0 when nothing is sent.
+	$confirmed = sn_cf_api_send( 'purge_cache', array( 'purge_everything' => true ) );
+	if ( $confirmed && isset( $GLOBALS['snt_purge_current'] ) ) {
 		$GLOBALS['snt_purge_edge'] = true; // 20.7.0: the manual purge's ledger row (Codex).
 	}
-
-	update_option( SN_CF_LAST_PURGE_OPT, array(
-		'time'       => time(),
-		'kind'       => 'all',
-		'verified'   => true,
-		'cf_success' => $out['cf_success'],
-	), false );
-	update_option( SN_CF_LAST_ZONE_PURGE_OPT, time(), false );
-
-	return $out;
+	$http = (int) $GLOBALS['sn_cf_send_http'];
+	return array( 'accepted' => 200 === $http, 'http' => $http, 'cf_success' => $confirmed );
 }
 

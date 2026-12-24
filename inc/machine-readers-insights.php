@@ -102,31 +102,6 @@ function snt_mr_split_windows( $rows, $days, $today ) {
 }
 
 /**
- * Sum hits per family for a window, reusing the render lane's aggregator so
- * there is exactly one definition of "reads per family" in the plugin.
- *
- * @param array $rows Normalized rows.
- * @return array<string,int> Family => reads.
- */
-function snt_mr_family_totals( $rows ) {
-	if ( function_exists( 'snt_mr_sum_hits_by' ) ) {
-		return snt_mr_sum_hits_by( $rows, 'family' );
-	}
-	// Only reached by a harness that loads this module alone; production always
-	// has the render lane loaded (see the require chain in the plugin bootstrap).
-	$totals = array();
-	foreach ( (array) $rows as $r ) {
-		$key = is_array( $r ) ? (string) ( $r['family'] ?? '' ) : '';
-		if ( '' === $key ) {
-			continue;
-		}
-		$totals[ $key ] = (int) ( $totals[ $key ] ?? 0 ) + (int) ( $r['hits'] ?? 0 );
-	}
-	arsort( $totals );
-	return $totals;
-}
-
-/**
  * The detector: one card per crawler family whose reads moved by a meaningful
  * margin between the two windows, ranked by absolute change and capped.
  *
@@ -145,8 +120,8 @@ function snt_mr_family_totals( $rows ) {
  */
 function snt_mr_family_delta_cards( $current_rows, $prior_rows, $days ) {
 	$days    = max( 1, (int) $days );
-	$cur_tot = snt_mr_family_totals( $current_rows );
-	$pri_tot = snt_mr_family_totals( $prior_rows );
+	$cur_tot = snt_mr_sum_hits_by( $current_rows, 'family' );
+	$pri_tot = snt_mr_sum_hits_by( $prior_rows, 'family' );
 
 	// A window with no reads is missing data, not a baseline of zero. Both
 	// sides must have something to say before anything is compared. The

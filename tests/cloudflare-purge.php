@@ -2,11 +2,10 @@
 /**
  * Standalone test: Cloudflare BLOCKING purge accept-confirmation (v8.7.0).
  *
- * The fast auto-purge path stays non-blocking (sn_cf_purge_everything); the
- * verified-purge path (the manual "Purge All Caches" button) routes CF through
- * sn_cf_purge_everything_verified() — a blocking request that reads CF's real
- * {success:true} body so the theme's per-leg report carries an actual
- * accept-confirmation instead of a fire-and-forget guess.
+ * The verified-purge path (the manual "Purge All Caches" button) routes CF
+ * through sn_cf_purge_everything_verified(): a blocking request that reads CF's
+ * real {success:true} body, so the theme's per-leg report carries an actual
+ * accept-confirmation. Only a confirmed purge is recorded as done.
  *
  * Run: php tests/cloudflare-purge.php
  * @package SignalNoiseTools
@@ -34,6 +33,8 @@ function wp_remote_retrieve_response_code( $r ) { return is_array( $r ) ? (int) 
 $GLOBALS['__opts'] = array();
 function update_option( $k, $v, $a = null ) { $GLOBALS['__opts'][ $k ] = $v; return true; }
 function get_option( $k, $d = false ) { return $GLOBALS['__opts'][ $k ] ?? $d; }
+$GLOBALS['__sched'] = array();
+function wp_schedule_single_event( $at, $hook, $args = array() ) { $GLOBALS['__sched'][ $hook ] = $at - time(); return true; }
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
@@ -69,7 +70,7 @@ $body = json_decode( (string) ( $req['args']['body'] ?? '' ), true );
 ok( is_array( $body ) && ! empty( $body['purge_everything'] ), 'body requests purge_everything' );
 
 $stored = $GLOBALS['__opts']['sn_cf_last_purge'] ?? array();
-ok( ! empty( $stored['verified'] ) && true === ( $stored['cf_success'] ?? null ), 'last-purge option records the verified confirmation' );
+ok( 'all' === ( $stored['kind'] ?? '' ) && 'purge' === ( $stored['mode'] ?? '' ) && isset( $GLOBALS['__opts']['sn_cf_last_zone_purge'] ), 'a confirmed purge stamps the last purge and the zone-purge time' );
 
 // --- Scenario 3: CF says {success:false} → cf_success=false --------------
 echo "\nGroup: CF failure body\n";
@@ -86,6 +87,19 @@ $GLOBALS['__http'] = array();
 $r = sn_cf_purge_everything_verified();
 ok( false === $r['accepted'] && false === $r['cf_success'], 'a 403 is neither accepted nor a success' );
 ok( 403 === $r['http'], 'the non-200 code surfaces in the report' );
+
+// --- Scenario 5: a purge Cloudflare did not confirm is not recorded as done
+echo "\nGroup: an unconfirmed purge stamps no purge time\n";
+foreach ( array( array( 200, '{"success":false}' ), array( 403, '{}' ), array( 429, '{}' ), array( 500, '{}' ) ) as [ $code, $body ] ) {
+	$GLOBALS['__cf_reply'] = array( 'body' => $body, 'response' => array( 'code' => $code ) );
+	$GLOBALS['__opts']     = array( 'sn_cf_api_token' => 'CFTOKEN', 'sn_cf_zone_id' => 'ZONE123' );
+	$GLOBALS['__sched']    = array();
+	$r = sn_cf_purge_everything_verified();
+	ok( array( 'accepted' => 200 === $code, 'http' => $code, 'cf_success' => false ) === $r, "$code: the report says what Cloudflare answered" );
+	ok( ! isset( $GLOBALS['__opts']['sn_cf_last_purge'] ) && ! isset( $GLOBALS['__opts']['sn_cf_last_zone_purge'] ), "$code: neither purge time is written" );
+	$later = $code >= 429;
+	ok( ( $later ? array( 'sn_cf_purge_retry' => 60 ) : array() ) === $GLOBALS['__sched'] && ( $later ? null : $code ) === ( $GLOBALS['__opts']['sn_cf_purge_failure']['http'] ?? null ), $later ? "$code: one retry is booked a minute out" : "$code: the refusal is recorded, no retry" );
+}
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

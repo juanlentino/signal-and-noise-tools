@@ -244,7 +244,7 @@ function snt_ml_reader_unavailable( $reason, $from, $to ) {
  * outbound calls. Both callers land on the SAME transient: the snapshot asks
  * snt_mr_fetch( SN_MR_SNAPSHOT_DAYS ) and this pipeline asks
  * snt_mr_fetch( SN_MR_SERIES_WINDOW, 'aggregate' ) — 30 and 30, and 'aggregate'
- * is that parameter's default — so both build cache key `sn_mr_rows_30_aggregate`
+ * is that parameter's default, so both build the same snt_mr_cache_key()
  * against a 15-minute TTL. Running second, we read what the snapshot just warmed.
  *
  * A failed fetch is NOT cached, so a broken sensor costs one extra request an
