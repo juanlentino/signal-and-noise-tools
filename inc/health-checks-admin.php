@@ -6,8 +6,8 @@
  * sn_handle_admin_post in inc/admin-post-handler.php (matches cf_save /
  * pl_save). Per-action nonce (sn_health_scan) through admin-post.php.
  *
- * Uses the bespoke .sn-fieldset / .sn-field / .sn-card-grid design
- * system (matches cloudflare-purge.php, plausible-admin.php).
+ * Uses the bespoke .sn-fieldset / .sn-field design system (matches
+ * cloudflare-purge.php, plausible-admin.php).
  *
  * @package SignalNoiseTools
  * @since 3.5.0

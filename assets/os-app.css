@@ -638,7 +638,7 @@ html[data-os-display="standalone"] .snt-app textarea {
 	color: var(--os-ui-fg);
 	border-color: var(--os-ui-border);
 }
-.snt-app[data-os-app] :is(.sn-uw-loading, .sn-uw-meta, .sn-uw-quiet, .sn-uw-avail, .sn-uw-inc-detail),
+.snt-app[data-os-app] :is(.sn-uw-loading, .sn-uw-meta, .sn-uw-quiet, .sn-uw-inc-detail),
 .snt-app[data-os-app] .sn-an-uptime > summary::after {
 	color: var(--os-ui-fg-muted);
 }
