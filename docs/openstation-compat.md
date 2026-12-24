@@ -766,15 +766,12 @@ anything already carrying `os-action`).
 view's HTML by assigning it to a `<template>` element's `innerHTML` and then
 patching the resulting nodes into the window — a morph that matches children
 positionally and syncs attributes, REMOVING any attribute the server's node
-does not carry (so a client-written marker attribute never survives a paint;
-admin.js marks bound elements with a property instead) — and script nodes
+does not carry (so a client-written marker attribute never survives a paint) —
+and script nodes
 created by the parser that way are never executed, by the HTML spec, not by an
 OpenStation choice. The leaves' inline bootstraps therefore need re-creating after each
 paint: the rewrite marks them `data-snt-exec` and `assets/os-host.js` clones
-each one once so it runs. The same paint boundary is why
-`assets/admin.js` grew `window.snAdmin.init( root )` — a `DOMContentLoaded`
-binding fires once, and a window's markup arrives long afterwards and again on
-every action.
+each one once so it runs.
 
 **`WP_HTML_Tag_Processor` is the rewrite tool, and it is core's, not
 upstream's.** The pass over captured HTML runs on WordPress core's HTML API
@@ -795,7 +792,8 @@ each style and script handle to the window's own companion lists, registering
 any that is not registered yet with the same localized data the classic
 enqueue functions attach (by calling the same data-building functions, never
 by copying their literals). One handle is new: `snt-os-host`, the host script,
-which depends on `sn-admin`.
+which has no dependency. `assets/admin.js` is a classic-page script: no window
+loads it.
 
 **The dock.** `inc/desktop-mode-dock.php` no longer injects a manual
 `sn-dashboard` item through `openstation_dock_items`; the app registers its own
@@ -863,16 +861,6 @@ keys `snt_analytics_view_reset_params()` returns. A host that re-derived
 those rules would be a second implementation of the page's URL contract,
 free to drift; calling them is why a classic URL and a window state stay
 the same fact.
-
-**One limitation, restated from the host-one fold.** `assets/admin.js`
-persists each analytics panel's collapse state in `localStorage` and
-restores it in a pass that runs once, over `document`, at parse time —
-outside `window.snAdmin.init( root )`, which is the only thing the host
-re-arms after a paint. Inside a window the panels still open and close (the
-toggle is a delegated document listener), but a panel does not come back
-the way the reader left it. Recorded rather than fixed: moving the restore
-into `init()` is a change to the classic page's behaviour as well, and no
-one asked for one.
 
 ## The native windows — both hosts rebuilt in the shell's idiom (#1083)
 

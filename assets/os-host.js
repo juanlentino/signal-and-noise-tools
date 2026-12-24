@@ -14,17 +14,14 @@
  * therefore KEEPS its node identity (and its listeners), and `zt`'s second
  * loop — `for (const o of Array.from(e.attributes)) n.hasAttribute(o.name) ||
  * … || e.removeAttribute(o.name)` (26430) — REMOVES every attribute the
- * server's node does not carry. Three consequences this file exists for:
+ * server's node does not carry. Two consequences this file exists for:
  *
  *   1. A `<script>` that arrives with a paint does not run: a node morphed in
  *      place is never re-prepared, so a leaf's inline block (a chart's data, a
  *      bootstrap call) would silently do nothing. The rewrite pass marks every
  *      such block `data-snt-exec`; this file re-creates each marked node once,
  *      which is the only way to make a parsed-in script run.
- *   2. assets/admin.js binds on DOMContentLoaded, which fired long before the
- *      window opened and never fires again. It now publishes an idempotent
- *      `window.snAdmin.init( root )`; this file calls it after every paint.
- *   3. The leaf-owned scripts the host appends (Cron's buttons, the
+ *   2. The leaf-owned scripts the host appends (Cron's buttons, the
  *      uptime panel, the provenance stepper, the analytics brush) each
  *      armed themselves ONCE, against the window's first paint, which
  *      holds nothing but a spinner. This file therefore dispatches a
@@ -39,8 +36,7 @@
  *
  * WHAT IT DOES NOT DO. It never reloads, never fetches, and knows no endpoint:
  * every request in these windows is the framework's own dispatch. It is plain
- * ES2019 with no dependency beyond the seam admin.js publishes, and no build
- * step — the rest of the plugin's JS is written the same way.
+ * ES2019 with no dependency and no build step, like the rest of the plugin's JS.
  *
  * HOW A PAINT IS KNOWN (#1609). The runtime announces one: each view
  * callable queues `$os->effects->add( 'snt-paint', array( 'anchor' => … ) )`,
@@ -170,15 +166,12 @@
 
 	/**
 	 * One pass over a freshly painted root, in the only order that works:
-	 * scripts first (a leaf's own behaviour may create the markup the next two
-	 * steps read), then the admin.js seam (which HIDES every section panel but
-	 * the active one), then the anchor — scrolling to a section that a panel
-	 * switch is about to hide would land nowhere.
+	 * scripts first (a leaf's own behaviour may create the markup the next
+	 * steps read), then the anchor.
 	 *
-	 * The paint event is LAST, after all three: a leaf script that re-arms on
-	 * it must see the markup the scripts step created and the panel state the
-	 * seam applied, and an anchor scroll must not be undone by a leaf script
-	 * painting into the section underneath it.
+	 * The paint event is LAST: a leaf script that re-arms on it must see the
+	 * markup the scripts step created, and an anchor scroll must not be undone
+	 * by a leaf script painting into the section underneath it.
 	 *
 	 * @param {Element} root App root.
 	 */
@@ -225,9 +218,6 @@
 	function pass( root, anchor ) {
 		runScripts( root );
 		renudgeTables( root );
-		if ( window.snAdmin && typeof window.snAdmin.init === 'function' ) {
-			window.snAdmin.init( root );
-		}
 		scrollToAnchor( root, anchor );
 		mioSync( root );
 		document.dispatchEvent( new CustomEvent( 'snt:paint', { detail: { root: root } } ) );
