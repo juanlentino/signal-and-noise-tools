@@ -119,13 +119,6 @@ add_filter( 'rest_request_after_callbacks', 'snt_plugin_registry_probe', 10, 3 )
  * @return bool Whether a poisoned cache was dropped.
  */
 function snt_plugin_registry_repair() {
-	if ( ! function_exists( 'get_plugins' ) && defined( 'ABSPATH' ) && is_readable( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-	if ( ! function_exists( 'get_plugins' ) || ! function_exists( 'wp_cache_delete' ) ) {
-		return false;
-	}
-
 	$active = get_option( 'active_plugins' );
 	if ( ! is_array( $active ) || array() === $active ) {
 		return false;

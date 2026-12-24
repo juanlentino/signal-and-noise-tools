@@ -71,9 +71,6 @@ if ( defined( 'SN_LOGIN_BYPASS' ) && SN_LOGIN_BYPASS ) {
 // v2.1.1 hardening (surfaced by a real login lockout in production):
 // require both signals. If the file is gone, the ghost option entry is
 // no longer authoritative — our module activates and serves the slug.
-if ( ! function_exists( 'is_plugin_active' ) ) {
-	include_once ABSPATH . 'wp-admin/includes/plugin.php';
-}
 $wps_basename = 'wps-hide-login/wps-hide-login.php';
 $wps_file     = WP_PLUGIN_DIR . '/' . $wps_basename;
 if ( is_plugin_active( $wps_basename ) && file_exists( $wps_file ) ) {
