@@ -3,7 +3,7 @@
  * S&N Dashboard, Integrity > Reports: the motion report, mirroring the
  * classic `sn_health_render_motion_report()` (inc/health-render-motion.php).
  *
- * Split out of tools-reports-parts.php (line cap) on 2026-10-11, when the
+ * In a file of its own (line cap) since 2026-10-11, when the
  * uncovered table came out of its fold (owner rule: no collapsible sections).
  * The card reads top-down: the headline numbers as the finding, then the
  * uncovered declarations as a capped ledger whose "+N more" line counts what

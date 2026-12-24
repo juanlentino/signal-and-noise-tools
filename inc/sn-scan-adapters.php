@@ -50,8 +50,7 @@ const SNT_SN_SCAN_CONF_EMDASH             = 0.85;
 const SNT_SN_SCAN_CONF_PATTERN_ADOPTION   = 0.7;
 
 /**
- * Registry: scan_type => adapter callable. Mirrors inc/ml-pipelines.php's
- * snt_ml_pipelines() registry pattern for house-style consistency.
+ * Registry: scan_type => adapter callable.
  *
  * @return array<string,callable>
  */

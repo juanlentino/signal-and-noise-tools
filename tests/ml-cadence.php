@@ -10,8 +10,7 @@
  *     the publish verdict (a partial answer is real — and the envelope says
  *     the cron section was skipped);
  *   - the health adapter maps flags → the standard envelope (one finding per
- *     flag, no fabrication on malformed rows);
- *   - the pipeline wrapper's 500/ok shapes.
+ *     flag, no fabrication on malformed rows).
  * Run: php tests/ml-cadence.php
  * @since plugin v10.22.0
  */
@@ -292,11 +291,6 @@ $check = sn_health_check_ml_cadence();
 ok( 'Cadence deviations' === $check['label'] && 1 === $check['count'], 'adapter packs one finding per flag' );
 ok( false !== strpos( (string) $check['findings'][0]['subject_label'], 'Publishing' ), 'the publish flag names its subject' );
 ok( false !== strpos( (string) $check['findings'][0]['note'], 'z ' ) && false !== strpos( (string) $check['findings'][0]['note'], 'expected gap' ), 'the note carries the z and the humanized gaps' );
-
-echo "\nGroup: the pipeline wrapper\n";
-require __DIR__ . '/../inc/ml-pipelines.php';
-$via = snt_ml_run( 'cadence-flags', array() );
-ok( is_array( $via ) && true === $via['ok'] && 1 === count( $via['flags'] ), 'registry route returns the live envelope' );
 
 echo "\nGroup: views rhythm — the pure statistic (traffic rhythm flags)\n";
 // R4 row: "the deterministic cadence watch extended from cron to views" —

@@ -4,8 +4,8 @@
  *
  * Split from inc/ml-link-isolation.php, which requires it. Pages joined the
  * graph as sources and targets, matched by their whole path so a tag archive
- * (/tag/uses/) never counts as a link to a page (/about/uses/). The isolation
- * report itself stays notes-only. No hooks, no network.
+ * (/tag/uses/) never counts as a link to a page (/about/uses/). No hooks, no
+ * network.
  *
  * @package SignalNoiseTools
  */

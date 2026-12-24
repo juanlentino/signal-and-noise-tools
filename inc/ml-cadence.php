@@ -46,7 +46,7 @@
  *
  * Consumed by the health check (inc/health-check-ml-cadence.php — the cached
  * 24h scan carries the count to the health widget + attention badge with
- * zero pageload compute) and the 'cadence-flags' pipeline / read-door tool.
+ * zero pageload compute) and the 'cadence-flags' ability.
  *
  * @package SignalNoiseTools
  * @since 10.22.0
@@ -90,12 +90,12 @@ function snt_ml_views_rhythm( $weeks, $current ) {
 	if ( count( $weeks ) < SNT_ML_RHYTHM_MIN_WEEKS ) {
 		return null;
 	}
-	$median = snt_ml_views_median( $weeks );
+	$median = (float) snt_ml_median( $weeks );
 	$devs   = array();
 	foreach ( $weeks as $w ) {
 		$devs[] = abs( $w - $median );
 	}
-	$mad = snt_ml_views_median( $devs );
+	$mad = (float) snt_ml_median( $devs );
 	if ( $mad <= 0.0 ) {
 		return array( 'z' => null, 'median' => (int) $median, 'current' => (int) $current );
 	}
@@ -103,19 +103,6 @@ function snt_ml_views_rhythm( $weeks, $current ) {
 	// threshold keeps the same "three sigmas" meaning the cron path uses.
 	$z = ( $median - (int) $current ) / ( 1.4826 * $mad );
 	return array( 'z' => $z < 0 ? 0.0 : (float) $z, 'median' => (int) $median, 'current' => (int) $current );
-}
-
-/**
- * Median of a numeric array. Even counts average the middle pair.
- *
- * @param array $values Non-empty numeric array.
- * @return float
- */
-function snt_ml_views_median( $values ) {
-	sort( $values );
-	$n = count( $values );
-	$m = (int) floor( $n / 2 );
-	return 0 === $n % 2 ? ( $values[ $m - 1 ] + $values[ $m ] ) / 2.0 : (float) $values[ $m ];
 }
 
 /**

@@ -9,6 +9,8 @@
  *   - The month's total is added to as it is stored at that moment. When the
  *     database does not answer, the copy in hand is added to; without a copy
  *     nothing is written.
+ *   - The Copilot, Agents and Other figures beside the budget are added to as
+ *     they are stored too, and no stored month of theirs gets smaller.
  *
  * Run: php tests/ai-month-budget.php
  */
@@ -208,6 +210,30 @@ ok( array() === $bad, 'a call that ended meanwhile stays in the total when one r
 $from( 'warm' );
 $GLOBALS['__db'] = array();
 ok( array( array( $month => 0.0035 ), array( $month => array( 'insights' => 0.0035 ) ) ) === $call(), 'lists that are no longer stored start anew' );
+
+// ── The Copilot, Agents and Other figures beside the budget ──
+require_once __DIR__ . '/../inc/ai-copilot-spend.php';
+// This request holds a copy from before another one stored more; the reads at these positions get no answer. Returns the list as stored then.
+$bucket = static function ( $delta, array $silent = array() ) use ( $reset, $store, $other, $wpdb, $month ) {
+	$reset();
+	$store( SN_AI_OTHER_SPEND_OPT, array( $month => 1 ) );
+	get_option( SN_AI_OTHER_SPEND_OPT );
+	$other( SN_AI_OTHER_SPEND_OPT, array( '2020-01' => 2, $month => 6 ) );
+	$wpdb->reads  = 0;
+	$wpdb->silent = $silent;
+	snt_ai_copilot_bump_month( SN_AI_OTHER_SPEND_OPT, $delta );
+	return $GLOBALS['__db'][ SN_AI_OTHER_SPEND_OPT ];
+};
+ok( array( '2020-01' => 2, $month => 6.5 ) === $bucket( 0.5 ), 'a call beside the budget adds its cost to the months as they are stored' );
+ok( array( '2020-01' => 2, $month => 7 ) === $bucket( 1 ), 'and one without a price adds one to the count, still an int' );
+$bad = array();
+foreach ( range( 1, 4 ) as $i ) {
+	foreach ( range( 1, 4 ) as $width ) {
+		$is = $bucket( 0.5, range( $i, $i + $width - 1 ) );
+		if ( 2 !== ( $is['2020-01'] ?? null ) || $is[ $month ] < 6 ) { $bad[] = "$i to " . ( $i + $width - 1 ); }
+	}
+}
+ok( array() === $bad, 'whichever of its reads get no answer, no stored month gets smaller' . ( $bad ? '. Not so without reads ' . implode( ', ', $bad ) : '' ) );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

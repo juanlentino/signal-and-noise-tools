@@ -7,8 +7,8 @@
  * contract (null not-built / [] no-path / row), the pre-upgrade-artifact case
  * that motivates the third way — clusters WITHOUT 'path' keys must read as
  * unknown, never as "no path", because the option outlives the code that wrote
- * it — the pipeline envelope, and the renderer's self-gating (including the
- * publicly-viewable gate on neighbours: the artifact rebuild coalesces ~30s
+ * it — and the renderer's self-gating (including the publicly-viewable gate on
+ * neighbours: the artifact rebuild coalesces ~30s
  * behind a retraction, and a chain must not leak a retracted title).
  *
  * Run: php tests/ml-paths.php
@@ -74,7 +74,6 @@ if ( ! function_exists( 'get_the_title' ) ) { function get_the_title( $id ) { re
 if ( ! function_exists( 'get_permalink' ) ) { function get_permalink( $id ) { return 'https://juanlentino.com/notes/n' . (int) $id . '/'; } }
 
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/ml-artifacts.php';
 require __DIR__ . '/../inc/ml-paths.php';
 require __DIR__ . '/../inc/ml-paths-render.php';
@@ -113,18 +112,6 @@ ok( array() === snt_ml_path_for_post( 99 ), 'a post on no path → [] — a REAL
 $GLOBALS['__locked'] = array( 12 => 'pw' );
 ok( array() === snt_ml_path_for_post( 10 ) && 2 === ( snt_ml_path_for_post( 21 )['position'] ?? 0 ), 'one of its notes has a password: the path waits for the next build, and the other path stays' );
 $GLOBALS['__locked'] = array();
-
-echo "\nGroup: the pipeline envelope\n";
-ok( isset( snt_ml_pipelines()['reading-path'] ) && 11 === count( snt_ml_pipelines() ), "the registry carries 'reading-path' as pipeline #10 of eleven (reader-anomalies is #11)" );
-$e = snt_ml_run( 'reading-path', array() );
-ok( is_wp_error( $e ) && 'snt_ml_invalid_args' === $e->get_error_code(), 'missing post_id refuses 400' );
-$r = snt_ml_run( 'reading-path', array( 'post_id' => 10 ) );
-ok( is_array( $r ) && true === $r['ok'] && 2 === $r['path']['position'], 'the dispatcher resolves a chained post' );
-$n = snt_ml_run( 'reading-path', array( 'post_id' => 99 ) );
-ok( is_array( $n ) && true === $n['ok'] && null === $n['path'], 'on-no-path is ok:true path:null — an answer, not an error' );
-$GLOBALS['__options'] = array();
-$nb = snt_ml_run( 'reading-path', array( 'post_id' => 10 ) );
-ok( is_wp_error( $nb ) && 'snt_ml_not_built' === $nb->get_error_code(), 'not-built is the 503 — the caller can tell it from no-path' );
 
 echo "\nGroup: the renderer self-gates\n";
 $GLOBALS['__options'][ SNT_ML_TOPICS_OPT ] = array(

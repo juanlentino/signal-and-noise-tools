@@ -1,8 +1,7 @@
 <?php
 /**
  * Standalone tests for near-duplicate cousin detection (v10.16.0):
- * inc/ml-cousins.php + the 'near-duplicates' pipeline registration +
- * the signal-noise/near-duplicate-scan ability.
+ * inc/ml-cousins.php + the signal-noise/near-duplicate-scan ability.
  *
  * Fixture design notes (per the repo's stub-drift + echo-testing rules):
  *   - get_posts() FILTERS the registry by post_type + post_status and
@@ -52,14 +51,6 @@ if ( ! function_exists( '__' ) ) {
 $GLOBALS['__test_actions'] = array();
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( $tag, $cb, $p = 10, $a = 1 ) { $GLOBALS['__test_actions'][ $tag ][] = $cb; return true; }
-}
-// Pass-through apply_filters (registry pattern from tests/ml-kernel.php).
-$GLOBALS['__filters'] = array();
-if ( ! function_exists( 'apply_filters' ) ) {
-	function apply_filters( $h, $v ) {
-		foreach ( $GLOBALS['__filters'][ $h ] ?? array() as $cb ) { $v = $cb( $v ); }
-		return $v;
-	}
 }
 
 // Fixture post factory — WP_Post field names, real shapes.
@@ -118,7 +109,6 @@ if ( ! function_exists( 'get_posts' ) ) {
 
 // ─── Load the SUT (kernel is PURE — required directly, no stubs) ─────
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-cousins.php';
 require __DIR__ . '/../inc/abilities-corpus.php';
@@ -180,21 +170,6 @@ ok( 2 === $lo_clamp['pair_count'], 'clamped floor still finds exactly the two de
 $hi_clamp = snt_ml_cousin_pairs( 5 );
 ok( 0.95 === $hi_clamp['threshold'] && 1 === $hi_clamp['pair_count'], 'threshold 5 clamps DOWN to the 0.95 ceiling' );
 
-// ─── Pipeline registry: 'near-duplicates' ships next to 'related' ────
-$map = snt_ml_pipelines();
-ok( isset( $map['near-duplicates'] ) && 'snt_ml_pipeline_near_duplicates' === $map['near-duplicates'],
-	"'near-duplicates' ships in the registry, bound to snt_ml_pipeline_near_duplicates" );
-ok( isset( $map['related'] ), "'related' survives — the map is extended, not replaced" );
-$piped = snt_ml_run( 'near-duplicates', array() );
-ok( is_array( $piped ) && 2 === $piped['pair_count'] && 0.6 === $piped['threshold'], 'snt_ml_run with no args applies the 0.6 default' );
-$piped_high = snt_ml_run( 'near-duplicates', array( 'threshold' => 0.95 ) );
-ok( 1 === $piped_high['pair_count'], 'snt_ml_run threads the threshold through the wrapper' );
-$piped_str = snt_ml_run( 'near-duplicates', array( 'threshold' => '0.95' ) );
-ok( 1 === $piped_str['pair_count'] && 0.95 === $piped_str['threshold'], 'a numeric STRING threshold is accepted (is_numeric, then cast)' );
-$piped_junk = snt_ml_run( 'near-duplicates', array( 'threshold' => 'wide-open' ) );
-ok( 0.6 === $piped_junk['threshold'] && 2 === $piped_junk['pair_count'],
-	'a non-numeric threshold falls back to the default — never (float)-cast to 0.0 and clamped into a surprise widening' );
-
 // ─── Ability registration + wrapper delegation ───────────────────────
 $GLOBALS['__abilities'] = array();
 function wp_register_ability( $slug, $args ) { $GLOBALS['__abilities'][ $slug ] = $args; }
@@ -218,12 +193,11 @@ $out_keys = array_keys( $a['output_schema']['properties'] ?? array() );
 ok( array( 'ok', 'pairs', 'pair_count', 'threshold', 'posts_scanned', 'truncated', 'scanned_at' ) === $out_keys,
 	'output schema documents the exact envelope keys' );
 
-// Wrapper delegation: null input (bodyless GET) and an explicit threshold,
-// routed through the pipeline registry.
+// Wrapper delegation: null input (bodyless GET) and an explicit threshold.
 $w = snt_ability_corpus_near_duplicate_scan( null );
 ok( is_array( $w ) && 2 === $w['pair_count'] && 0.6 === $w['threshold'], 'wrapper on null input (bodyless GET) runs the default scan' );
 $w = snt_ability_corpus_near_duplicate_scan( array( 'threshold' => 0.95 ) );
-ok( is_array( $w ) && 1 === $w['pair_count'] && 0.95 === $w['threshold'], 'wrapper threads an explicit threshold through snt_ml_run' );
+ok( is_array( $w ) && 1 === $w['pair_count'] && 0.95 === $w['threshold'], 'wrapper threads an explicit threshold' );
 ok( array( 3, 4 ) === pair_ids( $w['pairs'][0] ), 'ability output carries the same pair shape as the impl' );
 
 echo "\nGroup: no PHP notices/warnings anywhere in the suite\n";

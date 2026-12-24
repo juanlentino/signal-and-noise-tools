@@ -15,13 +15,10 @@
  * a term's rarity is judged against everything that could go live, not just
  * what already is. The zero-vs-null discipline holds throughout: an empty
  * BODY yields ok+[] (an empty body is an ANSWER), an unknown post is
- * snt_ml_no_post (404), and unbuilt artifacts are snt_ml_not_built (503) —
- * the same contract the related pipeline pins.
+ * snt_ml_no_post (404), and unbuilt artifacts are snt_ml_not_built (503).
  *
  * Integration layer: WP calls allowed (post resolution, the corpus walk,
- * artifact meta); all arithmetic stays in the pure kernel. Registered in the
- * pipeline registry as 'extract-keywords' and 'link-candidates'
- * (inc/ml-pipelines.php).
+ * artifact meta); all arithmetic stays in the pure kernel.
  *
  * @package SignalNoiseTools
  * @since 10.17.0
@@ -194,10 +191,10 @@ if ( ! function_exists( 'snt_ml_link_candidates' ) ) {
 	 *
 	 * Reuses _snt_ml_related via snt_ml_related_for_post() under the pinned
 	 * artifact contract: rows / [] = real empty ANSWER / null = not built →
-	 * snt_ml_not_built (503), identical to the related pipeline. Already-linked
-	 * targets are matched by slug against the body's internal /notes/ hrefs
-	 * (snt_ml_extract_note_links — the same extractor the artifact build uses,
-	 * so "already linked" here means exactly what the graph signals saw).
+	 * snt_ml_not_built (503). Already-linked targets are matched by slug
+	 * against the body's internal /notes/ hrefs (snt_ml_extract_note_links —
+	 * the same extractor the artifact build uses, so "already linked" here
+	 * means exactly what the graph signals saw).
 	 * The reader re-gates publish status; the fetch below re-checks it anyway
 	 * so a stale row can never surface an unpublished slug.
 	 *

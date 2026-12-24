@@ -20,8 +20,7 @@
  * identical reason).
  *
  * Integration layer: WP calls allowed (the corpus walk); all arithmetic
- * stays in the pure kernel. Registered in the pipeline registry as
- * 'near-duplicates' (inc/ml-pipelines.php).
+ * stays in the pure kernel.
  *
  * @package SignalNoiseTools
  * @since 10.16.0

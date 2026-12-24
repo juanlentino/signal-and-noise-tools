@@ -22,7 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	defined( 'OPENSTATION_STANDALONE' ) || exit;
 }
 
-require_once __DIR__ . '/tools-reports-parts.php';
 require_once __DIR__ . '/tools-reports-contrast.php';
 require_once __DIR__ . '/tools-reports-usage.php';
 require_once __DIR__ . '/tools-reports-placement.php';
@@ -96,12 +95,12 @@ function tools_reports_data() {
 
 /**
  * check key => local renderer, mirroring `sn_health_report_renderers()`'s
- * three built-in entries. The classic registry is filterable
+ * built-in entries. The classic registry is filterable
  * (`sn_health_report_renderers`) so a module can add its own echoing
  * renderer; that filter is not replayed here — a callback registered for the
  * classic echo-based renderer would not paint kit markup, so applying it
  * would leak wp-admin HTML into this window. Any report-only check outside
- * these three still gets the same degrading fallback the classic registry
+ * these still gets the same degrading fallback the classic registry
  * gives an unknown key, so nothing that ships later renders as broken —
  * only, like the classic page, without a detail view until it is added here.
  *
@@ -113,7 +112,6 @@ function tools_reports_data() {
 function tools_reports_renderers() {
 	return array(
 		'contrast_tokens' => __NAMESPACE__ . '\\tools_reports_render_contrast',
-		'link_isolation'  => __NAMESPACE__ . '\\tools_reports_render_link_isolation',
 		'motion_scan'     => __NAMESPACE__ . '\\tools_reports_render_motion',
 		'indexing'        => __NAMESPACE__ . '\\tools_reports_render_indexing', // 2026-10-22.
 		'unmatched_paths' => __NAMESPACE__ . '\\tools_reports_render_unmatched', // 2026-10-29.

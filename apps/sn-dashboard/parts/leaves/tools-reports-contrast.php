@@ -3,7 +3,7 @@
  * S&N Dashboard, Integrity > Reports: the contrast report, mirroring the
  * classic `sn_health_render_contrast_report()` (inc/health-render-contrast.php).
  *
- * Split out of tools-reports-parts.php (line cap) on 2026-10-11, when its
+ * In a file of its own (line cap) since 2026-10-11, when its
  * three folds came out (owner rule: no collapsible sections). The card leads
  * with one tile per tier and the rendered-tier line; the usage tier, the
  * placement-dependent pairings and the hedged arithmetic tier follow as open
