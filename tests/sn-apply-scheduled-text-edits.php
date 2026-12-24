@@ -1,12 +1,14 @@
 <?php
 /**
- * Tests: a text edit leaves a scheduled post scheduled.
+ * Tests: sentence_replace, link_reshape, unlink and a batch of edits leave a
+ * scheduled post scheduled.
  *
  * WordPress publishes a scheduled post on any write once its time is less than
- * a minute away or has passed. sentence_replace, link_reshape, unlink and a
- * batch of edits then refuse the post and write nothing. A post scheduled for
- * later takes the edit and keeps its status and its date. In revision mode the
- * edit is stored as a revision, and the post itself is not written.
+ * a minute away or has passed. These edits then refuse the post and write
+ * nothing. A post scheduled for later takes the edit and keeps its status and
+ * its date. In revision mode the edit is stored as a revision, and the post
+ * itself is not written. A published post whose date is still ahead becomes
+ * scheduled on any write, and the answer says so with a 500.
  *
  * Run: SNT_WP_HTML_API=<wp>/wp-includes/html-api php tests/sn-apply-scheduled-text-edits.php
  */
@@ -21,10 +23,10 @@ $hash = snt_corpus_content_hash( $body );
 $mine = array( 'phrase' => $text, 'replacement' => 'My own words are long enough as well.' );
 $word = array( 'phrase' => 'next', 'replacement' => 'after this', 'fingerprint' => snt_ai_drift_fingerprint( $body, 'next', strpos( $body, 'next' ) ) );
 
-/** Store post 7, scheduled for a time this many seconds from now. Returns its row. */
-function scheduled( $seconds ) {
+/** Store post 7, dated this many seconds from now. Returns its row. */
+function scheduled( $seconds, $status = 'future' ) {
 	$date = gmdate( 'Y-m-d H:i:s', time() + $seconds );
-	snt_door_post( 7, $GLOBALS['body'], array( 'post_status' => 'future', 'post_date' => $date, 'post_date_gmt' => $date ) );
+	snt_door_post( 7, $GLOBALS['body'], array( 'post_status' => $status, 'post_date' => $date, 'post_date_gmt' => $date ) );
 	return $GLOBALS['db']['posts'][7];
 }
 
@@ -49,6 +51,11 @@ foreach ( array(
 	$r      = snt_door( $type, 7, $payload, $hash, false );
 	$after  = $GLOBALS['db']['posts'][7];
 	ok( $r['applied'] && $body !== $after['post_content'] && $before === array_replace( $after, array( 'post_content' => $body ) ), "$what: a post scheduled for next month takes the edit, and only its text changes" );
+	scheduled( DAY_IN_SECONDS, 'publish' );
+	$r     = snt_door( $type, 7, $payload, $hash, false );
+	$after = $GLOBALS['db']['posts'][7];
+	ok( ! $r['applied'] && 'snt_sn_apply_schedule_violation' === $r['code'] && 500 === $r['status'], "$what: a published post dated tomorrow answers a 500 that names the change of status" );
+	ok( 'future' === $after['post_status'] && $body !== $after['post_content'], '...the text is stored, and the post is scheduled for its date' );
 }
 
 echo "\nResult: $pass passed, $fail failed.\n";

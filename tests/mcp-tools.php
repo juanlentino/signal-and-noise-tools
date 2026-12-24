@@ -421,6 +421,12 @@ $GLOBALS['__abilities']['signal-noise/ai-pair-suggest'] = new SN_Test_Ability( '
 $unsaid_tool = sn_mcp_project_tool( $GLOBALS['__abilities']['signal-noise/ai-pair-suggest'], SN_MCP_DOOR_RW );
 ok( array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true ) === $unsaid_tool['annotations'], 'undeclared (null, as core stores it): readOnlyHint false, destructiveHint true; the declared idempotent:true is kept' );
 
+// --- A declared false is false: sn-apply's own three annotations. ---
+$apply_tool = sn_mcp_project_tool( new SN_Test_Ability( 'signal-noise/sn-apply', array(
+	'meta' => array( 'annotations' => array( 'readonly' => false, 'destructive' => true, 'idempotent' => true ) ),
+) ), SN_MCP_DOOR_RW );
+ok( array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true ) === $apply_tool['annotations'], 'declared readonly:false, destructive:true, idempotent:true -> the same three as hints' );
+
 // --- A read-only ability (readonly:true declared) cannot be destructive by
 //     definition — destructiveHint resolves to false even with no explicit
 //     'destructive' key. ---

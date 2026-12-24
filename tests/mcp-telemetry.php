@@ -711,6 +711,7 @@ class SN_Test_Summary_Wpdb {
 	public $rows3      = array();
 	public $rows4      = array();
 	public $fail_on    = 0; // 1 = first select fails, 2 = second, 3 = third.
+	public $asked      = array();
 	private $n         = 0;
 	public function prepare( $sql, ...$a ) {
 		foreach ( $a as $v ) {
@@ -720,6 +721,7 @@ class SN_Test_Summary_Wpdb {
 	}
 	public function get_results( $sql, $mode = null ) {
 		++$this->n;
+		$this->asked[] = $sql;
 		if ( $this->fail_on === $this->n ) {
 			$this->last_error = 'Table \'wp_sn_tool_call\' doesn\'t exist';
 			return array();
@@ -761,6 +763,14 @@ ok( 'signal-noise__sn-apply' === $sum['by_change_type'][0]['tool_name'], 'summar
 ok( 2 === $sum['by_change_type'][1]['calls'] && 'conflict' === $sum['by_change_type'][1]['outcome'], 'summary: per-change-type CONFLICT rate is readable — the signal for whether a fingerprint granularity is right' );
 ok( 'snt_sn_apply_fingerprint_stale' === $sum['by_error_code'][0]['error_code'], 'summary: error_code reaches the grouped read path' );
 ok( 'signal-noise__sn-apply' === $sum['by_error_code'][0]['tool_name'] && 'conflict' === $sum['by_error_code'][0]['outcome'], 'summary: error_code remains attributable per tool and outcome' );
+
+foreach ( array(
+	0 => ' GROUP BY tool_name, door, outcome ORDER BY calls DESC, tool_name ASC',
+	1 => ' AND change_type IS NOT NULL GROUP BY tool_name, change_type, outcome ORDER BY calls DESC, change_type ASC, tool_name ASC',
+	2 => ' AND error_code IS NOT NULL GROUP BY tool_name, error_code, outcome ORDER BY calls DESC, tool_name ASC, error_code ASC',
+) as $i => $end ) {
+	ok( str_ends_with( $sw->asked[ $i ], $end ), 'summary: read ' . ( $i + 1 ) . " filters, groups and sorts by$end" );
+}
 
 // Honest zero.
 $sw->reset(); $sw->rows1 = array(); $sw->rows2 = array(); $sw->rows3 = array(); $sw->rows4 = array();

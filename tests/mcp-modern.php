@@ -162,6 +162,10 @@ ok( isset( $r['payload']['result']['messages'] ) && ! isset( $r['payload']['resu
 $body = json_encode( array( 'jsonrpc' => '2.0', 'id' => 9, 'method' => 'server/discover', 'params' => array( '_meta' => meta() ) ) );
 $r = sn_mcp_dispatch_body( $body, SN_MCP_DOOR_RW, array( 'mcp-protocol-version' => V, 'mcp-method' => 'server/discover' ) );
 ok( 200 === $r['status'] && isset( $r['payload']['result']['_meta'][ META . 'serverInfo' ] ), 'the rw door serves the modern era with its own serverInfo' );
+$GLOBALS['__abilities']['signal-noise/ai-pair-suggest'] = new SN_Test_Ability( 'signal-noise/ai-pair-suggest', array() );
+$body = json_encode( array( 'jsonrpc' => '2.0', 'id' => 10, 'method' => 'tools/list', 'params' => array( '_meta' => meta() ) ) );
+$r = sn_mcp_dispatch_body( $body, SN_MCP_DOOR_RW, array( 'mcp-protocol-version' => V, 'mcp-method' => 'tools/list' ) );
+ok( array( 'signal-noise__ai-pair-suggest' ) === array_column( $r['payload']['result']['tools'] ?? array(), 'name' ), 'tools/list on the rw door lists the rw door\'s tools, not the read door\'s' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
