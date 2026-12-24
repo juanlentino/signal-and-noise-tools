@@ -120,8 +120,8 @@ function sn_now_build_body( $sections ) {
  * day the page was rebuilt. The page regenerates on every save, identical
  * re-saves included (sn_now_page_save() keeps the stamp then, #1228), so a
  * build-time date moved the visible date while the list stayed the same.
- * Falls back to today only when no list is stored (the theme's file content)
- * or the stamp cannot be read.
+ * Falls back to today only when no list is stored or
+ * the stamp cannot be read.
  *
  * @return string e.g. "September 2, 2026".
  */

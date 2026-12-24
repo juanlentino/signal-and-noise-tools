@@ -11,7 +11,7 @@
  * sync engine, and migrations untouched. Since v9.20.0 /about/uses is a real
  * CMS child Page regenerated on every save. Zero rows clears the stored
  * document and leaves the Page as it is; rows that cannot survive the text
- * format (items under a blank label, a note with no name) are refused — never
+ * format (items under a blank label, a note with no name) are refused, never
  * silently lost.
  *
  * Pair rows are INDEXED (name+note per row), so the per-group item template

@@ -20,7 +20,7 @@
  *   define( 'SN_CLOUDFLARE_API_TOKEN', 'cf-api-token-with-cache-purge-scope' );
  *   define( 'SN_CLOUDFLARE_ZONE_ID',   '32-char-zone-id' );
  *
- * Or via Appearance → Signal & Noise → Cloudflare. Constants take
+ * Or in the plugin's own Cloudflare settings. Constants take
  * precedence over options when both are set, so wp-config can lock
  * the value against accidental admin edits.
  *

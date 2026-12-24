@@ -2,7 +2,7 @@
 /**
  * Signal & Noise Tools — Abilities API: system maintenance + deploy state.
  *
- * Five abilities covering cache/template/update housekeeping plus the
+ * Abilities covering cache/template/update housekeeping plus the
  * deploy-status surfaces:
  *   - signal-noise/purge-all-caches         (destructive, idempotent; its
  *     include_template_overrides flag replaced the removed full-reset)
@@ -11,7 +11,6 @@
  *   - signal-noise/get-deploy-status         (readonly, idempotent; force_refresh
  *     clears the update transients first — replaced the removed
  *     force-check-updates)
- *     recategorized diagnostics → ai-generation in 7.7.0)
  *
  * v8.0.0 removed the three 7.7.0-deprecated abilities this file carried
  * (full-reset, force-check-updates, list-abilities — the last replaced by

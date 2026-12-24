@@ -82,8 +82,8 @@ define( 'SNT_URL', plugin_dir_url( __FILE__ ) );
 
 // Module includes.
 require_once SNT_PATH . 'inc/word-count.php'; // v10.24.0: pure Unicode word counter (reading time, schema wordCount, AI gates)
-// v10.43.0: WordPress/openstation rename compat (PR #475, not yet in any
-// release). Zero deps of its own; every desktop-mode-* / mcp-telemetry-agents
+// v10.43.0: WordPress/openstation rename compat (PR #475).
+// Zero deps of its own; every desktop-mode-* / mcp-telemetry-agents
 // consumer below calls into it, so it loads FIRST among them.
 require_once SNT_PATH . 'inc/openstation-compat.php';
 require_once SNT_PATH . 'inc/openstation-login-redirect.php';
@@ -299,7 +299,7 @@ require_once SNT_PATH . 'inc/admin-forms/settings-accounts.php'; // Settings > A
 require_once SNT_PATH . 'inc/admin-forms/settings-analytics.php'; // Settings > Analytics: the collector, exclusion, tuning, funnels and publish window (from Measurement > Analytics), feed tracking (from RSS), the machine-readers Worker URL and the weekly insights scan
 require_once SNT_PATH . 'inc/theme-filters.php';             // v4.12.0: supply configured theme.* values to theme/plugin filters (front-end)
 require_once SNT_PATH . 'inc/reading-settings-screen.php';  // Settings > Reading: Notes per page and JSON feed items, below core's two
-require_once SNT_PATH . 'inc/now-page.php';                  // v7.5.0: /now content editor data layer + sn_now_sections/sn_now_updated feed
+require_once SNT_PATH . 'inc/now-page.php';                  // v7.5.0: /now content editor data layer
 require_once SNT_PATH . 'inc/uses-page.php';                 // v7.6.0: /uses content editor data layer (shares the /now section grammar)
 require_once SNT_PATH . 'inc/admin-forms/now-page.php';      // v7.5.0: Content → Now Page editor form
 require_once SNT_PATH . 'inc/admin-forms/uses-page.php';     // v7.6.0: Content → Uses Page editor form
@@ -743,7 +743,7 @@ require_once __DIR__ . '/inc/archive-push-confirm.php'; // hourly: the Archive's
 require_once __DIR__ . '/inc/archive-push-admin.php'; // 21.1.0: its fieldset on the classic Tools > Provenance page.
 require_once __DIR__ . '/inc/ability-run-client.php';   // v7.7.2: annotation-derived verb map + shared run-path JS client.
 require_once __DIR__ . '/inc/abilities-rate-gate.php';  // v10.34.0: per-user courtesy throttle for expensive abilities (native run-route has no rate limit of its own).
-require_once __DIR__ . '/inc/abilities-lifecycle-guard.php'; // v10.38.0: WP 7.1 forward-compat — rw kill switch + telemetry/audit on core's ability lifecycle hooks (inert pre-7.1).
+require_once __DIR__ . '/inc/abilities-lifecycle-guard.php'; // v10.38.0: rw kill switch + telemetry/audit on core's ability lifecycle hooks.
 require_once __DIR__ . '/inc/abilities-registration.php';
 require_once SNT_PATH . 'inc/abilities-analytics.php';  // v6.1.0: read-only analytics Abilities
 require_once SNT_PATH . 'inc/abilities-analytics-sections.php'; // sn-metrics' analytics sections and analytics_query (hidden abilities)
