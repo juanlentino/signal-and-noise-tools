@@ -838,7 +838,7 @@ namespace {
 
 	echo "\nGroup 12: one surface, one dock tile\n";
 	$dock = (string) file_get_contents( __DIR__ . '/../inc/desktop-mode-dock.php' );
-	$placement = snt_region( $dock, "snt_os_compat_add_filter( 'desktop_mode_dock_placement'" );
+	$placement = snt_region( $dock, "add_filter( 'openstation_dock_placement'" );
 	ok( '' !== $placement && false !== strpos( $placement, "'sn-analytics'" ) && false !== strpos( $placement, "'hidden'" ),
 		'the placement filter hides the auto-imported sn-analytics menu tile -- the shell imports every add_menu_page() entry, so without this the desktop grows a SECOND S&N Analytics, one opening the app and one opening the classic page' );
 	ok( false !== strpos( $dock, 'function snt_desktop_admin_url' ) && false !== strpos( $dock, "if ( 'sn-analytics' === \$slug )" ),

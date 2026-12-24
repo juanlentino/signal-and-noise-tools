@@ -427,8 +427,8 @@ ok( 400 === ( $invalid_response->get_error_data()['status'] ?? 0 ), 'error statu
 
 // ── Group 6: Dock Placement Filtering ─────────────────────────────────
 echo "\nGroup 6: Dock placement filtering\n";
-ok( has_filter( 'openstation_dock_placement' ) && has_filter( 'desktop_mode_dock_placement' ), 'dock placement filter is dual-registered under openstation_* and desktop_mode_*' );
-ok( has_filter( 'openstation_app_window_args' ) && has_filter( 'desktop_mode_app_window_args' ), 'native app placement filter is dual-registered without altering the app registry' );
+ok( has_filter( 'openstation_dock_placement' ), 'dock placement filter is registered' );
+ok( has_filter( 'openstation_app_window_args' ), 'native app placement filter is registered without altering the app registry' );
 
 // Enabled state
 snt_os_save_native_window_preferences( array( 'dashboard' => true, 'analytics' => true ), 1 );
@@ -437,7 +437,6 @@ ok( 'hidden' === apply_filters( 'openstation_dock_placement', 'dock', 'sn-analyt
 ok( 'dock' === apply_filters( 'openstation_dock_placement', 'dock', 'signal-noise' ), 'signal-noise enabled: app tile remains dock' );
 ok( 'dock' === apply_filters( 'openstation_dock_placement', 'dock', 'app:signal-noise' ), 'app:signal-noise enabled: app tile remains dock' );
 ok( 'dock' === apply_filters( 'openstation_dock_placement', 'dock', 'other-page' ), 'unrelated slug is passed through unchanged' );
-ok( 'hidden' === apply_filters( 'desktop_mode_dock_placement', 'dock', 'sn-theme-options' ), 'dual-hook: desktop_mode_dock_placement hides sn-theme-options when enabled' );
 $native_args = array( 'placement' => 'dock' );
 ok( 'dock' === apply_filters( 'openstation_app_window_args', $native_args, 'signal-noise' )['placement'], 'Signal & Noise is always native and remains on dock' );
 ok( 'dock' === apply_filters( 'openstation_app_window_args', $native_args, 'sn-dashboard' )['placement'], 'dashboard enabled: App Framework launcher stays on dock' );

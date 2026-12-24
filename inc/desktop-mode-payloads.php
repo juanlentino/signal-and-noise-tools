@@ -505,13 +505,8 @@ add_action( 'rest_api_init', function() {
  * total so the desktop breathes with the actual site.
  *
  * Cast to int: desktop-mode types the filtered value as int.
- *
- * Post-#475 OpenStation renames this to `openstation_living_tree_traffic`
- * (includes/living-tree/helpers.php:91) — dual-registered via
- * snt_os_compat_add_filter(), idempotent (pure function of the current
- * analytics totals), no double-fire guard needed.
  */
-snt_os_compat_add_filter( 'desktop_mode_living_tree_traffic', 'openstation_living_tree_traffic', function( $views ) {
+add_filter( 'openstation_living_tree_traffic', function( $views ) {
 	if ( ! function_exists( 'sn_analytics_range_totals' ) ) {
 		return (int) $views;
 	}

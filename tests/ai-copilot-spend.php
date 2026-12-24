@@ -128,8 +128,8 @@ $reset = static function () { $GLOBALS['__options'] = array(); $GLOBALS['__gen']
 // ── The recorder rides core's event, and the station's completion hooks are gone.
 ok( in_array( 'snt_ai_spend_record_call', $GLOBALS['__actions']['wp_ai_client_after_generate_result'] ?? array(), true ), 'the recorder is bound to core wp_ai_client_after_generate_result' );
 ok( in_array( 'snt_ai_spend_note_source', $GLOBALS['__filters']['openstation_ai_model_config'] ?? array(), true ), 'attribution reads the source off openstation_ai_model_config' );
-ok( empty( $GLOBALS['__actions']['openstation_ai_search_completed'] ) && empty( $GLOBALS['__actions']['desktop_mode_ai_search_completed'] ), 'nothing in this file listens to the station search-completed hook any more' );
-ok( empty( $GLOBALS['__actions']['openstation_agent_completed'] ) && empty( $GLOBALS['__actions']['desktop_mode_agent_completed'] ), 'nothing in this file listens to the station agent-completed hook any more' );
+ok( empty( $GLOBALS['__actions']['openstation_ai_search_completed'] ), 'nothing in this file listens to the station search-completed hook any more' );
+ok( empty( $GLOBALS['__actions']['openstation_agent_completed'] ), 'nothing in this file listens to the station agent-completed hook any more' );
 ok( array( 'max_tokens' => 9 ) === apply_filters( 'openstation_ai_model_config', array( 'max_tokens' => 9 ), array( 'source' => 'agents/runner' ) ), 'the attribution filter hands the config back untouched' );
 $reset();
 ok( 0.0 === $read( 'snt_ai_copilot_spend_this_month' ) && 0.0 === $read( 'snt_ai_agents_spend_this_month' ) && 0.0 === $read( 'snt_ai_other_spend_this_month' ), 'before any call the three readers are a recorded 0.0' );

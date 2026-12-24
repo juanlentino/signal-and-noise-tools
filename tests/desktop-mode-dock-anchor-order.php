@@ -15,7 +15,6 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m
 function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; }
 function add_action( $h, $cb = null, $p = 10, $a = 1 ) {}
 function add_filter( $h, $cb = null, $p = 10, $a = 1 ) {}
-function snt_os_compat_add_filter( $h, $cb, $p = 10, $a = 1 ) {}
 
 // Force the destination to carry BOTH an anchor AND (via the fallback $sub
 // arg) a trailing &sub= — the exact combination that exposes the ordering bug.

@@ -57,7 +57,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * (inc/mcp/mcp-tools.php), which does exactly this for our own MCP door and
  * whose comment predicted this error verbatim: "strict MCP hosts (e.g. the
  * Anthropic tool-schema validator that a client forwards to) reject". It was
- * simply never wired into a path nobody knew existed. desktop_mode_ai_tools
+ * simply never wired into a path nobody knew existed. openstation_ai_tools
  * exists to "transform the full tool list just before it goes to the provider"
  * — the right seam.
  *
@@ -70,16 +70,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Upstream: desktop-mode's converter arguably ought to normalize here itself;
  * any plugin with a union-typed read-only ability kills its Copilot.
  *
- * Post-#475 OpenStation renames this to `openstation_ai_tools`
- * (includes/ai-copilot/search.php:1124 — the real signature there is
- * `apply_filters( 'openstation_ai_tools', $tools, $context )`, a second
- * $context arg this callback never declared and doesn't need) —
- * dual-registered via snt_os_compat_add_filter(), idempotent (the
- * normalizer + prune both compute the same output from the same input every
- * call — sn_mcp_normalize_schema() is proven idempotent below in tests), no
- * double-fire guard needed.
+ * Upstream also passes a second argument, $context, which this callback does
+ * not need.
  */
-snt_os_compat_add_filter( 'desktop_mode_ai_tools', 'openstation_ai_tools', function( $tools ) {
+add_filter( 'openstation_ai_tools', function( $tools ) {
 	if ( ! is_array( $tools ) || ! function_exists( 'sn_mcp_normalize_schema' ) ) {
 		return $tools;
 	}
@@ -95,14 +89,14 @@ snt_os_compat_add_filter( 'desktop_mode_ai_tools', 'openstation_ai_tools', funct
 	//
 	// MATCH ON THE STRIPPED NAME. desktop-mode strips the namespace and
 	// underscores the slug (signal-noise/export-audit-log → export_audit_log) via
-	// desktop_mode_ai_ability_tool_name() BEFORE this filter sees the tool. We
+	// openstation_ai_ability_tool_name() BEFORE this filter sees the tool. We
 	// call that same function to compute our targets, so our match can never drift
 	// from desktop-mode's transform; if it is unavailable we skip pruning rather
 	// than guess. Caveat, documented in snt_dm_ai_pruned_abilities(): the
 	// namespace is gone at this seam, so a third-party tool with an identical
 	// stripped name would also drop — the names are SN-specific and the risk is
 	// theoretical, and there is no namespaced seam to prune at instead.
-	if ( function_exists( 'openstation_ai_ability_tool_name' ) || function_exists( 'desktop_mode_ai_ability_tool_name' ) ) {
+	if ( function_exists( 'openstation_ai_ability_tool_name' ) ) {
 		$prune = array();
 		foreach ( snt_dm_ai_pruned_abilities() as $ability ) {
 			$prune[ (string) snt_os_ai_ability_tool_name( $ability ) ] = true;
@@ -205,7 +199,7 @@ function snt_dm_ai_copilot_kept_abilities() {
  * tools, OpenStation's and core's are never touched. Seam caveat: the caller
  * matches on the STRIPPED tool name desktop-mode produces, because the
  * namespace is gone before any plugin can filter the tool list
- * (desktop_mode_ai_search_ability_names() exposes no filter). A third-party
+ * (the shell's own ability list exposes no filter). A third-party
  * ability whose slug stripped to one of these exact names would also drop; on
  * 2026-11-11 none of the 39 other live tools collided.
  *
@@ -264,7 +258,7 @@ add_action( 'plugins_loaded', function () {
  * Teach the Copilot the analytics vocabulary its own tools return but never
  * define (v9.59.0).
  *
- * desktop_mode_ai_system_prompt_appendix is Stable and STACKED across plugins
+ * openstation_ai_system_prompt_appendix is Stable and STACKED across plugins
  * (desktop-mode concatenates every plugin's appendix), so we append and keep to
  * OUR nouns — the exact terms get-analytics-summary / get-analytics-events emit.
  * EVERY WORD IS RENT: it ships on every Ask AI turn, forever, so there is no
@@ -279,31 +273,25 @@ add_action( 'plugins_loaded', function () {
  *   - views is sample-corrected, visits is a raw distinct count, so their ratio
  *     is an estimate.
  *
- * Post-#475 OpenStation renames this to `openstation_ai_system_prompt_appendix`
- * (includes/ai-copilot/search.php:1594) — dual-registered via
- * snt_os_compat_add_filter(). NOT treated as a bare idempotent transform: the
- * real callsite fires this filter TWICE per real request in the ordinary
- * case (the primary /ai/search run AND the follow-up composed-reply leg,
- * each starting from a FRESH $appendix), and blind dual-registration would
- * risk our vocabulary text landing twice in a hypothetical future where both
- * hook names fire for the SAME event. The marker check below makes the
- * append itself idempotent by CONTENT rather than by a once-per-request
- * flag — a flag would incorrectly suppress the second legitimate call.
+ * Upstream fires this filter TWICE per request in the ordinary case (the
+ * primary /ai/search run AND the follow-up composed-reply leg, each starting
+ * from a FRESH $appendix). The marker check below makes the append idempotent
+ * by CONTENT rather than by a once-per-request flag: a flag would suppress the
+ * second legitimate call.
  *
- * v10.43.0 REJECT #11 LOW: registered with accepted_args=2. The real
- * post-#475 call site passes a 2nd arg — search.php:1594's
- * apply_filters( 'openstation_ai_system_prompt_appendix', '', $ctx_for_filter ) —
+ * Registered with accepted_args=2. The upstream call site passes a 2nd arg,
+ * apply_filters( 'openstation_ai_system_prompt_appendix', '', $ctx_for_filter ),
  * that this callback doesn't use today. Cheap future-proofing: if the
  * vocabulary text ever needs to branch on $ctx_for_filter, that only means
  * widening the closure's signature, not touching the registration.
  *
  * @since 9.59.0
  */
-snt_os_compat_add_filter( 'desktop_mode_ai_system_prompt_appendix', 'openstation_ai_system_prompt_appendix', function ( $appendix ) {
+add_filter( 'openstation_ai_system_prompt_appendix', function ( $appendix ) {
 	$appendix = (string) $appendix;
 	$marker   = 'Signal & Noise analytics vocabulary.';
 	if ( false !== strpos( $appendix, $marker ) ) {
-		return $appendix; // Already present — avoid compounding under a hypothetical double-fire.
+		return $appendix; // Already present.
 	}
 	return trim( $appendix . "\n" . implode( ' ', array(
 		$marker,

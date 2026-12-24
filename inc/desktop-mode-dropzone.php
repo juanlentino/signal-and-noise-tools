@@ -39,9 +39,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return bool Whether the script was enqueued.
  */
 function snt_desktop_dropzone_enqueue() {
-	// v10.43.0: snt_os_is_enabled() dispatches to openstation_is_enabled()
-	// post-#475 or desktop_mode_is_enabled() pre-rename — see
-	// inc/openstation-compat.php.
 	if ( ! snt_os_is_enabled() ) {
 		return false;
 	}

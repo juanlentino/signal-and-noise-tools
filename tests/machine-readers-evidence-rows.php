@@ -17,7 +17,7 @@ require __DIR__ . '/lib/machine-readers-impostor-boot.php';
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_html__( $s, $d = null ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
-function snt_os_compat_add_filter( $a, $b, $cb ) {}
+function add_filter() {}
 require __DIR__ . '/../inc/desktop-mode-payloads.php';
 require __DIR__ . '/../inc/public-stats-sections.php';
 require __DIR__ . '/../inc/public-stats-machines.php';

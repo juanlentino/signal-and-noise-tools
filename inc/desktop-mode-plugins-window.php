@@ -44,8 +44,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The update_plugins site_transient icons array (which we populate in
  * inc/wp-update-integration.php) is never read by this code path.
  *
- * The 'desktop_mode_plugins_window_icon_url' filter is exposed at the
- * same line; we return our own SVG so the icon column on Desktop Mode's
+ * The 'openstation_plugins_window_icon_url' filter is exposed at the
+ * same place; we return our own SVG so the icon column on Desktop Mode's
  * Plugins panel renders correctly. SVG renders crisp at any DPR — no
  * separate PNG fallback needed.
  *
@@ -58,12 +58,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Verified against WordPress/desktop-mode
  * (includes/plugins-window/rest-fields.php trunk @ 2026-05-18).
- * Post-#475 OpenStation renames this to `openstation_plugins_window_icon_url`
- * (includes/plugins-window/rest-fields.php:465) — dual-registered via
- * snt_os_compat_add_filter(), idempotent (returns the same canonical URL for
- * the same $slug every call), no double-fire guard needed.
  */
-snt_os_compat_add_filter( 'desktop_mode_plugins_window_icon_url', 'openstation_plugins_window_icon_url', function( $url, $slug ) {
+add_filter( 'openstation_plugins_window_icon_url', function( $url, $slug ) {
 	if ( defined( 'SN_GH_PLUGIN_SLUG' ) && SN_GH_PLUGIN_SLUG === $slug ) {
 		return plugins_url( 'assets/icon.svg', SNT_PATH . 'signal-and-noise-tools.php' );
 	}
@@ -127,29 +123,14 @@ add_filter( 'rest_prepare_plugin', function( $response, $item, $request ) {
 	}
 
 	// Icon URL — ALWAYS override, never just-when-empty (v2.1.7 fix).
-	// Desktop Mode's get_callback may have already populated
-	// desktop_mode_icon_url with the ps.w.org URL that 404s for self-
+	// OpenStation's get_callback may have already populated
+	// openstation_icon_url with the ps.w.org URL that 404s for self-
 	// hosted plugins; in that case the field is non-empty but wrong, and
 	// an `if ( empty(...) )` guard lets it pass through. Self-hosted
 	// plugins know their own canonical icon URL — overwrite
 	// unconditionally for our basename. Safe scope: gated on
 	// $item['_file'] === SN_GH_PLUGIN_BASENAME at the top of this filter.
-	//
-	// v10.43.0 REJECT #11 LOW: dual-write BOTH REST field keys. Post-#475
-	// OpenStation renames the field ITSELF from 'desktop_mode_icon_url' to
-	// 'openstation_icon_url' (rest-fields.php) — a different seam from the
-	// 'desktop_mode_plugins_window_icon_url' FILTER dual-registered above,
-	// which supplies the field's VALUE via get_callback but cannot rename
-	// the JSON KEY the response actually carries. Writing only the old key
-	// left this belt's "ALWAYS override" promise doing nothing on a
-	// post-#475 response, which carries the new key instead. Exactly one
-	// key is ever present per install; writing both is a no-op for the
-	// absent one.
 	$canonical_icon_url = plugins_url( 'assets/icon.svg', SNT_PATH . 'signal-and-noise-tools.php' );
-	if ( ! isset( $data['desktop_mode_icon_url'] ) || $data['desktop_mode_icon_url'] !== $canonical_icon_url ) {
-		$data['desktop_mode_icon_url'] = $canonical_icon_url;
-		$dirty = true;
-	}
 	if ( ! isset( $data['openstation_icon_url'] ) || $data['openstation_icon_url'] !== $canonical_icon_url ) {
 		$data['openstation_icon_url'] = $canonical_icon_url;
 		$dirty = true;

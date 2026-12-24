@@ -12,7 +12,7 @@
  *      5. sn-theme-options
  *      6. app:sn-analytics
  *      7. sn-analytics
- *  - Both dock filter hooks: openstation_dock_placement AND desktop_mode_dock_placement.
+ *  - The dock filter hook: openstation_dock_placement.
  *  - Custom placement passthrough verification.
  *  - Desktop icon sn-icon-dashboard target (window vs URL) under all 8 states.
  *  - Robust boolean sanitization across diverse input types.
@@ -252,16 +252,10 @@ for ( $db_int = 1; $db_int >= 0; $db_int-- ) {
 			'sn-analytics'     => $an_val ? 'hidden' : 'dock',
 		);
 
-		// Test hook 1: openstation_dock_placement
+		// openstation_dock_placement
 		foreach ( $expected_dock as $slug => $expected ) {
 			$actual = apply_filters( 'openstation_dock_placement', 'dock', $slug );
 			ok( $actual === $expected, "$state_label - openstation_dock_placement('$slug') returned '$actual' (expected '$expected')" );
-		}
-
-		// Test hook 2: desktop_mode_dock_placement
-		foreach ( $expected_dock as $slug => $expected ) {
-			$actual = apply_filters( 'desktop_mode_dock_placement', 'dock', $slug );
-			ok( $actual === $expected, "$state_label - desktop_mode_dock_placement('$slug') returned '$actual' (expected '$expected')" );
 		}
 
 		// Test custom initial placement passthrough ('custom-pos')
@@ -282,8 +276,6 @@ for ( $db_int = 1; $db_int >= 0; $db_int-- ) {
 		// Test unrelated slug passthrough
 		$unrelated = apply_filters( 'openstation_dock_placement', 'custom-pos', 'edit.php' );
 		ok( 'custom-pos' === $unrelated, "$state_label - unrelated slug edit.php preserved custom-pos" );
-		$unrelated_dm = apply_filters( 'desktop_mode_dock_placement', 'custom-pos', 'edit.php' );
-		ok( 'custom-pos' === $unrelated_dm, "$state_label - unrelated slug edit.php on desktop_mode preserved custom-pos" );
 
 		// Test desktop icon sn-icon-dashboard registration under this state
 		$GLOBALS['__os_icons'] = array();
