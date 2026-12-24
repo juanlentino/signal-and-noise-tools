@@ -39,6 +39,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *                                    used temperature/top_p to control.
  * @param int    $max_tokens          Output cap. Default 256. For meta descriptions ~150
  *                                    is enough; for longer-form output bump higher.
+ *                                    On Claude 5 models the ceiling is raised for the
+ *                                    thinking (see $options), so state the length of
+ *                                    the answer in the instruction.
  * @param string $feature             Optional feature label for the usage log
  *                                    (e.g. 'insights', 'insights_narration'). Default 'generic'.
  *                                    ALSO routes the model: passed to the
@@ -64,6 +67,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *                                    raise-only. 'timeout': seconds, through core's
  *                                    wp_ai_client_default_request_timeout filter,
  *                                    raise-only, removed after the call.
+ *                                    Empty: snt_insights_budget_options() with a
+ *                                    60 second timeout, when every listed model is
+ *                                    Claude 5; else a plain request.
  * @param array  $json_schema         Optional. A JSON schema for the AI Client's
  *                                    structured output (as_json_response). If that
  *                                    request is refused (a provider 400, or the
@@ -168,7 +174,17 @@ function snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_to
 	// rewritten on the wire. Custom options need the SDK's ModelConfig; without
 	// it the call goes out plain, ceiling and timeout included, since a raised
 	// ceiling without its effort setting is the failure the options prevent.
-	if ( is_string( $options ) || $options instanceof \Closure ) {
+	//
+	// A caller that passes none gets the Insights bound with a shorter wait:
+	// thinking counts toward max_tokens, so a short limit can be used up before
+	// the answer starts. Decided from what the caller passed, before a callable
+	// is resolved: one that answers with no options asked for a plain request.
+	if ( array() === $options && function_exists( 'snt_insights_budget_options' ) ) {
+		$options = snt_insights_budget_options( $model_list );
+		if ( $options ) {
+			$options['timeout'] = 60; // Shorter than the scan's: someone may be waiting for this one.
+		}
+	} elseif ( is_string( $options ) || $options instanceof \Closure ) {
 		$options = is_callable( $options ) ? $options( $model_list ) : array();
 	}
 	$options        = is_array( $options ) ? $options : array();

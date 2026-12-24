@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Fixed
+- **Short AI suggestions come back whole.** On Claude 5 models thinking counts toward the length limit of a request, so a feature that asked for a sentence could use up its limit before the sentence started, and showed an error or its fallback. Every AI feature that sets no request options of its own now asks for low effort and gets a ceiling with room for the thinking, as the Insights scan does, and waits 60 seconds. A request that could be served by another model family goes out as before (`inc/ai-bootstrap/generate.php`, `inc/insights-generation-budget.php`). Test: `tests/insights-generation-budget.php`.
+
 ### Changed
 - **The note under the lists on /stats says that sources this site does not know by name are grouped as Other too** (`inc/public-stats-sections.php`). Test: `tests/public-stats.php`.
 

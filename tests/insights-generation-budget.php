@@ -17,7 +17,8 @@
  *
  * WHAT THIS PINS: what snt_ai_generate_with_constraints() hands the client
  * for an Insights scan (model list, system instruction, ceiling, thinking,
- * effort, timeout), that every other feature gets none of it, and that the
+ * effort, timeout), that every feature without options of its own gets the same
+ * bound with a shorter timeout, that a list with another model gets none, and that the
  * monthly budget cap and the spend record are where they were.
  *
  * Standalone, no PHPUnit. Run: php tests/insights-generation-budget.php
@@ -219,17 +220,44 @@ $GLOBALS['__override'] = array();
 gb( 'options: an empty model list gets nothing', array() === snt_insights_budget_options( array() ) );
 gb( 'options: a Claude 5 list gets thinking, effort, ceiling and timeout', array( 'custom_options', 'max_tokens', 'timeout' ) === array_keys( snt_insights_budget_options( array( 'claude-sonnet-5' ) ) ) );
 
-// ─── 5. NO OTHER FEATURE SEES ANY OF IT ──────────────────────────────
-$GLOBALS['__builders'] = array();
-snt_ai_generate_with_constraints( 'p', 's', 300, 'meta-description' );
-$b = $GLOBALS['__builders'][0];
-gb( 'another feature: no ModelConfig', null === $b->arg( 'using_model_config' ) );
-gb( 'another feature: its own ceiling', 300 === $b->arg( 'using_max_tokens' )[0] );
-gb( 'another feature: the client default timeout', 30.0 === (float) $b->timeout );
+// ─── 5. EVERY OTHER FEATURE: the same bound, with a shorter wait ─────
+// Claude 5 models think unless told otherwise, and thinking counts toward
+// max_tokens, so a short limit can be used up before the answer starts. A
+// caller that passes no options gets the effort and the ceiling above it.
+/** One call as a feature makes it: the builders it used, with the model preference and extra arguments given. */
+function gb_feature( $max, array $override = array(), ...$more ) {
+	$GLOBALS['__builders'] = array();
+	$GLOBALS['__override'] = $override;
+	snt_ai_generate_with_constraints( 'p', 's', $max, 'tag_describe', '', '', ...$more );
+	$GLOBALS['__override'] = array();
+	return $GLOBALS['__builders'];
+}
+$plain = static function ( $b, $max ) {
+	return null === $b->arg( 'using_model_config' ) && $max === $b->arg( 'using_max_tokens' )[0] && 30.0 === (float) $b->timeout;
+};
+$b    = gb_feature( 160 )[0];
+$wire = gb_wire( $b );
+gb( 'another feature: thinking is adaptive, effort low', array( 'type' => 'adaptive' ) === ( $wire['thinking'] ?? null ) && array( 'effort' => 'low' ) === ( $wire['output_config'] ?? null ) );
+gb( 'another feature: a limit of 160 leaves thinking its room', 8192 === $wire['max_tokens'] );
+gb( 'another feature: it waits 60 seconds, not the 180 of a scan', 60.0 === (float) $b->timeout );
 gb( 'another feature: no JSON response format', null === $b->arg( 'as_json_response' ) );
-$GLOBALS['__builders'] = array();
-snt_ai_generate_with_constraints( 'p', 's', 99999, 'generic' );
-gb( 'another feature: the 4096 clamp still holds', 4096 === $GLOBALS['__builders'][0]->arg( 'using_max_tokens' )[0] );
+gb( 'another feature: the timeout raise does not outlive the call', array() === ( $GLOBALS['__filters']['wp_ai_client_default_request_timeout'] ?? array() ) );
+foreach ( array( 'claude-haiku-4-5', 'claude-sonnet-4-6', 'gemini-2.5-flash' ) as $other ) {
+	gb( "another feature, $other preferred: plain, with its own limit", $plain( gb_feature( 160, array( 'snt_ai_model_preference' => $other ) )[0], 160 ) );
+}
+gb( 'another feature, plain: the 4096 clamp still holds', $plain( gb_feature( 99999, array( 'snt_ai_model_preference' => 'claude-haiku-4-5' ) )[0], 4096 ) );
+gb( 'another feature: the effort filter switches the bound off here too', $plain( gb_feature( 160, array( 'snt_insights_anthropic_effort' => '' ) )[0], 160 ) );
+// Decided from what the caller passed: its own options stand as they are.
+$b = gb_feature( 160, array(), array( 'max_tokens' => 5000 ) )[0];
+gb( 'own options: used as passed, nothing added', $plain( $b, 5000 ) );
+gb( 'own options: a callable that answers with none stays plain', $plain( gb_feature( 160, array(), static fn() => array() )[0], 160 ) );
+// A refused schema is sent once more: with the same ceiling, never a second raise.
+$GLOBALS['__refuse'] = new WP_Error( 'prompt_client_error', 'Bad Request (400)', array( 'status' => 400 ) );
+$two                 = gb_feature( 160, array(), array(), array( 'type' => 'object' ) );
+gb( 'refused schema: the retry has the same ceiling, effort and timeout', 2 === count( $two ) && 8192 === gb_wire( $two[1] )['max_tokens'] && array( 'effort' => 'low' ) === ( gb_wire( $two[1] )['output_config'] ?? null ) && 60.0 === (float) $two[1]->timeout );
+$two = gb_feature( 160, array( 'snt_insights_anthropic_effort' => '' ), array(), array( 'type' => 'object' ) );
+gb( 'refused schema, bound switched off: the retry is plain too', 2 === count( $two ) && $plain( $two[1], 160 ) );
+$GLOBALS['__refuse'] = null;
 
 // ─── 6. THE MONTHLY BUDGET CAP STILL STOPS THE CALL FIRST ────────────
 $GLOBALS['__budget'] = 5.0;
