@@ -10,8 +10,7 @@
  *     the publish verdict (a partial answer is real — and the envelope says
  *     the cron section was skipped);
  *   - the health adapter maps flags → the standard envelope (one finding per
- *     flag, no fabrication on malformed rows);
- *   - the pipeline wrapper's 500/ok shapes.
+ *     flag, no fabrication on malformed rows).
  * Run: php tests/ml-cadence.php
  * @since plugin v10.22.0
  */

@@ -46,7 +46,7 @@
  *
  * Consumed by the health check (inc/health-check-ml-cadence.php — the cached
  * 24h scan carries the count to the health widget + attention badge with
- * zero pageload compute) and the 'cadence-flags' pipeline / read-door tool.
+ * zero pageload compute) and the 'cadence-flags' ability.
  *
  * @package SignalNoiseTools
  * @since 10.22.0

@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise: ML kernel, the text primitives (stopwords, the tokenizer, corpus statistics, TF-IDF, cosine, BM25 and its tf form, Jaccard).
+ * Signal & Noise: ML kernel, the text primitives (stopwords, the tokenizer, corpus statistics, TF-IDF, cosine, BM25, Jaccard).
  *
  * Split from inc/ml-kernel.php (house line cap, 2026-10-14); a pure
  * move, no code changed. The file header there describes the module. Loaded
