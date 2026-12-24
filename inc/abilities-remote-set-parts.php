@@ -85,53 +85,7 @@ add_action( 'wp_abilities_api_init', function () {
 			'properties'           => array(),
 			'additionalProperties' => false,
 		),
-		// output_schema: copied BYTE-IDENTICAL from the admin registration in
-		// inc/uptime-status.php — the parity pin in tests enforces ===.
-		'output_schema'       => array(
-			'type'       => 'object',
-			'properties' => array(
-				'configured' => array( 'type' => 'boolean' ),
-				'fetched_at' => array( 'type' => 'integer' ),
-				'rows'       => array(
-					'type'  => 'array',
-					'items' => array(
-						'type'       => 'object',
-						'properties' => array(
-							'kind'          => array( 'type' => 'string', 'enum' => array( 'monitor', 'heartbeat' ) ),
-							'id'            => array( 'type' => 'string' ),
-							'name'          => array( 'type' => 'string' ),
-							'status'        => array( 'type' => 'string' ),
-							'level'         => array( 'type' => 'string', 'enum' => array( 'ok', 'warn', 'alert' ) ),
-							'checked_at'    => array( 'type' => array( 'string', 'null' ) ),
-							'availability'  => array( 'type' => array( 'number', 'null' ), 'description' => '30-day availability percentage; on the light tier read from the hourly-warmed cache (null when cold); null whenever the summary endpoint was unavailable.' ),
-							'incidents_30d' => array( 'type' => array( 'integer', 'null' ) ),
-							'availability_90d' => array( 'type' => array( 'number', 'null' ) ),
-							'response_ms'   => array( 'type' => array( 'integer', 'null' ), 'description' => 'MEDIAN response time over the last 24h in ms (monitors only, detail tier; null when not read). Until 2026-10-13 this was the mean, which a few checks near the timeout inflated; same value as median_ms.' ),
-							'median_ms'     => array( 'type' => array( 'integer', 'null' ), 'description' => 'Median response time over the last 24h in ms, across every region (monitors only, detail tier; null when not read).' ),
-							'max_ms'        => array( 'type' => array( 'integer', 'null' ), 'description' => 'The slowest single check over the last 24h in ms (monitors only, detail tier; null when not read).' ),
-							'max_region'    => array( 'type' => array( 'string', 'null' ), 'description' => 'Where the slowest check ran, in words (the US, Europe, Asia, Australia; an undocumented code as given); null when not read.' ),
-							'max_at'        => array( 'type' => array( 'string', 'null' ), 'description' => 'When the slowest check ran (ISO 8601, UTC, as Better Stack reports it); null when not read.' ),
-						),
-					),
-				),
-				'incidents'  => array(
-					'type'        => array( 'array', 'null' ),
-					'description' => 'Recent incidents, newest first (detail tier only; null on the light tier or when the incidents endpoint was unavailable).',
-					'items'       => array(
-						'type'       => 'object',
-						'properties' => array(
-							'name'        => array( 'type' => 'string' ),
-							'cause'       => array( 'type' => 'string' ),
-							'started_at'  => array( 'type' => 'string' ),
-							'resolved_at' => array( 'type' => array( 'string', 'null' ) ),
-							'ongoing'     => array( 'type' => 'boolean' ),
-							'duration_s'  => array( 'type' => array( 'integer', 'null' ) ),
-						),
-					),
-				),
-				'error'      => array( 'type' => 'string' ),
-			),
-		),
+		'output_schema'       => snt_uptime_status_output_schema(),
 		'meta'                => array(
 			'show_in_rest' => false, // the surface, not a setting — see file header.
 			'mcp'          => array( 'public' => false, 'type' => 'tool' ),
@@ -159,72 +113,7 @@ add_action( 'wp_abilities_api_init', function () {
 			'properties'           => array(),
 			'additionalProperties' => false,
 		),
-		// output_schema: copied BYTE-IDENTICAL from the admin registration in
-		// inc/abilities-health.php — the parity pin in tests enforces ===.
-		'output_schema'       => array(
-			'type'       => array( 'object', 'null' ),
-			'properties' => array(
-				'scanned_at'    => array( 'type' => array( 'integer', 'null' ) ),
-				'elapsed_ms'    => array( 'type' => array( 'integer', 'null' ) ),
-				'finding_total' => array(
-					'type'        => 'integer',
-					'description' => 'Fault-tier findings only, narrowed to the health surface. Advisory-tier counts live in advisory_total.',
-				),
-				'advisory_total' => array(
-					'type'        => 'integer',
-					'description' => 'Advisory-tier findings (external link rot, link opportunities, evergreen stale posts) counted across EVERY surface. These render on the worklist, not the Health tab, so this number is deliberately not the one the Health surface shows.',
-				),
-				'checks_total'  => array( 'type' => 'integer' ),
-				'checks_passed' => array(
-					'type'        => 'integer',
-					'description' => 'Checks that RAN and found nothing. A check that could not run (absent AI provider, unavailable theme palette, non-Cloudflare hosting) is NOT counted here — it is in checks_skipped. passed + skipped + flagged === total.',
-				),
-				'checks_skipped' => array(
-					'type'        => 'integer',
-					'description' => 'Checks that could not run this scan, so produced no evidence either way. Never folded into checks_passed: zero findings from a check that never executed is not a pass.',
-				),
-				'flagged'       => array(
-					'type'  => 'array',
-					'items' => array(
-						'type'       => 'object',
-						'properties' => array(
-							'check'    => array( 'type' => 'string' ),
-							'label'    => array( 'type' => 'string' ),
-							'count'    => array( 'type' => 'integer' ),
-							'fix_hint' => array( 'type' => 'string' ),
-							'partial'  => array(
-								'type'        => 'string',
-								'description' => 'Why part of this check was not judged this scan, naming the posts (drift: failed AI calls); empty when every post was judged.',
-							),
-							'failed'   => array(
-								'type'        => 'array',
-								'description' => 'The posts behind `partial`, one row each: post_id, title, reason in words. Capped at 20. Absent or empty when not tracked (scans before 2026-10-14).',
-								'items'       => array(
-									'type'       => 'object',
-									'properties' => array(
-										'post_id' => array( 'type' => 'integer' ),
-										'title'   => array( 'type' => 'string' ),
-										'reason'  => array( 'type' => 'string' ),
-									),
-								),
-							),
-						),
-					),
-				),
-				'skipped'       => array(
-					'type'        => 'array',
-					'description' => 'The checks counted in checks_skipped, each with the reason it could not run (a missing token, a sandbox environment, failed AI calls). One entry per skipped check, so count( skipped ) === checks_skipped.',
-					'items'       => array(
-						'type'       => 'object',
-						'properties' => array(
-							'check'  => array( 'type' => 'string' ),
-							'label'  => array( 'type' => 'string' ),
-							'reason' => array( 'type' => 'string' ),
-						),
-					),
-				),
-			),
-		),
+		'output_schema'       => snt_health_scan_output_schema(),
 		'meta'                => array(
 			'show_in_rest' => false, // the surface, not a setting — see file header.
 			'mcp'          => array( 'public' => false, 'type' => 'tool' ),
@@ -369,71 +258,14 @@ add_action( 'wp_abilities_api_init', function () {
 			'properties'           => array(),
 			'additionalProperties' => false,
 		),
-		// output_schema: copied BYTE-IDENTICAL from the admin registration in
-		// inc/abilities-system.php, MINUS `runtime` (contract 13),
-		// `last_worker_deploy` (local door only, 2026-10-08) and
-		// `last_deploy_at` (local door only, 2026-10-25): the parity
-		// pin in tests enforces === against the admin schema with runtime removed.
+		// The local schema's fields by name, so a field added there stays out of
+		// this schema. runtime (contract 13), last_worker_deploy and last_deploy_at
+		// are on the local door only.
 		'output_schema'       => array(
 			'type'       => 'object',
-			'properties' => array(
-				'theme'  => array(
-					'type'       => 'object',
-					'properties' => array(
-						'current' => array( 'type' => 'string' ),
-						'latest'  => array( 'type' => 'string' ),
-						'state'   => array( 'type' => 'string', 'enum' => array( 'ok', 'available', 'unknown' ) ),
-					),
-				),
-				'plugin' => array(
-					'type'       => 'object',
-					'properties' => array(
-						'current' => array( 'type' => 'string' ),
-						'latest'  => array( 'type' => 'string' ),
-						'state'   => array( 'type' => 'string', 'enum' => array( 'ok', 'available', 'unknown' ) ),
-					),
-				),
-				'last_deploy' => array(
-					'type'        => 'string',
-					'description' => 'Relative time of the most recent deploy across both repos (e.g. "3 hours ago") from the MERGED feed — wp-admin Updates installs + deploy GHA runs, the same source as the admin Dashboard. Empty string if unknown. Added v6.55.0; reads the merged feed since v9.63.3 (GHA-only before, which froze once deploy.yml went workflow_dispatch-only).',
-				),
-				'last_deploy_component' => array(
-					'type'        => 'string',
-					'description' => 'Which package last_deploy refers to: "Theme", "Plugin", or "" when unknown. Added v12.13.0 because last_deploy is an age with no subject, and the Deploy Status card renders it under seven independently versioned rows — theme, plugin and five workers — so a bare age read as though it covered all of them. It never did: the workers do not install through the WP upgrader and have no records in this feed at all, so this field is the scope disclosure as much as the name.',
-				),
-				'last_gha_run' => array(
-					'type'        => 'string',
-					'description' => 'Relative time of the most recent deploy GHA workflow run across both repos — the pre-v9.63.3 last_deploy reading, kept as a clearly-labeled secondary field. deploy.yml is the workflow_dispatch-only emergency fallback, so this moves only on manual dispatches. Empty string if unknown. Added v9.63.3.',
-				),
-				// Additive (contract 13, 2026-09-29): WordPress core beside theme and plugin.
-				'core' => array(
-					'type'        => 'object',
-					'description' => 'WordPress core. current is $wp_version; latest is the highest version the CACHED update_core transient offers (never a live check); state ok|behind|unknown; offer says what kind of release is waiting: point (a same-branch point release, response autoupdate; WordPress ships security fixes as point releases but does not flag them), major (only an upgrade offer), or empty when ok or unknown; point wins when both exist; auto_updates is WordPress\'s own updater (minor|all|off); reason says why when not ok.',
-					'properties'  => array(
-						'current'      => array( 'type' => 'string' ),
-						'latest'       => array( 'type' => 'string' ),
-						'state'        => array( 'type' => 'string', 'enum' => array( 'ok', 'behind', 'unknown' ) ),
-						'offer'        => array( 'type' => 'string', 'enum' => array( 'point', 'major', '' ) ),
-						'auto_updates' => array( 'type' => 'string', 'enum' => array( 'minor', 'all', 'off' ) ),
-						'reason'       => array( 'type' => 'string' ),
-					),
-				),
-				// Additive: theme/plugin keys stay byte-stable for morning-brief + desktop widget.
-				'workers' => array(
-					'type'        => 'array',
-					'description' => 'Deploy status for the five owned Cloudflare workers (analytics, provenance, login-guard, remote-mcp, rights-signals). Each row: id, label, live (probed version or "unprobeable"), latest (highest GitHub tag), state (ok|behind|unknown), repo. Rows with no probe route or a failed probe stay present as unknown — never omitted. Added with the Deploy Status worker surface.',
-					'items'       => array(
-						'type'       => 'object',
-						'properties' => array(
-							'id'     => array( 'type' => 'string' ),
-							'label'  => array( 'type' => 'string' ),
-							'live'   => array( 'type' => 'string' ),
-							'latest' => array( 'type' => 'string' ),
-							'state'  => array( 'type' => 'string', 'enum' => array( 'ok', 'behind', 'unknown' ) ),
-							'repo'   => array( 'type' => 'string' ),
-						),
-					),
-				),
+			'properties' => array_intersect_key(
+				snt_deploy_status_output_schema()['properties'],
+				array_flip( array( 'theme', 'plugin', 'last_deploy', 'last_deploy_component', 'last_gha_run', 'core', 'workers' ) )
 			),
 		),
 		'meta'                => array(

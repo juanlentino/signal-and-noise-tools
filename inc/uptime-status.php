@@ -547,6 +547,60 @@ function snt_ability_uptime_status( $input = null ) {
 	);
 }
 
+/**
+ * Output schema of uptime-status and of its remote twin. A change here changes
+ * the remote contract, which tests/remote-contract-shapes.php pins.
+ *
+ * @return array<string,mixed>
+ */
+function snt_uptime_status_output_schema() {
+	return array(
+		'type'       => 'object',
+		'properties' => array(
+			'configured' => array( 'type' => 'boolean' ),
+			'fetched_at' => array( 'type' => 'integer' ),
+			'rows'       => array(
+				'type'  => 'array',
+				'items' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'kind'          => array( 'type' => 'string', 'enum' => array( 'monitor', 'heartbeat' ) ),
+						'id'            => array( 'type' => 'string' ),
+						'name'          => array( 'type' => 'string' ),
+						'status'        => array( 'type' => 'string' ),
+						'level'         => array( 'type' => 'string', 'enum' => array( 'ok', 'warn', 'alert' ) ),
+						'checked_at'    => array( 'type' => array( 'string', 'null' ) ),
+						'availability'  => array( 'type' => array( 'number', 'null' ), 'description' => '30-day availability percentage; on the light tier read from the hourly-warmed cache (null when cold); null whenever the summary endpoint was unavailable.' ),
+						'incidents_30d' => array( 'type' => array( 'integer', 'null' ) ),
+						'availability_90d' => array( 'type' => array( 'number', 'null' ) ),
+						'response_ms'   => array( 'type' => array( 'integer', 'null' ), 'description' => 'MEDIAN response time over the last 24h in ms (monitors only, detail tier; null when not read). Until 2026-10-13 this was the mean, which a few checks near the timeout inflated; same value as median_ms.' ),
+						'median_ms'     => array( 'type' => array( 'integer', 'null' ), 'description' => 'Median response time over the last 24h in ms, across every region (monitors only, detail tier; null when not read).' ),
+						'max_ms'        => array( 'type' => array( 'integer', 'null' ), 'description' => 'The slowest single check over the last 24h in ms (monitors only, detail tier; null when not read).' ),
+						'max_region'    => array( 'type' => array( 'string', 'null' ), 'description' => 'Where the slowest check ran, in words (the US, Europe, Asia, Australia; an undocumented code as given); null when not read.' ),
+						'max_at'        => array( 'type' => array( 'string', 'null' ), 'description' => 'When the slowest check ran (ISO 8601, UTC, as Better Stack reports it); null when not read.' ),
+					),
+				),
+			),
+			'incidents'  => array(
+				'type'        => array( 'array', 'null' ),
+				'description' => 'Recent incidents, newest first (detail tier only; null on the light tier or when the incidents endpoint was unavailable).',
+				'items'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'name'        => array( 'type' => 'string' ),
+						'cause'       => array( 'type' => 'string' ),
+						'started_at'  => array( 'type' => 'string' ),
+						'resolved_at' => array( 'type' => array( 'string', 'null' ) ),
+						'ongoing'     => array( 'type' => 'boolean' ),
+						'duration_s'  => array( 'type' => array( 'integer', 'null' ) ),
+					),
+				),
+			),
+			'error'      => array( 'type' => 'string' ),
+		),
+	);
+}
+
 add_action( 'wp_abilities_api_init', function () {
 	if ( ! function_exists( 'wp_register_ability' ) ) {
 		return;
@@ -578,51 +632,7 @@ add_action( 'wp_abilities_api_init', function () {
 			),
 			'additionalProperties' => false,
 		),
-		'output_schema'       => array(
-			'type'       => 'object',
-			'properties' => array(
-				'configured' => array( 'type' => 'boolean' ),
-				'fetched_at' => array( 'type' => 'integer' ),
-				'rows'       => array(
-					'type'  => 'array',
-					'items' => array(
-						'type'       => 'object',
-						'properties' => array(
-							'kind'          => array( 'type' => 'string', 'enum' => array( 'monitor', 'heartbeat' ) ),
-							'id'            => array( 'type' => 'string' ),
-							'name'          => array( 'type' => 'string' ),
-							'status'        => array( 'type' => 'string' ),
-							'level'         => array( 'type' => 'string', 'enum' => array( 'ok', 'warn', 'alert' ) ),
-							'checked_at'    => array( 'type' => array( 'string', 'null' ) ),
-							'availability'  => array( 'type' => array( 'number', 'null' ), 'description' => '30-day availability percentage; on the light tier read from the hourly-warmed cache (null when cold); null whenever the summary endpoint was unavailable.' ),
-							'incidents_30d' => array( 'type' => array( 'integer', 'null' ) ),
-							'availability_90d' => array( 'type' => array( 'number', 'null' ) ),
-							'response_ms'   => array( 'type' => array( 'integer', 'null' ), 'description' => 'MEDIAN response time over the last 24h in ms (monitors only, detail tier; null when not read). Until 2026-10-13 this was the mean, which a few checks near the timeout inflated; same value as median_ms.' ),
-							'median_ms'     => array( 'type' => array( 'integer', 'null' ), 'description' => 'Median response time over the last 24h in ms, across every region (monitors only, detail tier; null when not read).' ),
-							'max_ms'        => array( 'type' => array( 'integer', 'null' ), 'description' => 'The slowest single check over the last 24h in ms (monitors only, detail tier; null when not read).' ),
-							'max_region'    => array( 'type' => array( 'string', 'null' ), 'description' => 'Where the slowest check ran, in words (the US, Europe, Asia, Australia; an undocumented code as given); null when not read.' ),
-							'max_at'        => array( 'type' => array( 'string', 'null' ), 'description' => 'When the slowest check ran (ISO 8601, UTC, as Better Stack reports it); null when not read.' ),
-						),
-					),
-				),
-				'incidents'  => array(
-					'type'        => array( 'array', 'null' ),
-					'description' => 'Recent incidents, newest first (detail tier only; null on the light tier or when the incidents endpoint was unavailable).',
-					'items'       => array(
-						'type'       => 'object',
-						'properties' => array(
-							'name'        => array( 'type' => 'string' ),
-							'cause'       => array( 'type' => 'string' ),
-							'started_at'  => array( 'type' => 'string' ),
-							'resolved_at' => array( 'type' => array( 'string', 'null' ) ),
-							'ongoing'     => array( 'type' => 'boolean' ),
-							'duration_s'  => array( 'type' => array( 'integer', 'null' ) ),
-						),
-					),
-				),
-				'error'      => array( 'type' => 'string' ),
-			),
-		),
+		'output_schema'       => snt_uptime_status_output_schema(),
 		'meta'                => array(
 			'show_in_rest' => true,
 			'mcp'          => array( 'public' => true, 'type' => 'tool' ),

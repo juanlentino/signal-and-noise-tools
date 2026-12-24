@@ -47,7 +47,7 @@ $GLOBALS['__posts'] = array(
 	8 => tf_post( 8, 'publish', 'page', '2026-06-08 10:00:00', '2026-09-08 10:00:00' ), // another post type
 	9 => tf_post( 9, 'pending', 'post', '2026-06-02 10:00:00', '2026-09-02 03:30:00' ), // 2026-09-01 23:30 site-local
 );
-// The pre-change code walks get_posts(); model it as the sibling suite does.
+// The pre-change code walks get_posts(); this models it.
 function get_posts( $args ) {
 	$out = array();
 	foreach ( $GLOBALS['__posts'] as $p ) {

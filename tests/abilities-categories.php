@@ -56,7 +56,6 @@ $categories_cb = function () use ( $acg_by_priority ) {
 	}
 };
 ok( is_callable( $acg_by_priority[10][0] ?? null ), 'wp_abilities_api_categories_init closure captured at priority 10' );
-ok( is_callable( $acg_by_priority[20][0] ?? null ), "the 'content' fallback closure is captured at priority 20" );
 
 // ════ Group A: old-WP guard — wp_register_ability_category() absent ═════
 echo "\nGroup A: old WP (<6.9.0), wp_register_ability_category() does not exist\n";
@@ -71,7 +70,8 @@ ok( null === $threw, 'categories closure does not fatal when the Abilities API i
 
 // ════ Group B: present-WP path — every category registers, guarded ══════
 echo "\nGroup B: category registration (WP 6.9.0+)\n";
-$GLOBALS['__acg_cats']           = array();
+// WordPress registers these three itself, before the plugin's callback runs.
+$GLOBALS['__acg_cats']           = array_fill_keys( array( 'site', 'user', 'content' ), array() );
 $GLOBALS['__acg_register_calls'] = array();
 // Guarded declarations (NOT unconditional top-level functions): PHP hoists
 // unconditional top-level `function` declarations for the whole file at
@@ -95,12 +95,12 @@ call_user_func( $categories_cb );
 // Every category the plugin's inc/abilities-*.php files actually cite —
 // self-audited via grep at fix time (grep -rn "'category'\s*=>" inc/).
 // Keep this list in sync if a future abilities-*.php introduces a category.
-$cited_categories = array( 'ai-generation', 'analytics', 'content', 'diagnostics', 'maintenance', 'tools' );
+$cited_categories = array( 'ai-generation', 'analytics', 'diagnostics', 'maintenance', 'tools' ); // and 'content', which WordPress registers.
 foreach ( $cited_categories as $cat ) {
 	ok( isset( $GLOBALS['__acg_cats'][ $cat ] ), "'$cat' category registered" );
 }
-ok_eq( 6, count( $GLOBALS['__acg_cats'] ), 'exactly 6 categories registered (no stray additions)' );
-ok_eq( 6, count( $GLOBALS['__acg_register_calls'] ), 'exactly 6 wp_register_ability_category() calls' );
+ok_eq( 8, count( $GLOBALS['__acg_cats'] ), 'exactly 5 categories registered beside the 3 of WordPress (no stray additions)' );
+ok_eq( 5, count( $GLOBALS['__acg_register_calls'] ), 'exactly 5 wp_register_ability_category() calls' );
 
 // The specific regression this fixes: 'analytics' backs
 // inc/abilities-analytics.php's 2 abilities (get-analytics-summary,
@@ -118,21 +118,8 @@ ok( isset( $analytics_cat['description'] ) && '' !== $analytics_cat['description
 // canonical when both the theme and the plugin register the same slug). ═
 echo "\nGroup C: idempotency — re-firing the hook re-registers nothing\n";
 call_user_func( $categories_cb );
-ok_eq( 6, count( $GLOBALS['__acg_cats'] ), 'a second hook fire leaves the registered set unchanged' );
-ok_eq( 6, count( $GLOBALS['__acg_register_calls'] ), 'a second hook fire makes ZERO new wp_register_ability_category() calls (wp_has_ability_category() gate holds)' );
-
-// ════ Group F: 'content' is a fallback. A registrant at priority 11 (the
-// official AI plugin) or a future core registration at 10 must keep its own
-// wording; S&N's runs at 20 and is skipped by the guard. ═════════════════
-echo "\nGroup F: another registrant's 'content' wording wins\n";
-$GLOBALS['__acg_cats']           = array();
-$GLOBALS['__acg_register_calls'] = array();
-call_user_func( $acg_by_priority[10][0] );
-ok( ! isset( $GLOBALS['__acg_cats']['content'] ), "the priority-10 closure does not register 'content'" );
-$GLOBALS['__acg_cats']['content'] = array( 'label' => 'Content', 'description' => 'AI plugin wording' ); // priority 11.
-call_user_func( $acg_by_priority[20][0] );
-ok_eq( 'AI plugin wording', $GLOBALS['__acg_cats']['content']['description'], "the earlier registrant's 'content' description is kept" );
-ok( ! in_array( 'content', $GLOBALS['__acg_register_calls'], true ), "S&N makes no 'content' call when it is already registered" );
+ok_eq( 8, count( $GLOBALS['__acg_cats'] ), 'a second hook fire leaves the registered set unchanged' );
+ok_eq( 5, count( $GLOBALS['__acg_register_calls'] ), 'a second hook fire makes ZERO new wp_register_ability_category() calls (wp_has_ability_category() gate holds)' );
 
 // ════ Group D: cited-category completeness — DYNAMIC (v9.78.1) ══════════
 // The v9.78.0 regression this closes: signal-noise/anchor-status shipped

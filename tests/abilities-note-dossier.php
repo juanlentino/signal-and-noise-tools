@@ -24,7 +24,7 @@ echo "abilities -- note-dossier\n\n";
 foreach ( $GLOBALS['__actions']['wp_abilities_api_init'] ?? array() as $cb ) { call_user_func( $cb ); }
 $a = $GLOBALS['__registered']['signal-noise/note-dossier'] ?? null;
 ok( is_array( $a ), 'registers signal-noise/note-dossier on wp_abilities_api_init' );
-ok( 'content' === $a['category'], 'category: content (one of the six registered)' );
+ok( 'content' === $a['category'], 'category: content (WordPress registers it)' );
 ok( 'snt_ability_perm_edit_post' === $a['permission_callback'], 'gated on edit_post for the note itself' );
 ok( 'snt_ability_note_dossier' === $a['execute_callback'], 'execute callback is the named function' );
 ok( true === $a['meta']['show_in_rest'] && true === $a['meta']['annotations']['readonly'] && true === $a['meta']['annotations']['idempotent'] && true === $a['meta']['annotations']['openWorldHint'], 'REST-reachable, readonly (=> GET), idempotent, and honest that it reads the public ledger over HTTP' );

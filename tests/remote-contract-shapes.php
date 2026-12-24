@@ -4,9 +4,9 @@
  *
  * Phase 1 (worker repo v0.5.0) pinned the door's ENVELOPE. This suite pins
  * the other half at its source: the remote twins' output_schemas ARE the
- * payload contract (parity-pinned byte-identical to the admin registrations
- * by tests/abilities-remote-set.php), so a renamed or re-typed field in any
- * of them must fail CI unless SN_REMOTE_CONTRACT_VERSION moves with it —
+ * payload contract. Most twins read the local ability's own schema function,
+ * so a field renamed or re-typed there reaches the remote door: this suite
+ * must fail CI unless SN_REMOTE_CONTRACT_VERSION moves with it,
  * and a version bump without a shape change must fail too. Both directions
  * ride one equality against the (version → hash) map plus a distinctness pin.
  *
@@ -74,6 +74,8 @@ require_once __DIR__ . '/../inc/abilities-analytics-rows.php'; // contract 15: t
 require_once __DIR__ . '/../inc/analytics-fields.php'; // contract 26: the fields read's twin and its schema.
 require_once __DIR__ . '/../inc/analytics-sessions-list.php'; // contract 28: the per-page constants.
 require_once __DIR__ . '/../inc/abilities-analytics-sessions.php'; // contract 28: the sessions read's twin and its schema.
+// The uptime, health, deploy, provenance, machine-readers and cron twins read their schemas from the local abilities' files.
+foreach ( array( 'uptime-status', 'abilities-health', 'abilities-system', 'provenance-integrity', 'abilities-machine-readers', 'abilities-cron' ) as $sn_f ) { require_once __DIR__ . "/../inc/$sn_f.php"; }
 require_once __DIR__ . '/../inc/abilities-remote-set.php';
 foreach ( $GLOBALS['__actions']['wp_abilities_api_init'] ?? array() as $cb ) { $cb(); }
 
@@ -127,6 +129,9 @@ $wraps = array();
 foreach ( $schemas as $slug => $schema ) {
 	$wraps[ $slug ] = sn_mcp_schema_needs_wrap( $schema );
 	ok( 'object' === ( $wire[ $slug ]['type'] ?? null ), "$slug: the wire schema's root is an object (MCP requires it)" );
+	// Core checks an answer against the declared schema. The projection leaves out the anyOf,
+	// oneOf or allOf of a plain object root, so a twin that declares one there fails here.
+	ok( array() === array_diff_key( $schema, $wraps[ $slug ] ? $wire[ $slug ]['properties']['result'] : $wire[ $slug ] ), "$slug: the wire schema keeps every root keyword of the declared one" );
 }
 ok( array( 'signal-noise/remote-get-analytics-events', 'signal-noise/remote-get-health-scan', 'signal-noise/remote-provenance-integrity-status' ) === sn_test_sorted( array_keys( array_filter( $wraps ) ) ),
 	'exactly the three list-or-null twins wrap as {result: …}' );

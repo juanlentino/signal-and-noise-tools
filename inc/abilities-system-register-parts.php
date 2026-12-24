@@ -14,6 +14,101 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Output schema of get-deploy-status. Its remote twin takes the fields it names
+ * in inc/abilities-remote-set-parts.php. A change to one of those changes the
+ * remote contract, which tests/remote-contract-shapes.php pins.
+ *
+ * @return array<string,mixed>
+ */
+function snt_deploy_status_output_schema() {
+	return array(
+		'type'       => 'object',
+		'properties' => array(
+			'theme'  => array(
+				'type'       => 'object',
+				'properties' => array(
+					'current' => array( 'type' => 'string' ),
+					'latest'  => array( 'type' => 'string' ),
+					'state'   => array( 'type' => 'string', 'enum' => array( 'ok', 'available', 'unknown' ) ),
+				),
+			),
+			'plugin' => array(
+				'type'       => 'object',
+				'properties' => array(
+					'current' => array( 'type' => 'string' ),
+					'latest'  => array( 'type' => 'string' ),
+					'state'   => array( 'type' => 'string', 'enum' => array( 'ok', 'available', 'unknown' ) ),
+				),
+			),
+			'last_deploy' => array(
+				'type'        => 'string',
+				'description' => 'Relative time of the most recent deploy across both repos (e.g. "3 hours ago") from the MERGED feed — wp-admin Updates installs + deploy GHA runs, the same source as the admin Dashboard. Empty string if unknown. Added v6.55.0; reads the merged feed since v9.63.3 (GHA-only before, which froze once deploy.yml went workflow_dispatch-only).',
+			),
+			'last_deploy_component' => array(
+				'type'        => 'string',
+				'description' => 'Which package last_deploy refers to: "Theme", "Plugin", or "" when unknown. Added v12.13.0 because last_deploy is an age with no subject, and the Deploy Status card renders it under seven independently versioned rows — theme, plugin and five workers — so a bare age read as though it covered all of them. It never did: the workers do not install through the WP upgrader and have no records in this feed at all, so this field is the scope disclosure as much as the name.',
+			),
+			'last_deploy_at' => array(
+				'type'        => 'string',
+				'description' => 'When last_deploy happened, ISO 8601 UTC, or "" when unknown. Added 2026-10-25 so a client ages the line itself instead of repainting a frozen relative string.',
+			),
+			'last_gha_run' => array(
+				'type'        => 'string',
+				'description' => 'Relative time of the most recent deploy GHA workflow run across both repos — the pre-v9.63.3 last_deploy reading, kept as a clearly-labeled secondary field. deploy.yml is the workflow_dispatch-only emergency fallback, so this moves only on manual dispatches. Empty string if unknown. Added v9.63.3.',
+			),
+			// Additive: the worker deploy line (inc/deploy-workers-seen.php).
+			'last_worker_deploy' => array(
+				'type'        => array( 'object', 'null' ),
+				'description' => 'When the five-minute version probe first read a worker\'s new live version: { label, version, at (ISO 8601) }, accurate to five minutes. Until any worker changes after the log started: { since (ISO 8601) }. Null before any probe. The first version read for a worker is a baseline, never a deploy.',
+				'properties'  => array(
+					'label'   => array( 'type' => 'string' ),
+					'version' => array( 'type' => 'string' ),
+					'at'      => array( 'type' => 'string' ),
+					'since'   => array( 'type' => 'string' ),
+				),
+			),
+			// Additive (contract 13, 2026-09-29): WordPress core beside theme and plugin.
+			'core' => array(
+				'type'        => 'object',
+				'description' => 'WordPress core. current is $wp_version; latest is the highest version the CACHED update_core transient offers (never a live check); state ok|behind|unknown; offer says what kind of release is waiting: point (a same-branch point release, response autoupdate; WordPress ships security fixes as point releases but does not flag them), major (only an upgrade offer), or empty when ok or unknown; point wins when both exist; auto_updates is WordPress\'s own updater (minor|all|off); reason says why when not ok.',
+				'properties'  => array(
+					'current'      => array( 'type' => 'string' ),
+					'latest'       => array( 'type' => 'string' ),
+					'state'        => array( 'type' => 'string', 'enum' => array( 'ok', 'behind', 'unknown' ) ),
+					'offer'        => array( 'type' => 'string', 'enum' => array( 'point', 'major', '' ) ),
+					'auto_updates' => array( 'type' => 'string', 'enum' => array( 'minor', 'all', 'off' ) ),
+					'reason'       => array( 'type' => 'string' ),
+				),
+			),
+			// Local door only: the remote twin drops it (disclosure).
+			'runtime' => array(
+				'type'       => 'object',
+				'properties' => array(
+					'php'                => array( 'type' => 'string' ),
+					'register_argc_argv' => array( 'type' => 'boolean' ),
+				),
+			),
+			// Additive: theme/plugin keys stay byte-stable for morning-brief + desktop widget.
+			'workers' => array(
+				'type'        => 'array',
+				'description' => 'Deploy status for the five owned Cloudflare workers (analytics, provenance, login-guard, remote-mcp, rights-signals). Each row: id, label, live (probed version or "unprobeable"), latest (highest GitHub tag), state (ok|behind|unknown), repo. Rows with no probe route or a failed probe stay present as unknown — never omitted. Added with the Deploy Status worker surface.',
+				'items'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'id'     => array( 'type' => 'string' ),
+						'label'  => array( 'type' => 'string' ),
+						'live'   => array( 'type' => 'string' ),
+						'latest' => array( 'type' => 'string' ),
+						'state'  => array( 'type' => 'string', 'enum' => array( 'ok', 'behind', 'unknown' ) ),
+						'repo'   => array( 'type' => 'string' ),
+					),
+				),
+			),
+		),
+	);
+}
+
 add_action( 'wp_abilities_api_init', function() {
 	if ( ! function_exists( 'wp_register_ability' ) ) {
 		return;
@@ -100,91 +195,7 @@ add_action( 'wp_abilities_api_init', function() {
 			),
 			'additionalProperties' => false,
 		),
-		'output_schema'       => array(
-			'type'       => 'object',
-			'properties' => array(
-				'theme'  => array(
-					'type'       => 'object',
-					'properties' => array(
-						'current' => array( 'type' => 'string' ),
-						'latest'  => array( 'type' => 'string' ),
-						'state'   => array( 'type' => 'string', 'enum' => array( 'ok', 'available', 'unknown' ) ),
-					),
-				),
-				'plugin' => array(
-					'type'       => 'object',
-					'properties' => array(
-						'current' => array( 'type' => 'string' ),
-						'latest'  => array( 'type' => 'string' ),
-						'state'   => array( 'type' => 'string', 'enum' => array( 'ok', 'available', 'unknown' ) ),
-					),
-				),
-				'last_deploy' => array(
-					'type'        => 'string',
-					'description' => 'Relative time of the most recent deploy across both repos (e.g. "3 hours ago") from the MERGED feed — wp-admin Updates installs + deploy GHA runs, the same source as the admin Dashboard. Empty string if unknown. Added v6.55.0; reads the merged feed since v9.63.3 (GHA-only before, which froze once deploy.yml went workflow_dispatch-only).',
-				),
-				'last_deploy_component' => array(
-					'type'        => 'string',
-					'description' => 'Which package last_deploy refers to: "Theme", "Plugin", or "" when unknown. Added v12.13.0 because last_deploy is an age with no subject, and the Deploy Status card renders it under seven independently versioned rows — theme, plugin and five workers — so a bare age read as though it covered all of them. It never did: the workers do not install through the WP upgrader and have no records in this feed at all, so this field is the scope disclosure as much as the name.',
-				),
-				'last_deploy_at' => array(
-					'type'        => 'string',
-					'description' => 'When last_deploy happened, ISO 8601 UTC, or "" when unknown. Added 2026-10-25 so a client ages the line itself instead of repainting a frozen relative string.',
-				),
-				'last_gha_run' => array(
-					'type'        => 'string',
-					'description' => 'Relative time of the most recent deploy GHA workflow run across both repos — the pre-v9.63.3 last_deploy reading, kept as a clearly-labeled secondary field. deploy.yml is the workflow_dispatch-only emergency fallback, so this moves only on manual dispatches. Empty string if unknown. Added v9.63.3.',
-				),
-				// Additive: the worker deploy line (inc/deploy-workers-seen.php).
-				'last_worker_deploy' => array(
-					'type'        => array( 'object', 'null' ),
-					'description' => 'When the five-minute version probe first read a worker\'s new live version: { label, version, at (ISO 8601) }, accurate to five minutes. Until any worker changes after the log started: { since (ISO 8601) }. Null before any probe. The first version read for a worker is a baseline, never a deploy.',
-					'properties'  => array(
-						'label'   => array( 'type' => 'string' ),
-						'version' => array( 'type' => 'string' ),
-						'at'      => array( 'type' => 'string' ),
-						'since'   => array( 'type' => 'string' ),
-					),
-				),
-				// Additive (contract 13, 2026-09-29): WordPress core beside theme and plugin.
-				'core' => array(
-					'type'        => 'object',
-					'description' => 'WordPress core. current is $wp_version; latest is the highest version the CACHED update_core transient offers (never a live check); state ok|behind|unknown; offer says what kind of release is waiting: point (a same-branch point release, response autoupdate; WordPress ships security fixes as point releases but does not flag them), major (only an upgrade offer), or empty when ok or unknown; point wins when both exist; auto_updates is WordPress\'s own updater (minor|all|off); reason says why when not ok.',
-					'properties'  => array(
-						'current'      => array( 'type' => 'string' ),
-						'latest'       => array( 'type' => 'string' ),
-						'state'        => array( 'type' => 'string', 'enum' => array( 'ok', 'behind', 'unknown' ) ),
-						'offer'        => array( 'type' => 'string', 'enum' => array( 'point', 'major', '' ) ),
-						'auto_updates' => array( 'type' => 'string', 'enum' => array( 'minor', 'all', 'off' ) ),
-						'reason'       => array( 'type' => 'string' ),
-					),
-				),
-				// Local door only: the remote twin drops it (disclosure).
-				'runtime' => array(
-					'type'       => 'object',
-					'properties' => array(
-						'php'                => array( 'type' => 'string' ),
-						'register_argc_argv' => array( 'type' => 'boolean' ),
-					),
-				),
-				// Additive: theme/plugin keys stay byte-stable for morning-brief + desktop widget.
-				'workers' => array(
-					'type'        => 'array',
-					'description' => 'Deploy status for the five owned Cloudflare workers (analytics, provenance, login-guard, remote-mcp, rights-signals). Each row: id, label, live (probed version or "unprobeable"), latest (highest GitHub tag), state (ok|behind|unknown), repo. Rows with no probe route or a failed probe stay present as unknown — never omitted. Added with the Deploy Status worker surface.',
-					'items'       => array(
-						'type'       => 'object',
-						'properties' => array(
-							'id'     => array( 'type' => 'string' ),
-							'label'  => array( 'type' => 'string' ),
-							'live'   => array( 'type' => 'string' ),
-							'latest' => array( 'type' => 'string' ),
-							'state'  => array( 'type' => 'string', 'enum' => array( 'ok', 'behind', 'unknown' ) ),
-							'repo'   => array( 'type' => 'string' ),
-						),
-					),
-				),
-			),
-		),
+		'output_schema'       => snt_deploy_status_output_schema(),
 		'meta'                => array(
 			'show_in_rest' => true,
 			'mcp'          => array( 'public' => true, 'type' => 'tool' ),

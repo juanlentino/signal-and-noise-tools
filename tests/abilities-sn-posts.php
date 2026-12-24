@@ -7,8 +7,8 @@
  *
  * Stub-fidelity notes (mirrors tests/abilities-corpus.php's own harness,
  * since this file reuses inc/corpus-inspect.php's real primitives):
- *   - get_posts() filters the fixture registry by post_type + post_status
- *     and applies posts_per_page — models the transport's transform.
+ *   - WP_Query is the stand-in in tests/lib/wp-query-corpus-stub.php: it
+ *     filters, orders and pages the fixture registry.
  *   - WP_Post-shaped fixtures are stdClass with the real field names.
  */
 
@@ -66,18 +66,6 @@ $GLOBALS['__posts'][23] = tf_post( 23, 'draft', 'post', '2026-06-23 10:00:00', '
 $GLOBALS['__posts'][24] = tf_post( 24, 'publish', 'page', '2026-06-24 10:00:00', '2026-06-24 10:00:00', array( 'title' => 'A page', 'content' => 'Page body.' ) );
 $GLOBALS['__posts'][25] = tf_post( 25, 'trash', 'post', '2026-06-25 10:00:00', '2026-06-25 10:00:00' );
 
-if ( ! function_exists( 'get_posts' ) ) {
-	function get_posts( $args ) {
-		$out = array();
-		foreach ( $GLOBALS['__posts'] as $p ) {
-			if ( $p->post_type !== ( $args['post_type'] ?? 'post' ) ) { continue; }
-			if ( ! in_array( $p->post_status, (array) ( $args['post_status'] ?? array( 'publish' ) ), true ) ) { continue; }
-			$out[] = $p;
-		}
-		$cap = (int) ( $args['posts_per_page'] ?? -1 );
-		return $cap > 0 ? array_slice( $out, 0, $cap ) : $out;
-	}
-}
 if ( ! function_exists( 'get_post' ) ) {
 	function get_post( $id ) { return $GLOBALS['__posts'][ (int) $id ] ?? null; }
 }
@@ -109,8 +97,8 @@ if ( ! function_exists( 'get_post_meta' ) ) {
 	function get_post_meta( $id, $key = '', $single = false ) { return $GLOBALS['__meta'][ (int) $id ][ $key ] ?? ''; }
 }
 
-// modified_since asks core (WP_Query) for its page; the stand-in reads the
-// same fixture registry. Pinned in full by abilities-sn-posts-modified-since.php.
+// Every walk asks core (WP_Query) for its page; the stand-in reads the
+// same fixture registry. modified_since is pinned in full by abilities-sn-posts-modified-since.php.
 require __DIR__ . '/lib/wp-query-corpus-stub.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/abilities-sn-posts.php';
@@ -180,6 +168,15 @@ ok( empty( array_intersect( $ids_p1, $ids_p2 ) ), 'two pages never overlap' );
 // is 06-23, the LATEST post_date of all 23 posts) sorts first.
 ok( 23 === $page1['posts'][0]['post_id'], 'deterministic order: post 23 (latest post_date, incl. draft status) sorts first' );
 
+// Two posts with one date: the higher ID comes first, also across a page boundary.
+$GLOBALS['__posts'][31] = tf_post( 31, 'publish', 'post', '2026-06-22 10:00:00', '2026-06-22 10:00:00' );
+$tie = array();
+foreach ( array( 0, 1, 2 ) as $at ) {
+	$tie[] = snt_ability_sn_posts( array( 'max' => 1, 'cursor' => snt_sn_posts_encode_cursor( $at ) ) )['posts'][0]['post_id'];
+}
+eq( array( 23, 31, 22 ), $tie, 'two posts with one date: the higher ID comes first, one page after the other' );
+unset( $GLOBALS['__posts'][31] );
+
 // Malformed but "beyond range" cursor is a NATURAL empty page, not an error.
 $beyond = snt_ability_sn_posts( array( 'cursor' => snt_sn_posts_encode_cursor( 9999 ) ) );
 ok( is_array( $beyond ) && 0 === $beyond['count'] && false === $beyond['has_more'], 'an in-range-but-past-the-end cursor returns an empty page, not an error' );
@@ -236,6 +233,8 @@ ok( is_wp_error( $empty_ids ) && 'snt_posts_bad_scope' === $empty_ids->get_error
 $cap_hit = snt_ability_sn_posts( array( 'include_content' => true ) ); // default scope resolves to 23 posts > 20
 ok( is_wp_error( $cap_hit ) && 'snt_posts_content_cap_exceeded' === $cap_hit->get_error_code(), 'include_content:true over the 20-post cap is REJECTED' );
 ok( 422 === ( $cap_hit->get_error_data()['status'] ?? null ), 'the content-cap rejection carries a 422 status' );
+$cap_past = snt_ability_sn_posts( array( 'include_content' => true, 'cursor' => snt_sn_posts_encode_cursor( 9999 ) ) );
+ok( is_wp_error( $cap_past ) && $cap_hit->get_error_message() === $cap_past->get_error_message(), 'a cursor past the end is rejected with the same words and the same count' );
 
 $many_ids = range( 1, 21 );
 $cap_hit_ids = snt_ability_sn_posts( array( 'scope' => array( 'kind' => 'post_ids', 'post_ids' => $many_ids ), 'include_content' => true ) );

@@ -43,7 +43,7 @@
  *   (+ inc/abilities-analytics.php — 2 read-only analytics abilities —
  *   required directly from signal-and-noise-tools.php, not this loader.)
  *
- * Total: 52 unique abilities + 6 categories, site-wide (v10.1.0 recount: the
+ * Total: 52 unique abilities + 5 categories, site-wide (v10.1.0 recount: the
  * standing "44" dated from v8.0.0 and had drifted as collector-status,
  * provenance, run-health-scan, uptime-status, get-404-log,
  * provenance-integrity-status and machine-readers landed; several of those

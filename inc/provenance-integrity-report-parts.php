@@ -171,6 +171,43 @@ function sn_health_check_provenance_integrity( $fetcher = null ) {
 }
 
 /**
+ * Output schema of provenance-integrity-status and of its remote twin. A change
+ * here changes the remote contract, which tests/remote-contract-shapes.php
+ * pins.
+ *
+ * @return array<string,mixed>
+ */
+function snt_provenance_integrity_output_schema() {
+	return array(
+		'type'       => array( 'object', 'null' ),
+		'properties' => array(
+			'swept_at'    => array( 'type' => 'integer' ),
+			'fleet'       => array( 'type' => 'integer' ),
+			'checked'     => array( 'type' => 'integer' ),
+			'clean'       => array( 'type' => 'integer' ),
+			'failed'      => array( 'type' => 'integer' ),
+			'unreachable' => array( 'type' => 'integer' ),
+			'keys'        => array( 'type' => 'string' ),
+			'failing'     => array(
+				'type'  => 'array',
+				'items' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'post_id'      => array( 'type' => 'integer' ),
+						'uid'          => array( 'type' => 'string' ),
+						'title'        => array( 'type' => 'string' ),
+						'url'          => array( 'type' => 'string' ),
+						'version'      => array( 'type' => 'integer' ),
+						'failures'     => array( 'type' => 'array' ),
+						'last_checked' => array( 'type' => 'integer' ),
+					),
+				),
+			),
+		),
+	);
+}
+
+/**
  * Register the readonly status ability on the canonical registrar hook.
  *
  * @since 9.80.0
@@ -196,33 +233,7 @@ function snt_abilities_provenance_integrity_register() {
 			'properties'           => array(),
 			'additionalProperties' => false,
 		),
-		'output_schema'       => array(
-			'type'       => array( 'object', 'null' ),
-			'properties' => array(
-				'swept_at'    => array( 'type' => 'integer' ),
-				'fleet'       => array( 'type' => 'integer' ),
-				'checked'     => array( 'type' => 'integer' ),
-				'clean'       => array( 'type' => 'integer' ),
-				'failed'      => array( 'type' => 'integer' ),
-				'unreachable' => array( 'type' => 'integer' ),
-				'keys'        => array( 'type' => 'string' ),
-				'failing'     => array(
-					'type'  => 'array',
-					'items' => array(
-						'type'       => 'object',
-						'properties' => array(
-							'post_id'      => array( 'type' => 'integer' ),
-							'uid'          => array( 'type' => 'string' ),
-							'title'        => array( 'type' => 'string' ),
-							'url'          => array( 'type' => 'string' ),
-							'version'      => array( 'type' => 'integer' ),
-							'failures'     => array( 'type' => 'array' ),
-							'last_checked' => array( 'type' => 'integer' ),
-						),
-					),
-				),
-			),
-		),
+		'output_schema'       => snt_provenance_integrity_output_schema(),
 		'meta'                => array(
 			'show_in_rest' => true,
 			'mcp'          => array( 'public' => true, 'type' => 'tool' ),

@@ -413,6 +413,7 @@ require __DIR__ . '/../inc/ml-candidates.php';
 // requiring health-checks.php, which in turn requires this file).
 require __DIR__ . '/../inc/health-check-orphaned-media.php';
 require __DIR__ . '/../inc/sn-scan-adapters.php';
+require __DIR__ . '/../inc/abilities-sn-posts.php'; // The cursor pair sn_scan uses.
 require __DIR__ . '/../inc/abilities-sn-scan.php';
 
 $pass = 0; $fail = 0;

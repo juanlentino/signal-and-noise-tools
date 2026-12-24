@@ -122,28 +122,29 @@ function snt_corpus_gmt_date_parts( $ts ) {
 }
 
 /**
- * One page of the posts modified at or after a UTC instant, newest modified
- * first, with the total match count. Core does the filter, the order and the
- * page (WP_Query; get_posts() cannot report found_posts).
+ * One page of posts, newest post_date first, with the total match count. Given
+ * a UTC instant: only the posts modified at or after it, newest modified first.
+ * Core does the filter, the order and the page (WP_Query; get_posts() cannot
+ * report found_posts).
  *
- * Order is `modified` DESC then ID DESC. Core sorts `modified` on the
- * site-local post_modified column, which agrees with UTC order except inside
- * the one repeated hour when the site's zone leaves daylight time.
+ * ID DESC breaks a tie. Core sorts `modified` on the site-local post_modified
+ * column, which agrees with UTC order except inside the one repeated hour when
+ * the site's zone leaves daylight time.
  *
  * @param string   $post_type Post type slug.
- * @param int      $since_ts  Unix timestamp, inclusive.
+ * @param int|null $since_ts  Unix timestamp, inclusive. Null for all posts.
  * @param string[] $statuses  Post statuses to include.
  * @param int      $offset    Rows to skip.
  * @param int      $max       Page size.
  * @return array{posts:WP_Post[],total:int}
  */
-function snt_corpus_modified_since_page( $post_type, $since_ts, array $statuses, $offset, $max ) {
+function snt_corpus_page( $post_type, $since_ts, array $statuses, $offset, $max ) {
 	$run = static function ( $offset, $max, $fields ) use ( $post_type, $since_ts, $statuses ) {
 		return new WP_Query( array(
 			'post_type'           => $post_type,
 			'post_status'         => $statuses,
-			'date_query'          => array( array( 'column' => 'post_modified_gmt', 'after' => snt_corpus_gmt_date_parts( $since_ts ), 'inclusive' => true ) ),
-			'orderby'             => array( 'modified' => 'DESC', 'ID' => 'DESC' ),
+			'date_query'          => null === $since_ts ? array() : array( array( 'column' => 'post_modified_gmt', 'after' => snt_corpus_gmt_date_parts( $since_ts ), 'inclusive' => true ) ),
+			'orderby'             => array( null === $since_ts ? 'date' : 'modified' => 'DESC', 'ID' => 'DESC' ),
 			'posts_per_page'      => $max,
 			'offset'              => $offset,
 			'fields'              => $fields,

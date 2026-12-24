@@ -85,6 +85,7 @@ require_once __DIR__ . '/../inc/core-fingerprint.php';
 require __DIR__ . '/lib/core-fingerprint-emoji-stubs.php';
 require_once __DIR__ . '/../inc/deploy-core-status.php';
 require_once __DIR__ . '/../inc/abilities-system.php';
+foreach ( array( 'uptime-status', 'abilities-health', 'provenance-integrity', 'abilities-machine-readers', 'abilities-cron' ) as $cf_f ) { require_once __DIR__ . "/../inc/$cf_f.php"; } // the remote twins read their schemas from these.
 require_once __DIR__ . '/../inc/abilities-remote-set.php';
 foreach ( $GLOBALS['__cf_hooks']['wp_abilities_api_init'] ?? array() as $row ) { $row[0](); }
 

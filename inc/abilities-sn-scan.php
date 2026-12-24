@@ -158,37 +158,6 @@ add_action( 'wp_abilities_api_init', function() {
 } );
 
 /* ════════════════════════════════════════════════════════════════════════
- * Cursor codec — opaque base64(offset), same idiom as inc/abilities-sn-posts.php
- * (the spec names no concrete encoding, only that a cursor exists).
- * ════════════════════════════════════════════════════════════════════════ */
-
-/**
- * @param int $offset
- * @return string
- */
-function snt_sn_scan_encode_cursor( $offset ) {
-	return base64_encode( (string) max( 0, (int) $offset ) );
-}
-
-/**
- * @param mixed $cursor
- * @return int|null Offset, or null when the cursor is present but malformed.
- */
-function snt_sn_scan_decode_cursor( $cursor ) {
-	if ( null === $cursor || '' === $cursor ) {
-		return 0;
-	}
-	if ( ! is_string( $cursor ) ) {
-		return null;
-	}
-	$decoded = base64_decode( $cursor, true );
-	if ( false === $decoded || '' === $decoded || 1 !== preg_match( '/^\d+$/', $decoded ) ) {
-		return null;
-	}
-	return (int) $decoded;
-}
-
-/* ════════════════════════════════════════════════════════════════════════
  * Scope resolution — shared across all six scan_types. Returns null for
  * scope.kind "all" (no restriction), an int[] of allowed target identities
  * (post IDs for the five post-backed types, attachment IDs for
@@ -414,15 +383,13 @@ function snt_ability_sn_scan_impl( $input ) {
 		return $allowed_ids;
 	}
 
-	$offset = snt_sn_scan_decode_cursor( $input['cursor'] ?? null );
+	$offset = snt_sn_posts_decode_cursor( $input['cursor'] ?? null ); // The cursor is sn_posts' (inc/abilities-sn-posts.php).
 	if ( null === $offset ) {
 		return new WP_Error( 'snt_scan_bad_cursor', __( 'cursor is malformed.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
 	}
 
 	$max = isset( $input['max_candidates'] ) && is_numeric( $input['max_candidates'] ) ? (int) $input['max_candidates'] : SNT_SN_SCAN_DEFAULT_MAX;
 	$max = max( 1, min( $max, SNT_SN_SCAN_MAX_CAP ) ); // Clamp, never reject.
-
-	$include_dismissed = ! empty( $input['include_dismissed'] ); // Accepted; currently inert everywhere — see description.
 
 	if ( ! function_exists( 'snt_sn_scan_adapters' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', __( 'Scan adapters module not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
@@ -457,12 +424,6 @@ function snt_ability_sn_scan_impl( $input ) {
 			// store yet. include_dismissed is accepted but inert.
 			'dismissed'    => false,
 		);
-	}
-
-	if ( ! $include_dismissed ) {
-		$candidates = array_values( array_filter( $candidates, static function ( $c ) {
-			return false === $c['dismissed'];
-		} ) );
 	}
 
 	$candidates = snt_sn_scan_sort_candidates( $candidates );
@@ -501,7 +462,7 @@ function snt_ability_sn_scan_impl( $input ) {
 		// v10.60.0, additive: the full sorted count BEFORE pagination — a
 		// caller previously could not know this without walking every page.
 		'total_candidates' => $total,
-		'nextCursor'       => $has_more ? snt_sn_scan_encode_cursor( $next_offset ) : null,
+		'nextCursor'       => $has_more ? snt_sn_posts_encode_cursor( $next_offset ) : null,
 		'truncated'        => $truncated_scan,
 	);
 }
