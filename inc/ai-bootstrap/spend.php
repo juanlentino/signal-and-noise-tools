@@ -45,7 +45,7 @@ function snt_ai_spend_month_key() {
  * read that failed, so the row itself is asked then. When the database does
  * not answer, the copy in hand is the default.
  *
- * @param string $option SN_AI_SPEND_ROLLUP_OPT or SN_AI_SPEND_FEATURE_OPT.
+ * @param string $option A YYYY-MM option: one of the two here, or one of inc/ai-copilot-spend.php.
  * @return array|null Null when the database does not answer and there is no copy: nothing is written then.
  */
 function snt_ai_spend_stored( $option ) {

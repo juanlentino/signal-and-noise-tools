@@ -49,6 +49,7 @@ function apply_filters( $hook, $value ) {
 $GLOBALS['__options'] = array();
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__options'] ) ? $GLOBALS['__options'][ $k ] : $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; }
+function wp_cache_delete() { return true; } // This store has no copy to drop; tests/ai-month-budget.php has.
 function sn_setting( $key, $default = '' ) { return $default; }
 function __( $s, $d = null ) { return $s; }
 class WP_Error {
