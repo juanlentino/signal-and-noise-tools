@@ -22,6 +22,81 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Output schema of get-health-scan and of its remote twin. A change here
+ * changes the remote contract, which tests/remote-contract-shapes.php pins.
+ *
+ * @return array<string,mixed>
+ */
+function snt_health_scan_output_schema() {
+	return array(
+		'type'       => array( 'object', 'null' ),
+		'properties' => array(
+			'scanned_at'    => array( 'type' => array( 'integer', 'null' ) ),
+			'elapsed_ms'    => array( 'type' => array( 'integer', 'null' ) ),
+			'finding_total' => array(
+				'type'        => 'integer',
+				'description' => 'Fault-tier findings only, narrowed to the health surface. Advisory-tier counts live in advisory_total.',
+			),
+			// v8.0.4: additive — external link rot re-tiered to advisory
+			// (third-party rot must not flip the site off "all clear").
+			'advisory_total' => array(
+				'type'        => 'integer',
+				'description' => 'Advisory-tier findings (external link rot, link opportunities, evergreen stale posts) counted across EVERY surface. These render on the worklist, not the Health tab, so this number is deliberately not the one the Health surface shows.',
+			),
+			'checks_total'  => array( 'type' => 'integer' ),
+			'checks_passed' => array(
+				'type'        => 'integer',
+				'description' => 'Checks that RAN and found nothing. A check that could not run (absent AI provider, unavailable theme palette, non-Cloudflare hosting) is NOT counted here — it is in checks_skipped. passed + skipped + flagged === total.',
+			),
+			'checks_skipped' => array(
+				'type'        => 'integer',
+				'description' => 'Checks that could not run this scan, so produced no evidence either way. Never folded into checks_passed: zero findings from a check that never executed is not a pass.',
+			),
+			'flagged'       => array(
+				'type'  => 'array',
+				'items' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'check'    => array( 'type' => 'string' ),
+						'label'    => array( 'type' => 'string' ),
+						'count'    => array( 'type' => 'integer' ),
+						'fix_hint' => array( 'type' => 'string' ),
+						'partial'  => array(
+							'type'        => 'string',
+							'description' => 'Why part of this check was not judged this scan, naming the posts (drift: failed AI calls); empty when every post was judged.',
+						),
+						'failed'   => array(
+							'type'        => 'array',
+							'description' => 'The posts behind `partial`, one row each: post_id, title, reason in words. Capped at 20. Absent or empty when not tracked (scans before 2026-10-14).',
+							'items'       => array(
+								'type'       => 'object',
+								'properties' => array(
+									'post_id' => array( 'type' => 'integer' ),
+									'title'   => array( 'type' => 'string' ),
+									'reason'  => array( 'type' => 'string' ),
+								),
+							),
+						),
+					),
+				),
+			),
+			'skipped'       => array(
+				'type'        => 'array',
+				'description' => 'The checks counted in checks_skipped, each with the reason it could not run (a missing token, a sandbox environment, failed AI calls). One entry per skipped check, so count( skipped ) === checks_skipped.',
+				'items'       => array(
+					'type'       => 'object',
+					'properties' => array(
+						'check'  => array( 'type' => 'string' ),
+						'label'  => array( 'type' => 'string' ),
+						'reason' => array( 'type' => 'string' ),
+					),
+				),
+			),
+		),
+	);
+}
+
 add_action( 'wp_abilities_api_init', function() {
 	if ( ! function_exists( 'wp_register_ability' ) ) {
 		return;
@@ -40,72 +115,7 @@ add_action( 'wp_abilities_api_init', function() {
 			'properties'           => array(),
 			'additionalProperties' => false,
 		),
-		'output_schema'       => array(
-			'type'       => array( 'object', 'null' ),
-			'properties' => array(
-				'scanned_at'    => array( 'type' => array( 'integer', 'null' ) ),
-				'elapsed_ms'    => array( 'type' => array( 'integer', 'null' ) ),
-				'finding_total' => array(
-					'type'        => 'integer',
-					'description' => 'Fault-tier findings only, narrowed to the health surface. Advisory-tier counts live in advisory_total.',
-				),
-				// v8.0.4: additive — external link rot re-tiered to advisory
-				// (third-party rot must not flip the site off "all clear").
-				'advisory_total' => array(
-					'type'        => 'integer',
-					'description' => 'Advisory-tier findings (external link rot, link opportunities, evergreen stale posts) counted across EVERY surface. These render on the worklist, not the Health tab, so this number is deliberately not the one the Health surface shows.',
-				),
-				'checks_total'  => array( 'type' => 'integer' ),
-				'checks_passed' => array(
-					'type'        => 'integer',
-					'description' => 'Checks that RAN and found nothing. A check that could not run (absent AI provider, unavailable theme palette, non-Cloudflare hosting) is NOT counted here — it is in checks_skipped. passed + skipped + flagged === total.',
-				),
-				'checks_skipped' => array(
-					'type'        => 'integer',
-					'description' => 'Checks that could not run this scan, so produced no evidence either way. Never folded into checks_passed: zero findings from a check that never executed is not a pass.',
-				),
-				'flagged'       => array(
-					'type'  => 'array',
-					'items' => array(
-						'type'       => 'object',
-						'properties' => array(
-							'check'    => array( 'type' => 'string' ),
-							'label'    => array( 'type' => 'string' ),
-							'count'    => array( 'type' => 'integer' ),
-							'fix_hint' => array( 'type' => 'string' ),
-							'partial'  => array(
-								'type'        => 'string',
-								'description' => 'Why part of this check was not judged this scan, naming the posts (drift: failed AI calls); empty when every post was judged.',
-							),
-							'failed'   => array(
-								'type'        => 'array',
-								'description' => 'The posts behind `partial`, one row each: post_id, title, reason in words. Capped at 20. Absent or empty when not tracked (scans before 2026-10-14).',
-								'items'       => array(
-									'type'       => 'object',
-									'properties' => array(
-										'post_id' => array( 'type' => 'integer' ),
-										'title'   => array( 'type' => 'string' ),
-										'reason'  => array( 'type' => 'string' ),
-									),
-								),
-							),
-						),
-					),
-				),
-				'skipped'       => array(
-					'type'        => 'array',
-					'description' => 'The checks counted in checks_skipped, each with the reason it could not run (a missing token, a sandbox environment, failed AI calls). One entry per skipped check, so count( skipped ) === checks_skipped.',
-					'items'       => array(
-						'type'       => 'object',
-						'properties' => array(
-							'check'  => array( 'type' => 'string' ),
-							'label'  => array( 'type' => 'string' ),
-							'reason' => array( 'type' => 'string' ),
-						),
-					),
-				),
-			),
-		),
+		'output_schema'       => snt_health_scan_output_schema(),
 		'meta'                => array(
 			'show_in_rest' => true,
 			'mcp'          => array( 'public' => true, 'type' => 'tool' ),

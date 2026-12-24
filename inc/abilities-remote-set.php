@@ -4,11 +4,9 @@
  *
  * Seven twin registrations + seven per-slug permission callbacks, siblings to
  * `signal-noise/remote-get-analytics-summary` (inc/abilities-remote-analytics.php,
- * Increment 1). That file recorded the pattern; this one applies it honestly at
- * scale — seven more admin registrations, seven more duplicated schemas, seven
- * more parity pins (tests/abilities-remote-set.php). The alternative (a
- * shared-schema refactor across six admin files) is a fine future janitor task;
- * it must not ride a surface-widening increment (spec §2).
+ * Increment 1). Most twins read their output_schema from a function beside the
+ * local ability. Events, RSS and networks carry their own copy, which
+ * tests/abilities-remote-set.php compares with the local one.
  *
  * ISOLATION, unchanged from Increment 1: every admin registration this file's
  * twins shadow stays byte-identical. Each twin is a SEPARATE ability slug
