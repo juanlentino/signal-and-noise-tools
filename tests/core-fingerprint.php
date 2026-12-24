@@ -1,6 +1,6 @@
 <?php
 /**
- * Guard: the core fingerprint (CVE-2026-87902 follow-up, 2026-09-29).
+ * Guard: public pages do not say which version of WordPress they run on.
  *
  * Pins inc/core-fingerprint.php and the `core` / `runtime` keys it feeds into
  * signal-noise/get-deploy-status:
@@ -198,6 +198,9 @@ foreach ( array( 'wp_default_scripts' => 'WP_Scripts', 'wp_default_styles' => 'W
 foreach ( array( 'html', 'xhtml', 'rss2', 'atom', 'rdf', 'comment', 'export' ) as $type ) {
 	cf_ok( '' === apply_filters( 'the_generator', '<meta name="generator" content="WordPress 7.1.2" />', $type ), "the_generator is empty for $type" );
 }
+
+// 3b. The object cache asks this filter before it prints its counters after a page.
+cf_ok( true === apply_filters( 'objectcache_omit_analytics_footnote', false ), 'the object cache is told to leave its comment out' );
 
 // 4. The REAL builder.
 function cf_offer( $response, $version ) { return (object) array( 'response' => $response, 'version' => $version, 'current' => $version ); }

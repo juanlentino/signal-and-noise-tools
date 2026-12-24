@@ -242,6 +242,7 @@ gb( 'another feature: a limit of 160 leaves thinking its room', 8192 === $wire['
 gb( 'another feature: it waits 60 seconds, not the 180 of a scan', 60.0 === (float) $b->timeout );
 gb( 'another feature: no JSON response format', null === $b->arg( 'as_json_response' ) );
 gb( 'another feature: the timeout raise does not outlive the call', array() === ( $GLOBALS['__filters']['wp_ai_client_default_request_timeout'] ?? array() ) );
+gb( 'the economy model gets the same room to think', 8192 === gb_wire( gb_feature( 160, array( 'snt_ai_model_preference' => 'claude-haiku-5-5' ) )[0] )['max_tokens'] );
 foreach ( array( 'claude-haiku-4-5', 'claude-sonnet-4-6', 'gemini-2.5-flash' ) as $other ) {
 	gb( "another feature, $other preferred: plain, with its own limit", $plain( gb_feature( 160, array( 'snt_ai_model_preference' => $other ) )[0], 160 ) );
 }

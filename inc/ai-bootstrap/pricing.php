@@ -57,6 +57,12 @@ function snt_ai_model_price_table() {
 		'claude-sonnet-4-6' => array( 'in' => 3.0, 'out' => 15.0 ),
 		'claude-sonnet-4-5' => array( 'in' => 3.0, 'out' => 15.0 ),
 		'claude-haiku-4-5'  => array( 'in' => 1.0, 'out' => 5.0 ),
+		// Read 2026-12-24. Haiku 5.5 costs five times this for prompts over
+		// 100,000 tokens; the site's prompts stay far below that.
+		'claude-haiku-5-5'  => array( 'in' => 0.10, 'out' => 0.50 ),
+		'claude-sonnet-5-6' => array( 'in' => 2.0, 'out' => 10.0 ),
+		'claude-opus-5-6'   => array( 'in' => 4.0, 'out' => 20.0 ),
+		'claude-fable-5-2'  => array( 'in' => 8.0, 'out' => 40.0 ),
 		'claude-fable-5'    => array( 'in' => 10.0, 'out' => 50.0 ),
 		// v6.48.1: Google Gemini Flash rates (the v6.48.0 alt-text vision route
 		// uses gemini-2.5-flash-lite by default; flash listed too for a re-pin via

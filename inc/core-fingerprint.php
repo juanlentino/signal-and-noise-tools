@@ -1,13 +1,8 @@
 <?php
 /**
- * Signal & Noise — the core fingerprint.
+ * Signal & Noise: public pages do not say which version of WordPress they run on.
  *
- * CVE-2026-87902 (GHSA-7hp8-65ch-5whp) let an anonymous request walk an encoded
- * ../ in `pagename` into an include. The site ran 7.1.2, already patched, but
- * the home page and /wp-login.php both announced it: wp-emoji-release.min.js
- * carried ?ver=7.1.2. An attacker matching sites to a CVE reads exactly that.
- *
- * What this file hides:
+ * What this file leaves out:
  *   - the core version in `ver` on assets core itself registers (src under
  *     /wp-includes/ or /wp-admin/, ver === $wp_version). It is REPLACED by a
  *     salted token, not stripped, so the URL still changes on a core update and
@@ -15,6 +10,7 @@
  *   - the_generator, for every type (html, xhtml, rss2, atom, rdf, comment,
  *     export). The theme already strips it (inc/frontend-filters.php); this is
  *     the plugin's copy, so a theme swap cannot bring it back.
+ *   - the comment with counters that the object cache prints after a page.
  *
  * Emoji is stock on the public site (front end, embeds, feeds, email) and off
  * in wp-admin only: the admin detection script, admin styles and the TinyMCE
@@ -47,6 +43,7 @@ add_action( 'init', 'snt_core_fp_unhook' );
 add_action( 'admin_init', 'snt_core_fp_admin_emoji_off' );
 add_filter( 'tiny_mce_plugins', 'snt_core_fp_tinymce_plugins' );
 add_filter( 'the_generator', '__return_empty_string' );
+add_filter( 'objectcache_omit_analytics_footnote', '__return_true' );
 add_filter( 'script_loader_src', 'snt_core_fp_ver' );
 add_filter( 'style_loader_src', 'snt_core_fp_ver' );
 // The concat URLs (/wp-admin/load-scripts.php, load-styles.php, used by

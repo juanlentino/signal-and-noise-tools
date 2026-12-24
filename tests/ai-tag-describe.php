@@ -97,6 +97,7 @@ ok( false !== strpos( $call['prompt'], $seed_map['Provenance'] ), 'prompt carrie
 ok( false !== strpos( $call['prompt'], 'Tag: New Cluster' ), 'prompt names the target tag' );
 ok( false !== strpos( $call['prompt'], 'A note under the new cluster' ), 'prompt carries the tag\'s own post titles' );
 ok( 'tag_describe' === $call['feature'], 'billed as feature tag_describe (the itemization row)' );
+ok( false !== strpos( $call['system'], 'Never write an em dash' ) && false === stripos( $call['system'], 'em-dash turn' ), 'the instruction asks for a sentence without an em dash' );
 
 echo "\nGroup: one failure does not void the batch; the cap holds\n";
 $GLOBALS['__terms'] = array(

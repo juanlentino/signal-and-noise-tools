@@ -70,8 +70,9 @@ function sn_ai_models_builtin( $kind ) {
 		'claude-sonnet-5-5' => 'Claude Sonnet 5.5 (balanced, default)',
 		'claude-opus-5-5'   => 'Claude Opus 5.5 (most capable Opus)',
 		'claude-fable-5-1'  => 'Claude Fable 5.1 (most capable, priciest)',
-		'claude-haiku-4-5'  => 'Claude Haiku 4.5 (fastest, cheapest)',
+		'claude-haiku-5-5'  => 'Claude Haiku 5.5 (fastest, cheapest)',
 		'claude-sonnet-5'   => 'Claude Sonnet 5 (previous default)',
+		'claude-haiku-4-5'  => 'Claude Haiku 4.5 (previous)',
 		'claude-opus-4-8'   => 'Claude Opus 4.8 (previous)',
 	);
 }

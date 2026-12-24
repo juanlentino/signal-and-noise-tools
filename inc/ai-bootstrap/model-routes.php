@@ -81,20 +81,20 @@ function snt_ai_register_alt_text_model_route() {
 function snt_ai_economy_features() {
 	return (array) apply_filters(
 		'snt_ai_economy_features',
-		array( 'meta_desc', 'excerpt', 'og_title', 'drift_phrase', 'tag_suggest' )
+		array( 'meta_desc', 'excerpt', 'og_title', 'drift_phrase' )
 	);
 }
 
 /**
  * v9.26.0: economy-tier model routing for the short one-liner features.
  *
- * The default text model (Sonnet 5) is right for reasoning-heavy calls, but the
- * HIGHEST-FREQUENCY calls are tiny prose one-liners that fire on every post
- * save (a 150-char meta description, a 60-token OG title, a tag list). Those
- * don't need a premium model: Haiku 4.5 is ~3x cheaper ($1/$5 vs $3/$15 per
- * MTok) at effectively equal quality on a glance-judged task. That is a
- * decision, not a preference, so it ships as a default FLOOR rather than a
- * settings toggle.
+ * The default text model is right for reasoning-heavy calls. The prose
+ * one-liners a person or an agent asks for in the editor and in Health (a
+ * 150-character meta description, a share-card title) don't need a premium
+ * model: Haiku 5.5 lists at $0.10/$0.50 per MTok, a twentieth of Sonnet 5.5,
+ * for a task that is judged at a glance. It thinks before it answers, so
+ * snt_ai_generate_with_constraints() bounds that. This is a decision, not a
+ * preference, so it ships as a default FLOOR rather than a settings toggle.
  *
  * Priority 20 — AFTER the owner's model dropdown (sn_tf_ai_model, priority 10)
  * — makes it a hard floor: economy features run on Haiku even if the owner
@@ -116,7 +116,7 @@ function snt_ai_register_economy_model_route() {
 		'snt_ai_model_preference',
 		function ( $model, $prompt, $system_instruction, $feature = 'generic' ) {
 			if ( in_array( $feature, snt_ai_economy_features(), true ) ) {
-				return (string) apply_filters( 'snt_ai_economy_model', 'claude-haiku-4-5', $feature, $model );
+				return (string) apply_filters( 'snt_ai_economy_model', 'claude-haiku-5-5', $feature, $model );
 			}
 			return $model;
 		},

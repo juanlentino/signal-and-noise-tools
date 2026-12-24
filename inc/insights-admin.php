@@ -254,7 +254,7 @@ function snt_insights_render_cache_probe_section() {
 			. 'Largest prefix seen: <strong>' . esc_html( number_format_i18n( (int) $summary['max_prefix_bytes'] ) ) . '</strong> bytes.</p>';
 
 		// Per model, because the floor is NOT the same across models — 1,024
-		// tokens on Sonnet 5 but 4,096 on Haiku 4.5, the economy tier. A single
+		// tokens on Sonnet 5 but 4,096 on Haiku 4.5. A single
 		// site-wide comparison would be wrong for half the traffic.
 		if ( ! empty( $v['models'] ) ) {
 			echo '<table class="widefat striped"><thead><tr><th>Model</th><th>Calls</th><th>Repeated</th><th>Largest prefix</th><th>Minimum to cache</th><th>Verdict</th></tr></thead><tbody>';
