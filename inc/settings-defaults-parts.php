@@ -89,7 +89,7 @@ function sn_settings_defaults() {
 			// v6.17.0 (D5): owner-edited availability line surfaced in the
 			// Contact/Services hero (theme's [sn_availability] shortcode). Empty
 			// = hidden. Lives in the identity subtree (written by the Identity
-			// form), so no preserve block is needed.
+			// form).
 			'availability'     => '',
 		),
 		'social' => array(
@@ -137,8 +137,7 @@ function sn_settings_defaults() {
 		// v12.19.0: the push heartbeat that owned this group's two keys was
 		// removed, and with it the last Uptime Kuma reference in the plugin.
 		// The GROUP stays and ships no defaults on purpose: inc/spend-watch.php
-		// and inc/uptime-status.php write credentials under it at runtime, and
-		// sn_settings_save() preserves the whole subtree (see below).
+		// and inc/uptime-status.php write credentials under it at runtime.
 		'monitoring' => array(),
 		'seo_copy' => array(
 			'home_title'             => '',
@@ -159,8 +158,7 @@ function sn_settings_defaults() {
 		// until the owner enables it on the Insights tab). Migration-free via
 		// the array_replace_recursive deep-merge in sn_setting(). Written via
 		// sn_setting_update('insights.weekly_cron_enabled', …) by
-		// sn_handle_save_insights_settings() — NOT in the Identity form payload,
-		// so it also needs a preserve block in sn_settings_save() below.
+		// sn_handle_save_insights_settings(), not by the Identity form.
 		'insights' => array(
 			'weekly_cron_enabled' => false,
 		),
@@ -181,8 +179,7 @@ function sn_settings_defaults() {
 		// would resurface via array_replace_recursive's index-keyed merge, making
 		// "exclude nobody" impossible to store. Written via
 		// sn_setting_update('analytics.exclude_roles', …) by
-		// sn_handle_analytics_exclude_save() — NOT in the Identity form payload,
-		// so it also needs a preserve block in sn_settings_save() below.
+		// sn_handle_analytics_exclude_save(), not by the Identity form.
 		// R6b: the Google Search Console service-account key. A SETTINGS leaf,
 		// not its own option, because inc/config-drift.php snapshots only
 		// SN_SETTINGS_OPTION — a credential stored elsewhere is drift-INVISIBLE,
@@ -220,8 +217,7 @@ function sn_settings_defaults() {
 			// v9.36.0 settings hub: predictive-engine tuning knobs. Scalar
 			// defaults are safe with array_replace_recursive (unlike the
 			// exclude_roles list above). Written by
-			// sn_handle_analytics_tuning_save(); the whole analytics subtree is
-			// already preserved by sn_settings_save()'s v6.23.0 block.
+			// sn_handle_analytics_tuning_save().
 			'signal_baseline_days' => 30,
 			'anomaly_sensitivity'  => 'standard',
 			// 2026-10-16: how long a note's publish window lasts, in minutes
@@ -234,8 +230,7 @@ function sn_settings_defaults() {
 			// (index-keyed merge), making "no configured funnels" (i.e. "use the
 			// hardcoded defaults") impossible to store once a funnel is deleted.
 			// Written via sn_setting_update('analytics.funnels', …) by
-			// sn_handle_analytics_funnels_save() — already covered by the whole-
-			// analytics-subtree preserve block in sn_settings_save() below.
+			// sn_handle_analytics_funnels_save().
 			'funnels' => array(),
 		),
 	);

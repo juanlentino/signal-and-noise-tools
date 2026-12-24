@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Fixed
+- **Saving the Identity form keeps the North star settings.** All settings live in one record, and that form writes it whole. It kept the parts of other screens from a list written by hand, and the North star was not on it, so its page groups and limits went back to the defaults. The form now keeps every part it does not hold (`inc/settings-save-parts.php`). Test: `tests/settings-save-preserves-subtrees.php`.
+
 ### Changed
 - **The note under the lists on /stats says that sources this site does not know by name are grouped as Other too** (`inc/public-stats-sections.php`). Test: `tests/public-stats.php`.
 

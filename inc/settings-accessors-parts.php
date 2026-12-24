@@ -202,9 +202,7 @@ function sn_setting_reset_cache() {
  *
  * Note: this writes a SPARSE option — only the dot-path key is included in the
  * stored array. Read-side defaults from sn_settings_defaults() fill the gaps,
- * but if sn_settings_save() runs afterward and you've written a setting whose
- * top-level key isn't in the Identity-tab form payload, this sparse write may
- * be overwritten by sn_settings_save()'s whole-option replace.
+ * and sn_settings_save() keeps every part that its form does not hold.
  *
  * @since 4.2.0
  * @param string $path  Dot-delimited path (e.g. 'login.slug').
