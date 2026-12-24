@@ -1,12 +1,12 @@
 <?php
 /**
- * The rows of one key add up: the statements the seven rollup writers send.
+ * The statements the eight rollup writers send, and what a failed one leaves.
  *
  * The writers run for real over a $wpdb that records what it is sent, and the
  * expected statements are written out. Rows without doubles go out as they came;
- * rows the table reads as one key go out as one row with their sum, in each
- * statement that has a place for one of them. WordPress's own remove_accents()
- * folds, on a site whose language is German.
+ * in seven of the writers, rows the table reads as one key go out as one row with
+ * their sum, in each statement that has a place for one of them. WordPress's own
+ * remove_accents() folds, on a site whose language is German.
  *
  * Run: SNT_WP_HTML_API=<wp>/wp-includes/html-api php tests/rollup-chunks.php
  */
@@ -29,11 +29,11 @@ function get_option( $k, $d = false ) { return $d; }
 function update_option() { return true; }
 
 $GLOBALS['wpdb'] = new class() {
-	public $prefix = 'wp_'; public $last_error = ''; public $sent = array();
+	public $prefix = 'wp_'; public $last_error = ''; public $sent = array(); public $fail = 0; // $fail: the place of the statement that fails.
 	public function prepare( $q, $a ) { return vsprintf( str_replace( '%s', "'%s'", $q ), $a ); }
-	public function query( $q ) { $this->sent[] = $q; return 1; }
+	public function query( $q ) { $this->sent[] = $q; $bad = count( $this->sent ) === $this->fail; $this->last_error = $bad ? 'Lost connection' : ''; return $bad ? false : 1; }
 };
-foreach ( array( 'analytics-rollup', 'analytics-dims', 'analytics-pageroles', 'analytics-events', 'analytics-utm', 'edge-rollup' ) as $f ) {
+foreach ( array( 'analytics-rollup', 'analytics-dims', 'analytics-pageroles', 'analytics-events', 'analytics-utm', 'analytics-buckets', 'edge-rollup' ) as $f ) {
 	require_once dirname( __DIR__ ) . "/inc/$f.php";
 }
 
@@ -50,6 +50,7 @@ $around = array(
 	'sn_analytics_events_upsert'      => array( 'INSERT INTO wp_sn_analytics_events (day, name, visitors, events) VALUES ', ' ON DUPLICATE KEY UPDATE visitors=VALUES(visitors), events=VALUES(events)' ),
 	'sn_analytics_event_props_upsert' => array( 'INSERT INTO wp_sn_analytics_event_props (day, property, value, visitors, events) VALUES ', ' ON DUPLICATE KEY UPDATE visitors=VALUES(visitors), events=VALUES(events)' ),
 	'sn_analytics_utm_upsert'         => array( 'INSERT INTO wp_sn_analytics_utm (day, source, medium, campaign, class, views, visits, sig) VALUES ', ' ON DUPLICATE KEY UPDATE views=VALUES(views), visits=VALUES(visits)' ),
+	'sn_analytics_buckets_upsert'     => array( 'INSERT INTO wp_sn_analytics_buckets (day, metric, bucket, class, views) VALUES ', ' ON DUPLICATE KEY UPDATE views=VALUES(views)' ),
 	'sn_edge_dims_upsert'             => array( 'INSERT INTO wp_sn_edge_dims (day, dim, value, requests, bytes) VALUES ', ' ON DUPLICATE KEY UPDATE requests=VALUES(requests), bytes=VALUES(bytes)' ),
 );
 $check = static function ( $writer, array $rows, array $tuples, $what ) use ( $around ) {
@@ -66,6 +67,7 @@ $role = static fn( $role, $path, $views, $visits ) => compact( 'role', 'path', '
 $ev   = static fn( $name, $visitors, $events ) => compact( 'name', 'visitors', 'events' ) + array( 'day' => '2026-12-01' );
 $prop = static fn( $property, $value, $visitors, $events ) => compact( 'property', 'value', 'visitors', 'events' ) + array( 'day' => '2026-12-01' );
 $utm  = static fn( array $packed, $views, $visits ) => array( 'day' => '2026-12-01', 'packed' => implode( "\x1f", $packed ), 'class' => 'human', 'views' => $views, 'visits' => $visits );
+$bk   = static fn( $metric, $bucket, $views, $class = 'human' ) => compact( 'metric', 'bucket', 'views', 'class' ) + array( 'day' => '2026-12-01' );
 $edge = static fn( $dim, $value, $requests, $bytes ) => compact( 'dim', 'value', 'requests', 'bytes' ) + array( 'day' => '2026-12-01' );
 
 echo "Group: rows without doubles go out as they came\n";
@@ -94,6 +96,10 @@ $check( 'sn_analytics_utm_upsert',
 	array( $utm( array( 'newsletter', 'email', 'launch' ), 4, 3 ), $utm( array( 'Newsletter', 'email', 'launch' ), 2, 2 ) ),
 	array( "('$d', 'newsletter', 'email', 'launch', 'human', 4, 3, '" . sha1( "$d|newsletter|email|launch|human" ) . "')", "('$d', 'Newsletter', 'email', 'launch', 'human', 2, 2, '" . sha1( "$d|Newsletter|email|launch|human" ) . "')" ),
 	'the key is the signature of the exact text' );
+$check( 'sn_analytics_buckets_upsert',
+	array( $bk( 'scroll', 'b0', 4.6 ), $bk( 'time', 'b0', '3' ), $bk( 'scroll', 'b1', 2 ), $bk( 'scroll', 'b0', 1, 'bot' ), $eve + $bk( 'scroll', 'b0', 7 ), $bk( 'scroll', 'b0', 9 ) ),
+	array( "('$d', 'scroll', 'b0', 'human', 5)", "('$d', 'time', 'b0', 'human', 3)", "('$d', 'scroll', 'b1', 'human', 2)", "('$d', 'scroll', 'b0', 'bot', 1)", "('2026-11-30', 'scroll', 'b0', 'human', 7)", "('$d', 'scroll', 'b0', 'human', 9)" ),
+	'another metric, bucket, class or day is another row, and a key given twice goes out twice: the table keeps the last one' );
 $check( 'sn_edge_dims_upsert',
 	array( $edge( 'country', 'US', 600, 3000000 ), $edge( 'err_path', '/A.js', 2, 0 ), $edge( 'atk_path', '/a.js', -1, 0 ), $edge( 'country', 'AR', 5, 1 ), $eve + $edge( 'country', 'US', 7, 9 ) ),
 	array( "('$d', 'country', 'US', 600, 3000000)", "('$d', 'err_path', '/A.js', 2, 0)", "('$d', 'atk_path', '/a.js', 0, 0)", "('$d', 'country', 'AR', 5, 1)", "('2026-11-30', 'country', 'US', 7, 9)" ),
@@ -150,6 +156,31 @@ $sent  = $names( array_merge( $many, array( $ev( 'N1', 1, 1 ) ) ) );
 ok( array( 100, 2 ) === array_map( 'count', $sent ) && array( '2', '2' ) === array_column( $sent, 'n1' ), 'a key with a row in two statements has its sum and its first name in both' );
 $sent = $names( array_merge( array( $ev( 'N1', 1, 1 ) ), $many ) );
 ok( array( 99, 2 ) === array_map( 'count', $sent ) && isset( $sent[1]['n100'], $sent[1]['n101'] ), 'every other row stays in the statement its place puts it in' );
+
+echo "\nGroup: a statement that fails\n";
+$log = (string) tempnam( sys_get_temp_dir(), 'sn-rollup-log' );
+$was = ini_set( 'error_log', $log );
+$run = static function ( $writer, array $rows, $fail ) use ( $log ) {
+	$GLOBALS['wpdb']->fail = $fail;
+	sn_analytics_rollup_chunk_failed( false );
+	file_put_contents( $log, '' );
+	$GLOBALS['wpdb']->sent = array();
+	return array( $writer( $rows ), count( $GLOBALS['wpdb']->sent ), sn_analytics_rollup_chunk_failed(), substr_count( (string) file_get_contents( $log ), 'a 100-row chunk failed: Lost connection' ) );
+};
+$list = static fn( callable $row ) => array_map( $row, range( 1, 250 ) );
+foreach ( array(
+	'sn_analytics_dims_upsert'      => $list( static fn( $i ) => $dim( 'city', "c$i", 1, 1 ) ),
+	'sn_analytics_pageroles_upsert' => $list( static fn( $i ) => $role( 'exit', "/p$i/", 1, 1 ) ),
+	'sn_analytics_buckets_upsert'   => $list( static fn( $i ) => $bk( 'hour', "h$i", 1 ) ),
+	'sn_edge_dims_upsert'           => $list( static fn( $i ) => $edge( 'country', "c$i", 1, 1 ) ),
+) as $writer => $rows ) {
+	$got = array( $run( $writer, $rows, 0 ), $run( $writer, $rows, 2 ) );
+	ok( array( array( 250, 3, false, 0 ), array( 150, 3, true, 1 ) ) === $got, "$writer: 250 rows are stored; when the second of three statements fails, the third is still sent, 150 rows count, and the failure is marked and logged", json_encode( $got ) );
+}
+$GLOBALS['wpdb']->fail = 0;
+ini_set( 'error_log', (string) $was );
+unlink( $log );
+ok( 2 === sn_analytics_pageroles_upsert( array( $role( 'exit', '/a/', 1, 1 ), $role( 'exit', '/A/', 1, 1 ) ) ) && 1 === sn_analytics_dims_upsert( array( $dim( 'city', 'a', 1, 1 ), $dim( 'city', 'A', 1, 1 ) ) ), 'two rows of one key count as the two that were given for the page roles, as the one that was stored for the others' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
