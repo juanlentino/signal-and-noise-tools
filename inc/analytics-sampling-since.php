@@ -23,7 +23,7 @@ const SN_ANALYTICS_SAMPLING_SINCE_KEY = 'sn_analytics_sampling_since';
 /**
  * The read. PURE.
  *
- * @param string $class Class SELECT expression (sn_analytics_rollup_class_parts()).
+ * @param string $class Class SELECT expression (sn_analytics_rollup_class_select()).
  * @return string
  */
 function sn_analytics_sampling_since_sql( $class ) {
@@ -95,8 +95,7 @@ function sn_analytics_sampling_since() {
 	if ( empty( $cap['ok'] ) || ! empty( $cap['truncated'] ) ) {
 		return null;
 	}
-	list( $class ) = sn_analytics_rollup_class_parts( true );
-	$out           = sn_analytics_sampling_since_fold( sn_analytics_query( sn_analytics_sampling_since_sql( $class ) ), time() );
+	$out = sn_analytics_sampling_since_fold( sn_analytics_query( sn_analytics_sampling_since_sql( sn_analytics_rollup_class_select() ) ), time() );
 	set_transient( SN_ANALYTICS_SAMPLING_SINCE_KEY, $out, $out['read'] ? HOUR_IN_SECONDS : 5 * MINUTE_IN_SECONDS );
 	return $out;
 }

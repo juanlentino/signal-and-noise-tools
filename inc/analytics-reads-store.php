@@ -40,7 +40,7 @@ function sn_analytics_reads_shift( $day, $n ) {
  * @return bool
  */
 function sn_analytics_reads_measure( $first, $end ) {
-	if ( ! function_exists( 'sn_analytics_stitched_rows' ) || ! function_exists( 'sn_analytics_rollup_class_parts' ) ) {
+	if ( ! function_exists( 'sn_analytics_stitched_rows' ) || ! function_exists( 'sn_analytics_rollup_class_select' ) ) {
 		return false;
 	}
 	$tz    = sn_analytics_site_tz_name();
@@ -48,7 +48,7 @@ function sn_analytics_reads_measure( $first, $end ) {
 	$utc   = static fn( $d ) => ( new DateTimeImmutable( $d . ' 00:00:00', $zone ) )->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
 	$lo    = $utc( $first );
 	$hi    = $utc( $end );
-	$class = sn_analytics_rollup_class_parts( true )[0];
+	$class = sn_analytics_rollup_class_select();
 	$sets  = sn_analytics_stitched_rows( static fn( $s, $r ) => sn_analytics_reads_sql( $s, $r, $lo, $hi, $tz, $class ), substr( $lo, 0, 10 ), $hi );
 	if ( null === $sets || array() !== array_filter( $sets, static fn( $set ) => count( $set ) >= SN_ANALYTICS_READS_LIMIT ) ) {
 		error_log( '[sn-analytics] reads: the read of ' . $first . ' to ' . $end . ' failed or reached its cap; those days stay as they were' );

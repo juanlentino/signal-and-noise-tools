@@ -13,9 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Read the trailing 90 site days and merge. The class expression comes from
- * the rollup's own parts: folded first, then the pre-fold shape, as the
- * rollup itself falls back (inc/analytics-rollup-run-parts.php).
+ * Read the trailing 90 site days and merge. The class expression is the
+ * rollup's own (sn_analytics_rollup_class_select()).
  */
 function sn_analytics_sampled_days_run() {
 	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() || ! function_exists( 'sn_analytics_stitched_rows' ) ) {
@@ -23,7 +22,7 @@ function sn_analytics_sampled_days_run() {
 	}
 	$done = static function ( $outcome ) {
 		update_option( SN_ANALYTICS_SAMPLED_RUN_OPT, array( 'at' => time(), 'outcome' => $outcome ), false );
-		if ( 0 !== strpos( $outcome, 'wrote' ) ) {
+		if ( 'wrote' !== $outcome ) {
 			error_log( '[sn-analytics] sampled-day record not written: ' . $outcome );
 		}
 	};
@@ -38,18 +37,13 @@ function sn_analytics_sampled_days_run() {
 		$done( 'overcap_truncated' );
 		return;
 	}
-	$tz = sn_analytics_site_tz_name();
-	foreach ( array( true, false ) as $fold ) {
-		list( $class, $tail ) = sn_analytics_rollup_class_parts( $fold );
-		$sets                 = sn_analytics_stitched_rows(
-			static fn( $source, $range ) => sn_analytics_sampled_sql( $source, $range, $tz, $class, $tail ),
-			sn_analytics_trailing_from( SN_ANALYTICS_SAMPLED_WINDOW_DAYS ),
-			gmdate( 'Y-m-d H:i:s' )
-		);
-		if ( null !== $sets ) {
-			break;
-		}
-	}
+	$tz    = sn_analytics_site_tz_name();
+	$class = sn_analytics_rollup_class_select();
+	$sets  = sn_analytics_stitched_rows(
+		static fn( $source, $range ) => sn_analytics_sampled_sql( $source, $range, $tz, $class ),
+		sn_analytics_trailing_from( SN_ANALYTICS_SAMPLED_WINDOW_DAYS ),
+		gmdate( 'Y-m-d H:i:s' )
+	);
 	if ( null === $sets ) {
 		$done( 'read_failed' );
 		return;
@@ -60,6 +54,6 @@ function sn_analytics_sampled_days_run() {
 		return;
 	}
 	update_option( SN_ANALYTICS_SAMPLED_OPT, sn_analytics_sampled_merge( (array) get_option( SN_ANALYTICS_SAMPLED_OPT, array() ), sn_analytics_sampled_fold( $sets ) ), false );
-	$done( $fold ? 'wrote' : 'wrote_unfolded' );
+	$done( 'wrote' );
 }
 add_action( 'sn_analytics_rollup_daily', 'sn_analytics_sampled_days_run', 20 ); // SN_ANALYTICS_ROLLUP_DAILY_HOOK, after the rollup; never the 15-minute on-demand hook.

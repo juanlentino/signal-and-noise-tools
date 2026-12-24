@@ -144,6 +144,7 @@ function sn_analytics_last_result_truncated( $set = null ) {
 	}
 	return $GLOBALS['__ar_last_truncated'];
 }
+function sn_analytics_site_tz_name() { return $GLOBALS['__ar_tz'] ?? ''; }
 function sn_analytics_query( $sql ) {
 	$GLOBALS['__ar_query_calls'][] = $sql;
 	sn_analytics_last_result_truncated( false ); // the real client resets per call.
@@ -1028,7 +1029,7 @@ ar_reset();
 $GLOBALS['__ar_config_present'] = true;
 $GLOBALS['__ar_query_return']   = null;
 sn_analytics_run_rollup();
-ok( count( $GLOBALS['__ar_query_calls'] ) === 2, 'run_rollup: a configured failure issued the folded read, then the pre-fold fallback once' );
+ok( count( $GLOBALS['__ar_query_calls'] ) === 1, 'run_rollup: a failed main read is asked once per zone (UTC only here)' );
 ok( count( $GLOBALS['wpdb']->queries ) === 0, 'run_rollup: AE failure (null) → no upsert' );
 ok( get_transient( SN_ANALYTICS_ROLLUP_FRESH_KEY ) === false, 'run_rollup: AE failure (null) → NOT stamped fresh (warmer retries)' );
 
@@ -1376,31 +1377,23 @@ foreach ( array( 'rollup_sql' => sn_analytics_rollup_sql( 7 ), 'gated_sql' => sn
 }
 ok( sn_analytics_class_select() === sn_analytics_counted_class_select( array() ), 'counted_class_select: no hashes is exactly the plain class select' );
 
-// Live AE has not run the fold (index1 IN inside if() in a SELECT). If it is
-// refused (422 on the zoned and the UTC read), the run falls back once to the
-// pre-fold shape and still writes the day with the old figures; the shape that
-// ran is recorded.
+// The site-time read is asked first, then the same read in UTC days, once each.
 ar_reset();
-$GLOBALS['__ar_overcap']        = array( 'hashes' => array( $oc_h ), 'ok' => true, 'truncated' => false );
-$GLOBALS['__ar_config_present'] = true;
-$GLOBALS['__ar_refuse']         = "'bot' OR substring(index1, 1, 16) IN (";
-$GLOBALS['__ar_query_return']   = array(
-	array( 'day' => '2026-06-11', 'path' => '/', 'class' => 'human', 'views' => 9, 'visits' => 7, 'scroll_avg' => 50, 'time_avg' => 3000 ),
-);
+$GLOBALS['__ar_tz']           = 'America/New_York';
+$GLOBALS['__ar_refuse']       = 'America/New_York';
+$GLOBALS['__ar_query_return'] = array( array( 'day' => '2026-06-11', 'path' => '/', 'class' => 'human', 'views' => 9, 'visits' => 7, 'scroll_avg' => 50, 'time_avg' => 3000 ) );
 sn_analytics_run_rollup();
-$oc_calls = $GLOBALS['__ar_query_calls'];
-ok( isset( $oc_calls[1] ) && false !== strpos( $oc_calls[0], $GLOBALS['__ar_refuse'] ) && false !== strpos( $oc_calls[1], "substring(index1, 1, 16) NOT IN ('{$oc_h}')" ) && false === strpos( $oc_calls[1], $GLOBALS['__ar_refuse'] ), 'fallback: the refused folded read is followed by the pre-fold read' );
-ok( isset( $oc_calls[2] ) && false !== strpos( $oc_calls[2], 'AS pageview_visits' ) && false !== strpos( $oc_calls[2], 'NOT IN' ), 'fallback: the gated read runs in the same pre-fold shape (the merge keys agree)' );
-ok( 1 === count( $GLOBALS['wpdb']->queries ) && false !== strpos( $GLOBALS['wpdb']->queries[0], '2026-06-11' ), 'fallback: the day is still written' );
-ok( 'unfolded' === ( get_option( SN_ANALYTICS_ROLLUP_SHAPE_OPT )['shape'] ?? '' ), 'fallback: the run records the pre-fold shape' );
-ok( get_transient( SN_ANALYTICS_ROLLUP_FRESH_KEY ) !== false, 'fallback: the run is stamped fresh, not frozen' );
+$tz_calls = $GLOBALS['__ar_query_calls'];
+ok( 3 === count( $tz_calls ) && $tz_calls[0] === sn_analytics_rollup_sql( 7, 'America/New_York' ) && $tz_calls[1] === sn_analytics_rollup_sql( 7 ), 'a refused site-time read is asked again in UTC days' );
+ok( ( $tz_calls[2] ?? '' ) === sn_analytics_rollup_gated_sql( 7 ), 'the gated read runs in the zone that answered (the merge keys agree)' );
+ok( 1 === count( $GLOBALS['wpdb']->queries ) && false !== strpos( $GLOBALS['wpdb']->queries[0], '2026-06-11' ) && false !== get_transient( SN_ANALYTICS_ROLLUP_FRESH_KEY ), 'the day is written and the run is marked fresh' );
+ar_reset();
+$GLOBALS['__ar_refuse'] = 'AS scroll_avg'; // the main read, in either zone.
+sn_analytics_run_rollup();
+ok( array( sn_analytics_rollup_sql( 7, 'America/New_York' ), sn_analytics_rollup_sql( 7 ) ) === $GLOBALS['__ar_query_calls'], 'both refused: two reads, no other form of the query' );
+ok( array() === $GLOBALS['wpdb']->queries && false === get_transient( SN_ANALYTICS_ROLLUP_FRESH_KEY ), 'both refused: nothing written, not marked fresh' );
+$GLOBALS['__ar_tz']     = '';
 $GLOBALS['__ar_refuse'] = '';
-ar_reset();
-$GLOBALS['__ar_overcap']        = array( 'hashes' => array( $oc_h ), 'ok' => true, 'truncated' => false );
-$GLOBALS['__ar_config_present'] = true;
-$GLOBALS['__ar_query_return']   = array( array( 'day' => '2026-06-11', 'path' => '/', 'class' => 'bot', 'views' => 9, 'visits' => 1, 'scroll_avg' => 0, 'time_avg' => 0 ) );
-sn_analytics_run_rollup();
-ok( 2 === count( $GLOBALS['__ar_query_calls'] ) && 'folded' === ( get_option( SN_ANALYTICS_ROLLUP_SHAPE_OPT )['shape'] ?? '' ), 'accepted fold: one main read, recorded folded' );
 $GLOBALS['__ar_overcap'] = null;
 
 // ── 2026-11-25: a cross-query sampling disagreement is not an inversion ──────

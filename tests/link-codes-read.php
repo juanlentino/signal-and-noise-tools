@@ -17,7 +17,7 @@ function add_action() {}
 function sn_analytics_source( $from, $kind = 'pageviews' ) { return 'sn_pageviews_v2'; }
 function sn_analytics_trailing_from( $days ) { return '2026-08-01'; }
 function sn_analytics_rollup_window_exprs( $days, $tz = '' ) { return array( "formatDateTime(timestamp, '%Y-%m-%d', '{$tz}')", "LOWER{$days}" ); }
-function sn_analytics_rollup_class_parts( $fold = true ) { return array( 'CLASSEXPR', '' ); }
+function sn_analytics_rollup_class_select() { return 'CLASSEXPR'; }
 function sn_analytics_excluded_path_sql() { return ' AND EXCL'; }
 function sn_analytics_canonical_path( $p ) { $p = (string) $p; if ( '' === $p ) { return ''; } $t = rtrim( $p, '/' ); return '' === $t ? '/' : $t; }
 function sn_analytics_valid_vday_hashes( array $h ) { return array_values( array_filter( $h, static fn( $x ) => is_string( $x ) && preg_match( '/^[0-9a-f]{16}$/', $x ) ) ); }
