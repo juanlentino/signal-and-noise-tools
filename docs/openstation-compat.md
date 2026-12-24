@@ -31,6 +31,12 @@ for the instrument.
 code and will happily confirm a name that is not in the release the site runs.
 Fetch each file at `?ref=vX.Y.Z`.
 
+### The floor for stacked tables is v1.1.16
+
+`snt_kit_table()` paints `<os-table stack-on-phone>` (upstream #981, first in
+v1.1.16) and carries no fallback. On an older station the attribute means
+nothing, so a table keeps its grid on a phone.
+
 ### What v1.1.11 changed for us: the facts floor, and here is the evidence
 
 Re-verified 2026-09-23 for the 17.9.0 arc. v1.1.11 ships three upstream PRs this

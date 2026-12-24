@@ -118,7 +118,7 @@ ok( scan_how_only( $kit ) && false === strpos( $classic, '<details' ) && false =
 ok( false !== strpos( $kit, '<p class="snt-prose">3 candidates in 2 posts: 2 pull quotes, 1 numbered-steps list.</p>' ) && false !== strpos( $classic, '3 candidates in 2 posts: 2 pull quotes, 1 numbered-steps list.' ), 'the finding sentence counts the candidates, the posts and each pattern in words, on both surfaces' );
 $pa_tables = snt_leaf_tables( $kit );
 ok( 1 === count( $pa_tables ) && 3 === count( $pa_tables[0]['data'] ) && 3 === substr_count( $classic, '<tr>' ) - 1, 'one table row per candidate, as one classic row per candidate' );
-ok( array( 'Post', 'Pattern', 'Action' ) === array_column( $pa_tables[0]['columns'] ?? array(), 'label' ) && false !== strpos( $kit, 'data-snt-stack-on-phone' ), 'the classic column labels (Post, Pattern, Action) head one os-table that stacks on a phone' );
+ok( array( 'Post', 'Pattern', 'Action' ) === array_column( $pa_tables[0]['columns'] ?? array(), 'label' ) && false !== strpos( $kit, ' stack-on-phone' ), 'the classic column labels (Post, Pattern, Action) head one os-table that stacks on a phone' );
 ok( false === strpos( $kit, 'snt-ledger-more' ), 'three candidates are under the cap: no "+N more" line' );
 ok( 1 === preg_match( '#<os-section heading="Pattern adoption" stack>(?:(?!</os-section>).)*submit-label="Re-scan opportunities".*?</os-section><os-section heading="Candidates"[^>]*><p class="snt-prose">3 candidates#s', $kit ), 'Re-scan sits with the count it refreshes; the queue follows at full width' );
 ok( 2 === substr_count( $kit, '<os-code>Two kinds of provenance</os-code>' ) && 1 === substr_count( $kit, '<os-code>Signal over noise</os-code>' ), 'every post title is printed as inline code' );

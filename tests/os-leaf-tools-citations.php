@@ -202,7 +202,7 @@ $cit_table = snt_leaf_tables( $kit )[0] ?? array( 'columns' => array(), 'data' =
 $cit_http  = array_column( $cit_table['data'], 'http' );
 ok( in_array( '404', $cit_http, true ), 'rich fixture: the 404 status is printed in the HTTP field' );
 ok( in_array( 'No response', $cit_http, true ) && ! in_array( '0', $cit_http, true ) && ! in_array( '—', $cit_http, true ), 'rich fixture: the zero-status row says "No response" in words, not "0" or a dash a screen reader skips' );
-ok( array( 'Tier', 'Source', 'Cites', 'First seen', 'Last checked', 'HTTP', 'On the note' ) === array_column( $cit_table['columns'], 'label' ) && false === strpos( $kit, '<os-card compact' ) && false !== strpos( $kit, 'data-snt-stack-on-phone' ), '#1624: the classic table\'s seven columns as one os-table, not a card per claim; stacks on a phone' );
+ok( array( 'Tier', 'Source', 'Cites', 'First seen', 'Last checked', 'HTTP', 'On the note' ) === array_column( $cit_table['columns'], 'label' ) && false === strpos( $kit, '<os-card compact' ) && false !== strpos( $kit, ' stack-on-phone' ), '#1624: the classic table\'s seven columns as one os-table, not a card per claim; stacks on a phone' );
 // Owner approval: the verified row (id 1) waits; both surfaces say so in words
 // and offer the same choice. The native button sits under the table, as on
 // Your devices: a whole os-form is not a slot-cell control.

@@ -65,14 +65,9 @@ function snt_os_host_asset_handles( $id = 'sn-dashboard' ) {
 			'scripts' => array( 'sn-admin', 'snt-confirm', 'sn-analytics-brush', 'sn-resume-admin', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit', 'snt-analytics-native-tables', 'sn-live-now-admin' ),
 		);
 	}
-	$scripts = array( 'sn-admin', 'snt-confirm', 'sn-analytics-brush', 'sn-resume-admin', 'snt-health-suggest-actions', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit' );
-	// The phone-stacking shim only where OpenStation cannot do it (before 1.1.16).
-	if ( ! function_exists( 'snt_os_native_stack_on_phone' ) || ! snt_os_native_stack_on_phone() ) {
-		$scripts[] = 'snt-os-kit-stack';
-	}
 	return array(
 		'styles'  => array( 'sn-admin', 'snt-analytics-tokens', 'sn-analytics-admin', 'sn-uptime-status', 'sn-provenance-admin', 'snt-audit-log', 'sn-machine-readers', 'snt-os-app', 'snt-sn-dashboard-app' ),
-		'scripts' => $scripts,
+		'scripts' => array( 'sn-admin', 'snt-confirm', 'sn-analytics-brush', 'sn-resume-admin', 'snt-health-suggest-actions', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit' ),
 	);
 }
 
@@ -147,10 +142,6 @@ function snt_os_host_register_assets() {
 	// shell's tokens; the companion script carries the cross-tab links.
 	if ( ! wp_script_is( 'snt-os-kit', 'registered' ) ) {
 		wp_register_script( 'snt-os-kit', SNT_URL . 'assets/os-kit.js', array(), SNT_VERSION, true );
-	}
-	// 17.9.0 (#1624): a leaf table marked data-snt-stack-on-phone is a card list on a phone.
-	if ( ! wp_script_is( 'snt-os-kit-stack', 'registered' ) ) {
-		wp_register_script( 'snt-os-kit-stack', SNT_URL . 'assets/os-kit-stack.js', array(), SNT_VERSION, true );
 	}
 	if ( ! wp_style_is( 'sn-live-admin', 'registered' ) ) {
 		wp_register_style( 'sn-live-admin', SNT_URL . 'assets/analytics/live-admin.css', array(), SNT_VERSION );

@@ -227,7 +227,7 @@ function hx_find( array $tables, $subject ) {
 }
 // #1624 acceptance: a real table, no hand-rolled header, a card on a phone.
 ok( false !== strpos( $kit, '<os-table' ) && 0 === substr_count( $kit, 'role="columnheader"' ) && 0 === substr_count( $kit, 'role="row"' ), '#1624: the findings are an os-table, with no hand-rolled header row (the passing-checks chip row is not a table, see #1600)' );
-ok( 3 === substr_count( $kit, 'data-snt-stack-on-phone' ), '#1624: every findings table is marked to stack on a phone' );
+ok( 3 === substr_count( $kit, ' stack-on-phone' ), '#1624: every findings table is marked to stack on a phone' );
 list( $hx_t, $hx_r ) = hx_find( $hx_tables, 'Post 0' );
 ok( null !== $hx_r && '<os-code>Post 0</os-code>' === snt_leaf_cell_html( $hx_t, $hx_r['subject'] ) && 'missing width' === $hx_r['note'] && '<os-button class="snt-link" variant="link" os-action="door" os-arg-url="https://example.test/wp-admin/post.php?post=0&amp;action=edit">Edit</os-button>' === snt_leaf_cell_html( $hx_t, $hx_r['edit'] ), 'no provider: a finding is a row of subject, note and an Edit door (the URL is a link, not text)' );
 ok( false === strpos( $kit, 'data-snt-suggest' ) && false !== strpos( $classic, 'Missing alt' ) && false === strpos( $classic, 'data-snt-suggest' ), 'no provider: no Suggest button on either leaf' );
