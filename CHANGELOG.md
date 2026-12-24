@@ -13,8 +13,8 @@ adds a bullet below. A release is a separate, deliberate act:
 ## [Unreleased]
 
 ### Fixed
-- **Sentence, link and batched text edits by an agent leave a scheduled post scheduled.** A sentence replacement, a link reshape, an unlink or a list of edits on a scheduled post whose time has passed, or is less than a minute away, is refused, and the post stays scheduled.
-- **A purge of all caches is recorded only when Cloudflare confirms it,** and is retried when Cloudflare is busy.
+- **Sentence, link and batched text edits by an agent leave a scheduled post scheduled.** A live sentence replacement, link reshape, unlink or list of edits on a scheduled post whose time has passed, or is less than a minute away, is refused, and the post stays scheduled.
+- **The time of the last full purge changes only when Cloudflare confirms the purge,** and the purge is retried when Cloudflare is busy.
 - **AI cost figures keep an amount that another request stored while the call ran** (`inc/ai-copilot-spend.php`).
 - **The dashboard's 30-day trend covers the site's own days,** so in the evening it starts and ends on the right day.
 - **The deploy status keeps the list of GitHub workflow runs after the first poll.**
