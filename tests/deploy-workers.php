@@ -385,6 +385,9 @@ $GLOBALS['__dw_http'][] = dw_http_json( 200, array(
 $r = snt_deploy_worker_live_probe( 'sn-analytics', snt_deploy_workers_registry()['sn-analytics'], true );
 dw_assert( 2 === count( $GLOBALS['__dw_get_calls'] ), 'force after flush re-probes' );
 dw_assert( '1.0.1' === ( $r['live'] ?? '' ), 'force probe returns fresh version' );
+dw_assert( 0 === ( $GLOBALS['__dw_get_calls'][1]['args']['redirection'] ?? null ), 'the probe follows no redirect' );
+$r = snt_deploy_worker_live_probe( 'sn-analytics', array( 'probe_url' => 'http://juanlentino.com/_sn/version' ), true );
+dw_assert( 'blocked' === ( $r['error'] ?? '' ) && '' === ( $r['live'] ?? null ) && 2 === count( $GLOBALS['__dw_get_calls'] ), 'a plain-http address gives no version and fires no request' );
 
 // Probe failure → unknown, never ok.
 dw_reset();

@@ -594,11 +594,9 @@ The numbers above are an example, not a measurement.
   An empty taxonomy refuses the record.
 - `wp sn rights-evidence dry-run <YYYY-MM>` prints the payloads a month would
   carry today (identity included); only a complete month whose start is within
-  the sensor's 90-day window can be composed. `--erratum` prints, per posted v1
-  record with a ledger path (retracted ones included), the reservation that was
-  in force, for the ledger's erratum document (a correction on the ledger is a
-  retraction, never a v2); it reads no sensor. Neither posts; Monitoring > Machine Readers has a View
-  door per held or waiting month, and Lift, Hold and Post now buttons (both twins).
+  the sensor's 90-day window can be composed. It posts nothing. Monitoring >
+  Machine Readers has a View door per held or waiting month, and Lift, Hold and
+  Post now buttons (both twins).
 
 ### The review window, holds and refusals
 

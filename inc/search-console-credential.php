@@ -55,9 +55,8 @@ function snt_gsc_credential_validate( $json ) {
 	// A top-level JSON ARRAY also decodes to a PHP array, so is_array() alone
 	// lets `[1,2,3]` through to the type check and mislabels it as "not a
 	// service account". A key file is a JSON object; anything else is not JSON
-	// of the right shape at all. (No array_is_list(): it is PHP 8.1+, and this
-	// check has to hold on the oldest runtime the plugin supports.)
-	if ( array() !== $parsed && array_keys( $parsed ) === range( 0, count( $parsed ) - 1 ) ) {
+	// of the right shape at all.
+	if ( array() !== $parsed && array_is_list( $parsed ) ) {
 		return $fail( 'not_json' );
 	}
 	if ( 'service_account' !== (string) ( $parsed['type'] ?? '' ) ) {

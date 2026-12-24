@@ -253,6 +253,7 @@ if ( ! function_exists( 'sn_prov_genesis_reanchor' ) ) {
 
 // ── Stubs for the manual-sweep trigger + Worker-version readout (Task 12). ──
 if ( ! defined( 'MINUTE_IN_SECONDS' ) ) { define( 'MINUTE_IN_SECONDS', 60 ); }
+if ( ! defined( 'HOUR_IN_SECONDS' ) ) { define( 'HOUR_IN_SECONDS', 3600 ); }
 $GLOBALS['__pv_transients'] = array();
 $GLOBALS['__pv_http']       = array(); // captured wp_remote_* calls: [method, url, args]
 if ( ! function_exists( 'get_transient' ) ) {
@@ -318,10 +319,10 @@ if ( ! function_exists( 'wp_remote_get' ) ) {
 	}
 }
 
-// v9.21.1 (CMA LOW-1): the Worker-version readout now runs through the shared
-// provenance outbound gate (sn_prov_url_allowed), so the renderer needs the URL
-// stubs + SSRF guard. Seam resolves every test host public; the https worker.example
-// URLs the section uses stay allowed, so the version readout is unchanged.
+// The Worker-version readout runs through the Deploy status probe, which checks
+// the address first, so the renderer needs the URL stubs + SSRF guard. Seam
+// resolves every test host public; the https worker.example URLs the section uses
+// stay allowed.
 if ( ! function_exists( 'wp_http_validate_url' ) ) {
 	function wp_http_validate_url( $u ) {
 		if ( ! is_string( $u ) || '' === $u ) {
@@ -348,6 +349,7 @@ require_once SNT_PATH . 'inc/provenance-core.php';
 // Loads the REAL sn_prov_pubkey_b64() (unguarded — never stub it: redeclare
 // fatal) so the renderer test drives it via the sn_prov_pubkey_b64 option.
 require_once SNT_PATH . 'inc/provenance-webhook.php';
+require_once SNT_PATH . 'inc/deploy-workers.php'; // The probe behind the Worker version.
 // v13.38.0: the System fieldset now reports the SIGNING KEY IDENTITY, whose
 // resolvers live in provenance-did.php. Loaded here for the same reason the
 // plugin loads it unconditionally — sn_prov_admin_system_status() calls them
@@ -704,6 +706,11 @@ unset( $_GET['sn_prov_swept'] );
 $GLOBALS['__pv_http'] = array();
 sn_prov_worker_version();
 ad_true( 0 === count( array_filter( $GLOBALS['__pv_http'], function ( $c ) { return 'GET' === $c[0]; } ) ), 'worker version served from cache (no second GET)' );
+// A private address is refused before any request.
+$GLOBALS['__pv_options']['sn_prov_worker_url'] = 'https://10.0.0.5/';
+$GLOBALS['__pv_transients'] = array();
+$GLOBALS['__pv_http']       = array();
+ad_true( '' === sn_prov_worker_version() && array() === $GLOBALS['__pv_http'], 'a private Worker address gives no version and fires no request' );
 
 echo "\nTask 13: re-anchor button disabled once the genesis is anchored\n";
 $GLOBALS['__pv_meta']       = array();

@@ -375,10 +375,5 @@ function sn_mcp_telemetry_result_count( $out ) {
 	if ( ! is_array( $out ) ) {
 		return null;
 	}
-	if ( function_exists( 'array_is_list' ) ) {
-		return array_is_list( $out ) ? count( $out ) : null;
-	}
-	// Defensive fallback only — composer.json requires php>=8.3, so
-	// array_is_list() (8.1+) is always available in practice.
-	return array_keys( $out ) === range( 0, count( $out ) - 1 ) ? count( $out ) : null;
+	return array_is_list( $out ) ? count( $out ) : null;
 }

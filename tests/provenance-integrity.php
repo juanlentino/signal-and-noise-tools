@@ -709,6 +709,11 @@ ok( array() !== $named && false !== strpos( wp_json_encode( $named ), 'ledger di
 // The map itself never defaults. There is deliberately no fallback to notes/.
 ok( 'notes' === sn_prov_ledger_dir( 'note' ) && 'pages' === sn_prov_ledger_dir( 'page' ),
 	'sn_prov_ledger_dir maps the two known kinds' );
+$js = (string) file_get_contents( __DIR__ . '/../assets/js/prov-verify-core.js' );
+foreach ( array( 'note', 'page' ) as $kind ) {
+	$dir = sn_prov_ledger_dir( $kind );
+	ok( 1 === preg_match( '/SUBJECT_ROOTS\s*=\s*\{[^}]*\b' . $kind . '\s*:\s*[\'"]' . $dir . '[\'"]/', $js ), "kind '$kind' is '$dir' in prov-verify-core.js SUBJECT_ROOTS too" );
+}
 ok( '' === sn_prov_ledger_dir( '' ) && '' === sn_prov_ledger_dir( 'revision' ) && '' === sn_prov_ledger_dir( 'wibble' ),
 	'and returns EMPTY for anything else — no notes/ default, because a guessed directory in an append-only ledger is not recoverable' );
 
