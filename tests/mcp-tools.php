@@ -258,15 +258,15 @@ ok( ( $read_tool['annotations']['readOnlyHint'] ?? null ) === true, 'read-door p
 $read_tool_explicit = sn_mcp_project_tool( $GLOBALS['__abilities']['signal-noise/get-health-scan'], SN_MCP_DOOR_READ );
 ok( ( $read_tool_explicit['annotations']['readOnlyHint'] ?? null ) === true, 'read-door projection (explicit door): annotations.readOnlyHint is true' );
 
-// --- v9.51.0 (lane SEC-C, R6): rw-door tools now DO carry a fully-populated,
-//     curated annotations object (readOnlyHint/destructiveHint/idempotentHint)
+// --- v9.51.0 (lane SEC-C, R6): rw-door tools now DO carry a fully-populated
+//     annotations object (readOnlyHint/destructiveHint/idempotentHint)
 //     — see the R6 section below. get-health-scan has no 'annotations' meta at
 //     all in this fixture (SN_Test_Ability's get_meta() isn't even defined),
 //     so it exercises the fully-absent-meta default path. ---
 $rw_tool = sn_mcp_project_tool( $GLOBALS['__abilities']['signal-noise/get-health-scan'], SN_MCP_DOOR_RW );
 ok( isset( $rw_tool['annotations'] ), 'rw-door projection (R6): DOES carry an annotations key now (v2 — no longer omitted)' );
 ok( ( $rw_tool['annotations']['readOnlyHint'] ?? null ) === false, 'no declared meta: readOnlyHint defaults false (MCP\'s own default)' );
-ok( ( $rw_tool['annotations']['destructiveHint'] ?? null ) === true, 'no declared meta + no per-slug override: destructiveHint defaults true (MCP\'s own maximally-cautious default — Finding B, unchanged for a slug nobody has reviewed)' );
+ok( ( $rw_tool['annotations']['destructiveHint'] ?? null ) === true, 'no declared meta: destructiveHint defaults true (MCP\'s own maximally-cautious default)' );
 ok( ( $rw_tool['annotations']['idempotentHint'] ?? null ) === false, 'no declared meta: idempotentHint defaults false (MCP\'s own default)' );
 
 // --- tools/list is door-aware: only projects abilities on the resolved door's
@@ -395,8 +395,7 @@ $blob = get_option( SN_MCP_RW_AUDIT_OPTION );
 ok( 3 === count( $blob['rows'] ), 'JUDGMENT CALL PIN: an unknown-tool call on the rw door does NOT add an audit row (protocol rejection happens before the tail)' );
 
 // ============================================================
-// v9.51.0 — lane SEC-C, R6: rw-door tool annotations (WP -> MCP translation
-// + the known-wrong per-slug override map)
+// v9.51.0, lane SEC-C, R6: rw-door tool annotations (WP -> MCP translation)
 // ============================================================
 echo "\nMCP tools — R6 rw-door annotations (v9.51.0, lane SEC-C)\n\n";
 
@@ -413,35 +412,18 @@ ok( true === ( $prune_tool['annotations']['destructiveHint'] ?? null ), 'R6 PIN:
 ok( false === ( $prune_tool['annotations']['readOnlyHint'] ?? null ), 'prune-unused-tags: no readonly declared -> readOnlyHint false' );
 ok( false === ( $prune_tool['annotations']['idempotentHint'] ?? null ), 'prune-unused-tags: declares idempotent:false -> idempotentHint false' );
 
-// --- R6 pin: "an AI generator advertises non-readonly + non-destructive +
-//     idempotent-false" — the theme's 5 return-only AI-generation abilities.
-//     Their OWN meta declares readonly:false + idempotent:false but NO
-//     destructive key at all; without the override map they would inherit
-//     MCP's maximally-cautious absent-key default (destructiveHint:true). ---
-$GLOBALS['__abilities']['signal-and-noise/ai-generate-page-note-summary'] = new SN_Test_Ability( 'signal-and-noise/ai-generate-page-note-summary', array(
-	'result' => array( 'summary' => 'text' ),
-	'meta'   => array( 'annotations' => array( 'readonly' => false, 'idempotent' => false ) ),
-) );
-$ai_gen_tool = sn_mcp_project_tool( $GLOBALS['__abilities']['signal-and-noise/ai-generate-page-note-summary'], SN_MCP_DOOR_RW );
-ok( false === ( $ai_gen_tool['annotations']['readOnlyHint'] ?? null ), 'R6 PIN: AI generator (theme) advertises readOnlyHint:false (trusted from its own declaration)' );
-ok( false === ( $ai_gen_tool['annotations']['destructiveHint'] ?? null ), 'R6 PIN: AI generator (theme) advertises destructiveHint:false (KNOWN-WRONG override — no destructive key declared, would otherwise default true)' );
-ok( false === ( $ai_gen_tool['annotations']['idempotentHint'] ?? null ), 'R6 PIN: AI generator (theme) advertises idempotentHint:false (trusted from its own declaration)' );
-
-// --- The plugin's AI-BILLED "*-suggest" verdict family: NO annotations key
-//     declares 'destructive' OR 'readonly' at all (only 'idempotent'). Without
-//     the override, destructiveHint would wrongly default true for a call that
-//     only returns a suggestion and never touches WP state. ---
+// --- Core fills an undeclared annotation with null: a write that does not say
+//     whether it is destructive is announced as destructive. ---
 $GLOBALS['__abilities']['signal-noise/ai-pair-suggest'] = new SN_Test_Ability( 'signal-noise/ai-pair-suggest', array(
 	'result' => array( 'suggestion' => 'a cat' ),
-	'meta'   => array( 'annotations' => array( 'idempotent' => true ) ),
+	'meta'   => array( 'annotations' => array( 'readonly' => null, 'destructive' => null, 'idempotent' => true ) ),
 ) );
-$suggest_tool = sn_mcp_project_tool( $GLOBALS['__abilities']['signal-noise/ai-pair-suggest'], SN_MCP_DOOR_RW );
-ok( false === ( $suggest_tool['annotations']['destructiveHint'] ?? null ), 'KNOWN-WRONG override: ai-pair-suggest (AI-BILLED verdict, no destructive declared) advertises destructiveHint:false, not the dangerous absent-key default' );
-ok( true === ( $suggest_tool['annotations']['idempotentHint'] ?? null ), 'ai-pair-suggest: declares idempotent:true -> idempotentHint true (trusted)' );
+$unsaid_tool = sn_mcp_project_tool( $GLOBALS['__abilities']['signal-noise/ai-pair-suggest'], SN_MCP_DOOR_RW );
+ok( array( 'readOnlyHint' => false, 'destructiveHint' => true, 'idempotentHint' => true ) === $unsaid_tool['annotations'], 'undeclared (null, as core stores it): readOnlyHint false, destructiveHint true; the declared idempotent:true is kept' );
 
 // --- A read-only ability (readonly:true declared) cannot be destructive by
 //     definition — destructiveHint resolves to false even with no explicit
-//     'destructive' key and no per-slug override entry needed. ---
+//     'destructive' key. ---
 $GLOBALS['__abilities']['signal-noise/get-audit-log'] = new SN_Test_Ability( 'signal-noise/get-audit-log', array(
 	'result' => array( 'view' => 'summary' ),
 	'meta'   => array( 'annotations' => array( 'readonly' => true, 'idempotent' => true ) ),
