@@ -38,6 +38,8 @@
 	--sn-prov-unattributed-edge:rgba(91,98,112,.72);
 	--sn-signal-ink:#b00303;
 }
+/* On screen only, so the page prints in light colors. */
+@media screen{
 :root[data-theme="dark"]{
 	--sn-prov-verified:#35a862;
 	--sn-prov-verified-edge:rgba(53,168,98,.72);
@@ -46,6 +48,7 @@
 	--sn-prov-unattributed:#8d95a5;
 	--sn-prov-unattributed-edge:rgba(141,149,165,.72);
 	--sn-signal-ink:#ff7a75;
+}
 }
 @media (prefers-color-scheme: dark){
 	:root:not([data-theme="light"]){

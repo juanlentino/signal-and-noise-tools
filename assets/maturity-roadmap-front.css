@@ -20,9 +20,12 @@
 	--sn-signal-ink:#b00303;
 	--sn-signal-ink-on:#ffffff;
 }
+/* On screen only, so the page prints in light colors. */
+@media screen{
 :root[data-theme="dark"]{
 	--sn-signal-ink:#ff7a75;
 	--sn-signal-ink-on:#0a0a0a;
+}
 }
 @media (prefers-color-scheme: dark){
 	:root:not([data-theme="light"]){
