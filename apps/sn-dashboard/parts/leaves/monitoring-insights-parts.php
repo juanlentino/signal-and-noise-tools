@@ -155,13 +155,6 @@ function insights_usage_html() {
 	}
 	$s30 = snt_ai_usage_summary( 30 );
 	$s7  = snt_ai_usage_summary( 7 );
-	$fmt_cost = static function ( $c ) {
-		$c = (float) $c;
-		if ( $c > 0 && $c < 0.005 ) {
-			return '<$0.01';
-		}
-		return '$' . number_format_i18n( $c, 2 );
-	};
 	$out = '<p class="snt-prose">' . \snt_kit_esc( __( "Estimated spend for this plugin's own AI features (Insights, meta descriptions, OG titles, alt text, tag suggestions…), computed from the tokens each call recorded, at Anthropic list pricing.", 'signal-and-noise-tools' ) )
 		. ' ' . \snt_kit_esc( __( 'The full per-request log of all AI Connector traffic lives in', 'signal-and-noise-tools' ) ) . ' '
 		. \snt_kit_door( __( 'Settings → AI', 'signal-and-noise-tools' ), admin_url( 'options-general.php?page=ai-wp-admin' ) )
@@ -170,16 +163,16 @@ function insights_usage_html() {
 		. \snt_kit_esc( number_format_i18n( (int) ( $s30['calls'] ?? 0 ) ) ) . ' '
 		. \snt_kit_esc( _n( 'call', 'calls', (int) ( $s30['calls'] ?? 0 ), 'signal-and-noise-tools' ) ) . ', '
 		. \snt_kit_esc( number_format_i18n( (int) ( $s30['total'] ?? 0 ) ) ) . ' '
-		. \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( $fmt_cost( $s30['cost'] ?? 0 ) ) . '. '
+		. \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( \snt_insights_fmt_cost( $s30['cost'] ?? 0 ) ) . '. '
 		. '<b>' . \snt_kit_esc( __( 'Last 7 days:', 'signal-and-noise-tools' ) ) . '</b> '
-		. \snt_kit_esc( number_format_i18n( (int) ( $s7['total'] ?? 0 ) ) ) . ' ' . \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( $fmt_cost( $s7['cost'] ?? 0 ) ) . '.</p>';
+		. \snt_kit_esc( number_format_i18n( (int) ( $s7['total'] ?? 0 ) ) ) . ' ' . \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( \snt_insights_fmt_cost( $s7['cost'] ?? 0 ) ) . '.</p>';
 
 	$budget = function_exists( 'sn_setting' ) ? (float) sn_setting( 'theme.ai_monthly_budget', 0 ) : 0.0;
 	$spent  = function_exists( 'snt_ai_spend_this_month' ) ? (float) snt_ai_spend_this_month() : 0.0;
 	if ( $budget > 0 ) {
 		// The real share, past 100% too, as Analytics prints it (2026-10-12 audit).
 		$pct  = (int) round( ( $spent / $budget ) * 100 );
-		$out .= '<p class="snt-prose"><b>' . \snt_kit_esc( __( 'This month:', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_esc( $fmt_cost( $spent ) ) . ' '
+		$out .= '<p class="snt-prose"><b>' . \snt_kit_esc( __( 'This month:', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_esc( \snt_insights_fmt_cost( $spent ) ) . ' '
 			. \snt_kit_esc( sprintf( __( 'of $%s budget (%d%%)', 'signal-and-noise-tools' ), number_format_i18n( $budget, 2 ), $pct ) )
 			. ( $spent >= $budget ? \snt_kit_esc( __( ': limit reached; AI features are paused until next month', 'signal-and-noise-tools' ) ) : '' ) . '.</p>';
 	} else {
@@ -196,7 +189,7 @@ function insights_usage_html() {
 		);
 		$rows = array();
 		foreach ( $by_feature as $feature => $row ) {
-			$rows[] = array( 'feature' => (string) $feature, 'calls' => number_format_i18n( (int) ( $row['calls'] ?? 0 ) ), 'tokens' => number_format_i18n( (int) ( $row['total'] ?? 0 ) ), 'cost' => $fmt_cost( $row['cost'] ?? 0 ) );
+			$rows[] = array( 'feature' => (string) $feature, 'calls' => number_format_i18n( (int) ( $row['calls'] ?? 0 ) ), 'tokens' => number_format_i18n( (int) ( $row['total'] ?? 0 ) ), 'cost' => \snt_insights_fmt_cost( $row['cost'] ?? 0 ) );
 		}
 		$out .= \snt_kit_table(
 			array( array( 'key' => 'feature', 'label' => __( 'Feature', 'signal-and-noise-tools' ) ), array( 'key' => 'calls', 'label' => __( 'Calls', 'signal-and-noise-tools' ), 'align' => 'end' ), array( 'key' => 'tokens', 'label' => __( 'Tokens', 'signal-and-noise-tools' ), 'align' => 'end' ), array( 'key' => 'cost', 'label' => __( 'Est. cost', 'signal-and-noise-tools' ), 'align' => 'end' ) ),
