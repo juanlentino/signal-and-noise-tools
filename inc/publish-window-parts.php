@@ -44,21 +44,6 @@ function sn_publish_window_clamp( $raw ) {
 }
 
 /**
- * Which part a hit belongs to. The PHP twin of the SQL `part` column. PURE.
- *
- * @param int $ts      Hit time.
- * @param int $start   published_at.
- * @param int $minutes Window length.
- * @return string|null 'window', 'after', or null before the note went live.
- */
-function sn_publish_window_part( $ts, $start, $minutes ) {
-	if ( (int) $ts < (int) $start ) {
-		return null;
-	}
-	return (int) $ts < (int) $start + 60 * (int) $minutes ? 'window' : 'after';
-}
-
-/**
  * The note's path and its trailing-slash twin, or [] when the path is not a
  * plain URL path (nothing else is ever interpolated). PURE.
  *
