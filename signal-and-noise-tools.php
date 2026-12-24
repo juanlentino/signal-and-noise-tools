@@ -733,7 +733,7 @@ require_once __DIR__ . '/inc/ml-embeddings.php';        // item 8 slice 1: SHADO
 require_once __DIR__ . '/inc/ml-embeddings-compare.php'; // item 8 slice 1: the TF-IDF vs embeddings instrument (measure before adopting)
 require_once __DIR__ . '/inc/ml-cousins.php';          // v10.16.0: near-duplicate cousin pairs (kernel cosine over the corpus walk, needs ml-kernel + corpus-inspect above) — ML pipeline #2
 require_once __DIR__ . '/inc/ml-draft-echoes.php';     // v10.77.0: draft-time echoes — one draft vs the corpus, editor-side read only (needs ml-cousins above for the shared threshold bounds)
-require_once __DIR__ . '/inc/ml-link-isolation.php';   // v10.83.0: link isolation — published notes nothing links to (corpus link graph; needs corpus-inspect above) — ML pipeline #8
+require_once __DIR__ . '/inc/ml-link-isolation.php';   // v10.83.0: the link graph: how many published notes and pages link to each one (needs corpus-inspect above) — ML pipeline #8
 require_once __DIR__ . '/inc/ml-drift.php';            // v11.2.0: corpus drift — per-term vocabulary movement across years (needs ml-kernel + corpus-inspect above) — ML pipeline #9, writer-facing only
 require_once __DIR__ . '/inc/ml-drift-admin.php';      // v11.2.0: the Vocabulary leaf (Content tab) — the drift mirror's ONLY surface
 require_once __DIR__ . '/inc/abilities-reader-anomalies.php'; // v13.76.0: read-door ability for the pipeline below.

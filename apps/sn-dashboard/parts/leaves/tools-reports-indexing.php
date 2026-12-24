@@ -6,8 +6,8 @@
  * indexing.php): same fields, same sentences (the words come from that file's
  * helpers), same order. Rows are plain list items rather than an
  * `<os-table>` because each carries a live link to Search Console's URL
- * Inspection, and ledger rows hold scalar data only (the link-isolation
- * leaf's reasoning). No fold: every list is open (owner rule).
+ * Inspection, and ledger rows hold scalar data only. No fold: every list is
+ * open (owner rule).
  *
  * @package SignalNoiseTools
  */
