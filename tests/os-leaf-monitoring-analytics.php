@@ -11,6 +11,10 @@
  *
  * Run: php tests/os-leaf-monitoring-analytics.php
  */
+// Null keeps nothing, so each paint below reads the fixture afresh; an array keeps what is cached.
+$GLOBALS['__transients'] = null;
+function get_transient( $k ) { return $GLOBALS['__transients'][ $k ] ?? false; }
+function set_transient( $k, $v, $ttl = 0 ) { if ( is_array( $GLOBALS['__transients'] ) ) { $GLOBALS['__transients'][ $k ] = $v; } return true; }
 require_once __DIR__ . '/lib/os-leaf-harness.php';
 
 // ── Constants the classic files define, needed without requiring their full
@@ -26,14 +30,12 @@ if ( ! defined( 'SN_ANALYTICS_FUNNELS_MAX' ) ) { define( 'SN_ANALYTICS_FUNNELS_M
 // paints only part of the leaf").
 
 // ── Network-level stubs so the REAL inc/worker-version.php +
-// inc/analytics-salt-window.php can run end to end: both derive the same
-// /_sn/version URL from sn_rss_tracker_settings() and probe it via
-// wp_remote_get(), so one canned HTTP response drives both cards at once —
-// exactly like the real Worker endpoint answering one request for both.
+// inc/analytics-salt-window.php can run end to end: both read the one
+// /_sn/version answer wp_remote_get() returns, so one canned HTTP response
+// drives both cards at once.
 if ( ! class_exists( 'WP_Error' ) ) { class WP_Error {} }
 if ( ! function_exists( 'is_wp_error' ) ) { function is_wp_error( $v ) { return $v instanceof WP_Error; } }
 if ( ! function_exists( 'wp_http_validate_url' ) ) { function wp_http_validate_url( $url ) { return is_string( $url ) && '' !== $url; } }
-if ( ! function_exists( 'set_transient' ) ) { function set_transient( $k, $v, $ttl = 0 ) { return true; } }
 if ( ! function_exists( 'update_option' ) ) { function update_option( $k, $v, $autoload = null ) { $GLOBALS['__options'][ $k ] = $v; return true; } }
 if ( ! function_exists( 'wp_verify_nonce' ) ) { function wp_verify_nonce( $n, $a = -1 ) { return 'nonce-' . $a === $n; } }
 $GLOBALS['__http_code'] = 200;
@@ -56,7 +58,8 @@ $GLOBALS['__http_body'] = wp_json_encode(
 		),
 	)
 );
-if ( ! function_exists( 'wp_remote_get' ) ) { function wp_remote_get( $url, $args = array() ) { return array( 'response' => array( 'code' => $GLOBALS['__http_code'] ), 'body' => $GLOBALS['__http_body'] ); } }
+$GLOBALS['__http_asked'] = 0;
+if ( ! function_exists( 'wp_remote_get' ) ) { function wp_remote_get( $url, $args = array() ) { ++$GLOBALS['__http_asked']; return array( 'response' => array( 'code' => $GLOBALS['__http_code'] ), 'body' => $GLOBALS['__http_body'] ); } }
 if ( ! function_exists( 'wp_remote_retrieve_response_code' ) ) { function wp_remote_retrieve_response_code( $r ) { return (int) ( $r['response']['code'] ?? 0 ); } }
 if ( ! function_exists( 'wp_remote_retrieve_body' ) ) { function wp_remote_retrieve_body( $r ) { return (string) ( $r['body'] ?? '' ); } }
 
@@ -215,6 +218,12 @@ $an_live = new class( array( 'params' => array( 'sn_worker_recheck' => '1', 'oth
 $an_first  = \SignalNoise\OpenStationHost\Dashboard\Leaves\analytics_recheck_requested( array( 'state' => $an_live ) );
 $an_second = \SignalNoise\OpenStationHost\Dashboard\Leaves\analytics_recheck_requested( array( 'state' => $an_live ) );
 ok( $an_first && ! $an_second && array( 'other' => 'kept' ) === $an_live->get( 'params' ), 'the re-check runs on one paint; the next (a Refresh) reads the stored probe, and only the flag left the params' );
+// The Worker's version and its salt window are one answer, so one request.
+$GLOBALS['__transients'] = array();
+$GLOBALS['__http_asked'] = 0;
+snt_leaf_paint( 'monitoring', 'analytics', array( 'params' => array( 'sn_worker_recheck' => '1' ) ) );
+ok( 1 === $GLOBALS['__http_asked'], 'Re-check now asks the Worker once: ' . $GLOBALS['__http_asked'] );
+$GLOBALS['__transients'] = null;
 
 // 17.4.4 (#1602): __configured is false here, so sn_analytics_pipeline_complete()
 // reads false (the read-credentials pill is not ok, the same seam

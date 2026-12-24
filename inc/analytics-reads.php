@@ -62,7 +62,7 @@ function sn_analytics_is_read( $time_ms, $scroll_pct, $custom ) {
  * @param string $lo     First instant, UTC 'Y-m-d H:i:s' (inclusive).
  * @param string $hi     Last instant, UTC 'Y-m-d H:i:s' (exclusive).
  * @param string $tz     The site's zone ('' = UTC days).
- * @param string $class  The class expression (sn_analytics_rollup_class_parts()).
+ * @param string $class  The class expression (sn_analytics_rollup_class_select()).
  * @return string '' when a bound is malformed.
  */
 function sn_analytics_reads_sql( $source, $range, $lo, $hi, $tz, $class ) {

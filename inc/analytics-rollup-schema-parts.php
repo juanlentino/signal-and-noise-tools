@@ -165,11 +165,10 @@ add_action( 'init', 'sn_analytics_daily_maybe_install' );
  *
  * @param int    $days Trailing window in days (floored to >= 1).
  * @param string $tz   Optional IANA zone ('' = UTC days).
- * @param bool   $fold Fold over-cap visitor-days into bot (false: the pre-fold shape, sn_analytics_rollup_class_parts()).
  * @return string AE SQL.
  */
-function sn_analytics_rollup_sql( $days, $tz = '', $fold = true ) {
-	list( $class, $cap ) = sn_analytics_rollup_class_parts( $fold );
+function sn_analytics_rollup_sql( $days, $tz = '' ) {
+	$class = sn_analytics_rollup_class_select();
 	list( $day_col, $lower ) = sn_analytics_rollup_window_exprs( $days, $tz );
 
 	// The four weighted engagement columns beside the kept avgIf pair are the
@@ -195,7 +194,7 @@ function sn_analytics_rollup_sql( $days, $tz = '', $fold = true ) {
 		"sumIf(double2 * _sample_interval, blob1 = 'tm') AS time_sum,",
 		"sumIf(_sample_interval, blob1 = 'tm') AS time_events",
 		'FROM ' . sn_analytics_source( sn_analytics_trailing_from( $days ) ),
-		"WHERE timestamp >= {$lower}" . sn_analytics_window_upper( $tz ) . $cap,
+		"WHERE timestamp >= {$lower}" . sn_analytics_window_upper( $tz ),
 		'GROUP BY day, path, class',
 		'ORDER BY day DESC, views DESC',
 	) );

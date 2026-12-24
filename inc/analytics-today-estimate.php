@@ -77,22 +77,3 @@ function sn_analytics_today_is_estimate() {
 	$s = sn_analytics_today_sampling();
 	return null !== $s && $s['stored'] < $s['views'];
 }
-
-/**
- * The admin note for a sampled today, in words; '' when today is not known
- * to be sampled. Admin surfaces only: it names stored rows, which /stats does not.
- *
- * @return string
- */
-function sn_analytics_today_estimate_note() {
-	$s = sn_analytics_today_sampling();
-	if ( null === $s || $s['stored'] >= $s['views'] ) {
-		return '';
-	}
-	return sprintf(
-		/* translators: 1: stored page-view records, 2: the estimated views they stand for. */
-		__( 'Estimate: Analytics Engine sampled today and kept %1$s page-view records, weighted to stand for %2$s views. The Sessions tab lists the kept records only.', 'signal-and-noise-tools' ),
-		number_format_i18n( $s['stored'] ),
-		number_format_i18n( $s['views'] )
-	);
-}

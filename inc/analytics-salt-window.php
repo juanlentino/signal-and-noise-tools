@@ -7,8 +7,8 @@
  * transparency artifact: yesterday's salt is deleted at rotation, so the window
  * of what the operator could ever correlate is visible as plain dates.
  *
- * Data source: the SAME read-only `GET /_sn/version` endpoint the worker-version
- * card probes (derived from the admin-configured collector base, hairpin-safe).
+ * Data source: the answer the worker-version card reads from `GET /_sn/version`
+ * (sn_worker_version_get(): one request, one cache, one outbound gate).
  * Worker v1.14.0+ adds a top-level public "salt" object:
  *   { rotate_tz, today_day, today_present, today_expires_at, prev_day,
  *     prev_present, prev_expires_at, next_present, key_count }
@@ -23,10 +23,7 @@
  * window, an absent field degrades to null — the renderer skips the line rather
  * than inventing a value.
  *
- * Security: same outbound gate as every probe here — https-only +
- * wp_http_validate_url() + the shared sn_ssrf_host_blocked() + redirection=0.
- * Read-only GET, admin-only render, ~10-min transient cache (readout freshness,
- * not monitoring).
+ * Admin-only render.
  *
  * @package SignalNoiseTools
  * @since 9.71.0
@@ -34,23 +31,6 @@
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
-}
-
-const SN_SALT_WINDOW_TRANSIENT = 'sn_salt_window_probe';
-const SN_SALT_WINDOW_TTL_OK    = 600; // 10 min — readout freshness, not monitoring.
-const SN_SALT_WINDOW_TTL_FAIL  = 120; // 2 min  — retry sooner after a failure.
-const SN_SALT_WINDOW_TIMEOUT   = 4;   // seconds — keep the settings page responsive.
-
-/**
- * The Worker's /_sn/version URL — reuses the worker-version card's derivation
- * (collector-base origin + sibling path) so the two readouts can never probe
- * different origins. '' when underivable (caller fails closed).
- *
- * @since 9.71.0
- * @return string
- */
-function sn_salt_window_endpoint_url() {
-	return function_exists( 'sn_worker_version_endpoint_url' ) ? sn_worker_version_endpoint_url() : '';
 }
 
 /**
@@ -89,142 +69,29 @@ function sn_salt_window_normalize( $salt ) {
 }
 
 /**
- * Parse a /_sn/version HTTP response into a salt-window result. Pure — no I/O.
- * States (each rendered differently — absent and null are different answers):
- *   - 'unreachable': non-200 / non-JSON body (transport or proxy failure).
- *   - 'old-worker':  valid JSON with NO "salt" member — pre-v1.14.0 worker.
+ * The salt window from the worker-version answer. States (each rendered
+ * differently; absent and null are different answers):
+ *   - 'unreachable': no answer, or a cached one without a salt entry.
+ *   - 'old-worker':  the Worker sends no "salt" member (before v1.14.0).
  *   - 'kv-failed':   "salt": null (the worker answered but could not list its
- *                    keys) or a contract-violating non-array — never a window.
+ *                    keys) or a contract-violating non-array, never a window.
  *   - 'ok':          a normalized window.
  *
  * @since 9.71.0
- * @param int    $code HTTP status.
- * @param string $body Response body.
- * @return array{state:string,window:?array}
+ * @return array{state:string,window:?array,fetched_at:int}
  */
-function sn_salt_window_parse_response( $code, $body ) {
-	if ( 200 !== (int) $code ) {
-		return array(
-			'state'  => 'unreachable',
-			'window' => null,
-		);
-	}
-	$json = json_decode( (string) $body, true );
-	if ( ! is_array( $json ) ) {
-		return array(
-			'state'  => 'unreachable',
-			'window' => null,
-		);
-	}
-	// array_key_exists, NOT isset/??: "salt": null must land in kv-failed, not here.
-	if ( ! array_key_exists( 'salt', $json ) ) {
-		return array(
-			'state'  => 'old-worker',
-			'window' => null,
-		);
-	}
-	if ( ! is_array( $json['salt'] ) ) {
-		// null (the contract's KV-failure signal) or a shape violation — either
-		// way the window could not be read; never fabricate one.
-		return array(
-			'state'  => 'kv-failed',
-			'window' => null,
-		);
+function sn_salt_window_get() {
+	$answer = sn_worker_version_get();
+	$data   = (array) ( $answer['data'] ?? array() );
+	$state  = 'unreachable';
+	if ( array_key_exists( 'salt', $data ) ) {
+		$state = is_array( $data['salt'] ) ? 'ok' : ( false === $data['salt'] ? 'old-worker' : 'kv-failed' );
 	}
 	return array(
-		'state'  => 'ok',
-		'window' => sn_salt_window_normalize( $json['salt'] ),
+		'state'      => $state,
+		'window'     => 'ok' === $state ? $data['salt'] : null,
+		'fetched_at' => (int) ( $answer['fetched_at'] ?? 0 ),
 	);
-}
-
-/**
- * Probe /_sn/version NOW (no cache). Same outbound gate as the worker-version
- * probe: https-only + core URL validation + the shared resolve-then-range-check
- * SSRF guard + redirection=0.
- *
- * @since 9.71.0
- * @return array{state:string,window:?array,url:string,fetched_at:int}
- */
-function sn_salt_window_probe() {
-	$url   = sn_salt_window_endpoint_url();
-	$stamp = array(
-		'url'        => $url,
-		'fetched_at' => time(),
-	);
-
-	$host = (string) wp_parse_url( $url, PHP_URL_HOST );
-	if ( '' === $url
-		|| ! wp_http_validate_url( $url )
-		|| 'https' !== wp_parse_url( $url, PHP_URL_SCHEME )
-		|| ( function_exists( 'sn_ssrf_host_blocked' ) && sn_ssrf_host_blocked( $host ) )
-	) {
-		return array_merge(
-			array(
-				'state'  => 'unreachable',
-				'window' => null,
-			),
-			$stamp
-		);
-	}
-
-	$resp = wp_remote_get(
-		$url,
-		array(
-			'timeout'     => SN_SALT_WINDOW_TIMEOUT,
-			'redirection' => 0,
-			'sslverify'   => true,
-			'headers'     => array(
-				'Accept'     => 'application/json',
-				'User-Agent' => 'SignalNoiseTools/' . ( defined( 'SNT_VERSION' ) ? SNT_VERSION : 'dev' ) . ' salt-window',
-			),
-		)
-	);
-
-	if ( is_wp_error( $resp ) ) {
-		return array_merge(
-			array(
-				'state'  => 'unreachable',
-				'window' => null,
-			),
-			$stamp
-		);
-	}
-
-	return array_merge(
-		sn_salt_window_parse_response(
-			(int) wp_remote_retrieve_response_code( $resp ),
-			(string) wp_remote_retrieve_body( $resp )
-		),
-		$stamp
-	);
-}
-
-/**
- * Transient-cached probe result (~10 min on success, shorter after a failure so
- * a blip retries sooner). $force bypasses the cache — the renderer wires it to
- * the worker-version card's nonce-verified "Re-check now", so one click
- * refreshes BOTH readouts of the shared /_sn/version endpoint (adjacent cards
- * from one endpoint must never disagree after an explicit re-check).
- *
- * @since 9.71.0
- * @param bool $force Bypass the transient and probe live.
- * @return array
- */
-function sn_salt_window_get( $force = false ) {
-	if ( ! $force ) {
-		$cached = get_transient( SN_SALT_WINDOW_TRANSIENT );
-		if ( is_array( $cached ) && array_key_exists( 'state', $cached ) ) {
-			return $cached;
-		}
-	}
-
-	$result = sn_salt_window_probe();
-	set_transient(
-		SN_SALT_WINDOW_TRANSIENT,
-		$result,
-		'ok' === $result['state'] ? SN_SALT_WINDOW_TTL_OK : SN_SALT_WINDOW_TTL_FAIL
-	);
-	return $result;
 }
 
 /**
@@ -291,8 +158,7 @@ function sn_salt_window_lines( $result ) {
 		/* translators: %s: number of salt keys currently at the edge. */
 		$lines[] = sprintf( _n( '%s salt key at the edge.', '%s salt keys at the edge.', (int) $w['key_count'], 'signal-and-noise-tools' ), number_format_i18n( (int) $w['key_count'] ) );
 	}
-	// The salt has its own probe and cache (sn_salt_window_get()), so it says
-	// when it was read (PR #2025 review: the merged Pipeline box had dropped it).
+	// It says when it was read (PR #2025 review: the merged Pipeline box had dropped it).
 	$fetched_at = (int) ( $result['fetched_at'] ?? 0 );
 	if ( $fetched_at > 0 ) {
 		/* translators: %s: human-readable time interval, e.g. "2 minutes" */
@@ -308,9 +174,9 @@ function sn_salt_window_lines( $result ) {
  * alarm, never a fabricated date. The failure states stay DISTINCT: kv-failed
  * (the worker answered; its own KV list failed) never wears the failed-fetch
  * copy — "could not read the worker" would be factually false there and send
- * the operator curling a healthy endpoint. The worker-version card's
- * nonce-verified "Re-check now" (rendered directly above) forces a live probe
- * here too. Admin-only.
+ * the operator curling a healthy endpoint. The worker-version card, rendered
+ * directly above, probes live on its nonce-verified "Re-check now"; this card
+ * reads the answer that probe cached. Admin-only.
  *
  * @since 9.71.0
  */
@@ -319,9 +185,7 @@ function sn_salt_window_render_card() {
 		return;
 	}
 
-	$result = sn_salt_window_get(
-		function_exists( 'sn_worker_version_recheck_requested' ) && sn_worker_version_recheck_requested()
-	);
+	$result = sn_salt_window_get();
 	$said   = sn_salt_window_lines( $result );
 
 	echo '<h3 class="sn-fieldset-h">' . esc_html__( 'Identity salt window', 'signal-and-noise-tools' ) . '</h3>';

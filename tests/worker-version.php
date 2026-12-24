@@ -190,6 +190,7 @@ function sn_ssrf_resolve_host( $host ) {
 require_once __DIR__ . '/../inc/ssrf-guard.php';
 require_once __DIR__ . '/lib/wp-admin-notice-stub.php'; // 17.4.4: every classic notice is wp_admin_notice() (#1618).
 require_once __DIR__ . '/../inc/worker-version.php';
+require_once __DIR__ . '/../inc/analytics-salt-window.php'; // normalizes the answer's salt entry
 
 // ── Harness ───────────────────────────────────────────────────────────
 $pass = 0;
@@ -305,6 +306,13 @@ wv_true( true === $r['data']['config']['salt_seed_set'], 'truthy 1 coerces to tr
 wv_true( false === $r['data']['config']['rate_limiter_bound'], 'falsy 0 coerces to false' );
 $r = sn_worker_version_parse_response( 200, $valid );
 wv_true( is_array( $r['data']['config'] ) && 0 === count( $r['data']['config'] ), 'no config key (older worker) → empty array, no crash' );
+
+// salt (worker v1.14.0+): not sent, null and a window stay three answers.
+wv_eq( false, $r['data']['salt'], 'no salt key (older worker) → false' );
+$r = sn_worker_version_parse_response( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => null ) ) );
+wv_true( array_key_exists( 'salt', $r['data'] ) && null === $r['data']['salt'], '"salt": null (the Worker could not list its keys) → null, not false' );
+$r = sn_worker_version_parse_response( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => array( 'today_day' => "2026-07-18\n", 'other' => 'x' ) ) ) );
+wv_eq( sn_salt_window_normalize( array( 'today_day' => '2026-07-18' ) ), $r['data']['salt'], 'a salt object → the normalized window, no other key' );
 
 $nulls = json_encode(
 	array(

@@ -35,15 +35,14 @@ const SN_ANALYTICS_SAMPLED_RUN_OPT     = 'sn_analytics_sampled_days_run'; // {at
  * @param string $source Dataset.
  * @param string $range  '' or one side of the split.
  * @param string $tz     Site zone ('' = UTC days).
- * @param string $class  Class SELECT expression (sn_analytics_rollup_class_parts()).
- * @param string $tail   WHERE tail from the same parts ('' when folded).
+ * @param string $class  Class SELECT expression (sn_analytics_rollup_class_select()).
  * @return string
  */
-function sn_analytics_sampled_sql( $source, $range, $tz, $class, $tail = '' ) {
+function sn_analytics_sampled_sql( $source, $range, $tz, $class ) {
 	list( $day_col, $lower ) = sn_analytics_rollup_window_exprs( SN_ANALYTICS_SAMPLED_WINDOW_DAYS, $tz );
 	$range = sn_analytics_split_range_ok( $range ) ? (string) $range : '';
 	return "SELECT {$day_col} AS day, blob1 AS ev, {$class} AS class, count() AS r, sum(_sample_interval) AS n"
-		. ' FROM ' . $source . " WHERE timestamp >= {$lower}{$range}{$tail} GROUP BY day, ev, class";
+		. ' FROM ' . $source . " WHERE timestamp >= {$lower}{$range} GROUP BY day, ev, class";
 }
 
 /**

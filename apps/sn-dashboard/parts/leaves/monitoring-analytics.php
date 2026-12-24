@@ -53,7 +53,7 @@ function paint_monitoring_analytics( array $ctx ) {
 	// once, and the Pipeline chips and the Setup fold share that reading.
 	$recheck = analytics_recheck_requested( $ctx );
 	$worker  = analytics_worker_rows( $recheck );
-	$salt    = function_exists( '\\sn_salt_window_get' ) ? (array) \sn_salt_window_get( $recheck ) : null;
+	$salt    = function_exists( '\\sn_salt_window_get' ) ? \sn_salt_window_get() : null;
 
 	// 15.3.0: the edge's seven days, painted by the Connections leaf's part from
 	// the same stored record, only once the monitor has a configured record (a
