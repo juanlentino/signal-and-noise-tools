@@ -134,7 +134,6 @@ function snt_purge_ledger_open( $args = array() ) {
 		// 14.10.0), or only the database rows, which hold nothing with Object
 		// Cache Pro. The first row after install answers which.
 		'transients' => function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_group' ) ? 'group' : 'db',
-		'started' => time(),
 	);
 }
 add_action( 'sn_before_cache_flush', 'snt_purge_ledger_open', 1, 1 );
@@ -160,7 +159,6 @@ function snt_purge_ledger_close() {
 		$row['scope'] = 'invalidate';
 	}
 	unset( $GLOBALS['snt_purge_edge'], $GLOBALS['snt_purge_edge_call'] );
-	unset( $row['started'] );
 	snt_purge_ledger_add( $row );
 }
 add_action( 'sn_after_full_cache_flush', 'snt_purge_ledger_close', 99, 0 );
