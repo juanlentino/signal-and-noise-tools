@@ -23,10 +23,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 // the standalone CLI test harness (loads only this file).
 require_once __DIR__ . '/analytics-derive.php';
 
-// Backfill discontinuity marker (Phase A spec §8): set by the owner-run
-// trailing-≤90d re-roll (Task 6) to the first day whose rows carry the exact
-// v5 metrics. Read by the summary path so a mixed legacy range can say WHY its
-// exact fields are null. Null (option unset) until the backfill has run.
+// Backfill discontinuity marker (Phase A spec §8): the first day whose rows
+// carry the exact v5 metrics. Read by the summary path so a mixed legacy range
+// can say WHY its exact fields are null. The plugin only reads it: the one-time
+// trailing-≤90d backfill set it. Null when the option is unset.
 const SN_ANALYTICS_EXACT_SINCE_OPT = 'sn_analytics_exact_metrics_since';
 
 /**

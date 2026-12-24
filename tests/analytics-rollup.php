@@ -893,7 +893,7 @@ echo "\nGroup: gated query wrapper — truncation refusal (finding 3, verdict fi
 // A bare before>rows envelope BELOW the cap is the ClickHouse GROUP BY quirk
 // (pre-merge aggregation partials), NOT truncation — the 2026-07-18 production
 // reroll misfired on 25 of 35 days exactly there.
-ok( function_exists( 'sn_analytics_rollup_gated_query' ), 'wrapper: sn_analytics_rollup_gated_query() exists (shared by cron + reroll tool)' );
+ok( function_exists( 'sn_analytics_rollup_gated_query' ), 'wrapper: sn_analytics_rollup_gated_query() exists' );
 
 // A REAL cap hit: rows landed on the applied cap (10000) with more behind it.
 // (Fixture abbreviates the 10,000-row data body — the envelope COUNTERS are
