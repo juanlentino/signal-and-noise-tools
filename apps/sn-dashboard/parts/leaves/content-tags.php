@@ -42,19 +42,17 @@ function tags_params( array $ctx ) {
 
 /**
  * The list view's readings, read the way the classic leaf reads them
- * (tag-consolidation-admin.php:84-90).
+ * (sn_admin_render_tag_cleanup_section()).
  *
  * @return array{clusters:array,unused:array,total:int}
  */
 function tags_data() {
 	$clusters = function_exists( 'sn_tag_find_duplicate_clusters' ) ? \sn_tag_find_duplicate_clusters() : array();
 	$unused   = function_exists( 'sn_tag_find_unused' ) ? \sn_tag_find_unused() : array();
-	$total    = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false, 'fields' => 'count' ) );
-	$total    = is_array( $total ) ? count( $total ) : ( is_numeric( $total ) ? (int) $total : 0 );
 	return array(
 		'clusters' => is_array( $clusters ) ? $clusters : array(),
 		'unused'   => is_array( $unused ) ? $unused : array(),
-		'total'    => $total,
+		'total'    => (int) wp_count_terms( array( 'taxonomy' => 'post_tag' ) ),
 	);
 }
 
