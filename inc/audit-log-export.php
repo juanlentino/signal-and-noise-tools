@@ -102,25 +102,6 @@ function sn_audit_export_redact_change_rows( array $rows, $include_pii ) {
 }
 
 /**
- * Cap a rows array to at most $cap entries, keeping the FIRST N — the
- * login-successes source impl (inc/audit-log.php's
- * snt_audit_get_login_successes_impl()) already returns newest-first, so
- * "first N" is "N most recent", independent of whatever retention/days window
- * produced the full array.
- *
- * @param array<int,array> $rows
- * @param int               $cap
- * @return array<int,array>
- */
-function sn_audit_export_cap_rows( array $rows, $cap ) {
-	$cap = (int) $cap;
-	if ( count( $rows ) <= $cap ) {
-		return $rows;
-	}
-	return array_slice( $rows, 0, $cap );
-}
-
-/**
  * Assemble the export view: retention window + counters + login successes.
  *
  * @since 4.10.0
@@ -130,9 +111,9 @@ function sn_audit_export_build_view() {
 	$days = (int) sn_setting( 'audit.retention_days', 90 );
 	return array(
 		'days'            => $days,
-		'counters'        => function_exists( 'snt_audit_get_counters_impl' ) ? snt_audit_get_counters_impl( $days ) : array(),
-		'login_successes' => function_exists( 'snt_audit_get_login_successes_impl' ) ? snt_audit_get_login_successes_impl( $days ) : array(),
-		'changes'         => function_exists( 'snt_audit_get_changes_impl' ) ? snt_audit_get_changes_impl( $days ) : array(),
+		'counters'        => snt_audit_get_counters_impl( $days ),
+		'login_successes' => snt_audit_get_login_successes_impl( $days ),
+		'changes'         => snt_audit_get_changes_impl( $days ),
 	);
 }
 
@@ -323,7 +304,7 @@ function snt_ability_export_audit_log( $input = null ) {
 	$include_pii = is_array( $input ) && ! empty( $input['include_pii'] );
 
 	$view                     = sn_audit_export_build_view();
-	$view['login_successes'] = sn_audit_export_cap_rows( (array) ( $view['login_successes'] ?? array() ), SNT_AUDIT_EXPORT_LOGINS_PAGE_CAP );
+	$view['login_successes'] = array_slice( $view['login_successes'], 0, SNT_AUDIT_EXPORT_LOGINS_PAGE_CAP ); // The rows are newest first.
 	$view['login_successes'] = sn_audit_export_redact_login_rows( $view['login_successes'], $include_pii );
 	$view['changes']         = sn_audit_export_redact_change_rows( (array) ( $view['changes'] ?? array() ), $include_pii );
 
