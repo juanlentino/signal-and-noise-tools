@@ -26,11 +26,12 @@
 :is(.sn-maturity-principles,.sn-a11y-maturity-principles,.sn-ai-maturity-principles,.sn-ops-maturity-principles,.sn-ml-maturity-principles,.sn-machine-maturity-principles,.sn-prov-maturity-principles) li::before{content:"—";position:absolute;left:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);color:var(--wp--preset--color--rust,#666666)}
 
 /* The coverage badges: live = solid frame; planned = dashed + dimmed, so the
-   expansion flag is VISIBLE, not just semantic. */
+   expansion flag is VISIBLE, not just semantic. The planned rule is a plain class
+   list because the contrast scan in Health skips selectors with a colon. */
 :is(.sn-a11y-maturity-scope,.sn-ai-maturity-scope,.sn-ops-maturity-scope,.sn-ml-maturity-scope,.sn-machine-maturity-scope,.sn-prov-maturity-scope){display:flex;flex-wrap:wrap;gap:.5em}
 :is(.sn-a11y-maturity-scope-badge,.sn-ai-maturity-scope-badge,.sn-ops-maturity-scope-badge,.sn-ml-maturity-scope-badge,.sn-machine-maturity-scope-badge,.sn-prov-maturity-scope-badge){display:inline-flex;align-items:center;gap:.4em;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;padding:.35em .75em;border:2px solid currentColor}
 :is(.sn-a11y-maturity-scope-badge,.sn-ai-maturity-scope-badge,.sn-ops-maturity-scope-badge,.sn-ml-maturity-scope-badge,.sn-machine-maturity-scope-badge,.sn-prov-maturity-scope-badge) strong{font-weight:700}
-:is(.sn-a11y-maturity-scope-badge--planned,.sn-ai-maturity-scope-badge--planned,.sn-ops-maturity-scope-badge--planned,.sn-ml-maturity-scope-badge--planned,.sn-machine-maturity-scope-badge--planned,.sn-prov-maturity-scope-badge--planned){border-style:dashed;border-color:var(--wp--preset--color--rust,#666666);color:var(--wp--preset--color--rust,#666666)}
+.sn-a11y-maturity-scope-badge--planned,.sn-ai-maturity-scope-badge--planned,.sn-ops-maturity-scope-badge--planned,.sn-ml-maturity-scope-badge--planned,.sn-machine-maturity-scope-badge--planned,.sn-prov-maturity-scope-badge--planned{border-style:dashed;border-color:var(--wp--preset--color--rust,#666666);color:var(--wp--preset--color--rust,#666666)}
 
 /* The compact strip: one sentence, then a hard-edged mono badge per layer. The intro
    margin needs the element in its selector (0,2,1) to beat the generic p rule. */
