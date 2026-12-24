@@ -25,8 +25,8 @@ require_once __DIR__ . '/lib/inc-population.php';
 
 echo "The lists\n";
 $prose = sn_ai_models( 'prose' ); $vision = sn_ai_models( 'vision' );
-ok( array_key_first( $prose ) === sn_ai_default_model() && 'claude-sonnet-5-5' === sn_ai_default_model() && isset( $prose['claude-opus-5-5'], $prose['claude-fable-5-1'], $prose['claude-haiku-4-5'] ), 'prose: the current generation, the default first' );
-ok( isset( $prose['claude-sonnet-5'], $prose['claude-opus-4-8'] ), 'prose: the ids the old list offered are still there, so a stored choice still shows as selected' );
+ok( array_key_first( $prose ) === sn_ai_default_model() && 'claude-sonnet-5-5' === sn_ai_default_model() && isset( $prose['claude-opus-5-5'], $prose['claude-fable-5-1'], $prose['claude-haiku-5-5'] ), 'prose: the current generation, the default first' );
+ok( isset( $prose['claude-sonnet-5'], $prose['claude-opus-4-8'], $prose['claude-haiku-4-5'] ), 'prose: the ids the old list offered are still there, so a stored choice still shows as selected' );
 ok( array_key_first( $vision ) === sn_ai_default_vision_model() && isset( $vision['gemini-3.5-flash-lite'], $vision['gemini-3.8-flash'], $vision['gemini-2.5-flash-lite'], $vision['gemini-2.5-flash'], $vision['gemini-2.5-pro'] ), 'vision: Gemini 3 first, the 2.5 ids kept and labeled' );
 
 echo "\nOne default, not eight\n";

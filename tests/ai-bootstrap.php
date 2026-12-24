@@ -818,6 +818,8 @@ hc_true( isset( $pricing['claude-sonnet-5'] ), 'pricing map includes claude-sonn
 hc_eq( 2.0, $pricing['claude-sonnet-5']['in'] ?? null, 'sonnet-5 input rate is $2/MTok (list, read 2026-10-03)' );
 hc_eq( 10.0, $pricing['claude-sonnet-5']['out'] ?? null, 'sonnet-5 output rate is $10/MTok (list, read 2026-10-03)' );
 hc_eq( 1.0, $pricing['claude-haiku-4-5']['in'] ?? null, 'haiku-4-5 input rate is $1/MTok' );
+hc_eq( array( 'in' => 0.10, 'out' => 0.50 ), $pricing['claude-haiku-5-5'] ?? null, 'haiku-5-5 lists at $0.10 and $0.50/MTok (prompts up to 100,000 tokens, read 2026-12-24)' );
+hc_eq( array( 4.0, 20.0, 2.0, 10.0, 8.0, 40.0 ), array( $pricing['claude-opus-5-6']['in'] ?? null, $pricing['claude-opus-5-6']['out'] ?? null, $pricing['claude-sonnet-5-6']['in'] ?? null, $pricing['claude-sonnet-5-6']['out'] ?? null, $pricing['claude-fable-5-2']['in'] ?? null, $pricing['claude-fable-5-2']['out'] ?? null ), 'opus-5-6, sonnet-5-6 and fable-5-2 are priced (list, read 2026-12-24)' );
 // v6.48.1: Gemini Flash rates (the alt-text vision route's models).
 hc_eq( 0.10, $pricing['gemini-2.5-flash-lite']['in'] ?? null, 'gemini-2.5-flash-lite input rate is $0.10/MTok' );
 hc_eq( 0.40, $pricing['gemini-2.5-flash-lite']['out'] ?? null, 'gemini-2.5-flash-lite output rate is $0.40/MTok' );
@@ -988,7 +990,7 @@ hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'gemini
 // ─── Test 33: economy-tier model routing for one-liner features (v9.26.0) ──
 //
 // Short prose one-liners (meta_desc, excerpt, og_title, drift_phrase,
-// tag_suggest) route to Haiku 4.5; reasoning + structured-JSON features stay on
+// tag_suggest) route to Haiku 5.5; reasoning + structured-JSON features stay on
 // the default. Registered at priority 20 — a HARD FLOOR over the owner dropdown.
 // The harness clears filters on fixture_reset() and runs them in registration
 // order, so re-register the route each block (and any dropdown filter BEFORE
@@ -999,8 +1001,8 @@ echo "\nTest 33: economy-tier model routing (v9.26.0)\n";
 fixture_reset();
 snt_ai_register_economy_model_route();
 snt_ai_generate_with_constraints( 'p', 's', 150, 'meta_desc' );
-hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'claude-haiku-4-5', 'claude-sonnet-5' ) ),
-	'economy feature meta_desc routes to Haiku 4.5' );
+hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'claude-haiku-5-5', 'claude-sonnet-5' ) ),
+	'economy feature meta_desc routes to Haiku 5.5' );
 
 // (b) a reasoning feature is NOT economy — stays on the default (deduped).
 fixture_reset();
@@ -1016,7 +1018,7 @@ fixture_reset();
 add_filter( 'snt_ai_model_preference', function () { return 'claude-opus-4-8'; }, 10, 4 );
 snt_ai_register_economy_model_route();
 snt_ai_generate_with_constraints( 'p', 's', 60, 'og_title' );
-hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'claude-haiku-4-5', 'claude-sonnet-5' ) ),
+hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'claude-haiku-5-5', 'claude-sonnet-5' ) ),
 	'hard floor: economy feature stays Haiku even when the dropdown forces Opus' );
 hc_eq( false, fixture_recorded_call_matches( 'using_model_preference', array( 'claude-opus-4-8', 'claude-sonnet-5' ) ),
 	'hard floor: the Opus pin is NOT applied to an economy feature' );
@@ -1036,7 +1038,7 @@ fixture_reset();
 add_filter( 'snt_ai_economy_features', function () { return array( 'insights' ); } );
 snt_ai_register_economy_model_route();
 snt_ai_generate_with_constraints( 'p', 's', 2048, 'insights' );
-hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'claude-haiku-4-5', 'claude-sonnet-5' ) ),
+hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'claude-haiku-5-5', 'claude-sonnet-5' ) ),
 	'snt_ai_economy_features filter can add a feature to the economy tier' );
 
 // ─── Test 34: monthly AI spend cap (v9.26.0) ──
