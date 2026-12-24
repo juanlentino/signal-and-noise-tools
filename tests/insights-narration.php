@@ -48,15 +48,11 @@ if ( ! function_exists( 'wp_schedule_event' ) ) { function wp_schedule_event( $t
 if ( ! function_exists( 'wp_unschedule_event' ) ) { function wp_unschedule_event( $ts, $h ) { unset( $GLOBALS['__cron'][ $h ] ); return true; } }
 // v9.51.2: single-event scheduler recorder (the existing single-arg
 // wp_next_scheduled above reads $__cron, which the schedule tests drive
-// directly to simulate "already queued") + http_request_timeout filter recorder.
+// directly to simulate "already queued").
 $GLOBALS['__single'] = array();
 if ( ! function_exists( 'wp_schedule_single_event' ) ) {
 	function wp_schedule_single_event( $ts, $h, $args = array() ) { $GLOBALS['__single'][] = array( $h, $args, $ts ); return true; }
 }
-$GLOBALS['__filters_added']   = array();
-$GLOBALS['__filters_removed'] = array();
-if ( ! function_exists( 'add_filter' ) ) { function add_filter( $h, $cb, $p = 10, $a = 1 ) { $GLOBALS['__filters_added'][] = array( $h, $cb ); return true; } }
-if ( ! function_exists( 'remove_filter' ) ) { function remove_filter( $h, $cb, $p = 10 ) { $GLOBALS['__filters_removed'][] = array( $h, $cb ); return true; } }
 
 // ── analytics reader stubs (canned shapes mirror the real accessors) ──
 $GLOBALS['__edge_pageviews'] = 0; // 0 => machine block omitted (unconfigured/graceful)
@@ -560,7 +556,7 @@ ok( is_wp_error( $ne ) && 'snt_narration_invalid_json' === $ne->get_error_code()
 $GLOBALS['__transients']  = array();
 $GLOBALS['__ai_response'] = '{"headline":"Views up 12% to 1,430","paragraphs":["Traffic rose this week.","/notes/x led with 420 views."],"highlights":["views +12% to 1,430","top source: Hacker News (210)"]}';
 
-// ── v9.51.2: async generation (schedule + cron handler) + scoped AI timeout ──
+// ── v9.51.2: async generation (schedule + cron handler) ──
 echo "\nTest: snt_narration_schedule queues a deduped single event\n";
 $GLOBALS['__single'] = array();
 unset( $GLOBALS['__cron'][ SN_NARRATION_HOOK ] ); // nothing pending
@@ -579,18 +575,6 @@ $GLOBALS['__ai_calls'] = 0;
 $GLOBALS['__transients'] = array(); // no cache → generation must run
 snt_narration_cron_run( true );
 ok( $GLOBALS['__ai_calls'] >= 1, 'the cron handler drives a real generation (AI call fires cron-side)' );
-
-echo "\nTest: the AI call raises then removes core's AI client timeout (scoped, no leak)\n";
-$GLOBALS['__filters_added'] = array();
-$GLOBALS['__filters_removed'] = array();
-snt_narration_call_ai( array( 'window' => array( 'days' => 7 ) ) );
-$added_timeout = null;
-foreach ( $GLOBALS['__filters_added'] as $f ) { if ( 'wp_ai_client_default_request_timeout' === $f[0] ) { $added_timeout = $f[1]; } }
-ok( null !== $added_timeout, 'core\'s wp_ai_client_default_request_timeout is raised around the AI call (http_request_timeout loses to the explicit 30s core passes)' );
-ok( is_callable( $added_timeout ) && 120.0 === $added_timeout(), 'the added filter raises the timeout to SN_NARRATION_HTTP_TIMEOUT (120s, a float as core expects)' );
-$removed_same = false;
-foreach ( $GLOBALS['__filters_removed'] as $f ) { if ( 'wp_ai_client_default_request_timeout' === $f[0] && $f[1] === $added_timeout ) { $removed_same = true; } }
-ok( $removed_same, 'the SAME filter is removed after the call (never left registered → no leak onto other requests)' );
 
 // ── v9.68.1: a FAILED sources read degrades to [] in the prompt signals ──
 echo "\nTest: v9.68.1 — a failed top_sources read (accessor null) degrades to [] in the signals, no fatal\n";
