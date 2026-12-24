@@ -128,11 +128,10 @@ function sn_analytics_funnels_resolve_setting( $configured, array $hardcoded ) {
  *
  * Reason-surfacing task: $kind is the new machine-stable member of
  * SN_ANALYTICS_FUNNELS_ERR_KINDS naming WHICH of the six rejections this is.
- * sn_analytics_parse_funnels() pushes ['message'] onto its flat $errors list
- * (unchanged consumer contract) and the whole return value onto its new
- * $errors_detail list — sn_handle_analytics_funnels_save()
- * (inc/admin-post-actions/analytics.php) reads $kind to encode the flash code without
- * ever regexing the human string.
+ * sn_analytics_parse_funnels() keeps the whole return value in its
+ * errors_detail list and returns the messages of that list as errors.
+ * sn_handle_analytics_funnels_save() (inc/admin-post-actions/analytics.php)
+ * reads $kind to encode the flash code without ever regexing the human string.
  *
  * @since S2 (v9.42.0 arc); $kind param added (reason-surfacing task).
  * @param int    $line_num 1-based source line number.
