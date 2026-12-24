@@ -524,6 +524,13 @@ foreach ( array( array( true, false ), array( false, true ) ) as list( $db, $an 
 	}
 }
 ok( snt_os_native_window_enabled( 'signal-noise', 404 ), 'the Signal & Noise window has no off state' );
+$needs_slug = false;
+try {
+	apply_filters( 'openstation_dock_placement', 'dock' );
+} catch ( ArgumentCountError $e ) {
+	$needs_slug = true;
+}
+ok( $needs_slug, 'the placement filter needs both the placement and the menu slug' );
 
 // Desktop Icon under User A vs User B
 $GLOBALS['__user_id'] = 401;
