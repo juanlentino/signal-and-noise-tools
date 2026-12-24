@@ -66,22 +66,24 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 				$result = snt_sn_apply_batch_edits_impl( $resolved['post_id'], $type, $payload['edits'], $fp, $cb );
 				return $answer( $result, $edits );
 			}
+			$refusal = null;
+			$live    = $cb ?? snt_sn_apply_live_write_callback( $refusal );
 			if ( 'emdash_replace' === $type ) {
 				// v10.65.2: its own named impl, which preserves the replacement's edge
 				// whitespace. Delegating straight to the drift impl trimmed ': ' to ':'
 				// and shipped `reach for:the studio` to a live page.
-				$result = snt_emdash_apply_impl( $resolved['post_id'], (string) ( $payload['phrase'] ?? '' ), (int) ( $payload['position'] ?? -1 ), (string) ( $payload['replacement'] ?? '' ), $fp, (string) ( $payload['context_snippet'] ?? '' ), $cb );
+				$result = snt_emdash_apply_impl( $resolved['post_id'], (string) ( $payload['phrase'] ?? '' ), (int) ( $payload['position'] ?? -1 ), (string) ( $payload['replacement'] ?? '' ), $fp, (string) ( $payload['context_snippet'] ?? '' ), $live );
 			} elseif ( 'drift_replace' === $type ) {
 				// emdash_replace IS a drift_replace at the write layer: locate the
 				// phrase in raw content, gate on the fingerprint, splice. The only
 				// difference is upstream — its candidates come from
 				// snt_emdash_scan_content()'s prose classifier rather than the
 				// time-phrase scanner. Delegating keeps one splice implementation.
-				$result = snt_ai_drift_apply_impl( $resolved['post_id'], (string) ( $payload['phrase'] ?? '' ), (int) ( $payload['position'] ?? -1 ), (string) ( $payload['replacement'] ?? '' ), $fp, (string) ( $payload['context_snippet'] ?? '' ), $cb );
+				$result = snt_ai_drift_apply_impl( $resolved['post_id'], (string) ( $payload['phrase'] ?? '' ), (int) ( $payload['position'] ?? -1 ), (string) ( $payload['replacement'] ?? '' ), $fp, (string) ( $payload['context_snippet'] ?? '' ), $live );
 			} else {
 				$result = snt_ai_link_apply_impl( $resolved['post_id'], (string) ( $payload['anchor'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ), $fp, (string) ( $payload['target_url'] ?? '' ), $cb );
 			}
-			return $answer( $result, $text );
+			return $answer( $refusal ?? $result, $text );
 
 		case 'sentence_replace':
 			// The agent-composed body edit — impl in

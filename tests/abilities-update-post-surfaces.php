@@ -40,7 +40,7 @@ if ( ! function_exists( 'add_action' ) ) {
 
 // ── Fixture store ────────────────────────────────────────────────────
 $GLOBALS['__posts'] = array(
-	10 => (object) array( 'ID' => 10, 'post_status' => 'future', 'post_type' => 'post', 'post_excerpt' => 'old' ),
+	10 => (object) array( 'ID' => 10, 'post_status' => 'future', 'post_type' => 'post', 'post_excerpt' => 'old', 'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() + 86400 ) ),
 	11 => (object) array( 'ID' => 11, 'post_status' => 'trash', 'post_type' => 'post', 'post_excerpt' => '' ),
 	12 => (object) array( 'ID' => 12, 'post_status' => 'publish', 'post_type' => 'post', 'post_excerpt' => '' ),
 	13 => (object) array( 'ID' => 13, 'post_status' => 'inherit', 'post_type' => 'revision', 'post_excerpt' => '' ),
@@ -110,6 +110,7 @@ if ( ! function_exists( 'get_post_type_object' ) ) {
 
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/og-card-generator-resolve-parts.php';
+require __DIR__ . '/../inc/sn-apply/plan-changes.php';
 require __DIR__ . '/../inc/abilities-update-post-surfaces.php';
 
 $pass = 0; $fail = 0;
