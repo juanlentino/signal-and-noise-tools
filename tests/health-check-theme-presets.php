@@ -14,6 +14,14 @@ function wp_get_global_settings( $path = array() ) { return $GLOBALS['__settings
 $GLOBALS['__theme_dir'] = sys_get_temp_dir() . '/sn-presets-' . getmypid();
 @mkdir( $GLOBALS['__theme_dir'] );
 function get_stylesheet_directory() { return $GLOBALS['__theme_dir']; }
+// The three rows of core's table these fixtures use, reduced to the keys the check reads.
+class WP_Theme_JSON {
+	const PRESETS_METADATA = array(
+		array( 'path' => array( 'color', 'palette' ), 'prevent_override' => array( 'color', 'defaultPalette' ) ),
+		array( 'path' => array( 'typography', 'fontSizes' ), 'prevent_override' => array( 'typography', 'defaultFontSizes' ) ),
+		array( 'path' => array( 'spacing', 'spacingSizes' ), 'prevent_override' => array( 'spacing', 'defaultSpacingSizes' ) ),
+	);
+}
 require_once __DIR__ . '/../inc/health-check-theme-presets.php';
 
 $pass = 0; $fail = 0;

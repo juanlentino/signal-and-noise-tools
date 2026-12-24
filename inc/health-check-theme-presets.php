@@ -42,9 +42,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array<string,array{0:array<int,string>,1:array<int,string>}>
  */
 function sn_health_theme_preset_families() {
-	if ( ! class_exists( 'WP_Theme_JSON' ) ) {
-		return sn_health_theme_preset_families_fallback();
-	}
 	$out = array();
 	foreach ( WP_Theme_JSON::PRESETS_METADATA as $meta ) {
 		if ( isset( $meta['path'], $meta['prevent_override'] ) && is_array( $meta['path'] ) && is_array( $meta['prevent_override'] ) ) {
@@ -52,25 +49,6 @@ function sn_health_theme_preset_families() {
 		}
 	}
 	return $out;
-}
-
-/**
- * The same list as of WordPress 7.1.4, for a context without the class
- * (the standalone tests). tests/health-check-theme-presets-core.php pins it
- * against the 7.1.4 rows.
- *
- * @return array<string,array{0:array<int,string>,1:array<int,string>}>
- */
-function sn_health_theme_preset_families_fallback() {
-	return array(
-		'color.palette'           => array( array( 'color', 'palette' ), array( 'color', 'defaultPalette' ) ),
-		'color.gradients'         => array( array( 'color', 'gradients' ), array( 'color', 'defaultGradients' ) ),
-		'color.duotone'           => array( array( 'color', 'duotone' ), array( 'color', 'defaultDuotone' ) ),
-		'typography.fontSizes'    => array( array( 'typography', 'fontSizes' ), array( 'typography', 'defaultFontSizes' ) ),
-		'spacing.spacingSizes'    => array( array( 'spacing', 'spacingSizes' ), array( 'spacing', 'defaultSpacingSizes' ) ),
-		'dimensions.aspectRatios' => array( array( 'dimensions', 'aspectRatios' ), array( 'dimensions', 'defaultAspectRatios' ) ),
-		'shadow.presets'          => array( array( 'shadow', 'presets' ), array( 'shadow', 'defaultPresets' ) ),
-	);
 }
 
 /** @return mixed */
