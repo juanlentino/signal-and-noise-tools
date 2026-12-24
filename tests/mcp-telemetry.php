@@ -622,6 +622,11 @@ $long_mb = str_repeat( 'é', 300 ); // 600 bytes.
 $cut_mb  = (string) sn_mcp_telemetry_error_detail( new WP_Error( 'snt_long_mb', $long_mb, array( 'status' => 500 ) ) );
 ok( strlen( $cut_mb ) <= 255, 'error_detail: a multibyte message respects the BYTE bound, not the character count' );
 ok( ! function_exists( 'mb_substr' ) || $cut_mb === mb_convert_encoding( $cut_mb, 'UTF-8', 'UTF-8' ), 'error_detail: the truncated multibyte tail is still valid UTF-8 (no cut mid-sequence)' );
+// wpdb refuses a value it would have to strip, so a message is stored as valid UTF-8 whatever its bytes were.
+foreach ( array( 'short' => "abc\xff", 'long' => "abc\xff " . $long_mb ) as $size => $bad_utf8 ) {
+	$kept = (string) sn_mcp_telemetry_error_detail( new WP_Error( 'snt_bad_bytes', $bad_utf8 ) );
+	ok( str_starts_with( $kept, 'abc' ) && strlen( $kept ) <= 255 && mb_check_encoding( $kept, 'UTF-8' ), "error_detail: a $size message with a malformed byte is kept as valid UTF-8, within the bound" );
+}
 
 // build_row: the persist choke point re-applies both bounds, and success
 // forces both to NULL the same way it does error_code.
