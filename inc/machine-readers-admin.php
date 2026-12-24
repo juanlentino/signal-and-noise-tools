@@ -136,8 +136,8 @@ function snt_mr_settings_save( $post, $settings ) {
 	$settings = (array) $settings;
 
 	// Start from the stored subtree so keys a later version adds survive a
-	// save from an older form (same reason sn_settings_save() re-includes
-	// whole subtrees rather than single keys).
+	// save from an older form (sn_settings_save() keeps the parts it does not
+	// hold for the same reason).
 	$subtree = ( isset( $settings['machine_readers'] ) && is_array( $settings['machine_readers'] ) )
 		? $settings['machine_readers']
 		: array();

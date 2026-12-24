@@ -101,100 +101,6 @@ function sn_settings_save( $raw ) {
 		'slug' => sanitize_title( (string) ( $raw['login_slug'] ?? $existing_slug ) ),
 	);
 
-	// Preserve the audit subtree — configured on the Security tab's Audit-log
-	// sub-tab via sn_setting_update('audit.retention_days', …), NOT in this
-	// Identity-tab form payload. Without this, saving Identity clobbers a
-	// configured retention back to the 90-day default — the exact whole-option-
-	// replace hazard documented in sn_setting_update()'s docblock, and the same
-	// reason login.slug is preserved above. Re-include the whole subtree (rather
-	// than a single key) so future audit settings survive too. (v4.5.2)
-	$existing_settings = (array) get_option( SN_SETTINGS_OPTION, array() );
-	if ( isset( $existing_settings['audit'] ) && is_array( $existing_settings['audit'] ) ) {
-		$sanitized['audit'] = $existing_settings['audit'];
-	}
-
-	// v4.9.0 (T4): preserve the monitoring subtree — since v12.19.0 that is the
-	// Better Stack and Spend-watch credentials, written on the Webhooks tab via
-	// sn_setting_update('monitoring.*', …) and NOT present in this Identity-tab
-	// form payload. Same whole-option-replace hazard as the audit subtree above.
-	if ( isset( $existing_settings['monitoring'] ) && is_array( $existing_settings['monitoring'] ) ) {
-		$sanitized['monitoring'] = $existing_settings['monitoring'];
-	}
-
-	// v4.10.0 (T6): preserve the perf subtree (the speculative loading switch),
-	// configured on Settings > Front end via sn_setting_update('perf.*', …), NOT in
-	// this Identity-tab form payload. Same whole-option-replace hazard as the
-	// audit/monitoring subtrees above.
-	if ( isset( $existing_settings['perf'] ) && is_array( $existing_settings['perf'] ) ) {
-		$sanitized['perf'] = $existing_settings['perf'];
-	}
-
-	// v4.12.0: preserve the theme subtree (the Settings > Front end form),
-	// configured via sn_setting_update('theme.*', ...) by sn_handle_save_theme(),
-	// NOT in this Identity-tab form payload. Without this, saving Identity
-	// silently reverts every configured front-end knob to its default -- the same
-	// whole-option-replace hazard as the audit/monitoring/perf subtrees above.
-	if ( isset( $existing_settings['theme'] ) && is_array( $existing_settings['theme'] ) ) {
-		$sanitized['theme'] = $existing_settings['theme'];
-	}
-
-	// v5.1.0: preserve the indexnow subtree (Automation → IndexNow enable
-	// toggle), configured via sn_setting_update('indexnow.enabled', …), NOT in
-	// this Identity-tab form payload. Same whole-option-replace hazard as the
-	// audit/monitoring/perf/theme subtrees above.
-	if ( isset( $existing_settings['indexnow'] ) && is_array( $existing_settings['indexnow'] ) ) {
-		$sanitized['indexnow'] = $existing_settings['indexnow'];
-	}
-
-	// v6.20.2: preserve the insights subtree (Insights tab → weekly-digest cron
-	// opt-in), configured via sn_setting_update('insights.weekly_cron_enabled', …)
-	// by sn_handle_save_insights_settings(), NOT in this Identity-tab form payload.
-	// Without this, saving Identity silently reverts a configured weekly-cron
-	// opt-in back to its default OFF — the same whole-option-replace hazard as the
-	// audit/monitoring/perf/theme/indexnow subtrees above, and the reason the
-	// user's cron preference would diverge from the actually-scheduled event.
-	if ( isset( $existing_settings['insights'] ) && is_array( $existing_settings['insights'] ) ) {
-		$sanitized['insights'] = $existing_settings['insights'];
-	}
-
-	// R6a: preserve the Operations subtree (the opt-in morning brief), which
-	// is written from Connections -> Cron rather than the Identity form.
-	if ( isset( $existing_settings['operations'] ) && is_array( $existing_settings['operations'] ) ) {
-		$sanitized['operations'] = $existing_settings['operations'];
-	}
-
-	// v6.23.0: preserve the analytics subtree (Measurement → Analytics → "Exclude
-	// my own visits"), configured via sn_setting_update('analytics.exclude_roles',
-	// …) by sn_handle_analytics_exclude_save(), NOT in this Identity-tab form
-	// payload. Same whole-option-replace hazard as the audit/monitoring/perf/
-	// theme/indexnow/insights subtrees above — without this, saving Identity
-	// silently re-counts the owner by reverting exclude_roles to the empty default.
-	if ( isset( $existing_settings['analytics'] ) && is_array( $existing_settings['analytics'] ) ) {
-		$sanitized['analytics'] = $existing_settings['analytics'];
-	}
-
-	// v9.88.0: same hazard, machine_readers subtree (v9.85.0). Its read token is
-	// written by sn_handle_machine_readers_save() and is WRITE-ONLY in the UI, so
-	// an Identity save clobbering it destroys a value the owner cannot re-read —
-	// they must re-derive it from the Worker secret. Fifth subtree in this class.
-	if ( isset( $existing_settings['machine_readers'] ) && is_array( $existing_settings['machine_readers'] ) ) {
-		$sanitized['machine_readers'] = $existing_settings['machine_readers'];
-	}
-
-	// R6b: same hazard, search_console subtree. Its credential is written from
-	// Measurement -> Search Console and is WRITE-ONLY in the UI (the screen never
-	// echoes it back), so an Identity save clobbering it destroys a value the owner
-	// cannot re-read — they would have to re-download the key from Google Cloud.
-	// Sixth subtree in this class.
-	if ( isset( $existing_settings['search_console'] ) && is_array( $existing_settings['search_console'] ) ) {
-		$sanitized['search_console'] = $existing_settings['search_console'];
-	}
-
-	// item 8: same hazard, ml subtree (the Workers AI token). Seventh in this class.
-	if ( isset( $existing_settings['ml'] ) && is_array( $existing_settings['ml'] ) ) {
-		$sanitized['ml'] = $existing_settings['ml'];
-	}
-
 	$sanitized['seo_copy'] = array(
 		'home_title'             => sanitize_text_field( (string) ( $raw['seo_home_title'] ?? '' ) ),
 		'home_description'       => sanitize_textarea_field( (string) ( $raw['seo_home_description'] ?? '' ) ),
@@ -204,7 +110,9 @@ function sn_settings_save( $raw ) {
 		'provenance_description' => sanitize_textarea_field( (string) ( $raw['seo_provenance_description'] ?? '' ) ),
 	);
 
-	return (bool) update_option( SN_SETTINGS_OPTION, $sanitized );
+	// One record holds every setting, and this form holds five of its parts. The
+	// other parts are written on other screens and stay as they are stored.
+	return (bool) update_option( SN_SETTINGS_OPTION, $sanitized + (array) get_option( SN_SETTINGS_OPTION, array() ) );
 }
 
 /**
