@@ -21,18 +21,18 @@ require_once __DIR__ . '/admin-forms/settings-accounts-pointers.php'; // snt_set
  * after the URL list of an older theme and after a note's tag purge.
  *
  * @param int $post_id Post ID.
- * @return void
+ * @return bool Whether a check was booked.
  */
 function sn_cf_schedule_probe( $post_id ) {
 	if ( ! function_exists( 'wp_schedule_single_event' ) || ! defined( 'SN_CF_PROBE_HOOK' ) ) {
-		return;
+		return false;
 	}
 	$args = array( (int) $post_id );
 	$next = wp_next_scheduled( SN_CF_PROBE_HOOK, $args );
 	if ( $next ) {
 		wp_unschedule_event( $next, SN_CF_PROBE_HOOK, $args );
 	}
-	wp_schedule_single_event( time() + SN_CF_PROBE_DELAY, SN_CF_PROBE_HOOK, $args );
+	return false !== wp_schedule_single_event( time() + SN_CF_PROBE_DELAY, SN_CF_PROBE_HOOK, $args );
 }
 
 /**
