@@ -29,7 +29,7 @@ require_once __DIR__ . '/connections-music-parts.php';
 
 /**
  * The leaf's state, read the way the classic leaf reads it: the discography
- * store, the three wp-config locks, the two stored credentials, whether Spotify
+ * store, the two wp-config locks, the two stored credentials, whether Spotify
  * resolves, the Muso profile id, and the owner's featured record.
  *
  * @return array<string,mixed>
@@ -45,7 +45,6 @@ function music_state() {
 		'last_error'    => (string) $store['last_error'],
 		'id_const'      => defined( 'SN_SPOTIFY_CLIENT_ID' ) && SN_SPOTIFY_CLIENT_ID,
 		'secret_const'  => defined( 'SN_SPOTIFY_CLIENT_SECRET' ) && SN_SPOTIFY_CLIENT_SECRET,
-		'profile_const' => defined( 'SN_MUSO_PROFILE_ID' ) && SN_MUSO_PROFILE_ID,
 		'id_opt'        => defined( 'SN_SPOTIFY_ID_OPT' ) ? (string) get_option( SN_SPOTIFY_ID_OPT, '' ) : '',
 		'secret_opt'    => defined( 'SN_SPOTIFY_SECRET_OPT' ) ? (string) get_option( SN_SPOTIFY_SECRET_OPT, '' ) : '',
 		'spotify_on'    => function_exists( 'sn_spotify_config' ) && (bool) sn_spotify_config(),

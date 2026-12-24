@@ -45,8 +45,6 @@ require_once __DIR__ . '/ai-models-budget-setup.php'; // the Setup card, the set
  */
 function models_budget_data() {
 	return array(
-		'model'            => (string) sn_setting( 'theme.ai_model', \sn_ai_default_model() ),
-		'alt_model'        => (string) sn_setting( 'theme.ai_alt_model', \sn_ai_default_vision_model() ),
 		'budget'           => (float) sn_setting( 'theme.ai_monthly_budget', 0 ),
 		'spent'            => function_exists( 'snt_ai_spend_this_month' ) ? (float) snt_ai_spend_this_month() : 0.0,
 		'by_feature'       => function_exists( 'snt_ai_spend_this_month_by_feature' ) ? snt_ai_spend_this_month_by_feature() : array(),

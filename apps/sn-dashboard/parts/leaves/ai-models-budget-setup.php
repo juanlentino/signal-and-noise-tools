@@ -46,7 +46,7 @@ function models_budget_setup_html( array $d ) {
  * The `ai_settings_save` fields: the two models, the monthly budget, the Jev
  * credit and its cycle day, under the classic form's names.
  *
- * @param array                $d      From models_budget_data().
+ * @param array                $d      model, alt_model, budget, from settings_ai_models_html().
  * @param array<string,string> $models sn_theme_ai_models().
  * @param array<string,string> $vision sn_theme_ai_vision_models().
  * @return string

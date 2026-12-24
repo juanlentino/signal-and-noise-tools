@@ -114,18 +114,6 @@ function cloudflare_keys_fold( array $d ) {
 }
 
 /**
- * 17.4.1: two boxes on one row, the tags_pair() idiom (#1573). A side that
- * painted nothing leaves the other alone at full width, never beside a hole.
- *
- * @param string $left  Painted section HTML, or ''.
- * @param string $right Painted section HTML, or ''.
- * @return string
- */
-function cloudflare_pair( $left, $right ) {
-	return \snt_kit_grid( array( $left, $right ) );
-}
-
-/**
  * The leaf.
  *
  * @param array<string,mixed> $ctx tab, sub, state, os.
@@ -156,7 +144,7 @@ function paint_connections_cloudflare( array $ctx ) {
 	// no box stands beside a hole and none is alone when it has a partner.
 	$out = cloudflare_status_card_html( $d );
 	foreach ( array_chunk( array_values( array_filter( array( $cache, $token, cloudflare_probes_html( $d ), $setup ), 'strlen' ) ), 2 ) as $pair ) {
-		$out .= cloudflare_pair( $pair[0], $pair[1] ?? '' );
+		$out .= \snt_kit_grid( $pair );
 	}
 	return $out;
 }
