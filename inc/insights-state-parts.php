@@ -305,16 +305,11 @@ function snt_insights_summary_for_localize() {
 		return array(
 			'scanned_at'      => null,
 			'active_count'    => 0,
-			'total_count'     => 0,
 		);
 	}
-	$state = snt_insights_state_read();
 	$active = snt_insights_filter_active( $last['recommendations'] );
 	return array(
 		'scanned_at'      => isset( $last['scanned_at'] ) ? (int) $last['scanned_at'] : null,
 		'active_count'    => count( $active ),
-		'total_count'     => count( $last['recommendations'] ),
-		'dismissed_count' => count( $state['dismissed_ids'] ),
-		'done_count'      => count( $state['done_ids'] ),
 	);
 }

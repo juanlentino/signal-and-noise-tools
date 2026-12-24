@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: Insights, the signal collection (the search join key, the search section, every SN-owned signal for the prompt).
+ * Signal & Noise Tools: Insights, the signal collection (the search section, every SN-owned signal for the prompt).
  *
  * Split from inc/insights.php (house line cap, 2026-10-14); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -19,24 +19,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array Structured signals — see spec §5.1.
  */
 /**
- * The weave join key: sn_path_join_key() when loaded, else the old inline
- * spelling (leading slash guaranteed so the two agree on the common case).
- *
- * @since 13.57.0
- */
-function snt_insights_join_key( $uri ) {
-	if ( function_exists( 'sn_path_join_key' ) ) {
-		return sn_path_join_key( $uri );
-	}
-	$p = trim( (string) $uri );
-	if ( 0 === strpos( $p, 'http' ) ) {
-		$p = (string) wp_parse_url( $p, PHP_URL_PATH );
-	}
-	$p = '/' . trim( $p, '/' );
-	return '/' === $p ? '' : $p;
-}
-
-/**
  * The 'search' section, PURE over the stored window. Fills $map with
  * join-key => {clicks, impressions, ctr, position} for the post-list join.
  *
@@ -52,7 +34,7 @@ function snt_insights_search_section( $data, $totals, &$map ) {
 		return array( 'synced' => false );
 	}
 	foreach ( (array) ( $data['pages'] ?? array() ) as $path => $m ) {
-		$key = snt_insights_join_key( (string) $path );
+		$key = sn_path_join_key( (string) $path );
 		if ( '' === $key || ! is_array( $m ) ) {
 			continue;
 		}
@@ -121,7 +103,7 @@ function snt_insights_collect_signals() {
 		// v13.57.0: the WEAVE join key (Rule 1). Both sides of every per-path
 		// join go through sn_path_join_key() — three spellings agreed on the
 		// common case and diverged on bare/empty inputs, dropping rows silently.
-		$path = isset( $row['path'] ) ? snt_insights_join_key( (string) $row['path'] ) : '';
+		$path = isset( $row['path'] ) ? sn_path_join_key( (string) $row['path'] ) : '';
 		if ( '' !== $path ) {
 			$views_map[ $path ] = (int) ( $row['views'] ?? 0 );
 		}
@@ -181,7 +163,7 @@ function snt_insights_collect_signals() {
 			}
 
 			$permalink = get_permalink( (int) $r->ID );
-			$permalink_path = snt_insights_join_key( (string) $permalink ); // v13.57.0: the weave key, same as views_map/search_map.
+			$permalink_path = sn_path_join_key( (string) $permalink ); // v13.57.0: the weave key, same as views_map/search_map.
 
 			$posts[] = array(
 				'id'                   => (int) $r->ID,

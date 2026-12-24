@@ -297,6 +297,7 @@ if ( ! function_exists( 'snt_ai_extract_post_text' ) ) {
 	}
 }
 
+require_once __DIR__ . '/../inc/path-join-key.php';
 require_once __DIR__ . '/../inc/insights.php';
 
 // ─── Harness ──────────────────────────────────────────────────────────

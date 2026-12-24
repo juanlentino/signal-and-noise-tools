@@ -110,34 +110,28 @@ $bm_docs  = array(
 );
 $bm_stats = snt_ml_corpus_stats( $bm_docs );
 $q        = array( 'espresso', 'crema' );
-ok( snt_ml_bm25_score( $q, $bm_docs['on'], $bm_stats ) > snt_ml_bm25_score( $q, $bm_docs['off'], $bm_stats ),
+$bm25     = static fn( $query, $doc, $k1 = 1.2, $b = 0.75 ) => snt_ml_bm25_score_tf( $query, array_count_values( $doc ), count( $doc ), $bm_stats, $k1, $b );
+ok( $bm25( $q, $bm_docs['on'] ) > $bm25( $q, $bm_docs['off'] ),
 	'(e) on-topic doc outranks the off-topic one' );
 // Mutation-survivor fix (PR #410 review): orderings alone let a per-term
 // constant scale (e.g. dropping the (k1+1) numerator) survive. This constant
 // was independently recomputed from the textbook Okapi formula (review's
 // Python derivation matches to 10dp) — it pins the exact formula, not the
 // implementation's echo.
-ok( feq( snt_ml_bm25_score( $q, $bm_docs['on'], $bm_stats ), 4.4723657671 ), '(e) exact-value pin: bm25(on-topic) === 4.4723657671 (independently derived)' );
-ok( 0.0 === snt_ml_bm25_score( $q, $bm_docs['off'], $bm_stats ), '(e) zero term overlap scores exactly 0.0' );
+ok( feq( $bm25( $q, $bm_docs['on'] ), 4.4723657671 ), '(e) exact-value pin: bm25(on-topic) === 4.4723657671 (independently derived)' );
+ok( 0.0 === $bm25( $q, $bm_docs['off'] ), '(e) zero term overlap scores exactly 0.0' );
 // Length normalization: identical tf (apple ×2) — the shorter doc must win.
-$s_short = snt_ml_bm25_score( array( 'apple' ), $bm_docs['short'], $bm_stats );
-$s_long  = snt_ml_bm25_score( array( 'apple' ), $bm_docs['long'], $bm_stats );
+$s_short = $bm25( array( 'apple' ), $bm_docs['short'] );
+$s_long  = $bm25( array( 'apple' ), $bm_docs['long'] );
 ok( $s_short > $s_long, '(e) same tf, shorter doc scores higher (b = 0.75 length normalization)' );
-ok( feq( snt_ml_bm25_score( array( 'apple' ), $bm_docs['short'], $bm_stats, 1.2, 0.0 ),
-	snt_ml_bm25_score( array( 'apple' ), $bm_docs['long'], $bm_stats, 1.2, 0.0 ) ),
+ok( feq( $bm25( array( 'apple' ), $bm_docs['short'], 1.2, 0.0 ),
+	$bm25( array( 'apple' ), $bm_docs['long'], 1.2, 0.0 ) ),
 	'(e) b = 0 switches length normalization OFF: equal tf → equal score' );
-ok( 0.0 === snt_ml_bm25_score( array(), $bm_docs['on'], $bm_stats ) && 0.0 === snt_ml_bm25_score( $q, array(), $bm_stats ),
+ok( 0.0 === $bm25( array(), $bm_docs['on'] ) && 0.0 === $bm25( $q, array() ),
 	'(e) empty query or empty doc → 0.0' );
-ok( feq( snt_ml_bm25_score( array( 'espresso', 'espresso' ), $bm_docs['on'], $bm_stats ),
-	snt_ml_bm25_score( array( 'espresso' ), $bm_docs['on'], $bm_stats ) ),
+ok( feq( $bm25( array( 'espresso', 'espresso' ), $bm_docs['on'] ),
+	$bm25( array( 'espresso' ), $bm_docs['on'] ) ),
 	'(e) duplicate query terms count once (short-query convention pinned)' );
-
-echo "\nGroup (e2): bm25 from a tf map equals bm25 from the token list\n";
-$on_tf = array_count_values( $bm_docs['on'] );
-ok( function_exists( 'snt_ml_bm25_score_tf' ), '(e2) snt_ml_bm25_score_tf exists' );
-ok( function_exists( 'snt_ml_bm25_score_tf' ) && feq( snt_ml_bm25_score_tf( $q, $on_tf, count( $bm_docs['on'] ), $bm_stats ), snt_ml_bm25_score( $q, $bm_docs['on'], $bm_stats ) ), '(e2) tf-map form equals token-list form on the pinned document' );
-ok( function_exists( 'snt_ml_bm25_score_tf' ) && 0.0 === snt_ml_bm25_score_tf( $q, array(), 0, $bm_stats ), '(e2) empty tf map scores exactly 0.0' );
-ok( function_exists( 'snt_ml_bm25_score_tf' ) && 0.0 === snt_ml_bm25_score_tf( array(), $on_tf, count( $bm_docs['on'] ), $bm_stats ), '(e2) empty query scores exactly 0.0' );
 
 echo "\nGroup (f): graph signals — jaccard edges, direct link both directions\n";
 $post_a = array( 'slug' => 'alpha', 'tags' => array( 'php', 'wp', 'ml' ), 'links_out' => array( 'x', 'y', 'z', 'beta' ) );

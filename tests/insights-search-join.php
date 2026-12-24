@@ -38,7 +38,7 @@ $table = array(
 	''                                     => '',
 );
 foreach ( $table as $in => $want ) {
-	ok( $want === snt_insights_join_key( $in ) && $want === sn_path_join_key( $in ), sprintf( 'join key %-40s → %s (identical to sn_path_join_key)', var_export( $in, true ), var_export( $want, true ) ) );
+	ok( $want === sn_path_join_key( $in ), sprintf( 'join key %-40s → %s', var_export( $in, true ), var_export( $want, true ) ) );
 }
 
 // ─── the section: never a zero row ───
@@ -66,8 +66,8 @@ require_once __DIR__ . '/lib/inc-population.php';
 $src = snt_test_insights_src();
 $fn  = substr( $src, strpos( $src, 'function snt_insights_collect_signals()' ) );
 $fn  = substr( $fn, 0, strpos( $fn, "\n}\n" ) );
-ok( 1 === preg_match( '/\$views_map\[\s*\$path\s*\]/', $fn ) && 1 === preg_match( '/\$path = isset\( \$row\[\'path\'\] \) \? snt_insights_join_key\(/', $fn ), 'views_map is keyed through snt_insights_join_key' );
-ok( 1 === preg_match( '/\$permalink_path = snt_insights_join_key\(/', $fn ), 'permalink_path is computed through snt_insights_join_key — the same key as the maps' );
+ok( 1 === preg_match( '/\$views_map\[\s*\$path\s*\]/', $fn ) && 1 === preg_match( '/\$path = isset\( \$row\[\'path\'\] \) \? sn_path_join_key\(/', $fn ), 'views_map is keyed through sn_path_join_key' );
+ok( 1 === preg_match( '/\$permalink_path = sn_path_join_key\(/', $fn ), 'permalink_path is computed through sn_path_join_key: the same key as the maps' );
 ok( 0 === preg_match( '/trim\(\s*(wp_make_link_relative\([^)]*\)|\(string\) \$permalink|\(string\) \$row\[\'path\'\]),\s*\'\/\'\s*\)/', $fn ), 'REGRESSION: no inline trim($x, "/") spelling survives in the join' );
 ok( 1 === preg_match( '/\'search_28d\'\s*=>\s*isset\( \$search_map\[ \$permalink_path \] \) \? \$search_map\[ \$permalink_path \] : null/', $fn ), 'each post carries search_28d from the search map by the same key — null, not a zero row, when Google never showed it' );
 ok( 1 === preg_match( '/\$out\[\'search\'\] = snt_insights_search_section\(/', $fn ), 'the search section is the sixth section of the payload' );

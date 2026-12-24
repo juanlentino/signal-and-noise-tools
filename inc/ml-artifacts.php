@@ -203,11 +203,6 @@ if ( ! function_exists( 'snt_ml_build_corpus' ) ) {
 			update_post_meta( $id, SNT_ML_RELATED_META, array_slice( $rows, 0, SNT_ML_TOP_N ) );
 		}
 
-		// Stamp WHICH lexical source built this artifact. Without it a reader
-		// cannot tell an embeddings build from a fallback one, and "why did
-		// related change" has no answer.
-		$GLOBALS['snt_ml_last_lexical_source'] = $use_embed ? 'embeddings' : 'tfidf';
-
 		// v10.21.0: topic clusters ride the same pass — the vectors are already
 		// in memory, so the partition costs one extra upper-triangle walk.
 		// Stored as its own corpus-wide option (the SNT_ML_CORPUS_META_OPT
@@ -243,7 +238,7 @@ if ( ! function_exists( 'snt_ml_build_corpus' ) ) {
 			'built_at'    => $built_at,
 			'posts'       => $n,
 			// ADDITIVE: the lexical source this build used, stored so the AI
-			// screen can say what readers see (the request global lasts one request).
+			// screen can say what readers see.
 			'source'      => $use_embed ? 'embeddings' : 'tfidf',
 		), false );
 
@@ -428,9 +423,6 @@ if ( ! function_exists( 'snt_ml_on_transition' ) ) {
 	 */
 	function snt_ml_on_transition( $new_status, $old_status, $post ) {
 		if ( 'post' !== (string) ( $post->post_type ?? '' ) ) {
-			return;
-		}
-		if ( wp_is_post_revision( $post->ID ) || wp_is_post_autosave( $post->ID ) ) {
 			return;
 		}
 		if ( 'publish' !== $new_status && 'publish' !== $old_status ) {

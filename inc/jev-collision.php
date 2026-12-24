@@ -184,9 +184,6 @@ add_action( 'wp_after_insert_post', function ( $post_id, $post ) {
 	if ( ! $post || 'post' !== $post->post_type || ! in_array( $post->post_status, array( 'draft', 'pending', 'future' ), true ) ) {
 		return;
 	}
-	if ( function_exists( 'wp_is_post_autosave' ) && wp_is_post_autosave( $post_id ) ) {
-		return;
-	}
 	sn_jev_collision_check( (int) $post_id );
 }, 20, 2 );
 

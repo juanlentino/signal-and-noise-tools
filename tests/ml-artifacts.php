@@ -173,11 +173,6 @@ if ( ! function_exists( 'wp_schedule_single_event' ) ) {
 if ( ! function_exists( 'wp_schedule_event' ) ) {
 	function wp_schedule_event( $ts, $recurrence, $hook ) { $GLOBALS['__cron']['recurring'][] = array( 'ts' => $ts, 'recurrence' => $recurrence, 'hook' => $hook ); return true; }
 }
-$GLOBALS['__revision_ids'] = array();
-if ( ! function_exists( 'wp_is_post_revision' ) ) {
-	function wp_is_post_revision( $id ) { return in_array( (int) $id, $GLOBALS['__revision_ids'], true ) ? 999 : false; }
-}
-if ( ! function_exists( 'wp_is_post_autosave' ) ) { function wp_is_post_autosave( $id ) { return false; } }
 
 // ─── Load the SUTs (real kernel, real corpus walk) ───────────────────
 require_once __DIR__ . '/lib/wp-html-api.php'; // core's real HTML API: the code under test reads markup through it.
@@ -349,10 +344,9 @@ ok( array() === $GLOBALS['__cron']['single'], '(g) draft→pending churn (no pub
 $page = tf_post( 90, 'publish', 'x', array( 'post_type' => 'page' ) );
 snt_ml_on_transition( 'publish', 'draft', $page );
 ok( array() === $GLOBALS['__cron']['single'], '(g) pages never trigger (posts-only corpus)' );
-$GLOBALS['__revision_ids'] = array( 1 );
-snt_ml_on_transition( 'publish', 'publish', $GLOBALS['__posts'][1] );
-ok( array() === $GLOBALS['__cron']['single'], '(g) revisions are guarded out' );
-$GLOBALS['__revision_ids'] = array();
+$revision = tf_post( 91, 'inherit', 'x', array( 'post_type' => 'revision' ) );
+snt_ml_on_transition( 'publish', 'publish', $revision );
+ok( array() === $GLOBALS['__cron']['single'], '(g) revisions and autosaves never trigger: their type is "revision"' );
 snt_ml_on_transition( 'draft', 'publish', $GLOBALS['__posts'][2] );
 ok( 1 === count( $GLOBALS['__cron']['single'] ), '(g) UNpublishing schedules too (membership left the corpus)' );
 
