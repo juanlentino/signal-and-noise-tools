@@ -85,7 +85,7 @@ function sn_rights_evidence_compose_month( array $month, $now, array $skip = arr
 	if ( ! $families ) {
 		return $none;
 	}
-	$index   = sn_rights_evidence_ledger_index();
+	$index   = sn_rights_evidence_ledger_json( 'index.json' );
 	$history = null === $index ? null : sn_rights_evidence_signal_history( $index );
 	$res     = null === $history ? null : sn_rights_evidence_reservation( $history, $month );
 	if ( null === $res ) {
