@@ -68,7 +68,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *                                    wp_ai_client_default_request_timeout filter,
  *                                    raise-only, removed after the call.
  *                                    Empty: snt_insights_budget_options() with a
- *                                    60 second timeout, when every listed model is
+ *                                    timeout of at least 60 seconds, when every listed model is
  *                                    Claude 5; else a plain request.
  * @param array  $json_schema         Optional. A JSON schema for the AI Client's
  *                                    structured output (as_json_response). If that
@@ -261,7 +261,8 @@ function snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_to
 		$code       = $result->get_error_code();
 		if ( $json_schema && ( 'prompt_invalid_argument' === $code || ( 'prompt_client_error' === $code && 400 === $status ) ) ) {
 			error_log( sprintf( 'snt_ai %s: structured JSON output refused (%s: %s); retrying once without it.', $feature, $result->get_error_code(), $result->get_error_message() ) );
-			return snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_tokens, $feature, $image_path, $image_mime, $options );
+			// As a callable, so options resolved to none stay none on the way back in.
+			return snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_tokens, $feature, $image_path, $image_mime, static fn() => $options );
 		}
 		// v8.1.1: the WP wrapper's converted SDK errors can carry an EMPTY
 		// message (seen live 2026-07-02 as an undiagnosable "Unknown error."

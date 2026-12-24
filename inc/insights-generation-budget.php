@@ -20,9 +20,9 @@
  * THE WORKING CONFIGURATION, live-verified on the agent path 2026-08-07: an
  * explicit effort config makes thinking DEMAND-bounded (~3.7k tokens rather
  * than however much is offered), and a ceiling modestly above demand leaves
- * room for the answer. This module is that same seam, scoped to the Insights
- * call — which needed its own, because the agent seam is armed only from the
- * agent runner and explicitly never fires for SN's own AI helpers.
+ * room for the answer. This module is that same seam for SN's own AI calls,
+ * which need their own, because the agent seam is armed only from the agent
+ * runner and explicitly never fires for them.
  *
  * HOW IT REACHES THE REQUEST. Through the AI Client. `thinking` and
  * `output_config` are Anthropic parameters the builder has no method for, so
@@ -41,7 +41,7 @@
  *
  * SCOPE. The Insights scan passes these options itself. Every feature that
  * passes none of its own gets them from snt_ai_generate_with_constraints(), with
- * a 60 second timeout, because thinking can use up a short limit before the
+ * a timeout of at least 60 seconds, because thinking can use up a short limit before the
  * answer starts. The effort and ceiling filters below steer both. A model list
  * with anything but Claude 5 in it gets none.
  *

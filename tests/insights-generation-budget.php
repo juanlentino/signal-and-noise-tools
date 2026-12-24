@@ -255,6 +255,8 @@ gb( 'own options: a callable that answers with none stays plain', $plain( gb_fea
 $GLOBALS['__refuse'] = new WP_Error( 'prompt_client_error', 'Bad Request (400)', array( 'status' => 400 ) );
 $two                 = gb_feature( 160, array(), array(), array( 'type' => 'object' ) );
 gb( 'refused schema: the retry has the same ceiling, effort and timeout', 2 === count( $two ) && 8192 === gb_wire( $two[1] )['max_tokens'] && array( 'effort' => 'low' ) === ( gb_wire( $two[1] )['output_config'] ?? null ) && 60.0 === (float) $two[1]->timeout );
+$two = gb_feature( 160, array(), static fn() => array(), array( 'type' => 'object' ) );
+gb( 'refused schema, a callable that answers with none: both requests are plain', 2 === count( $two ) && $plain( $two[0], 160 ) && $plain( $two[1], 160 ) );
 $two = gb_feature( 160, array( 'snt_insights_anthropic_effort' => '' ), array(), array( 'type' => 'object' ) );
 gb( 'refused schema, bound switched off: the retry is plain too', 2 === count( $two ) && $plain( $two[1], 160 ) );
 $GLOBALS['__refuse'] = null;
