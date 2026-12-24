@@ -62,7 +62,7 @@ function paint_connections_scheduled_content( array $ctx ) {
 
 	$out = '';
 	if ( $d['total'] > 0 && function_exists( 'snt_schedule_glance_cards' ) ) {
-		$out .= scheduled_content_glance_html( \snt_schedule_glance_cards( $d['fragments'], $d['posts'] ) );
+		$out .= \snt_kit_tag( 'section', array( 'aria-label' => __( 'Scheduled content at a glance', 'signal-and-noise-tools' ) ), \snt_kit_glance( \snt_schedule_glance_cards( $d['fragments'], $d['posts'] ) ) );
 	}
 
 	// 2026-10-12 (queue phase 2): clusters and gaps, as the classic twin.

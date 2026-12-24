@@ -32,33 +32,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/tools-citations-parts.php';
 
 /**
- * The glance hero: one `<os-stat>` per tier, in the ladder's order — the SAME
- * cards the classic hero builds (`sn_cit_glance_cards()`), just painted as kit
- * stats instead of `.sn-glance-card` divs.
- *
- * @param array<string,int> $counts From sn_cit_counts().
- * @return string
- */
-function citations_glance( array $counts ) {
-	$cards = function_exists( 'sn_cit_glance_cards' ) ? sn_cit_glance_cards( $counts ) : array();
-	$out   = array();
-	foreach ( $cards as $card ) {
-		if ( ! is_array( $card ) ) {
-			continue;
-		}
-		$tier    = (string) ( $card['label'] ?? '' );
-		$kind    = isset( $card['pill']['kind'] ) ? (string) $card['pill']['kind'] : '';
-		$note    = isset( $card['pill']['text'] ) ? (string) $card['pill']['text'] : '';
-		$caption = function_exists( 'sn_cit_tier_gloss' ) ? sn_cit_tier_gloss( $tier ) : '';
-		if ( '' !== $note ) {
-			$caption = '' !== $caption ? $caption . ' · ' . $note : $note;
-		}
-		$out[] = \snt_kit_stat( (string) ( $card['value'] ?? '' ), $tier, $caption, $kind );
-	}
-	return \snt_kit_grid( $out, 160, 10 );
-}
-
-/**
  * The tier key: what each tier means, as an open facts list (tier left, its
  * sentence right) in a small section painted right under the tiles it keys.
  * 2026-10-11 (no folds): it was a closed disclosure inside the claims box.
@@ -112,7 +85,7 @@ function paint_tools_citations( array $ctx ) {
 	$rows   = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY first_seen_gmt DESC LIMIT 100" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery
 	$rows   = is_array( $rows ) ? $rows : array();
 
-	$out  = '<section aria-label="' . \snt_kit_esc( __( 'Citations at a glance', 'signal-and-noise-tools' ) ) . '">' . citations_glance( $counts ) . '</section>'
+	$out  = '<section aria-label="' . \snt_kit_esc( __( 'Citations at a glance', 'signal-and-noise-tools' ) ) . '">' . \snt_kit_glance( \sn_cit_glance_cards( $counts ) ) . '</section>'
 		. citations_legend();
 	$body = '<p class="snt-prose"><b>' . \snt_kit_esc( function_exists( 'sn_cit_summary_sentence' ) ? sn_cit_summary_sentence( $counts ) : '' ) . '</b></p>'
 		. '<p class="snt-prose">' . \snt_kit_esc( __( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is kept here and shown to nobody else.', 'signal-and-noise-tools' ) ) . '</p>'

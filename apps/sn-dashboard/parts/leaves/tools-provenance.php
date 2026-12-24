@@ -180,25 +180,6 @@ function provenance_commits_empty_copy( $hidden = 0 ) {
 }
 
 /**
- * The at-a-glance hero, from the classic leaf's own
- * `sn_prov_admin_glance_cards()`: each card says what it counts. The system,
- * key rotation and genesis boxes live in tools-provenance-rail.php.
- *
- * @param array $sys sn_prov_admin_system_status() view-model.
- * @return string
- */
-function provenance_glance_html( array $sys ) {
-	$cards = function_exists( 'sn_prov_admin_glance_cards' ) ? sn_prov_admin_glance_cards( $sys ) : array();
-	$out   = array();
-	foreach ( $cards as $card ) {
-		if ( is_array( $card ) ) {
-			$out[] = \snt_kit_stat( (string) ( $card['value'] ?? '' ), (string) ( $card['label'] ?? '' ), (string) ( $card['caption'] ?? '' ), (string) ( $card['pill']['kind'] ?? '' ) );
-		}
-	}
-	return \snt_kit_grid( $out, 160, 10 );
-}
-
-/**
  * The on-demand sweep's last-run flash — mirrors
  * `sn_prov_admin_render_sweep_notice()`.
  *
@@ -337,7 +318,7 @@ function paint_tools_provenance( array $ctx ) {
 	$data = provenance_data( $ctx );
 	$sys  = $data['sys'];
 
-	$out  = '<div class="snt-provenance"><section aria-label="Provenance at a glance">' . provenance_glance_html( $sys ) . '</section>';
+	$out  = '<div class="snt-provenance"><section aria-label="Provenance at a glance">' . \snt_kit_glance( \sn_prov_admin_glance_cards( $sys ) ) . '</section>';
 	$out .= \snt_kit_grid(
 		array(
 			\snt_kit_stack( provenance_commits_html( $data ) . provenance_backfill_html( $data ) . ( function_exists( __NAMESPACE__ . '\\provenance_archive_html' ) ? provenance_archive_html() : '' ) ),

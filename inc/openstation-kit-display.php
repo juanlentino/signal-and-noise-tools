@@ -51,6 +51,25 @@ function snt_kit_stat( $value, $label, $caption = '', $kind = '', array $attrs =
 }
 
 /**
+ * The glance cards a classic hero draws (sn_admin_glance_grid()) as stat
+ * tiles: the caption is the card's meta line and its pill's text, the swatch
+ * is the pill's kind.
+ *
+ * @param array<int,array<string,mixed>> $cards label, value, meta_html, pill.
+ * @return string
+ */
+function snt_kit_glance( array $cards ) {
+	$out = array();
+	foreach ( $cards as $card ) {
+		// meta_html is escaped markup, and snt_kit_stat() escapes plain text.
+		$meta    = html_entity_decode( strip_tags( (string) ( $card['meta_html'] ?? '' ) ), ENT_QUOTES, 'UTF-8' );
+		$caption = implode( ' · ', array_filter( array( $meta, (string) ( $card['pill']['text'] ?? '' ) ), 'strlen' ) );
+		$out[]   = snt_kit_stat( (string) ( $card['value'] ?? '' ), (string) ( $card['label'] ?? '' ), $caption, (string) ( $card['pill']['kind'] ?? '' ) );
+	}
+	return snt_kit_grid( $out, 160, 10 );
+}
+
+/**
  * `<os-section heading description>` around painted HTML.
  *
  * @param string $heading     Heading.

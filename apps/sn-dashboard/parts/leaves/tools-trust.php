@@ -27,29 +27,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/tools-trust-parts.php';
 
 /**
- * The glance stats: one `<os-stat>` per trust check, value + label + the
- * pill text as caption, swatched by the pill's kind (a skip is neutral).
- *
- * @param array<int,array<string,mixed>> $cards From snt_trust_cards().
- * @return string
- */
-function trust_stats_html( array $cards ) {
-	$out = array();
-	foreach ( $cards as $card ) {
-		if ( ! is_array( $card ) ) {
-			continue;
-		}
-		$out[] = \snt_kit_stat(
-			(string) ( $card['value'] ?? '' ),
-			(string) ( $card['label'] ?? '' ),
-			(string) ( $card['pill']['text'] ?? '' ),
-			(string) ( $card['pill']['kind'] ?? '' )
-		);
-	}
-	return \snt_kit_grid( $out, 160, 10 );
-}
-
-/**
  * The Trust checks leaf.
  *
  * @param array<string,mixed> $ctx tab, sub, state, os.
@@ -69,7 +46,7 @@ function paint_tools_trust( array $ctx ) {
 	$health_lnk = \snt_kit_go( __( 'Measurement → Health', 'signal-and-noise-tools' ), $health_go );
 
 	$out  = '<section aria-label="' . \snt_kit_esc( __( 'Trust checks at a glance', 'signal-and-noise-tools' ) ) . '">';
-	$out .= trust_stats_html( \snt_trust_cards( $scan ) );
+	$out .= \snt_kit_glance( \snt_trust_cards( $scan ) );
 	$out .= '</section>';
 
 	if ( ! is_array( $scan ) ) {
