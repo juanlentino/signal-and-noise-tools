@@ -484,7 +484,7 @@ add_filter( 'sn_clear_template_overrides_result', function( $value ) {
 } );
 
 // ─── Abilities API stubs ────────────────────────────────────────────
-$GLOBALS['__test_registered_categories'] = array();
+$GLOBALS['__test_registered_categories'] = array( 'content' => array() ); // WordPress registers this one itself.
 $GLOBALS['__test_registered_abilities']  = array();
 
 if ( ! function_exists( 'wp_register_ability_category' ) ) {
