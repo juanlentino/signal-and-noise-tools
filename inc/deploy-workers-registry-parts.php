@@ -1,7 +1,7 @@
 <?php
 /**
- * Signal & Noise Tools: deploy-workers.php, the worker registry, the JSON path
- * reader and the latest-tag fetch and staleness check.
+ * Signal & Noise Tools: deploy-workers.php, the worker registry and the
+ * latest-tag fetch and staleness check.
  *
  * Split from inc/deploy-workers.php (house line cap, 2026-10-16); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -18,12 +18,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Registry of owned Cloudflare workers on the Deploy Status surface.
  *
  * Filterable via `snt_deploy_workers_registry`. Each entry:
- *   - label         Display name (glance card / ability).
+ *   - label         Display name (dashboard card / ability).
  *   - repo          GitHub owner/repo for tag lookup.
- *   - probe_url     Absolute HTTPS URL, or null when the worker has no public
- *                   version/status route (live becomes "unprobeable").
- *   - version_path  Dot-path into the JSON body for the semver (e.g. "version").
- *   - commit_path   Dot-path for source_commit, or null when absent.
+ *   - probe_url     Absolute HTTPS URL of the version/status route, or '' when
+ *                   it is not configured (live stays empty, state unknown). The
+ *                   JSON body's `version` and `source_commit` are read.
+ *   - contract_path Body key of the contract version. Only a worker with a
+ *                   versioned contract has it.
  *   - worker_id     Expected body.worker identity (wrong identity = probe fail).
  *
  * @return array<string,array<string,mixed>>
@@ -58,8 +59,6 @@ function snt_deploy_workers_registry() {
 			'label'        => 'Analytics',
 			'repo'         => 'juanlentino/signal-and-noise-analytics-worker',
 			'probe_url'    => $analytics,
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-analytics',
 		),
 		'sn-provenance'     => array(
@@ -67,19 +66,14 @@ function snt_deploy_workers_registry() {
 			'label'        => 'Provenance edge',
 			'repo'         => 'juanlentino/sn-provenance-worker',
 			// Empty string when SN_PROV_WORKER_URL is unset: route exists on the
-			// workers.dev host, but we have no base to probe — state unknown,
-			// not "unprobeable" (that word is reserved for no version route).
+			// workers.dev host, but we have no base to probe: state unknown.
 			'probe_url'    => '' !== $provenance ? $provenance : '',
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-provenance',
 		),
 		'sn-login-guard'    => array(
 			'label'        => 'Login guard',
 			'repo'         => 'juanlentino/signal-and-noise-login-guard-worker',
 			'probe_url'    => $login_guard,
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-login-guard',
 		),
 		'sn-remote-mcp'     => array(
@@ -91,8 +85,6 @@ function snt_deploy_workers_registry() {
 			// versioned-contract phase 2: /status.contract_version is compared
 			// against SN_REMOTE_CONTRACT_VERSION by the live probe.
 			'contract_path' => 'contract_version',
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-remote-mcp',
 		),
 		'sn-rights-signals' => array(
@@ -101,36 +93,12 @@ function snt_deploy_workers_registry() {
 			'probe_url'    => defined( 'SN_MR_VERSION_ENDPOINT' )
 				? SN_MR_VERSION_ENDPOINT
 				: 'https://juanlentino.com/_sn/rights-signals/version',
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-rights-signals',
 		),
 	);
 
 	$registry = apply_filters( 'snt_deploy_workers_registry', $defaults );
 	return is_array( $registry ) ? $registry : $defaults;
-}
-
-/**
- * Read a dotted path from a decoded JSON array. Returns null when any segment
- * is missing or the leaf is null.
- *
- * @param array  $data Decoded JSON.
- * @param string $path Dot-separated path (e.g. "version" or "config.foo").
- * @return mixed|null
- */
-function snt_deploy_json_path( $data, $path ) {
-	if ( ! is_array( $data ) || ! is_string( $path ) || '' === $path ) {
-		return null;
-	}
-	$cur = $data;
-	foreach ( explode( '.', $path ) as $seg ) {
-		if ( ! is_array( $cur ) || ! array_key_exists( $seg, $cur ) ) {
-			return null;
-		}
-		$cur = $cur[ $seg ];
-	}
-	return $cur;
 }
 
 /**

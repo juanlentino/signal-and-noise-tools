@@ -622,6 +622,11 @@ $long_mb = str_repeat( 'é', 300 ); // 600 bytes.
 $cut_mb  = (string) sn_mcp_telemetry_error_detail( new WP_Error( 'snt_long_mb', $long_mb, array( 'status' => 500 ) ) );
 ok( strlen( $cut_mb ) <= 255, 'error_detail: a multibyte message respects the BYTE bound, not the character count' );
 ok( ! function_exists( 'mb_substr' ) || $cut_mb === mb_convert_encoding( $cut_mb, 'UTF-8', 'UTF-8' ), 'error_detail: the truncated multibyte tail is still valid UTF-8 (no cut mid-sequence)' );
+// wpdb refuses a value it would have to strip, so a message is stored as valid UTF-8 whatever its bytes were.
+foreach ( array( 'short' => "abc\xff", 'long' => "abc\xff " . $long_mb ) as $size => $bad_utf8 ) {
+	$kept = (string) sn_mcp_telemetry_error_detail( new WP_Error( 'snt_bad_bytes', $bad_utf8 ) );
+	ok( str_starts_with( $kept, 'abc' ) && strlen( $kept ) <= 255 && mb_check_encoding( $kept, 'UTF-8' ), "error_detail: a $size message with a malformed byte is kept as valid UTF-8, within the bound" );
+}
 
 // build_row: the persist choke point re-applies both bounds, and success
 // forces both to NULL the same way it does error_code.
@@ -706,6 +711,7 @@ class SN_Test_Summary_Wpdb {
 	public $rows3      = array();
 	public $rows4      = array();
 	public $fail_on    = 0; // 1 = first select fails, 2 = second, 3 = third.
+	public $asked      = array();
 	private $n         = 0;
 	public function prepare( $sql, ...$a ) {
 		foreach ( $a as $v ) {
@@ -715,6 +721,7 @@ class SN_Test_Summary_Wpdb {
 	}
 	public function get_results( $sql, $mode = null ) {
 		++$this->n;
+		$this->asked[] = $sql;
 		if ( $this->fail_on === $this->n ) {
 			$this->last_error = 'Table \'wp_sn_tool_call\' doesn\'t exist';
 			return array();
@@ -756,6 +763,14 @@ ok( 'signal-noise__sn-apply' === $sum['by_change_type'][0]['tool_name'], 'summar
 ok( 2 === $sum['by_change_type'][1]['calls'] && 'conflict' === $sum['by_change_type'][1]['outcome'], 'summary: per-change-type CONFLICT rate is readable — the signal for whether a fingerprint granularity is right' );
 ok( 'snt_sn_apply_fingerprint_stale' === $sum['by_error_code'][0]['error_code'], 'summary: error_code reaches the grouped read path' );
 ok( 'signal-noise__sn-apply' === $sum['by_error_code'][0]['tool_name'] && 'conflict' === $sum['by_error_code'][0]['outcome'], 'summary: error_code remains attributable per tool and outcome' );
+
+foreach ( array(
+	0 => ' GROUP BY tool_name, door, outcome ORDER BY calls DESC, tool_name ASC',
+	1 => ' AND change_type IS NOT NULL GROUP BY tool_name, change_type, outcome ORDER BY calls DESC, change_type ASC, tool_name ASC',
+	2 => ' AND error_code IS NOT NULL GROUP BY tool_name, error_code, outcome ORDER BY calls DESC, tool_name ASC, error_code ASC',
+) as $i => $end ) {
+	ok( str_ends_with( $sw->asked[ $i ], $end ), 'summary: read ' . ( $i + 1 ) . " filters, groups and sorts by$end" );
+}
 
 // Honest zero.
 $sw->reset(); $sw->rows1 = array(); $sw->rows2 = array(); $sw->rows3 = array(); $sw->rows4 = array();

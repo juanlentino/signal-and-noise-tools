@@ -34,15 +34,6 @@ if ( ! defined( 'SN_HEALTH_CONTRAST_USAGE_MAX_ROWS' ) ) {
 	define( 'SN_HEALTH_CONTRAST_USAGE_MAX_ROWS', 25 );
 }
 
-// The link-isolation report's per-row "Edit" link — stubbed here (not by the
-// harness) since only this leaf's report view reads it; a fixed, recognisable
-// URL lets the assertions below tell "the door painted" from "nothing painted".
-if ( ! function_exists( 'get_edit_post_link' ) ) {
-	function get_edit_post_link( $id ) {
-		return 'https://example.test/wp-admin/post.php?post=' . (int) $id . '&action=edit';
-	}
-}
-
 require SNT_PATH . 'inc/admin-render-sections.php';
 require SNT_PATH . 'inc/health-render-reports.php';
 

@@ -55,7 +55,6 @@ function sn_analytics_parse_funnels( $raw ) {
 	}
 
 	$funnels       = array();
-	$errors        = array();
 	$errors_detail = array();
 	$lines_seen    = 0;
 	foreach ( preg_split( '/\r\n|\r|\n/', $raw ) as $i => $raw_line ) {
@@ -67,7 +66,7 @@ function sn_analytics_parse_funnels( $raw ) {
 
 		++$lines_seen;
 		if ( $lines_seen > SN_ANALYTICS_FUNNELS_MAX ) {
-			$err = sn_analytics_funnels_error(
+			$errors_detail[] = sn_analytics_funnels_error(
 				$line_num,
 				'many',
 				sprintf(
@@ -76,33 +75,25 @@ function sn_analytics_parse_funnels( $raw ) {
 					SN_ANALYTICS_FUNNELS_MAX
 				)
 			);
-			$errors[]        = $err['message'];
-			$errors_detail[] = $err;
 			continue;
 		}
 
 		if ( false === strpos( $line, ':' ) ) {
-			$err             = sn_analytics_funnels_error( $line_num, 'colon', sn_analytics_funnels_kind_message( 'colon' ) );
-			$errors[]        = $err['message'];
-			$errors_detail[] = $err;
+			$errors_detail[] = sn_analytics_funnels_error( $line_num, 'colon', sn_analytics_funnels_kind_message( 'colon' ) );
 			continue;
 		}
 
 		list( $name_raw, $steps_raw ) = explode( ':', $line, 2 );
 		$name                         = trim( $name_raw );
 		if ( '' === $name ) {
-			$err             = sn_analytics_funnels_error( $line_num, 'name', sn_analytics_funnels_kind_message( 'name' ) );
-			$errors[]        = $err['message'];
-			$errors_detail[] = $err;
+			$errors_detail[] = sn_analytics_funnels_error( $line_num, 'name', sn_analytics_funnels_kind_message( 'name' ) );
 			continue;
 		}
 		// Length clamps (S2 §8, final review): admin-only + escaped everywhere,
 		// so the risk is option bloat, not injection — but a 10k-char paste is
 		// never a funnel. 80/200 comfortably exceed any real name/path.
 		if ( strlen( $name ) > 80 || strlen( $steps_raw ) > 200 ) {
-			$err             = sn_analytics_funnels_error( $line_num, 'long', sn_analytics_funnels_kind_message( 'long' ) );
-			$errors[]        = $err['message'];
-			$errors_detail[] = $err;
+			$errors_detail[] = sn_analytics_funnels_error( $line_num, 'long', sn_analytics_funnels_kind_message( 'long' ) );
 			continue;
 		}
 
@@ -128,20 +119,16 @@ function sn_analytics_parse_funnels( $raw ) {
 		}
 
 		if ( $bad_step ) {
-			$err             = sn_analytics_funnels_error( $line_num, 'step', sn_analytics_funnels_kind_message( 'step' ) );
-			$errors[]        = $err['message'];
-			$errors_detail[] = $err;
+			$errors_detail[] = sn_analytics_funnels_error( $line_num, 'step', sn_analytics_funnels_kind_message( 'step' ) );
 			continue;
 		}
 
 		if ( count( $steps ) < 2 ) {
-			$err             = sn_analytics_funnels_error( $line_num, 'few', sn_analytics_funnels_kind_message( 'few' ) );
-			$errors[]        = $err['message'];
-			$errors_detail[] = $err;
+			$errors_detail[] = sn_analytics_funnels_error( $line_num, 'few', sn_analytics_funnels_kind_message( 'few' ) );
 			continue;
 		}
 		if ( count( $steps ) > SN_ANALYTICS_FUNNELS_MAX_STEPS ) {
-			$err = sn_analytics_funnels_error(
+			$errors_detail[] = sn_analytics_funnels_error(
 				$line_num,
 				'many',
 				sprintf(
@@ -150,8 +137,6 @@ function sn_analytics_parse_funnels( $raw ) {
 					SN_ANALYTICS_FUNNELS_MAX_STEPS
 				)
 			);
-			$errors[]        = $err['message'];
-			$errors_detail[] = $err;
 			continue;
 		}
 
@@ -172,7 +157,7 @@ function sn_analytics_parse_funnels( $raw ) {
 
 	return array(
 		'funnels'       => $funnels,
-		'errors'        => $errors,
+		'errors'        => array_column( $errors_detail, 'message' ),
 		'errors_detail' => $errors_detail,
 	);
 }

@@ -4,8 +4,8 @@
  *
  * The identity-salt window readout (Monitoring → Analytics, reference column):
  * a PASSIVE date-window readout of the Worker's daily-rotating visitor-identity
- * salt, read from the SAME /_sn/version endpoint the worker-version card
- * probes. Worker v1.14.0+ adds a top-level public "salt" object:
+ * salt, read from the answer the worker-version card fetches
+ * (sn_worker_version_get()). Worker v1.14.0+ adds a top-level public "salt" object:
  *   { rotate_tz, today_day, today_present, today_expires_at, prev_day,
  *     prev_present, prev_expires_at, next_present, key_count }
  * Salt VALUES never appear anywhere — key names are dates, expirations are
@@ -13,14 +13,14 @@
  * "salt" member is null (never a fabricated shape).
  *
  * Contract under test:
- *   - parse: absent-vs-null discipline via array_key_exists — a MISSING "salt"
- *     member (old worker) and "salt": null (KV failure) are DIFFERENT answers;
- *     within the window, absent fields degrade to null, never to invented values.
- *   - probe: the shared outbound gate (https-only + wp_http_validate_url +
+ *   - states: absent-vs-null discipline. A MISSING "salt" member (old worker)
+ *     and "salt": null (KV failure) are DIFFERENT answers, and an answer cached
+ *     without a salt entry is neither: it is not known. Within the window,
+ *     absent fields degrade to null, never to invented values.
+ *   - gate: the shared outbound gate (https-only + wp_http_validate_url +
  *     sn_ssrf_host_blocked + redirection=0); WP_Error → unreachable.
- *   - get: ~10-min transient cache — a warm cache serves with ZERO new fetches;
- *     the worker-version card's nonce-verified "Re-check now" forces a live
- *     probe here too (one click refreshes BOTH readouts of the shared endpoint).
+ *   - cache: a warm cache serves with ZERO new fetches; the worker-version
+ *     card's nonce-verified "Re-check now" refreshes BOTH readouts with ONE fetch.
  *   - render: value-pinned strings for every state — full healthy, prev-expired,
  *     today-not-minted, no-expiry-recorded, past-expiry, salt:null, WP_Error,
  *     non-200, old-worker — plus the manage_options gate and real escaping.
@@ -152,6 +152,11 @@ function wp_unslash( $v ) {
 function wp_verify_nonce( $nonce, $action = -1 ) {
 	return ! empty( $GLOBALS['__test_nonce_valid'] ) ? 1 : false;
 }
+// The worker-version card's "Re-check now" link.
+function wp_nonce_url( $url, $action = -1 ) { return $url . '&_wpnonce=testnonce'; }
+function add_query_arg( $args, $url ) { return $url . '?' . http_build_query( $args ); }
+function admin_url( $path = '' ) { return 'https://home.example/wp-admin/' . $path; }
+function esc_url( $u ) { return htmlspecialchars( (string) $u, ENT_QUOTES ); }
 // Site-local formatter: deterministic UTC in the harness (the site tz seam).
 function wp_date( $format, $ts = null ) {
 	return gmdate( $format, null === $ts ? time() : (int) $ts );
@@ -173,7 +178,7 @@ function sn_ssrf_resolve_host( $host ) {
 }
 require_once __DIR__ . '/../inc/ssrf-guard.php';
 require_once __DIR__ . '/lib/wp-admin-notice-stub.php'; // 17.4.4: every classic notice is wp_admin_notice() (#1618).
-require_once __DIR__ . '/../inc/worker-version.php'; // endpoint derivation dep
+require_once __DIR__ . '/../inc/worker-version.php'; // the answer the window is read from
 require_once __DIR__ . '/../inc/analytics-salt-window.php';
 
 // ── Harness ───────────────────────────────────────────────────────────
@@ -252,29 +257,45 @@ function sw_render() {
 	sn_salt_window_render_card();
 	return ob_get_clean();
 }
+// The salt window of one Worker answer, nothing cached before it.
+function sw_read( $code, $body ) {
+	sw_reset();
+	$GLOBALS['__test_http'] = array( 'response' => array( 'code' => $code ), 'body' => $body );
+	return sn_salt_window_get();
+}
+// The two cards in the order the settings column paints them; returns the salt card.
+function sw_render_column() {
+	ob_start();
+	sn_worker_version_render_card();
+	ob_end_clean();
+	return sw_render();
+}
 
-// ─── Group A: parse_response — absent vs null are DIFFERENT answers ───
-echo "\nGroup A: parse_response: the absent-vs-null discipline (array_key_exists)\n";
+// ─── Group A: states: absent vs null are DIFFERENT answers ────────────
+echo "\nGroup A: states: the absent-vs-null discipline\n";
 
-$r = sn_salt_window_parse_response( 500, 'Internal Server Error' );
+$r = sw_read( 500, 'Internal Server Error' );
 sw_eq( 'unreachable', $r['state'], 'non-200 → unreachable' );
 sw_eq( null, $r['window'], 'non-200 → window null (never fabricated)' );
 
-$r = sn_salt_window_parse_response( 200, 'not json at all' );
+$r = sw_read( 200, 'not json at all' );
 sw_eq( 'unreachable', $r['state'], 'non-JSON 200 → unreachable (not a fake success)' );
 
-$r = sn_salt_window_parse_response( 200, json_encode( array( 'worker' => 'sn-analytics', 'version' => '1.13.0' ) ) );
+$r = sw_read( 200, json_encode( array( 'worker' => 'sn-analytics', 'version' => '1.13.0' ) ) );
 sw_eq( 'old-worker', $r['state'], 'MISSING "salt" member → old-worker (pre-v1.14.0)' );
 sw_eq( null, $r['window'], 'old-worker → window null' );
 
-$r = sn_salt_window_parse_response( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => null ) ) );
+$r = sw_read( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => null ) ) );
 sw_eq( 'kv-failed', $r['state'], '"salt": null (KV list failure) → kv-failed. NOT old-worker (the ?? trap)' );
 sw_eq( null, $r['window'], 'kv-failed → window null (never a fabricated shape)' );
 
-$r = sn_salt_window_parse_response( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => 'scalar-junk' ) ) );
+$r = sw_read( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => 'scalar-junk' ) ) );
 sw_eq( 'kv-failed', $r['state'], 'scalar "salt" (contract violation) → kv-failed, never a window' );
 
-$r = sn_salt_window_parse_response( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => sw_salt() ) ) );
+$r = sw_read( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => false ) ) );
+sw_eq( 'kv-failed', $r['state'], '"salt": false (contract violation) → kv-failed, never an old worker' );
+
+$r = sw_read( 200, json_encode( array( 'worker' => 'sn-analytics', 'salt' => sw_salt() ) ) );
 sw_eq( 'ok', $r['state'], 'full contract shape → ok' );
 $w = $r['window'];
 sw_eq( 'America/Argentina/Buenos_Aires', $w['rotate_tz'], 'rotate_tz parsed' );
@@ -288,25 +309,25 @@ sw_true( true === $w['next_present'], 'next_present is a STRICT bool true' );
 sw_true( 3 === $w['key_count'], 'key_count is a STRICT int 3' );
 
 // Within the window: present-null and ABSENT both degrade to null — never invented.
-$r = sn_salt_window_parse_response( 200, sw_http( sw_salt( array( 'prev_expires_at' => null ) ) )['body'] );
+$r = sw_read( 200, sw_http( sw_salt( array( 'prev_expires_at' => null ) ) )['body'] );
 sw_eq( null, $r['window']['prev_expires_at'], 'prev_expires_at: null in JSON → null (a real "no expiry", per contract)' );
-$r = sn_salt_window_parse_response( 200, sw_http( sw_salt( array(), array( 'prev_expires_at' ) ) )['body'] );
+$r = sw_read( 200, sw_http( sw_salt( array(), array( 'prev_expires_at' ) ) )['body'] );
 sw_eq( null, $r['window']['prev_expires_at'], 'prev_expires_at: ABSENT → null (unknown, never invented)' );
-$r = sn_salt_window_parse_response( 200, sw_http( sw_salt( array(), array( 'prev_present' ) ) )['body'] );
+$r = sw_read( 200, sw_http( sw_salt( array(), array( 'prev_present' ) ) )['body'] );
 sw_eq( null, $r['window']['prev_present'], 'prev_present: ABSENT → null. NOT false (absent ≠ "expired")' );
-$r = sn_salt_window_parse_response( 200, sw_http( sw_salt( array( 'today_present' => 1 ) ) )['body'] );
+$r = sw_read( 200, sw_http( sw_salt( array( 'today_present' => 1 ) ) )['body'] );
 sw_eq( null, $r['window']['today_present'], 'today_present: non-bool 1 → null (strict-type discipline, no coercion)' );
-$r = sn_salt_window_parse_response( 200, sw_http( sw_salt( array( 'key_count' => '3' ) ) )['body'] );
+$r = sw_read( 200, sw_http( sw_salt( array( 'key_count' => '3' ) ) )['body'] );
 sw_true( 3 === $r['window']['key_count'], 'key_count: numeric string coerces to int (transport-safe)' );
-$r = sn_salt_window_parse_response( 200, sw_http( sw_salt( array( 'rotate_tz' => "UTC<script>x</script>\n" ) ) )['body'] );
+$r = sw_read( 200, sw_http( sw_salt( array( 'rotate_tz' => "UTC<script>x</script>\n" ) ) )['body'] );
 sw_eq( 'UTCx', $r['window']['rotate_tz'], 'rotate_tz is sanitized (tags stripped, whitespace collapsed)' );
 
-// ─── Group B: probe — the shared outbound gate ────────────────────────
-echo "\nGroup B: probe. SSRF/scheme gate + one guarded GET\n";
+// ─── Group B: the shared outbound gate ────────────────────────────────
+echo "\nGroup B: SSRF/scheme gate + one guarded GET\n";
 
 sw_reset();
 $GLOBALS['__test_http'] = sw_http( sw_salt() );
-$r = sn_salt_window_probe();
+$r = sn_salt_window_get();
 sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'public https endpoint → exactly one GET' );
 sw_eq( 'https://juanlentino.com/_sn/version', $GLOBALS['__test_get_calls'][0]['url'], 'GET targets the derived sibling /_sn/version' );
 sw_eq( 0, $GLOBALS['__test_get_calls'][0]['args']['redirection'], 'redirection === 0 (no redirect off the validated host)' );
@@ -315,48 +336,73 @@ sw_eq( 'ok', $r['state'], 'healthy probe → ok' );
 sw_reset();
 $GLOBALS['__test_collector'] = 'https://169.254.169.254/_sn/px'; // metadata IP
 $GLOBALS['__test_http']      = sw_http( sw_salt() );
-$r = sn_salt_window_probe();
+$r = sn_salt_window_get();
 sw_eq( 0, count( $GLOBALS['__test_get_calls'] ), 'SSRF-blocked base → no GET' );
 sw_eq( 'unreachable', $r['state'], 'SSRF-blocked → unreachable' );
 
 sw_reset();
 $GLOBALS['__test_collector'] = 'http://juanlentino.com/_sn/px'; // plaintext
-$r = sn_salt_window_probe();
+$r = sn_salt_window_get();
 sw_eq( 0, count( $GLOBALS['__test_get_calls'] ), 'http base → no GET (https-only gate)' );
 sw_eq( 'unreachable', $r['state'], 'http base → unreachable' );
 
 sw_reset();
 $GLOBALS['__test_http'] = new WP_Error( 'http_request_failed', 'timeout' );
-$r = sn_salt_window_probe();
+$r = sn_salt_window_get();
 sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'WP_Error path still attempts one GET' );
 sw_eq( 'unreachable', $r['state'], 'WP_Error → unreachable (transport failure is an answer)' );
 sw_eq( null, $r['window'], 'WP_Error → window null' );
 
-// ─── Group C: get — the ~10-min transient cache ───────────────────────
-echo "\nGroup C: get: transient cache (readout freshness, not monitoring)\n";
+// ─── Group C: one answer, one cache, shared with the version card ─────
+echo "\nGroup C: one cached answer for both readouts\n";
 
 sw_reset();
 $GLOBALS['__test_http'] = sw_http( sw_salt() );
 $r = sn_salt_window_get();
 sw_eq( 'ok', $r['state'], 'cache miss → live probe ok' );
 sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'cache miss → exactly one GET' );
-sw_eq( SN_SALT_WINDOW_TTL_OK, $GLOBALS['__test_transient_ttls'][ SN_SALT_WINDOW_TRANSIENT ], 'success cached with the 10-min TTL' );
 $r = sn_salt_window_get();
-sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'warm cache → served from transient, ZERO new fetches' );
-$r = sn_salt_window_get( true );
-sw_eq( 2, count( $GLOBALS['__test_get_calls'] ), 'force=true → re-probes (2nd GET)' );
+sw_eq( 'ok', $r['state'], 'warm cache → the window is still read' );
+sn_worker_version_get();
+sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'warm cache → ZERO new fetches, for the version card too' );
 
+// A key listing that failed is asked for again soon, a window is kept 10 minutes.
 sw_reset();
-$GLOBALS['__test_http'] = new WP_Error( 'http_request_failed', 'timeout' );
-$r = sn_salt_window_get();
-sw_eq( SN_SALT_WINDOW_TTL_FAIL, $GLOBALS['__test_transient_ttls'][ SN_SALT_WINDOW_TRANSIENT ], 'failure cached with the short retry TTL' );
+$GLOBALS['__test_http'] = sw_http( null );
+sn_salt_window_get();
+sw_eq( SN_WORKER_VERSION_TTL_FAIL, $GLOBALS['__test_transient_ttls'][ SN_WORKER_VERSION_TRANSIENT ], '"salt": null → cached with the short retry TTL' );
+sw_reset();
+$GLOBALS['__test_http'] = sw_http( sw_salt() );
+sn_salt_window_get();
+sw_eq( SN_WORKER_VERSION_TTL_OK, $GLOBALS['__test_transient_ttls'][ SN_WORKER_VERSION_TRANSIENT ], 'a window → cached with the 10-min TTL' );
 
+// An answer cached before it carried a salt entry. It says nothing about the
+// salt, so it never reads as a Worker that is too old.
+$sw_before = array(
+	'ok'         => true,
+	'data'       => array( 'worker' => 'sn-analytics', 'version' => '2.2.0' ),
+	'error'      => '',
+	'url'        => 'https://juanlentino.com/_sn/version',
+	'fetched_at' => time() - 60,
+);
 sw_reset();
-$GLOBALS['__test_transients'][ SN_SALT_WINDOW_TRANSIENT ] = 'corrupt-scalar';
+$GLOBALS['__test_transients']['sn_worker_version_probe'] = $sw_before; // the key it was cached under
 $GLOBALS['__test_http'] = sw_http( sw_salt() );
 $r = sn_salt_window_get();
-sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'corrupt (non-array) transient → ignored, fresh probe' );
-sw_eq( 'ok', $r['state'], 'corrupt transient → returns the live probe, not the garbage' );
+sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'an answer cached under the former key is not read: the Worker is asked' );
+sw_eq( 'ok', $r['state'], 'an answer cached under the former key → the live window' );
+sw_reset();
+$GLOBALS['__test_transients'][ SN_WORKER_VERSION_TRANSIENT ] = $sw_before;
+$r = sn_salt_window_get();
+sw_eq( 'unreachable', $r['state'], 'a cached answer without a salt entry → not known' );
+$html = sw_render();
+sw_true( false !== strpos( $html, 'Not read: ' ) && false === strpos( $html, 'predates' ), 'a cached answer without a salt entry → "Not read", never "predates"' );
+// The last good version answer is a fallback for the version only.
+sw_reset();
+$GLOBALS['__test_options'][ SN_WORKER_VERSION_LASTGOOD ] = array( 'data' => array( 'salt' => sw_salt() ) + $sw_before['data'] ) + $sw_before;
+$GLOBALS['__test_http'] = new WP_Error( 'http_request_failed', 'timeout' );
+$r = sn_salt_window_get();
+sw_eq( 'unreachable', $r['state'], 'a failed probe never falls back to the window of the last good answer' );
 
 // ─── Group D: render — value-pinned strings per state ─────────────────
 echo "\nGroup D: render: the seven states, value-pinned\n";
@@ -456,18 +502,20 @@ sw_eq( 0, count( $GLOBALS['__test_get_calls'] ), 'non-admin → no fetch either'
 // 12. Escaping: a hostile window straight from a warm transient (bypasses the
 // parse-side sanitizer) must still be esc_html'd at the point of output.
 sw_reset();
-$GLOBALS['__test_transients'][ SN_SALT_WINDOW_TRANSIENT ] = array(
-	'state'      => 'ok',
-	'window'     => array(
-		'rotate_tz'        => '<script>alert(1)</script>',
-		'today_day'        => '"><img src=x>',
-		'today_present'    => true,
-		'today_expires_at' => null,
-		'prev_day'         => '2026-07-17',
-		'prev_present'     => null,
-		'prev_expires_at'  => null,
-		'next_present'     => null,
-		'key_count'        => null,
+$GLOBALS['__test_transients'][ SN_WORKER_VERSION_TRANSIENT ] = array(
+	'ok'         => true,
+	'data'       => array(
+		'salt' => array(
+			'rotate_tz'        => '<script>alert(1)</script>',
+			'today_day'        => '"><img src=x>',
+			'today_present'    => true,
+			'today_expires_at' => null,
+			'prev_day'         => '2026-07-17',
+			'prev_present'     => null,
+			'prev_expires_at'  => null,
+			'next_present'     => null,
+			'key_count'        => null,
+		),
 	),
 	'url'        => 'https://juanlentino.com/_sn/version',
 	'fetched_at' => time(),
@@ -481,48 +529,40 @@ sw_true( false === strpos( $html, 'Yesterday’s salt' ), 'prev_present null →
 sw_true( false === strpos( $html, 'salt key' ), 'key_count null → no count line fabricated' );
 
 // ─── Group F: "Re-check now" refreshes THIS card too ──────────────────
-// The worker-version card's nonce-verified re-check link probes the SAME
-// /_sn/version endpoint. Both cards must refresh on one click — otherwise the
-// version card flips to the new deploy while the salt card serves a stale
-// transient for up to 10 minutes (adjacent cards from one endpoint disagreeing).
-echo "\nGroup F: Re-check now: the shared force flag drives the salt card too\n";
+// The worker-version card, painted first, probes live on its nonce-verified
+// re-check link. The salt card reads the answer that probe cached, so one click
+// refreshes both readouts with one request, and the two never disagree.
+echo "\nGroup F: Re-check now: one request refreshes the salt card too\n";
+
+// Cached before the worker deploy: that Worker sent no salt.
+$sw_old_worker = array( 'data' => array( 'salt' => false ) + $sw_before['data'] ) + $sw_before;
 
 // A verified re-check bypasses a warm (stale) transient.
 sw_reset();
-$GLOBALS['__test_transients'][ SN_SALT_WINDOW_TRANSIENT ] = array(
-	'state'      => 'old-worker', // cached before the worker deploy
-	'window'     => null,
-	'url'        => 'https://juanlentino.com/_sn/version',
-	'fetched_at' => time() - 60,
-);
+$GLOBALS['__test_transients'][ SN_WORKER_VERSION_TRANSIENT ] = $sw_old_worker;
 $GLOBALS['__test_http']    = sw_http( sw_salt() ); // the freshly deployed worker
 $_GET['sn_worker_recheck'] = '1';
 $_GET['_wpnonce']          = 'testnonce';
-$html = sw_render();
-sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'verified re-check → warm cache bypassed, one live GET' );
+$html = sw_render_column();
+sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'verified re-check → warm cache bypassed, one live GET for both cards' );
 sw_true( false !== strpos( $html, 'Today’s salt (2026-07-18)' ), 're-check → renders the LIVE window, not the stale transient' );
 sw_true( false === strpos( $html, 'predates the salt window readout' ), 're-check → the stale old-worker line is gone (cards agree again)' );
 
 // The re-probe refreshed the transient: dropping the trigger serves from cache.
 unset( $_GET['sn_worker_recheck'], $_GET['_wpnonce'] );
-$html2 = sw_render();
+$html2 = sw_render_column();
 sw_eq( 1, count( $GLOBALS['__test_get_calls'] ), 'after re-check, a plain render is cache-served (transient refreshed)' );
 sw_eq( $html, $html2, 'the cache-served render matches the re-checked one byte-for-byte' );
 
 // A FORGED re-check (bad nonce) must not bypass the cache — the nonce gate is
 // the worker-version card's own, verified before any effect.
 sw_reset();
-$GLOBALS['__test_transients'][ SN_SALT_WINDOW_TRANSIENT ] = array(
-	'state'      => 'old-worker',
-	'window'     => null,
-	'url'        => 'https://juanlentino.com/_sn/version',
-	'fetched_at' => time() - 60,
-);
+$GLOBALS['__test_transients'][ SN_WORKER_VERSION_TRANSIENT ] = $sw_old_worker;
 $GLOBALS['__test_http']        = sw_http( sw_salt() );
 $_GET['sn_worker_recheck']     = '1';
 $_GET['_wpnonce']              = 'forged';
 $GLOBALS['__test_nonce_valid'] = false;
-$html = sw_render();
+$html = sw_render_column();
 sw_eq( 0, count( $GLOBALS['__test_get_calls'] ), 'forged re-check → no live probe (nonce gate holds)' );
 sw_true( false !== strpos( $html, 'Not read: the Worker predates the salt window readout (it needs v1.14.0+).' ), 'forged re-check → served from the cached transient' );
 
@@ -537,7 +577,7 @@ $sw_at = strpos( $admin_src, 'sn_salt_window_render_card' );
 sw_true( false !== $wv_at && false !== $sw_at && $wv_at < $sw_at, 'mount: the salt window renders AFTER the worker-version card (reference column)' );
 $loader_src = file_get_contents( __DIR__ . '/../signal-and-noise-tools.php' );
 sw_true( false !== strpos( $loader_src, "inc/analytics-salt-window.php" ), 'loader: the module is required by the plugin bootstrap' );
-sw_true( strpos( $loader_src, 'inc/worker-version.php' ) < strpos( $loader_src, 'inc/analytics-salt-window.php' ), 'loader: loads AFTER worker-version (its endpoint-derivation dependency)' );
+sw_true( strpos( $loader_src, 'inc/worker-version.php' ) < strpos( $loader_src, 'inc/analytics-salt-window.php' ), 'loader: loads AFTER worker-version (whose answer it reads)' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

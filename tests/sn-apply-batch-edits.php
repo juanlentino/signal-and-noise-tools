@@ -43,7 +43,7 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "  ok  - 
 
 function is_wp_error( $t ) { return $t instanceof WP_Error; }
 class WP_Error {
-	public $code; public $message; public $data;
+	public $code; public $message; private $data; // As in core, the data is read with get_error_data() only.
 	public function __construct( $c = '', $m = '', $d = array() ) { $this->code = $c; $this->message = $m; $this->data = $d; }
 	public function get_error_message() { return $this->message; }
 	public function get_error_code() { return $this->code; }
@@ -60,6 +60,7 @@ require_once __DIR__ . '/lib/wp-core-kses.php'; // The splice check reads the po
 require_once __DIR__ . '/../inc/ai-drift-phrase-suggest.php';
 require_once __DIR__ . '/../inc/sn-apply/sentence-replace.php';
 require_once __DIR__ . '/../inc/sn-apply/batch-edits.php';
+require_once __DIR__ . '/../inc/sn-apply/plan-changes.php'; // names the edit a refusal is about.
 
 /** Build a drift/em-dash edit whose fingerprint is minted from the ORIGINAL content. */
 function edit_at( $content, $phrase, $replacement, $context = '' ) {
@@ -137,12 +138,16 @@ $bad = $edits;
 $bad[1]['fingerprint'] = str_repeat( 'f', 32 );
 $bplan = snt_sn_apply_plan_batch_edits( $real, 'emdash_replace', $bad );
 ok( is_wp_error( $bplan ), 'one stale fingerprint refuses the batch' );
-ok( is_wp_error( $bplan ) && 409 === (int) ( $bplan->data['status'] ?? 0 ), 'a stale fingerprint is a 409 conflict' );
+ok( is_wp_error( $bplan ) && 409 === (int) ( $bplan->get_error_data()['status'] ?? 0 ), 'a stale fingerprint is a 409 conflict' );
 ok( is_wp_error( $bplan ) && false !== strpos( $bplan->get_error_message(), '2' ), 'the refusal names WHICH edit failed' );
 
 $missing = array( edit_at( $real, 'chain — code', 'chain (code' ), edit_at( $real, 'not present anywhere', 'x' ) );
 $mplan   = snt_sn_apply_plan_batch_edits( $real, 'emdash_replace', $missing );
 ok( is_wp_error( $mplan ), 'an unlocatable phrase refuses the batch' );
+
+$aplan = snt_sn_apply_plan_batch_edits( $real, 'emdash_replace', array( $edits[0], array( 'replacement' => '<script>x</script>' ) + $edits[1] ) );
+ok( is_wp_error( $aplan ) && str_starts_with( $aplan->get_error_message(), 'edit 2: ' ), 'an edit that carries active content is named by its number' );
+ok( is_wp_error( $aplan ) && array( 'status' => 422, 'constructs' => array( '<script' ) ) === $aplan->get_error_data(), 'and the refusal keeps its own data: the status and the constructs found' );
 
 echo "\nGroup 5: overlapping edits are refused, not silently corrupted\n";
 $ov = snt_sn_apply_plan_batch_edits(
@@ -154,7 +159,7 @@ $ov = snt_sn_apply_plan_batch_edits(
 	)
 );
 ok( is_wp_error( $ov ), 'two edits claiming the same bytes are refused' );
-ok( is_wp_error( $ov ) && 422 === (int) ( $ov->data['status'] ?? 0 ), 'an overlap is a 422 caller error' );
+ok( is_wp_error( $ov ) && 422 === (int) ( $ov->get_error_data()['status'] ?? 0 ), 'an overlap is a 422 caller error' );
 
 echo "\nGroup 5b: IDENTICAL phrases disambiguated by position (the real scanner's shape)\n";
 // THE CASE MY OWN FIXTURES MISSED. Every fixture above uses distinct phrases
@@ -203,7 +208,7 @@ $ambig = snt_sn_apply_plan_batch_edits(
 );
 ok( is_wp_error( $ambig ), 'an ambiguous phrase with no position is refused' );
 ok( is_wp_error( $ambig ) && 'snt_sn_apply_batch_ambiguous_phrase' === $ambig->get_error_code(), 'the refusal names AMBIGUITY, not a bogus "post changed" conflict' );
-ok( is_wp_error( $ambig ) && 422 === (int) ( $ambig->data['status'] ?? 0 ), 'ambiguity is a 422 caller error, not a 409' );
+ok( is_wp_error( $ambig ) && 422 === (int) ( $ambig->get_error_data()['status'] ?? 0 ), 'ambiguity is a 422 caller error, not a 409' );
 
 echo "\nGroup 6: bounds\n";
 ok( is_wp_error( snt_sn_apply_plan_batch_edits( $real, 'emdash_replace', array() ) ), 'an empty edits list is refused' );

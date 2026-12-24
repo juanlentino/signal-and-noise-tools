@@ -88,6 +88,7 @@ function sn_cf_api_send( $endpoint, $body, $attempt = 0 ) {
 		sn_seo_record_render_change();
 	}
 	$r = sn_cf_api_post_blocking( '/zones/' . sn_cf_get_zone() . '/' . $endpoint, $body );
+	$GLOBALS['sn_cf_send_http'] = (int) $r['http']; // read by sn_cf_purge_everything_verified().
 	if ( ! empty( $r['cf_success'] ) ) {
 		$GLOBALS['sn_cf_send_last'] = 'ok';
 		sn_cf_purge_failure_clear( $body, $endpoint );

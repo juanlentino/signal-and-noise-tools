@@ -13,8 +13,8 @@
  * the public check on all 50 notes on 2026-10-02 with every signature intact.
  * That is why this feature was locked off on 2026-11-06.
  *
- * Since 2026-12-16 it is protected in place and the lock is gone
- * (inc/ai-ai-dedupe.php). The AI plugin's callback still runs and still builds
+ * Since 2026-12-16 it is protected in place and the lock is gone.
+ * The AI plugin's callback still runs and still builds
  * its own player. Its own `wpai_tts_player_markup` filter is where the markup
  * is taken, so `the_content` carries the note and nothing else, and the same
  * markup is printed as a sibling immediately BEFORE the post-content element:

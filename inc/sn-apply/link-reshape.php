@@ -269,27 +269,9 @@ function snt_sn_apply_link_reshape_impl( $post_id, $current_anchor, $new_anchor,
 		return $new_content;
 	}
 
-	if ( is_callable( $write_callback ) ) {
-		$result = call_user_func( $write_callback, $post_id, $new_content );
-	} else {
-		$result = wp_update_post(
-			// v13.109.6: core wp_unslash()es what it is handed, so an unslashed write
-			// eats literal backslashes -- \u003cem\u003e in a block delimiter attribute,
-			// a BEM --modifier in a className. wp_slash() restores WP's convention:
-			// callers hand core SLASHED data. NOT fixable in the caller;
-			// serialize_block() output is already correct.
-			wp_slash(
-				array(
-					'ID'           => $post_id,
-					'post_content' => $new_content,
-				)
-			),
-			true
-		);
-	}
-	if ( is_wp_error( $result ) ) {
-		/* translators: %s is the error message from the write step */
-		return new WP_Error( 'snt_sn_apply_write_failed', sprintf( __( 'Write failed: %s', 'signal-and-noise-tools' ), $result->get_error_message() ), array( 'status' => 500 ) );
+	$written = snt_sn_apply_write_preserving_schedule( $post, $new_content, $write_callback );
+	if ( is_wp_error( $written ) ) {
+		return $written;
 	}
 
 	return array(
@@ -395,27 +377,9 @@ function snt_sn_apply_unlink_impl( $post_id, $anchor_text, $fingerprint, $contex
 		return $new_content;
 	}
 
-	if ( is_callable( $write_callback ) ) {
-		$result = call_user_func( $write_callback, $post_id, $new_content );
-	} else {
-		$result = wp_update_post(
-			// v13.109.6: core wp_unslash()es what it is handed, so an unslashed write
-			// eats literal backslashes -- \u003cem\u003e in a block delimiter attribute,
-			// a BEM --modifier in a className. wp_slash() restores WP's convention:
-			// callers hand core SLASHED data. NOT fixable in the caller;
-			// serialize_block() output is already correct.
-			wp_slash(
-				array(
-					'ID'           => $post_id,
-					'post_content' => $new_content,
-				)
-			),
-			true
-		);
-	}
-	if ( is_wp_error( $result ) ) {
-		/* translators: %s is the error message from the write step */
-		return new WP_Error( 'snt_sn_apply_write_failed', sprintf( __( 'Write failed: %s', 'signal-and-noise-tools' ), $result->get_error_message() ), array( 'status' => 500 ) );
+	$written = snt_sn_apply_write_preserving_schedule( $post, $new_content, $write_callback );
+	if ( is_wp_error( $written ) ) {
+		return $written;
 	}
 
 	return array(

@@ -75,7 +75,9 @@ function sn_prov_subject_kind( $post ) {
  * Mirrors the Worker's SUBJECT_KINDS map (src/index.mjs), which is the thing
  * that actually writes these paths. Kept as a map from a validated kind to a
  * FIXED literal for the same reason the Worker does it that way: the directory
- * must never be built from a caller's string.
+ * must never be built from a caller's string. SUBJECT_ROOTS in
+ * assets/js/prov-verify-core.js is the browser's copy of the map;
+ * tests/provenance-integrity.php compares the two.
  *
  * RETURNS '' FOR AN UNKNOWN KIND, AND CALLERS MUST REFUSE RATHER THAN GUESS.
  * There is deliberately no 'notes' default. Defaulting is what filed the About

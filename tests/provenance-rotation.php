@@ -246,34 +246,33 @@ $r = sn_prov_perform_rotation_with( '2026-09-15', static function () use ( &$tou
 ok( false === $r['ok'] && 'no-active-key' === $r['code'] && false === $touched, 'no active key: refused with no-active-key, and the ledger is never called' );
 $GLOBALS['__pub'] = $saved_pub;
 
-/* ── LAST, AND IT MUST BE: define() IS IRREVERSIBLE ─────────────────
- * This group defines SN_PROV_PUBKEY_B64 to prove the constant-shadow guard.
- * A PHP constant cannot be un-defined, so every test after it would run with
- * rotation permanently blocked — which is exactly what happened when this group
- * sat in the middle: four later assertions failed for a reason that had nothing
- * to do with what they were testing.
- */
-/* ── 3. PREFLIGHT: refuse what cannot take effect ───────────────────── */
-echo "\nGroup: preflight refuses a rotation that could not take effect\n";
+/* ── 3. NO COMMITMENT: there is nothing to rotate to ────────────────── */
+echo "\nGroup: no commitment, no rotation\n";
 $GLOBALS['__options'] = array();
-$p = sn_prov_rotation_preflight();
-ok( false === $p['ready'] && in_array( 'no-commitment', $p['blockers'], true ),
-	'with no commitment published there is nothing to rotate to' );
+$r = sn_prov_rotate_to( $NEXT_B64, 'sn-x2', '2026-09-15' );
+ok( false === $r['ok'] && 'no-commitment' === $r['code'] && array() === $GLOBALS['__options'],
+	'with no commitment published there is nothing to rotate to, and nothing is written' );
+$touched = false;
+$r = sn_prov_perform_rotation_with( '2026-09-15', static function () use ( &$touched ) {
+	$touched = true;
+	return array( 'ok' => true, 'code' => '' );
+} );
+ok( false === $r['ok'] && 'no-commitment' === $r['code'] && false === $touched, 'the whole ceremony refuses the same way, and the ledger is never called' );
 
+/* ── LAST, AND IT MUST BE: define() IS IRREVERSIBLE ─────────────────
+ * This group defines SN_PROV_PUBKEY_B64. A PHP constant cannot be un-defined,
+ * so every test after it would run with the constant set.
+ */
+echo "\nGroup: a rotation succeeds with the key also set as a constant\n";
 // v13.42.0: a constant no longer blocks anything. Public values resolve
 // option-first, so the options a rotation writes WIN — there is nothing left to
 // make the write inert, and nothing left to make an operator edit wp-config.php
 // (the instruction that would have 404'd the site's identity, fixed in 13.41.0).
 define( 'SN_PROV_PUBKEY_B64', 'constant-shadow' );
-$p = sn_prov_rotation_preflight();
-ok( ! in_array( 'active-key-is-a-constant', $p['blockers'], true ),
-	'a wp-config CONSTANT no longer blocks rotation — the option supersedes it' );
-ok( array( 'no-commitment' ) === $p['blockers'],
-	'and the ONLY thing that can block a rotation now is having nothing to rotate to' );
 $GLOBALS['__options'] = array();
 sn_prov_commit_next_key( $NEXT_B64, '2026-09-01' );
 $r = sn_prov_rotate_to( $NEXT_B64, 'sn-x2', '2026-09-15' );
-ok( true === $r['ok'], 'and a rotation SUCCEEDS with the constant still sitting in wp-config.php' );
+ok( true === $r['ok'], 'a rotation SUCCEEDS with the constant still sitting in wp-config.php' );
 ok( $NEXT_B64 === get_option( 'sn_prov_pubkey_b64', '' ), 'writing the option, which now wins' );
 
 

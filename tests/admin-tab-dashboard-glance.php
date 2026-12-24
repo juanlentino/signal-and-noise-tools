@@ -1,11 +1,10 @@
 <?php
 /**
- * Standalone test: Dashboard tab first-glance grid + attention strip
- * (Phase 1 "open and wide" redesign).
+ * Standalone test: the Dashboard tab's attention cards and attention strip.
  *
- * The Dashboard now opens with a glance grid (sourced ONLY from accessors the
- * plugin already computes) and a CONDITIONAL attention strip that appears only
- * when something is off (health findings, DB overrides, cron orphans, etc.).
+ * The three attention cards are sourced ONLY from accessors the plugin already
+ * computes, and the attention strip is CONDITIONAL: it appears only when
+ * something is off (health findings, DB overrides, cron orphans, etc.).
  * This drives snt_dashboard_glance_cards() (the conditional card builder) and
  * snt_dashboard_render_attention_strip() with stubbed accessors and asserts on
  * captured markup.
@@ -54,7 +53,6 @@ $GLOBALS['__d'] = array(
 	),
 	'ai'      => array( 'calls' => 4, 'total' => 6000, 'cost' => 0.0123 ),
 	'cron'    => array( 'total' => 9, 'sn_count' => 3, 'orphans' => 0 ),
-	'login'   => array( 'configured' => true, 'blocked' => 42, 'block_rate' => 18, 'top_network' => 'AS1234' ),
 	'config'  => true,
 	'deltas'  => array( 'views' => array( 'current' => 1204, 'previous' => 1100, 'pct' => 9, 'dir' => 'up' ) ),
 	'overrides_ids' => array(),
@@ -80,7 +78,6 @@ $GLOBALS['__d'] = array(
 function sn_health_last_scan() { return $GLOBALS['__d']['health']; }
 function snt_ai_usage_summary( $days = 30 ) { return $GLOBALS['__d']['ai']; }
 function snt_cron_summary_for_localize() { return $GLOBALS['__d']['cron']; }
-function sn_login_defense_headline() { return $GLOBALS['__d']['login']; }
 function sn_analytics_config() { return $GLOBALS['__d']['config']; }
 function sn_analytics_period_deltas( $from, $to, $class = 'human' ) { return $GLOBALS['__d']['deltas']; }
 // Provenance accessors (provenance-*.php not loaded here → safe to stub, no redeclare).
@@ -118,7 +115,6 @@ require_once __DIR__ . '/../inc/admin-glance.php';
 if ( ! function_exists( '_n' ) ) { function _n( $s, $pl, $n, $d = '' ) { return 1 === (int) $n ? $s : $pl; } }
 if ( ! function_exists( 'get_current_user_id' ) ) { function get_current_user_id() { return 1; } }
 if ( ! function_exists( 'get_user_meta' ) ) { function get_user_meta( $u, $k, $s = false ) { return $s ? '' : array(); } }
-require_once __DIR__ . '/../inc/dash-zones.php';          // v11.28.0: zone contract + renderer
 // v11.29.1: the console — band + rail + stage.
 require_once __DIR__ . '/../inc/dash-trend.php';
 require_once __DIR__ . '/../inc/dash-ops-render.php';
@@ -151,30 +147,10 @@ function dg_assert( $cond, $msg ) {
 	else { $fail++; echo "  FAIL: $msg\n"; }
 }
 
-$theme  = snt_deploy_status_for( 'theme' );
-$plugin = snt_deploy_status_for( 'plugin' );
-
 // ─── Test A: card builder emits the expected cards ───────────────────
-echo "Test A: glance card builder (all sources available)\n";
-$cards = snt_dashboard_glance_cards( $theme, $plugin, array(), '—' );
-$labels = array_map( function ( $c ) { return $c['label'] ?? ''; }, $cards );
-dg_assert( in_array( 'Theme', $labels, true ), 'includes a Theme card' );
-dg_assert( in_array( 'Plugin', $labels, true ), 'includes a Plugin card' );
-dg_assert( in_array( 'Health', $labels, true ), 'includes a Health card (sn_health_last_scan present)' );
-dg_assert( in_array( 'AI spend 30d', $labels, true ), 'includes an AI spend card (snt_ai_usage_summary present)' );
-dg_assert( in_array( 'Cron', $labels, true ), 'includes a Cron card (snt_cron_summary_for_localize present)' );
-// v11.28.0: the Login blocks card is CUT. The Security tab already owns it and
-// it has read 0 since it shipped, so it fails the earning rule on both counts.
-dg_assert( ! in_array( 'Login blocks 7d', $labels, true ), 'LOGIN BLOCKS IS CUT — the Security tab owns it' );
-dg_assert( in_array( 'Views 7d', $labels, true ), 'includes a Views card (analytics configured)' );
-$card_ids = array_filter( array_map( static function ( $c ) { return is_array( $c ) ? (string) ( $c['id'] ?? '' ) : ''; }, $cards ) );
-dg_assert( ! in_array( 'Caches', $labels, true ) && array() === $card_ids, 'NO Caches card: the wall carries no always-on cache readout, and no card waits on a script to fill it' );
-dg_assert( in_array( 'Provenance', $labels, true ), 'includes a Provenance card (configured)' );
-
-// Grouped order: release/integrity then runtime/audience. v11.28.0 drops the
-// Login blocks slot; the rest of the deliberate reading order is unchanged.
-$expected_order = array( 'Theme', 'Plugin', 'Deploys', 'Provenance', 'Health', 'Cron', 'Views 7d', 'AI spend 30d' );
-dg_assert( $labels === $expected_order, 'cards render in the grouped order (release/integrity, then runtime/audience)' );
+echo "Test A: attention card builder (all sources available)\n";
+$cards = snt_dashboard_glance_cards();
+dg_assert( array( 'Provenance', 'Health', 'Cron' ) === array_column( $cards, 'label' ), 'the three attention cards, in reading order: Provenance, Health, Cron' );
 
 // Provenance card content: confirmed count + pending pill.
 $prov_card = null;
@@ -185,7 +161,7 @@ dg_assert( null !== $prov_card && false !== strpos( (string) ( $prov_card['pill'
 
 // pending = 0 → ok "all anchored".
 $GLOBALS['__d']['prov']['overview']['pending'] = array();
-$cards_anch = snt_dashboard_glance_cards( $theme, $plugin, array(), '—' );
+$cards_anch = snt_dashboard_glance_cards();
 $prov_anch  = null;
 foreach ( $cards_anch as $c ) { if ( 'Provenance' === ( $c['label'] ?? '' ) ) { $prov_anch = $c; break; } }
 dg_assert( null !== $prov_anch && 'ok' === ( $prov_anch['pill']['kind'] ?? '' ) && 'all anchored' === ( $prov_anch['pill']['text'] ?? '' ), 'Provenance pill = "all anchored" (ok) when nothing pending' );
@@ -196,29 +172,13 @@ ob_start();
 sn_admin_glance_grid( $cards );
 $grid = ob_get_clean();
 dg_contains( $grid, '<div class="sn-glance">', 'cards render through the glance grid helper' );
-dg_contains( $grid, '42', 'login blocks value (42) rendered' );
 
 // ─── Test B: a missing accessor OMITS its card (never fabricated) ────
 echo "\nTest B: absent accessor omits its card\n";
-// Re-evaluate the builder behaviour: with login NOT configured, no login card.
-$GLOBALS['__d']['login'] = array( 'configured' => false, 'blocked' => 0, 'block_rate' => 0, 'top_network' => '' );
-$cards_b = snt_dashboard_glance_cards( $theme, $plugin, array(), '—' );
-$labels_b = array_map( function ( $c ) { return $c['label'] ?? ''; }, $cards_b );
-dg_assert( ! in_array( 'Login blocks 7d', $labels_b, true ), 'login card omitted when not configured' );
-// Analytics not configured → no Views card.
-$GLOBALS['__d']['config'] = false;
-$cards_b2 = snt_dashboard_glance_cards( $theme, $plugin, array(), '—' );
-$labels_b2 = array_map( function ( $c ) { return $c['label'] ?? ''; }, $cards_b2 );
-dg_assert( ! in_array( 'Views 7d', $labels_b2, true ), 'views card omitted when analytics not configured' );
 // Provenance not configured (empty worker_url) → no Provenance card.
 $GLOBALS['__d']['prov']['worker_url'] = '';
-$cards_bp  = snt_dashboard_glance_cards( $theme, $plugin, array(), '—' );
-$labels_bp = array_map( function ( $c ) { return $c['label'] ?? ''; }, $cards_bp );
-dg_assert( ! in_array( 'Provenance', $labels_bp, true ), 'Provenance card omitted when the worker is not configured' );
-$GLOBALS['__d']['prov']['worker_url'] = 'https://w';
-// Restore.
-$GLOBALS['__d']['login']  = array( 'configured' => true, 'blocked' => 42, 'block_rate' => 18, 'top_network' => 'AS1234' );
-$GLOBALS['__d']['config'] = true;
+dg_assert( array( 'Health', 'Cron' ) === array_column( snt_dashboard_glance_cards(), 'label' ), 'Provenance card omitted when the worker is not configured' );
+$GLOBALS['__d']['prov']['worker_url'] = 'https://w'; // restore
 
 // ─── Test C: attention strip ABSENT when nothing is off ──────────────
 echo "\nTest C: attention strip hidden when all clear\n";
@@ -285,7 +245,7 @@ dg_assert( '' === trim( $strip_ok_run ), 'a successful deploy does not trigger t
 // ─── Test D4: glance Health card — no-scan (null) path ───────────────
 echo "\nTest D4: glance Health card when sn_health_last_scan returns null\n";
 $GLOBALS['__d']['health'] = null;
-$cards_noscan = snt_dashboard_glance_cards( $theme, $plugin, array(), '—' );
+$cards_noscan = snt_dashboard_glance_cards();
 $health_card  = null;
 foreach ( $cards_noscan as $c ) {
 	if ( 'Health' === ( $c['label'] ?? '' ) ) { $health_card = $c; break; }
@@ -300,8 +260,8 @@ $GLOBALS['__d']['health'] = array(
 	'checks'     => array( 'missing_alt' => array( 'count' => 0 ) ),
 );
 
-// ─── Test E: full tab render still works + opens with the glance grid ─
-echo "\nTest E: full dashboard render includes the glance grid\n";
+// ─── Test E: full tab render still works ─
+echo "\nTest E: full dashboard render\n";
 function current_user_can( $c ) { return true; }
 function wp_nonce_field( $a = -1 ) { echo '<input type="hidden" name="_wpnonce">'; }
 function wp_nonce_url( $u, $a = -1, $n = '_wpnonce' ) { return $u . '&_n=1'; }
@@ -327,72 +287,9 @@ dg_contains( $tab, 'sn-sig__compare', 'EVERY SIGNAL CARRIES ITS COMPARISON SLOT'
 dg_assert( false !== strpos( $tab, 'sn-sig--unmeasured' ),
 	'AN UNWIRED SIGNAL RENDERS UNMEASURED, NOT ZERO' );
 
-echo "\nTest Z: v9.54.0 — an \"unknown\" version card must say WHY\n";
-// THE INCIDENT (2026-07-16): both cards showed a red "unknown" and nothing
-// anywhere said why. A dead SNT_GITHUB_TOKEN (401), a rate limit (403), a
-// deleted repo (404) and a 5s timeout were indistinguishable on screen. The
-// pill is the alarm; without a reason it's an alarm with no address.
-$why = 'GitHub rejected the credential (401) — SNT_GITHUB_TOKEN in wp-config.php is invalid, expired, or revoked';
-
-$unknown_card = snt_dashboard_version_card( 'Plugin', array(
-	'current' => '9.53.1',
-	'latest'  => '',
-	'state'   => 'unknown',
-	'reason'  => $why,
-) );
-dg_assert( 'unknown' === ( $unknown_card['pill']['text'] ?? '' ), 'an unresolved fetch still reads "unknown" (pill unchanged)' );
-dg_assert( 'err' === ( $unknown_card['pill']['kind'] ?? '' ), 'and still renders as an error pill' );
-dg_contains( (string) ( $unknown_card['meta_html'] ?? '' ), '401', 'the card now carries the REASON, not just the alarm' );
-dg_contains( (string) ( $unknown_card['meta_html'] ?? '' ), 'SNT_GITHUB_TOKEN', 'the reason names the exact constant to rotate' );
-
-// A healthy card must stay clean — the reason line is an exception surface, not
-// permanent furniture on a working dashboard.
-$ok_card = snt_dashboard_version_card( 'Plugin', array(
-	'current' => '9.53.1',
-	'latest'  => '9.53.1',
-	'state'   => 'ok',
-	'reason'  => '',
-) );
-dg_assert( ! isset( $ok_card['meta_html'] ), 'an up-to-date card renders NO reason line (no permanent clutter)' );
-
-// An unknown state with no recorded reason must not print an empty line.
-$bare = snt_dashboard_version_card( 'Theme', array(
-	'current' => '10.42.2',
-	'latest'  => '',
-	'state'   => 'unknown',
-) );
-dg_assert( ! isset( $bare['meta_html'] ), 'unknown with no recorded reason degrades to the old bare card (no empty meta line)' );
-
 // snt_deploy_status_for() must never leak a reason onto a resolved package:
-// a stale error from an hour ago must not caption a card that just succeeded.
-dg_assert( '' === ( $theme['reason'] ?? 'MISSING' ), 'deploy_status_for always returns a reason key (empty when there is nothing to say)' );
-
-// ─── the warming worker card opts out of leading (v11.16.0) ───
-//
-// The sort's own suite covers the RULE; this covers the WIRING, which is the
-// half that was missing: tests/admin-glance.php passes with or without the
-// dashboard setting the flag, because it drives the sort directly. Without an
-// assertion here, the fix could be reverted in this file and every suite would
-// still be green.
-echo "\nwarming worker card\n";
-$cold = snt_dashboard_worker_card( array(
-	'label'  => 'Provenance edge',
-	'live'   => '',
-	'latest' => '1.10.3',
-	'state'  => 'unknown',
-	'reason' => 'warming',
-) );
-dg_assert( 'warn' === ( $cold['pill']['kind'] ?? '' ), 'a cold probe is amber — unknown, not healthy and not broken' );
-dg_assert( isset( $cold['attention'] ) && false === $cold['attention'], 'and it declines to lead: a purge clears every worker transient at once, so four cold caches must not outrank a real finding' );
-
-$hot = snt_dashboard_worker_card( array(
-	'label'  => 'Provenance edge',
-	'live'   => '1.10.3',
-	'latest' => '1.10.3',
-	'state'  => 'ok',
-	'reason' => '',
-) );
-dg_assert( ! isset( $hot['attention'] ) || false !== $hot['attention'], 'a probed card is untouched — the opt-out is scoped to the warming branch' );
+// a stale error from an hour ago must not caption a package that just resolved.
+dg_assert( '' === ( snt_deploy_status_for( 'theme' )['reason'] ?? 'MISSING' ), 'deploy_status_for always returns a reason key (empty when there is nothing to say)' );
 
 // ─── 2026.10.4 audit (batch 4): each problem once, as a sentence ───
 echo "\nattention items: the newest run per repo, sentences, both twins\n";
@@ -432,22 +329,26 @@ $GLOBALS['__d']['cron']['orphans'] = 0;
 // The classic diagnostics: a heading, the sentence Home says, the names open.
 $GLOBALS['__d']['overrides_ids'] = array( (object) array( 'post_type' => 'wp_template', 'post_name' => 'home' ), (object) array( 'post_type' => 'wp_navigation', 'post_name' => 'navigation' ) );
 ob_start();
-snt_dashboard_render_diagnostics();
+snt_dashboard_tab_render();
 $diag = ob_get_clean();
 $GLOBALS['__d']['overrides_ids'] = array();
 dg_assert( false === strpos( $diag, '<details' ) && false === strpos( $diag, 'click to expand' ), 'the classic overrides are no fold, and nothing says "click to expand" over an open box' );
 dg_contains( $diag, '<h2 class="sn-section-h" id="sn-dash-diagnostics">Database overrides</h2><p class="sn-prose">2 theme items are served from the database, not from the theme files.</p>', 'a heading and the same sentence as the native twin, the #sn-dash-diagnostics anchor kept' );
 dg_contains( $diag, '<li><code>wp_template/home</code></li>', 'every name listed, open' );
 
-// ─── the audience lists read the tiles' seven days ───
-echo "\naudience detail window\n";
+// ─── the audience lists read the tiles' seven days, the trend the app's thirty ───
+echo "\naudience detail and trend windows\n";
 if ( ! function_exists( 'current_user_can' ) ) { function current_user_can( $c ) { return true; } }
 function sn_analytics_top_paths( $from, $to, $class, $n ) { $GLOBALS['__top_from'] = $from; return array(); }
 function sn_analytics_top_sources( $from, $to, $class, $n ) { $GLOBALS['__src_from'] = $from; return array(); }
-// Review on #2020 (P3-5): the Analytics app's 7d, site-zone days (stubbed here; tests/dashboard-home-week.php pins the zone).
-function snt_analytics_range_dates( $range, $now = null ) { return 7 === (int) $range ? array( '2026-10-05', '2026-10-11' ) : array( '', '' ); }
-snt_dashboard_tab_data();
+function sn_analytics_daily_series( $from, $to, $class = 'human', $granularity = 'day' ) { $GLOBALS['__trend'] = array( $from, $to, $class, $granularity ); return array(); }
+// Review on #2020 (P3-5): the Analytics app's 7d and 30d, site-zone days (stubbed here; tests/dashboard-home-week.php pins the zone).
+function snt_analytics_range_dates( $range, $now = null ) { return array( 7 => array( '2026-10-05', '2026-10-11' ), 30 => array( '2026-09-12', '2026-10-11' ) )[ (int) $range ]; }
+ob_start();
+snt_dashboard_tab_render();
+ob_end_clean();
 dg_assert( '2026-10-05' === ( $GLOBALS['__top_from'] ?? '' ) && '2026-10-05' === ( $GLOBALS['__src_from'] ?? '' ), 'Top pages and Top sources read the same seven days as the Audience tiles (was thirty), the app\'s 7d window' );
+dg_assert( array( '2026-09-12', '2026-10-11', 'human', 'day' ) === ( $GLOBALS['__trend'] ?? null ), 'the 30-day trend reads the app\'s 30d window: ' . json_encode( $GLOBALS['__trend'] ?? null ) );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

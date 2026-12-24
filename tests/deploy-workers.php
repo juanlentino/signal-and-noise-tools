@@ -4,7 +4,6 @@
  *
  * Pins:
  *   - registry contents (five worker ids / labels)
- *   - unprobeable honesty (probe_url null → live "unprobeable", state unknown)
  *   - behind-state computation (live < latest)
  *   - cache behavior (second live probe does not re-HTTP)
  *   - wrong-worker identity refusal
@@ -41,20 +40,14 @@ $GLOBALS['__dw_http']            = array(); // queue of responses
 $GLOBALS['__dw_get_calls']       = array();
 $GLOBALS['__dw_filters']         = array();
 $GLOBALS['__dw_options']         = array(); // durable last-good store (v11.11.2)
-$GLOBALS['__dw_scheduled']       = array(); // one-off warm events (v11.11.5)
+$GLOBALS['__dw_scheduled']       = array(); // hook => timestamp
 
 // The mock records the RECURRENCE, not merely "something is scheduled". A
 // single event and a recurring one are both truthy to wp_next_scheduled(), and
 // the difference is the entire bug: a one-off warm fires once and stops, and
 // the live-probe cache expires cold again ten minutes later.
 $GLOBALS['__dw_schedules'] = array(); // hook => false (single) | 'sn_five_minutes'
-if ( ! function_exists( 'wp_next_scheduled' ) ) {
-	function wp_next_scheduled( $hook ) { return isset( $GLOBALS['__dw_scheduled'][ $hook ] ) ? $GLOBALS['__dw_scheduled'][ $hook ] : false; }
-	function wp_schedule_single_event( $ts, $hook ) {
-		$GLOBALS['__dw_scheduled'][ $hook ] = $ts;
-		$GLOBALS['__dw_schedules'][ $hook ] = false;
-		return true;
-	}
+if ( ! function_exists( 'wp_schedule_event' ) ) {
 	function wp_schedule_event( $ts, $recurrence, $hook ) {
 		$GLOBALS['__dw_scheduled'][ $hook ] = $ts;
 		$GLOBALS['__dw_schedules'][ $hook ] = $recurrence;
@@ -243,38 +236,11 @@ dw_assert( $ids === $want, 'registry keys are the five worker ids in order' );
 dw_assert( 'Analytics' === ( $reg['sn-analytics']['label'] ?? '' ), 'analytics label' );
 dw_assert( 'juanlentino/signal-and-noise-analytics-worker' === ( $reg['sn-analytics']['repo'] ?? '' ), 'analytics repo' );
 dw_assert( 'https://juanlentino.com/_sn/version' === ( $reg['sn-analytics']['probe_url'] ?? '' ), 'analytics probe /_sn/version' );
-dw_assert( 'version' === ( $reg['sn-analytics']['version_path'] ?? '' ), 'analytics version_path' );
-dw_assert( 'source_commit' === ( $reg['sn-analytics']['commit_path'] ?? '' ), 'analytics commit_path' );
 dw_assert( 'https://juanlentino.com/_sn/login-guard/status' === ( $reg['sn-login-guard']['probe_url'] ?? '' ), 'login-guard probe /_sn/login-guard/status' );
 dw_assert( 'https://juanlentino.com/_sn/remote-mcp/status' === ( $reg['sn-remote-mcp']['probe_url'] ?? '' ), 'remote-mcp probe /_sn/remote-mcp/status' );
 dw_assert( 'https://juanlentino.com/_sn/rights-signals/version' === ( $reg['sn-rights-signals']['probe_url'] ?? '' ), 'rights-signals probe /_sn/rights-signals/version' );
-// Provenance: no SN_PROV_WORKER_URL in this harness → empty probe_url (not null).
-dw_assert( '' === ( $reg['sn-provenance']['probe_url'] ?? 'MISSING' ), 'provenance probe empty when worker URL unset (not unprobeable)' );
-
-// ─── B: unprobeable honesty ──────────────────────────────────────────
-echo "\nGroup B: unprobeable honesty\n";
-dw_reset();
-$GLOBALS['__dw_filters']['snt_deploy_workers_registry'] = static function () {
-	return array(
-		'ghost' => array(
-			'label'        => 'Ghost',
-			'repo'         => 'juanlentino/ghost-worker',
-			'probe_url'    => null, // NO version route
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
-			'worker_id'    => 'ghost',
-		),
-	);
-};
-// Seed a latest tag so the only reason for unknown is unprobeable live.
-$GLOBALS['__dw_site_transients']['snt_dw_tag_ghost'] = '1.0.0';
-$row = snt_deploy_worker_status_for( 'ghost', array( 'allow_probe' => true ) );
-dw_assert( 'unprobeable' === ( $row['live'] ?? '' ), 'null probe_url → live "unprobeable"' );
-dw_assert( 'unknown' === ( $row['state'] ?? '' ), 'unprobeable → state unknown (never ok)' );
-dw_assert( 0 === count( $GLOBALS['__dw_get_calls'] ), 'unprobeable never issues HTTP' );
-// Row still present in the full status list.
-$list = snt_deploy_workers_status( array( 'probe_budget' => 5 ) );
-dw_assert( 1 === count( $list ) && 'ghost' === ( $list[0]['id'] ?? '' ), 'unprobeable worker still appears as a row' );
+// Provenance: no SN_PROV_WORKER_URL in this harness → empty probe_url.
+dw_assert( '' === ( $reg['sn-provenance']['probe_url'] ?? 'MISSING' ), 'provenance probe empty when worker URL unset' );
 
 // ─── C: behind-state computation ─────────────────────────────────────
 echo "\nGroup C: behind-state computation\n";
@@ -282,7 +248,6 @@ dw_assert( 'behind' === snt_deploy_worker_state( '1.0.0', '1.2.0' ), 'live < lat
 dw_assert( 'ok' === snt_deploy_worker_state( '1.2.0', '1.2.0' ), 'live == latest → ok' );
 dw_assert( 'ok' === snt_deploy_worker_state( '1.3.0', '1.2.0' ), 'live > latest → ok (ahead is not behind)' );
 dw_assert( 'unknown' === snt_deploy_worker_state( '', '1.2.0' ), 'empty live → unknown' );
-dw_assert( 'unknown' === snt_deploy_worker_state( 'unprobeable', '1.2.0' ), 'unprobeable live → unknown' );
 dw_assert( 'unknown' === snt_deploy_worker_state( '1.0.0', '' ), 'empty latest → unknown' );
 
 dw_reset();
@@ -292,8 +257,6 @@ $GLOBALS['__dw_filters']['snt_deploy_workers_registry'] = static function () {
 			'label'        => 'Analytics',
 			'repo'         => 'juanlentino/signal-and-noise-analytics-worker',
 			'probe_url'    => 'https://juanlentino.com/_sn/version',
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-analytics',
 		),
 	);
@@ -317,7 +280,7 @@ dw_assert( 'abc123' === ( $row['source_commit'] ?? '' ), 'behind fixture: source
 // ─── C2: a live version ahead of the cached tag re-fetches the tag ───
 echo "\nGroup C2: a cached tag older than the running version is re-read\n";
 dw_assert( true === snt_deploy_worker_tag_is_stale( '2.0.0', '1.13.0' ) && false === snt_deploy_worker_tag_is_stale( '1.13.0', '1.13.0' ) && false === snt_deploy_worker_tag_is_stale( '1.0.0', '1.2.0' ), 'stale only when live is NEWER than the tag' );
-dw_assert( false === snt_deploy_worker_tag_is_stale( '', '1.2.0' ) && false === snt_deploy_worker_tag_is_stale( 'unprobeable', '1.2.0' ) && false === snt_deploy_worker_tag_is_stale( '2.0.0', '' ), 'no reading on either side is never stale' );
+dw_assert( false === snt_deploy_worker_tag_is_stale( '', '1.2.0' ) && false === snt_deploy_worker_tag_is_stale( '2.0.0', '' ), 'no reading on either side is never stale' );
 dw_reset();
 $GLOBALS['__dw_filters']['snt_deploy_workers_registry'] = static function () {
 	return array(
@@ -325,8 +288,6 @@ $GLOBALS['__dw_filters']['snt_deploy_workers_registry'] = static function () {
 			'label'        => 'Remote MCP',
 			'repo'         => 'juanlentino/sn-remote-mcp-worker',
 			'probe_url'    => 'https://juanlentino.com/_sn/remote-mcp/status',
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-remote-mcp',
 		),
 	);
@@ -359,8 +320,6 @@ $GLOBALS['__dw_filters']['snt_deploy_workers_registry'] = static function () {
 			'label'        => 'Analytics',
 			'repo'         => 'juanlentino/signal-and-noise-analytics-worker',
 			'probe_url'    => 'https://juanlentino.com/_sn/version',
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-analytics',
 		),
 	);
@@ -385,6 +344,9 @@ $GLOBALS['__dw_http'][] = dw_http_json( 200, array(
 $r = snt_deploy_worker_live_probe( 'sn-analytics', snt_deploy_workers_registry()['sn-analytics'], true );
 dw_assert( 2 === count( $GLOBALS['__dw_get_calls'] ), 'force after flush re-probes' );
 dw_assert( '1.0.1' === ( $r['live'] ?? '' ), 'force probe returns fresh version' );
+dw_assert( 0 === ( $GLOBALS['__dw_get_calls'][1]['args']['redirection'] ?? null ), 'the probe follows no redirect' );
+$r = snt_deploy_worker_live_probe( 'sn-analytics', array( 'probe_url' => 'http://juanlentino.com/_sn/version' ), true );
+dw_assert( 'blocked' === ( $r['error'] ?? '' ) && '' === ( $r['live'] ?? null ) && 2 === count( $GLOBALS['__dw_get_calls'] ), 'a plain-http address gives no version and fires no request' );
 
 // Probe failure → unknown, never ok.
 dw_reset();
@@ -394,8 +356,6 @@ $GLOBALS['__dw_filters']['snt_deploy_workers_registry'] = static function () {
 			'label'        => 'Analytics',
 			'repo'         => 'juanlentino/signal-and-noise-analytics-worker',
 			'probe_url'    => 'https://juanlentino.com/_sn/version',
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-analytics',
 		),
 	);
@@ -414,8 +374,6 @@ $GLOBALS['__dw_filters']['snt_deploy_workers_registry'] = static function () {
 			'label'        => 'Analytics',
 			'repo'         => 'juanlentino/signal-and-noise-analytics-worker',
 			'probe_url'    => 'https://juanlentino.com/_sn/version',
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => 'sn-analytics',
 		),
 	);
@@ -438,8 +396,6 @@ $GLOBALS['__dw_filters']['snt_deploy_workers_registry'] = static function () {
 			'label'        => $id,
 			'repo'         => 'juanlentino/' . $id,
 			'probe_url'    => 'https://juanlentino.com/_sn/' . $id,
-			'version_path' => 'version',
-			'commit_path'  => 'source_commit',
 			'worker_id'    => $id,
 		);
 	};
@@ -461,9 +417,8 @@ dw_assert( 1 === count( $GLOBALS['__dw_get_calls'] ), 'probe_budget=1 issues one
 dw_assert( '1.0.0' === ( $list[0]['live'] ?? '' ), 'first worker spends the budget' );
 dw_assert( '' === ( $list[1]['live'] ?? 'X' ), 'second worker stays cache-cold (empty live)' );
 dw_assert( 'unknown' === ( $list[1]['state'] ?? '' ), 'cache-cold worker is unknown, not omitted' );
-// v11.11.5: cold is not broken, and a cold render self-heals.
+// v11.11.5: cold is not broken.
 dw_assert( 'warming' === ( $list[1]['reason'] ?? '' ), 'a budget-skipped row says warming, never the internal skipped token' );
-dw_assert( isset( $GLOBALS['__dw_scheduled']['snt_deploy_workers_warm'] ), 'a render that left workers cold schedules the one-off warm event' );
 $GLOBALS['__dw_get_calls'] = array();
 snt_deploy_workers_warm_cb();
 dw_assert( count( $GLOBALS['__dw_get_calls'] ) >= 2, 'the warm cron probes the remaining cold workers with a full budget' );
@@ -491,8 +446,8 @@ dw_assert( null === snt_deploy_worker_latest_tag( 'o/r', 'stale2' ), 'failure wi
 // ── v11.32.0: the warm must RECUR, or "warming…" is the steady state ───────
 // Observed live: three worker cells read "warming…" for hours. The probes were
 // fine — get-deploy-status returned real versions for all five. The mechanism
-// is arithmetic: the dashboard probes with probe_budget 1 against FIVE
-// workers, so on a cold cache four rows read `skipped` → "warming…", and the
+// is arithmetic: the dashboard probes with probe_budget 2 against FIVE
+// workers, so on a cold cache three rows read `skipped` → "warming…", and the
 // live-probe cache lives only SNT_DEPLOY_WORKER_LIVE_TTL_OK seconds. A one-off
 // warm heals the next render and nothing keeps it warm after that, so on an
 // admin screen visited every few hours "warming…" is what you almost always
@@ -605,7 +560,7 @@ dw_assert( ! array_key_exists( 'contract_match', $row ) && ! array_key_exists( '
 $log = snt_deploy_workers_seen_merge( null, 'sn-analytics', '1.25.0', 1000 );
 dw_assert( 1000 === $log['since'] && array( 'version' => '1.25.0', 'at' => null ) === $log['workers']['sn-analytics'] && null === $log['last'], 'seen: the first version read is a baseline, never a deploy' );
 dw_assert( $log === snt_deploy_workers_seen_merge( $log, 'sn-analytics', '1.25.0', 2000 ), 'seen: the same version again changes nothing' );
-dw_assert( $log === snt_deploy_workers_seen_merge( $log, 'sn-analytics', '', 2000 ) && $log === snt_deploy_workers_seen_merge( $log, 'sn-analytics', 'unprobeable', 2000 ), 'seen: no reading is not a version change' );
+dw_assert( $log === snt_deploy_workers_seen_merge( $log, 'sn-analytics', '', 2000 ), 'seen: no reading is not a version change' );
 $once = snt_deploy_workers_seen_merge( $log, 'sn-analytics', '1.26.0', 3000 );
 dw_assert( null === $once['last'] && '1.25.0' === $once['workers']['sn-analytics']['version'], 'seen: one read of a new version is not yet a deploy' );
 $log2 = snt_deploy_workers_seen_merge( $once, 'sn-analytics', '1.26.0', 3300 );

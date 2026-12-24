@@ -191,36 +191,8 @@ function sn_analytics_dims_upsert( $rows ) {
 			'visits' => max( 0, (int) round( (float) ( $r['visits'] ?? 0 ) ) ),
 		);
 	}
-	if ( empty( $clean ) ) {
-		return 0;
-	}
 
-	global $wpdb;
-	$table   = $wpdb->prefix . SN_ANALYTICS_DIMS_TABLE;
-	$written = 0;
-
-	foreach ( sn_rollup_chunks( $clean, array( 'day', 'dim', 'value', 'class' ) ) as $chunk ) {
-		$placeholders = array();
-		$values       = array();
-		foreach ( $chunk as $c ) {
-			$placeholders[] = '(%s, %s, %s, %s, %d, %d)';
-			array_push( $values, $c['day'], $c['dim'], $c['value'], $c['class'], $c['views'], $c['visits'] );
-		}
-		$sql = "INSERT INTO {$table} (day, dim, value, class, views, visits) VALUES "
-			. implode( ', ', $placeholders )
-			. ' ON DUPLICATE KEY UPDATE views=VALUES(views), visits=VALUES(visits)';
-
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $sql is a static INSERT ... VALUES template with a generated %s/%d placeholder group per row; $table is $wpdb->prefix + a plugin constant and every value is bound via prepare().
-		$result = $wpdb->query( $wpdb->prepare( $sql, $values ) );
-		if ( false === $result && function_exists( 'sn_analytics_rollup_chunk_failed' ) ) {
-			sn_analytics_rollup_chunk_failed( true ); // any failed chunk rolls back a day replace.
-		}
-		if ( false !== $result ) {
-			$written += count( $chunk );
-		}
-	}
-
-	return $written;
+	return sn_rollup_write( SN_ANALYTICS_DIMS_TABLE, sn_rollup_chunks( $clean, array( 'day', 'dim', 'value', 'class' ) ) );
 }
 
 /**

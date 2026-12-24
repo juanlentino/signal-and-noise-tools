@@ -1,7 +1,8 @@
 <?php
 /**
  * Tests for inc/maturity-layout.php + assets/maturity-layout-front.css — the
- * maturity pages on the page track as a spec sheet (2026-10-06).
+ * maturity pages on the page track as a spec sheet (2026-10-06), and for the
+ * selectors of assets/maturity-front.css, the look of the seven system pages.
  * Run: php tests/maturity-layout.php
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
@@ -40,5 +41,20 @@ $GLOBALS['__enq'] = array();
 sn_maturity_layout_on_render( 'x', 'sn_maturity_roadmap' );
 ok( array() === $GLOBALS['__enq'], 'the roadmap rendering does not' );
 ok( 0 === preg_match( '/(^|\})\s*body :is\(\.sn-maturity-principles/', $css ) && 2 === substr_count( $css, 'body [class*="maturity--full"] > :is(.sn-maturity-principles' ), 'the two-across lists apply only inside a full page, never to an embedded format' );
+
+// Each page keeps its own class prefix, so every selector list of the shared sheet must name them all.
+$look  = (string) file_get_contents( dirname( __DIR__ ) . '/assets/maturity-front.css' );
+$short = array();
+foreach ( array( '', '-table', '-principles', '-compact-intro', '-strip', '-badge', '-scope', '-scope-badge', '-scope-badge--planned', '-scope-badge--never' ) as $part ) {
+	$uses = array();
+	foreach ( $roots as $r ) {
+		if ( 'sn-maturity' === $r && 0 === strpos( $part, '-scope' ) ) { continue; } // The analytics page has no coverage map.
+		$uses[ $r ] = preg_match_all( '/\.' . $r . $part . '(?![\w-])/', $look );
+	}
+	if ( 0 === min( $uses ) || 1 !== count( array_unique( $uses ) ) ) { $short[] = $part . ' ' . json_encode( $uses ); }
+}
+ok( array() === $short, 'every rule of the shared sheet reaches every system page' . ( $short ? ' (uneven: ' . implode( '; ', $short ) . ')' : '' ) );
+// The compact intro is a paragraph too: its margin wins only with the root and the element in the selector (0,2,1 against 0,1,1).
+ok( 1 === preg_match( '/^:is\([^()]+\) p\{margin:0 0 1\.25rem\}$/m', $look ) && 1 === preg_match( '/^:is\([^()]+\) p:is\([^()]+-compact-intro\)\{margin:0 0 \.75rem\}$/m', $look ), 'the compact intro keeps its own margin over the generic paragraph rule' );
 echo "Result: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

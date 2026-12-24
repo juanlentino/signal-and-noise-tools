@@ -1,7 +1,7 @@
 <?php
 /**
- * Draft-time echoes (v10.77.0): inc/ml-draft-echoes.php + the 'draft-echoes'
- * pipeline registration + the signal-noise/draft-echoes ability.
+ * Draft-time echoes (v10.77.0): inc/ml-draft-echoes.php + the
+ * signal-noise/draft-echoes ability.
  *
  * Fixture design follows tests/ml-cousins.php's rules, which matter more here
  * than usual:
@@ -49,13 +49,6 @@ if ( ! function_exists( '__' ) ) { function __( $s, $d = null ) { return $s; } }
 $GLOBALS['__test_actions'] = array();
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( $tag, $cb, $p = 10, $a = 1 ) { $GLOBALS['__test_actions'][ $tag ][] = $cb; return true; }
-}
-$GLOBALS['__filters'] = array();
-if ( ! function_exists( 'apply_filters' ) ) {
-	function apply_filters( $h, $v ) {
-		foreach ( $GLOBALS['__filters'][ $h ] ?? array() as $cb ) { $v = $cb( $v ); }
-		return $v;
-	}
 }
 
 function tf_post( $id, $status, $content, $extra = array() ) {
@@ -106,10 +99,10 @@ if ( ! function_exists( 'get_posts' ) ) {
 }
 
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-cousins.php';
 require __DIR__ . '/../inc/ml-draft-echoes.php';
+require __DIR__ . '/../inc/abilities-corpus.php';
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "PASS: $m\n"; } else { ++$fail; echo "FAIL: $m\n"; } }
@@ -204,10 +197,6 @@ $module = file_get_contents( __DIR__ . '/../inc/ml-draft-echoes.php' );
 ok( false === strpos( $module, 'add_action' ) && false === strpos( $module, 'add_filter' ),
 	'the module registers NO hooks at all — it cannot fire on a front-end request because nothing invites it to' );
 
-$render = file_get_contents( __DIR__ . '/../inc/ml-related-render.php' );
-ok( false === strpos( $render, 'snt_ml_draft_echoes' ) && false === strpos( $render, 'draft-echoes' ),
-	'the READER render path never references the draft-echo surface (the ML family standing never)' );
-
 $abilities = file_get_contents( __DIR__ . '/../inc/abilities-corpus.php' );
 ok( false !== strpos( $abilities, "'signal-noise/draft-echoes'" )
 	&& preg_match( "/'signal-noise\/draft-echoes'.*?'permission_callback'\s*=>\s*'snt_ability_perm_read_corpus'/s", $abilities ),
@@ -221,28 +210,20 @@ ok( preg_match( "/'signal-noise\/draft-echoes'.*?'readonly'\s*=>\s*true/s", $abi
 	'the ability is annotated readonly and non-destructive' );
 
 /* ═══════════════════════════════════════════════════════════════════
- * 6. PIPELINE REGISTRATION
+ * 6. THE ABILITY
  * ═══════════════════════════════════════════════════════════════════ */
 
-$pipelines = snt_ml_pipelines();
-ok( isset( $pipelines['draft-echoes'] ) && 'snt_ml_pipeline_draft_echoes' === $pipelines['draft-echoes'],
-	"'draft-echoes' is registered in the ML pipeline registry (the single dispatch seam)" );
+$via = snt_ability_corpus_draft_echoes( array( 'post_id' => 4 ) );
+ok( is_array( $via ) && in_array( 1, echo_ids( $via ), true ) && 0.45 === $via['threshold'],
+	'the ability reaches the impl and returns the same envelope, at the default threshold' );
 
-$via = snt_ml_run( 'draft-echoes', array( 'post_id' => 4 ) );
-ok( is_array( $via ) && in_array( 1, echo_ids( $via ), true ),
-	'the pipeline reaches the impl and returns the same envelope' );
-
-$bad = snt_ml_run( 'draft-echoes', array() );
-ok( is_wp_error( $bad ) && 400 === ( $bad->get_error_data()['status'] ?? 0 ),
+$bad = snt_ability_corpus_draft_echoes( array( 'threshold' => 0.5, 'limit' => 3 ) );
+ok( is_wp_error( $bad ) && 'snt_ml_bad_request' === $bad->get_error_code() && 400 === ( $bad->get_error_data()['status'] ?? 0 ),
 	'neither post_id nor content → 400, not a silent whole-corpus scan against an empty draft' );
 
-$garbage = snt_ml_run( 'draft-echoes', array( 'post_id' => 4, 'threshold' => 'abc' ) );
-ok( 0.45 === $garbage['threshold'],
-	'a non-numeric threshold falls back to the DEFAULT — (float) "abc" is 0.0, which would clamp to 0.3 and silently widen the scan' );
-
-$empty_content = snt_ml_run( 'draft-echoes', array( 'content' => '' ) );
+$empty_content = snt_ability_corpus_draft_echoes( array( 'content' => '' ) );
 ok( is_array( $empty_content ) && 'no_lexical_signal' === $empty_content['reason'],
-	'content="" alone is a valid request (array_key_exists, not isset — isset would have called it absent and 400d)' );
+	'content="" alone is a valid request: the editor is empty' );
 
 ok( array() === $GLOBALS['__php_errors'],
 	'no PHP notices, warnings or deprecations were raised: ' . implode( ' | ', $GLOBALS['__php_errors'] ) );

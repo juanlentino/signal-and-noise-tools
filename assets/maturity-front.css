@@ -1,32 +1,43 @@
-/* Signal & Noise — [sn_analytics_maturity] front-end styling (v9.70.0).
+/* Signal & Noise: the look of the seven system pages ([sn_*_maturity]).
    White-first brutalist to match the public site: hard borders, square corners,
    generous spacing, mono accents. Inherits the theme's typography and colors
-   (currentColor throughout) — light-only, like the site. Everything scoped to
-   .sn-maturity; enqueued only when the shortcode renders. */
-.sn-maturity{margin:2rem 0;line-height:1.6}
-.sn-maturity h2{margin:0 0 .75rem}
-.sn-maturity h3{margin:2.25rem 0 .75rem}
-.sn-maturity p{margin:0 0 1.25rem}
+   (currentColor throughout). Each page has its own class prefix, so a selector
+   lists them all. The coverage badges list six: the analytics page has none.
+   Enqueued by inc/maturity-page.php, only when one of the shortcodes renders. */
+:is(.sn-maturity,.sn-a11y-maturity,.sn-ai-maturity,.sn-ops-maturity,.sn-ml-maturity,.sn-machine-maturity,.sn-prov-maturity){margin:2rem 0;line-height:1.6}
+:is(.sn-maturity,.sn-a11y-maturity,.sn-ai-maturity,.sn-ops-maturity,.sn-ml-maturity,.sn-machine-maturity,.sn-prov-maturity) h2{margin:0 0 .75rem}
+:is(.sn-maturity,.sn-a11y-maturity,.sn-ai-maturity,.sn-ops-maturity,.sn-ml-maturity,.sn-machine-maturity,.sn-prov-maturity) h3{margin:2.25rem 0 .75rem}
+:is(.sn-maturity,.sn-a11y-maturity,.sn-ai-maturity,.sn-ops-maturity,.sn-ml-maturity,.sn-machine-maturity,.sn-prov-maturity) p{margin:0 0 1.25rem}
 
-/* The tier table: one hard frame, mono kicker headers, breathing-room cells.
-   v10.63.0: the roadmap redesign's offset-shadow depth idiom, at the family
-   pages' smaller scale. */
-.sn-maturity-table{width:100%;border-collapse:collapse;border:2px solid currentColor;box-shadow:6px 6px 0 currentColor;background:var(--wp--preset--color--void,#fff);margin-bottom:6px;font-size:.85rem}
-.sn-maturity-table th{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;text-align:left;border-bottom:2px solid currentColor;padding:.65em .85em}
-.sn-maturity-table td{border-bottom:1px solid var(--wp--preset--color--concrete,#d9d9d9);padding:.7em .85em;vertical-align:top}
-.sn-maturity-table tbody tr:last-child td{border-bottom:0}
-/* Tier + question columns stay compact so the engine column carries the prose. */
-.sn-maturity-table td:first-child{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.76rem;font-weight:600;white-space:nowrap}
-.sn-maturity-table td:nth-child(2){white-space:nowrap;font-style:italic;color:var(--wp--preset--color--rust,#666666)}
-@media (max-width:600px){.sn-maturity-table td:nth-child(2){white-space:normal}}
+/* The layer table: one hard frame, mono kicker headers, breathing-room cells. */
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table){width:100%;border-collapse:collapse;border:2px solid currentColor;box-shadow:6px 6px 0 currentColor;background:var(--wp--preset--color--void,#fff);margin-bottom:6px;font-size:.85rem}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) th{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;text-align:left;border-bottom:2px solid currentColor;padding:.65em .85em}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td{border-bottom:1px solid var(--wp--preset--color--concrete,#d9d9d9);padding:.7em .85em;vertical-align:top}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) tbody tr:last-child td{border-bottom:0}
+/* Layer + question columns stay compact so the engine column carries the prose. */
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td:first-child{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.76rem;font-weight:600;white-space:nowrap}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td:nth-child(2){white-space:nowrap;font-style:italic;color:var(--wp--preset--color--rust,#666666)}
+@media (max-width:600px){:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td:nth-child(2){white-space:normal}}
 
 /* The principles: a spaced, ruled list with a mono dash in the gutter. */
-.sn-maturity-principles{list-style:none;margin:0;padding:0;font-size:.9rem}
-.sn-maturity-principles li{position:relative;padding:.6em 0 .6em 1.5em;border-bottom:1px solid var(--wp--preset--color--concrete,#d9d9d9)}
-.sn-maturity-principles li:last-child{border-bottom:0}
-.sn-maturity-principles li::before{content:"—";position:absolute;left:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);color:var(--wp--preset--color--rust,#666666)}
+:is(.sn-maturity-principles,.sn-a11y-maturity-principles,.sn-ai-maturity-principles,.sn-ops-maturity-principles,.sn-ml-maturity-principles,.sn-machine-maturity-principles,.sn-prov-maturity-principles){list-style:none;margin:0;padding:0;font-size:.9rem}
+:is(.sn-maturity-principles,.sn-a11y-maturity-principles,.sn-ai-maturity-principles,.sn-ops-maturity-principles,.sn-ml-maturity-principles,.sn-machine-maturity-principles,.sn-prov-maturity-principles) li{position:relative;padding:.6em 0 .6em 1.5em;border-bottom:1px solid var(--wp--preset--color--concrete,#d9d9d9)}
+:is(.sn-maturity-principles,.sn-a11y-maturity-principles,.sn-ai-maturity-principles,.sn-ops-maturity-principles,.sn-ml-maturity-principles,.sn-machine-maturity-principles,.sn-prov-maturity-principles) li:last-child{border-bottom:0}
+:is(.sn-maturity-principles,.sn-a11y-maturity-principles,.sn-ai-maturity-principles,.sn-ops-maturity-principles,.sn-ml-maturity-principles,.sn-machine-maturity-principles,.sn-prov-maturity-principles) li::before{content:"—";position:absolute;left:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);color:var(--wp--preset--color--rust,#666666)}
 
-/* The compact strip: one sentence, then four hard-edged mono badges. */
-.sn-maturity p.sn-maturity-compact-intro{margin:0 0 .75rem}
-.sn-maturity-strip{display:flex;flex-wrap:wrap;gap:.5em}
-.sn-maturity-badge{display:inline-flex;align-items:center;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;padding:.35em .75em;border:2px solid currentColor}
+/* The coverage badges: live = solid frame; planned = dashed + dimmed, so the
+   expansion flag is VISIBLE, not just semantic. The planned rule is a plain class
+   list because the contrast scan in Health skips selectors with a colon. */
+:is(.sn-a11y-maturity-scope,.sn-ai-maturity-scope,.sn-ops-maturity-scope,.sn-ml-maturity-scope,.sn-machine-maturity-scope,.sn-prov-maturity-scope){display:flex;flex-wrap:wrap;gap:.5em}
+:is(.sn-a11y-maturity-scope-badge,.sn-ai-maturity-scope-badge,.sn-ops-maturity-scope-badge,.sn-ml-maturity-scope-badge,.sn-machine-maturity-scope-badge,.sn-prov-maturity-scope-badge){display:inline-flex;align-items:center;gap:.4em;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;padding:.35em .75em;border:2px solid currentColor}
+:is(.sn-a11y-maturity-scope-badge,.sn-ai-maturity-scope-badge,.sn-ops-maturity-scope-badge,.sn-ml-maturity-scope-badge,.sn-machine-maturity-scope-badge,.sn-prov-maturity-scope-badge) strong{font-weight:700}
+.sn-a11y-maturity-scope-badge--planned,.sn-ai-maturity-scope-badge--planned,.sn-ops-maturity-scope-badge--planned,.sn-ml-maturity-scope-badge--planned,.sn-machine-maturity-scope-badge--planned,.sn-prov-maturity-scope-badge--planned{border-style:dashed;border-color:var(--wp--preset--color--rust,#666666);color:var(--wp--preset--color--rust,#666666)}
+
+/* The compact strip: one sentence, then a hard-edged mono badge per layer. The intro
+   margin needs the element in its selector (0,2,1) to beat the generic p rule. */
+:is(.sn-maturity,.sn-a11y-maturity,.sn-ai-maturity,.sn-ops-maturity,.sn-ml-maturity,.sn-machine-maturity,.sn-prov-maturity) p:is(.sn-maturity-compact-intro,.sn-a11y-maturity-compact-intro,.sn-ai-maturity-compact-intro,.sn-ops-maturity-compact-intro,.sn-ml-maturity-compact-intro,.sn-machine-maturity-compact-intro,.sn-prov-maturity-compact-intro){margin:0 0 .75rem}
+:is(.sn-maturity-strip,.sn-a11y-maturity-strip,.sn-ai-maturity-strip,.sn-ops-maturity-strip,.sn-ml-maturity-strip,.sn-machine-maturity-strip,.sn-prov-maturity-strip){display:flex;flex-wrap:wrap;gap:.5em}
+:is(.sn-maturity-badge,.sn-a11y-maturity-badge,.sn-ai-maturity-badge,.sn-ops-maturity-badge,.sn-ml-maturity-badge,.sn-machine-maturity-badge,.sn-prov-maturity-badge){display:inline-flex;align-items:center;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;line-height:1.4;padding:.35em .75em;border:2px solid currentColor}
+
+/* The 'never' badge: a double frame, full strength. A commitment, not a gap. */
+:is(.sn-a11y-maturity-scope-badge--never,.sn-ai-maturity-scope-badge--never,.sn-ops-maturity-scope-badge--never,.sn-ml-maturity-scope-badge--never,.sn-machine-maturity-scope-badge--never,.sn-prov-maturity-scope-badge--never){border-style:double;border-width:4px;padding:.25em .65em}

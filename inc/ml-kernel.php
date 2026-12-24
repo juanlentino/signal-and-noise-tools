@@ -2,10 +2,10 @@
 /**
  * Signal & Noise — ML kernel (pure computational core).
  *
- * The primitives a site-wide pipeline registry (inc/ml-pipelines.php)
- * composes: tokenizer, corpus statistics, TF-IDF, cosine, BM25, and the
- * graph-signal / blended relatedness scorers. Everything here is arithmetic
- * over arrays the caller already fetched.
+ * The primitives the site-wide ML files compose: tokenizer, corpus
+ * statistics, TF-IDF, cosine, BM25, and the graph-signal / blended
+ * relatedness scorers. Everything here is arithmetic over arrays the caller
+ * already fetched.
  *
  * ── PURE MODULE — the load-bearing constraint ────────────────────────────────
  *

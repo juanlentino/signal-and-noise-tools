@@ -4,10 +4,8 @@
  * The "how this site computes about its own writing" public case-study: the
  * six-layer walk (corpus → model → compute → surface → draft → decide), the
  * honesty principles, and a coverage map — the seventh member of the maturity
- * family, mirroring inc/ai-maturity-page.php: same format whitelist idiom
- * (full | table | principles | scope | compact), same render-time front-end
- * stylesheet (assets/ml-maturity-front.css, enqueued only when the shortcode
- * renders), STATIC by design — no live counts, no per-reader data.
+ * family, drawn by sn_maturity_page() (inc/maturity-page.php). STATIC by design:
+ * no live counts, no per-reader data.
  *
  * SECURITY CONTRACT (test-enforced in tests/ml-maturity-page.php): this page
  * describes the MODEL, never the LEVERS. No meta keys, no tool slugs, no
@@ -24,13 +22,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
-
-/** The format whitelist. Unknown values fall back to 'full' — pinned. */
-const SN_ML_MATURITY_FORMATS = array( 'full', 'table', 'principles', 'scope', 'compact' );
-
-/** Scope-status whitelist; unknown statuses render as 'planned', never raw. */
-const SN_ML_MATURITY_STATUSES = array( 'live', 'planned', 'never' );
+require_once __DIR__ . '/maturity-page.php'; // sn_maturity_page(): the markup and the stylesheet.
 
 /**
  * The layer rows: slug → [label, question, engine], in walk order. Every
@@ -98,99 +90,26 @@ function sn_ml_maturity_principles() {
 	);
 }
 
-/** The intro section (full format only). @return string Escaped HTML. */
-function sn_ml_maturity_intro_html() {
-	return '<h2>' . esc_html__( 'How this site computes about its own writing', 'signal-and-noise-tools' ) . '</h2>'
-		. '<p>' . esc_html__( 'Six layers, from a corpus of the site\'s own notes to a person deciding. A deterministic kernel ranks and suggests, the AI tier drafts prose around what it ranks, and nothing either tier produces changes the site without a human decision.', 'signal-and-noise-tools' ) . '</p>';
-}
-
-/** The layer table. @return string Escaped HTML. */
-function sn_ml_maturity_table_html() {
-	$out = '<table class="sn-ml-maturity-table"><thead><tr><th>' . esc_html__( 'Layer', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Question', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Engine', 'signal-and-noise-tools' ) . '</th></tr></thead><tbody>';
-	foreach ( sn_ml_maturity_layers() as $slug => $l ) {
-		$out .= '<tr class="sn-ml-maturity-row--' . esc_attr( $slug ) . '"><td>' . esc_html( $l[0] ) . '</td><td>' . esc_html( $l[1] ) . '</td><td>' . esc_html( $l[2] ) . '</td></tr>';
-	}
-	return $out . '</tbody></table>';
-}
-
-/** The principles section (heading + list). @return string Escaped HTML. */
-function sn_ml_maturity_principles_html() {
-	$out = '<h3>' . esc_html__( 'Honest by construction', 'signal-and-noise-tools' ) . '</h3><ul class="sn-ml-maturity-principles">';
-	foreach ( sn_ml_maturity_principles() as $p ) {
-		$out .= '<li>' . esc_html( $p ) . '</li>';
-	}
-	return $out . '</ul>';
-}
-
 /**
- * The coverage section: one badge per consumer, status-classed. A status
- * outside the whitelist renders as 'planned' — filter output never reaches
- * the class attribute raw. @return string Escaped HTML.
- */
-function sn_ml_maturity_scope_html() {
-	$labels = array(
-		'live'    => __( 'live', 'signal-and-noise-tools' ),
-		'planned' => __( 'planned', 'signal-and-noise-tools' ),
-		'never'   => __( 'never', 'signal-and-noise-tools' ),
-	);
-	$out = '<h3>' . esc_html__( 'Where the kernel is allowed', 'signal-and-noise-tools' ) . '</h3><div class="sn-ml-maturity-scope">';
-	foreach ( sn_ml_maturity_scope() as $slug => $s ) {
-		$status = ( isset( $s[1] ) && in_array( $s[1], SN_ML_MATURITY_STATUSES, true ) ) ? $s[1] : 'planned';
-		$out   .= '<span class="sn-ml-maturity-scope-badge sn-ml-maturity-scope-badge--' . esc_attr( $status ) . '"><strong>' . esc_html( isset( $s[0] ) ? $s[0] : $slug ) . '</strong> ' . esc_html( $labels[ $status ] ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/**
- * The compact strip: one sentence + a badge per layer.
- * @return string Escaped HTML.
- */
-function sn_ml_maturity_compact_html() {
-	$out = '<p class="sn-ml-maturity-compact-intro">' . esc_html__( 'A deterministic kernel, built only from this site\'s own notes, ranks and suggests; the AI drafts around it; a person decides. No model ever ships to a reader.', 'signal-and-noise-tools' ) . '</p>'
-		. '<div class="sn-ml-maturity-strip">';
-	foreach ( sn_ml_maturity_layers() as $slug => $l ) {
-		$out .= '<span class="sn-ml-maturity-badge sn-ml-maturity-badge--' . esc_attr( $slug ) . '">' . esc_html( $l[0] ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/**
- * Enqueue the front-end stylesheet. Called from the shortcode callback only,
- * so the CSS ships exactly when the explainer renders.
- */
-function sn_ml_maturity_enqueue() {
-	wp_enqueue_style(
-		'sn-ml-maturity-front',
-		plugins_url( 'assets/ml-maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
-		array(),
-		snt_asset_ver( SNT_PATH . 'assets/ml-maturity-front.css' )
-	);
-}
-
-/**
- * [sn_ml_maturity format="full|table|principles|scope|compact"] — the
- * explainer. Returns (never echoes) per the shortcode contract; safe for a
- * public page (static content only). Unknown formats fall back to 'full'.
+ * [sn_ml_maturity format="full|table|principles|scope|compact"], drawn by sn_maturity_page().
  *
  * @param array|string $atts Shortcode attributes (core passes '' when bare).
  * @return string
  */
 function sn_ml_maturity_shortcode( $atts = array() ) {
-	$atts   = shortcode_atts( array( 'format' => 'full' ), $atts, 'sn_ml_maturity' );
-	$format = in_array( $atts['format'], SN_ML_MATURITY_FORMATS, true ) ? $atts['format'] : 'full';
-	sn_ml_maturity_enqueue();
-	$out = '<div class="sn-ml-maturity sn-ml-maturity--' . esc_attr( $format ) . '">';
-	if ( 'table' === $format ) {
-		$out .= sn_ml_maturity_table_html();
-	} elseif ( 'principles' === $format ) {
-		$out .= sn_ml_maturity_principles_html();
-	} elseif ( 'scope' === $format ) {
-		$out .= sn_ml_maturity_scope_html();
-	} elseif ( 'compact' === $format ) {
-		$out .= sn_ml_maturity_compact_html();
-	} else {
-		$out .= sn_ml_maturity_intro_html() . sn_ml_maturity_table_html() . sn_ml_maturity_principles_html() . sn_ml_maturity_scope_html();
-	}
-	return $out . '</div>';
+	return sn_maturity_page(
+		'sn_ml_maturity',
+		$atts,
+		'sn-ml-maturity',
+		array(
+			'title'       => __( 'How this site computes about its own writing', 'signal-and-noise-tools' ),
+			'intro'       => __( 'Six layers, from a corpus of the site\'s own notes to a person deciding. A deterministic kernel ranks and suggests, the AI tier drafts prose around what it ranks, and nothing either tier produces changes the site without a human decision.', 'signal-and-noise-tools' ),
+			'rows'        => sn_ml_maturity_layers(),
+			'principles'  => sn_ml_maturity_principles(),
+			'compact'     => __( 'A deterministic kernel, built only from this site\'s own notes, ranks and suggests; the AI drafts around it; a person decides. No model ever ships to a reader.', 'signal-and-noise-tools' ),
+			'scope_title' => __( 'Where the kernel is allowed', 'signal-and-noise-tools' ),
+			'scope'       => 'sn_ml_maturity_scope',
+		)
+	);
 }
 add_shortcode( 'sn_ml_maturity', 'sn_ml_maturity_shortcode' );

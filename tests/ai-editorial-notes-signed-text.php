@@ -1,7 +1,7 @@
 <?php
 /**
  * The official AI plugin's Editorial Notes leaves a note's signed text alone,
- * which is why its lock is gone (inc/ai-ai-dedupe.php).
+ * which is why it has no lock (docs/adr/adr-0003-ai-plugin-features.md).
  *
  * Read at the AI plugin 1.6.0, src/experiments/editorial-notes/utils/index.ts
  * (createNote, lines 141 to 187): the feature saves a comment of type `note`,

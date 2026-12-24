@@ -38,8 +38,8 @@ function sn_dash_verdict( array $cards ) {
 
 		// v11.16.0: cold is not broken. A probe that has not reported yet
 		// carries a warn pill so its own card reads honestly, but it is not a
-		// fault and must not raise the page's verdict. Same predicate the rail
-		// and the zone state use, so all three agree by construction.
+		// fault and must not raise the page's verdict. Same predicate the systems
+		// grid uses, so the two agree by construction.
 		if ( ! sn_admin_card_wants_attention( $card ) ) {
 			continue;
 		}

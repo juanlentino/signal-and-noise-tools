@@ -39,7 +39,8 @@
  * The request that reaches Anthropic is the same; nothing is decoded or
  * re-encoded on the way out any more.
  *
- * SCOPE. The Insights scan passes these options itself. Every feature that
+ * SCOPE. The Insights scan passes these options itself, and so does the weekly
+ * digest, with its own timeout (inc/insights-narration.php). Every feature that
  * passes none of its own gets them from snt_ai_generate_with_constraints(), with
  * a timeout of at least 60 seconds, because thinking can use up a short limit before the
  * answer starts. The effort and ceiling filters below steer both. A model list

@@ -3,8 +3,8 @@
  * Signal & Noise Tools: the official AI plugin writes the excerpt and the meta
  * description; S&N attaches to it.
  *
- * Until 2026-11-09 S&N switched both official features off and ran its own
- * buttons (inc/ai-ai-dedupe.php, 2026-06-06). Owner rule, restated that day:
+ * From 2026-06-06 to 2026-11-09 S&N switched both official features off and
+ * ran its own buttons. Owner rule, restated that day:
  * S&N complements and enhances what core and the official plugins do. So the
  * official generators run, and S&N keeps by hook what was its own:
  *   - storage: the description lands in `_sn_meta_description`, the field the

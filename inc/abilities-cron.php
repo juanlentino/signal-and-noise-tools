@@ -23,6 +23,39 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Output schema of cron-health-summary and of its remote twin. A change here
+ * changes the remote contract, which tests/remote-contract-shapes.php pins.
+ *
+ * @return array<string,mixed>
+ */
+function snt_cron_health_output_schema() {
+	return array(
+		'type'       => 'object',
+		'properties' => array(
+			'ok'                     => array( 'type' => 'boolean' ),
+			'status'                 => array( 'type' => 'string', 'enum' => array( 'good', 'recommended', 'critical' ) ),
+			'checked_at'             => array( 'type' => 'integer' ),
+			'recurring'              => array( 'type' => 'integer', 'description' => 'Recurring jobs the dashboard expects to fire.' ),
+			'on_schedule'            => array( 'type' => 'integer' ),
+			'overdue'                => array(
+				'type'  => 'array',
+				'items' => array(
+					'type'       => 'object',
+					'properties' => array(
+						'job'        => array( 'type' => 'string' ),
+						'cadence'    => array( 'type' => 'integer', 'description' => 'Seconds between expected firings.' ),
+						'overdue_by' => array( 'type' => 'integer', 'description' => 'Seconds past the expected firing.' ),
+					),
+				),
+			),
+			'missing'                => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Expected recurring jobs with no schedule at all.' ),
+			'cron_disabled_constant' => array( 'type' => 'boolean' ),
+			'summary'                => array( 'type' => 'string', 'description' => 'Derived from the counts above in the same function; cannot drift from them.' ),
+		),
+	);
+}
+
 add_action( 'wp_abilities_api_init', function() {
 	if ( ! function_exists( 'wp_register_ability' ) ) {
 		return;
@@ -200,30 +233,7 @@ add_action( 'wp_abilities_api_init', function() {
 			'properties'           => array(),
 			'additionalProperties' => false,
 		),
-		'output_schema'       => array(
-			'type'       => 'object',
-			'properties' => array(
-				'ok'                     => array( 'type' => 'boolean' ),
-				'status'                 => array( 'type' => 'string', 'enum' => array( 'good', 'recommended', 'critical' ) ),
-				'checked_at'             => array( 'type' => 'integer' ),
-				'recurring'              => array( 'type' => 'integer', 'description' => 'Recurring jobs the dashboard expects to fire.' ),
-				'on_schedule'            => array( 'type' => 'integer' ),
-				'overdue'                => array(
-					'type'  => 'array',
-					'items' => array(
-						'type'       => 'object',
-						'properties' => array(
-							'job'        => array( 'type' => 'string' ),
-							'cadence'    => array( 'type' => 'integer', 'description' => 'Seconds between expected firings.' ),
-							'overdue_by' => array( 'type' => 'integer', 'description' => 'Seconds past the expected firing.' ),
-						),
-					),
-				),
-				'missing'                => array( 'type' => 'array', 'items' => array( 'type' => 'string' ), 'description' => 'Expected recurring jobs with no schedule at all.' ),
-				'cron_disabled_constant' => array( 'type' => 'boolean' ),
-				'summary'                => array( 'type' => 'string', 'description' => 'Derived from the counts above in the same function; cannot drift from them.' ),
-			),
-		),
+		'output_schema'       => snt_cron_health_output_schema(),
 		'meta'                => array(
 			'show_in_rest' => true,
 			'mcp'          => array( 'public' => false, 'type' => 'tool' ),

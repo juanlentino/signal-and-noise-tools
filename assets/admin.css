@@ -1282,19 +1282,6 @@
 	}
 }
 
-/* ─── Glance-card delta badge (Phase 1) ──────────────────────────────────
-   The week-over-week badge on the Views glance card. Uses the SAME up/down
-   direction colours as the analytics-page badge — #0a7c2f / #b32d2e — so the identical up/down semantic
-   renders identically wherever it appears. These also clear WCAG AA for text
-   at this size (5.33:1 / ~5.9:1), where the old --sn-ok #00a32a was only 3.35:1. */
-.sn-glance-delta {
-	font-variant-numeric: tabular-nums;
-	font-weight: 600;
-}
-.sn-glance-delta--up   { color: #0a7c2f; }
-.sn-glance-delta--down { color: #b32d2e; }
-.sn-glance-delta--flat { color: var(--sn-text-muted); }
-
 /* ─── Dashboard attention strip (Phase 1) ────────────────────────────────
    One bg-warning row surfaced only when something is off (health findings,
    DB overrides, cron orphans, stale scan, failed deploy). Uses the WP-native

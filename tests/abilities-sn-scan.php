@@ -404,7 +404,6 @@ require __DIR__ . '/../inc/pattern-adoption-suggest.php';
 require __DIR__ . '/../inc/pattern-adoption-apply.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-pipelines.php';
 require __DIR__ . '/../inc/ml-artifacts.php';
 require __DIR__ . '/../inc/ml-cousins.php';
 require __DIR__ . '/../inc/ml-candidates.php';
@@ -413,6 +412,7 @@ require __DIR__ . '/../inc/ml-candidates.php';
 // requiring health-checks.php, which in turn requires this file).
 require __DIR__ . '/../inc/health-check-orphaned-media.php';
 require __DIR__ . '/../inc/sn-scan-adapters.php';
+require __DIR__ . '/../inc/abilities-sn-posts.php'; // The cursor pair sn_scan uses.
 require __DIR__ . '/../inc/abilities-sn-scan.php';
 
 $pass = 0; $fail = 0;

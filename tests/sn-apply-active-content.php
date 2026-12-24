@@ -62,6 +62,7 @@ require_once __DIR__ . '/../inc/sn-apply/active-content.php';
 require_once __DIR__ . '/../inc/sn-apply/sentence-replace.php';
 require __DIR__ . '/../inc/sn-apply/block-edit.php';
 require __DIR__ . '/../inc/sn-apply/batch-edits.php';
+require __DIR__ . '/../inc/sn-apply/plan-changes.php'; // names the edit a refusal is about, and holds the write that keeps a post's schedule.
 require __DIR__ . '/../inc/sn-apply/create-draft.php';
 
 $pass = 0; $fail = 0;
@@ -406,7 +407,7 @@ foreach ( array(
 // Control: a handler the post ALREADY carries is not the agent's doing, so an
 // unrelated sentence edit elsewhere in the same post still goes through.
 $old_handler = '<!-- wp:html --><button onclick="toggle()">Menu</button><!-- /wp:html --><!-- wp:paragraph --><p>This sentence is long enough to be replaced safely.</p><!-- /wp:paragraph -->';
-$GLOBALS['__post'] = (object) array( 'post_content' => $old_handler );
+$GLOBALS['__post'] = (object) array( 'ID' => 1, 'post_status' => 'publish', 'post_date' => '2026-01-01 00:00:00', 'post_date_gmt' => '2026-01-01 00:00:00', 'post_content' => $old_handler );
 $r = snt_sn_apply_sentence_replace_impl( 1, 'This sentence is long enough to be replaced safely.', 'This sentence was replaced, and nothing else moved.', md5( $old_handler ), '', $capture );
 ok( is_array( $r ) && false !== strpos( (string) $GLOBALS['__written'], 'nothing else moved' ), 'control: an onclick already in the post does not block an unrelated sentence edit' );
 $r = snt_sn_apply_plan_batch_edits( $old_handler, 'sentence_replace', array( array( 'phrase' => 'This sentence is long enough to be replaced safely.', 'replacement' => 'Changed " onclick="x()' ) ) );

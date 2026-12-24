@@ -6,7 +6,7 @@
  * inc/health-render-reports.php, moved so the motion renderer (H3) does not
  * push that file past the house line cap. Every function here is byte-for-byte
  * the v10.90.0-era renderer; the reports file keeps the registry, the section
- * chrome, the degrading fallback, and link isolation.
+ * chrome and the degrading fallback.
  *
  * INLINE STYLE, DELIBERATE AND BOUNDED: the colour swatches carry
  * `style="background-color:#rrggbb"` because the value IS the data -- a

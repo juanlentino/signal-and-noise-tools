@@ -94,7 +94,7 @@ function sn_link_codes_visits_sql( $days, $tz, $source = '', $range = '' ) {
 	$source = '' !== (string) $source ? (string) $source : sn_analytics_source( sn_analytics_trailing_from( (int) $days ) );
 	$range  = sn_analytics_split_range_ok( $range ) ? (string) $range : '';
 	return 'SELECT ' . SN_AE_VID . ' AS vid, ' . $day_col . ' AS day, blob2 AS path, blob11 AS city, blob4 AS country, blob5 AS device, '
-		. sn_analytics_rollup_class_parts( true )[0] . ' AS class, sum(_sample_interval) AS views'
+		. sn_analytics_rollup_class_select() . ' AS class, sum(_sample_interval) AS views'
 		. ' FROM ' . $source
 		. " WHERE blob1 = 'pv' AND " . sn_link_code_paths_sql( 'blob2' ) . " AND timestamp >= {$lower}{$range}"
 		. ' GROUP BY vid, day, path, city, country, device, class ORDER BY day DESC LIMIT ' . SN_LINK_CODES_LIMIT;

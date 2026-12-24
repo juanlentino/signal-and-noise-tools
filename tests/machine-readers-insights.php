@@ -33,8 +33,7 @@ function __( $s, $d = null ) { return $s; }
 function esc_html__( $s, $d = null ) { return esc_html( $s ); }
 function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; }
 
-// The render lane owns the one "reads per family" aggregator; load it so this
-// fixture exercises the SAME path production takes, not a harness-only fallback.
+// The render lane owns the "reads per family" aggregator the detector calls.
 require __DIR__ . '/../inc/machine-readers-render.php';
 require __DIR__ . '/../inc/machine-readers-insights.php';
 

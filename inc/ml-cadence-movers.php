@@ -53,12 +53,12 @@ function snt_ml_views_movers_rank( array $weekly, array $history_starts, $curren
 			$views[]  = (int) ( $weeks[ $s ]['views'] ?? 0 ); // After birth, absence is a real zero.
 			$visits[] = (int) ( $weeks[ $s ]['visits'] ?? 0 );
 		}
-		$usual   = (int) round( snt_ml_views_median( $views ) );
+		$usual   = (int) round( (float) snt_ml_median( $views ) );
 		$current = (int) ( $weeks[ $current_start ]['views'] ?? 0 );
 		if ( $usual <= $current ) {
 			continue; // Held or grew: not part of the shortfall.
 		}
-		if ( snt_ml_views_median( $visits ) < $floor ) {
+		if ( (float) snt_ml_median( $visits ) < $floor ) {
 			$withheld['items']++;
 			$withheld['current'] += $current;
 			$withheld['usual']   += $usual;

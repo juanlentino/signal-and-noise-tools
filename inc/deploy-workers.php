@@ -11,8 +11,7 @@
  *   - latest = highest vX.Y.Z GitHub TAG (releases stay DRAFT forever here,
  *     so /releases/latest is empty — same tags approach as sn_gh_latest_plugin_tag).
  *   - live   = probed version from the worker's public status/version route,
- *     transient-cached. probe_url null → live "unprobeable" (no route), never
- *     fabricated. Probe failure → state "unknown", never "ok".
+ *     transient-cached. Probe failure → state "unknown", never "ok".
  *   - state  = ok | behind | unknown
  *
  * @package SignalNoiseTools

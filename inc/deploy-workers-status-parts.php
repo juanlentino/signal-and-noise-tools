@@ -60,13 +60,6 @@ function snt_deploy_worker_status_for( $id, $opts = array() ) {
 		$cached = get_transient( $key );
 		if ( is_array( $cached ) && array_key_exists( 'live', $cached ) ) {
 			$live_result = $cached;
-		} elseif ( array_key_exists( 'probe_url', $cfg ) && null === $cfg['probe_url'] ) {
-			$live_result = array(
-				'ok'     => false,
-				'live'   => 'unprobeable',
-				'commit' => '',
-				'error'  => 'unprobeable',
-			);
 		}
 	}
 
@@ -89,9 +82,7 @@ function snt_deploy_worker_status_for( $id, $opts = array() ) {
 
 	$reason = '';
 	if ( 'unknown' === $state ) {
-		if ( 'unprobeable' === $live ) {
-			$reason = 'no public version route';
-		} elseif ( '' === $live ) {
+		if ( '' === $live ) {
 			$err = (string) ( $live_result['error'] ?? '' );
 			// Cold is not broken: a budget-skipped row has simply never been
 			// probed this cache cycle (the warm cron is already scheduled).
@@ -130,7 +121,7 @@ function snt_deploy_worker_status_for( $id, $opts = array() ) {
  *
  * $opts:
  *   - force (bool)         Bypass caches.
- *   - probe_budget (int)   Max cold live probes this call. Dashboard uses 1 so
+ *   - probe_budget (int)   Max cold live probes this call. Dashboard uses 2 so
  *                          a cold page load never fans out five HTTP calls;
  *                          the ability uses a high budget. Cached rows never
  *                          spend budget. Tags always resolve (separate cache).
@@ -145,23 +136,16 @@ function snt_deploy_workers_status( $opts = array() ) {
 		$budget = PHP_INT_MAX;
 	}
 
-	$out  = array();
-	$cold = 0;
+	$out = array();
 	foreach ( snt_deploy_workers_registry() as $id => $cfg ) {
 		if ( ! is_array( $cfg ) ) {
 			continue;
 		}
-		$cache_key   = 'snt_dw_live_' . preg_replace( '/[^a-z0-9_-]/i', '', (string) $id );
-		$warm        = is_array( get_transient( $cache_key ) );
-		// Unprobeable (null URL) never needs HTTP — always allow.
-		$unprobeable = array_key_exists( 'probe_url', $cfg ) && null === $cfg['probe_url'];
-		$allow       = $force || $warm || $unprobeable;
+		$cache_key = 'snt_dw_live_' . preg_replace( '/[^a-z0-9_-]/i', '', (string) $id );
+		$allow     = $force || is_array( get_transient( $cache_key ) );
 		if ( ! $allow && $budget > 0 ) {
 			$allow = true;
 			--$budget;
-		}
-		if ( ! $allow ) {
-			$cold++;
 		}
 
 		$out[] = snt_deploy_worker_status_for(
@@ -171,17 +155,6 @@ function snt_deploy_workers_status( $opts = array() ) {
 				'allow_probe' => $allow,
 			)
 		);
-	}
-
-	// A render that left workers cold (post-flush, post-install) schedules an
-	// immediate out-of-band warm so the NEXT render reads every cache hot —
-	// the budget keeps THIS render unblocked, the cron removes the four
-	// dead-eyed "unknown" cards the budget would otherwise leave behind for
-	// several page loads (observed live minutes after v11.11.4 installed).
-	if ( $cold > 0 && function_exists( 'wp_schedule_single_event' )
-		&& function_exists( 'wp_next_scheduled' )
-		&& ! wp_next_scheduled( 'snt_deploy_workers_warm' ) ) {
-		wp_schedule_single_event( time() + 5, 'snt_deploy_workers_warm' );
 	}
 	return $out;
 }
@@ -230,9 +203,9 @@ add_filter( 'cron_schedules', 'snt_deploy_workers_cron_schedules' ); // phpcs:ig
 /**
  * Keep the fleet's live-probe cache warm ahead of any human arriving.
  *
- * WHY THIS EXISTS. The dashboard renders with `probe_budget => 1` across FIVE
+ * WHY THIS EXISTS. The dashboard renders with `probe_budget => 2` across FIVE
  * workers so a cold edge can never block the page. That is correct — but it
- * means a cold cache leaves four rows reading "warming…", and the cache lives
+ * means a cold cache leaves three rows reading "warming…", and the cache lives
  * ten minutes. The previous design healed that reactively: a render that left
  * workers cold scheduled a ONE-OFF warm. That fixes the NEXT render and
  * nothing after it, so on an admin screen visited every few hours the caches

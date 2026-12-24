@@ -1,24 +1,17 @@
 <?php
 /**
- * Signal & Noise — link isolation (ML pipeline #8).
+ * Signal & Noise: the link graph (ML pipeline #8).
  *
- * The editorial question nothing here could answer: WHICH PUBLISHED NOTES DOES
- * NOTHING LINK TO? A note with no inbound link is reachable only by archive or
- * search — it exists, but it is not part of the corpus's own fabric.
- *
- * Not to be confused with orphaned MEDIA (inc/health-check-orphaned-media.php).
- * Every prior use of "orphan" in this plugin means an unreferenced attachment;
- * this is the note-level link graph, deliberately named apart so the two never
- * blur together in a findings list.
+ * How many published notes and pages link to each other: where one href
+ * points (snt_ml_link_target_path()) and the links in and out of every post
+ * (snt_ml_link_graph()). inc/ml-link-graph-paths.php reads it by path.
  *
  * Related but different neighbours, so nobody rebuilds one of these by accident:
  *   - link-candidates  suggests links to ADD from one post (outbound, per-post).
  *   - unlinked_mentions finds one note naming another without linking it (pairs).
- *   - this            diagnoses reachability across the WHOLE graph.
+ *   - this            counts the links that exist, across the WHOLE graph.
  *
- * No new model, no network, nothing on a reader's request. Same corpus walk the
- * rest of the deterministic layer uses, asked a question about topology rather
- * than similarity.
+ * No new model, no network, no hooks.
  *
  * @package SignalNoiseTools
  * @since 10.83.0
@@ -31,13 +24,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 // 2026-10-22: the path half of the graph (pages as nodes), split out for the line cap.
 require_once __DIR__ . '/ml-link-graph-paths.php';
 
-/** Hard cap on reported rows, so one badly-connected corpus cannot flood a surface. */
-const SNT_ML_ISOLATION_MAX = 200;
-
 /**
  * The internal path an href points at, in lookup form (lowercased join key),
- * or '' when it points nowhere of ours. 2026-10-22: the slug below is derived
- * from it, and pages match by this whole path (snt_ml_link_graph()).
+ * or '' when it points nowhere of ours. snt_ml_link_graph() matches a row
+ * that carries a path by this whole path, and a row without one by its slug.
  *
  * THE WHOLE CORRECTNESS STORY LIVES HERE. `/notes/foo/`, `/notes/foo`,
  * `https://juanlentino.com/notes/foo/?utm=x#s` and the protocol-relative form
@@ -45,9 +35,9 @@ const SNT_ML_ISOLATION_MAX = 200;
  * none does. Both failures are silent, which is why this is a separate, pure,
  * directly-tested function rather than a regex inline in the walk.
  *
- * Notes match by final path SEGMENT (the slug) rather than by full permalink,
- * because the permalink base is a site setting: hardcoding `/notes/` would
- * make the whole measure wrong the day that changes, and quietly.
+ * The slug is the final path SEGMENT, never `/notes/` plus the slug: the
+ * permalink base is a site setting, and hardcoding it would make the whole
+ * measure wrong the day that changes, and quietly.
  *
  * @param string $href     Raw href attribute value.
  * @param string $our_host Site host; defaults to home_url()'s.
@@ -95,40 +85,13 @@ function snt_ml_link_target_path( $href, $our_host = null ) {
 }
 
 /**
- * The note slug an href points at: the last segment of its path, or ''.
- *
- * @param string $href     Raw href attribute value.
- * @param string $our_host Site host; defaults to home_url()'s.
- * @return string
- */
-function snt_ml_link_target_slug( $href, $our_host = null ) {
-	$path  = snt_ml_link_target_path( $href, $our_host );
-	$parts = explode( '/', $path );
-	return '' === $path ? '' : (string) end( $parts );
-}
-
-/**
- * Published notes that nothing in the corpus links to.
- *
- * Subjects and sources are both PUBLISHED only, deliberately. A draft linking
- * to a note does not make that note reachable today, and a draft is not itself
- * publicly reachable — counting either would report a fabric that does not
- * exist yet. (This is the one place this pipeline diverges from its siblings,
- * which walk all five statuses for pre-publish collision checking. Different
- * question, different corpus.)
- *
- * @param int $limit Maximum rows returned; clamped to SNT_ML_ISOLATION_MAX.
- * @return array{ok:bool,isolated:array,isolated_count:int,isolated_total:int,posts_scanned:int,truncated:bool,scanned_at:int}
- */
-/**
  * The link graph over published notes. PURE over post objects (v13.65.0):
  * slug => {post_id, title, slug, status, inbound, outbound, linked_from}.
  *
  * A target is counted ONCE per source (two links from one note are one
  * edge), self-links are not reachability, and a link to anything that is
- * not a published note is not an edge. Extracted from the isolation walk so
- * the same graph can answer "how many notes link to THIS one" for the
- * coverage and disagreement readers without a second parser.
+ * not a published note is not an edge. It answers "how many notes link to
+ * THIS one" for the coverage and disagreement readers.
  *
  * @param array  $posts WP_Post-like objects (ID, post_name, post_title, post_status, post_content).
  * @param string $host  The site host.
@@ -179,50 +142,4 @@ function snt_ml_link_graph( $posts, $host ) {
 		}
 	}
 	return $rows;
-}
-
-function snt_ml_link_isolation( $limit = 50 ) {
-	$limit = max( 1, min( SNT_ML_ISOLATION_MAX, (int) $limit ) );
-	$host  = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-
-	$posts = snt_corpus_fetch_posts( 'publish', 'post' );
-	$graph = snt_ml_link_graph( $posts, $host );
-	$rows  = array();
-	$inbound = array();
-	$outbound = array();
-	foreach ( $graph as $slug => $g ) {
-		$rows[ $slug ]     = array( 'post_id' => $g['post_id'], 'title' => $g['title'], 'slug' => $slug, 'status' => $g['status'], 'outbound_count' => 0 );
-		$inbound[ $slug ]  = $g['inbound'];
-		$outbound[ $slug ] = $g['outbound'];
-	}
-
-	$isolated = array();
-	foreach ( $rows as $slug => $row ) {
-		if ( 0 !== $inbound[ $slug ] ) {
-			continue;
-		}
-		$row['outbound_count'] = (int) $outbound[ $slug ];
-		$isolated[]            = $row;
-	}
-
-	// Worst first: a note isolated in BOTH directions (nothing points at it and
-	// it points nowhere) is more stranded than a dead end that links out.
-	usort( $isolated, static function ( $a, $b ) {
-		$by_out = $a['outbound_count'] <=> $b['outbound_count'];
-		return 0 !== $by_out ? $by_out : $a['post_id'] <=> $b['post_id'];
-	} );
-
-	$total    = count( $isolated );
-	$isolated = array_slice( $isolated, 0, $limit );
-
-	return array(
-		'ok'             => true,
-		'isolated'       => $isolated,
-		'isolated_count' => count( $isolated ),
-		// The TRUE total, always — so a cap can never read as "that is all there is".
-		'isolated_total' => $total,
-		'posts_scanned'  => count( $rows ),
-		'truncated'      => $total > count( $isolated ),
-		'scanned_at'     => time(),
-	);
 }

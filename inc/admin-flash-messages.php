@@ -111,7 +111,6 @@ function sn_admin_flash_messages() {
 		'tag_prune_error'           => array( 'error', 'Could not delete the selected tags.' ),
 		'login_empty'               => array( 'error', 'Login slug cannot be empty.' ),
 		'login_failed'              => array( 'error', 'Login slug save failed.' ),
-		'cf_purged_ok'              => array( 'success', 'Cloudflare zone purge dispatched.' ),
 		'cf_purged_unconfigured'    => array( 'warning', 'Cloudflare not configured: set the API token and zone ID first.' ),
 		'cf_monitor_refreshed'      => array( 'success', 'Cloudflare monitor refreshed: token, zone, firewall and edge posture read.' ),
 		'keyring_saved'             => array( 'success', 'Credentials saved. Press Verify all to check them.' ),
@@ -186,7 +185,6 @@ function sn_admin_flash_messages() {
 		'scheduled_reads_saved'      => array( 'success', 'Scheduled read-only runs settings saved.' ),
 		'scheduled_reads_ran'        => array( 'success', 'Read-only run completed; the outcome is in Scheduled read-only runs.' ),
 		'scheduled_reads_run_failed' => array( 'error', 'The read-only run could not execute (MCP door unavailable).' ),
-		'monitoring_url_not_https'  => array( 'error', 'Heartbeat URL must start with <code>https://</code>: the setting was cleared. Re-enter a secure URL.' ),
 		'perf_saved'                => array( 'success', 'Performance settings saved.' ),
 		'analytics_exclude_saved'   => array( 'success', 'Visit-exclusion settings saved.' ),
 		'analytics_exclude_unchanged' => array( 'info', 'No changes to save.' ),
@@ -280,7 +278,7 @@ function sn_admin_flash_messages() {
 }
 
 /**
- * Decode a NEW-format 'analytics_funnels_invalid_<line>k<kind>[-…]' suffix
+ * Decode an 'analytics_funnels_invalid_<line>k<kind>[-…]' suffix
  * (reason-surfacing task) — already whitelisted to [0-9k-] and length-capped
  * by the caller — into a list of {line,text} reason lines, or null when the
  * suffix cannot be trusted at all: ANY malformed/out-of-range pair, or the
@@ -427,10 +425,6 @@ function sn_admin_flash_to_notice( $flash ) {
 		return array( 'error', 'Insights scan failed, but no diagnostic was recorded. Re-run the scan; if it recurs, check the PHP error log.' );
 	}
 	// Count-prefixed codes — parse the trailing int into the message template.
-	if ( 0 === strpos( $flash, 'rt_applied_' ) ) {
-		$count = (int) substr( $flash, strlen( 'rt_applied_' ) );
-		return array( 'success', sprintf( '%d post(s) cleaned. Reading-time cache rebuilt.', $count ) );
-	}
 	if ( 0 === strpos( $flash, 'cleared_' ) ) {
 		$count = (int) substr( $flash, strlen( 'cleared_' ) );
 		return array( 'success', $count . ' database override(s) cleared. Site is reading from theme files.' );
@@ -443,46 +437,29 @@ function sn_admin_flash_to_notice( $flash ) {
 	// sn_handle_analytics_funnels_save() (inc/admin-post-actions/analytics.php) encodes
 	// bad line(s) straight into the flash code, so nothing was saved AND the
 	// notice can point at exactly which line(s) to fix, no transient plumbing
-	// required. Two formats decode here:
-	//   - NEW: '<line>k<kindIndex>[-<line>k<kindIndex>…]' (e.g. '2k4-7k1') —
-	//     carries which of the six SN_ANALYTICS_FUNNELS_ERR_KINDS fired on each
-	//     line, so the notice can show the OWNER-FACING reason, not just "check
-	//     line N".
-	//   - LEGACY (back-compat, pre-reason-surfacing): a bare '-'-joined line
-	//     list (e.g. '2-4') with no 'k' — renders the old generic "Check line
-	//     N." copy, unchanged, so a stale bookmark/browser-history replay of an
-	//     old redirect URL still resolves to something sensible.
+	// required. The suffix is '<line>k<kindIndex>[-<line>k<kindIndex>…]' (e.g.
+	// '2k4-7k1'): it carries which of the six SN_ANALYTICS_FUNNELS_ERR_KINDS
+	// fired on each line, so the notice can show the OWNER-FACING reason, not
+	// just "check line N".
 	if ( 0 === strpos( $flash, 'analytics_funnels_invalid' ) ) {
 		$suffix = trim( substr( $flash, strlen( 'analytics_funnels_invalid' ) ), '_' );
 		// T2/T3-review hardening: $flash already passed through sanitize_text_field()
 		// upstream (inc/admin-page.php / inc/analytics-dashboard-page.php), but that
 		// strips tags, not arbitrary characters — a hand-crafted ?sn_flash=…_<junk>
 		// suffix could still carry stray quotes/unicode/overlong runs into this
-		// notice. On the legitimate path the suffix is ONLY EVER digits joined by
-		// '-' (legacy) or by '-' with a single 'k' inside each pair (current), so
-		// whitelist to EXACTLY that charset and cap the length before it reaches
-		// the UI. Worst-case NEW-format length: 5 pairs of "9999k5" (6 chars) +
-		// 4 '-' separators = 34 chars — safely inside the pre-existing 40-char cap.
+		// notice. On the legitimate path the suffix is ONLY EVER digits with a
+		// single 'k' inside each pair and '-' between pairs, so whitelist to
+		// EXACTLY that charset and cap the length before it reaches the UI.
+		// Worst-case length: 5 pairs of "9999k5" (6 chars) + 4 '-' separators =
+		// 34 chars, safely inside the 40-char cap.
 		$suffix = substr( preg_replace( '/[^0-9k\-]/', '', $suffix ), 0, 40 );
 
-		if ( false !== strpos( $suffix, 'k' ) ) {
-			$pairs = sn_analytics_funnels_decode_pairs( $suffix );
-			if ( null !== $pairs ) {
-				$lines = array();
-				foreach ( $pairs as $pair ) {
-					$lines[] = esc_html( 'Line ' . $pair['line'] . ': ' . $pair['text'] );
-				}
-				return array( 'error', 'Funnels not saved: nothing changed.' . ( $lines ? ( '<br>' . implode( '<br>', $lines ) ) : '' ) );
-			}
-			// Malformed/hostile pair code (garbage token, out-of-range kind/line,
-			// or the shared kind-message source not loaded on this page) —
-			// degrade to the generic message rather than guess at partial detail.
-			return array( 'error', 'Funnels not saved: nothing changed.' );
+		// A bare code, or one that does not decode in full, gives the general message.
+		$lines = '';
+		foreach ( (array) sn_analytics_funnels_decode_pairs( $suffix ) as $pair ) {
+			$lines .= '<br>' . esc_html( 'Line ' . $pair['line'] . ': ' . $pair['text'] );
 		}
-
-		// Legacy bare-line format (back-compat, unchanged from pre-reason-surfacing).
-		$detail = '' !== $suffix ? ( ' Check line' . ( false !== strpos( $suffix, '-' ) ? 's ' : ' ' ) . str_replace( '-', ', ', $suffix ) . '.' ) : '';
-		return array( 'error', 'Funnels not saved: nothing changed.' . $detail );
+		return array( 'error', 'Funnels not saved: nothing changed.' . $lines );
 	}
 
 	// Id-prefixed codes — static message; the id is consumed elsewhere

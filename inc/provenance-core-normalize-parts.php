@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: Notes provenance commit-chain core, the normalization (the active check, the note UID, normalize v1 and v2, the block-text expansion, the canonical JSON and its sort helpers).
+ * Signal & Noise Tools: Notes provenance commit-chain core, the normalization (the active check, the note UID, normalize v1 and v2, the block-text expansion, the canonical JSON and its sort helper).
  *
  * Split from inc/provenance-core.php (house line cap, 2026-10-15); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -211,7 +211,7 @@ function sn_prov_canonical_json( array $data ) {
  * @param array $data
  */
 function sn_prov_ksort_recursive( array &$data ) {
-	if ( ! sn_prov_is_list( $data ) ) {
+	if ( ! array_is_list( $data ) ) {
 		ksort( $data, SORT_STRING );
 	}
 	foreach ( $data as &$value ) {
@@ -220,24 +220,5 @@ function sn_prov_ksort_recursive( array &$data ) {
 		}
 	}
 	unset( $value );
-}
-
-/**
- * array_is_list() polyfill (native since PHP 8.1; target is 8.0).
- *
- * @param array $arr
- * @return bool
- */
-function sn_prov_is_list( array $arr ) {
-	if ( function_exists( 'array_is_list' ) ) {
-		return array_is_list( $arr );
-	}
-	$i = 0;
-	foreach ( $arr as $k => $unused ) {
-		if ( $k !== $i++ ) {
-			return false;
-		}
-	}
-	return true;
 }
 

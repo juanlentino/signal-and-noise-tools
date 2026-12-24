@@ -244,10 +244,9 @@ function sn_mcp_telemetry_error_code_allowed( $code ) {
  * TRUNCATION, not refusal: change_type and dimensions refuse rather than cut,
  * because a half-list misrepresents a bounded set. A message is prose, and its
  * first 255 bytes are still true — the leading clause of a provider error is
- * where the cause lives. mb_substr() (when available) keeps the cut off a
- * multibyte boundary so the column never receives a broken UTF-8 tail; the
- * bound is applied in BYTES afterwards because the column is VARCHAR(255) and
- * the storage limit is what has to hold.
+ * where the cause lives. mb_strcut() counts the bound in BYTES and never cuts
+ * inside a character; mb_scrub() first replaces a byte that is not valid
+ * UTF-8, so the column always receives valid text.
  *
  * @since 13.48.0
  * @param mixed $error A WP_Error (or test stand-in) exposing get_error_message().
@@ -265,20 +264,7 @@ function sn_mcp_telemetry_error_detail( $error ) {
 	if ( '' === $message ) {
 		return null;
 	}
-	if ( strlen( $message ) <= SN_MCP_TELEMETRY_ERROR_DETAIL_MAX ) {
-		return $message;
-	}
-	if ( function_exists( 'mb_substr' ) ) {
-		// Cut on a CHARACTER boundary first, then re-check the BYTE bound: a
-		// 255-character cut can still exceed 255 bytes in multibyte prose, and
-		// the column bound is bytes.
-		$cut = mb_substr( $message, 0, SN_MCP_TELEMETRY_ERROR_DETAIL_MAX );
-		while ( '' !== $cut && strlen( $cut ) > SN_MCP_TELEMETRY_ERROR_DETAIL_MAX ) {
-			$cut = mb_substr( $cut, 0, mb_strlen( $cut ) - 1 );
-		}
-		return '' === $cut ? null : $cut;
-	}
-	return substr( $message, 0, SN_MCP_TELEMETRY_ERROR_DETAIL_MAX );
+	return mb_strcut( mb_scrub( $message, 'UTF-8' ), 0, SN_MCP_TELEMETRY_ERROR_DETAIL_MAX, 'UTF-8' );
 }
 
 /**
@@ -375,10 +361,5 @@ function sn_mcp_telemetry_result_count( $out ) {
 	if ( ! is_array( $out ) ) {
 		return null;
 	}
-	if ( function_exists( 'array_is_list' ) ) {
-		return array_is_list( $out ) ? count( $out ) : null;
-	}
-	// Defensive fallback only — composer.json requires php>=8.3, so
-	// array_is_list() (8.1+) is always available in practice.
-	return array_keys( $out ) === range( 0, count( $out ) - 1 ) ? count( $out ) : null;
+	return array_is_list( $out ) ? count( $out ) : null;
 }

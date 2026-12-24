@@ -17,7 +17,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Live-probe one worker. Cache-backed. Returns normalized probe result:
  *   { ok:bool, live:string, commit:string, error:string }
- * live is "unprobeable" when the registry has no probe_url (null).
  *
  * @param string               $id    Registry key.
  * @param array<string,mixed>  $cfg   Registry entry.
@@ -35,29 +34,21 @@ function snt_deploy_worker_live_probe( $id, array $cfg, $force = false ) {
 		}
 	}
 
-	// Explicit null probe_url = no public version route. Honest unprobeable.
-	if ( array_key_exists( 'probe_url', $cfg ) && null === $cfg['probe_url'] ) {
-		$result = array(
-			'ok'     => false,
-			'live'   => 'unprobeable',
-			'commit' => '',
-			'error'  => 'unprobeable',
-		);
-		set_transient( $key, $result, SNT_DEPLOY_WORKER_LIVE_TTL_OK );
-		return $result;
-	}
-
-	$url = isset( $cfg['probe_url'] ) ? (string) $cfg['probe_url'] : '';
-	if ( '' === $url ) {
+	// A failed reading is kept only briefly: config may appear mid-session.
+	$fail = static function ( $error ) use ( $key ) {
 		$result = array(
 			'ok'     => false,
 			'live'   => '',
 			'commit' => '',
-			'error'  => 'no-endpoint',
+			'error'  => $error,
 		);
-		// Don't cache hard — config may appear mid-session.
 		set_transient( $key, $result, SNT_DEPLOY_WORKER_LIVE_TTL_FAIL );
 		return $result;
+	};
+
+	$url = isset( $cfg['probe_url'] ) ? (string) $cfg['probe_url'] : '';
+	if ( '' === $url ) {
+		return $fail( 'no-endpoint' );
 	}
 
 	$host = (string) wp_parse_url( $url, PHP_URL_HOST );
@@ -65,14 +56,7 @@ function snt_deploy_worker_live_probe( $id, array $cfg, $force = false ) {
 		|| 'https' !== wp_parse_url( $url, PHP_URL_SCHEME )
 		|| ( function_exists( 'sn_ssrf_host_blocked' ) && sn_ssrf_host_blocked( $host ) )
 	) {
-		$result = array(
-			'ok'     => false,
-			'live'   => '',
-			'commit' => '',
-			'error'  => 'blocked',
-		);
-		set_transient( $key, $result, SNT_DEPLOY_WORKER_LIVE_TTL_FAIL );
-		return $result;
+		return $fail( 'blocked' );
 	}
 
 	$response = wp_remote_get(
@@ -89,39 +73,18 @@ function snt_deploy_worker_live_probe( $id, array $cfg, $force = false ) {
 	);
 
 	if ( is_wp_error( $response ) ) {
-		$result = array(
-			'ok'     => false,
-			'live'   => '',
-			'commit' => '',
-			'error'  => 'network',
-		);
-		set_transient( $key, $result, SNT_DEPLOY_WORKER_LIVE_TTL_FAIL );
-		return $result;
+		return $fail( 'network' );
 	}
 
 	$code = (int) wp_remote_retrieve_response_code( $response );
 	// 503 is accepted for status endpoints that report degraded state with a body.
 	if ( 200 !== $code && 503 !== $code ) {
-		$result = array(
-			'ok'     => false,
-			'live'   => '',
-			'commit' => '',
-			'error'  => 'http-' . $code,
-		);
-		set_transient( $key, $result, SNT_DEPLOY_WORKER_LIVE_TTL_FAIL );
-		return $result;
+		return $fail( 'http-' . $code );
 	}
 
 	$json = json_decode( wp_remote_retrieve_body( $response ), true );
 	if ( ! is_array( $json ) ) {
-		$result = array(
-			'ok'     => false,
-			'live'   => '',
-			'commit' => '',
-			'error'  => 'bad-response',
-		);
-		set_transient( $key, $result, SNT_DEPLOY_WORKER_LIVE_TTL_FAIL );
-		return $result;
+		return $fail( 'bad-response' );
 	}
 
 	// Standing zone memory: /_sn/* paths can answer as the wrong worker.
@@ -129,22 +92,11 @@ function snt_deploy_worker_live_probe( $id, array $cfg, $force = false ) {
 	$expected = isset( $cfg['worker_id'] ) ? (string) $cfg['worker_id'] : '';
 	$got      = isset( $json['worker'] ) ? (string) $json['worker'] : '';
 	if ( '' !== $expected && '' !== $got && $expected !== $got ) {
-		$result = array(
-			'ok'     => false,
-			'live'   => '',
-			'commit' => '',
-			'error'  => 'wrong-worker',
-		);
-		set_transient( $key, $result, SNT_DEPLOY_WORKER_LIVE_TTL_FAIL );
-		return $result;
+		return $fail( 'wrong-worker' );
 	}
 
-	$version_path = isset( $cfg['version_path'] ) ? (string) $cfg['version_path'] : 'version';
-	$commit_path  = array_key_exists( 'commit_path', $cfg ) ? $cfg['commit_path'] : 'source_commit';
-	$raw_version  = snt_deploy_json_path( $json, $version_path );
-	$raw_commit   = ( null === $commit_path || '' === $commit_path )
-		? null
-		: snt_deploy_json_path( $json, (string) $commit_path );
+	$raw_version = $json['version'] ?? null;
+	$raw_commit  = $json['source_commit'] ?? null;
 
 	$live = '';
 	if ( is_scalar( $raw_version ) && null !== $raw_version && '' !== (string) $raw_version ) {
@@ -167,7 +119,7 @@ function snt_deploy_worker_live_probe( $id, array $cfg, $force = false ) {
 	// lands at INSTALL time, so it is made observable here rather than
 	// refused anywhere.
 	if ( isset( $cfg['contract_path'] ) && '' !== (string) $cfg['contract_path'] && defined( 'SN_REMOTE_CONTRACT_VERSION' ) ) {
-		$raw_contract  = snt_deploy_json_path( $json, (string) $cfg['contract_path'] );
+		$raw_contract  = $json[ (string) $cfg['contract_path'] ] ?? null;
 		$contract_live = is_scalar( $raw_contract ) && null !== $raw_contract ? (string) $raw_contract : '';
 		$result['contract_live']     = $contract_live;
 		$result['contract_expected'] = (string) SN_REMOTE_CONTRACT_VERSION;
@@ -188,8 +140,8 @@ function snt_deploy_worker_live_probe( $id, array $cfg, $force = false ) {
 
 /**
  * Whether the cached newest tag is older than the version actually running.
- * PURE. Only a real version pair counts: '' or "unprobeable" is not a newer
- * live version, it is no reading.
+ * PURE. Only a real version pair counts: '' is not a newer live version, it is
+ * no reading.
  *
  * @param string $live   Probed version.
  * @param string $latest Cached newest tag (no leading v).
@@ -198,20 +150,20 @@ function snt_deploy_worker_live_probe( $id, array $cfg, $force = false ) {
 function snt_deploy_worker_tag_is_stale( $live, $latest ) {
 	$live   = (string) $live;
 	$latest = (string) $latest;
-	return '' !== $live && 'unprobeable' !== $live && '' !== $latest && version_compare( $live, $latest, '>' );
+	return '' !== $live && '' !== $latest && version_compare( $live, $latest, '>' );
 }
 
 /**
  * Compare live vs latest into ok | behind | unknown.
  *
- * @param string $live   Probed version, "unprobeable", or ''.
+ * @param string $live   Probed version, or ''.
  * @param string $latest Latest tag version (no leading v), or ''.
  * @return string
  */
 function snt_deploy_worker_state( $live, $latest ) {
 	$live   = (string) $live;
 	$latest = (string) $latest;
-	if ( '' === $live || 'unprobeable' === $live || '' === $latest ) {
+	if ( '' === $live || '' === $latest ) {
 		return 'unknown';
 	}
 	if ( version_compare( $live, $latest, '<' ) ) {

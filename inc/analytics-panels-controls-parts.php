@@ -63,8 +63,7 @@ function snt_an_range_pills( $param, $allowed, $active_value, $opts = array() ) 
 
 /**
  * THE k/v table (D5 §4): one postbox table for "primary label + N numeric
- * columns" rows — the ranked/dimensional-breakdown shape shared by the edge
- * dim tables and login-defense's attacker top-tables. Domain-agnostic like
+ * columns" rows, the ranked/dimensional-breakdown shape. Domain-agnostic like
  * snt_an_trend_svg(): it never formats or translates a value itself — every
  * cell arrives as a PRE-FORMATTED string (number_format_i18n(), snt_edge_fmt_bytes(),
  * translated column labels, …), assembled by the caller.
@@ -77,9 +76,7 @@ function snt_an_range_pills( $param, $allowed, $active_value, $opts = array() ) 
  *    $cols[0] is the primary row-label column (bold, class="column-primary");
  *    every column after it is numeric (class="num", the house right-align
  *    idiom). $rows is a list of rows, each itself a plain list of cell
- *    strings aligned 1:1 with $cols. Adopters: snt_edge_render_dim()
- *    (inc/edge-admin.php) and sn_login_defense_render_top_table()
- *    (inc/login-defense-analytics.php) — both stay on this form, unchanged.
+ *    strings aligned 1:1 with $cols.
  *
  * 2. COLUMN-SPEC mode (9.43.x, holdout retirement): $cols[0] is an array, so
  *    every column must be array{ label: string (pre-translated by the
@@ -118,10 +115,7 @@ function snt_an_range_pills( $param, $allowed, $active_value, $opts = array() ) 
  *     @type string $empty        Diagnostic why-text for the empty fold
  *                                 (forwarded verbatim to snt_an_note_empty()).
  *     @type string $header_meta  Forwarded to snt_an_panel_open() (small muted
- *                                 note right of the panel title). Unused by
- *                                 today's two string-list adopters; kept as a
- *                                 passthrough seam since the primitive already
- *                                 supports it.
+ *                                 note right of the panel title).
  *     @type bool   $data_colname Emit data-colname="<label>" on EVERY <td>,
  *                                 the primary cell included (#1228: the
  *                                 primary-exclusion this docblock used to
@@ -131,13 +125,7 @@ function snt_an_range_pills( $param, $allowed, $active_value, $opts = array() ) 
  *                                 tables no longer wear .wp-list-table, so the
  *                                 render never carried the exclusion; the
  *                                 attribute is inert today and kept as honest
- *                                 column metadata). Default false. Both string-list
- *                                 adopters keep their pre-adoption default
- *                                 (edge: true, login-defense: false); both
- *                                 spec-mode adopters (posts leaderboard,
- *                                 lifecycle refresh queue) pass true — they
- *                                 always carried per-cell data-colname before
- *                                 migrating here.
+ *                                 column metadata). Default false.
  *     @type string $footer       PRE-BUILT HTML appended right after
  *                                 </table>, still INSIDE the panel, before it
  *                                 closes (the lifecycle refresh-queue's
@@ -154,9 +142,9 @@ function snt_an_range_pills( $param, $allowed, $active_value, $opts = array() ) 
  *                                 byte-identical to every adopter before it.
  * }
  * @since 9.41.0 THE k/v table, string-list mode only.
- * @since 9.43.x Column-spec mode + $opts['footer'] — the posts leaderboard
+ * @since 9.43.x Column-spec mode + $opts['footer']: the posts leaderboard
  *               and lifecycle refresh-queue holdouts noted above adopt here;
- *               string-list mode and its two existing adopters are unchanged.
+ *               string-list mode is unchanged.
  */
 function snt_an_kv_table( $title, $rows, $cols, $opts = array() ) {
 	if ( empty( $rows ) ) {

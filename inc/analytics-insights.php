@@ -59,8 +59,8 @@ function snt_analytics_render_signal_chip( $signal ) {
  * a static "Full insights (N signals)" indicator. Expanded = the full digest
  * narrative, the remaining chips (chip 0 never repeats), and the methods-note
  * footer. Data flow unchanged from v9.30.0/v9.36.0: sn_analytics_digest() over
- * sn_analytics_signals() with the tuned opts; digest → narrate() → honest
- * "needs ~2 weeks" note fallback chain intact. Zero JS — WAI-APG disclosure
+ * sn_analytics_signals() with the tuned opts; an empty digest leaves the honest
+ * "needs ~2 weeks" note. Zero JS: WAI-APG disclosure
  * semantics come free with <details>/<summary>.
  *
  * @param string $from        Window start (Y-m-d).
@@ -75,25 +75,18 @@ function snt_analytics_render_insights_band( $from, $to, $class, $granularity ) 
 	$opts    = function_exists( 'sn_analytics_signal_opts' ) ? sn_analytics_signal_opts() : array();
 	$signals = sn_analytics_signals( $from, $to, $class, $opts );
 	$summary = function_exists( 'sn_analytics_range_totals' ) ? sn_analytics_range_totals( (string) $from, (string) $to, $class ) : array();
-	if ( function_exists( 'sn_analytics_digest' ) ) {
-		// v9.38.0 (D2): the digest is the screen's ONE voice — feed it the top
-		// deterministic recommendation so the start-here thread survives the
-		// recs-brief retirement. Cards are memoized per request (see
-		// sn_analytics_recommendations) — cheap on every view.
-		$top_action = '';
-		if ( function_exists( 'sn_analytics_recommendations' ) ) {
-			$rec_cards  = sn_analytics_recommendations();
-			$top_action = trim( (string) ( $rec_cards[0]['title'] ?? '' ) );
-		}
-		$d    = sn_analytics_digest( $summary, $signals, $top_action );
-		$narr = array( 'narrative' => (string) ( $d['digest'] ?? '' ), 'source' => (string) ( $d['source'] ?? 'fallback' ) );
-	} else {
-		$narr = function_exists( 'sn_analytics_narrate' )
-			? sn_analytics_narrate( $summary, $signals )
-			: array( 'narrative' => '', 'source' => 'fallback' );
+	// v9.38.0 (D2): the digest is the screen's ONE voice: feed it the top
+	// deterministic recommendation so the start-here thread survives the
+	// recs-brief retirement. Cards are memoized per request (see
+	// sn_analytics_recommendations), so this is cheap on every view.
+	$top_action = '';
+	if ( function_exists( 'sn_analytics_recommendations' ) ) {
+		$rec_cards  = sn_analytics_recommendations();
+		$top_action = trim( (string) ( $rec_cards[0]['title'] ?? '' ) );
 	}
+	$digest = sn_analytics_digest( $summary, $signals, $top_action );
 
-	$narrative = trim( (string) $narr['narrative'] );
+	$narrative = trim( (string) ( $digest['digest'] ?? '' ) );
 	$has_narr  = '' !== $narrative;
 	$lead      = $has_narr
 		? snt_analytics_headline_lead( $narrative )
@@ -115,7 +108,7 @@ function snt_analytics_render_insights_band( $from, $to, $class, $granularity ) 
 	echo '</summary>';
 	echo '<div class="sn-an-headline-body">';
 	if ( $has_narr ) {
-		echo '<div class="sn-an-insights-narrative" data-source="' . esc_attr( (string) $narr['source'] ) . '">' . wp_kses_post( $narrative ) . '</div>';
+		echo '<div class="sn-an-insights-narrative" data-source="' . esc_attr( (string) ( $digest['source'] ?? 'fallback' ) ) . '">' . wp_kses_post( $narrative ) . '</div>';
 	}
 	if ( $count > 1 ) {
 		echo '<div class="sn-an-signal-chips">';

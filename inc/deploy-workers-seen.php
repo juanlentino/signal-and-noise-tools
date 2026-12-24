@@ -24,7 +24,7 @@ const SNT_DEPLOY_WORKERS_SEEN_OPT = 'snt_deploy_workers_seen';
  * The log after one probe read. PURE.
  *
  * Shape: { since: int, workers: { id: { version, at|null, pending? } }, last: { id, version, at }|null }.
- * A version that is not a reading ('' or "unprobeable") changes nothing.
+ * No reading ('') changes nothing.
  *
  * @param mixed  $log     The stored log (anything not an array starts a new one).
  * @param string $id      Worker id.
@@ -36,7 +36,7 @@ function snt_deploy_workers_seen_merge( $log, $id, $version, $now ) {
 	$log = is_array( $log ) ? $log : array();
 	$log += array( 'since' => (int) $now, 'workers' => array(), 'last' => null );
 	$version = (string) $version;
-	if ( '' === $version || 'unprobeable' === $version ) {
+	if ( '' === $version ) {
 		return $log;
 	}
 	$was = $log['workers'][ $id ] ?? null;

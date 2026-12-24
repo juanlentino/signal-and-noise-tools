@@ -68,7 +68,7 @@ function current_user_can( $cap, ...$args ) { $GLOBALS['__rc_asked']++; return i
 
 $GLOBALS['__rc_abilities'] = array();
 function wp_register_ability( $slug, $args ) { $GLOBALS['__rc_abilities'][ $slug ] = $args; }
-foreach ( array( 'abilities-permission-helpers.php', 'abilities-watches.php', 'abilities-sn-posts.php', 'abilities-provenance.php', 'abilities-corpus-integrity.php', 'abilities-system-register-parts.php', 'uptime-status.php', 'abilities-analytics-sections.php', 'abilities-remote-set-parts.php' ) as $f ) {
+foreach ( array( 'abilities-permission-helpers.php', 'abilities-watches.php', 'abilities-sn-posts.php', 'abilities-provenance.php', 'abilities-corpus-integrity.php', 'abilities-system-register-parts.php', 'uptime-status.php', 'abilities-health.php', 'abilities-analytics-sections.php', 'abilities-remote-set-parts.php' ) as $f ) {
 	require_once __DIR__ . '/../inc/' . $f;
 }
 do_action( 'wp_abilities_api_init' );

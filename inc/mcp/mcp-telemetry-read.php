@@ -54,7 +54,7 @@ function sn_mcp_telemetry_slug_reachable( $slug ) {
 		return false;
 	}
 	try {
-		$tool = sn_mcp_project_tool( $ability, sn_mcp_telemetry_door_for_slug( $slug ) );
+		$tool = sn_mcp_project_tool( $ability ); // The door only picks the annotations, which nothing reads here.
 	} catch ( \Throwable $e ) {
 		return false;
 	}
@@ -62,23 +62,8 @@ function sn_mcp_telemetry_slug_reachable( $slug ) {
 }
 
 /**
- * Which door curates this slug. Read door wins when a slug is on both, because
- * the read door is the wider surface and the conservative attribution.
- *
- * @param string $slug
- * @return string
- */
-function sn_mcp_telemetry_door_for_slug( $slug ) {
-	$read = function_exists( 'sn_mcp_allowlist' ) ? sn_mcp_allowlist() : array();
-	// A remote twin is read-only by construction, so it projects as a read.
-	$remote = function_exists( 'sn_mcp_remote_slugs' ) ? sn_mcp_remote_slugs() : array();
-	return in_array( $slug, array_merge( $read, $remote ), true ) ? SN_MCP_DOOR_READ : SN_MCP_DOOR_RW;
-}
-
-/**
  * The door a slug is listed on: read, remote or rw ('' when on none). For
- * the closed-door gate (mcp-telemetry-read-parts.php); projection keeps
- * sn_mcp_telemetry_door_for_slug().
+ * the closed-door gate (mcp-telemetry-read-parts.php).
  *
  * @param string $slug Ability slug.
  * @return string

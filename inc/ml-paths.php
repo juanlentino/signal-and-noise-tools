@@ -5,7 +5,7 @@
  * The build side is one additive line in inc/ml-artifacts.php (each stored
  * cluster gains a 'path' — the deterministic chain snt_ml_cluster_path()
  * computes while the vectors are in memory). This file is everything that
- * READS it: the per-post resolver and the pipeline gate. Render lives in
+ * READS it: the per-post resolver. Render lives in
  * inc/ml-paths-render.php; the THEME places the shortcode (the related-notes
  * pattern — plugin owns the renderer, theme owns the placement).
  *
@@ -76,41 +76,5 @@ if ( ! function_exists( 'snt_ml_path_for_post' ) ) {
 			return null;
 		}
 		return array();
-	}
-}
-
-if ( ! function_exists( 'snt_ml_pipeline_reading_path' ) ) {
-	/**
-	 * 'reading-path' pipeline: the chain one post sits on.
-	 *
-	 * Thin gate over snt_ml_path_for_post(). Mirrors the 'related' pipeline's
-	 * envelope discipline: not-built is a 503 the caller can distinguish from
-	 * the REAL "on no path" answer, which is ok:true with path:null.
-	 *
-	 * @param array $args { @type int $post_id Required. }
-	 * @return array|WP_Error
-	 */
-	function snt_ml_pipeline_reading_path( $args ) {
-		$args    = (array) $args;
-		$post_id = isset( $args['post_id'] ) ? (int) $args['post_id'] : 0;
-		if ( $post_id <= 0 ) {
-			return new WP_Error(
-				'snt_ml_invalid_args',
-				'reading-path pipeline requires a positive integer post_id.',
-				array( 'status' => 400 )
-			);
-		}
-		$row = snt_ml_path_for_post( $post_id );
-		if ( null === $row ) {
-			return new WP_Error(
-				'snt_ml_not_built',
-				'ML artifacts are not built yet (or predate the path field); the reading paths are unavailable.',
-				array( 'status' => 503 )
-			);
-		}
-		return array(
-			'ok'   => true,
-			'path' => array() === $row ? null : $row,
-		);
 	}
 }

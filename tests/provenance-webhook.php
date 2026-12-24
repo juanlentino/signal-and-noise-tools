@@ -156,26 +156,6 @@ if ( ! function_exists( 'get_posts' ) ) {
 }
 
 // ── v9.21.1 outbound-hardening stubs (CMA LOW-1) ──────────────────────────
-$GLOBALS['__pv_http_get'] = array(); // captured wp_remote_get calls: [ url, args ]
-$GLOBALS['__pv_ver_body'] = array( 'version' => '3.1.0' ); // GET /_sn/version body
-if ( ! function_exists( 'wp_remote_get' ) ) {
-	function wp_remote_get( $url, $args = array() ) {
-		$GLOBALS['__pv_http_get'][] = array( $url, $args );
-		return array( 'response' => array( 'code' => 200 ), 'body' => wp_json_encode( $GLOBALS['__pv_ver_body'] ) );
-	}
-}
-if ( ! function_exists( 'get_transient' ) ) {
-	function get_transient( $k ) {
-		return $GLOBALS['__pv_transients'][ $k ] ?? false; }
-}
-if ( ! function_exists( 'set_transient' ) ) {
-	function set_transient( $k, $v, $ttl = 0 ) {
-		$GLOBALS['__pv_transients'][ $k ] = $v;
-		return true; }
-}
-if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
-	define( 'MINUTE_IN_SECONDS', 60 );
-}
 // Faithful wp_http_validate_url: http/https + host only. The 169.254 / encoded-IP
 // blocking is the plugin's OWN sn_ssrf_host_blocked() guard — this stub must not
 // fake it or the metadata cases would give false assurance (mirrors tests/webhooks.php).
@@ -592,20 +572,6 @@ $GLOBALS['__pv_http'] = array();
 $sw2 = sn_prov_run_sweep();
 wh_true( empty( $sw2['ok'] ) && 'blocked' === ( $sw2['error'] ?? '' ), 'run_sweep blocked host → ok:false error:blocked' );
 wh_eq( 0, count( $GLOBALS['__pv_http'] ), 'run_sweep fires NO POST when blocked' );
-
-// worker_version(): redirection => 0 on the GET; returns the version; blocked → '' + no GET.
-$GLOBALS['__pv_options']['sn_prov_worker_url'] = 'https://worker.example/';
-$GLOBALS['__pv_transients'] = array();
-$GLOBALS['__pv_http_get']  = array();
-$ver = sn_prov_worker_version();
-wh_eq( '3.1.0', $ver, 'worker_version returns the probed version for an allowed host' );
-wh_eq( 0, $GLOBALS['__pv_http_get'][0][1]['redirection'] ?? -1, 'worker_version GET sets redirection => 0' );
-$GLOBALS['__pv_options']['sn_prov_worker_url'] = 'http://worker.example/';
-$GLOBALS['__pv_transients'] = array();
-$GLOBALS['__pv_http_get']  = array();
-$verb = sn_prov_worker_version();
-wh_eq( '', $verb, 'worker_version returns empty for a blocked host' );
-wh_eq( 0, count( $GLOBALS['__pv_http_get'] ), 'worker_version fires NO GET when blocked' );
 
 echo "\nTask 9: async dispatch — commit enqueues a near-term cron, no synchronous POST (INFO-1)\n";
 $GLOBALS['__pv_options']['sn_prov_worker_url']  = 'https://worker.example/';

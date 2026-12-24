@@ -42,7 +42,6 @@ echo "\nGroup: centred cosine is SIGNED, and the blend must not read that as a p
 ok( false !== strpos( $art, 'max( 0.0, (float) $lexical )' ), 'negative similarity is clamped to zero, never a penalty' );
 
 echo "\nGroup: the build says which source produced it\n";
-ok( false !== strpos( $art, 'snt_ml_last_lexical_source' ), 'the pass stamps its lexical source' );
 ok( false !== strpos( $art, "? 'embeddings' : 'tfidf'" ), 'so an embeddings build is distinguishable from a fallback one' );
 
 echo "\nGroup: the swap is reversible without a release\n";

@@ -37,9 +37,7 @@ const SN_EDGE_DB_VERSION_OPT   = 'sn_edge_db_version';
 // day's 00:00 to the query. 395 was refused every day and stored nothing.
 const SN_EDGE_BACKFILL_DAYS    = 364;
 const SN_EDGE_ROLLUP_HOOK      = 'sn_edge_rollup_cron';
-const SN_EDGE_RESAMPLE_HOOK    = 'sn_edge_resample_repair'; // 17.9.1: one-shot.
-const SN_EDGE_HONEST_FROM_OPT  = 'sn_edge_honest_from';      // First day the sampled dims count honestly.
-const SN_EDGE_RESAMPLE_LOCK    = 'sn_edge_resample_running'; // 17.9.2: one repair in flight.
+const SN_EDGE_HONEST_FROM_OPT  = 'sn_edge_honest_from';      // First day the sampled dims count honestly: a stored date, only read.
 const SN_EDGE_ERRORS_QUERY_OPT = 'sn_edge_errors_query_last'; // 17.9.3: the errors query's last outcome.
 const SN_EDGE_ERRORS_READ_OPT  = 'sn_edge_errors_read_days';  // 18.3.0: day => '' (read) or the refusal, per rollup run.
 

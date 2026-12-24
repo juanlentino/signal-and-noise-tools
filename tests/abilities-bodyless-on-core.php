@@ -70,6 +70,7 @@ $bc_files = array(
 	'abilities-corpus-integrity.php',
 	'abilities-system-register-parts.php',
 	'uptime-status.php',
+	'abilities-health.php', // the health twin reads its output schema here.
 	'abilities-analytics-sections.php',
 	'abilities-remote-set-parts.php',
 	'mcp/mcp-tools-schema-parts.php',

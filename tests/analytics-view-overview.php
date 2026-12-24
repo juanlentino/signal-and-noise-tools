@@ -886,7 +886,7 @@ ok( array( 'sn_session_rollup_read', '2026-07-04', '2026-07-10', 'human' ) === (
 	'yoy: the attention signal still reads the adjacent PREV window (signals ignore the compare control by design)' );
 ok( array( 'sn_session_rollup_read', '2025-07-11', '2025-07-17', 'human' ) === ( $sr_y[3] ?? null ),
 	'yoy: the chip basis window is the SAME dates one year earlier (the reused helper, mode-threaded)' );
-ok( 3 === count( ov_calls( 'sn_analytics_top_sources' ) ), 'yoy: sources = current + prev(signal) + yoy(chips)' );
+ok( array( '2026-07-11', '2026-07-04', '2025-07-11' ) === array_column( ov_calls( 'sn_analytics_top_sources' ), 1 ), 'yoy: sources = current + prev(signal) + yoy(chips)' );
 ok( strpos( $html_y, 'title="same period last year: 40"' ) !== false,
 	'yoy: the chip tooltip names the yoy basis: window and label switch from the SAME mode (the D2 one-frame rule)' );
 ok( strpos( $html_y, 'title="previous period:' ) === false, 'yoy: no stray prev-basis tooltips' );
@@ -1171,10 +1171,31 @@ ok( strpos( $css, '.sn-an-overview-bento > .sn-an-bento-col:only-child' ) !== fa
 	'css: a lone bento column spans the full row: no half-empty right column (review r1 F3)' );
 
 echo "\nGroup: REVIEW R1 F4: the view threads the prior depth cap into every table signal\n";
-$rr_src = snt_test_analytics_view_overview_src();
-preg_match_all( '/snt_analytics_attn_resolve_table\( [^)]*SN_OVERVIEW_PRIOR_LIMIT \)/', $rr_src, $m_rr );
-ok( 6 === count( $m_rr[0] ),
-	'source: all six resolve calls pass SN_OVERVIEW_PRIOR_LIMIT: the truncated-prior bound is live wherever the prior read is depth-capped' );
+// A row that is missing from a prior read which came back full may sit just under the last row read: no movement is claimed.
+// One row fewer and the read is complete: the same missing row is then a real 0 and flags.
+foreach ( array( 'sources' => 'value', 'campaigns' => 'value', 'country' => 'value', 'device' => 'value', 'entries' => 'path', 'exits' => 'path' ) as $rr_table => $rr_key ) {
+	$rr_row  = static fn( $name, $views ) => array( $rr_key => $name, 'views' => $views, 'visits' => $views );
+	$rr_now  = array( $rr_row( 'kept', 20 ), $rr_row( 'missing', 9 ) );
+	$rr_html = array();
+	foreach ( array( SN_OVERVIEW_PRIOR_LIMIT, SN_OVERVIEW_PRIOR_LIMIT - 1 ) as $rr_depth ) {
+		ov_seed_current();
+		ov_seed_priors_quiet();
+		$rr_prior = array( $rr_row( 'kept', 20 ) );
+		while ( count( $rr_prior ) < $rr_depth ) {
+			$rr_prior[] = $rr_row( 'other ' . count( $rr_prior ), 9 );
+		}
+		if ( in_array( $rr_table, array( 'country', 'device' ), true ) ) {
+			$GLOBALS['__ov']['dims'][ $rr_table ]                                   = $rr_now;
+			$GLOBALS['__ov']['win']['dims'][ $rr_table . '|2026-07-04|2026-07-10' ] = $rr_prior;
+		} else {
+			$GLOBALS['__ov'][ $rr_table ]                                 = $rr_now;
+			$GLOBALS['__ov']['win'][ $rr_table ]['2026-07-04|2026-07-10'] = $rr_prior;
+		}
+		$rr_html[] = capture( function () { snt_analytics_render_view_overview( '2026-07-11', '2026-07-17', 'human' ); } );
+	}
+	ok( strpos( $rr_html[0], 'sn-an-attn-' ) === false && strpos( $rr_html[1], 'missing: views 0 → 9' ) !== false,
+		"$rr_table: a row missing from a full prior read is no movement, from a complete one it is" );
+}
 
 echo "\nGroup: PART C: a FAILED prior read = attention UNKNOWN (silence, never false calm)\n";
 ov_seed_current();

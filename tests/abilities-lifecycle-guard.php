@@ -103,7 +103,14 @@ ok( isset( $hooked['wp_ability_execute_result'] ) && 'filter' === $hooked['wp_ab
 //     7.1 ships, at the arity that set declares, and registered as a filter —
 //     7.1's lifecycle hooks are filters without exception, so an `action` here
 //     means a return value core will discard.
-$shipped = sn_ability_lifecycle_hooks_71();
+$shipped = array(
+	'wp_ability_invoked'           => array( 'kind' => 'action', 'arity' => 3 ), // ($name, $input, $ability)
+	'wp_pre_execute_ability'       => array( 'kind' => 'filter', 'arity' => 4 ), // ($pre, $name, $input, $ability)
+	'wp_ability_permission_result' => array( 'kind' => 'filter', 'arity' => 4 ), // ($permission, $name, $input, $ability)
+	'wp_before_execute_ability'    => array( 'kind' => 'action', 'arity' => 3 ), // ($name, $input, $ability)
+	'wp_ability_execute_result'    => array( 'kind' => 'filter', 'arity' => 4 ), // ($result, $name, $input, $ability)
+	'wp_after_execute_ability'     => array( 'kind' => 'action', 'arity' => 4 ), // ($name, $input, $result, $ability)
+);
 ok( 6 === count( $shipped ), 'shipped set: 7.1 declares exactly six lifecycle hooks (3 actions + 3 filters this file cares about)' );
 $unknown = array();
 $wrong_arity = array();

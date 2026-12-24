@@ -459,10 +459,10 @@ filter through `snt_mr_rights_filter()`: the family must be one of
 `snt_mr_ai_training_families()`, each purpose one of `snt_mr_valid_purposes()`.
 A refused filter returns `bad_filter` with no request; it never falls back to
 an unfiltered read. The filter is part of the cache key
-(`sn_mr_rows_<days>_rights_f<family>_x<purposes>_g<generation>`), and
-`snt_mr_cache_flush()` bumps the generation (option `snt_mr_cache_gen`) instead
-of deleting every possible filtered key, so after a flush every filtered read
-refetches; unfiltered keys carry no generation and are deleted as before. Rights evidence reads the stream
+(`sn_mr_rows_<days>_rights_f<family>_x<purposes>_g<generation>`). Every key,
+filtered or not, ends in the generation (option `snt_mr_cache_gen`), and
+`snt_mr_cache_flush()` bumps it, so after a flush every `snt_mr_fetch()` goes out
+again. Rights evidence reads the stream
 once per family per pass with `exclude_purpose=dev,ops` (`SNT_MR_RIGHTS_EXCLUDE`):
 our own probes and scripted clients are not evidence of anything.
 
@@ -594,11 +594,9 @@ The numbers above are an example, not a measurement.
   An empty taxonomy refuses the record.
 - `wp sn rights-evidence dry-run <YYYY-MM>` prints the payloads a month would
   carry today (identity included); only a complete month whose start is within
-  the sensor's 90-day window can be composed. `--erratum` prints, per posted v1
-  record with a ledger path (retracted ones included), the reservation that was
-  in force, for the ledger's erratum document (a correction on the ledger is a
-  retraction, never a v2); it reads no sensor. Neither posts; Monitoring > Machine Readers has a View
-  door per held or waiting month, and Lift, Hold and Post now buttons (both twins).
+  the sensor's 90-day window can be composed. It posts nothing. Monitoring >
+  Machine Readers has a View door per held or waiting month, and Lift, Hold and
+  Post now buttons (both twins).
 
 ### The review window, holds and refusals
 
@@ -803,7 +801,7 @@ Constants win over settings, the same shape as the analytics module:
 
 | Constant (wp-config.php) | Setting fallback | Default |
 | --- | --- | --- |
-| `SN_MR_READ_TOKEN` | `machine_readers.read_token` (write-only field) | none, and a missing token is `not_configured` |
+| `SN_MR_READ_TOKEN` | `machine_readers.read_token` (set under Settings › Accounts and connections) | none, and a missing token is `not_configured` |
 | `SN_MR_WORKER_URL` | `machine_readers.worker_url` | `SN_MR_DEFAULT_ENDPOINT`, the live endpoint |
 
 A blank Worker URL means the built-in default, both when the key is absent and

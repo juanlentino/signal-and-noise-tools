@@ -13,8 +13,9 @@ if ( ! function_exists( 'wp_specialchars_decode' ) ) { function wp_specialchars_
 // Stubs: signal engine + narrator (recorders/fixtures).
 $GLOBALS['__sig'] = array();
 function sn_analytics_signals( $from, $to, $class = 'human', $opts = array() ) { return $GLOBALS['__sig']; }
-$GLOBALS['__narr'] = array( 'narrative' => '', 'source' => 'fallback' );
-function sn_analytics_narrate( $summary, $signals ) { return $GLOBALS['__narr']; }
+$GLOBALS['__digest'] = array( 'digest' => '', 'source' => 'fallback' );
+$GLOBALS['__digest_in'] = null;
+function sn_analytics_digest( $summary, $signals, $top_action = '' ) { $GLOBALS['__digest_in'] = array( $summary, $signals, $top_action ); return $GLOBALS['__digest']; }
 
 require __DIR__ . '/../inc/analytics-insights.php';
 $pass = 0; $fail = 0;
@@ -31,21 +32,16 @@ ok( false !== strpos( $chip, 'Views ran above' ), 'chip: shows the plain_label' 
 
 echo "\nGroup: insights band\n";
 $GLOBALS['__sig'] = array( $sig );
-$GLOBALS['__narr'] = array( 'narrative' => '<p>Spike on the 20th; consider why.</p>', 'source' => 'ai' );
+$GLOBALS['__digest'] = array( 'digest' => '<p>Spike on the 20th; consider why.</p>', 'source' => 'ai' );
 ob_start(); snt_analytics_render_insights_band( '2026-06-14', '2026-06-20', 'human', 'day' ); $h = ob_get_clean();
 ok( false !== strpos( $h, 'sn-an-headline' ) && false !== strpos( $h, 'Spike on the 20th' ), 'band: renders the narrative (details headline)' );
 ok( false !== strpos( $h, 'sn-an-signal' ) && false !== strpos( $h, 'data-source="ai"' ), 'band: renders badged chips + marks the source' );
 $GLOBALS['__sig'] = array();
-$GLOBALS['__narr'] = array( 'narrative' => '', 'source' => 'fallback' );
+$GLOBALS['__digest'] = array( 'digest' => '', 'source' => 'fallback' );
 ob_start(); snt_analytics_render_insights_band( '2026-06-14', '2026-06-20', 'human', 'day' ); $e = ob_get_clean();
 ok( false !== strpos( $e, 'needs ~2 weeks' ), 'band: honest empty-state when no signals/narrative' );
 
 echo "\nGroup: v9.33.0 — the band's narrative is the weekly digest\n";
-$GLOBALS['__digest'] = array( 'digest' => '', 'source' => 'fallback' );
-$GLOBALS['__digest_in'] = null;
-if ( ! function_exists( 'sn_analytics_digest' ) ) {
-	function sn_analytics_digest( $summary, $signals, $top_action = '' ) { $GLOBALS['__digest_in'] = array( $summary, $signals, $top_action ); return $GLOBALS['__digest']; }
-}
 if ( ! function_exists( 'sn_analytics_range_totals' ) ) {
 	// Mirrors the REAL post-v9.63.0 merged shape (inc/analytics-read.php @return)
 	// so the pass-through pin below proves the digest receives the honest

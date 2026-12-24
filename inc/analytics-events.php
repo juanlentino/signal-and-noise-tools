@@ -138,39 +138,8 @@ function sn_analytics_events_upsert( $rows ) {
 			'events'   => max( 0, (int) ( $r['events'] ?? 0 ) ),
 		);
 	}
-	if ( empty( $clean ) ) {
-		return 0;
-	}
 
-	global $wpdb;
-	$table   = $wpdb->prefix . SN_ANALYTICS_EVENTS_TABLE;
-	$written = 0;
-
-	foreach ( sn_rollup_chunks( $clean, array( 'day', 'name' ) ) as $chunk ) {
-		$placeholders = array();
-		$values       = array();
-		foreach ( $chunk as $c ) {
-			$placeholders[] = '(%s, %s, %d, %d)';
-			array_push( $values, $c['day'], $c['name'], $c['visitors'], $c['events'] );
-		}
-		$sql = "INSERT INTO {$table} (day, name, visitors, events) VALUES "
-			. implode( ', ', $placeholders )
-			. ' ON DUPLICATE KEY UPDATE visitors=VALUES(visitors), events=VALUES(events)';
-
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $sql is a static INSERT ... VALUES template with a generated %s/%d placeholder group per row; $table is $wpdb->prefix + a plugin constant and every value is bound via prepare().
-		$result = $wpdb->query( $wpdb->prepare( $sql, $values ) );
-		if ( false === $result && function_exists( 'sn_analytics_rollup_chunk_failed' ) ) {
-			sn_analytics_rollup_chunk_failed( true ); // any failed chunk rolls back a day replace.
-		}
-		if ( false !== $result ) {
-			$written += count( $chunk );
-		} else {
-			// A rejected chunk is a lost day of data; say so where the operator can see it (#1207).
-			error_log( sprintf( '[signal-and-noise-tools] %s upsert: a %d-row chunk failed: %s', $table, count( $chunk ), (string) $wpdb->last_error ) );
-		}
-	}
-
-	return $written;
+	return sn_rollup_write( SN_ANALYTICS_EVENTS_TABLE, sn_rollup_chunks( $clean, array( 'day', 'name' ) ) );
 }
 
 /**
@@ -205,39 +174,8 @@ function sn_analytics_event_props_upsert( $rows ) {
 			'events'   => max( 0, (int) ( $r['events'] ?? 0 ) ),
 		);
 	}
-	if ( empty( $clean ) ) {
-		return 0;
-	}
 
-	global $wpdb;
-	$table   = $wpdb->prefix . SN_ANALYTICS_EVENT_PROPS_TABLE;
-	$written = 0;
-
-	foreach ( sn_rollup_chunks( $clean, array( 'day', 'property', 'value' ) ) as $chunk ) {
-		$placeholders = array();
-		$values       = array();
-		foreach ( $chunk as $c ) {
-			$placeholders[] = '(%s, %s, %s, %d, %d)';
-			array_push( $values, $c['day'], $c['property'], $c['value'], $c['visitors'], $c['events'] );
-		}
-		$sql = "INSERT INTO {$table} (day, property, value, visitors, events) VALUES "
-			. implode( ', ', $placeholders )
-			. ' ON DUPLICATE KEY UPDATE visitors=VALUES(visitors), events=VALUES(events)';
-
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $sql is a static INSERT ... VALUES template with a generated %s/%d placeholder group per row; $table is $wpdb->prefix + a plugin constant and every value is bound via prepare().
-		$result = $wpdb->query( $wpdb->prepare( $sql, $values ) );
-		if ( false === $result && function_exists( 'sn_analytics_rollup_chunk_failed' ) ) {
-			sn_analytics_rollup_chunk_failed( true ); // any failed chunk rolls back a day replace.
-		}
-		if ( false !== $result ) {
-			$written += count( $chunk );
-		} else {
-			// A rejected chunk is a lost day of data; say so where the operator can see it (#1207).
-			error_log( sprintf( '[signal-and-noise-tools] %s upsert: a %d-row chunk failed: %s', $table, count( $chunk ), (string) $wpdb->last_error ) );
-		}
-	}
-
-	return $written;
+	return sn_rollup_write( SN_ANALYTICS_EVENT_PROPS_TABLE, sn_rollup_chunks( $clean, array( 'day', 'property', 'value' ) ) );
 }
 
 /**

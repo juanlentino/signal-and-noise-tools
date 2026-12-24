@@ -288,7 +288,6 @@ require_once SNT_PATH . 'inc/admin-render-sections.php'; // admin refactor Phase
 require_once SNT_PATH . 'inc/admin-dispatch.php';        // admin refactor Phase 1: registry-driven render dispatcher
 require_once SNT_PATH . 'inc/admin-shell.php';           // v6.42.0: two-column main+rail layout primitive
 require_once SNT_PATH . 'inc/admin-glance.php';          // Phase 1 redesign: reusable first-glance stat-card grid
-require_once SNT_PATH . 'inc/dash-zones.php';            // v11.28.0: zone contract, state, renderer
 require_once SNT_PATH . 'inc/dash-zone-fleet.php';       // v11.28.0: did it ship?
 require_once SNT_PATH . 'inc/dash-zone-measurement.php'; // v11.28.0: how is the site doing?
 require_once SNT_PATH . 'inc/dash-trend.php';            // v11.30.0: the 30-day chart
@@ -537,10 +536,10 @@ require_once SNT_PATH . 'inc/rss-feed-tracker.php';
 require_once SNT_PATH . 'inc/worker-version.php';
 
 // Identity-salt window readout (v9.71.0): a passive date-window row in the
-// analytics settings reference column, read from the SAME /_sn/version
-// endpoint (worker v1.14.0+ adds the public "salt" object — dates + expiry
-// times only, never salt values). Depends on worker-version's endpoint
-// derivation + the shared SSRF guard, so it loads right after both.
+// analytics settings reference column, read from the worker-version answer
+// (worker v1.14.0+ adds the public "salt" object: dates + expiry times only,
+// never salt values). That answer's parser calls the normalizer here, so the
+// two files load together.
 require_once SNT_PATH . 'inc/analytics-salt-window.php';
 
 // get-collector-status ability (v9.81.0): named invariants over the same
@@ -659,7 +658,6 @@ require_once __DIR__ . '/inc/ai-excerpt.php';
 require_once __DIR__ . '/inc/ai-tag-describe.php'; // v13.25.0: draft the one-sentence tag description in the house voice (few-shot from the v13.23.0 seed map); apply is separate + never clobbers
 require_once __DIR__ . '/inc/ai-meta-description.php';
 require_once __DIR__ . '/inc/ai-og-card-title.php';
-require_once __DIR__ . '/inc/ai-ai-dedupe.php';
 require_once __DIR__ . '/inc/ai-tts-outside-signed-region.php'; // 2026-12-16: the AI plugin's Text to Speech player is placed before the post-content element, outside the signed region
 require_once __DIR__ . '/inc/ai-official-generators.php'; // excerpt and meta description: the official generators, S&N's voice and storage attached
 require_once __DIR__ . '/inc/ai-official-complement.php'; // the official AI plugin, trimmed where a surface skips review or doubles a link
@@ -714,7 +712,6 @@ require_once __DIR__ . '/inc/sn-scan-telemetry.php'; // v10.60.0: per-scan_type 
 require_once __DIR__ . '/inc/abilities-sn-scan.php';   // v10.29.0: MCP consolidation session 4 — sn_scan, absorbs block-migrations-scan + pattern-adoption-scan + duplicate-body-scan + near-duplicate-scan + link-candidates, plus new orphan_media
 require_once __DIR__ . '/inc/abilities-update-post-surfaces.php'; // v10.7.0: reviewed-text write for excerpt/meta-desc/OG title — rw door
 require_once __DIR__ . '/inc/ml-kernel.php';           // v10.15.0: pure ML primitives (tokenizer, tf-idf, cosine, bm25, graph signals) — zero WP calls
-require_once __DIR__ . '/inc/ml-pipelines.php';        // v10.15.0: filterable slug=>callable pipeline registry + dispatcher over the kernel
 require_once __DIR__ . '/inc/ml-artifacts.php';        // v10.15.0: corpus build (per-post related meta + cron/publish triggers) + the contract reader (needs corpus-inspect.php above)
 require_once __DIR__ . '/inc/ml-related-purge.php';    // 2026-10-13: after a related rebuild, purge the notes whose "More on this" changed
 // 15.5.0 (WebMCP bridge v2, arc one): after the artifacts, whose hooks and reader they use.
@@ -730,12 +727,11 @@ require_once __DIR__ . '/inc/note-dossier-numbers.php';    // numbers: analytics
 require_once __DIR__ . '/inc/note-dossier-publish-window.php'; // numbers: the publish window ("First hour"), read on open
 require_once __DIR__ . '/inc/note-dossier-state.php';      // state: edge verdict, coverage, sitemap, schedule
 require_once __DIR__ . '/inc/note-dossier-editorial.php';  // editorial: tags, reading time, words, excerpt, related
-require_once __DIR__ . '/inc/ml-related-render.php';   // v10.15.0: reader-facing "Related notes" aside (the_content @20, zero JS, render-time stylesheet)
 require_once __DIR__ . '/inc/ml-embeddings.php';        // item 8 slice 1: SHADOW semantic vectors — nothing the site serves changes
 require_once __DIR__ . '/inc/ml-embeddings-compare.php'; // item 8 slice 1: the TF-IDF vs embeddings instrument (measure before adopting)
-require_once __DIR__ . '/inc/ml-cousins.php';          // v10.16.0: near-duplicate cousin pairs (kernel cosine over the corpus walk, needs ml-pipelines + corpus-inspect above) — ML pipeline #2
+require_once __DIR__ . '/inc/ml-cousins.php';          // v10.16.0: near-duplicate cousin pairs (kernel cosine over the corpus walk, needs ml-kernel + corpus-inspect above) — ML pipeline #2
 require_once __DIR__ . '/inc/ml-draft-echoes.php';     // v10.77.0: draft-time echoes — one draft vs the corpus, editor-side read only (needs ml-cousins above for the shared threshold bounds)
-require_once __DIR__ . '/inc/ml-link-isolation.php';   // v10.83.0: link isolation — published notes nothing links to (corpus link graph; needs corpus-inspect above) — ML pipeline #8
+require_once __DIR__ . '/inc/ml-link-isolation.php';   // v10.83.0: the link graph: how many published notes and pages link to each one (needs corpus-inspect above) — ML pipeline #8
 require_once __DIR__ . '/inc/ml-drift.php';            // v11.2.0: corpus drift — per-term vocabulary movement across years (needs ml-kernel + corpus-inspect above) — ML pipeline #9, writer-facing only
 require_once __DIR__ . '/inc/ml-drift-admin.php';      // v11.2.0: the Vocabulary leaf (Content tab) — the drift mirror's ONLY surface
 require_once __DIR__ . '/inc/abilities-reader-anomalies.php'; // v13.76.0: read-door ability for the pipeline below.
@@ -746,7 +742,7 @@ require_once __DIR__ . '/inc/abilities-live-now.php'; // 23.2.0: the read-door a
 require_once __DIR__ . '/inc/ml-reader-anomalies-health.php'; // v13.76.0: its Site Health surface. // v13.76.0: reader anomalies — machine-reader volume/shape deviations through the analytics signal engine — ML pipeline #11
 require_once __DIR__ . '/inc/ml-paths.php';            // v11.3.0: reading paths — the chain one post sits on (reads ml-artifacts' additive path field) — ML pipeline #10
 require_once __DIR__ . '/inc/ml-paths-render.php';     // v11.3.0: [sn_reading_path] — plugin owns the renderer, the THEME places it (single.html)
-require_once __DIR__ . '/inc/ml-candidates.php';       // v10.17.0: keyword + link candidate generators (needs ml-pipelines, ml-artifacts + corpus-inspect above) — ML pipeline #3
+require_once __DIR__ . '/inc/ml-candidates.php';       // v10.17.0: keyword + link candidate generators (needs ml-artifacts + corpus-inspect above) — ML pipeline #3
 require_once __DIR__ . '/inc/ai-maturity-page.php'; // v10.10.0: [sn_ai_maturity] public explainer (third maturity sibling; leak-proof by test contract)
 require_once __DIR__ . '/inc/maturity-roadmap-merge.php'; // roadmap board: the three-way merge that lets code and MCP edits both land
 require_once __DIR__ . '/inc/maturity-roadmap-shortcode.php'; // [sn_maturity_roadmap]: the HUB-WIDE roadmap (done/planned/considering across every maturity family), same static-data + filter-seam + leak-proof pattern, own front stylesheet

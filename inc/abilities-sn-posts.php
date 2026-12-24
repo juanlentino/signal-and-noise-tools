@@ -11,7 +11,7 @@
  * inc/abilities-sn-site-facts.php for the shared naming rationale).
  *
  * Deliberately THIN: every query/row primitive is reused verbatim from
- * inc/corpus-inspect.php (snt_corpus_fetch_posts, snt_corpus_post_row,
+ * inc/corpus-inspect.php (snt_corpus_page, snt_corpus_post_row,
  * snt_corpus_post_type_allowed, snt_corpus_post_type_error,
  * SNT_CORPUS_STATUSES, SNT_CORPUS_MAX_CONTENT_IDS), and the search surfaces
  * through inc/surface-fields.php (2026-10-29). This file adds only the
@@ -274,9 +274,8 @@ function snt_sn_posts_resolve_post_ids( $scope, $include_content, $fields = null
 }
 
 /**
- * The scope='all'|'post_type'|'modified_since' path. 'all' and 'post_type'
- * walk the corpus via snt_corpus_fetch_posts (REUSED verbatim) and paginate
- * deterministically; 'modified_since' asks core for its page directly.
+ * The scope='all'|'post_type'|'modified_since' path. Core filters, orders and
+ * pages; see snt_corpus_page().
  *
  * @param string $kind
  * @param array  $scope
@@ -294,38 +293,17 @@ function snt_sn_posts_resolve_walk( $kind, $scope, $include_content, $offset, $m
 		return snt_corpus_post_type_error(); // Reused verbatim from inc/corpus-inspect.php.
 	}
 
+	$since_ts = null;
 	if ( 'modified_since' === $kind ) {
 		$since_raw = isset( $scope['modified_since'] ) ? (string) $scope['modified_since'] : '';
 		$since_ts  = '' !== $since_raw ? strtotime( $since_raw . ' UTC' ) : false;
 		if ( false === $since_ts ) {
 			return snt_sn_posts_scope_error( __( 'scope.kind "modified_since" requires a parseable scope.modified_since date/time string.', 'signal-and-noise-tools' ) );
 		}
-		// Core filters (post_modified_gmt, the column that is actually UTC),
-		// orders, filters status and pages; see snt_corpus_modified_since_page().
-		$found = snt_corpus_modified_since_page( $post_type, $since_ts, null === $statuses ? SNT_CORPUS_STATUSES : $statuses, $offset, $max );
-		$page  = $found['posts'];
-		$total = $found['total'];
-	} else {
-		$posts = snt_corpus_fetch_posts( 'any', $post_type ); // Reused verbatim.
-		// snt_corpus_fetch_posts already orders by date DESC; add the same ID
-		// DESC tie-break for two posts sharing a post_date.
-		usort( $posts, function( $a, $b ) {
-			$ad = strtotime( (string) ( $a->post_date ?? '' ) );
-			$bd = strtotime( (string) ( $b->post_date ?? '' ) );
-			return $ad === $bd ? ( (int) $b->ID <=> (int) $a->ID ) : ( $bd <=> $ad );
-		} );
-
-		// Status filter runs BEFORE the count and the slice. Filtering after would
-		// make `count`, `cursor` and `has_more` describe a set the caller was never
-		// given - the page would be short and nothing would say why.
-		if ( null !== $statuses ) {
-			$posts = array_values( array_filter( $posts, function ( $p ) use ( $statuses ) {
-				return in_array( (string) ( $p->post_status ?? '' ), $statuses, true );
-			} ) );
-		}
-		$total = count( $posts );
-		$page  = array_slice( $posts, max( 0, $offset ), $max );
 	}
+	$found = snt_corpus_page( $post_type, $since_ts, null === $statuses ? SNT_CORPUS_STATUSES : $statuses, $offset, $max );
+	$page  = $found['posts'];
+	$total = $found['total'];
 
 	if ( $include_content && $total > SNT_CORPUS_MAX_CONTENT_IDS ) {
 		return new WP_Error(
@@ -392,7 +370,7 @@ function snt_sn_posts_field_names() {
 
 /**
  * Attach the search surfaces, and on request their length checks, to one row.
- * get_posts() primes the meta cache for a walk, so this costs no query per
+ * WP_Query primes the meta cache for a walk, so this costs no query per
  * row there; the bounded post_ids path pays at most one per post.
  *
  * @param array $row
@@ -535,7 +513,7 @@ function snt_sn_posts_project( array $row, $fields ) {
 }
 
 function snt_ability_sn_posts( $input ) {
-	if ( ! function_exists( 'snt_corpus_fetch_posts' ) || ! function_exists( 'snt_corpus_post_row' ) || ! function_exists( 'snt_corpus_post_type_allowed' ) ) {
+	if ( ! function_exists( 'snt_corpus_page' ) || ! function_exists( 'snt_corpus_post_row' ) || ! function_exists( 'snt_corpus_post_type_allowed' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
 	}
 

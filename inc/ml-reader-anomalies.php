@@ -244,7 +244,7 @@ function snt_ml_reader_unavailable( $reason, $from, $to ) {
  * outbound calls. Both callers land on the SAME transient: the snapshot asks
  * snt_mr_fetch( SN_MR_SNAPSHOT_DAYS ) and this pipeline asks
  * snt_mr_fetch( SN_MR_SERIES_WINDOW, 'aggregate' ) — 30 and 30, and 'aggregate'
- * is that parameter's default — so both build cache key `sn_mr_rows_30_aggregate`
+ * is that parameter's default, so both build the same snt_mr_cache_key()
  * against a 15-minute TTL. Running second, we read what the snapshot just warmed.
  *
  * A failed fetch is NOT cached, so a broken sensor costs one extra request an
@@ -269,9 +269,4 @@ function snt_ml_reader_anomalies_record_shape() {
 // Guarded because the CLI test harnesses load this file bare, with no WordPress.
 if ( defined( 'SN_MR_SNAPSHOT_HOOK' ) && function_exists( 'add_action' ) ) {
 	add_action( SN_MR_SNAPSHOT_HOOK, 'snt_ml_reader_anomalies_record_shape', 20 );
-}
-
-/** Pipeline entry for snt_ml_pipelines(). */
-function snt_ml_pipeline_reader_anomalies( $args = array() ) {
-	return snt_ml_reader_anomalies( isset( $args['now'] ) ? (int) $args['now'] : null );
 }

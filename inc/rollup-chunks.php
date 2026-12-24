@@ -1,10 +1,12 @@
 <?php
 /**
- * Signal & Noise Tools: the rows of one rollup write, split into statements.
+ * Signal & Noise Tools: the rows of one rollup write, split into statements
+ * and stored.
  *
- * The rollup tables have WordPress's default collation, which ignores letter
- * case, accents and trailing spaces. The seven rollup writers add up the rows
- * that are one key here, before the INSERT.
+ * Eight rollup writers store their rows with sn_rollup_write(). Their tables have
+ * WordPress's default collation, which ignores letter case, accents and trailing
+ * spaces, so seven of them first add up the rows that are one key, with
+ * sn_rollup_chunks(). The eighth, the buckets, sends its rows as they come.
  *
  * @package SignalNoiseTools
  */
@@ -59,4 +61,55 @@ function sn_rollup_chunks( array $rows, array $key ) {
 		}
 	}
 	return $out;
+}
+
+/**
+ * Store the rows of one write, a statement at a time: INSERT, and where the table
+ * has the key already, each number of the row replaces the stored one.
+ *
+ * A float is bound as text with a dot, two decimals for an average and four for a
+ * sum. A null is a literal NULL: never measured is not a zero. A statement that
+ * fails is logged and marked for a day replace to roll back, and the ones after it
+ * are still sent.
+ *
+ * @param string  $table  The table, without the prefix.
+ * @param array[] $chunks The rows of each statement: column => value, in one order. Texts are strings, the rest are numbers or null.
+ * @return int The rows of the statements that were stored.
+ */
+function sn_rollup_write( $table, array $chunks ) {
+	global $wpdb;
+	$table   = $wpdb->prefix . $table;
+	$written = 0;
+
+	foreach ( $chunks as $chunk ) {
+		$tuples = array();
+		$values = array();
+		foreach ( $chunk as $r ) {
+			$slots = array();
+			foreach ( $r as $col => $v ) {
+				$slots[] = null === $v ? 'NULL' : ( is_int( $v ) ? '%d' : '%s' );
+				if ( null !== $v ) {
+					$values[] = is_float( $v ) ? number_format( $v, str_ends_with( $col, '_avg' ) ? 2 : 4, '.', '' ) : $v;
+				}
+			}
+			$tuples[] = '(' . implode( ', ', $slots ) . ')';
+		}
+		$first   = reset( $chunk );
+		$numbers = array_keys( array_filter( $first, static fn( $v ) => ! is_string( $v ) ) );
+		$sql     = "INSERT INTO {$table} (" . implode( ', ', array_keys( $first ) ) . ') VALUES ' . implode( ', ', $tuples )
+			. ' ON DUPLICATE KEY UPDATE ' . implode( ', ', array_map( static fn( $col ) => "{$col}=VALUES({$col})", $numbers ) );
+
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL -- $sql is an INSERT ... VALUES template with a generated %s/%d placeholder group per row; $table is $wpdb->prefix + a plugin constant, the columns are the writers' own array keys, and every value is bound via prepare().
+		if ( false !== $wpdb->query( $wpdb->prepare( $sql, $values ) ) ) {
+			$written += count( $chunk );
+			continue;
+		}
+		if ( function_exists( 'sn_analytics_rollup_chunk_failed' ) ) {
+			sn_analytics_rollup_chunk_failed( true ); // any failed chunk rolls back a day replace.
+		}
+		// A rejected chunk is a lost day of data; say so where the operator can see it (#1207).
+		error_log( sprintf( '[signal-and-noise-tools] %s upsert: a %d-row chunk failed: %s', $table, count( $chunk ), (string) $wpdb->last_error ) );
+	}
+
+	return $written;
 }

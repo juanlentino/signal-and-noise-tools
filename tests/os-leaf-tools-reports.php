@@ -37,15 +37,6 @@ if ( ! defined( 'SN_HEALTH_CONTRAST_USAGE_MAX_ROWS' ) ) {
 	define( 'SN_HEALTH_CONTRAST_USAGE_MAX_ROWS', 25 );
 }
 
-// The link-isolation report's per-row "Edit" link — stubbed here (not by the
-// harness) since only this leaf's report view reads it; a fixed, recognisable
-// URL lets the assertions below tell "the door painted" from "nothing painted".
-if ( ! function_exists( 'get_edit_post_link' ) ) {
-	function get_edit_post_link( $id ) {
-		return 'https://example.test/wp-admin/post.php?post=' . (int) $id . '&action=edit';
-	}
-}
-
 require SNT_PATH . 'inc/admin-render-sections.php';
 require SNT_PATH . 'inc/health-render-reports.php';
 
@@ -177,23 +168,6 @@ $rich_scan = array(
 				),
 			),
 		),
-		'link_isolation'  => array(
-			'label'  => 'Link isolation',
-			'report' => array(
-				'coverage'       => 'Reads inbound links across every published note.',
-				'posts_scanned'  => 40,
-				'isolated_total' => 1,
-				'isolated'       => array(
-					array(
-						'post_id'        => 5,
-						'title'          => 'Orphan note',
-						'slug'           => 'orphan-note',
-						'outbound_count' => 0,
-					),
-				),
-				'truncated'      => false,
-			),
-		),
 		'motion_scan'     => array(
 			'label'  => 'Motion coverage',
 			'report' => array(
@@ -226,11 +200,11 @@ ok( snt_leaf_names( $classic ) === snt_leaf_names( $kit ), 'no field names (this
 ok( array() === snt_leaf_actions( $classic ) && array() === snt_leaf_actions( $kit ), 'no sn_action values (this leaf offers no forms), matching the classic leaf' );
 ok( array() === snt_leaf_classic_markers( $kit ), 'reports state: no wp-admin markup survives: ' . implode( ',', snt_leaf_classic_markers( $kit ) ) );
 
-ok( false !== strpos( $kit, 'Contrast tokens' ) && false !== strpos( $kit, 'Link isolation' ) && false !== strpos( $kit, 'Motion coverage' ) && false !== strpos( $kit, 'Unknown report' ), 'all four report cards are painted, including the unknown-key one' );
+ok( false !== strpos( $kit, 'Contrast tokens' ) && false !== strpos( $kit, 'Motion coverage' ) && false !== strpos( $kit, 'Unknown report' ), 'all three report cards are painted, including the unknown-key one' );
 // 2026-10-12: a known report's coverage sentence is looked up by key at paint
 // time; a stored copy froze "the usage tier below", "Colours" and em dashes
 // into every scan. An unknown key keeps its own stored sentence.
-ok( false !== strpos( $kit, 'Arithmetic tier: every theme-token pair scored as if rendered together.' ) && false !== strpos( $kit, 'Declared tier: every animation and transition' ) && false !== strpos( $kit, 'Reads inbound links across every published note.' ) && false !== strpos( $kit, 'Some future coverage.' ), 'every coverage sentence is printed: the current one for a known report, the stored one otherwise' );
+ok( false !== strpos( $kit, 'Arithmetic tier: every theme-token pair scored as if rendered together.' ) && false !== strpos( $kit, 'Declared tier: every animation and transition' ) && false !== strpos( $kit, 'Some future coverage.' ), 'every coverage sentence is printed: the current one for a known report, the stored one otherwise' );
 ok( false === strpos( $kit, 'Reads theme.json palette tokens and stylesheet declarations.' ) && false === strpos( $kit, 'Reads declared motion in stylesheets.' ), '...and a known report\'s stored sentence is never painted' );
 $__cl_rich = snt_leaf_classic_html( 'sn_admin_render_health_reports_section' );
 ok( false !== strpos( $__cl_rich, 'Arithmetic tier: every theme-token pair scored as if rendered together.' ) && false === strpos( $__cl_rich, 'Reads theme.json palette tokens' ), 'the classic page reads the same sentence by key' );
@@ -248,11 +222,6 @@ ok( false !== strpos( $kit, '1 pairing passes on the page background and would f
 ok( false !== strpos( $kit, '1 of 2 token pairs would fall below 4.5:1 (body-text AA) if rendered together, across 2 palette tokens.' ), 'contrast arithmetic-tier headline matches the classic numbers' );
 ok( false !== strpos( $kit, 'ink/paper' ) && false !== strpos( $kit, 'Would pass 4.5:1' ) && false !== strpos( $kit, 'Would fail 4.5:1' ), 'the arithmetic pair table carries hedged would-pass/would-fail verdicts per threshold, matching the classic wording (never bare Pass/Fail)' );
 ok( false !== strpos( $kit, 'ink #111111' ) && false !== strpos( $kit, 'paper #ffffff' ), 'the token legend names every token and its hex' );
-
-// Link isolation.
-ok( false !== strpos( $kit, '1 of 40 published notes have no inbound link from any other note.' ), 'link-isolation headline matches the classic numbers' );
-ok( false !== strpos( $kit, 'Orphan note' ) && false !== strpos( $kit, 'orphan-note' ) && false !== strpos( $kit, '0 (both ways)' ), 'the isolated note row carries its title, slug, and the both-ways marker' );
-ok( false !== strpos( $kit, 'post=5&amp;action=edit' ) && false !== strpos( $kit, 'Edit' ), 'the isolated note row carries a live Edit link (get_edit_post_link), matching the classic Action column' );
 
 // Motion.
 ok( false !== strpos( $classic, '1 of 5 declared motions have no reduced-motion counterpart' ) && false !== strpos( $kit, '1 of 5 declared motions have no reduced-motion counterpart: 3 gated behind no-preference, 1 neutralized under reduce, across 2 stylesheets.' ), 'motion headline matches the classic numbers' );
@@ -296,24 +265,17 @@ ok( false !== strpos( $kit, '<os-stat value="1" label="Placement-dependent" capt
 ok( false !== strpos( $kit, '<os-stat value="1" label="Would fail if paired" caption="of 2 token pairs, a palette property">' ), 'contrast tile: the hedged arithmetic count, 1 of 2 token pairs, no swatch' );
 
 // ── Escaping: a hostile field value never reaches the markup raw.
-$GLOBALS['__scan']['checks']['link_isolation']['report']['isolated'][0]['title'] = '"><script>x</script>';
-$GLOBALS['__scan']['checks']['link_isolation']['report']['coverage']            = '<img src=x onerror=alert(1)>'; // a stored sentence still paints for this key
+$GLOBALS['__scan']['checks']['contrast_tokens']['report']['usage']['failures'][0]['selector'] = '"><script>x</script>';
+$GLOBALS['__scan']['checks']['unknown_report']['label']              = '"><script>y</script>';
+$GLOBALS['__scan']['checks']['unknown_report']['report']['coverage'] = '<img src=x onerror=alert(1)>'; // a stored sentence still paints for this key
 $kit = reports_paint();
-ok( false === strpos( $kit, '<script>' ) && false !== strpos( $kit, '&lt;script&gt;' ), 'a hostile isolated-note title is escaped' );
+ok( false === strpos( $kit, '<script>' ) && false !== strpos( $kit, '&lt;script&gt;x' ), 'a hostile selector is escaped' );
+ok( false !== strpos( $kit, '&lt;script&gt;y' ), 'a hostile report label is escaped' );
 ok( false === strpos( $kit, '<img src=x' ) && false !== strpos( $kit, '&lt;img' ), 'a hostile coverage sentence is escaped' );
 
 // ── State 4: each report's degenerate branch, checked against the classic
 // renderer as the oracle so a deleted branch cannot stay green (the mental
 // break test: cutting any one of these paints the wrong counterpart string).
-
-// link_isolation: nothing isolated.
-$degenerate                                                  = $rich_scan;
-$degenerate['checks']['link_isolation']['report']['isolated']       = array();
-$degenerate['checks']['link_isolation']['report']['isolated_total'] = 0;
-$GLOBALS['__scan'] = $degenerate;
-$classic            = snt_leaf_classic_html( 'sn_admin_render_health_reports_section' );
-$kit                = reports_paint();
-ok( false !== strpos( $classic, 'Every published note is reachable from at least one other note.' ) && false !== strpos( $kit, 'Every published note is reachable from at least one other note.' ), 'link_isolation with zero isolated rows: both leaves say every note is reachable' );
 
 // 2026-10-22: the indexing report paints on both surfaces from one payload.
 $ix_scan = array( 'checks' => array( 'indexing' => array(
@@ -373,15 +335,6 @@ foreach ( array( '0, and linked from the site header or footer', '1, and linked 
 $ix_scan['checks']['indexing']['report']['coverage_run_at'] = null;
 $GLOBALS['__scan'] = $ix_scan;
 ok( false !== strpos( snt_leaf_classic_html( 'sn_admin_render_health_reports_section' ), 'has not stored a map yet' ) && false !== strpos( reports_paint(), 'has not stored a map yet' ), 'indexing: before the first inspection run both say so instead of a zero' );
-
-// link_isolation: truncated remainder line.
-$degenerate                                                          = $rich_scan;
-$degenerate['checks']['link_isolation']['report']['isolated_total']  = 9;
-$degenerate['checks']['link_isolation']['report']['truncated']       = true;
-$GLOBALS['__scan'] = $degenerate;
-$classic            = snt_leaf_classic_html( 'sn_admin_render_health_reports_section' );
-$kit                = reports_paint();
-ok( false !== strpos( $classic, 'Showing 1 of 9 isolated notes' ) && false !== strpos( $kit, 'Showing 1 of 9 isolated notes' ), 'link_isolation truncated: both leaves print the capped-not-complete remainder line' );
 
 // contrast_tokens usage tier: no stylesheets readable.
 $degenerate                                             = $rich_scan;

@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise: ML kernel, the text primitives (stopwords, the tokenizer, corpus statistics, TF-IDF, cosine, BM25 and its tf form, Jaccard).
+ * Signal & Noise: ML kernel, the text primitives (stopwords, the tokenizer, corpus statistics, TF-IDF, cosine, BM25, Jaccard).
  *
  * Split from inc/ml-kernel.php (house line cap, 2026-10-14); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -194,34 +194,15 @@ if ( ! function_exists( 'snt_ml_cosine' ) ) {
 	}
 }
 
-if ( ! function_exists( 'snt_ml_bm25_score' ) ) {
+if ( ! function_exists( 'snt_ml_bm25_score_tf' ) ) {
 	/**
-	 * Okapi BM25 score of one document against a query.
+	 * Okapi BM25 score of one document against a query, from a term-frequency
+	 * map and a token length: the form a stored index holds (v14.0.0, notes
+	 * search).
 	 *
 	 * Uses the corpus' smoothed idf (always positive, so no negative-idf
 	 * clamping is needed). Query term multiplicity is ignored — each distinct
 	 * query term contributes once, standard for short queries.
-	 *
-	 * @param string[] $query_tokens Query tokens.
-	 * @param string[] $doc_tokens   Document tokens.
-	 * @param array    $stats        snt_ml_corpus_stats() output.
-	 * @param float    $k1           TF saturation (default 1.2).
-	 * @param float    $b            Length-normalization strength (default 0.75).
-	 * @return float 0.0 when nothing overlaps or the doc is empty.
-	 */
-	function snt_ml_bm25_score( array $query_tokens, array $doc_tokens, array $stats, $k1 = 1.2, $b = 0.75 ) {
-		if ( array() === $query_tokens || array() === $doc_tokens ) {
-			return 0.0;
-		}
-		return snt_ml_bm25_score_tf( $query_tokens, array_count_values( $doc_tokens ), count( $doc_tokens ), $stats, $k1, $b );
-	}
-}
-
-if ( ! function_exists( 'snt_ml_bm25_score_tf' ) ) {
-	/**
-	 * BM25 from a term-frequency map and a token length — the form a stored
-	 * index holds (v14.0.0, notes search). snt_ml_bm25_score() delegates
-	 * here, so the two can never disagree.
 	 *
 	 * @param string[]          $query_tokens Query tokens.
 	 * @param array<string,int> $tf_map       Term => count in the document.

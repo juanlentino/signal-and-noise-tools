@@ -38,23 +38,6 @@ function sn_rights_evidence_data() {
 }
 
 /**
- * The public ledger's index.json, for the reservation block.
- *
- * @return array|null null when unreachable or not JSON.
- */
-function sn_rights_evidence_ledger_index() {
-	if ( ! function_exists( 'sn_prov_integrity_ledger_base' ) || ! function_exists( 'sn_prov_integrity_http_fetch' ) ) {
-		return null;
-	}
-	$res = sn_prov_integrity_http_fetch( sn_prov_integrity_ledger_base() . 'index.json' );
-	if ( 200 !== (int) ( $res['code'] ?? 0 ) ) {
-		return null;
-	}
-	$json = json_decode( (string) ( $res['body'] ?? '' ), true );
-	return is_array( $json ) ? $json : null;
-}
-
-/**
  * Sign and POST one record through the provenance webhook.
  *
  * @param string $uuid      The record id.

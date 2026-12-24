@@ -5,9 +5,10 @@
  * for the hub and the seven system pages (2026-10-06).
  *
  * Loaded in the HEAD on a page whose content carries a maturity shortcode,
- * like the stats page's sheet: each family's own sheet enqueues at render
- * time and lands in the footer, so a layout carried there would paint narrow
- * first and jump. The roadmap keeps its own wide layout and is not listed.
+ * like the stats page's sheet: the sheets with the look (maturity-front.css,
+ * maturity-index-front.css) enqueue at render time, and a layout carried there
+ * could load late, paint narrow first and jump. The roadmap keeps its own wide
+ * layout and is not listed.
  *
  * @package SignalNoiseTools
  */

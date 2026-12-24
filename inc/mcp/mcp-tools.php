@@ -17,8 +17,8 @@
  *
  * v9.51.0 (lane SEC-C, R6+R7): two more rw-only additions, both gated on
  * $door === SN_MCP_DOOR_RW exactly like SEC-B's audit call:
- *   - R6: the rw door's projected tools now carry a fully-populated,
- *     curated `annotations` object (readOnlyHint/destructiveHint/
+ *   - R6: the rw door's projected tools now carry a fully-populated
+ *     `annotations` object (readOnlyHint/destructiveHint/
  *     idempotentHint) instead of v9.50.0's "no annotations key at all" —
  *     see sn_mcp_ability_annotations() below. The read door's single
  *     `{readOnlyHint:true}` shape is untouched.

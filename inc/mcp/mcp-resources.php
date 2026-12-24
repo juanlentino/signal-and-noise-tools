@@ -138,12 +138,11 @@ function sn_mcp_abilities_catalog_json() {
 	$abilities = array();
 	if ( function_exists( 'wp_get_abilities' ) ) {
 		foreach ( wp_get_abilities() as $ability ) {
-			$meta        = method_exists( $ability, 'get_meta' ) ? (array) $ability->get_meta() : array();
 			$abilities[] = array(
 				'slug'        => (string) $ability->get_name(),
 				'label'       => (string) $ability->get_label(),
 				'description' => (string) $ability->get_description(),
-				'category'    => isset( $meta['category'] ) ? (string) $meta['category'] : '',
+				'category'    => (string) $ability->get_category(),
 			);
 		}
 	}

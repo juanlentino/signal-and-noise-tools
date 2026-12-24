@@ -20,10 +20,10 @@ function sn_analytics_split_range_ok( $r ) { return 0 === strpos( (string) $r, '
 require __DIR__ . '/../inc/analytics-sampled-days.php';
 
 echo "SQL\n";
-$sql = sn_analytics_sampled_sql( 'sn_pageviews_v2', " AND timestamp >= toDateTime('2026-10-05 04:00:00')", 'America/New_York', 'CLASSEXPR', " AND index1 NOT IN ('h')" );
+$sql = sn_analytics_sampled_sql( 'sn_pageviews_v2', " AND timestamp >= toDateTime('2026-10-05 04:00:00')", 'America/New_York', 'CLASSEXPR' );
 ok( false !== strpos( $sql, 'DAYCOL(America/New_York) AS day' ) && false !== strpos( $sql, 'LOWER(90)' ), 'buckets by the site day over 90 days, the rollup\'s own expressions' );
 ok( false !== strpos( $sql, 'CLASSEXPR AS class' ) && false !== strpos( $sql, 'count() AS r, sum(_sample_interval) AS n' ), 'counts stored rows and what they stand for, per class' );
-ok( false !== strpos( $sql, "('2026-10-05 04:00:00') AND index1 NOT IN ('h') GROUP BY day, ev, class" ) && false !== strpos( $sql, "toDateTime('2026-10-05 04:00:00')" ), 'groups by day, event, class and keeps the split range' );
+ok( false !== strpos( $sql, " AND timestamp >= toDateTime('2026-10-05 04:00:00') GROUP BY day, ev, class" ), 'groups by day, event, class and keeps the split range' );
 ok( false === strpos( sn_analytics_sampled_sql( 'x', ' OR 1=1', '', 'C' ), 'OR 1=1' ), 'a range that is not one side of the split is dropped' );
 
 echo "Fold\n";
@@ -76,13 +76,13 @@ ok( 'Countries · estimated (sampled)' === sn_analytics_title_estimated( 'Countr
 ok( 'Top pages' === sn_analytics_title_estimated( 'Top pages', '2026-11-12', '2026-11-17' ) && 'Top pages' === sn_analytics_title_estimated( 'Top pages', '2026-11-12', '2026-11-01' ), 'a window without one, or a reversed window, keeps its title' );
 
 echo "Nightly run\n";
-$GLOBALS['cfg'] = true; $GLOBALS['cap_ok'] = true; $GLOBALS['sets'] = array( 1 => null, 0 => null ); $GLOBALS['folds'] = array();
+$GLOBALS['cfg'] = true; $GLOBALS['cap_ok'] = true; $GLOBALS['sets'] = null; $GLOBALS['asked'] = 0;
 function sn_analytics_config() { return $GLOBALS['cfg']; }
 function sn_analytics_overcap_vdays() { return array( 'ok' => $GLOBALS['cap_ok'], 'hashes' => array(), 'truncated' => ! empty( $GLOBALS['cap_cut'] ) ); }
 function sn_analytics_site_tz_name() { return 'America/New_York'; }
 function sn_analytics_trailing_from( $d ) { return '2026-08-18'; }
-function sn_analytics_rollup_class_parts( $fold ) { $GLOBALS['cur'] = (int) $fold; return array( $fold ? 'F' : 'U', '' ); }
-function sn_analytics_stitched_rows( $build, $from, $to ) { $GLOBALS['folds'][] = $GLOBALS['cur']; return $GLOBALS['sets'][ $GLOBALS['cur'] ]; }
+function sn_analytics_rollup_class_select() { return 'CLASSEXPR'; }
+function sn_analytics_stitched_rows( $build, $from, $to ) { ++$GLOBALS['asked']; $GLOBALS['sql'] = $build( 'sn_pageviews_v2', '' ); return $GLOBALS['sets']; }
 function update_option( $k, $v ) { $GLOBALS['o'][ $k ] = $v; return true; }
 $GLOBALS['o'] = array();
 $GLOBALS['cap_ok'] = false; sn_analytics_sampled_days_run();
@@ -91,11 +91,12 @@ $GLOBALS['cap_ok'] = true; $GLOBALS['cap_cut'] = true; sn_analytics_sampled_days
 ok( 'overcap_truncated' === $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_RUN_OPT ]['outcome'] && ! isset( $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_OPT ] ), 'a cut over-cap list: nothing written, the outcome says why' );
 $GLOBALS['cap_cut'] = false;
 $GLOBALS['cap_ok'] = true; sn_analytics_sampled_days_run();
-ok( 'read_failed' === $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_RUN_OPT ]['outcome'] && array( 1, 0 ) === $GLOBALS['folds'], 'a failed read tries the folded then the pre-fold shape, then records read_failed' );
-$GLOBALS['sets'][0] = array( array( array( 'day' => '2026-11-11', 'ev' => 'pv', 'class' => 'human', 'r' => 1, 'n' => 3 ) ) );
+ok( 'read_failed' === $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_RUN_OPT ]['outcome'] && 1 === $GLOBALS['asked'] && ! isset( $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_OPT ] ), 'a failed read is asked once, writes nothing and records read_failed' );
+ok( sn_analytics_sampled_sql( 'sn_pageviews_v2', '', 'America/New_York', 'CLASSEXPR' ) === $GLOBALS['sql'], 'the run reads with the rollup\'s class column, in site days' );
+$GLOBALS['sets'] = array( array( array( 'day' => '2026-11-11', 'ev' => 'pv', 'class' => 'human', 'r' => 1, 'n' => 3 ) ) );
 sn_analytics_sampled_days_run();
-ok( 'wrote_unfolded' === $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_RUN_OPT ]['outcome'] && 3 === $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_OPT ]['2026-11-11']['pv']['human_stands_for'], 'the pre-fold fallback writes and says so' );
-$GLOBALS['sets'][1] = array( array_fill( 0, 10000, array() ) );
+ok( 'wrote' === $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_RUN_OPT ]['outcome'] && 3 === $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_OPT ]['2026-11-11']['pv']['human_stands_for'], 'a good read writes and says so' );
+$GLOBALS['sets'] = array( array_fill( 0, 10000, array() ) );
 sn_analytics_sampled_days_run();
 ok( 'truncated' === $GLOBALS['o'][ SN_ANALYTICS_SAMPLED_RUN_OPT ]['outcome'], 'a set at the row cap writes nothing' );
 

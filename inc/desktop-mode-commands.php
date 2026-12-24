@@ -138,9 +138,8 @@ add_action( 'init', function() {
  *
  * v4.1.1 (D-01): The GHA runs cache (deploy history) is intentionally NOT
  * cleared here. Clearing it would force a 60/h GitHub API request without
- * answering the question the user actually asked. ETag-based conditional
- * requests in snt_gh_recent_runs() handle that cache's freshness without
- * quota cost.
+ * answering the question the user actually asked. That cache expires by
+ * itself after SNT_GH_RUNS_CACHE_TTL.
  */
 function snt_cmd_impl_force_check() {
 	delete_site_transient( 'sn_gh_latest_theme' );

@@ -30,7 +30,7 @@ require_once __DIR__ . '/analytics-panels.php';         // panel chrome + the em
 require_once __DIR__ . '/analytics-render-helpers.php'; // fmt_time + smooth_path — the two cross-domain primitives
 
 require_once __DIR__ . '/analytics-render-controls.php';     // range/class toolbar, custom range, class-separation notice
-require_once __DIR__ . '/analytics-render-overview.php';     // KPI strip + views trend + delta badges (the Overview panel)
+require_once __DIR__ . '/analytics-render-overview.php';     // KPI strip + views trend (the Overview panel)
 require_once __DIR__ . '/analytics-render-distribution.php'; // referrer categories, scroll/time bands, hour heatmap, percentiles
 require_once __DIR__ . '/analytics-render-quality.php';      // traffic-quality stacked bar + bot-share trend
 require_once __DIR__ . '/analytics-render-anomalies.php';    // cross-metric engagement-anomalies panel (v8.9.0 arc)

@@ -85,7 +85,7 @@ function sn_rights_evidence_compose_month( array $month, $now, array $skip = arr
 	if ( ! $families ) {
 		return $none;
 	}
-	$index   = sn_rights_evidence_ledger_index();
+	$index   = sn_rights_evidence_ledger_json( 'index.json' );
 	$history = null === $index ? null : sn_rights_evidence_signal_history( $index );
 	$res     = null === $history ? null : sn_rights_evidence_reservation( $history, $month );
 	if ( null === $res ) {
@@ -170,62 +170,4 @@ function sn_rights_evidence_compose_ym( $ym, $now = null ) {
 	}
 	unset( $m['ts'] );
 	return sn_rights_evidence_compose_month( $m, $now );
-}
-
-/** Why a month's v1 record is corrected by erratum (owner ruling D1, 2026-09-30). */
-const SN_RIGHTS_EVIDENCE_ERRATUM_REASON = 'v1 cited rights-signal versions anchored after the month as in force; the versions in force during the month, by anchor time, are listed here.';
-
-/**
- * D1: the erratum data for a month's posted v1 records. The ledger's rule is
- * that a month's record is minted once and a correction is a retraction,
- * never a v2 (signal-and-noise-provenance rights-evidence-checks.mjs), so the
- * owner chose retraction plus an erratum. Driven by the stored records, not by
- * today's aggregate: every v1 of ours with a ledger path (retracted ones too,
- * the erratum ships with the retraction) gets the record corrected, the reason
- * and the reservation that was in force, composed once from the ledger. A 409
- * conflict kept the ledger's own bytes, not ours: nothing to correct. No
- * sensor read, so a month past the 90-day window still gets its erratum.
- * For the erratum document only: never a ledger record, never posted.
- *
- * @param string   $ym  YYYY-MM.
- * @param int|null $now Unix time; null for time().
- * @return array{ok:bool,error:string,erratum:array<string,string>}
- */
-function sn_rights_evidence_erratum( $ym, $now = null ) {
-	list( $month, $why ) = sn_rights_evidence_ym_month( $ym, null === $now ? time() : (int) $now );
-	if ( null === $month ) {
-		return array( 'ok' => false, 'error' => $why, 'erratum' => array() );
-	}
-	unset( $month['ts'] );
-	$v1s = array_filter(
-		(array) ( sn_rights_evidence_data()[ $ym ] ?? array() ),
-		static fn( $e ) => is_array( $e ) && '' !== (string) ( $e['ledger_path'] ?? '' ) && 'conflict' !== (string) ( $e['status'] ?? '' )
-	);
-	if ( ! $v1s ) {
-		return array( 'ok' => true, 'error' => '', 'erratum' => array() );
-	}
-	$index   = sn_rights_evidence_ledger_index();
-	$history = null === $index ? null : sn_rights_evidence_signal_history( $index );
-	$res     = null === $history ? null : sn_rights_evidence_reservation( $history, $month );
-	if ( null === $res ) {
-		return array( 'ok' => false, 'error' => 'ledger index or rights-signal history unreadable, or no signal in force for the month', 'erratum' => array() );
-	}
-	ksort( $v1s );
-	$erratum = array();
-	foreach ( $v1s as $family => $v1 ) {
-		$erratum[ $family ] = sn_prov_canonical_json(
-			array(
-				'corrects'    => array(
-					'ledger_path'  => (string) $v1['ledger_path'],
-					'content_hash' => (string) ( $v1['content_hash'] ?? '' ),
-					'version'      => 1,
-				),
-				'family'      => (string) $family,
-				'month'       => (string) $ym,
-				'reason'      => SN_RIGHTS_EVIDENCE_ERRATUM_REASON,
-				'reservation' => $res,
-			)
-		);
-	}
-	return array( 'ok' => true, 'error' => '', 'erratum' => $erratum );
 }

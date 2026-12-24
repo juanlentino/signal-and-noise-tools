@@ -5,10 +5,10 @@
  * The stage between the pure kernel (inc/ml-kernel.php) and its consumers:
  * walks the published corpus, scores every post pair with the kernel, and
  * stores each post's top matches in post meta so read paths never compute.
- * Implements `snt_ml_related_for_post()` to the ARTIFACT CONTRACT pinned in
- * inc/ml-pipelines.php: list of {post_id,score} rows / [] = real "nothing
- * related" ANSWER / null ONLY when artifacts were never built — zero and
- * null are different answers (the realtime-zero-vs-null rule).
+ * `snt_ml_related_for_post()` states the ARTIFACT CONTRACT its readers rely
+ * on: list of {post_id,score} rows / [] = real "nothing related" ANSWER /
+ * null ONLY when artifacts were never built — zero and null are different
+ * answers (the realtime-zero-vs-null rule).
  *
  * Rebuild triggers: any transition into or out of 'publish' for posts
  * (coalesced through a deduped single event, so a burst of edits builds
@@ -203,11 +203,6 @@ if ( ! function_exists( 'snt_ml_build_corpus' ) ) {
 			update_post_meta( $id, SNT_ML_RELATED_META, array_slice( $rows, 0, SNT_ML_TOP_N ) );
 		}
 
-		// Stamp WHICH lexical source built this artifact. Without it a reader
-		// cannot tell an embeddings build from a fallback one, and "why did
-		// related change" has no answer.
-		$GLOBALS['snt_ml_last_lexical_source'] = $use_embed ? 'embeddings' : 'tfidf';
-
 		// v10.21.0: topic clusters ride the same pass — the vectors are already
 		// in memory, so the partition costs one extra upper-triangle walk.
 		// Stored as its own corpus-wide option (the SNT_ML_CORPUS_META_OPT
@@ -243,7 +238,7 @@ if ( ! function_exists( 'snt_ml_build_corpus' ) ) {
 			'built_at'    => $built_at,
 			'posts'       => $n,
 			// ADDITIVE: the lexical source this build used, stored so the AI
-			// screen can say what readers see (the request global lasts one request).
+			// screen can say what readers see.
 			'source'      => $use_embed ? 'embeddings' : 'tfidf',
 		), false );
 
@@ -282,9 +277,9 @@ if ( ! function_exists( 'snt_ml_build_corpus' ) ) {
 
 if ( ! function_exists( 'snt_ml_related_for_post' ) ) {
 	/**
-	 * Related-index reader — implements the ARTIFACT CONTRACT in
-	 * inc/ml-pipelines.php verbatim: score-descending {post_id,score} rows,
-	 * never $post_id itself, [] = real "nothing related", null = not built.
+	 * Related-index reader. THE ARTIFACT CONTRACT: score-descending
+	 * {post_id,score} rows, at most $limit, never $post_id itself; [] = real
+	 * "nothing related", null = not built.
 	 *
 	 * Rows are re-gated on publish status at READ time: a post unpublished
 	 * since the last build must vanish from every list immediately, not at
@@ -428,9 +423,6 @@ if ( ! function_exists( 'snt_ml_on_transition' ) ) {
 	 */
 	function snt_ml_on_transition( $new_status, $old_status, $post ) {
 		if ( 'post' !== (string) ( $post->post_type ?? '' ) ) {
-			return;
-		}
-		if ( wp_is_post_revision( $post->ID ) || wp_is_post_autosave( $post->ID ) ) {
 			return;
 		}
 		if ( 'publish' !== $new_status && 'publish' !== $old_status ) {

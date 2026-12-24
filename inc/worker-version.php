@@ -42,7 +42,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SN_WORKER_VERSION_TRANSIENT = 'sn_worker_version_probe';
+const SN_WORKER_VERSION_TRANSIENT = 'sn_worker_version_answer'; // a new key: an answer cached under the former one has no salt entry.
 const SN_WORKER_VERSION_LASTGOOD  = 'sn_worker_version_last_good';
 const SN_WORKER_VERSION_TTL_OK    = 600; // 10 min — fresh cache after a good probe.
 const SN_WORKER_VERSION_TTL_FAIL  = 120; // 2 min  — retry sooner after a failure.
@@ -94,7 +94,7 @@ function sn_worker_version_endpoint_url() {
  * render; every one degrades to '' when absent (the Worker nulls them when a
  * binding/var is missing). A 2xx body that isn't the expected JSON shape (e.g.
  * an HTML error page from a proxy in front of the Worker) is treated as a
- * failure, not a fake success.
+ * failure, not a fake success. config, cron and salt name their own absent value.
  *
  * @since 6.21.0
  * @param int    $code HTTP status.
@@ -150,6 +150,9 @@ function sn_worker_version_parse_response( $code, $body ) {
 			// 19.6.3: the last scheduled refresh, which the keyring's srv_token
 			// probe reads. Dropping it made that probe always say "Unknown".
 			'cron'           => $cron,
+			// For inc/analytics-salt-window.php: the window, null when the Worker
+			// could not list its salt keys, false when it sends no salt (before v1.14.0).
+			'salt'           => array_key_exists( 'salt', $json ) ? ( is_array( $json['salt'] ) ? sn_salt_window_normalize( $json['salt'] ) : null ) : false,
 		),
 		'error' => '',
 	);
@@ -241,7 +244,8 @@ function sn_worker_version_probe() {
  * last-known version rather than blanking. The last-good option is never
  * overwritten by a failure. $force bypasses the transient and probes live — a
  * cache-control seam for tests (and any future explicit re-check); the rendered
- * card itself is read-only and always uses the cached path.
+ * card itself is read-only and always uses the cached path. An answer whose salt
+ * keys the Worker could not list gets the SHORT TTL too.
  *
  * @since 6.21.0
  * @param bool $force Bypass the transient and probe live.
@@ -259,7 +263,7 @@ function sn_worker_version_get( $force = false ) {
 	set_transient(
 		SN_WORKER_VERSION_TRANSIENT,
 		$result,
-		! empty( $result['ok'] ) ? SN_WORKER_VERSION_TTL_OK : SN_WORKER_VERSION_TTL_FAIL
+		! empty( $result['ok'] ) && null !== $result['data']['salt'] ? SN_WORKER_VERSION_TTL_OK : SN_WORKER_VERSION_TTL_FAIL
 	);
 	if ( ! empty( $result['ok'] ) ) {
 		update_option( SN_WORKER_VERSION_LASTGOOD, $result, false );

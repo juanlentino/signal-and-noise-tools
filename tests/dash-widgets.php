@@ -145,10 +145,16 @@ foreach ( snt_test_inc_files() as $f ) {
 	$src = (string) file_get_contents( $f );
 	foreach ( array_keys( $declared ) as $name ) {
 		$i = strpos( $src, "wp_register_ability( '" . $name . "'" );
-		// 20,000: the machine-readers summary's registration outgrew 9,000 when
-		// the evidence-basis fields were declared (it ends well inside 20,000).
+		// 20,000 holds the longest registration read as text (get-analytics-summary),
+		// with room to grow.
 		if ( false !== $i ) { $src_by_ability[ $name ] = substr( $src, $i, 20000 ); }
 	}
+}
+// These two keep their output schema in a function: the names come from what it returns.
+require __DIR__ . '/../inc/abilities-machine-readers.php';
+require __DIR__ . '/../inc/abilities-system-register-parts.php';
+foreach ( array( 'signal-noise/get-machine-readers-summary' => snt_machine_readers_output_schema(), 'signal-noise/get-deploy-status' => snt_deploy_status_output_schema() ) as $name => $schema ) {
+	$src_by_ability[ $name ] = "'" . implode( "' '", array_keys( $schema['properties'] ) ) . "'";
 }
 foreach ( snt_dwx_boxes() as $box ) {
 	foreach ( $box['sections'] as $sec ) {

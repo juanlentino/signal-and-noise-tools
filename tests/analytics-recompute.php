@@ -50,6 +50,7 @@ function sn_analytics_fetch_session_events( $from, $to, $class ) {
 }
 function sn_session_metrics() { return array( 'visits' => 1, 'bounce_rate' => 0, 'pages_per_visit' => 1, 'median_duration' => 1 ); }
 
+require_once dirname( __DIR__ ) . '/inc/cloudflare-credentials.php';
 foreach ( array( 'api', 'human-rule', 'rollup', 'dims', 'utm', 'buckets', 'pageroles', 'events-rollup', 'session-rollup', 'recompute', 'recompute-status' ) as $f ) {
 	require_once dirname( __DIR__ ) . "/inc/analytics-{$f}.php";
 }

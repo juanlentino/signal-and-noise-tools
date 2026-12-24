@@ -338,10 +338,10 @@ function sn_prov_run_sweep() {
 }
 
 /**
- * The deployed Worker's semver, read from its public GET /_sn/version endpoint
- * and cached ~10 min (the version only changes on deploy, and this is an
- * admin-panel readout — no need to hit the Worker per page load). Returns '' when
- * the Worker URL is unset or the endpoint is unreachable.
+ * The deployed Worker's semver, or '' when the Worker URL is unset or the
+ * Worker cannot be read. This is the Deploy status probe and its cache, which
+ * cron keeps warm. A view that finds the cache cold makes the request itself,
+ * and that read can date a deploy as any probe can (inc/deploy-workers-seen.php).
  *
  * Deliberately NOT folded into sn_prov_admin_system_status(): that view-model is
  * also read by the dashboard glance card, which must stay query-only (no outbound
@@ -350,30 +350,7 @@ function sn_prov_run_sweep() {
  * @return string
  */
 function sn_prov_worker_version() {
-	$url = sn_prov_worker_url();
-	if ( '' === $url ) {
-		return '';
-	}
-	$cached = get_transient( 'sn_prov_worker_version' );
-	if ( false !== $cached ) {
-		return (string) $cached;
-	}
-	$version  = '';
-	$endpoint = untrailingslashit( $url ) . '/_sn/version';
-	if ( sn_prov_url_allowed( $endpoint ) ) {
-		$response = wp_remote_get( $endpoint, array(
-			'timeout'     => 5,
-			'redirection' => 0,
-		) );
-		if ( ! is_wp_error( $response ) && 200 === (int) wp_remote_retrieve_response_code( $response ) ) {
-			$data = json_decode( wp_remote_retrieve_body( $response ), true );
-			if ( is_array( $data ) && ! empty( $data['version'] ) ) {
-				$version = (string) $data['version'];
-			}
-		}
-	}
-	set_transient( 'sn_prov_worker_version', $version, 10 * MINUTE_IN_SECONDS );
-	return $version;
+	return (string) snt_deploy_worker_live_probe( 'sn-provenance', snt_deploy_workers_registry()['sn-provenance'] ?? array() )['live'];
 }
 
 /**
