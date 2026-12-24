@@ -27,7 +27,6 @@ if ( ! function_exists( 'imagettftext' ) ) {
 	function imagecreatetruecolor() {}
 	function imagecolorallocate() {}
 	function imagefilledrectangle() {}
-	function imagedestroy() {}
 	function imagepng( $im, $path ) { return (bool) file_put_contents( $path, 'PNG' ); }
 }
 function sn_og_imagettfbbox() { return array( 0, 0, 100, 0, 100, 10, 0, 10 ); }
