@@ -167,9 +167,12 @@ function snt_dashboard_tab_data() {
 
 	$measurement = function_exists( 'snt_dashboard_measurement_data' ) ? snt_dashboard_measurement_data() : array();
 
-	$series = ( function_exists( 'sn_analytics_daily_series' ) && function_exists( 'sn_analytics_config' ) && sn_analytics_config() )
-		? sn_analytics_daily_series( gmdate( 'Y-m-d', time() - 29 * DAY_IN_SECONDS ), gmdate( 'Y-m-d', time() ), 'human', 'day' )
-		: array();
+	// The Analytics app's 30d window: the site's days, which key the daily table.
+	$series = array();
+	if ( $analytics_on && function_exists( 'sn_analytics_daily_series' ) ) {
+		list( $from, $to ) = snt_analytics_range_dates( 30 );
+		$series            = sn_analytics_daily_series( $from, $to, 'human', 'day' );
+	}
 	// Label only (2026-11-17): days Analytics Engine sampled carry `estimated`; the trend says how many.
 	$series = function_exists( 'sn_analytics_mark_estimated' ) ? sn_analytics_mark_estimated( (array) $series ) : $series;
 

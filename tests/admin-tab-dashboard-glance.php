@@ -439,15 +439,19 @@ dg_assert( false === strpos( $diag, '<details' ) && false === strpos( $diag, 'cl
 dg_contains( $diag, '<h2 class="sn-section-h" id="sn-dash-diagnostics">Database overrides</h2><p class="sn-prose">2 theme items are served from the database, not from the theme files.</p>', 'a heading and the same sentence as the native twin, the #sn-dash-diagnostics anchor kept' );
 dg_contains( $diag, '<li><code>wp_template/home</code></li>', 'every name listed, open' );
 
-// ─── the audience lists read the tiles' seven days ───
-echo "\naudience detail window\n";
+// ─── the audience lists read the tiles' seven days, the trend the app's thirty ───
+echo "\naudience detail and trend windows\n";
 if ( ! function_exists( 'current_user_can' ) ) { function current_user_can( $c ) { return true; } }
 function sn_analytics_top_paths( $from, $to, $class, $n ) { $GLOBALS['__top_from'] = $from; return array(); }
 function sn_analytics_top_sources( $from, $to, $class, $n ) { $GLOBALS['__src_from'] = $from; return array(); }
-// Review on #2020 (P3-5): the Analytics app's 7d, site-zone days (stubbed here; tests/dashboard-home-week.php pins the zone).
-function snt_analytics_range_dates( $range, $now = null ) { return 7 === (int) $range ? array( '2026-10-05', '2026-10-11' ) : array( '', '' ); }
-snt_dashboard_tab_data();
+function sn_analytics_daily_series( $from, $to, $class = 'human', $granularity = 'day' ) { $GLOBALS['__trend'] = array( $from, $to, $class, $granularity ); return array(); }
+// Review on #2020 (P3-5): the Analytics app's 7d and 30d, site-zone days (stubbed here; tests/dashboard-home-week.php pins the zone).
+function snt_analytics_range_dates( $range, $now = null ) { return array( 7 => array( '2026-10-05', '2026-10-11' ), 30 => array( '2026-09-12', '2026-10-11' ) )[ (int) $range ]; }
+ob_start();
+snt_dashboard_tab_render();
+ob_end_clean();
 dg_assert( '2026-10-05' === ( $GLOBALS['__top_from'] ?? '' ) && '2026-10-05' === ( $GLOBALS['__src_from'] ?? '' ), 'Top pages and Top sources read the same seven days as the Audience tiles (was thirty), the app\'s 7d window' );
+dg_assert( array( '2026-09-12', '2026-10-11', 'human', 'day' ) === ( $GLOBALS['__trend'] ?? null ), 'the 30-day trend reads the app\'s 30d window: ' . json_encode( $GLOBALS['__trend'] ?? null ) );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
