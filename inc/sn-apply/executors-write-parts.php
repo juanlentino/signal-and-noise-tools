@@ -1,9 +1,9 @@
 <?php
 /**
- * Signal & Noise Tools: sn_apply executors, the write dispatch (one function, moved whole).
+ * Signal & Noise Tools: sn_apply executors, the write dispatch.
  *
- * Split from inc/sn-apply/executors.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
+ * Split from inc/sn-apply/executors.php (house line cap, 2026-10-14).
+ * The file header there describes the module. Loaded
  * by require_once at the end of that file, in the order the code always ran.
  *
  * @package SignalNoiseTools
@@ -28,50 +28,43 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{ok:bool,diff:array,revision_id:?int,write_result:array}|WP_Error
  */
 function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mode, $write = null ) {
-	$payload = (array) ( $change['payload'] ?? array() );
+	$payload     = (array) ( $change['payload'] ?? array() );
+	$revision_id = null;
+	$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
+
+	// The answer to a write: its refusal as it is, or what it returned with the diff made from that.
+	$answer = static function ( $result, $diff ) use ( &$revision_id ) {
+		return is_wp_error( $result ) ? $result : array( 'ok' => true, 'diff' => $diff( $result ), 'revision_id' => $revision_id, 'write_result' => $result );
+	};
+	// The diffs: of a post's text, of several edits to it, and of anything else.
+	$text  = static fn( $result, $blocks = 0 ) => array( 'before' => $result['old_content'] ?? '', 'after' => $result['new_content'] ?? '', 'blocks_touched' => $blocks );
+	$edits = static fn( $result ) => array( 'before' => $result['old_content'], 'after' => $result['new_content'], 'blocks_touched' => 0, 'edits_applied' => $result['count'] );
+	$value = static fn( $after ) => array( 'before' => null, 'after' => $after, 'blocks_touched' => 0 );
 
 	switch ( $type ) {
 		case 'block_migration':
 		case 'pattern_adoption':
-			$revision_id = null;
-			$cb          = $write ?? ( 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null );
-			$fp          = (string) ( $change['fingerprint'] ?? '' );
-			$markup      = (string) ( $payload['replacement_markup'] ?? '' );
+			$cb     = $write ?? $cb;
+			$fp     = (string) ( $change['fingerprint'] ?? '' );
+			$markup = (string) ( $payload['replacement_markup'] ?? '' );
 			if ( 'block_migration' === $type ) {
 				$result = snt_block_migrations_apply_impl( $resolved['post_id'], $fp, $markup, (string) ( $payload['migration_type'] ?? '' ), $cb );
 			} else {
 				$result = snt_ai_pattern_adoption_apply_impl( $resolved['post_id'], $fp, $markup, (string) ( $payload['pattern_type'] ?? '' ), $cb );
 			}
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array(
-				'ok'           => true,
-				'diff'         => array( 'before' => $result['old_content'] ?? '', 'after' => $result['new_content'] ?? '', 'blocks_touched' => 1 ),
-				'revision_id'  => $revision_id,
-				'write_result' => $result,
-			);
+			return $answer( $result, static fn( $result ) => $text( $result, 1 ) );
 
 		case 'emdash_replace':
 		case 'drift_replace':
 		case 'link_insert':
-			$revision_id = null;
-			$cb          = $write ?? ( 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null );
-			$fp          = (string) ( $change['fingerprint'] ?? '' );
+			$cb = $write ?? $cb;
+			$fp = (string) ( $change['fingerprint'] ?? '' );
 			// v10.66.0: N candidates in ONE post produce ONE write. Without this,
 			// a two-candidate post took two calls, two wp_update_post()s and — for
 			// a Note — two anchored ledger versions for one logical edit.
 			if ( isset( $payload['edits'] ) ) {
 				$result = snt_sn_apply_batch_edits_impl( $resolved['post_id'], $type, $payload['edits'], $fp, $cb );
-				if ( is_wp_error( $result ) ) {
-					return $result;
-				}
-				return array(
-					'ok'           => true,
-					'diff'         => array( 'before' => $result['old_content'], 'after' => $result['new_content'], 'blocks_touched' => 0, 'edits_applied' => $result['count'] ),
-					'revision_id'  => $revision_id,
-					'write_result' => $result,
-				);
+				return $answer( $result, $edits );
 			}
 			if ( 'emdash_replace' === $type ) {
 				// v10.65.2: its own named impl, which preserves the replacement's edge
@@ -88,39 +81,21 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 			} else {
 				$result = snt_ai_link_apply_impl( $resolved['post_id'], (string) ( $payload['anchor'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ), $fp, (string) ( $payload['target_url'] ?? '' ), $cb );
 			}
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array(
-				'ok'           => true,
-				'diff'         => array( 'before' => $result['old_content'] ?? '', 'after' => $result['new_content'] ?? '', 'blocks_touched' => 0 ),
-				'revision_id'  => $revision_id,
-				'write_result' => $result,
-			);
+			return $answer( $result, $text );
 
 		case 'sentence_replace':
 			// The agent-composed body edit — impl in
 			// inc/sn-apply/sentence-replace.php; whole-post content_hash
 			// fingerprint, plain-prose splice, same write-callback contract
 			// as the drift family above.
-			$revision_id = null;
-			$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
 			// v10.66.0: multi-edit form. One content_hash covers the whole batch —
 			// the caller proves it is editing the post as it currently exists, and
 			// every edit is located against that same original.
 			if ( isset( $payload['edits'] ) ) {
 				$result = snt_sn_apply_batch_edits_impl( $resolved['post_id'], $type, $payload['edits'], (string) ( $change['fingerprint'] ?? '' ), $cb );
-				if ( is_wp_error( $result ) ) {
-					return $result;
-				}
-				return array(
-					'ok'           => true,
-					'diff'         => array( 'before' => $result['old_content'], 'after' => $result['new_content'], 'blocks_touched' => 0, 'edits_applied' => $result['count'] ),
-					'revision_id'  => $revision_id,
-					'write_result' => $result,
-				);
+				return $answer( $result, $edits );
 			}
-			$result      = snt_sn_apply_sentence_replace_impl(
+			$result = snt_sn_apply_sentence_replace_impl(
 				$resolved['post_id'],
 				(string) ( $payload['phrase'] ?? '' ),
 				(string) ( $payload['replacement'] ?? '' ),
@@ -128,23 +103,13 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 				(string) ( $payload['context_snippet'] ?? '' ),
 				$cb
 			);
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array(
-				'ok'           => true,
-				'diff'         => array( 'before' => $result['old_content'] ?? '', 'after' => $result['new_content'] ?? '', 'blocks_touched' => 0 ),
-				'revision_id'  => $revision_id,
-				'write_result' => $result,
-			);
+			return $answer( $result, $text );
 
 		case 'link_reshape':
 			// Audit item 5: tag-boundary movement inside one text node —
 			// impl in inc/sn-apply/link-reshape.php, sentence_replace's
 			// write-callback contract, its own post-splice identity assert.
-			$revision_id = null;
-			$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
-			$result      = snt_sn_apply_link_reshape_impl(
+			$result = snt_sn_apply_link_reshape_impl(
 				$resolved['post_id'],
 				(string) ( $payload['current_anchor'] ?? '' ),
 				(string) ( $payload['new_anchor'] ?? '' ),
@@ -152,15 +117,7 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 				(string) ( $payload['context_snippet'] ?? '' ),
 				$cb
 			);
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array(
-				'ok'           => true,
-				'diff'         => array( 'before' => $result['old_content'] ?? '', 'after' => $result['new_content'] ?? '', 'blocks_touched' => 0 ),
-				'revision_id'  => $revision_id,
-				'write_result' => $result,
-			);
+			return $answer( $result, $text );
 
 		case 'batch':
 			// v13.94.0: N heterogeneous changes, ONE wp_update_post(), ONE ledger
@@ -168,31 +125,18 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 			// type uses (so mode:"revision" stages identically) and the SHARED
 			// scheduled-post guard, so a batch can no more publish a scheduled
 			// note early than a single block edit can.
-			$revision_id = null;
-			$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
-			$result      = snt_sn_apply_batch_changes_impl(
+			$result = snt_sn_apply_batch_changes_impl(
 				$resolved['post_id'],
 				(array) ( $payload['changes'] ?? array() ),
 				(string) ( $change['fingerprint'] ?? '' ),
 				$cb
 			);
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			$diff = array_merge(
-				array(
-					'before'          => $result['old_content'] ?? '',
-					'after'           => $result['new_content'] ?? '',
-					'blocks_touched'  => (int) ( $result['count'] ?? 0 ),
-					'changes_applied' => (int) ( $result['count'] ?? 0 ),
-				),
-				is_array( $result['prose_delta'] ?? null ) ? $result['prose_delta'] : array()
-			);
-			return array(
-				'ok'           => true,
-				'diff'         => $diff,
-				'revision_id'  => $revision_id,
-				'write_result' => $result,
+			return $answer(
+				$result,
+				static fn( $result ) => array_merge(
+					$text( $result, (int) ( $result['count'] ?? 0 ) ) + array( 'changes_applied' => (int) ( $result['count'] ?? 0 ) ),
+					is_array( $result['prose_delta'] ?? null ) ? $result['prose_delta'] : array()
+				)
 			);
 
 		case 'block_insert':
@@ -204,73 +148,47 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 			// contract, plus the scheduled-post status/date guard and the
 			// prose-delta report (the ledger consequence, visible in the diff
 			// of the REAL write exactly as in the dry run's).
-			$revision_id = null;
-			$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
-			$result      = snt_sn_apply_block_edit_impl(
+			$result = snt_sn_apply_block_edit_impl(
 				$resolved['post_id'],
 				$type,
 				$payload,
 				(string) ( $change['fingerprint'] ?? '' ),
 				$cb
 			);
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			$diff = array_merge(
-				array( 'before' => $result['old_content'] ?? '', 'after' => $result['new_content'] ?? '', 'blocks_touched' => 1 ),
-				is_array( $result['prose_delta'] ?? null ) ? $result['prose_delta'] : array()
-			);
-			if ( 'block_replace' === $type ) {
-				$diff['replaced_block'] = $result['replaced_block'] ?? null;
-			}
-			if ( 'block_delete' === $type ) {
-				$diff['removed_block'] = $result['removed_block'] ?? null;
-			}
-			if ( 'block_move' === $type ) {
-				$diff['moved_block'] = $result['moved_block'] ?? null;
-			}
-			return array(
-				'ok'           => true,
-				'diff'         => $diff,
-				'revision_id'  => $revision_id,
-				'write_result' => $result,
+			return $answer(
+				$result,
+				static function ( $result ) use ( $type, $text ) {
+					$diff = array_merge( $text( $result, 1 ), is_array( $result['prose_delta'] ?? null ) ? $result['prose_delta'] : array() );
+					if ( 'block_replace' === $type ) {
+						$diff['replaced_block'] = $result['replaced_block'] ?? null;
+					}
+					if ( 'block_delete' === $type ) {
+						$diff['removed_block'] = $result['removed_block'] ?? null;
+					}
+					if ( 'block_move' === $type ) {
+						$diff['moved_block'] = $result['moved_block'] ?? null;
+					}
+					return $diff;
+				}
 			);
 
 		case 'unlink':
 			// v10.59.0: link_reshape's sibling — same module, same contracts.
-			$revision_id = null;
-			$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
-			$result      = snt_sn_apply_unlink_impl(
+			$result = snt_sn_apply_unlink_impl(
 				$resolved['post_id'],
 				(string) ( $payload['anchor_text'] ?? '' ),
 				(string) ( $change['fingerprint'] ?? '' ),
 				(string) ( $payload['context_snippet'] ?? '' ),
 				$cb
 			);
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array(
-				'ok'           => true,
-				'diff'         => array( 'before' => $result['old_content'] ?? '', 'after' => $result['new_content'] ?? '', 'blocks_touched' => 0 ),
-				'revision_id'  => $revision_id,
-				'write_result' => $result,
-			);
+			return $answer( $result, $text );
 
 		case 'alt_text':
-			$text = (string) ( $payload['text'] ?? $payload['alt_text'] ?? '' );
-			if ( 'revision' === $mode ) {
-				$staged = snt_sn_apply_stage_meta( $resolved['attachment_id'], '_wp_attachment_image_alt', $text, (string) ( $change['fingerprint'] ?? '' ) );
-				if ( is_wp_error( $staged ) ) {
-					return $staged;
-				}
-				return array( 'ok' => true, 'diff' => array( 'before' => null, 'after' => $text, 'blocks_touched' => 0 ), 'revision_id' => null, 'write_result' => $staged );
-			}
-			$result = snt_ai_alt_apply_impl( $resolved['attachment_id'], $text );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array( 'ok' => true, 'diff' => array( 'before' => null, 'after' => $text, 'blocks_touched' => 0 ), 'revision_id' => null, 'write_result' => $result );
+			$alt    = (string) ( $payload['text'] ?? $payload['alt_text'] ?? '' );
+			$result = 'revision' === $mode
+				? snt_sn_apply_stage_meta( $resolved['attachment_id'], '_wp_attachment_image_alt', $alt, (string) ( $change['fingerprint'] ?? '' ) )
+				: snt_ai_alt_apply_impl( $resolved['attachment_id'], $alt );
+			return $answer( $result, static fn() => $value( $alt ) );
 
 		case 'surfaces':
 			return snt_sn_apply_write_surfaces( $resolved['post_id'], $payload, $mode, (string) ( $change['fingerprint'] ?? '' ) );
@@ -280,10 +198,7 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 			// already refused 'revision' before this function is ever
 			// reached for og_card.
 			$result = snt_ability_regenerate_og_card( array( 'post_id' => $resolved['post_id'] ) );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array( 'ok' => true, 'diff' => array( 'before' => null, 'after' => $result['image_url'] ?? null, 'blocks_touched' => 0 ), 'revision_id' => null, 'write_result' => $result );
+			return $answer( $result, static fn( $result ) => $value( $result['image_url'] ?? null ) );
 
 		case 'roadmap_board':
 			// mode:publish only — see snt_sn_apply_mode_support(). The write
@@ -302,20 +217,14 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 				'from_slugs' => (array) ( $payload['from_slugs'] ?? array() ),
 				'into_slug'  => (string) ( $payload['into_slug'] ?? '' ),
 			) );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array( 'ok' => true, 'diff' => array( 'before' => null, 'after' => $result, 'blocks_touched' => 0 ), 'revision_id' => null, 'write_result' => $result );
+			return $answer( $result, $value );
 
 		case 'clear_template_overrides':
 			// mode:publish only. The ability takes NO input — its input_schema's
 			// properties map is empty, so inventing a payload here would invent
 			// a contract.
 			$result = snt_ability_clear_template_overrides();
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array( 'ok' => true, 'diff' => array( 'before' => null, 'after' => $result, 'blocks_touched' => 0 ), 'revision_id' => null, 'write_result' => $result );
+			return $answer( $result, $value );
 
 		case 'schedule_cron_event':
 			// mode:publish only. Routes to the REAL ability, which carries the
@@ -326,10 +235,7 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 				'args'  => (array) ( $payload['args'] ?? array() ),
 				'delay' => (int) ( $payload['delay'] ?? 0 ),
 			) );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array( 'ok' => true, 'diff' => array( 'before' => null, 'after' => $result, 'blocks_touched' => 0 ), 'revision_id' => null, 'write_result' => $result );
+			return $answer( $result, $value );
 
 		case 'dismiss':
 			// mode:publish only — see snt_sn_apply_mode_support(). Routes to the
@@ -342,18 +248,12 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 				'block_fingerprint' => (string) ( $payload['block_fingerprint'] ?? '' ),
 				'candidate_type'    => (string) ( $payload['candidate_type'] ?? '' ),
 			) );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array( 'ok' => true, 'diff' => array( 'before' => null, 'after' => $result, 'blocks_touched' => 0 ), 'revision_id' => null, 'write_result' => $result );
+			return $answer( $result, $value );
 
 		case 'anchor_sweep':
 			// mode:publish only — see snt_sn_apply_mode_support().
 			$result = snt_ability_anchor_sweep( array() );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array( 'ok' => true, 'diff' => array( 'before' => null, 'after' => $result, 'blocks_touched' => 0 ), 'revision_id' => null, 'write_result' => $result );
+			return $answer( $result, $value );
 
 		case 'create_draft':
 			// mode:revision only — see snt_sn_apply_mode_support(). This is
@@ -362,30 +262,14 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 			// stage against, the insert itself IS the (reversible-via-trash)
 			// artifact.
 			$result = snt_sn_apply_write_create_draft( $payload );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array(
-				'ok'           => true,
-				'diff'         => array( 'before' => null, 'after' => $result, 'blocks_touched' => 0 ),
-				'revision_id'  => null,
-				'write_result' => $result,
-			);
+			return $answer( $result, $value );
 
 		case 'delete_draft':
 			// mode:revision only — see snt_sn_apply_mode_support(). Trash-only
 			// write with its own last-instant draft-status re-check
 			// (inc/sn-apply/delete-draft.php).
 			$result = snt_sn_apply_write_delete_draft( (int) ( $resolved['post_id'] ?? 0 ) );
-			if ( is_wp_error( $result ) ) {
-				return $result;
-			}
-			return array(
-				'ok'           => true,
-				'diff'         => array( 'before' => array( 'post_id' => $result['post_id'], 'status' => 'draft' ), 'after' => array( 'post_id' => $result['post_id'], 'status' => 'trash' ), 'blocks_touched' => 0 ),
-				'revision_id'  => null,
-				'write_result' => $result,
-			);
+			return $answer( $result, static fn( $result ) => array( 'before' => array( 'post_id' => $result['post_id'], 'status' => 'draft' ), 'after' => array( 'post_id' => $result['post_id'], 'status' => 'trash' ), 'blocks_touched' => 0 ) );
 
 		case 'restore_revision':
 			// mode:publish only — see snt_sn_apply_mode_support(). This is
