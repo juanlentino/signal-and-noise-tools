@@ -23,19 +23,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once dirname( __DIR__, 4 ) . '/inc/redirects-copy.php'; // the sentences both twins say (2026.10.4).
 
 /**
- * v13.109.7: moved here from site-redirects.php. BOTH leaves read it now —
- * Redirects paints the rules, Broken links paints the 404s — so it belongs in
- * the shared parts file rather than inside one of its two consumers.
- */
-/**
- * The leaf's readings, the way the classic renderer reads them: the redirect
- * map newest first; the actionable 404 log split into broken paths (busiest
- * first, each with its slug suggestion) and automated probes (busiest first).
+ * The Broken links leaf's readings, the way the classic renderer reads them:
+ * the actionable 404 log split into broken paths (busiest first, each with its
+ * slug suggestion) and automated probes (busiest first).
  *
- * @return array{redirects:array,broken:array,probes:array,probe_hits:int}
+ * @return array{broken:array,probes:array,probe_hits:int}
  */
 function redirects_data() {
-	$redirects  = \sn_redirects_all();
 	$log        = \sn_404_log_actionable();
 	$candidates = function_exists( 'sn_404_published_paths' ) ? \sn_404_published_paths() : array();
 	$host       = (string) wp_parse_url( home_url(), PHP_URL_HOST );
@@ -61,7 +55,6 @@ function redirects_data() {
 		$hits += (int) ( $entry['count'] ?? 0 );
 	}
 	return array(
-		'redirects'  => array_reverse( $redirects, true ),
 		'broken'     => $rows,
 		'probes'     => $probes,
 		'probe_hits' => $hits,
