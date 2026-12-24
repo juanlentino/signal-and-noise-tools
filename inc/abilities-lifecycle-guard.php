@@ -60,38 +60,12 @@
  *     audit log. sn_mcp_call_tool() brackets its execute() call with
  *     sn_ability_guard_mcp_depth(±1) so nothing is double-recorded.
  *
- * Pre-7.1 the hooks simply never fire, so registering the handlers is a
- * guaranteed no-op — this file changes nothing on a 7.0 site. All MCP-module
- * calls are function_exists-guarded: the guard degrades to pass-through if
- * the MCP module is absent, never fatals.
+ * All MCP-module calls are function_exists-guarded: the guard degrades to
+ * pass-through if the MCP module is absent, never fatals.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
-}
-
-/**
- * The SIX ability-lifecycle hooks WordPress 7.1 actually ships (verified
- * directly against class-wp-ability.php's execute(), not just the dev note),
- * as name => {kind, arity}. The single source of truth for what this file is
- * allowed to register on, asserted in both directions by
- * tests/abilities-lifecycle-guard.php.
- *
- * A function rather than a const on purpose: a top-level const in a file the
- * CLI suites also include keeps the FIRST loader-order value on collision, and
- * the suites would never see the difference.
- *
- * @return array<string,array{kind:string,arity:int}>
- */
-function sn_ability_lifecycle_hooks_71() {
-	return array(
-		'wp_ability_invoked'           => array( 'kind' => 'action', 'arity' => 3 ), // ($name, $input, $ability) — before ANY processing.
-		'wp_pre_execute_ability'       => array( 'kind' => 'filter', 'arity' => 4 ), // ($pre, $name, $input, $ability) — short-circuit filter.
-		'wp_ability_permission_result' => array( 'kind' => 'filter', 'arity' => 4 ), // ($permission, $name, $input, $ability)
-		'wp_before_execute_ability'    => array( 'kind' => 'action', 'arity' => 3 ), // ($name, $input, $ability) — after permission passes.
-		'wp_ability_execute_result'    => array( 'kind' => 'filter', 'arity' => 4 ), // ($result, $name, $input, $ability)
-		'wp_after_execute_ability'     => array( 'kind' => 'action', 'arity' => 4 ), // ($name, $input, $result, $ability)
-	);
 }
 
 /**
@@ -387,10 +361,9 @@ function sn_ability_guard_filter_execute_result( $result, $ability_name, $input 
 	return $result;
 }
 
-// Registration: plain hook attachment at include time. Pre-7.1 core never
-// fires these hooks, so this is inert until the site updates to 7.1.
+// Registration: plain hook attachment at include time.
 //
-// Every name below must be a member of sn_ability_lifecycle_hooks_71(). That is
+// Every name below must be in the list in tests/abilities-lifecycle-guard.php. That is
 // not a stylistic constraint: an unrecognised name here is a handler that never
 // runs on any WordPress version, forever, silently. The test asserts the
 // membership in both directions.
