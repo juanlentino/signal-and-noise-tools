@@ -537,10 +537,10 @@ require_once SNT_PATH . 'inc/rss-feed-tracker.php';
 require_once SNT_PATH . 'inc/worker-version.php';
 
 // Identity-salt window readout (v9.71.0): a passive date-window row in the
-// analytics settings reference column, read from the SAME /_sn/version
-// endpoint (worker v1.14.0+ adds the public "salt" object — dates + expiry
-// times only, never salt values). Depends on worker-version's endpoint
-// derivation + the shared SSRF guard, so it loads right after both.
+// analytics settings reference column, read from the worker-version answer
+// (worker v1.14.0+ adds the public "salt" object: dates + expiry times only,
+// never salt values). That answer's parser calls the normalizer here, so the
+// two files load together.
 require_once SNT_PATH . 'inc/analytics-salt-window.php';
 
 // get-collector-status ability (v9.81.0): named invariants over the same

@@ -33,8 +33,8 @@ function sn_rss_tracker_defaults() {
 /**
  * Reset the RSS tracker's own settings to their defaults, KEEPING the
  * collector endpoint. It shares this option but belongs to Measurement ›
- * Analytics since v10.46.0, and the Worker-version, salt-window and
- * login-guard probes all read its base: deleting the option snapped a
+ * Analytics since v10.46.0, and the Worker-version and login-guard
+ * probes both read its base: deleting the option snapped a
  * workers.dev override back to home_url( '/_sn/px' ) (2026-10-12 audit).
  *
  * @return void
