@@ -677,8 +677,8 @@ namespace {
 	// A view that dropped the keep pass would send the export through `post`
 	// with nothing anywhere going red -- measured, on this suite, 2026-09-06.
 	// This is the seam that says it does, in the order that matters.
-	$view_src = (string) file_get_contents( __DIR__ . '/../apps/sn-analytics/parts/view.php' );
-	$builder  = snt_region( $view_src, 'function dashboard_html( State $state )' );
+	$view_src = (string) file_get_contents( __DIR__ . '/../apps/sn-analytics/parts/canonical.php' );
+	$builder  = snt_region( $view_src, 'function canonical_piece(' );
 	$i_keep   = strpos( snt_php_code( $builder ), 'snt_os_host_keep_forms(' );
 	$i_rw     = strpos( snt_php_code( $builder ), 'snt_os_host_rewrite(' );
 	ok( '' !== $builder && false !== $i_keep && false !== $i_rw && $i_keep < $i_rw,

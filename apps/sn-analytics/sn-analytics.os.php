@@ -48,8 +48,8 @@ require_once __DIR__ . '/parts/view.php';
 require_once __DIR__ . '/parts/frame.php';
 require_once __DIR__ . '/parts/canonical.php';
 require_once __DIR__ . '/parts/paint-kit.php';
-// Every piece painter registers itself through `snt_os_analytics_painters`;
-// one file per piece under parts/painters (chrome-*.php, view-*.php).
+// The window's own pieces (parts/painters/chrome-*.php) register themselves
+// through `snt_os_analytics_painters`; the reports paint through canonical.php.
 foreach ( (array) glob( __DIR__ . '/parts/painters/*.php' ) as $sn_analytics_painter_file ) {
 	require_once $sn_analytics_painter_file;
 }

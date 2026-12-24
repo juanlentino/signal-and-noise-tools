@@ -72,7 +72,6 @@ ok( false !== strpos( $cov, 'snt_gsc_sitemaps_sync(' ), 'the weekly coverage run
 $ab = (string) file_get_contents( __DIR__ . '/../inc/abilities-search-console.php' );
 ok( 2 === substr_count( $ab, "'sitemaps'" ), 'search-coverage carries `sitemaps` in its output and its schema' );
 ok( false !== strpos( (string) file_get_contents( __DIR__ . '/../inc/analytics-view-search.php' ), 'snt_gsc_sitemaps_render_classic' ), 'the classic Index coverage panel renders it' );
-ok( false !== strpos( (string) file_get_contents( __DIR__ . '/../apps/sn-analytics/parts/painters/view-search.php' ), 'snt_gsc_sitemaps_view' ), 'the native Search view renders it' );
 ok( false !== strpos( (string) file_get_contents( __DIR__ . '/../signal-and-noise-tools.php' ), "inc/search-console-sitemaps.php'" ), 'the plugin loads it' );
 
 echo "\n$pass passed, $fail failed\n";

@@ -116,9 +116,9 @@ function snt_gsc_coverage_history_signed( $d, $dec = 0 ) {
 }
 
 /**
- * What a reader sees, for the classic panel and the native painter alike.
- * PURE. `note` is the honest line under two readings, else what moved since
- * the previous run; `rows` are the last few readings, newest first.
+ * What a reader sees in the Index coverage panel. PURE. `note` is the honest
+ * line under two readings, else what moved since the previous run; `rows` are
+ * the last few readings, newest first.
  *
  * @param array $history Oldest first.
  * @return array{note:string,rows:array<int,array<string,string>>}

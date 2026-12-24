@@ -1,9 +1,8 @@
 <?php
 /**
- * S&N Analytics (classic): the Machine readers view, who reads the site and
- * for what. The native twin is
- * apps/sn-analytics/parts/painters/view-machine-readers.php; both compose the
- * sections in inc/analytics-machine-views.php.
+ * S&N Analytics: the Machine readers view, who reads the site and for what,
+ * for the wp-admin page and the window. Composes the sections in
+ * inc/analytics-machine-views.php.
  *
  * @package SignalNoiseTools
  */

@@ -938,9 +938,8 @@ help` blocks) and in the sandbox before a line was written:
   Dashboard window's script list; they stay on the classic pages.
 
 The port-complete guards live in `tests/openstation-app-dashboard.php` and
-`tests/openstation-app-analytics.php`: a leaf or piece without a kit painter
-fails the suite, so the classic scaffold the frames paint during a port can
-never ship.
+`tests/openstation-analytics-parity.php`: a leaf without a kit painter, or an
+Analytics view without a body of its own, fails its suite.
 
 ## MIO in this plugin's windows (14.8.0, OpenStation 1.1.9)
 

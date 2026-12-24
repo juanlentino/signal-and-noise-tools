@@ -1,9 +1,8 @@
 <?php
 /**
- * S&N Analytics (classic): the Reader evidence view, how each machine-reader
- * count is known. The native twin is
- * apps/sn-analytics/parts/painters/view-reader-evidence.php; both compose the
- * sections in inc/analytics-machine-views.php.
+ * S&N Analytics: the Reader evidence view, how each machine-reader count is
+ * known, for the wp-admin page and the window. Composes the sections in
+ * inc/analytics-machine-views.php.
  *
  * @package SignalNoiseTools
  */

@@ -93,5 +93,8 @@ ob_start(); snt_analytics_render_bot_breakdown( $bb_empty + array( 'strict' => n
 ok( false !== strpos( $hsn, 'Strictly human: not measured' ), 'breakdown: a null strict figure says not measured, never 0' );
 ok( false === strpos( $hfp, 'Strictly human' ), 'breakdown: a caller without the key paints no strict line' );
 
+ob_start(); snt_analytics_render_bot_breakdown( array( 'top_bot_networks' => array( array( 'name' => 'Amazon.com, Inc.', 'value' => 'Amazon.com, Inc.', 'network' => 'Amazon.com, Inc.', 'views' => 22 ) ) ) + $bb_empty ); $hnet = ob_get_clean();
+ok( false !== strpos( $hnet, 'Top bot networks' ) && false !== strpos( $hnet, 'Amazon.com, Inc.' ) && false !== strpos( $hnet, '22' ), 'breakdown: the top bot networks are painted with their views' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
