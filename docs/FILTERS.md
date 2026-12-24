@@ -15,7 +15,6 @@ Linked from the leaf's "Developer filter seams →" line
 | `sn_analytics_signal_config` | Predictive engine opts: baseline_days, z (post-filter clamped). |
 | `sn_analytics_session_config` | Session engine: idle gap, engaged thresholds, row cap. |
 | `sn_analytics_session_funnels` | Named conversion funnels for the Visits view. |
-| `sn_analytics_narrator` | Override the compact AI narrative. |
 | `sn_analytics_digest` | Override the weekly executive digest. |
 | `sn_analytics_recommender` | Override the recommendations payload. |
 | `sn_analytics_refresh_secret` | Override the cron-refresh auth secret. |

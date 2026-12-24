@@ -23,58 +23,49 @@ require_once __DIR__ . '/analytics-render-helpers.php'; // snt_analytics_fmt_tim
  * @param array $paths [{path,views,visits,scroll_avg,time_avg}]
  */
 function snt_analytics_render_paths_table( $paths ) {
-	if ( empty( $paths ) ) {
-		snt_an_note_empty( __( 'Top pages', 'signal-and-noise-tools' ), __( 'No page views in this range.', 'signal-and-noise-tools' ) );
-		return;
-	}
-	snt_an_panel_open( __( 'Top pages', 'signal-and-noise-tools' ), array( 'inside_class' => 'inside sn-an-table-inside' ) );
-	snt_an_clamp_open( count( $paths ), 10 ); // v8.5.0: full rows in the DOM; 10 visible — the primary table fills its column beside the sources stack (owner: no blank spaces)
 	// R6b: the pre-click half, joined on path. Columns appear ONLY when a Search
 	// Console window is stored — otherwise every row would read '—' and the table
 	// would get two columns wider to say nothing. Impressions + position, not all
 	// four metrics: Views/Visits already carry the post-click side, and "shown N
 	// times, ranked X" is the pair that adds something this row did not have.
-	$gsc = function_exists( 'snt_gsc_data' ) && null !== snt_gsc_data();
+	$gsc = $paths && function_exists( 'snt_gsc_data' ) && null !== snt_gsc_data();
 	// A page with no row: Google did not show it ("not shown"), unless the
 	// sync is capped at its row limit, where it may have ("not kept").
 	$tot  = $gsc && function_exists( 'snt_gsc_window_totals' ) ? snt_gsc_window_totals() : null;
 	$none = is_array( $tot ) && ! empty( $tot['capped'] ) ? __( 'not kept', 'signal-and-noise-tools' ) : __( 'not shown', 'signal-and-noise-tools' );
-	echo '<table class="widefat striped"><thead><tr>'
-		. '<th scope="col" class="manage-column column-primary">' . esc_html__( 'Path', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Views', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Visits', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Scroll', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Time', 'signal-and-noise-tools' ) . '</th>'
-		. ( $gsc ? '<th scope="col" class="manage-column num">' . esc_html__( 'Impr.', 'signal-and-noise-tools' ) . '</th>' : '' )
-		. ( $gsc ? '<th scope="col" class="manage-column num">' . esc_html__( 'Pos.', 'signal-and-noise-tools' ) . '</th>' : '' )
-		. '</tr></thead><tbody>';
-	foreach ( $paths as $r ) {
-		// Escaping stays INLINE in the echo below rather than being pre-built into
-		// a variable: a pre-escaped HTML string is invisible to phpcs, which reads
-		// `. $var .` in output as unescaped regardless of what went into it.
-		$impr = '';
-		$pos  = '';
+	$cols = array( __( 'Path', 'signal-and-noise-tools' ), __( 'Views', 'signal-and-noise-tools' ), __( 'Visits', 'signal-and-noise-tools' ), __( 'Scroll', 'signal-and-noise-tools' ), __( 'Time', 'signal-and-noise-tools' ) );
+	if ( $gsc ) {
+		array_push( $cols, __( 'Impr.', 'signal-and-noise-tools' ), __( 'Pos.', 'signal-and-noise-tools' ) );
+	}
+	$rows = array();
+	foreach ( $paths ?: array() as $r ) {
+		$row = array(
+			$r['path'],
+			number_format_i18n( (int) ( $r['views'] ?? 0 ) ),
+			number_format_i18n( (int) $r['visits'] ),
+			(int) round( (float) $r['scroll_avg'] ) . '%',
+			snt_analytics_fmt_time( (float) $r['time_avg'] ),
+		);
 		if ( $gsc ) {
 			$m = snt_gsc_metrics_for_path( (string) $r['path'] );
 			// NULL means the sync kept no row for this page; 0 would claim Google
 			// showed it and nobody looked. It says why in words (2026-10-12: it
 			// was an em dash).
-			$impr = null === $m ? $none : number_format_i18n( (int) $m['impressions'] );
-			$pos  = null === $m ? $none : number_format_i18n( (float) $m['position'], 1 );
+			$row[] = null === $m ? $none : number_format_i18n( (int) $m['impressions'] );
+			$row[] = null === $m ? $none : number_format_i18n( (float) $m['position'], 1 );
 		}
-		echo '<tr>'
-			. '<td class="column-primary"><strong>' . esc_html( (string) $r['path'] ) . '</strong></td>'
-			. '<td class="num" data-colname="Views">' . esc_html( number_format_i18n( (int) ( $r['views'] ?? 0 ) ) ) . '</td>'
-			. '<td class="num" data-colname="Visits">' . esc_html( number_format_i18n( (int) $r['visits'] ) ) . '</td>'
-			. '<td class="num" data-colname="Scroll">' . esc_html( (int) round( (float) $r['scroll_avg'] ) . '%' ) . '</td>'
-			. '<td class="num" data-colname="Time">' . esc_html( snt_analytics_fmt_time( (float) $r['time_avg'] ) ) . '</td>'
-			. ( $gsc ? '<td class="num" data-colname="Impr.">' . esc_html( $impr ) . '</td>' : '' )
-			. ( $gsc ? '<td class="num" data-colname="Pos.">' . esc_html( $pos ) . '</td>' : '' )
-			. '</tr>';
+		$rows[] = $row;
 	}
-	echo '</tbody></table>';
-	snt_an_clamp_close( count( $paths ), 10 );
-	snt_an_panel_close();
+	snt_an_kv_table(
+		__( 'Top pages', 'signal-and-noise-tools' ),
+		$rows,
+		$cols,
+		array(
+			'empty'        => __( 'No page views in this range.', 'signal-and-noise-tools' ),
+			'data_colname' => true,
+			'clamp'        => 10, // v8.5.0: the table fills its column beside the sources stack (owner: no blank spaces)
+		)
+	);
 }
 
 /**
@@ -212,29 +203,24 @@ function snt_analytics_sparkline( $series ) {
  * @param array $rows [{path,views,scroll_avg,time_avg}]
  */
 function snt_analytics_render_lowengage( $rows ) {
-	if ( empty( $rows ) ) {
-		snt_an_note_empty( __( 'Pages losing readers', 'signal-and-noise-tools' ), __( 'No low-engagement pages in this range: readers are sticking around.', 'signal-and-noise-tools' ) );
-		return;
-	}
-	snt_an_panel_open( __( 'Pages losing readers', 'signal-and-noise-tools' ), array( 'inside_class' => 'inside sn-an-table-inside' ) );
-	snt_an_clamp_open( count( $rows ), 5 ); // v8.5.0
-	echo '<table class="widefat striped"><thead><tr>'
-		. '<th scope="col" class="manage-column column-primary">' . esc_html__( 'Page', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Views', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Scroll', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Time', 'signal-and-noise-tools' ) . '</th>'
-		. '</tr></thead><tbody>';
-	foreach ( $rows as $r ) {
-		echo '<tr>'
-			. '<td class="column-primary"><strong>' . esc_html( (string) $r['path'] ) . '</strong></td>'
-			. '<td class="num" data-colname="Views">' . esc_html( number_format_i18n( (int) ( $r['views'] ?? 0 ) ) ) . '</td>'
-			. '<td class="num" data-colname="Scroll">' . esc_html( (int) round( (float) $r['scroll_avg'] ) . '%' ) . '</td>'
-			. '<td class="num" data-colname="Time">' . esc_html( snt_analytics_fmt_time( (float) $r['time_avg'] ) ) . '</td>'
-			. '</tr>';
-	}
-	echo '</tbody></table>';
-	snt_an_clamp_close( count( $rows ), 5 );
-	snt_an_panel_close();
+	snt_an_kv_table(
+		__( 'Pages losing readers', 'signal-and-noise-tools' ),
+		array_map(
+			static fn( $r ) => array(
+				$r['path'],
+				number_format_i18n( (int) ( $r['views'] ?? 0 ) ),
+				(int) round( (float) $r['scroll_avg'] ) . '%',
+				snt_analytics_fmt_time( (float) $r['time_avg'] ),
+			),
+			$rows ?: array()
+		),
+		array( __( 'Page', 'signal-and-noise-tools' ), __( 'Views', 'signal-and-noise-tools' ), __( 'Scroll', 'signal-and-noise-tools' ), __( 'Time', 'signal-and-noise-tools' ) ),
+		array(
+			'empty'        => __( 'No low-engagement pages in this range: readers are sticking around.', 'signal-and-noise-tools' ),
+			'data_colname' => true,
+			'clamp'        => 5,
+		)
+	);
 }
 
 /**
@@ -246,7 +232,7 @@ function snt_analytics_render_lowengage( $rows ) {
  * traffic-class control applies here, consistent with the human-only
  * Plausible history.
  *
- * Clones snt_analytics_render_paths_table()'s WP-native markup (.postbox +
+ * Clones snt_an_kv_table()'s WP-native markup (.postbox +
  * .inside.sn-an-table-inside + .widefat.striped). Reuses existing
  * CSS — no new stylesheet rule needed.
  *

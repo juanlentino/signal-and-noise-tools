@@ -71,27 +71,8 @@ function sn_edge_dims_upsert( $rows ) {
 			'bytes'    => max( 0, (int) ( $r['bytes'] ?? 0 ) ),
 		);
 	}
-	if ( empty( $clean ) ) {
-		return 0;
-	}
-	global $wpdb;
-	$table   = $wpdb->prefix . SN_EDGE_DIMS_TABLE;
-	$written = 0;
-	foreach ( sn_rollup_chunks( $clean, array( 'day', 'dim', 'value' ) ) as $chunk ) {
-		$ph   = array();
-		$vals = array();
-		foreach ( $chunk as $r ) {
-			$ph[]   = '(%s, %s, %s, %d, %d)';
-			array_push( $vals, $r['day'], $r['dim'], $r['value'], $r['requests'], $r['bytes'] );
-		}
-		$sql = "INSERT INTO {$table} (day, dim, value, requests, bytes) VALUES "
-			. implode( ', ', $ph ) . ' ON DUPLICATE KEY UPDATE requests=VALUES(requests), bytes=VALUES(bytes)';
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL -- $sql is a static INSERT ... VALUES template with a generated %s/%d placeholder group per row; $table is $wpdb->prefix + a plugin constant and every value is bound via prepare().
-		if ( false !== $wpdb->query( $wpdb->prepare( $sql, $vals ) ) ) {
-			$written += count( $ph );
-		}
-	}
-	return $written;
+
+	return sn_rollup_write( SN_EDGE_DIMS_TABLE, sn_rollup_chunks( $clean, array( 'day', 'dim', 'value' ) ) );
 }
 
 /** Bucket an HTTP status code to its class column key (2xx..5xx); others ignored. */

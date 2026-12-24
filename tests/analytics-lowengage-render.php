@@ -1,6 +1,7 @@
 <?php
 /**
- * Tests for snt_analytics_render_lowengage() — "Pages losing readers" panel.
+ * Tests for snt_analytics_render_lowengage(), the "Pages losing readers" panel, and for the
+ * cells of its two siblings on the shared table: Top pages and Custom events.
  * Run: php tests/analytics-lowengage-render.php
  * @since plugin v6.1.0
  */
@@ -40,6 +41,24 @@ ok( 1 === count( $noted ) && 'Pages losing readers' === $noted[0]['title'], 'emp
 ok( false !== strpos( $noted[0]['why'], 'readers are sticking around' ), 'empty state carries its copy as the fold why' );
 ob_start(); snt_an_flush_empty_fold(); $folded = ob_get_clean();
 ok( strpos( $folded, 'sn-an-empty' ) !== false, 'flushed fold still renders the sn-an-empty treatment' );
+
+echo "\nGroup: each figure under its heading, and the rows shown before View all\n";
+
+/** The text of a printed table: rows of cells, the headings first. */
+function cells( $html ) {
+	preg_match_all( '~<tr>(.*?)</tr>~s', $html, $rows );
+	return array_map( static fn( $r ) => array_map( 'strip_tags', preg_split( '~</t[hd]>~', $r, -1, PREG_SPLIT_NO_EMPTY ) ), $rows[1] );
+}
+function printed( $f, $rows ) { ob_start(); $f( $rows ); return ob_get_clean(); }
+
+$page = array( 'path' => '/a/', 'views' => 60, 'visits' => 41, 'scroll_avg' => 8.4, 'time_avg' => 15000.0 );
+ok( array( array( 'Path', 'Views', 'Visits', 'Scroll', 'Time' ), array( '/a/', '60', '41', '8%', '15s' ) ) === cells( printed( 'snt_analytics_render_paths_table', array( $page ) ) ), 'Top pages: five columns, no Google ones without a stored window' );
+ok( array( array( 'Page', 'Views', 'Scroll', 'Time' ), array( '/a/', '60', '8%', '15s' ) ) === cells( printed( 'snt_analytics_render_lowengage', array( $page ) ) ), 'Pages losing readers: four columns' );
+ok( array( array( 'Event', 'Events', 'Visitors' ), array( 'click', '9', '4' ) ) === cells( printed( 'snt_analytics_render_events_table', array( array( 'name' => 'click', 'events' => 9, 'visitors' => 4 ) ) ) ), 'Custom events: three columns' );
+foreach ( array( 'snt_analytics_render_paths_table' => 10, 'snt_analytics_render_lowengage' => 5 ) as $f => $limit ) {
+	ok( false === strpos( printed( $f, array_fill( 0, $limit, $page ) ), 'View all' ), "$f: $limit rows need no View all" );
+	ok( false !== strpos( printed( $f, array_fill( 0, $limit + 1, $page ) ), 'View all ' . ( $limit + 1 ) ), "$f: one row more does" );
+}
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

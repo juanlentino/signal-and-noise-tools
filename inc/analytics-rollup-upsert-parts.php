@@ -138,73 +138,7 @@ function sn_analytics_rollup_upsert( $rows ) {
 
 		$clean[] = $c;
 	}
-	if ( empty( $clean ) ) {
-		return 0;
-	}
 
-	global $wpdb;
-	$table   = $wpdb->prefix . SN_ANALYTICS_DAILY_TABLE;
-	$written = 0;
-
-	foreach ( sn_rollup_chunks( $clean, array( 'day', 'path', 'class' ) ) as $chunk ) {
-		$placeholders = array();
-		$values       = array();
-		foreach ( $chunk as $c ) {
-			// FLOAT columns bind as %s carrying a number_format()'d string,
-			// NOT %f. %f routes through $wpdb->prepare()'s vsprintf(), which honours
-			// LC_NUMERIC — under a comma-decimal server locale (de_DE, pt_BR, …) it
-			// would emit "1,50" and corrupt the SQL. number_format( …, '.', '' )
-			// forces a '.' decimal and empty thousands separator regardless of
-			// locale, and MySQL coerces the quoted numeric string into the FLOAT column.
-			$tuple = '(%s, %s, %s, %d, %d, %s, %s';
-			array_push(
-				$values,
-				$c['day'],
-				$c['path'],
-				$c['class'],
-				$c['views'],
-				$c['visits'],
-				number_format( (float) $c['scroll_avg'], 2, '.', '' ),
-				number_format( (float) $c['time_avg'], 2, '.', '' )
-			);
-			// The five v5 nullable columns: null binds a LITERAL SQL NULL (no
-			// placeholder, no value) so "never measured" survives the write;
-			// known values bind %s (4dp dot-decimal, same locale rule) for the
-			// FLOAT sums and %d for the INT counts.
-			foreach ( array(
-				'scroll_sum'      => 'float',
-				'scroll_events'   => 'int',
-				'time_sum'        => 'float',
-				'time_events'     => 'int',
-				'pageview_visits' => 'int',
-			) as $col => $type ) {
-				if ( null === $c[ $col ] ) {
-					$tuple .= ', NULL';
-				} elseif ( 'float' === $type ) {
-					$tuple   .= ', %s';
-					$values[] = number_format( (float) $c[ $col ], 4, '.', '' );
-				} else {
-					$tuple   .= ', %d';
-					$values[] = (int) $c[ $col ];
-				}
-			}
-			$placeholders[] = $tuple . ')';
-		}
-		$sql = "INSERT INTO {$table} (day, path, class, views, visits, scroll_avg, time_avg, scroll_sum, scroll_events, time_sum, time_events, pageview_visits) VALUES "
-			. implode( ', ', $placeholders )
-			. ' ON DUPLICATE KEY UPDATE views=VALUES(views), visits=VALUES(visits), scroll_avg=VALUES(scroll_avg), time_avg=VALUES(time_avg),'
-			. ' scroll_sum=VALUES(scroll_sum), scroll_events=VALUES(scroll_events), time_sum=VALUES(time_sum), time_events=VALUES(time_events), pageview_visits=VALUES(pageview_visits)';
-
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL -- $sql is a static INSERT ... VALUES template with a generated %s/%d placeholder group per row; $table is $wpdb->prefix + a plugin constant and every value is bound via prepare().
-		$result = $wpdb->query( $wpdb->prepare( $sql, $values ) );
-		if ( false === $result && function_exists( 'sn_analytics_rollup_chunk_failed' ) ) {
-			sn_analytics_rollup_chunk_failed( true ); // any failed chunk rolls back a day replace.
-		}
-		if ( false !== $result ) {
-			$written += count( $chunk );
-		}
-	}
-
-	return $written;
+	return sn_rollup_write( SN_ANALYTICS_DAILY_TABLE, sn_rollup_chunks( $clean, array( 'day', 'path', 'class' ) ) );
 }
 

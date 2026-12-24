@@ -24,25 +24,15 @@ require_once __DIR__ . '/analytics-panels.php'; // panel chrome + empty-fold col
  * @param array $rows [{name,events,visitors}]
  */
 function snt_analytics_render_events_table( $rows ) {
-	if ( empty( $rows ) ) {
-		snt_an_note_empty( __( 'Custom events', 'signal-and-noise-tools' ), __( 'No custom events in this range yet.', 'signal-and-noise-tools' ) );
-		return;
-	}
-	snt_an_panel_open( __( 'Custom events', 'signal-and-noise-tools' ), array( 'inside_class' => 'inside sn-an-table-inside' ) );
-	echo '<table class="widefat striped"><thead><tr>'
-		. '<th scope="col" class="manage-column column-primary">' . esc_html__( 'Event', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Events', 'signal-and-noise-tools' ) . '</th>'
-		. '<th scope="col" class="manage-column num">' . esc_html__( 'Visitors', 'signal-and-noise-tools' ) . '</th>'
-		. '</tr></thead><tbody>';
-	foreach ( $rows as $r ) {
-		echo '<tr>'
-			. '<td class="column-primary"><strong>' . esc_html( (string) $r['name'] ) . '</strong></td>'
-			. '<td class="num" data-colname="Events">' . esc_html( number_format_i18n( (int) $r['events'] ) ) . '</td>'
-			. '<td class="num" data-colname="Visitors">' . esc_html( number_format_i18n( (int) $r['visitors'] ) ) . '</td>'
-			. '</tr>';
-	}
-	echo '</tbody></table>';
-	snt_an_panel_close();
+	snt_an_kv_table(
+		__( 'Custom events', 'signal-and-noise-tools' ),
+		array_map( static fn( $r ) => array( $r['name'], number_format_i18n( (int) $r['events'] ), number_format_i18n( (int) $r['visitors'] ) ), $rows ?: array() ),
+		array( __( 'Event', 'signal-and-noise-tools' ), __( 'Events', 'signal-and-noise-tools' ), __( 'Visitors', 'signal-and-noise-tools' ) ),
+		array(
+			'empty'        => __( 'No custom events in this range yet.', 'signal-and-noise-tools' ),
+			'data_colname' => true,
+		)
+	);
 }
 
 /**

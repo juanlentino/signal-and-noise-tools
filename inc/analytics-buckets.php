@@ -40,6 +40,7 @@ require_once __DIR__ . '/analytics-generation.php'; // which dataset a read uses
 
 require_once __DIR__ . '/analytics-human-rule.php'; // the ONE counted-human rule
 require_once __DIR__ . '/analytics-buckets-time.php'; // time bucketed per view
+require_once __DIR__ . '/rollup-chunks.php'; // sn_rollup_write() stores the rows
 
 const SN_ANALYTICS_BUCKETS_TABLE          = 'sn_analytics_buckets';
 const SN_ANALYTICS_BUCKETS_DB_VERSION     = '1';
@@ -294,36 +295,8 @@ function sn_analytics_buckets_upsert( $rows ) {
 			'views'  => max( 0, (int) round( (float) ( $r['views'] ?? 0 ) ) ),
 		);
 	}
-	if ( empty( $clean ) ) {
-		return 0;
-	}
 
-	global $wpdb;
-	$table   = $wpdb->prefix . SN_ANALYTICS_BUCKETS_TABLE;
-	$written = 0;
-
-	foreach ( array_chunk( $clean, 100 ) as $chunk ) {
-		$placeholders = array();
-		$values       = array();
-		foreach ( $chunk as $c ) {
-			$placeholders[] = '(%s, %s, %s, %s, %d)';
-			array_push( $values, $c['day'], $c['metric'], $c['bucket'], $c['class'], $c['views'] );
-		}
-		$sql = "INSERT INTO {$table} (day, metric, bucket, class, views) VALUES "
-			. implode( ', ', $placeholders )
-			. ' ON DUPLICATE KEY UPDATE views=VALUES(views)';
-
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $sql is a static INSERT ... VALUES template with a generated %s/%d placeholder group per row; $table is $wpdb->prefix + a plugin constant and every value is bound via prepare().
-		$result = $wpdb->query( $wpdb->prepare( $sql, $values ) );
-		if ( false === $result && function_exists( 'sn_analytics_rollup_chunk_failed' ) ) {
-			sn_analytics_rollup_chunk_failed( true ); // any failed chunk rolls back a day replace.
-		}
-		if ( false !== $result ) {
-			$written += count( $chunk );
-		}
-	}
-
-	return $written;
+	return sn_rollup_write( SN_ANALYTICS_BUCKETS_TABLE, array_chunk( $clean, 100 ) );
 }
 
 /**

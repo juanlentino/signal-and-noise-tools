@@ -38,8 +38,6 @@ require_once __DIR__ . '/analytics-generation.php'; // which dataset a read uses
 
 require_once __DIR__ . '/analytics-human-rule.php'; // the ONE counted-human rule
 
-require_once __DIR__ . '/analytics-derive.php'; // sn_analytics_rollup_day_exprs()
-
 // Per-day write caps (bound table growth; AE pre-sorts by events desc).
 const SN_ANALYTICS_EVENTS_ROLLUP_NAME_CAP = 100; // top names per day
 const SN_ANALYTICS_EVENTS_ROLLUP_PROP_CAP = 200; // top (property,value) per day
@@ -55,7 +53,7 @@ const SN_ANALYTICS_EVENTS_ROLLUP_PROP_CAP = 200; // top (property,value) per day
  */
 function sn_analytics_events_rollup_sql( $days, $tz = '' ) {
 	$days = max( 1, (int) $days );
-	list( $day_col, $lower ) = sn_analytics_rollup_day_exprs( $days, $tz );
+	list( $day_col, $lower ) = sn_analytics_rollup_window_exprs( $days, $tz );
 	$source = sn_analytics_source( sn_analytics_trailing_from( $days ), 'events' );
 
 	return implode( ' ', array(
@@ -80,7 +78,7 @@ function sn_analytics_events_rollup_sql( $days, $tz = '' ) {
  */
 function sn_analytics_event_props_rollup_sql( $days, $tz = '' ) {
 	$days = max( 1, (int) $days );
-	list( $day_col, $lower ) = sn_analytics_rollup_day_exprs( $days, $tz );
+	list( $day_col, $lower ) = sn_analytics_rollup_window_exprs( $days, $tz );
 	$source = sn_analytics_source( sn_analytics_trailing_from( $days ), 'events' );
 
 	return implode( ' ', array(

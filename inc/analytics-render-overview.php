@@ -1,9 +1,9 @@
 <?php
 /**
  * Signal & Noise — Analytics Overview panel partials: the daily/weekly trend
- * sparkline, the fused KPI strip, and the two period-over-period delta badges the
- * strip leans on. Native wp-admin markup; injected SVG coords are numeric and
- * esc_attr'd. Extracted from analytics-admin-render.php (v8.9.x split).
+ * sparkline and the fused KPI strip. Native wp-admin markup; injected SVG coords
+ * are numeric and esc_attr'd. Extracted from analytics-admin-render.php (v8.9.x
+ * split).
  *
  * @package SignalNoiseTools
  * @since 5.0.1
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/analytics-render-helpers.php'; // snt_analytics_smooth_path (trend) + snt_analytics_fmt_time (cards)
-require_once __DIR__ . '/analytics-panels.php'; // snt_an_delta_badge + snt_an_kpi_row (v9.40.0 D4 primitives)
+require_once __DIR__ . '/analytics-panels.php'; // snt_an_kpi_row + snt_an_trend_svg
 
 /**
  * Slim SVG sparkline trend (polyline + area fill + last-point dot + axis labels).
@@ -74,18 +74,6 @@ function snt_analytics_render_trend( $series, $granularity = 'day', $compare_ser
 			'aria_label'     => $aria,
 		)
 	);
-}
-
-/**
- * Echo a period-over-period delta badge (▲/▼/■ + signed pct). pct null → "new"
- * (prev window was empty). No-op when no delta is supplied. Echoes (rather than
- * returns) so the escaping is at the point of output (phpcs-visible).
- *
- * @param array|null $delta {pct:?int, dir:string}
- */
-function snt_analytics_render_delta_badge( $delta ) {
-	// v9.40.0 D4: thin wrapper — delegates to the shared primitive (inline variant).
-	snt_an_delta_badge( $delta );
 }
 
 /**

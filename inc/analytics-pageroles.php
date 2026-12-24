@@ -137,36 +137,9 @@ function sn_analytics_pageroles_upsert( $rows ) {
 			'visits' => max( 0, (int) round( (float) ( $r['visits'] ?? 0 ) ) ),
 		);
 	}
-	if ( empty( $clean ) ) {
-		return 0;
-	}
 
-	global $wpdb;
-	$table   = $wpdb->prefix . SN_ANALYTICS_PAGEROLES_TABLE;
-	$written = 0;
 	$chunks  = sn_rollup_chunks( $clean, array( 'day', 'role', 'path' ) );
-
-	foreach ( $chunks as $chunk ) {
-		$placeholders = array();
-		$values       = array();
-		foreach ( $chunk as $c ) {
-			$placeholders[] = '(%s, %s, %s, %d, %d)';
-			array_push( $values, $c['day'], $c['role'], $c['path'], $c['views'], $c['visits'] );
-		}
-		$sql = "INSERT INTO {$table} (day, role, path, views, visits) VALUES "
-			. implode( ', ', $placeholders )
-			. ' ON DUPLICATE KEY UPDATE views=VALUES(views), visits=VALUES(visits)';
-
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $sql is a static INSERT ... VALUES template with a generated %s/%d placeholder group per row; $table is $wpdb->prefix + a plugin constant and every value is bound via prepare().
-		$result = $wpdb->query( $wpdb->prepare( $sql, $values ) );
-		if ( false === $result && function_exists( 'sn_analytics_rollup_chunk_failed' ) ) {
-			sn_analytics_rollup_chunk_failed( true ); // any failed chunk rolls back a day replace.
-		}
-		if ( false !== $result ) {
-			$written += count( $chunk );
-		}
-	}
-
+	$written = sn_rollup_write( SN_ANALYTICS_PAGEROLES_TABLE, $chunks );
 	return array_sum( array_map( 'count', $chunks ) ) === $written ? count( $clean ) : $written; // callers compare with the rows they gave.
 }
 
@@ -284,7 +257,7 @@ function sn_analytics_top_exit_pages( $from, $to, $limit = 25 ) {
  */
 function sn_analytics_pageroles_rollup_sql( $days, $tz = '' ) {
 	$days = max( 1, (int) $days );
-	list( $day_col, $lower ) = sn_analytics_rollup_day_exprs( $days, $tz );
+	list( $day_col, $lower ) = sn_analytics_rollup_window_exprs( $days, $tz );
 
 	$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 	// Backslash-then-quote escape so the host can never break out of the literal.

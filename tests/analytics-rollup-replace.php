@@ -86,6 +86,7 @@ $GLOBALS['wpdb'] = new Wpdb();
 
 function sn_analytics_fetch_session_events( $from, $to, $class ) { return array( 'summaries' => array_map( fn( $p ) => array( 'exit' => $p ), $GLOBALS['exits'] ?? array( '/fresh-exit/' ) ), 'visits' => array(), 'capped' => $GLOBALS['capped'], 'configured' => true ); }
 function sn_session_metrics() { return array( 'visits' => 0, 'bounce_rate' => 0, 'pages_per_visit' => 0, 'median_duration' => 0 ); }
+require_once dirname( __DIR__ ) . '/inc/cloudflare-credentials.php';
 foreach ( array( 'session-rollup', 'api', 'human-rule', 'rollup', 'dims', 'utm', 'buckets', 'pageroles', 'events', 'events-rollup' ) as $f ) {
 	require_once dirname( __DIR__ ) . "/inc/analytics-{$f}.php";
 }
