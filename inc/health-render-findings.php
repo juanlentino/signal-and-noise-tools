@@ -24,7 +24,7 @@
  *
  * WHAT DID NOT CHANGE: no row is dropped, no check is relocated to another
  * leaf, the 50-row cap and its remainder line stay, the Suggest-all wiring
- * stays on the same seven keys, and sn_health_finding_total() is untouched —
+ * stays on the same five keys, and sn_health_finding_total() is untouched —
  * so no other surface has to be re-derived.
  *
  * @package SignalNoiseTools
