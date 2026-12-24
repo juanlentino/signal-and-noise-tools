@@ -72,7 +72,6 @@ $expected_surface = array(
 	'snt_sn_apply_change_class_gate', // 2026-10-17: the change-class rule as a gate-2 finding.
 	'snt_sn_apply_autokey_excluded_types',
 	'snt_sn_apply_batch_changes_impl',
-	'snt_sn_apply_batch_edit_error',
 	'snt_sn_apply_batch_edit_has_per_edit_fingerprint',
 	'snt_sn_apply_batch_edit_types',
 	'snt_sn_apply_batch_edits_impl',

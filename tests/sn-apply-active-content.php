@@ -62,6 +62,7 @@ require_once __DIR__ . '/../inc/sn-apply/active-content.php';
 require_once __DIR__ . '/../inc/sn-apply/sentence-replace.php';
 require __DIR__ . '/../inc/sn-apply/block-edit.php';
 require __DIR__ . '/../inc/sn-apply/batch-edits.php';
+require __DIR__ . '/../inc/sn-apply/plan-changes.php'; // names the edit a refusal is about.
 require __DIR__ . '/../inc/sn-apply/create-draft.php';
 
 $pass = 0; $fail = 0;

@@ -147,18 +147,18 @@ function snt_sn_apply_plan_batch_edits( $content, $type, $edits ) {
 			// path's validator — not a copy of them.
 			$pair = snt_sn_apply_sentence_pair_error( $phrase, (string) ( $edit['replacement'] ?? '' ) );
 			if ( is_wp_error( $pair ) ) {
-				return snt_sn_apply_batch_edit_error( $n, $pair );
+				return snt_sn_apply_changes_error( $n, $pair, 'edit' );
 			}
 			$replacement = trim( (string) ( $edit['replacement'] ?? '' ) );
 		} else {
 			$active = snt_sn_apply_active_content_error( (string) ( $edit['replacement'] ?? '' ), 'payload.edits[].replacement' );
 			if ( is_wp_error( $active ) ) {
-				return snt_sn_apply_batch_edit_error( $n, $active );
+				return snt_sn_apply_changes_error( $n, $active, 'edit' );
 			}
 			$replacement       = snt_ai_drift_normalize_replacement( $edit['replacement'] ?? '', $preserve );
 			$replacement_error = snt_ai_drift_replacement_error( $replacement, $preserve );
 			if ( is_wp_error( $replacement_error ) ) {
-				return snt_sn_apply_batch_edit_error( $n, $replacement_error );
+				return snt_sn_apply_changes_error( $n, $replacement_error, 'edit' );
 			}
 		}
 
@@ -354,28 +354,6 @@ function snt_sn_apply_batch_edits_impl( $post_id, $type, $edits, $fingerprint = 
 		'old_content' => $current_content,
 		'new_content' => $plan['new_content'],
 		'edits'       => $plan['edits'],
-	);
-}
-
-/**
- * Re-wrap a per-edit validation error so the message names WHICH edit failed.
- * A batch refusal that does not say which of 12 spans was wrong is a refusal
- * the caller cannot act on.
- *
- * @param int      $n     1-based edit index.
- * @param WP_Error $error
- * @return WP_Error
- */
-function snt_sn_apply_batch_edit_error( $n, $error ) {
-	return new WP_Error(
-		$error->get_error_code(),
-		sprintf(
-			/* translators: 1: the 1-based index of the failing edit, 2: the underlying error message */
-			__( 'edit %1$d: %2$s', 'signal-and-noise-tools' ),
-			$n,
-			$error->get_error_message()
-		),
-		is_array( $error->data ) ? $error->data : array( 'status' => 422 )
 	);
 }
 

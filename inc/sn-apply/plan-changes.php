@@ -347,27 +347,23 @@ function snt_sn_apply_changes_conflict( $a, $b, $why ) {
 }
 
 /**
- * Re-wrap a single-path WP_Error so it names the change index.
+ * Re-wrap a single-path WP_Error so it names which change, or which edit of
+ * payload.edits, failed. A batch refusal that does not say which of 12 spans
+ * was wrong is a refusal the caller cannot act on.
  *
  * The underlying message is kept verbatim — the caller needs the specific
  * reason, and restating it in our own words is how two error vocabularies
  * drift apart.
  *
- * @param int      $n
+ * @param int      $n    1-based index.
  * @param WP_Error $e
+ * @param string   $what 'change' or 'edit'.
  * @return WP_Error
  */
-function snt_sn_apply_changes_error( $n, $e ) {
-	return new WP_Error(
-		$e->get_error_code(),
-		sprintf(
-			/* translators: 1: 1-based change index, 2: the underlying refusal. */
-			__( 'change %1$d: %2$s', 'signal-and-noise-tools' ),
-			$n,
-			$e->get_error_message()
-		),
-		$e->get_error_data()
-	);
+function snt_sn_apply_changes_error( $n, $e, $what = 'change' ) {
+	/* translators: 1: 1-based change or edit index, 2: the underlying refusal. */
+	$named = 'edit' === $what ? __( 'edit %1$d: %2$s', 'signal-and-noise-tools' ) : __( 'change %1$d: %2$s', 'signal-and-noise-tools' );
+	return new WP_Error( $e->get_error_code(), sprintf( $named, $n, $e->get_error_message() ), $e->get_error_data() );
 }
 
 /**

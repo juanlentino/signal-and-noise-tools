@@ -18,7 +18,7 @@ define( 'ARRAY_A', 'ARRAY_A' );
 define( 'SNT_TEST_WITH_BLOCKS_PHP', true );
 
 class WP_Error {
-	public $code; public $message; public $data;
+	public $code; public $message; private $data; // As in core, the data is read with get_error_data() only.
 	public function __construct( $code = '', $message = '', $data = null ) { $this->code = $code; $this->message = $message; $this->data = $data; }
 	public function get_error_code() { return $this->code; }
 	public function get_error_message() { return $this->message; }
