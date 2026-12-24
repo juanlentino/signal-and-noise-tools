@@ -27,57 +27,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/settings-general-parts.php';
 
 /**
- * The sections, slug => label, from the registry the classic strip reads
- * (`sn_admin_top_tabs()` → settings → general → sub_sections).
- *
- * @return array<string,string>
- */
-function identity_seo_sections() {
-	if ( function_exists( 'sn_admin_top_tabs' ) ) {
-		foreach ( (array) \sn_admin_top_tabs() as $top ) {
-			if ( 'settings' !== (string) ( $top['tab'] ?? '' ) ) {
-				continue;
-			}
-			$out = array();
-			foreach ( (array) ( $top['sub_tabs']['general']['sub_sections'] ?? array() ) as $slug => $sub ) {
-				$out[ (string) $slug ] = is_array( $sub ) && isset( $sub['label'] ) ? (string) $sub['label'] : (string) $slug;
-			}
-			if ( array() !== $out ) {
-				return $out;
-			}
-		}
-	}
-	return array( 'identity' => 'Identity', 'social' => 'Social', 'open-graph' => 'Open Graph', 'seo-copy' => 'SEO Copy' );
-}
-
-/**
- * The sub-tab's OWN label (`sn_admin_top_tabs()` → settings → general →
- * `label`), the same registry node `identity_seo_sections()` walks — so
- * renaming the sub-tab in the registry renames the strip's accessible name
- * here too, the way it already renames the classic page's.
- *
- * @return string
- */
-function identity_seo_strip_label() {
-	if ( function_exists( 'sn_admin_top_tabs' ) ) {
-		foreach ( (array) \sn_admin_top_tabs() as $top ) {
-			if ( 'settings' !== (string) ( $top['tab'] ?? '' ) ) {
-				continue;
-			}
-			if ( isset( $top['sub_tabs']['general']['label'] ) ) {
-				return (string) $top['sub_tabs']['general']['label'];
-			}
-		}
-	}
-	return 'General';
-}
-
-/**
  * Which section opens: the one the window's `anchor` (`sn-sec-<slug>`, the
  * classic hash) names, else the first — what assets/admin.js does on load.
  *
  * @param array<string,mixed>  $ctx      Painter context.
- * @param array<string,string> $sections From identity_seo_sections().
+ * @param array<string,string> $sections slug => label.
  * @return string
  */
 function identity_seo_active_section( array $ctx, array $sections ) {
@@ -93,9 +47,10 @@ function identity_seo_active_section( array $ctx, array $sections ) {
  *
  * @param array<string,string> $sections slug => label.
  * @param string               $active   Open section.
+ * @param string               $name     The sub-tab's registry label, e.g. "General".
  * @return string
  */
-function identity_seo_strip( array $sections, $active ) {
+function identity_seo_strip( array $sections, $active, $name ) {
 	$tabs = '';
 	foreach ( $sections as $slug => $label ) {
 		$tabs .= \snt_kit_tag( 'os-tab', array( 'value' => (string) $slug ), \snt_kit_esc( $label ) );
@@ -108,7 +63,7 @@ function identity_seo_strip( array $sections, $active ) {
 			'label' => sprintf(
 				/* translators: %s: the sub-tab's registry label, e.g. "General". */
 				__( '%s sections', 'signal-and-noise-tools' ),
-				identity_seo_strip_label()
+				$name
 			),
 		),
 		$tabs
@@ -122,8 +77,9 @@ function identity_seo_strip( array $sections, $active ) {
  * @return string
  */
 function paint_settings_general( array $ctx ) {
-	$sections = identity_seo_sections();
-	$inner    = identity_seo_strip( $sections, identity_seo_active_section( $ctx, $sections ) );
+	$general  = \sn_admin_get_sub_tabs( 'settings' )['general'] ?? array();
+	$sections = array_map( static fn( $sub ) => (string) $sub['label'], (array) ( $general['sub_sections'] ?? array() ) );
+	$inner    = identity_seo_strip( $sections, identity_seo_active_section( $ctx, $sections ), (string) ( $general['label'] ?? '' ) );
 	foreach ( array_keys( $sections ) as $slug ) {
 		$painter = __NAMESPACE__ . '\\identity_seo_' . str_replace( '-', '_', (string) $slug ) . '_panel';
 		if ( is_callable( $painter ) ) {
