@@ -53,7 +53,6 @@ ok( array( 'spec', 'generate', 'check', 'review', 'mark', 'bound' ) === array_ke
 // graduation off the hub roadmap board, not by authoring, so the count
 // deliberately breaks the sibling symmetry the eighth was pinned to.
 ok( 9 === count( sn_ai_maturity_principles() ), 'nine honesty principles — the ninth graduated in off the roadmap board, breaking the sibling symmetry on purpose' );
-ok( in_array( 'never', SN_AI_MATURITY_STATUSES, true ), "the scope whitelist carries 'never' — the one deliberate divergence from the siblings" );
 
 echo "\nGroup: formats\n";
 $full = sn_ai_maturity_shortcode( array() );
@@ -65,7 +64,7 @@ $compact = sn_ai_maturity_shortcode( array( 'format' => 'compact' ) );
 ok( 6 === substr_count( $compact, 'sn-ai-maturity-badge ' ), 'compact strip carries one badge per layer (6)' );
 $bogus = sn_ai_maturity_shortcode( array( 'format' => '"><script>alert(1)</script>' ) );
 ok( false !== strpos( $bogus, 'sn-ai-maturity--full' ) && false === strpos( $bogus, '<script' ), 'unknown format falls back to full; raw attribute never reaches the class' );
-ok( array() !== $GLOBALS['__enq'] && 'sn-ai-maturity-front' === $GLOBALS['__enq'][0][0], 'rendering enqueues the front stylesheet by handle' );
+ok( array() !== $GLOBALS['__enq'] && 'sn-maturity-front' === $GLOBALS['__enq'][0][0], 'rendering enqueues the front stylesheet by handle' );
 
 echo "\nGroup: scope statuses + filter seam\n";
 $scope_html = sn_ai_maturity_shortcode( array( 'format' => 'scope' ) );
@@ -78,7 +77,7 @@ ok( 2 === substr_count( $scope_html, 'sn-ai-maturity-scope-badge--never' ), 'exa
 // drafting commitment stays a never — adjacent rows, no contradiction.
 ok( false !== strpos( $scope_html, 'Sentence-level edit proposals' ), 'the sentence_replace proposal row renders' );
 ok( false !== strpos( $scope_html, 'sn-ai-maturity-scope-badge--live"><strong>Sentence-level edit proposals' ), 'and it renders as LIVE' );
-$principles_html = sn_ai_maturity_principles_html();
+$principles_html = sn_ai_maturity_shortcode( array( 'format' => 'principles' ) );
 ok( false !== strpos( $principles_html, 'staged revision a person accepts' ), 'principle 1 states the staged-revision acceptance path, not the pre-sentence_replace absolute' );
 // THE GRADUATION PIN. The threat-model claim left the hub roadmap board on
 // 2026-08-14 to make room under the done ceiling; this is the assertion that

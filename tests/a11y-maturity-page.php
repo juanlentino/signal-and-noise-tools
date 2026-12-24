@@ -66,7 +66,6 @@ ok( 12 === count( sn_a11y_maturity_principles() ), 'twelve principles — the ni
 // The alt-text pair is pinned by SUBSTANCE in tests/maturity-family.php; the
 // count here is the cheap guard that catches a principle being dropped
 // wholesale, which a substance pin on the OTHER two would still pass.
-ok( array( 'live', 'planned', 'never' ) === SN_A11Y_MATURITY_STATUSES, 'the status whitelist is the sibling three; a11y takes no divergence' );
 
 echo "\nGroup: formats\n";
 $full = sn_a11y_maturity_shortcode( array() );
@@ -78,13 +77,13 @@ $compact = sn_a11y_maturity_shortcode( array( 'format' => 'compact' ) );
 ok( 5 === substr_count( $compact, 'sn-a11y-maturity-badge ' ), 'compact strip carries one badge per layer (5)' );
 $bogus = sn_a11y_maturity_shortcode( array( 'format' => '"><script>alert(1)</script>' ) );
 ok( false !== strpos( $bogus, 'sn-a11y-maturity--full' ) && false === strpos( $bogus, '<script' ), 'unknown format falls back to full; raw attribute never reaches the class' );
-ok( array() !== $GLOBALS['__enq'] && 'sn-a11y-maturity-front' === $GLOBALS['__enq'][0][0], 'rendering enqueues the front stylesheet by handle' );
+ok( array() !== $GLOBALS['__enq'] && 'sn-maturity-front' === $GLOBALS['__enq'][0][0], 'rendering enqueues the front stylesheet by handle' );
 
 echo "\nGroup: the ADMIT layer is the page's whole argument\n";
 ok( false !== strpos( $table, 'still broken' ), 'ADMIT: the row asks what is still broken, in those words' );
 ok( false !== strpos( $table, 'published next to the wins' ), 'ADMIT: and says the gaps sit NEXT TO the wins — segregating them onto a page nobody reads is the failure this layer was written against' );
 ok( false !== strpos( $table, 'report' ), 'ADMIT: and it names a way to report what the self-assessment missed' );
-$principles_html = sn_a11y_maturity_principles_html();
+$principles_html = sn_a11y_maturity_shortcode( array( 'format' => 'principles' ) );
 ok( false !== strpos( $principles_html, 'outranks the self-assessment' ), "a reader's report OUTRANKS the self-assessment — the page subordinates its own verdict to the person actually blocked" );
 
 echo "\nGroup: the self-assessment is never dressed up as an audit\n";

@@ -3,24 +3,15 @@
  * Signal & Noise — the analytics-maturity explainer ([sn_analytics_maturity]).
  * The "how this works" case-study content (maturity I6, spec §11): the four-tier
  * model, per-tier engines, and the honesty principles — refreshed for the 2026-07
- * analytics-integrity arc (v9.63.0→v9.69.0) in v9.70.0, which also added the
- * `format` attribute (full | table | principles | compact, whitelisted) and the
- * render-time front-end stylesheet (assets/maturity-front.css, the
- * provenance-front idiom: enqueue only when the shortcode actually renders).
+ * analytics-integrity arc (v9.63.0→v9.69.0) in v9.70.0. Drawn by
+ * sn_maturity_page() (inc/maturity-page.php), without a coverage map.
  * STATIC by design — no live metrics, no per-person data — so the owner can
- * publish it on a public page as the portfolio artifact. All output escaped at
- * the point of build; the shortcode returns, never echoes.
+ * publish it on a public page as the portfolio artifact.
  * @package SignalNoiseTools @since 9.35.0
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
-
-/**
- * The format whitelist. Unknown values fall back to 'full' — pinned; the raw
- * attribute value never reaches a class attribute.
- */
-const SN_MATURITY_FORMATS = array( 'full', 'table', 'principles', 'compact' );
+require_once __DIR__ . '/maturity-page.php'; // sn_maturity_page(): the markup and the stylesheet.
 
 /**
  * The tier rows: slug → [label, question, engine]. The slugs mirror the shared
@@ -81,79 +72,25 @@ function sn_analytics_maturity_principles() {
 	);
 }
 
-/** The intro section (full format only). @return string Escaped HTML. */
-function sn_analytics_maturity_intro_html() {
-	return '<h2>' . esc_html__( 'How this analytics stack works', 'signal-and-noise-tools' ) . '</h2>'
-		. '<p>' . esc_html__( 'Four maturity tiers, each answering one question. Descriptive and predictive are deterministic (SQL + statistics); diagnostic and prescriptive narration is where the AI earns its seat - governed by explicit input and voice contracts, always with a deterministic fallback, so every surface renders with AI off.', 'signal-and-noise-tools' ) . '</p>';
-}
-
-/** The tier table. @return string Escaped HTML. */
-function sn_analytics_maturity_table_html() {
-	$out = '<table class="sn-maturity-table"><thead><tr><th>' . esc_html__( 'Tier', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Question', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Engine', 'signal-and-noise-tools' ) . '</th></tr></thead><tbody>';
-	foreach ( sn_analytics_maturity_tiers() as $slug => $t ) {
-		$out .= '<tr class="sn-maturity-row--' . esc_attr( $slug ) . '"><td>' . esc_html( $t[0] ) . '</td><td>' . esc_html( $t[1] ) . '</td><td>' . esc_html( $t[2] ) . '</td></tr>';
-	}
-	return $out . '</tbody></table>';
-}
-
-/** The principles section (heading + list). @return string Escaped HTML. */
-function sn_analytics_maturity_principles_html() {
-	$out = '<h3>' . esc_html__( 'Honest by construction', 'signal-and-noise-tools' ) . '</h3><ul class="sn-maturity-principles">';
-	foreach ( sn_analytics_maturity_principles() as $p ) {
-		$out .= '<li>' . esc_html( $p ) . '</li>';
-	}
-	return $out . '</ul>';
-}
-
 /**
- * The compact strip: one sentence + a badge per tier (the snt_analytics_tier_badge
- * markup idiom, on this surface's own public classes). @return string Escaped HTML.
- */
-function sn_analytics_maturity_compact_html() {
-	$out = '<p class="sn-maturity-compact-intro">' . esc_html__( 'Four analytics maturity tiers - deterministic SQL and statistics at the base, contract-governed AI narration on top, honest by construction.', 'signal-and-noise-tools' ) . '</p>'
-		. '<div class="sn-maturity-strip">';
-	foreach ( sn_analytics_maturity_tiers() as $slug => $t ) {
-		$out .= '<span class="sn-maturity-badge sn-maturity-badge--' . esc_attr( $slug ) . '">' . esc_html( $t[0] ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/**
- * Enqueue the front-end stylesheet. Called from the shortcode callback only, so
- * the CSS ships exactly when the explainer renders (wp_enqueue_style mid-page
- * prints the tag via the footer queue; repeat calls are core-deduped by handle).
- */
-function sn_analytics_maturity_enqueue() {
-	wp_enqueue_style(
-		'sn-maturity-front',
-		plugins_url( 'assets/maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
-		array(),
-		snt_asset_ver( SNT_PATH . 'assets/maturity-front.css' )
-	);
-}
-
-/**
- * [sn_analytics_maturity format="full|table|principles|compact"] — the explainer.
- * Returns (never echoes) per the shortcode contract; safe for a public page
- * (static content only). Unknown formats fall back to 'full' (whitelist).
+ * [sn_analytics_maturity format="full|table|principles|compact"], drawn by sn_maturity_page().
  *
  * @param array|string $atts Shortcode attributes (core passes '' when bare).
  * @return string
  */
 function sn_analytics_maturity_shortcode( $atts = array() ) {
-	$atts   = shortcode_atts( array( 'format' => 'full' ), $atts, 'sn_analytics_maturity' );
-	$format = in_array( $atts['format'], SN_MATURITY_FORMATS, true ) ? $atts['format'] : 'full';
-	sn_analytics_maturity_enqueue();
-	$out = '<div class="sn-maturity sn-maturity--' . esc_attr( $format ) . '">';
-	if ( 'table' === $format ) {
-		$out .= sn_analytics_maturity_table_html();
-	} elseif ( 'principles' === $format ) {
-		$out .= sn_analytics_maturity_principles_html();
-	} elseif ( 'compact' === $format ) {
-		$out .= sn_analytics_maturity_compact_html();
-	} else {
-		$out .= sn_analytics_maturity_intro_html() . sn_analytics_maturity_table_html() . sn_analytics_maturity_principles_html();
-	}
-	return $out . '</div>';
+	return sn_maturity_page(
+		'sn_analytics_maturity',
+		$atts,
+		'sn-maturity',
+		array(
+			'title'      => __( 'How this analytics stack works', 'signal-and-noise-tools' ),
+			'intro'      => __( 'Four maturity tiers, each answering one question. Descriptive and predictive are deterministic (SQL + statistics); diagnostic and prescriptive narration is where the AI earns its seat - governed by explicit input and voice contracts, always with a deterministic fallback, so every surface renders with AI off.', 'signal-and-noise-tools' ),
+			'column'     => __( 'Tier', 'signal-and-noise-tools' ),
+			'rows'       => sn_analytics_maturity_tiers(),
+			'principles' => sn_analytics_maturity_principles(),
+			'compact'    => __( 'Four analytics maturity tiers - deterministic SQL and statistics at the base, contract-governed AI narration on top, honest by construction.', 'signal-and-noise-tools' ),
+		)
+	);
 }
 add_shortcode( 'sn_analytics_maturity', 'sn_analytics_maturity_shortcode' );

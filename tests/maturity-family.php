@@ -110,7 +110,7 @@ ok( 12 === count( sn_a11y_maturity_principles() ), 'a11y carries TWELVE - the ni
 // two halves so a rewrite may reword freely but cannot quietly drop either --
 // repairing heading order and refusing to land on a moved block are different
 // promises, and the second is the one that makes the first safe to run.
-$a11y_principles = sn_a11y_maturity_principles_html();
+$a11y_principles = sn_a11y_maturity_shortcode( array( 'format' => 'principles' ) );
 ok( false !== strpos( $a11y_principles, 'heading order' ), 'GRADUATION: the structural-scan claim renders on the a11y page - it retired off the board, it did not vanish' );
 ok( false !== strpos( $a11y_principles, 'fingerprint' ), 'GRADUATION: and it keeps the fingerprint-bound half - a repair that cannot prove where it is landing is the failure this row was written against' );
 ok( false !== strpos( $a11y_principles, 'screen reader would announce' ), 'GRADUATION: the alt-COVERAGE claim renders on the a11y page - it retired off the board, it did not vanish' );
@@ -118,7 +118,7 @@ ok( false !== strpos( $a11y_principles, 'no alt attribute to find' ), 'GRADUATIO
 ok( false !== strpos( $a11y_principles, 'Coverage is not quality' ), 'GRADUATION: the alt-QUALITY claim renders too - the pair moved together by owner direction' );
 ok( false !== strpos( $a11y_principles, 'never silently rewritten' ), 'GRADUATION: and it keeps the human-acceptance half, the part that makes it a finding rather than an edit' );
 
-$ops_principles = sn_ops_maturity_principles_html();
+$ops_principles = sn_ops_maturity_shortcode( array( 'format' => 'principles' ) );
 ok( false !== strpos( $ops_principles, 'one surface, not several' ), 'GRADUATION: the one-dashboard claim renders on the ops page as CONSOLIDATION' );
 ok( false !== strpos( $ops_principles, 'may answer unknown' ), 'GRADUATION: and it keeps the unknown half, the discipline the original row was written around' );
 
@@ -131,7 +131,7 @@ ok( false !== strpos( $ops_principles, 'may answer unknown' ), 'GRADUATION: and 
 // module. Widening its requires just to keep the graduations symmetrical would drag
 // that page under this file's security-contract sweep, which was written for a
 // different set of surfaces.
-$machine_principles = sn_machine_maturity_principles_html();
+$machine_principles = sn_machine_maturity_shortcode( array( 'format' => 'principles' ) );
 ok( false !== strpos( $machine_principles, 'own words' ), 'GRADUATION (no-op BY DESIGN): the manifest-in-its-own-words claim was ALREADY this page\'s second principle, so the retired board row needed no new sentence' );
 ok( false !== strpos( $machine_principles, 'Structured data describes what the page already says' ), 'GRADUATION (no-op BY DESIGN): and the structured-data clause likewise - the row moved because the destination already held it' );
 ok( 8 === count( sn_maturity_index_items() ), 'the index lists all eight cards (v10.55.1: + the hub-wide roadmap)' );
@@ -157,6 +157,7 @@ $m_full = sn_machine_maturity_shortcode( array() );
 // cannot drift with the array. A stale "Five" is the tell.
 ok( false !== strpos( $m_full, 'Six layers' ) && false === strpos( $m_full, 'Five layers' ), 'the intro states SIX layers — the prose count tracks the array, no stale "Five"' );
 ok( false !== strpos( $m_full, 'Can machines know the terms?' ), 'the rights layer asks its own question in the layer table' );
+ok( false !== strpos( $m_full, 'sn-machine-maturity-reads' ) && false === strpos( sn_machine_maturity_shortcode( array( 'format' => 'table' ) ), 'sn-machine-maturity-reads' ), 'the rights-read count follows the table on the full page only' );
 // Publishing the badge without the measured result would break the page's
 // own eighth principle ("a format nobody can verify is decoration").
 ok( false !== strpos( $m_full, 'no declared AI-training crawler has' ), 'the rights layer publishes its measured result, not just its existence' );

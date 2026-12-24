@@ -15,9 +15,7 @@
  * have seated it beside 'agents' and implied the terms bind agents only —
  * the opposite of a reservation that rides every response.
  *
- * Same idioms as inc/ai-maturity-page.php:
- * whitelisted format attr, render-time-only stylesheet, STATIC, escaped at
- * build, returns never echoes, scope map behind a filter.
+ * Drawn by sn_maturity_page() (inc/maturity-page.php); scope map behind a filter.
  *
  * SECURITY CONTRACT (test-enforced in tests/maturity-family.php): model,
  * never levers — no endpoint paths, option names, hook names, worker hosts,
@@ -27,10 +25,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
-
-const SN_MACHINE_MATURITY_FORMATS  = array( 'full', 'table', 'principles', 'scope', 'compact' );
-const SN_MACHINE_MATURITY_STATUSES = array( 'live', 'planned', 'never' );
+require_once __DIR__ . '/maturity-page.php'; // sn_maturity_page(): the markup and the stylesheet.
 
 /** @return array<string,array{0:string,1:string,2:string}> */
 function sn_machine_maturity_layers() {
@@ -90,21 +85,6 @@ function sn_machine_maturity_principles() {
 		__( 'Machine readability is publishing, so it gets the same review bar as prose.', 'signal-and-noise-tools' ),
 		__( 'A format nobody can verify is decoration: every machine-facing claim has a way to check it.', 'signal-and-noise-tools' ),
 	);
-}
-
-/** @return string */
-function sn_machine_maturity_intro_html() {
-	return '<h2>' . esc_html__( 'How machines read this site', 'signal-and-noise-tools' ) . '</h2>'
-		. '<p>' . esc_html__( 'Six layers, from being findable to being workable. Crawlers get a manifest written in the site\'s own words, every response states the terms it is served under, parsers get structured data, answer engines get a summary to quote, anything that leaves carries its origin, and agents get a bounded door instead of a scrape.', 'signal-and-noise-tools' ) . '</p>';
-}
-
-/** @return string */
-function sn_machine_maturity_table_html() {
-	$out = '<table class="sn-machine-maturity-table"><thead><tr><th>' . esc_html__( 'Layer', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Question', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Engine', 'signal-and-noise-tools' ) . '</th></tr></thead><tbody>';
-	foreach ( sn_machine_maturity_layers() as $slug => $l ) {
-		$out .= '<tr class="sn-machine-maturity-row--' . esc_attr( $slug ) . '"><td>' . esc_html( $l[0] ) . '</td><td>' . esc_html( $l[1] ) . '</td><td>' . esc_html( $l[2] ) . '</td></tr>';
-	}
-	return $out . '</tbody></table>';
 }
 
 /**
@@ -201,62 +181,27 @@ function sn_machine_maturity_giveback_html() {
 	return $out . '</ul>';
 }
 
-/** @return string */
-function sn_machine_maturity_principles_html() {
-	$out = '<h3>' . esc_html__( 'Honest by construction', 'signal-and-noise-tools' ) . '</h3><ul class="sn-machine-maturity-principles">';
-	foreach ( sn_machine_maturity_principles() as $p ) {
-		$out .= '<li>' . esc_html( $p ) . '</li>';
-	}
-	return $out . '</ul>';
-}
-
-/** @return string */
-function sn_machine_maturity_scope_html() {
-	$labels = array( 'live' => __( 'live', 'signal-and-noise-tools' ), 'planned' => __( 'planned', 'signal-and-noise-tools' ), 'never' => __( 'never', 'signal-and-noise-tools' ) );
-	$out    = '<h3>' . esc_html__( 'Coverage', 'signal-and-noise-tools' ) . '</h3><div class="sn-machine-maturity-scope">';
-	foreach ( sn_machine_maturity_scope() as $slug => $s ) {
-		$status = ( isset( $s[1] ) && in_array( $s[1], SN_MACHINE_MATURITY_STATUSES, true ) ) ? $s[1] : 'planned';
-		$out   .= '<span class="sn-machine-maturity-scope-badge sn-machine-maturity-scope-badge--' . esc_attr( $status ) . '"><strong>' . esc_html( isset( $s[0] ) ? $s[0] : $slug ) . '</strong> ' . esc_html( $labels[ $status ] ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/** @return string */
-function sn_machine_maturity_compact_html() {
-	$out = '<p class="sn-machine-maturity-compact-intro">' . esc_html__( 'Machines get this site in the site\'s own words: a crawler manifest, the terms on every response, structured data, verifiable artifacts, and a bounded agent door.', 'signal-and-noise-tools' ) . '</p>'
-		. '<div class="sn-machine-maturity-strip">';
-	foreach ( sn_machine_maturity_layers() as $slug => $l ) {
-		$out .= '<span class="sn-machine-maturity-badge sn-machine-maturity-badge--' . esc_attr( $slug ) . '">' . esc_html( $l[0] ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/** Enqueue the front-end stylesheet (render-time only). */
-function sn_machine_maturity_enqueue() {
-	wp_enqueue_style( 'sn-machine-maturity-front', plugins_url( 'assets/machine-maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ), array(), snt_asset_ver( SNT_PATH . 'assets/machine-maturity-front.css' ) );
-}
-
 /**
- * [sn_machine_maturity format="full|table|principles|scope|compact"]
- * @param array|string $atts
+ * [sn_machine_maturity format="full|table|principles|scope|compact"], drawn by sn_maturity_page().
+ *
+ * @param array|string $atts Shortcode attributes (core passes '' when bare).
  * @return string
  */
 function sn_machine_maturity_shortcode( $atts = array() ) {
-	$atts   = shortcode_atts( array( 'format' => 'full' ), $atts, 'sn_machine_maturity' );
-	$format = in_array( $atts['format'], SN_MACHINE_MATURITY_FORMATS, true ) ? $atts['format'] : 'full';
-	sn_machine_maturity_enqueue();
-	$out = '<div class="sn-machine-maturity sn-machine-maturity--' . esc_attr( $format ) . '">';
-	if ( 'table' === $format ) {
-		$out .= sn_machine_maturity_table_html();
-	} elseif ( 'principles' === $format ) {
-		$out .= sn_machine_maturity_principles_html();
-	} elseif ( 'scope' === $format ) {
-		$out .= sn_machine_maturity_scope_html();
-	} elseif ( 'compact' === $format ) {
-		$out .= sn_machine_maturity_compact_html();
-	} else {
-		$out .= sn_machine_maturity_intro_html() . sn_machine_maturity_table_html() . sn_machine_maturity_reads_html() . sn_machine_maturity_giveback_html() . sn_machine_maturity_principles_html() . sn_machine_maturity_scope_html();
-	}
-	return $out . '</div>';
+	return sn_maturity_page(
+		'sn_machine_maturity',
+		$atts,
+		'sn-machine-maturity',
+		array(
+			'title'       => __( 'How machines read this site', 'signal-and-noise-tools' ),
+			'intro'       => __( 'Six layers, from being findable to being workable. Crawlers get a manifest written in the site\'s own words, every response states the terms it is served under, parsers get structured data, answer engines get a summary to quote, anything that leaves carries its origin, and agents get a bounded door instead of a scrape.', 'signal-and-noise-tools' ),
+			'rows'        => sn_machine_maturity_layers(),
+			'principles'  => sn_machine_maturity_principles(),
+			'compact'     => __( 'Machines get this site in the site\'s own words: a crawler manifest, the terms on every response, structured data, verifiable artifacts, and a bounded agent door.', 'signal-and-noise-tools' ),
+			'scope_title' => __( 'Coverage', 'signal-and-noise-tools' ),
+			'scope'       => 'sn_machine_maturity_scope',
+			'extra'       => static fn() => sn_machine_maturity_reads_html() . sn_machine_maturity_giveback_html(),
+		)
+	);
 }
 add_shortcode( 'sn_machine_maturity', 'sn_machine_maturity_shortcode' );

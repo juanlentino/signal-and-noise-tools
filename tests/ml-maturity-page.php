@@ -55,7 +55,6 @@ ok( 9 === count( sn_ml_maturity_principles() ), 'nine principles: the founding r
 $principles_joined = implode( ' ', sn_ml_maturity_principles() );
 ok( false !== strpos( $principles_joined, 'corpus arithmetic' ), 'the graduated principle names the claim as corpus arithmetic' );
 ok( false !== strpos( $principles_joined, 'notes search' ), 'the graduated principle names the notes search surface' );
-ok( in_array( 'never', SN_ML_MATURITY_STATUSES, true ), "the scope whitelist carries 'never' — inherited from the AI page" );
 
 echo "\nGroup: formats\n";
 $full = sn_ml_maturity_shortcode( array() );
@@ -67,7 +66,7 @@ $compact = sn_ml_maturity_shortcode( array( 'format' => 'compact' ) );
 ok( 6 === substr_count( $compact, 'sn-ml-maturity-badge ' ), 'compact strip carries one badge per layer (6)' );
 $bogus = sn_ml_maturity_shortcode( array( 'format' => '"><script>alert(1)</script>' ) );
 ok( false !== strpos( $bogus, 'sn-ml-maturity--full' ) && false === strpos( $bogus, '<script' ), 'unknown format falls back to full; raw attribute never reaches the class' );
-ok( array() !== $GLOBALS['__enq'] && 'sn-ml-maturity-front' === $GLOBALS['__enq'][0][0], 'rendering enqueues the front stylesheet by handle' );
+ok( array() !== $GLOBALS['__enq'] && 'sn-maturity-front' === $GLOBALS['__enq'][0][0], 'rendering enqueues the front stylesheet by handle' );
 
 echo "\nGroup: the THREE NEVERS render as commitments\n";
 $scope_html = sn_ml_maturity_shortcode( array( 'format' => 'scope' ) );

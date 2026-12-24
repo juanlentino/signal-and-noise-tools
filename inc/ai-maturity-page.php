@@ -3,11 +3,8 @@
  * Signal & Noise — the AI-maturity explainer ([sn_ai_maturity]).
  * The "how AI participates here" public case-study: the six-layer walk (spec →
  * generate → check → review → mark → bound), the honesty principles, and a
- * coverage map — the third sibling of inc/analytics-maturity-page.php and
- * inc/provenance-maturity-page.php: same format whitelist idiom (full | table |
- * principles | scope | compact), same render-time front-end stylesheet
- * (assets/ai-maturity-front.css, enqueued only when the shortcode renders),
- * STATIC by design — no live counts, no per-reader data.
+ * coverage map, drawn by sn_maturity_page() (inc/maturity-page.php). STATIC by
+ * design: no live counts, no per-reader data.
  *
  * SECURITY CONTRACT (test-enforced in tests/ai-maturity-page.php): this page
  * describes the MODEL, never the LEVERS. No option names, no wp-config
@@ -15,21 +12,14 @@
  * numbers, no allowlist counts appear in any rendered format — the fixture
  * asserts their absence, so a future edit that leaks one reds CI.
  *
- * One deliberate divergence from the siblings: the scope-status whitelist
- * gains 'never' (live | planned | never), because "Note bodies — never" is a
+ * The scope map uses the 'never' status, because "Note bodies: never" is a
  * commitment, not a roadmap gap, and the page should be able to say so.
  *
  * @package SignalNoiseTools @since 10.10.0
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
-
-/** The format whitelist. Unknown values fall back to 'full' — pinned. */
-const SN_AI_MATURITY_FORMATS = array( 'full', 'table', 'principles', 'scope', 'compact' );
-
-/** Scope-status whitelist; unknown statuses render as 'planned', never raw. */
-const SN_AI_MATURITY_STATUSES = array( 'live', 'planned', 'never' );
+require_once __DIR__ . '/maturity-page.php'; // sn_maturity_page(): the markup and the stylesheet.
 
 /**
  * The layer rows: slug → [label, question, engine], in walk order. Every
@@ -104,99 +94,26 @@ function sn_ai_maturity_principles() {
 	);
 }
 
-/** The intro section (full format only). @return string Escaped HTML. */
-function sn_ai_maturity_intro_html() {
-	return '<h2>' . esc_html__( 'How AI participates in making this site', 'signal-and-noise-tools' ) . '</h2>'
-		. '<p>' . esc_html__( 'Six layers, from a written voice spec to bounded agent access. Generators draft the surfaces around the work, a mechanical check and a human decision settle what stands, and agents reach the site only through doors built to be narrow.', 'signal-and-noise-tools' ) . '</p>';
-}
-
-/** The layer table. @return string Escaped HTML. */
-function sn_ai_maturity_table_html() {
-	$out = '<table class="sn-ai-maturity-table"><thead><tr><th>' . esc_html__( 'Layer', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Question', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Engine', 'signal-and-noise-tools' ) . '</th></tr></thead><tbody>';
-	foreach ( sn_ai_maturity_layers() as $slug => $l ) {
-		$out .= '<tr class="sn-ai-maturity-row--' . esc_attr( $slug ) . '"><td>' . esc_html( $l[0] ) . '</td><td>' . esc_html( $l[1] ) . '</td><td>' . esc_html( $l[2] ) . '</td></tr>';
-	}
-	return $out . '</tbody></table>';
-}
-
-/** The principles section (heading + list). @return string Escaped HTML. */
-function sn_ai_maturity_principles_html() {
-	$out = '<h3>' . esc_html__( 'Honest by construction', 'signal-and-noise-tools' ) . '</h3><ul class="sn-ai-maturity-principles">';
-	foreach ( sn_ai_maturity_principles() as $p ) {
-		$out .= '<li>' . esc_html( $p ) . '</li>';
-	}
-	return $out . '</ul>';
-}
-
 /**
- * The coverage section: one badge per surface, status-classed. A status
- * outside the whitelist renders as 'planned' — filter output never reaches
- * the class attribute raw. @return string Escaped HTML.
- */
-function sn_ai_maturity_scope_html() {
-	$labels = array(
-		'live'    => __( 'live', 'signal-and-noise-tools' ),
-		'planned' => __( 'planned', 'signal-and-noise-tools' ),
-		'never'   => __( 'never', 'signal-and-noise-tools' ),
-	);
-	$out = '<h3>' . esc_html__( 'Where AI is allowed', 'signal-and-noise-tools' ) . '</h3><div class="sn-ai-maturity-scope">';
-	foreach ( sn_ai_maturity_scope() as $slug => $s ) {
-		$status = ( isset( $s[1] ) && in_array( $s[1], SN_AI_MATURITY_STATUSES, true ) ) ? $s[1] : 'planned';
-		$out   .= '<span class="sn-ai-maturity-scope-badge sn-ai-maturity-scope-badge--' . esc_attr( $status ) . '"><strong>' . esc_html( isset( $s[0] ) ? $s[0] : $slug ) . '</strong> ' . esc_html( $labels[ $status ] ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/**
- * The compact strip: one sentence + a badge per layer.
- * @return string Escaped HTML.
- */
-function sn_ai_maturity_compact_html() {
-	$out = '<p class="sn-ai-maturity-compact-intro">' . esc_html__( 'Every AI-drafted surface must satisfy a written voice spec and a mechanical check, and a person decides whether it stands. The work itself stays human.', 'signal-and-noise-tools' ) . '</p>'
-		. '<div class="sn-ai-maturity-strip">';
-	foreach ( sn_ai_maturity_layers() as $slug => $l ) {
-		$out .= '<span class="sn-ai-maturity-badge sn-ai-maturity-badge--' . esc_attr( $slug ) . '">' . esc_html( $l[0] ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/**
- * Enqueue the front-end stylesheet. Called from the shortcode callback only,
- * so the CSS ships exactly when the explainer renders.
- */
-function sn_ai_maturity_enqueue() {
-	wp_enqueue_style(
-		'sn-ai-maturity-front',
-		plugins_url( 'assets/ai-maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
-		array(),
-		snt_asset_ver( SNT_PATH . 'assets/ai-maturity-front.css' )
-	);
-}
-
-/**
- * [sn_ai_maturity format="full|table|principles|scope|compact"] — the
- * explainer. Returns (never echoes) per the shortcode contract; safe for a
- * public page (static content only). Unknown formats fall back to 'full'.
+ * [sn_ai_maturity format="full|table|principles|scope|compact"], drawn by sn_maturity_page().
  *
  * @param array|string $atts Shortcode attributes (core passes '' when bare).
  * @return string
  */
 function sn_ai_maturity_shortcode( $atts = array() ) {
-	$atts   = shortcode_atts( array( 'format' => 'full' ), $atts, 'sn_ai_maturity' );
-	$format = in_array( $atts['format'], SN_AI_MATURITY_FORMATS, true ) ? $atts['format'] : 'full';
-	sn_ai_maturity_enqueue();
-	$out = '<div class="sn-ai-maturity sn-ai-maturity--' . esc_attr( $format ) . '">';
-	if ( 'table' === $format ) {
-		$out .= sn_ai_maturity_table_html();
-	} elseif ( 'principles' === $format ) {
-		$out .= sn_ai_maturity_principles_html();
-	} elseif ( 'scope' === $format ) {
-		$out .= sn_ai_maturity_scope_html();
-	} elseif ( 'compact' === $format ) {
-		$out .= sn_ai_maturity_compact_html();
-	} else {
-		$out .= sn_ai_maturity_intro_html() . sn_ai_maturity_table_html() . sn_ai_maturity_principles_html() . sn_ai_maturity_scope_html();
-	}
-	return $out . '</div>';
+	return sn_maturity_page(
+		'sn_ai_maturity',
+		$atts,
+		'sn-ai-maturity',
+		array(
+			'title'       => __( 'How AI participates in making this site', 'signal-and-noise-tools' ),
+			'intro'       => __( 'Six layers, from a written voice spec to bounded agent access. Generators draft the surfaces around the work, a mechanical check and a human decision settle what stands, and agents reach the site only through doors built to be narrow.', 'signal-and-noise-tools' ),
+			'rows'        => sn_ai_maturity_layers(),
+			'principles'  => sn_ai_maturity_principles(),
+			'compact'     => __( 'Every AI-drafted surface must satisfy a written voice spec and a mechanical check, and a person decides whether it stands. The work itself stays human.', 'signal-and-noise-tools' ),
+			'scope_title' => __( 'Where AI is allowed', 'signal-and-noise-tools' ),
+			'scope'       => 'sn_ai_maturity_scope',
+		)
+	);
 }
 add_shortcode( 'sn_ai_maturity', 'sn_ai_maturity_shortcode' );

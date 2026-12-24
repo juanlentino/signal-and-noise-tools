@@ -442,5 +442,16 @@ $after_import = sn_health_contrast_usage_rules( "@import url(x.css);\n.card-note
 ok( 1 === count( $after_import ) && '.card-note' === trim( $after_import[0]['sel'] ),
 	'#1185: a leading @import statement is still stripped, leaving just the selector' );
 
+// ─── Group 13: the maturity pages' own sheet ────────────────────────────────
+// The scan skips a selector with a colon, so the one resting text color that
+// assets/maturity-front.css sets by class alone stands in a plain class list.
+echo "\nGroup 13: the scan reads the 'planned' badge in the sheet the maturity pages load\n";
+$look    = sn_health_contrast_usage_rules( (string) file_get_contents( __DIR__ . '/../assets/maturity-front.css' ) );
+$planned = array();
+foreach ( sn_health_contrast_usage_pairings( $look, sn_health_contrast_usage_surfaces( $look ), array( 'kind' => 'token', 'value' => 'void' ), 'plugin/maturity-front.css' ) as $row ) {
+	if ( 6 === substr_count( $row['selector'], '-maturity-scope-badge--planned' ) ) { $planned[] = $row['fg']['value'] . ' on ' . $row['bg']['value']; }
+}
+ok( array( 'rust on void' ) === $planned, 'one pairing covers the badge of all six pages: ' . ( implode( ', ', $planned ) ?: 'none' ) );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

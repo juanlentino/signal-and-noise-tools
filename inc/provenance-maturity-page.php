@@ -2,31 +2,18 @@
 /**
  * Signal & Noise — the provenance-maturity explainer ([sn_provenance_maturity]).
  * The "how provenance works" public case-study: the four-layer walk (canonical →
- * signed → anchored → verifiable), the honesty principles, and a coverage map —
- * a literal sibling of inc/analytics-maturity-page.php ([sn_analytics_maturity]):
- * same format whitelist idiom (full | table | principles | scope | compact), same
- * render-time front-end stylesheet (assets/provenance-maturity-front.css,
- * enqueued only when the shortcode actually renders), STATIC by design — no live
+ * signed → anchored → verifiable), the honesty principles, and a coverage map,
+ * drawn by sn_maturity_page() (inc/maturity-page.php). STATIC by design: no live
  * counts, no per-reader data — so it publishes on a public page as the portfolio
  * artifact. The coverage map is the expansion seam: sn_prov_maturity_scope()
  * runs through the `sn_prov_maturity_scope` filter, so the planned site-provenance
  * arcs (Pages, Media — see the 2026-07-29 design spec) flip a status flag instead
- * of re-coding markup. All output escaped at the point of build; the shortcode
- * returns, never echoes.
+ * of re-coding markup.
  * @package SignalNoiseTools @since 10.5.0
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
-
-/**
- * The format whitelist. Unknown values fall back to 'full' — pinned; the raw
- * attribute value never reaches a class attribute.
- */
-const SN_PROV_MATURITY_FORMATS = array( 'full', 'table', 'principles', 'scope', 'compact' );
-
-/** The scope-status whitelist; unknown statuses render as 'planned', never raw. */
-const SN_PROV_MATURITY_STATUSES = array( 'live', 'planned' );
+require_once __DIR__ . '/maturity-page.php'; // sn_maturity_page(): the markup and the stylesheet.
 
 /**
  * The layer rows: slug → [label, question, engine], in walk order. Every engine
@@ -78,95 +65,26 @@ function sn_prov_maturity_principles() {
 	);
 }
 
-/** The intro section (full format only). @return string Escaped HTML. */
-function sn_prov_maturity_intro_html() {
-	return '<h2>' . esc_html__( 'How content provenance works', 'signal-and-noise-tools' ) . '</h2>'
-		. '<p>' . esc_html__( 'Four layers, each answering one question. Everything is deterministic - normalization, signing, anchoring - and the final judgment belongs to the reader: verification happens client-side, in your browser, against keys and anchors that live outside this site.', 'signal-and-noise-tools' ) . '</p>';
-}
-
-/** The layer table. @return string Escaped HTML. */
-function sn_prov_maturity_table_html() {
-	$out = '<table class="sn-prov-maturity-table"><thead><tr><th>' . esc_html__( 'Layer', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Question', 'signal-and-noise-tools' ) . '</th><th>' . esc_html__( 'Engine', 'signal-and-noise-tools' ) . '</th></tr></thead><tbody>';
-	foreach ( sn_prov_maturity_layers() as $slug => $l ) {
-		$out .= '<tr class="sn-prov-maturity-row--' . esc_attr( $slug ) . '"><td>' . esc_html( $l[0] ) . '</td><td>' . esc_html( $l[1] ) . '</td><td>' . esc_html( $l[2] ) . '</td></tr>';
-	}
-	return $out . '</tbody></table>';
-}
-
-/** The principles section (heading + list). @return string Escaped HTML. */
-function sn_prov_maturity_principles_html() {
-	$out = '<h3>' . esc_html__( 'Honest by construction', 'signal-and-noise-tools' ) . '</h3><ul class="sn-prov-maturity-principles">';
-	foreach ( sn_prov_maturity_principles() as $p ) {
-		$out .= '<li>' . esc_html( $p ) . '</li>';
-	}
-	return $out . '</ul>';
-}
-
 /**
- * The coverage section: one badge per surface, status-classed. A status outside
- * the whitelist renders as 'planned' — filter output never reaches the class
- * attribute raw. @return string Escaped HTML.
- */
-function sn_prov_maturity_scope_html() {
-	$out = '<h3>' . esc_html__( 'Coverage', 'signal-and-noise-tools' ) . '</h3><div class="sn-prov-maturity-scope">';
-	foreach ( sn_prov_maturity_scope() as $slug => $s ) {
-		$status = ( isset( $s[1] ) && in_array( $s[1], SN_PROV_MATURITY_STATUSES, true ) ) ? $s[1] : 'planned';
-		$out   .= '<span class="sn-prov-maturity-scope-badge sn-prov-maturity-scope-badge--' . esc_attr( $status ) . '"><strong>' . esc_html( isset( $s[0] ) ? $s[0] : $slug ) . '</strong> ' . esc_html( 'live' === $status ? __( 'live', 'signal-and-noise-tools' ) : __( 'planned', 'signal-and-noise-tools' ) ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/**
- * The compact strip: one sentence + a badge per layer (the maturity-badge
- * markup idiom, on this surface's own public classes). @return string Escaped HTML.
- */
-function sn_prov_maturity_compact_html() {
-	$out = '<p class="sn-prov-maturity-compact-intro">' . esc_html__( 'Every published Note is canonicalized, signed, Bitcoin-anchored, and verifiable in your own browser - provenance honest by construction.', 'signal-and-noise-tools' ) . '</p>'
-		. '<div class="sn-prov-maturity-strip">';
-	foreach ( sn_prov_maturity_layers() as $slug => $l ) {
-		$out .= '<span class="sn-prov-maturity-badge sn-prov-maturity-badge--' . esc_attr( $slug ) . '">' . esc_html( $l[0] ) . '</span>';
-	}
-	return $out . '</div>';
-}
-
-/**
- * Enqueue the front-end stylesheet. Called from the shortcode callback only, so
- * the CSS ships exactly when the explainer renders (wp_enqueue_style mid-page
- * prints the tag via the footer queue; repeat calls are core-deduped by handle).
- */
-function sn_prov_maturity_enqueue() {
-	wp_enqueue_style(
-		'sn-prov-maturity-front',
-		plugins_url( 'assets/provenance-maturity-front.css', SNT_PATH . 'signal-and-noise-tools.php' ),
-		array(),
-		snt_asset_ver( SNT_PATH . 'assets/provenance-maturity-front.css' )
-	);
-}
-
-/**
- * [sn_provenance_maturity format="full|table|principles|scope|compact"] — the
- * explainer. Returns (never echoes) per the shortcode contract; safe for a
- * public page (static content only). Unknown formats fall back to 'full'.
+ * [sn_provenance_maturity format="full|table|principles|scope|compact"], drawn by sn_maturity_page().
  *
  * @param array|string $atts Shortcode attributes (core passes '' when bare).
  * @return string
  */
 function sn_prov_maturity_shortcode( $atts = array() ) {
-	$atts   = shortcode_atts( array( 'format' => 'full' ), $atts, 'sn_provenance_maturity' );
-	$format = in_array( $atts['format'], SN_PROV_MATURITY_FORMATS, true ) ? $atts['format'] : 'full';
-	sn_prov_maturity_enqueue();
-	$out = '<div class="sn-prov-maturity sn-prov-maturity--' . esc_attr( $format ) . '">';
-	if ( 'table' === $format ) {
-		$out .= sn_prov_maturity_table_html();
-	} elseif ( 'principles' === $format ) {
-		$out .= sn_prov_maturity_principles_html();
-	} elseif ( 'scope' === $format ) {
-		$out .= sn_prov_maturity_scope_html();
-	} elseif ( 'compact' === $format ) {
-		$out .= sn_prov_maturity_compact_html();
-	} else {
-		$out .= sn_prov_maturity_intro_html() . sn_prov_maturity_table_html() . sn_prov_maturity_principles_html() . sn_prov_maturity_scope_html();
-	}
-	return $out . '</div>';
+	return sn_maturity_page(
+		'sn_provenance_maturity',
+		$atts,
+		'sn-prov-maturity',
+		array(
+			'title'       => __( 'How content provenance works', 'signal-and-noise-tools' ),
+			'intro'       => __( 'Four layers, each answering one question. Everything is deterministic - normalization, signing, anchoring - and the final judgment belongs to the reader: verification happens client-side, in your browser, against keys and anchors that live outside this site.', 'signal-and-noise-tools' ),
+			'rows'        => sn_prov_maturity_layers(),
+			'principles'  => sn_prov_maturity_principles(),
+			'compact'     => __( 'Every published Note is canonicalized, signed, Bitcoin-anchored, and verifiable in your own browser - provenance honest by construction.', 'signal-and-noise-tools' ),
+			'scope_title' => __( 'Coverage', 'signal-and-noise-tools' ),
+			'scope'       => 'sn_prov_maturity_scope',
+		)
+	);
 }
 add_shortcode( 'sn_provenance_maturity', 'sn_prov_maturity_shortcode' );
