@@ -106,7 +106,7 @@ function paint_site_broken_links( array $ctx ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return ''; // The classic renderer's own gate: a silent return, never a wp_die.
 	}
-	$data   = redirects_data();
+	$data   = \sn_404_reading();
 	$broken = (array) $data['broken'];
 	$path   = redirects_editing( $ctx, array_keys( $broken ) );
 	// 2026-10-12: the editor opens under its row (snt_kit_edit_list()).

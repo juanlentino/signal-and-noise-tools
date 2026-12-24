@@ -4,11 +4,10 @@
  *
  * Required by site-redirects.php. Every function is prefixed `redirects_`.
  *
- * 2026-10-11 (no folds): what both leaves share stays here (the readings,
- * the 301/302 options, the `sn_edit` param). The
- * Redirects ledger and its forms live in site-redirects-rules.php; the Broken
- * links ledger in site-broken-links-ledger.php and its probes in
- * site-broken-links-probes.php.
+ * 2026-10-11 (no folds): what both leaves share stays here (the 301/302
+ * options, the `sn_edit` param). The Redirects ledger and its forms live in
+ * site-redirects-rules.php; the Broken links ledger in
+ * site-broken-links-ledger.php and its probes in site-broken-links-probes.php.
  *
  * @package SignalNoiseTools
  * @since 13.106.0
@@ -20,46 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	defined( 'OPENSTATION_STANDALONE' ) || exit;
 }
 
-require_once dirname( __DIR__, 4 ) . '/inc/redirects-copy.php'; // the sentences both twins say (2026.10.4).
-
-/**
- * The Broken links leaf's readings, the way the classic renderer reads them:
- * the actionable 404 log split into broken paths (busiest first, each with its
- * slug suggestion) and automated probes (busiest first).
- *
- * @return array{broken:array,probes:array,probe_hits:int}
- */
-function redirects_data() {
-	$log        = \sn_404_log_actionable();
-	$candidates = function_exists( 'sn_404_published_paths' ) ? \sn_404_published_paths() : array();
-	$host       = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-	$part       = function_exists( 'sn_404_log_partition' )
-		? \sn_404_log_partition( $log, $candidates, $host )
-		: array( 'actionable' => $log, 'probes' => array() );
-	$busiest    = static function ( $a, $b ) {
-		return (int) ( $b['count'] ?? 0 ) <=> (int) ( $a['count'] ?? 0 );
-	};
-	$broken = (array) $part['actionable'];
-	$probes = (array) $part['probes'];
-	uasort( $broken, $busiest );
-	uasort( $probes, $busiest );
-	$rows = array();
-	foreach ( $broken as $path => $entry ) {
-		$rows[ $path ] = array(
-			'entry'     => (array) $entry,
-			'suggested' => function_exists( 'sn_404_suggest_target' ) ? (string) \sn_404_suggest_target( (string) $path, $candidates ) : '',
-		);
-	}
-	$hits = 0;
-	foreach ( $probes as $entry ) {
-		$hits += (int) ( $entry['count'] ?? 0 );
-	}
-	return array(
-		'broken'     => $rows,
-		'probes'     => $probes,
-		'probe_hits' => $hits,
-	);
-}
+require_once dirname( __DIR__, 4 ) . '/inc/redirects-copy.php'; // the sentences both twins say (2026.10.4), and the 404 reading.
 
 /**
  * The 301/302 choice, as the classic select offers it.

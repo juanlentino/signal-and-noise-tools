@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/redirects-copy.php'; // the sentences both twins say (2026.10.4).
+require_once __DIR__ . '/redirects-copy.php'; // the sentences both twins say (2026.10.4), and the 404 reading.
 
 add_action( 'sn_admin_redirects_tab', 'sn_redirects_render_admin_tab' );
 add_action( 'sn_admin_broken_links_tab', 'sn_redirects_render_broken_links_tab' );
@@ -128,8 +128,6 @@ function sn_redirects_render_broken_links_tab() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	$log = sn_404_log_actionable();
-
 	sn_admin_shell_open();
 	// ── RAIL: 404 log ──
 	//
@@ -145,13 +143,9 @@ function sn_redirects_render_broken_links_tab() {
 	// Everything else collapses into one line with one bulk dismiss. Nothing is
 	// deleted on read — the probes are still counted and still dismissible; they
 	// just stop impersonating work.
-	$sn_404_candidates = function_exists( 'sn_404_published_paths' ) ? sn_404_published_paths() : array();
-	$sn_404_host       = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-	$sn_404_part       = function_exists( 'sn_404_log_partition' )
-		? sn_404_log_partition( $log, $sn_404_candidates, $sn_404_host )
-		: array( 'actionable' => $log, 'probes' => array() );
-	$log         = $sn_404_part['actionable'];
-	$sn_404_junk = $sn_404_part['probes'];
+	$reading     = sn_404_reading();
+	$log         = $reading['broken'];
+	$sn_404_junk = $reading['probes'];
 	$total       = count( $log );
 
 	if ( 0 === $total ) {
@@ -161,8 +155,7 @@ function sn_redirects_render_broken_links_tab() {
 		echo '</div>';
 	} else {
 		echo '<div class="sn-status-box sn-status-box--warn">';
-		$sn_404_counts = array_map( static function ( $e ) { return (int) ( $e['count'] ?? 0 ); }, $log );
-		arsort( $sn_404_counts );
+		$sn_404_counts = array_map( static function ( $e ) { return (int) ( $e['entry']['count'] ?? 0 ); }, $log );
 		echo '<div><p class="sn-status-box-title">' . esc_html( sn_404_broken_finding( $sn_404_counts ) ) . '</p><p class="sn-status-box-body">' . esc_html__( 'Create redirect, or Dismiss, on a path clears it from this list.', 'signal-and-noise-tools' ) . '</p></div>';
 		echo '<span class="sn-pill sn-pill--warn">Attention</span>';
 		echo '</div>';
@@ -173,13 +166,11 @@ function sn_redirects_render_broken_links_tab() {
 	// sudden jump is genuinely informative (someone is sweeping you), and hiding
 	// it entirely would just move the blind spot.
 	if ( ! empty( $sn_404_junk ) ) {
-		$sn_404_junk_hits = array_sum( array_map( function ( $e ) { return (int) ( $e['count'] ?? 0 ); }, $sn_404_junk ) );
 		echo '<div class="sn-status-box">';
-		echo '<div><p class="sn-status-box-body">' . esc_html( sn_404_probe_sentence( count( $sn_404_junk ), $sn_404_junk_hits ) ) . '</p></div>';
+		echo '<div><p class="sn-status-box-body">' . esc_html( sn_404_probe_sentence( count( $sn_404_junk ), $reading['probe_hits'] ) ) . '</p></div>';
 		echo '</div>';
 		echo '<details class="snt-mt-075"><summary>' . esc_html__( 'Show the probed paths', 'signal-and-noise-tools' ) . '</summary>';
 		echo '<ul class="sn-404-probe-list">';
-		uasort( $sn_404_junk, function ( $a, $b ) { return (int) ( $b['count'] ?? 0 ) <=> (int) ( $a['count'] ?? 0 ); } );
 		foreach ( array_slice( $sn_404_junk, 0, 25, true ) as $jpath => $je ) {
 			echo '<li><code>' . esc_html( $jpath ) . '</code> <span class="sn-an-empty">' . esc_html( (int) ( $je['count'] ?? 0 ) ) . '&times;</span></li>';
 		}
@@ -195,13 +186,12 @@ function sn_redirects_render_broken_links_tab() {
 	}
 
 	if ( $total > 0 ) {
-		// Busiest first.
-		uasort( $log, function ( $a, $b ) { return (int) ( $b['count'] ?? 0 ) <=> (int) ( $a['count'] ?? 0 ); } );
 		// v9.81.0: deterministic slug suggestions (classical string distance
 		// against published slugs — suggest-only; the write path is unchanged).
 		$sn_404_shown = array_slice( $log, 0, SN_404_LIST_CAP, true );
-		foreach ( $sn_404_shown as $path => $e ) {
-			$sn_404_suggested = function_exists( 'sn_404_suggest_target' ) ? sn_404_suggest_target( (string) $path, $sn_404_candidates ) : '';
+		foreach ( $sn_404_shown as $path => $row ) {
+			$e                = $row['entry'];
+			$sn_404_suggested = $row['suggested'];
 			echo '<form method="post" action="' . esc_url( sn_admin_post_url( 'redirect_add' ) ) . '"><div class="sn-fieldset">';
 			echo '<input type="hidden" name="source" value="' . esc_attr( $path ) . '">';
 			echo '<h2 class="sn-fieldset-h sn-mono">' . esc_html( $path ) . '</h2>';
