@@ -107,10 +107,10 @@ ok( ! isset( $snap['by_family']['perplexity'] ), 'a family with no rows is ABSEN
 // by_family: a day with no rows is absent, never 0; keys sorted ascending.
 ok( is_array( $snap['by_day'] ?? null ) && array_sum( $snap['by_day'] ) === $snap['total'], 'by_day sums to the same total as the window' );
 ok( array_keys( $snap['by_day'] ) === array_values( array_unique( array_keys( $snap['by_day'] ) ) ) && $snap['by_day'] === ( function ( $m ) { ksort( $m ); return $m; } )( $snap['by_day'] ), 'by_day is keyed by day, ascending' );
-// 17.0.0: the purpose axis, family => purpose => hits; a row with no purpose lands on unknown.
-ok( array( 'train' => 12, 'search' => 3 ) === ( $snap['by_family_purpose']['openai'] ?? null ), 'by_family_purpose splits a family by purpose' );
-ok( array_sum( array_map( 'array_sum', $snap['by_family_purpose'] ) ) === $snap['total'] && isset( $snap['by_family_purpose'][ array_key_first( array_diff_key( $snap['by_family'], array( 'openai' => 1 ) ) ) ]['unknown'] ), 'by_family_purpose sums to the total; a purposeless row is unknown, never dropped' );
 ok( 0 === $GLOBALS['__http_calls'], 'THE GATE: reading a fresh snapshot made no outbound call' );
+$GLOBALS['__options'][ SN_MR_SNAPSHOT_KEY ]['by_family_purpose'] = array( 'openai' => array( 'train' => 12 ) );
+snt_mr_snapshot_refresh();
+ok( ! isset( snt_mr_snapshot()['by_family_purpose'] ) && 20 === snt_mr_snapshot_total( snt_mr_snapshot() ), 'a refresh drops the purpose split an older record still holds' );
 
 echo "\nGroup: a stale snapshot states its own age and still never fetches\n";
 $stale = $GLOBALS['__options'][ SN_MR_SNAPSHOT_KEY ];

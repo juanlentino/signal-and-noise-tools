@@ -66,8 +66,8 @@ function snt_mr_valid_surfaces() {
 /**
  * Resolve worker URL + read token, constant first (the inc/analytics-api.php
  * shape: a defined, non-empty wp-config constant always wins over the setting).
- * SN_MR_READ_TOKEN falls back to machine_readers.read_token (write-only admin
- * field, stored autoload=no, never echoed back); SN_MR_WORKER_URL falls back to
+ * SN_MR_READ_TOKEN falls back to machine_readers.read_token (saved by the
+ * keyring, stored autoload=no, never echoed back); SN_MR_WORKER_URL falls back to
  * machine_readers.worker_url, then the live default. The URL always resolves;
  * a non-null return requires a non-empty token.
  *

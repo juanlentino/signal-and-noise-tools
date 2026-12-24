@@ -803,7 +803,7 @@ Constants win over settings, the same shape as the analytics module:
 
 | Constant (wp-config.php) | Setting fallback | Default |
 | --- | --- | --- |
-| `SN_MR_READ_TOKEN` | `machine_readers.read_token` (write-only field) | none, and a missing token is `not_configured` |
+| `SN_MR_READ_TOKEN` | `machine_readers.read_token` (set under Settings › Accounts and connections) | none, and a missing token is `not_configured` |
 | `SN_MR_WORKER_URL` | `machine_readers.worker_url` | `SN_MR_DEFAULT_ENDPOINT`, the live endpoint |
 
 A blank Worker URL means the built-in default, both when the key is absent and

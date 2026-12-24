@@ -119,13 +119,13 @@ function snt_mr_admin_register( $tabs ) {
 }
 
 /**
- * Settings save: worker URL + read token under the `machine_readers` subtree.
- * Pure and immutable: returns a NEW full settings array, every foreign subtree
- * preserved byte-identically (the 4x-bitten whole-option clobber class), input
- * arrays untouched. Token is write-only: a blank field keeps the stored value
- * (the sn_handle_analytics_save masked-secret semantic); the render side must
- * never echo the stored token back into the form. Persistence (update_option,
- * autoload) stays with the POST-handler wrapper, not here.
+ * Settings save: the worker URL under the `machine_readers` subtree. Pure and
+ * immutable: returns a NEW full settings array, every foreign subtree preserved
+ * byte-identically (the 4x-bitten whole-option clobber class), input arrays
+ * untouched. The read token is not in this form: the keyring saves it
+ * (Settings › Accounts and connections), and this save leaves it as stored.
+ * Persistence (update_option, autoload) stays with the POST-handler wrapper,
+ * not here.
  *
  * @param array $post     Sanitized POST fields for this form.
  * @param array $settings The full current sn_settings array.
@@ -146,13 +146,6 @@ function snt_mr_settings_save( $post, $settings ) {
 	// never for output). Blank clears the override; the API layer falls back
 	// to its built-in default endpoint.
 	$subtree['worker_url'] = esc_url_raw( trim( (string) ( $post['worker_url'] ?? '' ) ) );
-
-	// Read token: write-only. Only a non-blank submission replaces the stored
-	// value; the form field renders empty, so an untouched save changes nothing.
-	$token = trim( (string) ( $post['read_token'] ?? '' ) );
-	if ( '' !== $token ) {
-		$subtree['read_token'] = $token;
-	}
 
 	$out                    = $settings;
 	$out['machine_readers'] = $subtree;
