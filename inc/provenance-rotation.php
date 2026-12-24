@@ -38,33 +38,6 @@ require_once __DIR__ . '/provenance-signed-headers.php';
 require_once __DIR__ . '/provenance-rotation-notice.php';
 
 /**
- * Can a rotation actually take effect right now?
- *
- * Every blocker here describes a rotation that would APPEAR to succeed and
- * change nothing, which is strictly worse than refusing: it writes a retired-key
- * row for a handover that never happened, so the published history disagrees
- * with the published key.
- *
- * @return array{ready:bool,blockers:string[]}
- */
-function sn_prov_rotation_preflight() {
-	$blockers = array();
-
-	// v13.42.0: the three constant blockers are GONE, because the values they
-	// guarded now resolve option-first (sn_prov_public_config). A rotation
-	// writes options and options win, so there is nothing left that would make
-	// the write inert — and nothing left to make an operator edit wp-config.php.
-	// The constant stays as the floor that serves whenever no usable option is
-	// stored, so the key can never vanish.
-
-	if ( null === sn_prov_next_key_commitment() ) {
-		$blockers[] = 'no-commitment';
-	}
-
-	return array( 'ready' => empty( $blockers ), 'blockers' => $blockers );
-}
-
-/**
  * Publish a commitment to the NEXT signing key.
  *
  * Takes the next PUBLIC KEY and hashes it here. It deliberately does NOT accept
@@ -140,14 +113,6 @@ function sn_prov_rotate_to( $revealed_public_key_b64, $new_key_id, $rotated_at )
 	$fail = static function ( $code ) {
 		return array( 'ok' => false, 'code' => $code );
 	};
-
-	// Refuse anything that could not take effect, BEFORE writing a single row.
-	$pre = sn_prov_rotation_preflight();
-	foreach ( $pre['blockers'] as $blocker ) {
-		if ( 'no-commitment' !== $blocker ) {
-			return $fail( $blocker ); // an inert write is worse than no write.
-		}
-	}
 
 	$commitment = sn_prov_next_key_commitment();
 	if ( null === $commitment ) {
@@ -363,12 +328,6 @@ function sn_prov_perform_rotation_with( $when, $publisher ) {
 		return $fail( 'bad-date' );
 	}
 
-	$pre = sn_prov_rotation_preflight();
-	foreach ( $pre['blockers'] as $blocker ) {
-		if ( 'no-commitment' !== $blocker ) {
-			return $fail( $blocker );
-		}
-	}
 	$commitment = sn_prov_next_key_commitment();
 	if ( null === $commitment ) {
 		return $fail( 'no-commitment' );
@@ -458,7 +417,7 @@ if ( ! defined( 'SN_PROV_DID_TEST' ) || ! SN_PROV_DID_TEST ) {
 }
 
 /**
- * The "Key rotation" fieldset: what is staged, what blocks, and the two buttons.
+ * The "Key rotation" fieldset: the commitment, and the button that comes next.
  *
  * READ-ONLY except for the two nonce-gated actions. There is no field here for
  * the key, the id or the date: the key comes from the Worker, the id is derived
@@ -468,7 +427,6 @@ if ( ! defined( 'SN_PROV_DID_TEST' ) || ! SN_PROV_DID_TEST ) {
  * exactly why this is buttons and not settings.
  */
 function sn_prov_admin_render_rotation_fieldset() {
-	$pre        = sn_prov_rotation_preflight();
 	$commitment = sn_prov_next_key_commitment();
 
 	echo '<div class="sn-fieldset"><h2 class="sn-fieldset-h">' . esc_html__( 'Key rotation', 'signal-and-noise-tools' ) . '</h2>';
@@ -488,12 +446,8 @@ function sn_prov_admin_render_rotation_fieldset() {
 	}
 	echo '</td></tr></tbody></table>';
 
-	// Blockers are shown even when no rotation is staged: a constant-pinned key
-	// makes every button here inert, and the operator should learn that BEFORE
-	// staging a commitment they cannot then act on.
-	// v13.42.0: there is no blocked state left to render. The three constant
-	// blockers are gone (public values resolve option-first), so the only reason
-	// a button is absent is that the other one belongs there instead.
+	// One button, never both: publish a commitment while there is none, rotate
+	// once there is one.
 	if ( null === $commitment ) {
 		sn_prov_admin_rotation_button(
 			'sn_prov_stage_key',
