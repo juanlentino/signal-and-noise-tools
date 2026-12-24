@@ -21,9 +21,8 @@
  *     as snt_cron_track_last_fired_cb, extended.
  *   - For Run-now: snt_cron_run_event_impl calls
  *     snt_cron_history_record directly with its own measured
- *     elapsed_ms + success/error from the try-catch. The post-hook
- *     also fires (since add_action is registered ad-hoc) but the
- *     impl-driven write happens first with richer success/error data.
+ *     elapsed_ms + success/error from the try-catch. The pair above is
+ *     not registered there, so that is the run's only row.
  *
  * @package SignalNoiseTools
  * @since 3.2.0
@@ -234,14 +233,6 @@ function snt_cron_history_post_cb() {
 	unset( $starts[ $hook ] );
 
 	$elapsed_ms = null === $start ? null : ( ( microtime( true ) - $start ) * 1000 );
-
-	// The Run-now path (snt_cron_run_event_impl) writes history directly
-	// with richer success/error info BEFORE this post-cb fires, gated
-	// by a static flag the impl sets. Avoid double-writing in that case.
-	if ( ! empty( $GLOBALS['__snt_cron_history_skip_auto'] ) ) {
-		$GLOBALS['__snt_cron_history_skip_auto'] = false;
-		return;
-	}
 
 	snt_cron_history_record( $hook, $args, $elapsed_ms );
 }

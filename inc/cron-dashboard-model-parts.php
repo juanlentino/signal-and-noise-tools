@@ -104,21 +104,6 @@ function snt_cron_summary_for_localize() {
  * ───────────────────────────────────────────────────────────────────── */
 
 /**
- * The full set of cron hooks the pipeline owns, including the cron-history
- * prune hook (defined in inc/cron-history.php). Kept separate from
- * snt_cron_sn_owned_hooks() (which the dashboard uses to pin rows) so the
- * Site Health test can include the history-prune hook without changing the
- * dashboard's ordering set.
- */
-function snt_cron_site_health_hooks() {
-	$hooks = snt_cron_sn_owned_hooks();
-	if ( defined( 'SNT_CRON_HISTORY_CRON_HOOK' ) ) {
-		$hooks[] = SNT_CRON_HISTORY_CRON_HOOK;
-	}
-	return array_values( array_unique( $hooks ) );
-}
-
-/**
  * A next-run instant as a relative-time sentence: "in 5 mins" while it is
  * still ahead, "5 mins overdue" once it is behind (#1222).
  *
