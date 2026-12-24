@@ -9,9 +9,10 @@
  * (sn_uses_rows_to_text, inc/admin-post-actions/content.php) and stores via
  * sn_uses_page_save() (inc/uses-page.php) exactly as before; data layer,
  * sync engine, and migrations untouched. Since v9.20.0 /about/uses is a real
- * CMS child Page regenerated on every save. Zero rows clears (theme file
- * content returns); rows that cannot survive the text format (items under a
- * blank label, a note with no name) are refused — never silently lost.
+ * CMS child Page regenerated on every save. Zero rows clears the stored
+ * document and leaves the Page as it is; rows that cannot survive the text
+ * format (items under a blank label, a note with no name) are refused — never
+ * silently lost.
  *
  * Pair rows are INDEXED (name+note per row), so the per-group item template
  * carries its own __I__ token beside the group's __U__ — the same two-token
@@ -69,13 +70,6 @@ function sn_admin_render_uses_section() {
 	$page   = function_exists( 'sn_uses_page_get' ) ? sn_uses_page_get() : null;
 	$groups = $page && function_exists( 'sn_uses_parse_groups' ) ? sn_uses_parse_groups( $page['raw'] ) : array();
 	$live   = ! empty( $groups );
-
-	// First open: prefill from the theme's live file groups so the owner edits
-	// the current list, not a blank form (the shape is already {label,items:
-	// {name,note}} — no serialize/parse round-trip needed).
-	if ( ! $live && function_exists( 'sn_uses_groups' ) ) {
-		$groups = (array) sn_uses_groups();
-	}
 
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-rsm-form">';
 	wp_nonce_field( 'sn_uses_save' );
