@@ -193,6 +193,9 @@ the same with the phone set and public.
   gitignored (now `/vendor/`, root only). `lib/pdf/composer.json` and `.lock` are export-ignored.
   A post-install script prunes DejaVu Serif and Mono; DejaVu Sans stays as the fallback for
   glyphs Lato lacks (the competency diamond, U+25C6).
+- **No images:** `lib/pdf/composer.json` leaves out `dompdf/php-svg-lib` (its `replace` key) and,
+  with it, the CSS parser only that package uses. The template has no image. An SVG, or an image
+  Dompdf cannot load, would end the build with an error: take the `replace` entry out first.
 - **Font:** Lato (SIL OFL 1.1, `lib/pdf/fonts/OFL.txt`), embedded and subset in the PDF only.
   No font family is added to the theme.
 - **Safety:** `isRemoteEnabled` and `isPhpEnabled` are off; `chroot` is `lib/pdf` plus the font
