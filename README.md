@@ -31,7 +31,7 @@ The plugin requires WordPress 7.2 and is written to add to what core and the [Wo
 - **House voice in the official generators** (excerpt and meta description) through `wpai_system_instruction`: [`inc/ai-official-generators.php`](inc/ai-official-generators.php).
 - **Markdown.** The résumé's sections go to the AI plugin's Markdown output through `wpai_markdown_singular_sections`: [`inc/resume-formats-route.php`](inc/resume-formats-route.php).
 
-**Leaves the AI plugin's experiments to the AI plugin.** Each experiment follows its own setting there, and a test keeps it that way: [`tests/ai-ai-dedupe.php`](tests/ai-ai-dedupe.php). A label step sits in front of the block editor's save: when a save from the block editor changes the words or the title of a published, signed note, the server refuses it until the change is classed ([`inc/editor-change-label.php`](inc/editor-change-label.php)).
+**Leaves the AI plugin's experiments to the AI plugin.** Each experiment follows its own setting there. A label step sits in front of the block editor's save: when a save from the block editor changes the words or the title of a published, signed note, the server refuses it until the change is classed ([`inc/editor-change-label.php`](inc/editor-change-label.php)).
 
 The same account, with the site's own pages on what each system does and proves, is at [juanlentino.com/built-on-core](https://juanlentino.com/built-on-core/).
 
