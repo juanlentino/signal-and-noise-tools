@@ -2,8 +2,8 @@
 /**
  * Signal & Noise Tools: sn_apply gates 1 and 2, gate 2's validation dispatcher.
  *
- * Split from inc/sn-apply/validation.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
+ * Split from inc/sn-apply/validation.php (house line cap, 2026-10-14).
+ * The file header there describes the module. Loaded
  * by require_once at the end of that file, in the order the code always ran.
  *
  * @package SignalNoiseTools
@@ -141,11 +141,6 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 		case 'unlink':
 		case 'block_migration':
 		case 'pattern_adoption':
-			if ( null === $new_content || ! function_exists( 'snt_sn_validate_check_body' ) ) {
-				return array( 'checks' => array(), 'findings' => array() );
-			}
-			return array( 'checks' => array( 'body' ), 'findings' => snt_sn_validate_check_body( $new_content, $resolved['post_id'] ?? 0 ) );
-
 		case 'batch':
 			// The batch validates the RESULT, not each change: gate 1 already
 			// produced the exact body the write will land, and that body is what

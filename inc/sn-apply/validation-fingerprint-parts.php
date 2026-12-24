@@ -1,9 +1,9 @@
 <?php
 /**
- * Signal & Noise Tools: sn_apply gates 1 and 2, gate 1, the fingerprint (one function, moved whole).
+ * Signal & Noise Tools: sn_apply gates 1 and 2, gate 1, the fingerprint.
  *
- * Split from inc/sn-apply/validation.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
+ * Split from inc/sn-apply/validation.php (house line cap, 2026-10-14).
+ * The file header there describes the module. Loaded
  * by require_once at the end of that file, in the order the code always ran.
  *
  * @package SignalNoiseTools
@@ -66,24 +66,44 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 	$fingerprint = isset( $change['fingerprint'] ) ? (string) $change['fingerprint'] : '';
 	$payload     = (array) ( $change['payload'] ?? array() );
 
+	// The gate's answer.
+	$answer = static fn( $passed, $observed, $detail, $new_content = null ) => array(
+		'passed'      => $passed,
+		'expected'    => $fingerprint,
+		'observed'    => $observed,
+		'skipped'     => null,
+		'detail'      => $detail,
+		'new_content' => $new_content,
+	);
+	// What another function refused: its sentence, its code and its status.
+	$refused = static fn( WP_Error $error, $observed, $status = 422 ) => $answer( false, $observed, $error->get_error_message() ) + array(
+		'error_code'   => $error->get_error_code(),
+		'error_status' => (int) ( ( (array) $error->get_error_data() )['status'] ?? $status ),
+	);
+	// No fingerprint was sent, so none is expected.
+	$missing = static fn( $observed, $detail ) => array_merge(
+		$answer( false, $observed, $detail ),
+		array(
+			'expected'     => null,
+			'error_code'   => 'snt_sn_apply_missing_fingerprint',
+			'error_status' => 422,
+		)
+	);
+	$hash  = static fn( $post ) => function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+	$stale = 'Live post content has changed since this fingerprint was observed (re-fetch sn_posts\' content_hash and retry: the stale-branch merge conflict).';
+
 	switch ( $type ) {
 		case 'block_migration':
 		case 'pattern_adoption':
 			$post = get_post( $resolved['post_id'] );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
 			$blocks = parse_blocks( (string) $post->post_content );
 			$found  = function_exists( 'snt_block_fp_find' ) ? snt_block_fp_find( $blocks, $fingerprint, (int) $resolved['post_id'] ) : null;
 			if ( null === $found ) {
-				return array(
-					'passed'      => false,
-					'expected'    => $fingerprint,
-					'observed'    => null, // No single "current fingerprint" exists for a whole post — this is per-BLOCK. Re-scan is the only re-derivation path.
-					'skipped'     => null,
-					'detail'      => 'Block changed or removed since scan. Re-run sn_scan for a fresh block_fingerprint.',
-					'new_content' => null,
-				);
+				// Nothing observed: the fingerprint is one BLOCK's, so a whole post has no current one. Only a new scan gives it again.
+				return $answer( false, null, 'Block changed or removed since scan. Re-run sn_scan for a fresh block_fingerprint.' );
 			}
 			$gate = snt_sn_apply_gate1_previewed( $type, $resolved, $change, $fingerprint );
 			if ( $gate['passed'] ) {
@@ -98,7 +118,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 		case 'link_insert':
 			$post = get_post( $resolved['post_id'] );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
 			$content = (string) $post->post_content;
 			// v10.66.0, multi-edit form: the preview must be the WHOLE batch, so
@@ -117,21 +137,10 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 					// so the fingerprint gate passed. Every other refusal may come before a
 					// fingerprint is checked (active content is refused both per edit,
 					// before its fingerprint, and after the splice), so it is not reached.
-					$plan_data = (array) $plan->get_error_data();
-					$status    = (int) ( $plan_data['status'] ?? 422 );
-					$refusal   = array(
-						'passed'       => false,
-						'expected'     => $fingerprint,
-						'observed'     => null,
-						'skipped'      => null,
-						'detail'       => $plan->get_error_message(),
-						'new_content'  => null,
-						'error_code'   => $plan->get_error_code(),
-						'error_status' => $status,
-					);
-					if ( 409 !== $status ) {
-						$refusal['plan_error'] = $plan->get_error_message();
-						if ( 'snt_sn_apply_batch_overlap' === $plan->get_error_code() ) {
+					$refusal = $refused( $plan, null );
+					if ( 409 !== $refusal['error_status'] ) {
+						$refusal['plan_error'] = $refusal['detail'];
+						if ( 'snt_sn_apply_batch_overlap' === $refusal['error_code'] ) {
 							$refusal['fingerprint_ok'] = true;
 						} else {
 							$refusal['skipped'] = 'plan_refused';
@@ -149,11 +158,11 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			$context = (string) ( $payload['context_snippet'] ?? '' );
 			$raw_pos = function_exists( 'snt_ai_drift_locate_in_raw' ) ? snt_ai_drift_locate_in_raw( $content, $phrase, $context ) : -1;
 			if ( -1 === $raw_pos ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'Phrase/anchor no longer present in post content. Re-run scan.', 'new_content' => null );
+				return $answer( false, null, 'Phrase/anchor no longer present in post content. Re-run scan.' );
 			}
 			$observed = function_exists( 'snt_ai_drift_fingerprint' ) ? snt_ai_drift_fingerprint( $content, $phrase, $raw_pos ) : '';
 			if ( '' === $fingerprint || $fingerprint !== $observed ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => 'Post changed since suggest/scan. Re-run scan to refresh.', 'new_content' => null );
+				return $answer( false, $observed, 'Post changed since suggest/scan. Re-run scan to refresh.' );
 			}
 			return snt_sn_apply_gate1_previewed( $type, $resolved, $change, $fingerprint );
 
@@ -166,47 +175,26 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// reached a live page.
 			$post = get_post( $resolved['post_id'] ?? 0 );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
-			$observed = function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+			$observed = $hash( $post );
 			if ( ! array_key_exists( 'fingerprint', $change ) ) {
-				return array(
-					'passed'       => false,
-					'expected'     => null,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => 'change.fingerprint is required for batch: pass the content_hash observed via sn_posts for this post before proposing the changes.',
-					'new_content'  => null,
-					'error_code'   => 'snt_sn_apply_missing_fingerprint',
-					'error_status' => 422,
-				);
+				return $missing( $observed, 'change.fingerprint is required for batch: pass the content_hash observed via sn_posts for this post before proposing the changes.' );
 			}
 			if ( ! hash_equals( $observed, $fingerprint ) ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => 'Live post content has changed since this fingerprint was observed (re-fetch sn_posts\' content_hash and retry: the stale-branch merge conflict).', 'new_content' => null );
+				return $answer( false, $observed, $stale );
 			}
 			$plan = snt_sn_apply_plan_changes( (string) $post->post_content, $payload['changes'] ?? array() );
 			if ( is_wp_error( $plan ) ) {
-				$plan_data = (array) $plan->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => $plan->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $plan->get_error_code(),
-					'error_status' => (int) ( $plan_data['status'] ?? 422 ),
-					// v13.95.1 — THE FINGERPRINT MATCHED. Only the plan failed.
-					// Without this the response reported fingerprint.passed:false
-					// with expected and observed IDENTICAL — a self-contradictory
-					// readout that sends the caller to re-fetch a hash that was
-					// never stale. The conflict is a VALIDATION failure and is
-					// surfaced as one; see snt_sn_apply_apply_one().
-					'fingerprint_ok' => true,
-					'plan_error'     => $plan->get_error_message(),
-				);
+				// v13.95.1 — THE FINGERPRINT MATCHED. Only the plan failed.
+				// Without this the response reported fingerprint.passed:false
+				// with expected and observed IDENTICAL — a self-contradictory
+				// readout that sends the caller to re-fetch a hash that was
+				// never stale. The conflict is a VALIDATION failure and is
+				// surfaced as one; see snt_sn_apply_apply_one().
+				return $refused( $plan, $observed ) + array( 'fingerprint_ok' => true, 'plan_error' => $plan->get_error_message() );
 			}
-			return array( 'passed' => true, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => sprintf( '%d changes verified against the live content.', (int) $plan['count'] ), 'new_content' => $plan['new_content'] );
+			return $answer( true, $observed, sprintf( '%d changes verified against the live content.', (int) $plan['count'] ), $plan['new_content'] );
 
 		case 'sentence_replace':
 			// The agent-composed body edit: fingerprint is the LIVE row's
@@ -217,7 +205,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// caller error, mismatched is the 409 stale-branch conflict.
 			$post = get_post( $resolved['post_id'] ?? 0 );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
 			// The multi-edit form carries no top-level phrase/replacement — each
 			// edit is pair-checked inside the planner instead, below, once the
@@ -226,33 +214,14 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 				? snt_sn_apply_sentence_pair_error( (string) ( $payload['phrase'] ?? '' ), (string) ( $payload['replacement'] ?? '' ) )
 				: true;
 			if ( is_wp_error( $pair ) ) {
-				$pair_data = (array) $pair->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => null,
-					'skipped'      => null,
-					'detail'       => $pair->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $pair->get_error_code(),
-					'error_status' => (int) ( $pair_data['status'] ?? 422 ),
-				);
+				return $refused( $pair, null );
 			}
-			$observed = function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+			$observed = $hash( $post );
 			if ( ! array_key_exists( 'fingerprint', $change ) ) {
-				return array(
-					'passed'       => false,
-					'expected'     => null,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => 'change.fingerprint is required for sentence_replace: pass the content_hash observed via sn_posts for this post before proposing the edit.',
-					'new_content'  => null,
-					'error_code'   => 'snt_sn_apply_missing_fingerprint',
-					'error_status' => 422,
-				);
+				return $missing( $observed, 'change.fingerprint is required for sentence_replace: pass the content_hash observed via sn_posts for this post before proposing the edit.' );
 			}
 			if ( ! hash_equals( $observed, $fingerprint ) ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => 'Live post content has changed since this fingerprint was observed (re-fetch sn_posts\' content_hash and retry: the stale-branch merge conflict).', 'new_content' => null );
+				return $answer( false, $observed, $stale );
 			}
 			$content = (string) $post->post_content;
 			// v10.66.0, multi-edit form: one content_hash (already proven above)
@@ -261,32 +230,20 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			if ( isset( $payload['edits'] ) ) {
 				$plan = snt_sn_apply_plan_batch_edits( $content, $type, $payload['edits'] );
 				if ( is_wp_error( $plan ) ) {
-					$plan_data = (array) $plan->get_error_data();
-					return array(
-						'passed'       => false,
-						'expected'     => $fingerprint,
-						'observed'     => $observed,
-						'skipped'      => null,
-						'detail'       => $plan->get_error_message(),
-						'new_content'  => null,
-						'error_code'   => $plan->get_error_code(),
-						'error_status' => (int) ( $plan_data['status'] ?? 422 ),
-						// v13.95.1 — same correction as the batch branch below: the
-						// whole-post hash was PROVEN above, so a planner refusal must
-						// not report the fingerprint as the thing that failed.
-						'fingerprint_ok' => true,
-						'plan_error'     => $plan->get_error_message(),
-					);
+					// v13.95.1 — same correction as the batch branch above: the
+					// whole-post hash was PROVEN above, so a planner refusal must
+					// not report the fingerprint as the thing that failed.
+					return $refused( $plan, $observed ) + array( 'fingerprint_ok' => true, 'plan_error' => $plan->get_error_message() );
 				}
-				return array( 'passed' => true, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => sprintf( '%d edits verified against the live content.', (int) $plan['count'] ), 'new_content' => $plan['new_content'] );
+				return $answer( true, $observed, sprintf( '%d edits verified against the live content.', (int) $plan['count'] ), $plan['new_content'] );
 			}
 			$raw_pos = function_exists( 'snt_ai_drift_locate_in_raw' ) ? snt_ai_drift_locate_in_raw( $content, (string) ( $payload['phrase'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ) ) : -1;
 			if ( -1 === $raw_pos ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => 'Phrase not found in post content — the match is byte-exact, punctuation and quotes included. Copy the span verbatim from sn_posts\' content field.', 'new_content' => null );
+				return $answer( false, $observed, 'Phrase not found in post content — the match is byte-exact, punctuation and quotes included. Copy the span verbatim from sn_posts\' content field.' );
 			}
 			$phrase      = (string) ( $payload['phrase'] ?? '' );
 			$new_content = substr_replace( $content, trim( (string) ( $payload['replacement'] ?? '' ) ), $raw_pos, strlen( $phrase ) );
-			return array( 'passed' => true, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => null, 'new_content' => $new_content );
+			return $answer( true, $observed, null, $new_content );
 
 		case 'link_reshape':
 			// Audit item 5 (owner-confirmed after item 4): sentence_replace's
@@ -296,70 +253,31 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// caller error never masquerades as a 409 conflict.
 			$post = get_post( $resolved['post_id'] ?? 0 );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
 			$pair = function_exists( 'snt_sn_apply_link_reshape_pair_error' )
 				? snt_sn_apply_link_reshape_pair_error( (string) ( $payload['current_anchor'] ?? '' ), (string) ( $payload['new_anchor'] ?? '' ) )
 				: true;
 			if ( is_wp_error( $pair ) ) {
-				$pair_data = (array) $pair->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => null,
-					'skipped'      => null,
-					'detail'       => $pair->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $pair->get_error_code(),
-					'error_status' => (int) ( $pair_data['status'] ?? 422 ),
-				);
+				return $refused( $pair, null );
 			}
-			$observed = function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+			$observed = $hash( $post );
 			if ( ! array_key_exists( 'fingerprint', $change ) ) {
-				return array(
-					'passed'       => false,
-					'expected'     => null,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => 'change.fingerprint is required for link_reshape: pass the content_hash observed via sn_posts for this post before proposing the reshape.',
-					'new_content'  => null,
-					'error_code'   => 'snt_sn_apply_missing_fingerprint',
-					'error_status' => 422,
-				);
+				return $missing( $observed, 'change.fingerprint is required for link_reshape: pass the content_hash observed via sn_posts for this post before proposing the reshape.' );
 			}
 			if ( ! hash_equals( $observed, $fingerprint ) ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => 'Live post content has changed since this fingerprint was observed (re-fetch sn_posts\' content_hash and retry: the stale-branch merge conflict).', 'new_content' => null );
+				return $answer( false, $observed, $stale );
 			}
 			$content = (string) $post->post_content;
 			$match   = snt_sn_apply_link_reshape_locate( $content, (string) ( $payload['current_anchor'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ) );
 			if ( is_wp_error( $match ) ) {
-				$match_data = (array) $match->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => $match->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $match->get_error_code(),
-					'error_status' => (int) ( $match_data['status'] ?? 409 ),
-				);
+				return $refused( $match, $observed, 409 );
 			}
 			$new_content = snt_sn_apply_link_reshape_compute( $content, $match, (string) ( $payload['current_anchor'] ?? '' ), (string) ( $payload['new_anchor'] ?? '' ) );
 			if ( is_wp_error( $new_content ) ) {
-				$compute_data = (array) $new_content->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => $new_content->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $new_content->get_error_code(),
-					'error_status' => (int) ( $compute_data['status'] ?? 500 ),
-				);
+				return $refused( $new_content, $observed, 500 );
 			}
-			return array( 'passed' => true, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => null, 'new_content' => $new_content );
+			return $answer( true, $observed, null, $new_content );
 
 		case 'unlink':
 			// v10.59.0 — link_reshape's promised sibling, same gate shape:
@@ -367,70 +285,31 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// shared locator, identity-asserting compute.
 			$post = get_post( $resolved['post_id'] ?? 0 );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
 			$anchor_ok = function_exists( 'snt_sn_apply_unlink_anchor_error' )
 				? snt_sn_apply_unlink_anchor_error( (string) ( $payload['anchor_text'] ?? '' ) )
 				: true;
 			if ( is_wp_error( $anchor_ok ) ) {
-				$anchor_data = (array) $anchor_ok->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => null,
-					'skipped'      => null,
-					'detail'       => $anchor_ok->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $anchor_ok->get_error_code(),
-					'error_status' => (int) ( $anchor_data['status'] ?? 422 ),
-				);
+				return $refused( $anchor_ok, null );
 			}
-			$observed = function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+			$observed = $hash( $post );
 			if ( ! array_key_exists( 'fingerprint', $change ) ) {
-				return array(
-					'passed'       => false,
-					'expected'     => null,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => 'change.fingerprint is required for unlink: pass the content_hash observed via sn_posts for this post before proposing the unlink.',
-					'new_content'  => null,
-					'error_code'   => 'snt_sn_apply_missing_fingerprint',
-					'error_status' => 422,
-				);
+				return $missing( $observed, 'change.fingerprint is required for unlink: pass the content_hash observed via sn_posts for this post before proposing the unlink.' );
 			}
 			if ( ! hash_equals( $observed, $fingerprint ) ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => 'Live post content has changed since this fingerprint was observed (re-fetch sn_posts\' content_hash and retry: the stale-branch merge conflict).', 'new_content' => null );
+				return $answer( false, $observed, $stale );
 			}
 			$content = (string) $post->post_content;
 			$match   = snt_sn_apply_link_reshape_locate( $content, (string) ( $payload['anchor_text'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ) );
 			if ( is_wp_error( $match ) ) {
-				$match_data = (array) $match->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => $match->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $match->get_error_code(),
-					'error_status' => (int) ( $match_data['status'] ?? 409 ),
-				);
+				return $refused( $match, $observed, 409 );
 			}
 			$new_content = snt_sn_apply_unlink_compute( $content, $match, (string) ( $payload['anchor_text'] ?? '' ) );
 			if ( is_wp_error( $new_content ) ) {
-				$compute_data = (array) $new_content->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => $new_content->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $new_content->get_error_code(),
-					'error_status' => (int) ( $compute_data['status'] ?? 500 ),
-				);
+				return $refused( $new_content, $observed, 500 );
 			}
-			return array( 'passed' => true, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => null, 'new_content' => $new_content );
+			return $answer( true, $observed, null, $new_content );
 
 		case 'block_insert':
 		case 'block_replace':
@@ -446,55 +325,26 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// exact content the write would produce.
 			$post = get_post( $resolved['post_id'] ?? 0 );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
 			$payload_ok = function_exists( 'snt_sn_apply_block_edit_payload_error' )
 				? snt_sn_apply_block_edit_payload_error( $type, $payload )
 				: true;
 			if ( is_wp_error( $payload_ok ) ) {
-				$payload_data = (array) $payload_ok->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => null,
-					'skipped'      => null,
-					'detail'       => $payload_ok->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $payload_ok->get_error_code(),
-					'error_status' => (int) ( $payload_data['status'] ?? 422 ),
-				);
+				return $refused( $payload_ok, null );
 			}
-			$observed = function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+			$observed = $hash( $post );
 			if ( ! array_key_exists( 'fingerprint', $change ) ) {
-				return array(
-					'passed'       => false,
-					'expected'     => null,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => sprintf( 'change.fingerprint is required for %s: pass the content_hash observed via sn_posts for this post before proposing the edit.', $type ),
-					'new_content'  => null,
-					'error_code'   => 'snt_sn_apply_missing_fingerprint',
-					'error_status' => 422,
-				);
+				return $missing( $observed, sprintf( 'change.fingerprint is required for %s: pass the content_hash observed via sn_posts for this post before proposing the edit.', $type ) );
 			}
 			if ( ! hash_equals( $observed, $fingerprint ) ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => 'Live post content has changed since this fingerprint was observed (re-fetch sn_posts\' content_hash and retry: the stale-branch merge conflict).', 'new_content' => null );
+				return $answer( false, $observed, $stale );
 			}
 			$computed = snt_sn_apply_block_edit_compute( (string) $post->post_content, $type, $payload );
 			if ( is_wp_error( $computed ) ) {
-				$compute_data = (array) $computed->get_error_data();
-				return array(
-					'passed'       => false,
-					'expected'     => $fingerprint,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => $computed->get_error_message(),
-					'new_content'  => null,
-					'error_code'   => $computed->get_error_code(),
-					'error_status' => (int) ( $compute_data['status'] ?? 422 ),
-				);
+				return $refused( $computed, $observed );
 			}
-			return array( 'passed' => true, 'expected' => $fingerprint, 'observed' => $observed, 'skipped' => null, 'detail' => null, 'new_content' => $computed['new_content'] );
+			return $answer( true, $observed, null, $computed['new_content'] );
 
 		case 'restore_revision':
 			// Session 7 — a REAL fingerprint scheme (not skipped): binds to
@@ -527,31 +377,15 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// while a genuinely absent key still 422s.
 			$post = get_post( $resolved['post_id'] ?? 0 );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
-			$observed             = function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+			$observed             = $hash( $post );
 			$fingerprint_provided = array_key_exists( 'fingerprint', $change );
 			if ( ! $fingerprint_provided ) {
-				return array(
-					'passed'       => false,
-					'expected'     => null,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => 'change.fingerprint is required for restore_revision: pass the content_hash observed via sn_posts for this post before proposing a restore.',
-					'new_content'  => null,
-					'error_code'   => 'snt_sn_apply_missing_fingerprint',
-					'error_status' => 422,
-				);
+				return $missing( $observed, 'change.fingerprint is required for restore_revision: pass the content_hash observed via sn_posts for this post before proposing a restore.' );
 			}
 			$passed = hash_equals( $observed, $fingerprint );
-			return array(
-				'passed'      => $passed,
-				'expected'    => $fingerprint,
-				'observed'    => $observed,
-				'skipped'     => null,
-				'detail'      => $passed ? null : 'Live post content has changed since this fingerprint was observed (re-fetch sn_posts\' content_hash and retry: the stale-branch merge conflict).',
-				'new_content' => null,
-			);
+			return $answer( $passed, $observed, $passed ? null : $stale );
 
 		case 'change_class_backfill':
 			// The plan fingerprint (inc/sn-apply/change-class-backfill-parts.php).
@@ -574,30 +408,14 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// create_draft's rollback object also carries it directly).
 			$post = get_post( $resolved['post_id'] ?? 0 );
 			if ( ! $post ) {
-				return array( 'passed' => false, 'expected' => $fingerprint, 'observed' => null, 'skipped' => null, 'detail' => 'post_not_found', 'new_content' => null );
+				return $answer( false, null, 'post_not_found' );
 			}
-			$observed = function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+			$observed = $hash( $post );
 			if ( ! array_key_exists( 'fingerprint', $change ) ) {
-				return array(
-					'passed'       => false,
-					'expected'     => null,
-					'observed'     => $observed,
-					'skipped'      => null,
-					'detail'       => 'change.fingerprint is required for delete_draft: pass the content_hash from create_draft\'s rollback object, from sn_posts, or from this response\'s gates.fingerprint.observed (a dry_run:true call is the read step).',
-					'new_content'  => null,
-					'error_code'   => 'snt_sn_apply_missing_fingerprint',
-					'error_status' => 422,
-				);
+				return $missing( $observed, 'change.fingerprint is required for delete_draft: pass the content_hash from create_draft\'s rollback object, from sn_posts, or from this response\'s gates.fingerprint.observed (a dry_run:true call is the read step).' );
 			}
 			$passed = hash_equals( $observed, $fingerprint );
-			return array(
-				'passed'      => $passed,
-				'expected'    => $fingerprint,
-				'observed'    => $observed,
-				'skipped'     => null,
-				'detail'      => $passed ? null : 'The draft\'s content has changed since this fingerprint was observed (re-fetch its content_hash and retry: the stale-branch merge conflict).',
-				'new_content' => null,
-			);
+			return $answer( $passed, $observed, $passed ? null : 'The draft\'s content has changed since this fingerprint was observed (re-fetch its content_hash and retry: the stale-branch merge conflict).' );
 
 		default:
 			// alt_text, surfaces, og_card, anchor_sweep — no fingerprint
