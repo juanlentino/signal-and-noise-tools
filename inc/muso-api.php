@@ -47,7 +47,6 @@ const SN_MUSO_PROFILE_OPT     = 'sn_muso_profile_id';
 const SN_MUSO_DEFAULT_PROFILE = '50d6a7c0-2d7b-4557-94b6-c472fa949df2';
 const SN_MUSO_PAGE_LIMIT      = 100;
 const SN_MUSO_PAGE_CEILING    = 50; // pagination safety stop (≤5,000 credits)
-const SN_MUSO_ERR_KEY         = 'sn_muso_last_error';
 
 /**
  * Resolve the Muso profile id: SN_MUSO_PROFILE_ID constant (wp-config lock) >
@@ -80,40 +79,8 @@ function sn_muso_request_headers() {
 }
 
 /**
- * Record the most recent fetch failure (URL + HTTP code + short body excerpt).
- * No credential is ever in the URL, so this is safe to surface in the admin.
- *
- * @param string $url     Requested URL.
- * @param int    $code    HTTP status (0 = transport error).
- * @param string $message Error/body excerpt.
- * @return void
- */
-function sn_muso_record_error( $url, $code, $message ) {
-	set_transient(
-		SN_MUSO_ERR_KEY,
-		array(
-			'url'     => (string) $url,
-			'code'    => (int) $code,
-			'message' => (string) $message,
-			'when'    => time(),
-		),
-		30 * MINUTE_IN_SECONDS
-	);
-}
-
-/**
- * Read the most recent recorded fetch error, if any.
- *
- * @return array{url:string,code:int,message:string,when:int}|null
- */
-function sn_muso_last_error() {
-	$err = get_transient( SN_MUSO_ERR_KEY );
-	return is_array( $err ) ? $err : null;
-}
-
-/**
  * Fetch one page of credits. Returns the decoded `data` envelope, or a WP_Error
- * on any transport/HTTP/shape failure (recording the error transient).
+ * on any transport/HTTP/shape failure.
  *
  * @param string $profile_id Muso profile id.
  * @param int    $offset     Pagination offset.
@@ -141,18 +108,15 @@ function sn_muso_fetch_page( $profile_id, $offset, $limit ) {
 	);
 
 	if ( is_wp_error( $response ) ) {
-		sn_muso_record_error( $url, 0, $response->get_error_message() );
 		return new WP_Error( 'sn_muso_transport', $response->get_error_message() );
 	}
 	$code = (int) wp_remote_retrieve_response_code( $response );
 	$body = (string) wp_remote_retrieve_body( $response );
 	if ( 200 !== $code ) {
-		sn_muso_record_error( $url, $code, substr( $body, 0, 240 ) );
 		return new WP_Error( 'sn_muso_http', 'Muso credits API returned HTTP ' . $code );
 	}
 	$decoded = json_decode( $body, true );
 	if ( ! is_array( $decoded ) || ! isset( $decoded['data'] ) || ! is_array( $decoded['data'] ) ) {
-		sn_muso_record_error( $url, $code, 'unexpected response shape' );
 		return new WP_Error( 'sn_muso_shape', 'Muso credits API returned an unexpected shape.' );
 	}
 	return $decoded['data'];
@@ -189,7 +153,6 @@ function sn_muso_fetch_credits( $profile_id = '' ) {
 		$pages++;
 	} while ( $has_more && $pages < SN_MUSO_PAGE_CEILING );
 
-	delete_transient( SN_MUSO_ERR_KEY ); // success clears any stale diagnostic.
 	return $items;
 }
 

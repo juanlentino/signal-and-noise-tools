@@ -37,7 +37,6 @@ define( 'ABSPATH', '/' );
 //   'http_500' → return a 500 response
 $GLOBALS['__http']    = array( 'mode' => 'fixture' );
 $GLOBALS['__options'] = array();
-$GLOBALS['__trans']   = array();
 
 class WP_Error {
 	public $code;
@@ -65,17 +64,6 @@ function delete_option( $name ) {
 	unset( $GLOBALS['__options'][ $name ] );
 	return true;
 }
-function get_transient( $k ) {
-	return array_key_exists( $k, $GLOBALS['__trans'] ) ? $GLOBALS['__trans'][ $k ] : false;
-}
-function set_transient( $k, $v, $ttl = 0 ) {
-	$GLOBALS['__trans'][ $k ] = $v;
-	return true;
-}
-function delete_transient( $k ) {
-	unset( $GLOBALS['__trans'][ $k ] );
-	return true;
-}
 if ( ! function_exists( 'sanitize_text_field' ) ) {
 	function sanitize_text_field( $s ) {
 		return is_string( $s ) ? trim( strip_tags( $s ) ) : '';
@@ -85,9 +73,6 @@ if ( ! function_exists( 'esc_url_raw' ) ) {
 	function esc_url_raw( $url ) {
 		return is_string( $url ) ? trim( $url ) : '';
 	}
-}
-if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
-	define( 'MINUTE_IN_SECONDS', 60 );
 }
 
 // Count outbound requests so the pagination assertions can prove one-call-per-page.
@@ -172,15 +157,9 @@ ok( $GLOBALS['__http_calls'] === 2, 'fetch: stops when hasMoreToLoad:false (2 pa
 $GLOBALS['__http']['mode'] = 'wp_error';
 $err = sn_muso_fetch_credits();
 ok( is_wp_error( $err ), 'fetch: transport failure → WP_Error (fails closed, never partial)' );
-ok( get_transient( 'sn_muso_last_error' ) !== false, 'fetch: records last_error transient on failure' );
 
 $GLOBALS['__http']['mode'] = 'http_500';
 ok( is_wp_error( sn_muso_fetch_credits() ), 'fetch: HTTP 500 → WP_Error' );
-
-// A successful fetch clears the stale error.
-$GLOBALS['__http']['mode'] = 'fixture';
-sn_muso_fetch_credits();
-ok( get_transient( 'sn_muso_last_error' ) === false, 'fetch: success clears the stale error transient' );
 
 // ── ALBUM GROUPER against the REAL fixture (60 tracks → 11 albums) ────
 $real    = json_decode( file_get_contents( __DIR__ . '/fixtures/muso-credits.json' ), true );
