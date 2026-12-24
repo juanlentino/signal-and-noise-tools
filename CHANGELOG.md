@@ -12,6 +12,32 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Fixed
+- **An agent's text edit never publishes a scheduled post.** A sentence replacement, a link reshape, an unlink or a list of edits on a scheduled post whose time has passed, or is less than a minute away, is refused, and the post stays scheduled.
+- **The purge button records a purge only when Cloudflare confirms it,** and retries when Cloudflare is busy.
+- **AI cost figures keep an amount that another request stored while the call ran** (`inc/ai-copilot-spend.php`).
+- **The dashboard's 30-day trend covers the site's own days,** so in the evening it starts and ends on the right day.
+- **The deploy status keeps the list of GitHub workflow runs after the first poll.**
+- **The call log keeps a failed agent call whose error message holds a malformed character.** A refused edit in a batch logs no PHP warning and keeps its full error data.
+- **The abilities catalog names each ability's category,** and the weekly-report prompt for agents names tools the read door offers.
+
+### Changed
+- **The seven system pages of the maturity hub share one renderer and one stylesheet.** They read and look the same.
+- **`sn-posts` reads one page from the database instead of up to 2,000 posts,** and paging no longer ends there. `sn-scan` and `sn-posts` share one cursor.
+- **One function stores the eight analytics and edge rollup tables,** and a statement that fails is logged for each of them.
+- The first gate of the agent write door builds each kind of answer in one place, with the same decisions, codes and texts.
+- The analytics settings ask the collector Worker once, and the salt window reads the same answer as the version card.
+- The page-view rollup asks Analytics Engine with one form of its query; the fallback from site time to UTC days stays.
+- Six remote reads take their output schema from the local read. The remote contract stays 38.
+- The weekly digest passes its timeout through the shared AI function.
+- Top pages, Pages losing readers and Custom events use the shared table function, and the Overview reads its six tables in one loop.
+- The record of why no feature of the AI plugin is switched off is a decision document (`docs/adr/adr-0003-ai-plugin-features.md`).
+
+### Removed
+- The plugin's own "Related notes" box (the theme prints that section), the link isolation report that no scan filled, the short analytics narrative that nothing printed with its filter `sn_analytics_narrator`, and the list of pipelines between the corpus abilities and their functions (`inc/ml-pipelines.php`).
+- The `--erratum` flag of `wp sn rights-evidence dry-run`: the erratum it composed is on the ledger.
+- The plugin's fallback for the `content` ability category, which WordPress registers, and second copies of the BM25, median and path key functions.
+
 ## [2026.12.20] - 2026-12-24 — The north star counts the page groups you choose, and short AI drafts use Claude Haiku 5.5
 
 ### Changed
