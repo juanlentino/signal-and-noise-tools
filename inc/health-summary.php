@@ -17,9 +17,8 @@
  * actionable but not this site's defect — external link rot is third-party
  * weather (a remote 500 self-clears when the host recovers), so it must not
  * flip the site off "all clear". Advisory checks are EXCLUDED from
- * finding_total/flagged_checks and surfaced separately via advisory_total;
- * the Health tab still renders their findings card in full (the tab's
- * with-findings split stays raw count>0, deliberately).
+ * finding_total/flagged_checks and counted separately in advisory_total. They
+ * render on the worklist surface, not on the Health tab.
  *
  * @package SignalNoiseTools
  * @since 7.0.0
@@ -84,10 +83,9 @@ function sn_health_finding_total( $scan ) {
  * found" when the truth was "not measured on this surface"
  * (see the realtime zero-vs-null rule).
  *
- * The DEFAULT stays 'health' so every rendering caller is byte-identical: on
- * the Health tab advisories are deliberately not shown, which is a shipped
- * decision (v11.16.1), not an accident. Pass NULL to count the tier wherever
- * it lives — what an agent-facing readout means by "how many advisories".
+ * The DEFAULT stays 'health', which the stored scan history records. Pass NULL
+ * to count the tier wherever it lives — what an agent-facing readout means by
+ * "how many advisories".
  *
  * @param array|null  $scan    A sn_health_last_scan() array (or null / non-array).
  * @param string|null $surface Surface to narrow to, or NULL for every surface.

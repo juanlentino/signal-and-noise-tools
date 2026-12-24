@@ -88,8 +88,7 @@ function snt_health_glance_cards( $scan ) {
 	$check_count = sn_health_check_total( $scan );
 	// Shared accessors (inc/health-summary.php) so this hero, the Dashboard-tab
 	// glance card + attention strip, and the Signal & Noise home widget never disagree.
-	$total    = sn_health_finding_total( $scan );
-	$advisory = sn_health_advisory_total( $scan );
+	$total = sn_health_finding_total( $scan );
 	// v8.0.4: the passed RATIO uses the RAW count split so it always agrees
 	// with the passing strip + findings section below (a check carrying
 	// advisories is not "passing"); the PILL keys off real findings only —
@@ -106,9 +105,6 @@ function snt_health_glance_cards( $scan ) {
 	$age          = ! empty( $scan['scanned_at'] ) ? human_time_diff( (int) $scan['scanned_at'], time() ) . ' ago' : 'age unknown';
 
 	$findings_meta = sprintf( 'across %d check%s', $check_count, 1 === $check_count ? '' : 's' );
-	if ( $advisory > 0 ) {
-		$findings_meta .= sprintf( ' · %d advisor%s', $advisory, 1 === $advisory ? 'y' : 'ies' );
-	}
 
 	// v11.12.1: name EVERY bucket that is not in the numerator, not just the
 	// report-only one. "17 / 21 · 2 report-only not counted" left two checks
@@ -238,10 +234,9 @@ function sn_health_render_admin_tab() {
 		}
 	}
 
-	// ── Findings: faults grouped by family, advisories folded (IA H5). The
-	// section moved to inc/health-render-findings.php when the loop grew a
-	// second shape; this file keeps the glance, the run-scan card, and the
-	// three-way split. ──
+	// ── Findings, grouped by family (IA H5). The section lives in
+	// inc/health-render-findings.php; this file keeps the glance, the run-scan
+	// card, and the three-way split. ──
 	sn_health_render_findings_section( $with_findings, $ai_available, $suggest_supported_checks );
 
 	// ── Reports: report-only payloads, between the findings that demand action

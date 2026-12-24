@@ -2,25 +2,15 @@
 /**
  * Signal & Noise Tools -- Health tab: the Findings section (IA increment H5).
  *
- * Extracted from inc/health-checks-admin.php when the loop grew a second
- * shape. Two changes came with the move, and both are about a reader's
- * question rather than a producer's convenience:
+ * CARDS GROUP BY FAMILY. They used to print in scan-registry order, which is
+ * chronological-by-ship-date — meaningful to whoever added the checks,
+ * meaningless to someone asking "is the rights surface dirty?". They now sit
+ * under family headings in the canonical family order the passing disclosure
+ * already uses, so the two halves of the tab answer to the same spine.
  *
- * 1. FAULT CARDS GROUP BY FAMILY. They used to print in scan-registry order,
- *    which is chronological-by-ship-date — meaningful to whoever added the
- *    checks, meaningless to someone asking "is the rights surface dirty?".
- *    They now sit under family headings in the canonical family order the
- *    passing disclosure already uses, so the two halves of the tab answer to
- *    the same spine.
- *
- * 2. ADVISORIES STOP IMPERSONATING FAULTS. external_links and
- *    link_opportunities are advisory tier (owner re-tier 2026-07-02):
- *    surfaced, never alarming, and already excluded from the hero's alarm
- *    calculus. On this tab they nevertheless rendered as an identical warn-
- *    pilled card with an identical open 50-row table, so the page contradicted
- *    the tiering it already had. They now sit under their own subhead, after
- *    every fault family, with a NEUTRAL chip, the word "advisory" instead of
- *    "finding", and their table behind a closed disclosure.
+ * Advisory checks never reach this section: the Health tab shows the checks of
+ * the health surface, and every advisory check is on the worklist surface
+ * (inc/health-check-surfaces.php, pinned by tests/health-check-surfaces.php).
  *
  * WHAT DID NOT CHANGE: no row is dropped, no check is relocated to another
  * leaf, the 50-row cap and its remainder line stay, the Suggest-all wiring
@@ -35,8 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Render every check that reported findings: faults grouped by family, then
- * advisories folded under their own subhead.
+ * Render every check that reported findings, grouped by family.
  *
  * @param array<string,array> $with_findings key => check envelope, scan order.
  * @param bool                $ai_available  Whether the AI suggest column shows.
@@ -48,28 +37,17 @@ function sn_health_render_findings_section( $with_findings, $ai_available, $sugg
 		return;
 	}
 
-	$advisory_keys = function_exists( 'sn_health_advisory_checks' ) ? sn_health_advisory_checks() : array();
-	$faults        = array();
-	$advisories    = array();
-	foreach ( $with_findings as $key => $check ) {
-		if ( in_array( (string) $key, $advisory_keys, true ) ) {
-			$advisories[ $key ] = $check;
-		} else {
-			$faults[ $key ] = $check;
-		}
-	}
-
 	echo '<h2 class="sn-section-h">Findings</h2>';
 	// v6.47.0: scope a full-width uncap to the findings cards only (NOT the
 	// short scan form above), so the wide 4-column finding tables use the page
 	// width instead of staying 820px-capped with dead space beside them.
 	echo '<div class="sn-health-findings">';
 
-	// Faults, by family, in canonical family order. Empty families are omitted
-	// by the shared helper, so only groups that exist print a heading.
+	// By family, in canonical family order. Empty families are omitted by the
+	// shared helper, so only groups that exist print a heading.
 	$grouped = function_exists( 'sn_health_group_checks_by_family' )
-		? sn_health_group_checks_by_family( $faults )
-		: array( 'other' => array( 'label' => 'Other checks', 'checks' => $faults ) );
+		? sn_health_group_checks_by_family( $with_findings )
+		: array( 'other' => array( 'label' => 'Other checks', 'checks' => $with_findings ) );
 
 	foreach ( $grouped as $family ) {
 		if ( empty( $family['checks'] ) ) {
@@ -77,16 +55,7 @@ function sn_health_render_findings_section( $with_findings, $ai_available, $sugg
 		}
 		echo '<h3 class="sn-health-findings__family">' . esc_html( (string) $family['label'] ) . '</h3>';
 		foreach ( $family['checks'] as $key => $check ) {
-			sn_health_render_finding_card( $key, $check, $ai_available, $suggest_keys, false );
-		}
-	}
-
-	// Advisories last: they ask for attention, not action.
-	if ( ! empty( $advisories ) ) {
-		echo '<h3 class="sn-health-findings__family">' . esc_html__( 'Advisories', 'signal-and-noise-tools' ) . '</h3>';
-		echo '<p class="sn-field-helper">' . esc_html__( 'Surfaced, never alarming: these do not count toward the findings total, and a clean site can carry them indefinitely.', 'signal-and-noise-tools' ) . '</p>';
-		foreach ( $advisories as $key => $check ) {
-			sn_health_render_finding_card( $key, $check, $ai_available, $suggest_keys, true );
+			sn_health_render_finding_card( $key, $check, $ai_available, $suggest_keys );
 		}
 	}
 
@@ -94,17 +63,14 @@ function sn_health_render_findings_section( $with_findings, $ai_available, $sugg
 }
 
 /**
- * One check's card. Identical anatomy either tier; what changes is the chip
- * (neutral vs warn), the noun ("advisory" vs "finding"), and whether the table
- * sits behind a disclosure.
+ * One check's card.
  *
  * @param string   $key           Check key.
  * @param array    $check         Check envelope.
  * @param bool     $ai_available  Whether AI suggestions are available.
  * @param string[] $suggest_keys  Keys supporting Suggest.
- * @param bool     $is_advisory   Advisory tier.
  */
-function sn_health_render_finding_card( $key, $check, $ai_available, $suggest_keys, $is_advisory ) {
+function sn_health_render_finding_card( $key, $check, $ai_available, $suggest_keys ) {
 	$count = (int) ( $check['count'] ?? 0 );
 	$show_ai_col = $ai_available && in_array( $key, (array) $suggest_keys, true );
 
@@ -112,13 +78,7 @@ function sn_health_render_finding_card( $key, $check, $ai_available, $suggest_ke
 
 	echo '<h2 class="sn-fieldset-h sn-fieldset-h--row">';
 	echo esc_html( (string) ( $check['label'] ?? $key ) );
-	if ( $is_advisory ) {
-		// Base .sn-pill is the neutral chip. An advisory wearing --warn is the
-		// exact thing that made the two tiers indistinguishable on this tab.
-		echo '<span class="sn-pill">' . esc_html( sprintf( /* translators: %d: advisory count. */ _n( '%d advisory', '%d advisories', $count, 'signal-and-noise-tools' ), $count ) ) . '</span>';
-	} else {
-		echo '<span class="sn-pill sn-pill--warn">' . esc_html( $count ) . ' finding' . ( 1 === $count ? '' : 's' ) . '</span>';
-	}
+	echo '<span class="sn-pill sn-pill--warn">' . esc_html( $count ) . ' finding' . ( 1 === $count ? '' : 's' ) . '</span>';
 	if ( $show_ai_col ) {
 		echo snt_health_suggest_all_button_html( $count ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- helper returns escaped markup.
 	}
@@ -130,12 +90,6 @@ function sn_health_render_finding_card( $key, $check, $ai_available, $suggest_ke
 	$partial = function_exists( 'sn_health_check_partial_reason' ) ? sn_health_check_partial_reason( $check ) : '';
 	if ( '' !== $partial ) {
 		wp_admin_notice( esc_html( $partial ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
-	}
-
-	if ( $is_advisory ) {
-		echo '<details class="sn-health-advisory sn-disclosure"><summary>';
-		echo esc_html( sprintf( /* translators: %d: advisory count. */ _n( 'Show the %d advisory', 'Show the %d advisories', $count, 'signal-and-noise-tools' ), $count ) );
-		echo '</summary>';
 	}
 
 	// Cap visible rows at 50.
@@ -178,11 +132,7 @@ function sn_health_render_finding_card( $key, $check, $ai_available, $suggest_ke
 	echo '</div>';
 
 	if ( $hidden > 0 ) {
-		echo '<p class="sn-field-helper">+' . (int) $hidden . ' more ' . ( $is_advisory ? 'advisories' : 'findings' ) . ': re-run scan after fixing the top batch.</p>';
-	}
-
-	if ( $is_advisory ) {
-		echo '</details>';
+		echo '<p class="sn-field-helper">+' . (int) $hidden . ' more findings: re-run scan after fixing the top batch.</p>';
 	}
 
 	echo '</div>'; // .sn-fieldset

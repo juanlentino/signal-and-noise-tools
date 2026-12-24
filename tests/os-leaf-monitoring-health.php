@@ -184,19 +184,6 @@ $__ae  = strpos( $kit, 'heading="Also scanned, shown elsewhere"' );
 ok( false !== $__hr && $__hr < $__pc && $__pc < $__ae && $__ae < $__end, 'rich scan: Could not run, Passing checks and Also scanned share one row, in that order' );
 ok( 1 === substr_count( $kit, 'class="snt-hint snt-ledger-more"' ), 'rich scan: exactly one "+N more" line, under the one capped table (Alpha, 52 rows); Beta (1) and Missing alt (2) carry none' );
 
-// ── The advisory card (unreachable from health_data(): every advisory key is
-// worklist-surfaced) still paints a capped ledger, never a fold.
-$hx_adv_rows = array();
-for ( $i = 0; $i < 60; $i++ ) {
-	$hx_adv_rows[] = array( 'subject_label' => 'Tag ' . $i, 'note' => 'undescribed', 'edit_url' => '' );
-}
-$hx_adv = \SignalNoise\OpenStationHost\Dashboard\Leaves\health_finding_card_html( 'tag_hygiene', array( 'label' => 'Tag hygiene', 'count' => 60, 'fix_hint' => 'Describe each tag.', 'findings' => $hx_adv_rows ), true, false );
-$hx_adv_t = snt_leaf_tables( $hx_adv );
-ok( array() === snt_leaf_folds( $hx_adv ) && 1 === count( $hx_adv_t ) && 50 === count( $hx_adv_t[0]['data'] ) && false !== strpos( $hx_adv, '+10 more advisories: re-run scan after fixing the top batch.' ) && false !== strpos( $hx_adv, '>60 advisories</os-badge>' ), 'advisory card: no fold; the count (was the "Show 60 advisories" fold heading) on the badge, a ledger of the first 50 and a "+10 more" line' );
-ok( false !== strpos( $hx_adv, '<p class="snt-prose">Describe each tag.</p>' ) && strpos( $hx_adv, 'Describe each tag.' ) < strpos( $hx_adv, '<os-table' ), 'advisory card: the ledger is led by its sentence' );
-$hx_adv3 = \SignalNoise\OpenStationHost\Dashboard\Leaves\health_finding_card_html( 'tag_hygiene', array( 'label' => 'Tag hygiene', 'count' => 3, 'findings' => array_slice( $hx_adv_rows, 0, 3 ) ), true, false );
-ok( array() === snt_leaf_folds( $hx_adv3 ) && false === strpos( $hx_adv3, 'snt-ledger-more' ), 'advisory card at or under the cap: no "+N more" line' );
-
 // ── Escaping: a hostile subject/note never reaches the markup raw.
 ok( false === strpos( $kit, '<script>' ) && false === strpos( $kit, '<b>title</b>' ), 'rich scan: a hostile finding subject/note is escaped' );
 

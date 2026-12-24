@@ -1204,9 +1204,7 @@ ok( ( $h['findings_total'] ?? null ) === 10, 'findings_total sums the fault-tier
 // external_links keeps its ADVISORY TIER — link rot can never reach zero, so it
 // is a queue, not a defect. What moved is only its render SURFACE: it and
 // link_opportunities are both worklists now, so this widget (which counts the
-// health surface, like the tab it links to) sees neither. advisory_total is 0
-// here not because the tier vanished but because none of it is on this surface.
-ok( ( $h['advisory_total'] ?? null ) === 0, 'the widget reports 0 advisories — the health surface carries none (the tier still exists elsewhere)' );
+// health surface, like the tab it links to) sees neither.
 ok( in_array( 'external_links', sn_health_advisory_checks(), true ), 'and external_links is still advisory globally — the tier is unchanged, only the surface moved' );
 ok( ( $h['all_passed'] ?? true ) === false, 'a scan with faults is not all_passed' );
 
