@@ -15,6 +15,8 @@
  * on the canvas creating clear typographic hierarchy, while content bodies
  * (tables, empty states, callouts) are contained within elevated card surfaces.
  * Sections containing self-carded children (like a stat row) stay flat.
+ * os-section carries 36px of bottom margin in its component stylesheet; the
+ * report gap spaces the sections, so that margin goes.
  */
 .snt-app[data-os-app="sn-analytics"] .snt-view os-section {
 	margin-block-end: 0;
@@ -164,12 +166,7 @@
 	overflow: auto;
 }
 
-/* PWA foundation: leave home-indicator room and prevent iOS form zoom. */
-html[data-os-mode="mobile"] .snt-app[data-os-app="sn-analytics"] .snt-view,
-html[data-os-display="standalone"] .snt-app[data-os-app="sn-analytics"] .snt-view {
-	padding-bottom: max( 24px, env( safe-area-inset-bottom, 16px ) );
-}
-
+/* PWA foundation: prevent iOS form zoom. */
 html[data-os-mode="mobile"] .snt-app[data-os-app="sn-analytics"] input,
 html[data-os-mode="mobile"] .snt-app[data-os-app="sn-analytics"] select,
 html[data-os-mode="mobile"] .snt-app[data-os-app="sn-analytics"] textarea,
@@ -177,14 +174,6 @@ html[data-os-display="standalone"] .snt-app[data-os-app="sn-analytics"] input,
 html[data-os-display="standalone"] .snt-app[data-os-app="sn-analytics"] select,
 html[data-os-display="standalone"] .snt-app[data-os-app="sn-analytics"] textarea {
 	font-size: 16px;
-}
-
-/* os-section is a Settings primitive and carries 36px of bottom margin in
- * its component stylesheet. Reports already own their rhythm; keeping that
- * margin as well as the report gap produced the empty bands seen in the live
- * window. */
-.snt-app[data-os-app="sn-analytics"] .snt-view os-section {
-	margin-block-end: 0;
 }
 
 /* Three semantic groups: period, traffic + its explanation, report actions.

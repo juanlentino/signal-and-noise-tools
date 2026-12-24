@@ -2109,10 +2109,6 @@ os-cluster > .snt-verdict-panel {
 	margin-top: 22px;
 	white-space: nowrap;
 }
-.sn-rsm-bullet .sn-rsm-controls,
-.sn-rsm-card-head .sn-rsm-controls {
-	margin-top: 22px;
-}
 .sn-rsm-controls .button-link {
 	color: #787c82;
 	text-decoration: none;
@@ -2360,7 +2356,6 @@ a.sn-glance-card:focus {
    hairlines separate within a card. */
 .sn-scr__signals {
 	display: grid;
-	grid-template-columns: repeat( auto-fit, minmax( 150px, 1fr ) );
 	background: var(--sn-surface);
 	border: 1px solid var(--sn-border);
 	border-radius: 6px;
@@ -2388,7 +2383,6 @@ a.sn-glance-card:focus {
 	font-weight: 600;
 	line-height: 1.05;
 	letter-spacing: -.02em;
-	font-variant-numeric: tabular-nums;
 }
 .sn-sig__sub { font-size: 14px; font-weight: 400; font-style: normal; color: var(--sn-text-muted); }
 /* An em dash is not a value: an unmeasured signal must never read as data. */
@@ -2403,12 +2397,11 @@ a.sn-glance-card:focus {
 	border: 1px solid var(--sn-border);
 	border-radius: 6px;
 	box-shadow: 0 1px 2px rgba( 16, 24, 40, .05 ), 0 1px 3px rgba( 16, 24, 40, .04 );
-	padding: var(--sn-space-3) var(--sn-space-4) var(--sn-space-4);
 	margin: 0 0 var(--sn-space-5);
 }
-.sn-trend { display: block; width: 100%; height: 120px; }
+.sn-trend { display: block; width: 100%; height: 132px; }
 .sn-trend__grid { stroke: var(--sn-border); stroke-width: 1; opacity: .55; }
-.sn-trend__area { fill: var(--sn-link); fill-opacity: .08; stroke: none; }
+.sn-trend__area { fill: url( #sn-trend-fill ); fill-opacity: .08; stroke: none; }
 .sn-trend__line {
 	fill: none;
 	stroke: var(--sn-link);
@@ -2417,16 +2410,9 @@ a.sn-glance-card:focus {
 	stroke-linecap: round;
 	vector-effect: non-scaling-stroke;
 }
-.sn-trend__end { fill: var(--sn-link); }
 
 /* Systems: every check and component, always readable, grey when healthy. */
-/* A FIXED column count, not auto-fit. auto-fit sizes columns to the container,
-   so twelve systems wrapped 9 + 3 and the short last row left border stubs
-   hanging into empty space. Six columns divides 12 exactly at desktop widths;
-   the media queries step it down so the grid stays full at every size. */
 .sn-scr__systems {
-	display: grid;
-	grid-template-columns: repeat( 6, minmax( 0, 1fr ) );
 	background: var(--sn-surface);
 	border: 1px solid var(--sn-border);
 	border-radius: 6px;
@@ -2452,7 +2438,6 @@ a.sn-glance-card:focus {
 }
 .sn-sys__v {
 	font-size: 13px;
-	font-variant-numeric: tabular-nums;
 	color: var(--sn-text);
 	text-decoration: none;
 	overflow: hidden;
@@ -2468,14 +2453,10 @@ a.sn-glance-card:focus {
 
 /* Detail: columns of hairline rows. No cards — see DATA-PIXEL RATIO above. */
 .sn-scr__detail {
-	display: grid;
-	grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) );
-	gap: var(--sn-space-4) var(--sn-space-5);
 	background: var(--sn-surface);
 	border: 1px solid var(--sn-border);
 	border-radius: 6px;
 	box-shadow: 0 1px 2px rgba( 16, 24, 40, .05 ), 0 1px 3px rgba( 16, 24, 40, .04 );
-	padding: var(--sn-space-4);
 	margin: 0 0 var(--sn-space-5);
 }
 .sn-scr__col { min-width: 0; }
@@ -2553,16 +2534,6 @@ a.sn-ops__label { text-decoration: none; }
 	background: var(--sn-border); display: inline-block; align-self: center;
 }
 
-/* Cards own their padding via the head/body split now. The two that used to BE
-   grids must become blocks: with a header child added, a grid container lays the
-   header out as a CELL and the real grid as another, which collapsed the systems
-   wall into a single column. */
-.sn-stage__trend,
-.sn-scr__systems,
-.sn-scr__detail {
-	padding: 0;
-	display: block;
-}
 /* v11.31.2 — THE LAST ROW FILLS ITSELF.
    A fixed 6-column grid holding 11 cells leaves a twelfth slot empty, and
    because each cell draws its own right and bottom hairline the hole reads as
@@ -2673,10 +2644,8 @@ a.sn-ops__label { text-decoration: none; }
 	color: var(--sn-text-muted);
 	pointer-events: none;
 }
-.sn-trend { height: 132px; }
 .sn-trend__stop-a { stop-color: var(--sn-link); stop-opacity: .16; }
 .sn-trend__stop-b { stop-color: var(--sn-link); stop-opacity: .01; }
-.sn-trend__area { fill: url( #sn-trend-fill ); }
 .sn-trend__end { fill: var(--sn-link); stroke: var(--sn-surface); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .sn-trend__axis {
 	display: flex;
