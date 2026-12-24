@@ -257,7 +257,7 @@ function sn_analytics_top_exit_pages( $from, $to, $limit = 25 ) {
  */
 function sn_analytics_pageroles_rollup_sql( $days, $tz = '' ) {
 	$days = max( 1, (int) $days );
-	list( $day_col, $lower ) = sn_analytics_rollup_day_exprs( $days, $tz );
+	list( $day_col, $lower ) = sn_analytics_rollup_window_exprs( $days, $tz );
 
 	$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 	// Backslash-then-quote escape so the host can never break out of the literal.
