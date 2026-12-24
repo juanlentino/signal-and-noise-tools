@@ -376,19 +376,8 @@ snt_os_register_preferences_rest();
 ok( isset( $GLOBALS['__rest_routes']['signal-noise/v1']['/openstation/preferences'] ), 'route signal-noise/v1 /openstation/preferences is registered' );
 
 $route_defs = $GLOBALS['__rest_routes']['signal-noise/v1']['/openstation/preferences'];
-ok( count( $route_defs ) >= 2, 'route defines both GET and POST endpoints' );
-
-$methods = array_column( $route_defs, 'methods' );
-ok( in_array( 'GET', $methods, true ) && in_array( 'POST', $methods, true ), 'endpoints contain GET and POST methods' );
-
-$get_def = null;
-$post_def = null;
-foreach ( $route_defs as $def ) {
-	if ( 'GET' === $def['methods'] ) { $get_def = $def; }
-	if ( 'POST' === $def['methods'] ) { $post_def = $def; }
-}
-ok( 'snt_os_preferences_rest_get' === ( $get_def['callback'] ?? '' ), 'GET endpoint callback is snt_os_preferences_rest_get' );
-ok( 'snt_os_preferences_rest_permission' === ( $get_def['permission_callback'] ?? '' ), 'GET endpoint permission is snt_os_preferences_rest_permission' );
+ok( array( 'POST' ) === array_column( $route_defs, 'methods' ), 'the route takes a POST and nothing else' );
+$post_def = $route_defs[0];
 ok( 'snt_os_preferences_rest_update' === ( $post_def['callback'] ?? '' ), 'POST endpoint callback is snt_os_preferences_rest_update' );
 ok( 'snt_os_preferences_rest_permission' === ( $post_def['permission_callback'] ?? '' ), 'POST endpoint permission is snt_os_preferences_rest_permission' );
 
@@ -403,14 +392,9 @@ ok( false === snt_os_preferences_rest_permission(), 'permission check fails for 
 $GLOBALS['__caps'] = array( 'manage_options' => true );
 
 // ── Group 5: REST API Handlers ────────────────────────────────────────
-echo "\nGroup 5: REST API GET & POST handlers\n";
+echo "\nGroup 5: REST API POST handler\n";
 $GLOBALS['__user_id'] = 1;
 snt_os_save_native_window_preferences( array( 'dashboard' => true, 'analytics' => true ), 1 );
-
-$get_response = snt_os_preferences_rest_get();
-ok( $get_response instanceof WP_REST_Response, 'GET handler returns WP_REST_Response' );
-ok( 200 === $get_response->get_status(), 'GET handler returns HTTP 200' );
-ok( array( 'dashboard' => true, 'analytics' => true, 'mio_tips' => true, 'mio_help' => true, 'mio_look' => false, 'alert_notify' => true ) === $get_response->get_data(), 'GET handler returns current preferences' );
 
 $post_req = new WP_REST_Request( array( 'dashboard' => false ) );
 $post_response = snt_os_preferences_rest_update( $post_req );
