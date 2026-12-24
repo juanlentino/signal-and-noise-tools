@@ -159,15 +159,14 @@ function sn_uses_rows_to_text( $groups ) {
 
 /**
  * v7.5.0: save (or clear) the /now page content (Content → Now Page).
- * Whitespace-only input clears the override — /now reverts to the theme's
- * built-in file content. sanitize_textarea_field per line keeps the document
+ * Rows that are all blank, or no rows, clear the override: /now reverts to the
+ * theme's built-in file content. sn_content_row_field() keeps the document
  * plain text (the theme escapes every item at the render sink anyway).
  * v8.0.1: every mutation that changes the live page (save or clear) purges
  * the route from the edge; refused/unchanged inputs do not.
  * v10.41.0: the structured form (inc/admin-forms/now-page.php) posts
  * now[groups] rows; they serialize back into the SAME text document and ride
- * the same guards below. The now_content string path stays for the flash
- * contract and any non-form caller.
+ * the same guards below.
  */
 /**
  * Normalize a group's `items` from either shape into the array the row
@@ -217,25 +216,17 @@ function sn_handle_now_save( $post ) {
 	if ( ! function_exists( 'sn_now_page_save' ) ) {
 		return 'now_failed';
 	}
-	if ( isset( $post['now']['groups'] ) && is_array( $post['now']['groups'] ) ) {
-		$groups = array();
-		foreach ( (array) $post['now']['groups'] as $k => $g ) {
-			$g            = is_array( $g ) ? $g : array();
-			$g['items']   = sn_content_items_normalize( $g['items'] ?? array() );
-			$groups[ $k ] = $g;
-		}
-		$raw = sn_now_rows_to_text( $groups );
-		if ( null === $raw ) {
-			// A card editor refusal names the card problem, not the retired
-			// "## Label" textarea (2026-10-12 audit).
-			return 'now_incomplete';
-		}
-	} else {
-		$raw = isset( $post['now_content'] ) ? (string) wp_unslash( $post['now_content'] ) : '';
-		// sanitize_textarea_field would collapse the newlines we parse on — run it
-		// per line instead (strips tags/control chars, keeps the line structure).
-		$lines = preg_split( '/\R/u', $raw );
-		$raw   = implode( "\n", array_map( 'sanitize_textarea_field', is_array( $lines ) ? $lines : array() ) );
+	$groups = array();
+	foreach ( (array) ( $post['now']['groups'] ?? array() ) as $k => $g ) {
+		$g            = is_array( $g ) ? $g : array();
+		$g['items']   = sn_content_items_normalize( $g['items'] ?? array() );
+		$groups[ $k ] = $g;
+	}
+	$raw = sn_now_rows_to_text( $groups );
+	if ( null === $raw ) {
+		// A card editor refusal names the card problem, not the retired
+		// "## Label" textarea (2026-10-12 audit).
+		return 'now_incomplete';
 	}
 
 	if ( '' === trim( $raw ) ) {
@@ -268,7 +259,7 @@ function sn_handle_now_save( $post ) {
 
 /**
  * v7.6.0: save (or clear) the /uses page content (Content → Uses Page).
- * Mirrors sn_handle_now_save — whitespace-only clears (theme file content
+ * Mirrors sn_handle_now_save: blank or absent rows clear (theme file content
  * returns), zero-group content is refused rather than silently saved, and
  * (v8.0.1) live-page mutations purge /about/uses from the edge.
  * v10.41.0: the structured form (inc/admin-forms/uses-page.php) posts
@@ -307,21 +298,15 @@ function sn_handle_uses_save( $post ) {
 	if ( ! function_exists( 'sn_uses_page_save' ) ) {
 		return 'uses_failed';
 	}
-	if ( isset( $post['uses']['groups'] ) && is_array( $post['uses']['groups'] ) ) {
-		$groups = array();
-		foreach ( (array) $post['uses']['groups'] as $k => $g ) {
-			$g            = is_array( $g ) ? $g : array();
-			$g['items']   = sn_content_pairs_normalize( $g['items'] ?? array() );
-			$groups[ $k ] = $g;
-		}
-		$raw = sn_uses_rows_to_text( $groups );
-		if ( null === $raw ) {
-			return 'uses_incomplete';
-		}
-	} else {
-		$raw   = isset( $post['uses_content'] ) ? (string) wp_unslash( $post['uses_content'] ) : '';
-		$lines = preg_split( '/\R/u', $raw );
-		$raw   = implode( "\n", array_map( 'sanitize_textarea_field', is_array( $lines ) ? $lines : array() ) );
+	$groups = array();
+	foreach ( (array) ( $post['uses']['groups'] ?? array() ) as $k => $g ) {
+		$g            = is_array( $g ) ? $g : array();
+		$g['items']   = sn_content_pairs_normalize( $g['items'] ?? array() );
+		$groups[ $k ] = $g;
+	}
+	$raw = sn_uses_rows_to_text( $groups );
+	if ( null === $raw ) {
+		return 'uses_incomplete';
 	}
 
 	if ( '' === trim( $raw ) ) {

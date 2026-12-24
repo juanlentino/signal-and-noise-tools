@@ -494,8 +494,8 @@ dw_assert( null === snt_deploy_worker_latest_tag( 'o/r', 'stale2' ), 'failure wi
 // ── v11.32.0: the warm must RECUR, or "warming…" is the steady state ───────
 // Observed live: three worker cells read "warming…" for hours. The probes were
 // fine — get-deploy-status returned real versions for all five. The mechanism
-// is arithmetic: the dashboard probes with probe_budget 1 against FIVE
-// workers, so on a cold cache four rows read `skipped` → "warming…", and the
+// is arithmetic: the dashboard probes with probe_budget 2 against FIVE
+// workers, so on a cold cache three rows read `skipped` → "warming…", and the
 // live-probe cache lives only SNT_DEPLOY_WORKER_LIVE_TTL_OK seconds. A one-off
 // warm heals the next render and nothing keeps it warm after that, so on an
 // admin screen visited every few hours "warming…" is what you almost always

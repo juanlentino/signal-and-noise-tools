@@ -58,7 +58,6 @@ fm_eq( array( 'success', 'Identity settings saved.' ), sn_admin_flash_to_notice(
 fm_eq( array( 'info', 'No changes to save.' ), sn_admin_flash_to_notice( 'identity_unchanged' ), 'identity_unchanged' );
 fm_eq( array( 'warning', 'Cloudflare not configured: set the API token and zone ID first.' ), sn_admin_flash_to_notice( 'cf_purged_unconfigured' ), 'cf_purged_unconfigured keeps warning severity' );
 fm_eq( array( 'success', 'Block migration scan complete.' ), sn_admin_flash_to_notice( 'block_migrations_scanned' ), 'block_migrations_scanned' );
-fm_eq( array( 'error', 'Heartbeat URL must start with <code>https://</code>: the setting was cleared. Re-enter a secure URL.' ), sn_admin_flash_to_notice( 'monitoring_url_not_https' ), 'monitoring_url_not_https → error (Fix C; provider-neutral copy since v8.1.6)' );
 // 2026-10-12 audit: a half-filled Now/Uses card names itself, as an error (so the host keeps the typing).
 fm_eq( 'error', ( sn_admin_flash_to_notice( 'now_incomplete' ) ?: array( '' ) )[0], 'now_incomplete is an error' );
 fm_eq( true, false !== strpos( (string) ( sn_admin_flash_to_notice( 'now_incomplete' )[1] ?? '' ), 'a card has a label with no items' ), 'now_incomplete names the half-filled card' );
@@ -71,7 +70,6 @@ fm_eq( 'success', sn_admin_flash_to_notice( 'indexnow_key_regenerated' )[0], 'in
 echo "\nTest 2: count-prefixed codes parse the trailing int\n";
 fm_eq( array( 'success', '12 database override(s) cleared. Site is reading from theme files.' ), sn_admin_flash_to_notice( 'cleared_12' ), 'cleared_12' );
 fm_eq( array( 'success', 'Full reset: 3 override(s) cleared + all caches purged.' ), sn_admin_flash_to_notice( 'reset_3' ), 'reset_3' );
-fm_eq( array( 'success', '7 post(s) cleaned. Reading-time cache rebuilt.' ), sn_admin_flash_to_notice( 'rt_applied_7' ), 'rt_applied_7' );
 
 echo "\nTest 3: id-prefixed codes resolve to static message\n";
 fm_eq( array( 'success', 'Webhook added. Copy its Signing secret now: it will not be shown again.' ), sn_admin_flash_to_notice( 'wh_added_abc123' ), 'wh_added_<id>' );
@@ -128,7 +126,7 @@ fm_eq( true, false !== stripos( $note[1], 'Connectors' ), 'genuine ai-unavailabl
 
 echo "\nTest 6: coordination guard: every exact code the dispatcher emits resolves\n";
 $emitted = array(
-	'identity_saved','identity_unchanged','login_empty','login_failed','cf_purged_ok','cf_purged_unconfigured',
+	'identity_saved','identity_unchanged','login_empty','login_failed','cf_purged_unconfigured',
 	'purged','wh_updated','wh_deleted','wh_invalid','wh_not_found','insights_scanned','insights_failed','insights_ai_unavailable',
 	'insights_dismissed','insights_snoozed','insights_done','insights_settings_saved','health_scanned','health_scanned_clean',
 	'pattern_adoption_scanned','block_migrations_scanned','audit_retention_saved','audit_retention_unchanged',
@@ -164,47 +162,11 @@ fm_eq( array( 'success', 'Session funnels saved. The Sessions view reflects them
 fm_eq( array( 'error', 'Session funnels could not be saved: try again.' ), sn_admin_flash_to_notice( 'analytics_funnels_failed' ), 'analytics_funnels_failed' );
 
 echo "\nTest 8: analytics_funnels_invalid prefix branch (S2 §3 + T2-review hardening)\n";
-$note = sn_admin_flash_to_notice( 'analytics_funnels_invalid_3' );
-fm_eq( 'error', $note[0], 'single bad line -> error severity' );
-fm_eq( true, false !== strpos( $note[1], 'Check line 3.' ), 'single bad line -> singular "line" + the number' );
-fm_eq( false, false !== strpos( $note[1], 'lines' ), 'single bad line does NOT say "lines" (plural)' );
-
-$note = sn_admin_flash_to_notice( 'analytics_funnels_invalid_2-4' );
-fm_eq( true, false !== strpos( $note[1], 'Check lines 2, 4.' ), 'multiple bad lines -> plural "lines" + comma-joined list' );
-
-// Bare code (no trailing line-number suffix) still resolves, with no "Check line" clause.
 $note = sn_admin_flash_to_notice( 'analytics_funnels_invalid' );
 fm_eq( 'error', $note[0], 'bare code (no line suffix) -> error severity' );
-fm_eq( 'Funnels not saved: nothing changed.', $note[1], 'bare code -> no "Check line" clause appended' );
+fm_eq( 'Funnels not saved: nothing changed.', $note[1], 'bare code -> the general message, no line list' );
 
-// Crafted-junk suffix: sn_handle_analytics_funnels_save() only ever emits digits
-// joined by '-', but $flash reaches this resolver after sanitize_text_field()
-// (inc/admin-page.php), which strips tags but not arbitrary characters — a
-// hand-crafted ?sn_flash= URL param could still carry stray junk. Hardening pin:
-// the resolver whitelists to [0-9\-] (exactly what the legit path emits — never
-// a comma or space) and caps the suffix length itself.
-$note = sn_admin_flash_to_notice( 'analytics_funnels_invalid_<script>alert(1)</script>' );
-fm_eq( true, false === strpos( $note[1], '<script>' ), 'crafted junk suffix: no raw "<script>" survives into the notice' );
-fm_eq( true, false === strpos( $note[1], '<' ) && false === strpos( $note[1], '>' ) && false === strpos( $note[1], '(' ) && false === strpos( $note[1], ')' ),
-	'crafted junk suffix: non-whitelist characters are stripped entirely' );
-// T3-review rider (b): comma + space are OUTSIDE the whitelist too — the legit
-// path implode('-')s bare digits, so '2, 4' collapses to the digits alone.
-$note = sn_admin_flash_to_notice( 'analytics_funnels_invalid_2, 4' );
-fm_eq( true, false !== strpos( $note[1], 'Check line 24.' ), 'crafted comma/space suffix: stripped to bare digits (whitelist is [0-9-] only)' );
-fm_eq( false, false !== strpos( $note[1], '2, 4' ), 'crafted comma/space suffix: the comma-joined form never renders' );
-
-$flash_long = 'analytics_funnels_invalid_' . str_repeat( '9', 100 );
-$note       = sn_admin_flash_to_notice( $flash_long );
-fm_eq( false, false !== strpos( $note[1], str_repeat( '9', 100 ) ), 'crafted junk suffix: a 100-char digit run is NOT echoed in full (capped)' );
-fm_eq( true, false !== strpos( $note[1], str_repeat( '9', 40 ) ), 'crafted junk suffix: exactly the first 40 chars of the digit run survive the cap' );
-// BACK-COMPAT pin (reason-surfacing task): the whole of Test 8 above uses the
-// OLD bare-line-number format ('analytics_funnels_invalid_3', '..._2-4', plus
-// every crafted-junk variant) and every assertion is UNCHANGED by this task —
-// the old format still renders the generic "Check line N." copy, exactly as
-// before. This comment is the pin: Test 8 passing unmodified IS the back-compat
-// guarantee for old-format codes a stale bookmark/browser-history entry might replay.
-
-echo "\nTest 8b: analytics_funnels_invalid NEW pair-format codes ('<line>k<kindIndex>') degrade to the generic message when the shared kind-message source is not loaded on this page\n";
+echo "\nTest 8b: analytics_funnels_invalid pair-format codes ('<line>k<kindIndex>') degrade to the generic message when the shared kind-message source is not loaded on this page\n";
 // This test file intentionally does NOT require inc/analytics-sessions.php up
 // top — unlike the real bootstrap (signal-and-noise-tools.php), where it always
 // loads before inc/admin-flash-messages.php. The function_exists guard at the
@@ -255,12 +217,20 @@ $hostile_codes = array(
 	'analytics_funnels_invalid_2k'      => 'missing kind index',
 	'analytics_funnels_invalid_-2k4'    => 'leading dash produces an empty pair token',
 	'analytics_funnels_invalid_2k4-'    => 'trailing dash produces an empty pair token',
+	// $flash reaches the resolver after sanitize_text_field(), which strips tags
+	// but not arbitrary characters, so a hand-made ?sn_flash= URL can carry junk.
+	'analytics_funnels_invalid_3'       => 'a line with no kind',
+	'analytics_funnels_invalid_2-4'     => 'two lines with no kind',
+	'analytics_funnels_invalid_2, 4'    => 'a comma and a space',
+	'analytics_funnels_invalid_<script>alert(1)</script>' => 'markup',
+	'analytics_funnels_invalid_' . str_repeat( '9', 100 ) => 'a 100-digit run',
 );
 foreach ( $hostile_codes as $code => $why ) {
 	$note = sn_admin_flash_to_notice( $code );
 	fm_eq( 'error', $note[0] ?? null, "hostile code ($why) -> still an error notice, never null/fatal" );
 	fm_eq( 'Funnels not saved: nothing changed.', $note[1] ?? null, "hostile code ($why) -> degrades to the generic message, no partial line list" );
 }
+fm_eq( sn_admin_flash_to_notice( 'analytics_funnels_invalid_2k1' ), sn_admin_flash_to_notice( 'analytics_funnels_invalid_<b>2k1</b>' ), 'every character but 0-9, k and "-" is dropped before the code is read' );
 
 echo "\nTest 8g: decode-side pair cap: even a hostile code that packs MORE than five well-formed pairs into the 40-char budget only ever renders five reason lines\n";
 $six_pairs = 'analytics_funnels_invalid_1k0-2k0-3k0-4k0-5k0-6k0';

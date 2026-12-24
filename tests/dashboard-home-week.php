@@ -22,6 +22,7 @@ $now = gmmktime( 2, 0, 0, 10, 12, 2026 ); // 22:00 on October 11 in New York
 ok( '2026-10-12' === gmdate( 'Y-m-d', $now ), 'sanity: it is October 12 in UTC' );
 ok( array( '2026-10-05', '2026-10-11' ) === snt_dashboard_week( $now ), 'Home\'s week is the site\'s: October 5 to 11, not UTC\'s 6 to 12' );
 ok( snt_analytics_range_dates( 7, $now ) === snt_dashboard_week( $now ), '...exactly the Analytics app\'s 7d window' );
+ok( array( '2026-09-12', '2026-10-11' ) === snt_analytics_range_dates( 30, $now ), 'the 30d window the trend reads ends on the site\'s day too: September 12 to October 11' );
 
 echo "\nStrictly human beside Home's views (2026-11-11)\n";
 function sn_analytics_config() { return true; }

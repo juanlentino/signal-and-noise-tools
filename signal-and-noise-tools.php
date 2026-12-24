@@ -288,7 +288,6 @@ require_once SNT_PATH . 'inc/admin-render-sections.php'; // admin refactor Phase
 require_once SNT_PATH . 'inc/admin-dispatch.php';        // admin refactor Phase 1: registry-driven render dispatcher
 require_once SNT_PATH . 'inc/admin-shell.php';           // v6.42.0: two-column main+rail layout primitive
 require_once SNT_PATH . 'inc/admin-glance.php';          // Phase 1 redesign: reusable first-glance stat-card grid
-require_once SNT_PATH . 'inc/dash-zones.php';            // v11.28.0: zone contract, state, renderer
 require_once SNT_PATH . 'inc/dash-zone-fleet.php';       // v11.28.0: did it ship?
 require_once SNT_PATH . 'inc/dash-zone-measurement.php'; // v11.28.0: how is the site doing?
 require_once SNT_PATH . 'inc/dash-trend.php';            // v11.30.0: the 30-day chart

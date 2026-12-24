@@ -82,13 +82,6 @@ function snt_dashboard_override_count() {
 /**
  * Render the full Dashboard tab content. Hooked at priority 10 (default)
  * because we now OWN the entire Dashboard tab; nothing else listens.
- *
- * Phase 1 "open and wide" redesign: the tab now opens with a first-glance
- * GLANCE GRID (sourced only from accessors the plugin already computes), then a
- * CONDITIONAL attention strip (shown only when something is off), then the
- * External-API / RSS summaries, then a two-column lower row (Recent deploys +
- * Maintenance), and finally the deep diagnostics <details>. This is a
- * render-layer reorganization — no data-layer change.
  */
 add_action( 'sn_admin_dashboard_extras', 'snt_dashboard_tab_render' );
 
@@ -104,43 +97,19 @@ function snt_dashboard_tab_data() {
 	// the GHA-only feed froze at the last auto-on-tag-push deploy. The
 	// deploy-history module records wp-admin installs via the
 	// upgrader_process_complete hook; the merged view shows both sources.
-	// v1208: the Ops Wall reads this feed 6-deep ( array_slice( $runs, 0, 6 ) )
-	// and the Deploys glance card counts recent runs from it — a limit of 5
-	// starved both readings before either ever saw a 6th row.
+	// v1208: the Ops Wall reads this feed 6-deep ( array_slice( $runs, 0, 6 ) ),
+	// so a limit of 5 would starve it of its last row.
 	$runs      = function_exists( 'snt_deploy_history_merged' )
 		? snt_deploy_history_merged( array_values( SNT_DEPLOY_REPOS ), 6 )
 		: array();
 	$overrides = get_posts( snt_template_override_query_args() );
 	$last_deploy_ago = snt_dashboard_last_deploy_label( $runs );
 
-	// ── 1. FIRST-GLANCE GRID ── full-width hero (versions, deploys, health,
-	// AI spend, cron, login blocks, views), built only from accessors that
-	// actually exist on this install.
-	$cards = snt_dashboard_glance_cards( $theme, $plugin, $runs, $last_deploy_ago );
-
-	// v11.28.0: state earns space. Attention collapses to a line when nothing is
-	// wrong; fleet collapses unless a component was never probed. The cards
-	// themselves are unchanged — sn_admin_glance_grid() still renders an
-	// expanded zone, so the reading order inside a zone is the v10.48.0 one.
-	$attention_labels = array( 'Health', 'Cron', 'Provenance' );
-	$attention_cards  = array();
-	foreach ( $cards as $card ) {
-		if ( in_array( (string) ( $card['label'] ?? '' ), $attention_labels, true ) ) {
-			$attention_cards[] = $card;
-		}
-	}
+	$attention_cards = snt_dashboard_glance_cards();
 
 	$workers = function_exists( 'snt_deploy_workers_status' )
-		? snt_deploy_workers_status( array( 'probe_budget' => 1 ) )
+		? snt_deploy_workers_status( array( 'probe_budget' => 2 ) )
 		: array();
-
-	// v11.32.0: the v11.28.0 "Recent deploys folded into the fleet zone" markup
-	// used to be built here. v11.30.0 replaced the zone screen with the console
-	// and gave deploys their own ops panel, and this block was left behind —
-	// assigned to $fleet_zone['body_html'] and then overwritten wholesale by
-	// the second sn_dash_zone_fleet() call a few lines down, so it rendered a
-	// list into a buffer and threw it away on every dashboard load. Its only
-	// consumer, sn_dash_render_zone(), has since been removed.
 
 	// ── 1. THE CONSOLE ── v11.29.1, direction B with C's band.
 	//
@@ -150,28 +119,9 @@ function snt_dashboard_tab_data() {
 	// page IS when nothing is wrong — which is nearly always. The console is
 	// dense at rest: every check and every component is readable without
 	// expanding anything, and the band states the situation above it.
-	$needy = 0;
-	foreach ( $cards as $card ) {
-		$kind = isset( $card['pill']['kind'] ) ? (string) $card['pill']['kind'] : '';
-		if ( sn_admin_card_wants_attention( $card ) && ( 'err' === $kind || 'warn' === $kind ) ) {
-			++$needy;
-		}
-	}
-
 	$analytics_on = function_exists( 'sn_analytics_config' ) && sn_analytics_config();
 
-	$fleet_zone = sn_dash_zone_fleet(
-		snt_dashboard_fleet_components( $theme, $plugin, $workers ),
-		$last_deploy_ago
-	);
-
-	$measurement = function_exists( 'snt_dashboard_measurement_data' ) ? snt_dashboard_measurement_data() : array();
-
-	$series = ( function_exists( 'sn_analytics_daily_series' ) && function_exists( 'sn_analytics_config' ) && sn_analytics_config() )
-		? sn_analytics_daily_series( gmdate( 'Y-m-d', time() - 29 * DAY_IN_SECONDS ), gmdate( 'Y-m-d', time() ), 'human', 'day' )
-		: array();
-	// Label only (2026-11-17): days Analytics Engine sampled carry `estimated`; the trend says how many.
-	$series = function_exists( 'sn_analytics_mark_estimated' ) ? sn_analytics_mark_estimated( (array) $series ) : $series;
+	$components = sn_dash_zone_fleet( snt_dashboard_fleet_components( $theme, $plugin, $workers ) );
 
 	// ── HOW OLD IS THIS SCREEN? ──────────────────────────────────────────────
 	// The headline is present tense; its inputs are not. The readings come from
@@ -185,7 +135,7 @@ function snt_dashboard_tab_data() {
 		' · ',
 		array_filter( array(
 			/* translators: %d fleet components */
-			sprintf( _n( '%d component', '%d components', count( $fleet_zone['cards'] ), 'signal-and-noise-tools' ), count( $fleet_zone['cards'] ) ),
+			sprintf( _n( '%d component', '%d components', count( $components ), 'signal-and-noise-tools' ), count( $components ) ),
 			'' !== (string) $last_deploy_ago ? sprintf( /* translators: %s time since last deploy */ __( 'last deploy %s', 'signal-and-noise-tools' ), $last_deploy_ago ) : '',
 			function_exists( 'sn_dash_freshness_label' ) ? sn_dash_freshness_label( $freshness ) : '',
 		) )
@@ -217,11 +167,6 @@ function snt_dashboard_tab_data() {
 		$ops_data['api'] = (array) snt_rate_limit_all_statuses();
 	}
 
-	// ── THE SIGNALS ── every one carries a comparison. A bare number cannot be
-	// judged (Few, context over isolation), and v11.29.x shipped four of five
-	// with nothing to judge them against.
-	$signals = sn_dash_signals_from_measurement( $measurement );
-
 	// A stale reading is an exception, not a footnote: it flows in as a CARD so
 	// the one shared sn_dash_verdict() raises it on both surfaces at once.
 	$screen_checks = function_exists( 'sn_dash_freshness_cards' )
@@ -229,12 +174,10 @@ function snt_dashboard_tab_data() {
 		: $attention_cards;
 
 	return array(
-		'verdict'           => sn_dash_verdict( array_merge( array_values( $screen_checks ), array_values( $fleet_zone['cards'] ) ) ),
+		'verdict'           => sn_dash_verdict( array_merge( $screen_checks, $components ) ),
 		'checks'            => $screen_checks,
-		'components'        => $fleet_zone['cards'],
-		'signals'           => $signals,
+		'components'        => $components,
 		'subline'           => $subline,
-		'series'            => is_array( $series ) ? $series : array(),
 		'panels'            => sn_dash_ops_panels( $ops_data ),
 		// v14.0.3: core's nonce-free force check — a PWA page held for days cannot carry a nonce.
 		'check_updates_url' => admin_url( 'update-core.php?force-check=1' ),

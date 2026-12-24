@@ -30,8 +30,8 @@ function sn_dash_render_system_cell( array $card ) {
 	$kind = isset( $card['pill']['kind'] ) ? (string) $card['pill']['kind'] : 'ok';
 
 	// v11.16.0: cold is not broken. A probe that has not reported paints no
-	// state — the same predicate the verdict and the zone state use, so the
-	// grid cannot disagree with the headline above it.
+	// state: the same predicate the verdict uses, so the grid cannot disagree
+	// with the headline above it.
 	$state = ( 'ok' !== $kind && sn_admin_card_wants_attention( $card ) ) ? $kind : '';
 
 	$href = (string) ( $card['href'] ?? '' );
