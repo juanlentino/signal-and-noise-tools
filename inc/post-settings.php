@@ -49,7 +49,7 @@ function sn_post_settings_register_meta() {
 	// $object_id — CMA audit 2026-08-05 LOW-1. Not exploitable then (WP applies
 	// registered meta only through the parent object's controller, which clears
 	// edit_post($id) first), but a meta key should be self-defending rather than trusting
-	// its caller. Mirrors $pillar_auth_cb below; pinned by tests/post-settings-meta-auth.php.
+	// its caller. Pinned by tests/post-settings-meta-auth.php.
 	$auth_cb = function ( $allowed, $meta_key, $object_id, $user_id, $cap, $caps ) {
 		return current_user_can( 'edit_post', $object_id );
 	};
@@ -120,37 +120,9 @@ function sn_post_settings_register_meta() {
 	// theme's pillar rail derives from this meta). show_in_rest was false
 	// while the meta-box bridge saved via POST; #1608's panel is the React
 	// sidebar the file said to wait for, so the pair rides REST like every
-	// sibling. auth_callback: per-resource edit_post on the object id, using
-	// the real signature WP passes registered auth callbacks
-	// ($allowed, $meta_key, $object_id, $user_id, $cap, $caps).
-	$pillar_auth_cb = function ( $allowed, $meta_key, $object_id, $user_id, $cap, $caps ) {
-		return current_user_can( 'edit_post', $object_id );
-	};
-
-	register_post_meta(
-		'page',
-		'_sn_pillar',
-		array(
-			'show_in_rest'      => true,
-			'single'            => true,
-			'type'              => 'boolean',
-			'default'           => false,
-			'auth_callback'     => $pillar_auth_cb,
-			'sanitize_callback' => 'rest_sanitize_boolean',
-		)
-	);
-	register_post_meta(
-		'page',
-		'_sn_pillar_designation',
-		array(
-			'show_in_rest'      => true,
-			'single'            => true,
-			'type'              => 'string',
-			'default'           => '',
-			'auth_callback'     => $pillar_auth_cb,
-			'sanitize_callback' => 'sanitize_text_field',
-		)
-	);
+	// sibling.
+	register_post_meta( 'page', '_sn_pillar', $bool_args );
+	register_post_meta( 'page', '_sn_pillar_designation', array( 'show_in_rest' => true ) + $title_args );
 }
 add_action( 'init', 'sn_post_settings_register_meta' );
 
