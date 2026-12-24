@@ -1005,10 +1005,8 @@ $GLOBALS['__classes'] = array(
 	array( 'day' => '2026-07-13', 'total' => 100, 'bot' => 25, 'bot_pct' => 25 ),
 	array( 'day' => '2026-07-14', 'total' => 100, 'bot' => 35, 'bot_pct' => 35 ),
 );
-// Four rows so the top_paths cap-at-3 assertion has something to cut.
-// Shape is the REAL sn_analytics_top_paths() row (inc/analytics-read.php):
-// path / views / visits / scroll_avg / time_avg — the payload only surfaces
-// path + views, same as the existing top_path compat key.
+// Shape is the REAL sn_analytics_top_paths() row (inc/analytics-read.php). The
+// payload must not carry it.
 $GLOBALS['__top']     = array(
 	array( 'path' => '/notes/provenance', 'views' => 42, 'visits' => 30, 'scroll_avg' => 0.7, 'time_avg' => 90.0 ),
 	array( 'path' => '/notes/signal',     'views' => 18, 'visits' => 14, 'scroll_avg' => 0.6, 'time_avg' => 70.0 ),
@@ -1026,31 +1024,11 @@ $GLOBALS['__sources'] = array(
 $res  = call_user_func( $route['callback'] );
 $body = $res instanceof WP_REST_Response ? $res->get_data() : $res;
 
-ok( ( $body['visits'] ?? null ) === 98, 'payload carries visits alongside views' );
 // 2026-10-10: the card never painted these (owner's pick, 2026-10-04), so the payload stops computing them.
-foreach ( array( 'bot_pct', 'top_mover', 'top_sources' ) as $gone ) {
-	ok( ! array_key_exists( $gone, $body ), "payload no longer carries $gone (never painted, nothing else read it)" );
+foreach ( array( 'bot_pct', 'top_mover', 'top_sources', 'visits', 'top_path', 'top_paths', 'engaged', 'north_star' ) as $gone ) {
+	ok( ! array_key_exists( $gone, $body ), "payload does not carry $gone: the card does not paint it" );
 }
 ok( is_int( $body['generated_at'] ?? null ) && $body['generated_at'] > 0, 'payload carries generated_at, the read time the card\'s "Read at" foot says' );
-ok( ( $body['top_path']['path'] ?? '' ) === '/notes/provenance', 'payload carries the top path' );
-ok( ( $body['top_path']['views'] ?? null ) === 42, 'the top path carries its view count' );
-
-echo "\n── top_paths is additive (top_path stays the first row, for cached-payload compat) ──\n";
-$top_paths = is_array( $body['top_paths'] ?? null ) ? $body['top_paths'] : array();
-ok( is_array( $body['top_paths'] ?? null ), 'payload carries top_paths beside the existing top_path' );
-ok( count( $top_paths ) === 3, 'top_paths is capped at 3 — a tile is a glance' );
-ok( ( $top_paths[0]['path'] ?? '' ) === '/notes/provenance' && ( $top_paths[0]['views'] ?? null ) === 42,
-	'top_paths[0] is the same row top_path already carried — the compat key is unchanged, not recomputed' );
-ok( ( $top_paths[1]['path'] ?? '' ) === '/notes/signal' && ( $top_paths[1]['views'] ?? null ) === 18,
-	'top_paths[1] is the second path by views' );
-ok( ( $top_paths[2]['path'] ?? '' ) === '/' && ( $top_paths[2]['views'] ?? null ) === 11,
-	'top_paths[2] is the third path by views — /about (4th) is cut' );
-ok( isset( $top_paths[0] ) && array( 'path', 'views' ) === array_keys( $top_paths[0] ),
-	'top_paths rows are { path, views } — visits/scroll/time stay on the accessor, not this glance' );
-ok( ( $body['top_path']['path'] ?? '' ) === ( $top_paths[0]['path'] ?? null )
-	&& ( $body['top_path']['views'] ?? null ) === ( $top_paths[0]['views'] ?? null ),
-	'top_path remains byte-identical to the first top_paths row' );
-
 echo "\n── v9.53.0: the forecast, and its honesty gates ──\n";
 // sn_analytics_forecast_of() already encodes the discipline: below
 // SN_ANALYTICS_FORECAST_MIN_POINTS → null, zero median level → null, and
@@ -1080,7 +1058,7 @@ $body2 = $res2 instanceof WP_REST_Response ? $res2->get_data() : $res2;
 ok( array_key_exists( 'forecast', $body2 ) && $body2['forecast'] === null,
 	'one day of history yields NO forecast (present-and-null) — never a fabricated number' );
 
-echo "\n── v11.11.4: glance rows — today / engaged (additive) ──\n";
+echo "\n── v11.11.4: glance rows — today (additive) ──\n";
 // Restore the 60-day noisy series + the enrichment fixtures so the old keys
 // stay byte-identical to the block above while the new optional keys appear.
 $GLOBALS['__series'] = array();
@@ -1119,12 +1097,6 @@ $res  = call_user_func( $route['callback'] );
 $body = $res instanceof WP_REST_Response ? $res->get_data() : $res;
 
 // Additive compat: every pre-v11.11.4 key keeps its value. New keys sit beside.
-ok( ( $body['visits'] ?? null ) === 98, 'compat: visits is byte-unchanged' );
-ok( ( $body['top_path']['path'] ?? '' ) === '/notes/provenance' && ( $body['top_path']['views'] ?? null ) === 42,
-	'compat: top_path is byte-unchanged' );
-ok( is_array( $body['top_paths'] ?? null ) && count( $body['top_paths'] ) === 3
-	&& ( $body['top_paths'][0]['path'] ?? '' ) === '/notes/provenance',
-	'compat: top_paths is byte-unchanged' );
 ok( array_key_exists( 'forecast', $body ), 'compat: forecast key still present' );
 ok( ( $body['total'] ?? null ) === 189, 'compat: total is byte-unchanged' );
 
@@ -1142,22 +1114,11 @@ ok( array_key_exists( 'today', $body ) && $body['today'] === (int) $today_row['v
 ok( $GLOBALS['__series_calls'] === 1,
 	'today is extracted from the fit series — daily_series called once, not re-queried (got ' . (int) $GLOBALS['__series_calls'] . ')' );
 
-// engaged — real delta shape reduced to a glance { rate, pts, dir }.
-ok( is_array( $body['engaged'] ?? null ), 'payload carries engaged when the rate is a measured int' );
-ok( ( $body['engaged']['rate'] ?? null ) === 48, 'engaged.rate is the engaged_rate() int (0–100)' );
-ok( ( $body['engaged']['pts'] ?? null ) === 4, 'engaged.pts is current−previous (48−44), percentage POINTS not relative pct' );
-ok( ( $body['engaged']['dir'] ?? '' ) === 'up', 'engaged.dir is the delta dir' );
-ok( isset( $GLOBALS['__engaged_calls'][0] ) && array( '2026-07-03', '2026-07-16', 'human' ) === $GLOBALS['__engaged_calls'][0],
-	'engaged uses the display window + 3-arg convention (null cwin = adjacent prior)' );
-ok( array_key_exists( '__engaged_delta_cwin', $GLOBALS ) && null === $GLOBALS['__engaged_delta_cwin'],
-	'engaged_rate_delta is called with null $cwin — the glance/widget convention, not an explicit compare window' );
-
+ok( ! array_key_exists( 'engaged', $body ) && array() === $GLOBALS['__engaged_calls'], 'the payload does not read the engaged rate: SN Reading shows it' );
 // 2026-10-10: the top mover is no longer asked for (never painted).
 ok( ! array_key_exists( 'top_mover', $body ) && array() === $GLOBALS['__movers_calls'], 'the payload no longer reads the path movers: no top_mover, no call' );
 
 echo "\n── v11.11.4: null/empty producers omit the key — never a fabricated 0 ──\n";
-$GLOBALS['__engaged']       = null;
-$GLOBALS['__engaged_delta'] = array( 'current' => null, 'previous' => null, 'pct' => null, 'dir' => 'flat' );
 $GLOBALS['__movers']        = array();
 $GLOBALS['__series']        = array( array( 'day' => '2026-07-15', 'views' => 10, 'visits' => 5 ) );
 $GLOBALS['__series_calls']  = 0;
@@ -1166,22 +1127,14 @@ $res3  = call_user_func( $route['callback'] );
 $body3 = $res3 instanceof WP_REST_Response ? $res3->get_data() : $res3;
 ok( ! array_key_exists( 'today', $body3 ),
 	'no today row in the series → today key omitted, never a fabricated 0' );
-ok( ! array_key_exists( 'engaged', $body3 ),
-	'null engaged_rate → engaged key omitted (0 and null are different answers)' );
 
 // A measured 0 is an answer and must survive.
 $GLOBALS['__series']        = array( array( 'day' => '2026-07-16', 'views' => 0, 'visits' => 0 ) );
-$GLOBALS['__engaged']       = 0;
-$GLOBALS['__engaged_delta'] = array( 'current' => 0, 'previous' => 5, 'pct' => -100, 'dir' => 'down' );
 delete_transient( 'sn_desktop_site_views_' . substr( current_time( 'mysql' ), 0, 10 ) . '_' . SNT_VERSION );
 $res4  = call_user_func( $route['callback'] );
 $body4 = $res4 instanceof WP_REST_Response ? $res4->get_data() : $res4;
 ok( array_key_exists( 'today', $body4 ) && 0 === $body4['today'],
 	'measured 0 views today is present — 0 and null are different answers' );
-ok( array_key_exists( 'engaged', $body4 ) && 0 === ( $body4['engaged']['rate'] ?? null ),
-	'measured 0% engaged is present — not omitted as if unmeasured' );
-ok( ( $body4['engaged']['pts'] ?? null ) === -5 && ( $body4['engaged']['dir'] ?? '' ) === 'down',
-	'engaged pts/dir still compute when the rate is a measured 0' );
 
 echo "\n── v9.53.0: Health enrichment — which checks actually failed ──\n";
 $GLOBALS['__health_scan'] = fixture_scan( array(

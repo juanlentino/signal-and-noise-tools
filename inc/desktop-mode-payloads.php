@@ -201,7 +201,7 @@ function snt_desktop_site_views_payload() {
 	$cache_key = 'sn_desktop_site_views_' . $today . '_' . SNT_VERSION;
 	$cached    = get_transient( $cache_key );
 	if ( is_array( $cached ) ) {
-		return new WP_REST_Response( snt_desktop_site_views_with_north_star( $cached ), 200 );
+		return new WP_REST_Response( $cached, 200 );
 	}
 
 	// v9.53.0 — THE FIT WINDOW. The forecast engine suppresses below
@@ -249,14 +249,12 @@ function snt_desktop_site_views_payload() {
 	}
 
 	$total      = 0;
-	$visits     = 0;
 	$delta_pct  = null;
 	$delta_base = null;
 	if ( function_exists( 'sn_analytics_range_totals' ) ) {
 		$this_window = sn_analytics_range_totals( $from, $today, 'human' );
 		$failed      = $failed || $db_failed() || $totals_failed( $this_window );
 		$total       = (int) ( $this_window['views'] ?? 0 );
-		$visits      = (int) ( $this_window['visits'] ?? 0 );
 
 		// The delta compares FULL days (2026-10-25): the 14 days through
 		// yesterday against the 14 before. The headline window ends with today,
@@ -279,32 +277,6 @@ function snt_desktop_site_views_payload() {
 		// 500, never 503: Cloudflare replaces an origin 503 page. The card keeps
 		// its last reading and says so; nothing is cached.
 		return new WP_Error( 'snt_views_read_failed', __( 'The analytics read failed.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
-
-	$top_path  = null;
-	$top_paths = array();
-	if ( function_exists( 'sn_analytics_top_paths' ) ) {
-		// Limit 3: the tile renders a Top pages list. top_path stays the
-		// first row (same shape as before) so cached/older consumers keep
-		// working; top_paths is additive.
-		$top = sn_analytics_top_paths( $from, $today, 'human', 3 );
-		if ( is_array( $top ) ) {
-			foreach ( $top as $row ) {
-				if ( ! is_array( $row ) || ! isset( $row['path'] ) ) {
-					continue;
-				}
-				$top_paths[] = array(
-					'path'  => (string) $row['path'],
-					'views' => (int) ( $row['views'] ?? 0 ),
-				);
-				if ( count( $top_paths ) >= 3 ) {
-					break;
-				}
-			}
-			if ( isset( $top_paths[0] ) ) {
-				$top_path = $top_paths[0];
-			}
-		}
 	}
 
 	// The forecast, or nothing. sn_analytics_forecast_of() already encodes the
@@ -337,11 +309,8 @@ function snt_desktop_site_views_payload() {
 		// its date, so a day with no row reads as a gap, not as squeezed-out time.
 		'window'      => array( 'from' => $from, 'to' => $today ),
 		'total'       => $total,
-		'visits'      => $visits,
 		'delta_pct'    => $delta_pct,
 		'delta_base'   => $delta_base,
-		'top_path'     => $top_path,
-		'top_paths'    => $top_paths,
 		'forecast'     => $forecast,
 		// When these figures were read; the card's "Read at" foot. Inside the
 		// 15-minute cache on purpose: it is the time of the reading, not of the request.
@@ -388,34 +357,6 @@ function snt_desktop_site_views_payload() {
 		$payload['feed_line'] = snt_feed_opens_line( snt_feed_opens_live( (array) get_option( SNT_FEED_OPENS_OPT, array() ), time() ) );
 	}
 
-	// Display-window convention, matching the widget/narration call sites:
-	// sn_analytics_engaged_rate( $from, $to, 'human' ) +
-	// sn_analytics_engaged_rate_delta( $from, $to, 'human' ) with null $cwin
-	// (adjacent prior window). Rate is int 0–100 or null; delta is
-	// { current:?int, previous:?int, pct:?int, dir: up|down|flat }.
-	// Glance shape: { rate, pts?, dir? } — pts is current−previous (percentage
-	// POINTS), not the relative pct the accessor also returns.
-	if ( function_exists( 'sn_analytics_engaged_rate' ) ) {
-		$rate = sn_analytics_engaged_rate( $from, $today, 'human' );
-		if ( null !== $rate ) {
-			$engaged = array( 'rate' => (int) $rate );
-			if ( function_exists( 'sn_analytics_engaged_rate_delta' ) ) {
-				$d = sn_analytics_engaged_rate_delta( $from, $today, 'human' );
-				if ( is_array( $d )
-					&& array_key_exists( 'current', $d ) && array_key_exists( 'previous', $d )
-					&& null !== $d['current'] && null !== $d['previous']
-					&& is_numeric( $d['current'] ) && is_numeric( $d['previous'] ) ) {
-					$engaged['pts'] = (int) $d['current'] - (int) $d['previous'];
-					$dir            = (string) ( $d['dir'] ?? '' );
-					if ( in_array( $dir, array( 'up', 'down', 'flat' ), true ) ) {
-						$engaged['dir'] = $dir;
-					}
-				}
-			}
-			$payload['engaged'] = $engaged;
-		}
-	}
-
 	// 2026-10-11: presumed-human visitor-days likely automated over the same
 	// window, beside the views (never subtracted; null when none measured).
 	if ( function_exists( 'sn_analytics_likely_automated' ) ) {
@@ -445,37 +386,7 @@ function snt_desktop_site_views_payload() {
 	}
 
 	set_transient( $cache_key, $payload, 15 * MINUTE_IN_SECONDS );
-	return new WP_REST_Response( snt_desktop_site_views_with_north_star( $payload ), 200 );
-}
-
-/**
- * The north star, compact: the number and the rows the card shows. Added on
- * every response, OUTSIDE the 15-minute payload transient, so the card reads
- * the same cached reading the `signal-noise/north-star` ability returns at
- * that moment. Freezing it inside the payload cache let the card show a
- * reading up to 15 minutes older than the ability's (4 vs 3 after the
- * counted-human rule landed). The key is omitted when analytics is unset.
- *
- * @param array $payload The cached site-views payload.
- * @return array
- */
-function snt_desktop_site_views_with_north_star( array $payload ) {
-	unset( $payload['north_star'] ); // an older cached payload may still carry a frozen copy
-	if ( ! function_exists( 'snt_nsm_reading' ) ) {
-		return $payload;
-	}
-	$ns = snt_nsm_reading();
-	if ( ! empty( $ns['configured'] ) ) {
-		$payload['north_star'] = array(
-			'value'     => (int) $ns['value'],
-			'previous'  => (int) $ns['previous'],
-			'deep'      => $ns['layers']['intent']['deep_readers']['value'] ?? null,
-			'actions'   => $ns['layers']['intent']['actions']['value'] ?? null,
-			'doi'       => $ns['layers']['return']['doi_downloads'] ?? null,
-			'inquiries' => $ns['layers']['return']['inquiries']['value'] ?? null,
-		);
-	}
-	return $payload;
+	return new WP_REST_Response( $payload, 200 );
 }
 
 add_action( 'rest_api_init', function() {
