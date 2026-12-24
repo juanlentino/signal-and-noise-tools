@@ -1,6 +1,6 @@
 name: CI
 
-# Code-quality gate for pull requests + pushes to main. Four jobs:
+# Code-quality gate for pull requests + pushes to main. Jobs:
 #   1. lint      — PHP syntax check (php -l) across all non-vendor files.
 #   2. phpcs     — WordPress-Coding-Standards via the committed phpcs.xml.dist
 #                  (catches escaping/unslash/deprecated-API issues php -l can't).

@@ -21,7 +21,7 @@ updates:
       - dependency-name: "gitleaks/gitleaks-action"
         update-types: ["version-update:semver-major"]
 
-  # Composer dev tooling only (phpcs, WPCS, PHPCompatibility, phpstan-wordpress,
+  # Composer dev tooling only (phpcs, WPCS, PHPCompatibility, phpstan,
   # wp-stubs, security-advisories). The plugin has no runtime Composer deps.
   - package-ecosystem: "composer"
     directory: "/"

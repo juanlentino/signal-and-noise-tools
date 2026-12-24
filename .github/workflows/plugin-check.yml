@@ -28,8 +28,7 @@ name: Plugin Check
 # Advisory WARNINGs are silenced (`ignore-warnings`): the 136
 # WordPress.DB.DirectDatabaseQuery.* hits are idiomatic for the plugin's custom
 # analytics tables (direct $wpdb by design, no object-cache layer), so only
-# genuine ERRORs gate. To actually BLOCK merge, add "WordPress Plugin Check" to
-# the branch-protection required checks in repo Settings.
+# genuine ERRORs gate.
 #
 # ALWAYS-RUN (no `paths:` filter): a path-filtered job that is *also* a required
 # status check deadlocks any PR that doesn't touch the filtered paths (the check
