@@ -10,11 +10,9 @@
  *   - cache hit short-circuits wp_remote_head (call counter)
  *   - WP_Error probe → 0 findings AND transient NOT written (self-heals)
  *
- * The wp_remote_retrieve_headers stub returns the SAME lower-cased assoc
- * shape the impl normalizes to (falsification: a trivially-passing stub
- * that returns already-normalized data would NOT exercise the
- * CaseInsensitiveDictionary cast — so one fixture returns a
- * mixed-case CaseInsensitiveDictionary-like object too).
+ * The wp_remote_retrieve_header stub reads the fixture as core's own function
+ * does. Most fixtures carry a lower-cased array; one carries a mixed-case
+ * object like the one core returns.
  *
  * Run: php tests/health-checks-cf-headers.php
  *
@@ -113,13 +111,10 @@ function wp_remote_retrieve_response_code( $resp ) {
 	return ( is_array( $resp ) && isset( $resp['response']['code'] ) ) ? (int) $resp['response']['code'] : 0;
 }
 
-// wp_remote_retrieve_headers — returns whatever the fixture response carries
-// under ['headers'] (an assoc OR a CaseInsensitiveDictionary-like object).
-function wp_remote_retrieve_headers( $resp ) {
-	if ( is_array( $resp ) && isset( $resp['headers'] ) ) {
-		return $resp['headers'];
-	}
-	return array();
+// wp_remote_retrieve_header: core's reader (wp-includes/http.php) over the
+// fixture's ['headers'] (an assoc OR a CaseInsensitiveDictionary-like object).
+function wp_remote_retrieve_header( $resp, $header ) {
+	return is_wp_error( $resp ) ? '' : ( $resp['headers'][ $header ] ?? '' );
 }
 
 class WP_Error {
@@ -130,12 +125,8 @@ class WP_Error {
 }
 function is_wp_error( $v ) { return $v instanceof WP_Error; }
 
-// A faithful CaseInsensitiveDictionary stand-in matching the REAL
-// WpOrg\Requests shape: $data is PROTECTED (so a (array) cast mangles the key
-// to "\0*\0data" and never unwraps), keys are lower-cased on set, and the
-// public getAll() returns the already-lower-cased data. This makes the test
-// FALSIFYING: the old (array)-cast impl reports all-missing against it; only
-// the getAll()-based impl reads the headers correctly.
+// A CaseInsensitiveDictionary stand-in matching the REAL WpOrg\Requests
+// shape: $data is protected, keys are lower-cased on set and on read.
 class SN_Test_CI_Dictionary implements ArrayAccess, IteratorAggregate {
 	protected $data = array();
 	public function __construct( $arr ) {
@@ -246,11 +237,8 @@ $GLOBALS['__test_head_response'] = array( 'response' => array( 'code' => 200 ), 
 $check = sn_health_check_cf_security_headers();
 cf_eq( 1, $check['count'], 'mixed-case dict: only x-frame-options missing → 1 finding' );
 cf_eq( 'x-frame-options', $check['findings'][0]['subject_label'], 'normalized lookup found the present 4 despite mixed case' );
-// FALSIFICATION: assert the present-set actually contains a real header name —
-// the old (array)-cast impl mangled the protected $data to "\0*\0data" and saw
-// ZERO real headers, so it would flag CSP (and all 5) as missing here.
 $mixed_labels = array_column( $check['findings'], 'subject_label' );
-cf_true( ! in_array( 'content-security-policy', $mixed_labels, true ), 'CSP recognized as PRESENT from the protected-data dict (would FAIL against the (array)-cast impl)' );
+cf_true( ! in_array( 'content-security-policy', $mixed_labels, true ), 'CSP recognized as PRESENT from the protected-data dict' );
 cf_true( ! in_array( 'referrer-policy', $mixed_labels, true ), 'referrer-policy recognized as present from the protected-data dict' );
 
 // ─── Test 5: cache hit short-circuits wp_remote_head ─────────────────
@@ -305,6 +293,13 @@ $GLOBALS['__test_head_response'] = array(
 );
 $check = sn_health_check_cf_security_headers();
 cf_eq( 5, $check['count'], 'edge confirmed via server:cloudflare → all 5 genuinely-missing flagged' );
+cf_reset();
+$GLOBALS['__test_head_response'] = array(
+	'response' => array( 'code' => 200 ),
+	'headers'  => array( 'server' => array( 'proxy', 'cloudflare' ) ), // Core gives an array when a header repeats.
+);
+$check = sn_health_check_cf_security_headers();
+cf_eq( 5, $check['count'], 'a repeated server header confirms the edge too' );
 
 // ─── Tests 10-16: the WAF witness (enforcement audit 2026-09-11, Phase 1) ──
 // The rule "Block Basic-auth on abilities API" is the edge layer in front of
