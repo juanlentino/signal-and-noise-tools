@@ -146,85 +146,45 @@ function sn_mcp_telemetry_summary( $days = 30 ) {
 	$table  = $wpdb->prefix . SN_MCP_TELEMETRY_TABLE;
 	$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
 
-	$wpdb->last_error = '';
-	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is $wpdb->prefix + a plugin constant, never user input; $cutoff is bound via prepare() below.
-	$sql  = $wpdb->prepare( "SELECT tool_name, door, outcome, COUNT(*) AS calls, AVG(latency_ms) AS avg_latency_ms, MAX(ts) AS last_call FROM {$table} WHERE ts >= %s GROUP BY tool_name, door, outcome ORDER BY calls DESC, tool_name ASC", $cutoff );
-	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql is the STRING RETURNED BY $wpdb->prepare() one line above, already safely bound.
-	$rows = $wpdb->get_results( $sql, ARRAY_A );
+	// One grouped read: per tool, one more column and the outcome. Null when it
+	// failed. A FAILED wpdb query returns []/null with last_error SET: it does
+	// not throw, and a missing table yields an EMPTY ARRAY, not false. Checking
+	// is_array() alone would report a missing table as an honest zero, which is
+	// the exact lie table_present exists to prevent. last_error is reset first
+	// so an error from an unrelated query cannot leak in.
+	$rollup = static function ( $by, $where, $order ) use ( $wpdb, $table, $cutoff ) {
+		$wpdb->last_error = '';
+		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL -- $table is $wpdb->prefix + a plugin constant and the three arguments are the literals below, never user input; $cutoff is bound via prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT tool_name, {$by}, outcome, COUNT(*) AS calls, AVG(latency_ms) AS avg_latency_ms, MAX(ts) AS last_call FROM {$table} WHERE ts >= %s{$where} GROUP BY tool_name, {$by}, outcome ORDER BY {$order}", $cutoff ), ARRAY_A );
+		if ( '' !== (string) $wpdb->last_error || null === $rows ) {
+			return null;
+		}
+		return array_map(
+			static fn( $r ) => array(
+				'tool_name'      => (string) ( $r['tool_name'] ?? '' ),
+				$by              => (string) ( $r[ $by ] ?? '' ),
+				'outcome'        => (string) ( $r['outcome'] ?? '' ),
+				'calls'          => (int) ( $r['calls'] ?? 0 ),
+				'avg_latency_ms' => isset( $r['avg_latency_ms'] ) ? (int) round( (float) $r['avg_latency_ms'] ) : null,
+				'last_call'      => (string) ( $r['last_call'] ?? '' ),
+			),
+			(array) $rows
+		);
+	};
 
-	// A FAILED wpdb query returns []/null with last_error SET — it does not
-	// throw, and a missing table yields an EMPTY ARRAY, not false. Checking
-	// is_array() alone would report a missing table as an honest zero, which is
-	// the exact lie table_present exists to prevent. Mirrors
-	// snt_scan_telemetry_summary()'s check, including resetting last_error
-	// first so a pre-existing error from an unrelated query cannot leak in.
-	// A FAILED wpdb query returns []/null with last_error SET — it does not
-	// throw, and a missing table yields an EMPTY ARRAY, not false. Checking
-	// is_array() alone would report a missing table as an honest zero, which is
-	// the exact lie table_present exists to prevent. Mirrors
-	// snt_scan_telemetry_summary()'s check, including resetting last_error
-	// first so a pre-existing error from an unrelated query cannot leak in.
-	if ( '' !== (string) $wpdb->last_error || null === $rows ) {
+	$by_tool = $rollup( 'door', '', 'calls DESC, tool_name ASC' );
+	if ( null === $by_tool ) {
 		return $out;
 	}
+	$out['by_tool']     = $by_tool;
+	$out['total_calls'] = array_sum( array_column( $by_tool, 'calls' ) );
 
-	foreach ( (array) $rows as $r ) {
-		$calls               = (int) ( $r['calls'] ?? 0 );
-		$out['total_calls'] += $calls;
-		$out['by_tool'][]    = array(
-			'tool_name'      => (string) ( $r['tool_name'] ?? '' ),
-			'door'           => (string) ( $r['door'] ?? '' ),
-			'outcome'        => (string) ( $r['outcome'] ?? '' ),
-			'calls'          => $calls,
-			'avg_latency_ms' => isset( $r['avg_latency_ms'] ) && null !== $r['avg_latency_ms'] ? (int) round( (float) $r['avg_latency_ms'] ) : null,
-			'last_call'      => (string) ( $r['last_call'] ?? '' ),
-		);
-	}
-
-	// v13.3.0: tool_name joined the grouping — the change_type column now
-	// carries a per-tool dimension (sn-apply's change.type, and the single
-	// requested section/fact for the batch read tools), so rows must name
-	// which tool's dimension they are. Additive key; sn-apply rows read as
-	// before with tool_name alongside.
-	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is $wpdb->prefix + a plugin constant, never user input; $cutoff is bound via prepare() below.
-	$sql2  = $wpdb->prepare( "SELECT tool_name, change_type, outcome, COUNT(*) AS calls, AVG(latency_ms) AS avg_latency_ms, MAX(ts) AS last_call FROM {$table} WHERE ts >= %s AND change_type IS NOT NULL GROUP BY tool_name, change_type, outcome ORDER BY calls DESC, change_type ASC, tool_name ASC", $cutoff );
-	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql2 is the STRING RETURNED BY $wpdb->prepare() one line above, already safely bound.
-	$rows2 = $wpdb->get_results( $sql2, ARRAY_A );
-
-	// The by_tool half already succeeded, so the table is present either way;
-	// a failure HERE degrades only this section rather than discarding a good
-	// rollup, and by_change_type stays empty rather than partly filled.
-	if ( '' === (string) $wpdb->last_error && null !== $rows2 ) {
-		foreach ( (array) $rows2 as $r ) {
-			$out['by_change_type'][] = array(
-				'tool_name'      => (string) ( $r['tool_name'] ?? '' ),
-				'change_type'    => (string) ( $r['change_type'] ?? '' ),
-				'outcome'        => (string) ( $r['outcome'] ?? '' ),
-				'calls'          => (int) ( $r['calls'] ?? 0 ),
-				'avg_latency_ms' => isset( $r['avg_latency_ms'] ) && null !== $r['avg_latency_ms'] ? (int) round( (float) $r['avg_latency_ms'] ) : null,
-				'last_call'      => (string) ( $r['last_call'] ?? '' ),
-			);
-		}
-	}
-
-	$wpdb->last_error = '';
-	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is $wpdb->prefix + a plugin constant, never user input; $cutoff is bound via prepare() below.
-	$sql3  = $wpdb->prepare( "SELECT tool_name, error_code, outcome, COUNT(*) AS calls, AVG(latency_ms) AS avg_latency_ms, MAX(ts) AS last_call FROM {$table} WHERE ts >= %s AND error_code IS NOT NULL GROUP BY tool_name, error_code, outcome ORDER BY calls DESC, tool_name ASC, error_code ASC", $cutoff );
-	// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- $sql3 is the STRING RETURNED BY $wpdb->prepare() one line above, already safely bound.
-	$rows3 = $wpdb->get_results( $sql3, ARRAY_A );
-
-	if ( '' === (string) $wpdb->last_error && null !== $rows3 ) {
-		foreach ( (array) $rows3 as $r ) {
-			$out['by_error_code'][] = array(
-				'tool_name'      => (string) ( $r['tool_name'] ?? '' ),
-				'error_code'     => (string) ( $r['error_code'] ?? '' ),
-				'outcome'        => (string) ( $r['outcome'] ?? '' ),
-				'calls'          => (int) ( $r['calls'] ?? 0 ),
-				'avg_latency_ms' => isset( $r['avg_latency_ms'] ) && null !== $r['avg_latency_ms'] ? (int) round( (float) $r['avg_latency_ms'] ) : null,
-				'last_call'      => (string) ( $r['last_call'] ?? '' ),
-			);
-		}
-	}
+	// The table is present now, so a failure here degrades only its own section,
+	// which stays empty rather than partly filled. change_type is a per-tool
+	// dimension (sn-apply's change.type, and the single requested section/fact
+	// for the batch read tools), so its rows name their tool too.
+	$out['by_change_type'] = $rollup( 'change_type', ' AND change_type IS NOT NULL', 'calls DESC, change_type ASC, tool_name ASC' ) ?? array();
+	$out['by_error_code']  = $rollup( 'error_code', ' AND error_code IS NOT NULL', 'calls DESC, tool_name ASC, error_code ASC' ) ?? array();
 
 	$out['table_present'] = true;
 	$wpdb->last_error = '';

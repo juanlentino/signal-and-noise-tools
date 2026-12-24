@@ -15,62 +15,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * R6 (lane SEC-C) known-wrong override map: destructiveHint values for
- * rw-door abilities whose OWN meta.annotations declares no 'destructive' key
- * at all. Without an entry here, sn_mcp_ability_annotations() would inherit
- * MCP's own maximally-cautious absent-key default (destructiveHint:true —
- * the research's Finding B) for every one of these — wrongly flagging a
- * read-then-suggest verdict call, a cache-refreshing scan, or a routine file
- * regen as destructive. Every slug below was cross-checked directly against
- * ~/.claude/session-data/abilities-audit-2026-07-15.md's per-ability
- * blast-radius classification (never guessed): none is flagged in that
- * audit's "Notable risks" section, and each one's actual execute callback
- * (read at the same time) does not delete/wipe/irreversibly mutate anything.
- * A slug that DOES declare 'destructive' (e.g. prune-unused-tags) never
- * consults this map at all — its own declared value always wins outright.
- *
- * @return array<string,bool>
- */
-function sn_mcp_rw_annotation_destructive_overrides() {
-	return array(
-		// AI-BILLED verdict/suggestion generators (inc/abilities-ai-health.php):
-		// each returns a suggestion only — no wp_update_post/postmeta/file write
-		// of any kind (that's the PAIRED *-apply ability, which already
-		// declares destructive:true on its own and needs no override). Audit
-		// classification: AI-BILLED, not ACTION/WRITE-STATE.
-		'signal-noise/ai-alt-suggest'        => false,
-		'signal-noise/ai-drift-suggest'      => false,
-		'signal-noise/ai-alt-inline-suggest' => false,
-		'signal-noise/ai-orphan-suggest'     => false,
-		'signal-noise/ai-link-suggest'       => false,
-		'signal-noise/ai-pair-suggest'       => false,
-
-		// ACTION + AI-BILLED (inc/abilities-insights.php, inc/abilities-narration.php):
-		// each only refreshes + overwrites its OWN cached scan/digest result — not
-		// a delete or a mutation of any user content. Audit's "Notable risks"
-		// section does not flag either.
-		'signal-noise/run-insights-scan' => false,
-		'signal-noise/run-narration'      => false,
-
-		// ACTION (file write, idempotent) per the audit — regenerates the
-		// social-share PNG in place. Declares only idempotent:true; a routine,
-		// repeatable file rebuild is not destructive.
-		'signal-noise/regenerate-og-card' => false,
-
-		// The 5 theme AI-generation abilities (return-only — never persist to
-		// the DB; ../signal-and-noise/inc/abilities-ai-generation.php). Each
-		// declares idempotent:false + readonly:false (trusted as declared) but
-		// NO destructive key. Audit note: "return-only" — no
-		// wp_update_post/postmeta/file write in any of the 5 callbacks.
-		'signal-and-noise/ai-generate-page-note-summary' => false,
-		'signal-and-noise/ai-suggest-block-pattern'       => false,
-		'signal-and-noise/ai-validate-brand-alignment'    => false,
-		'signal-and-noise/ai-generate-pattern-content'    => false,
-		'signal-and-noise/ai-rewrite-in-brand-voice'      => false,
-	);
-}
-
-/**
  * R6 (lane SEC-C): translate an ability's own meta.annotations (WP Abilities
  * vocabulary: 'readonly'/'destructive'/'idempotent', lowercase, no Hint
  * suffix) into MCP's tool-annotations vocabulary (readOnlyHint/
@@ -81,41 +25,28 @@ function sn_mcp_rw_annotation_destructive_overrides() {
  *
  * Precedence per key:
  *   - readOnlyHint: the ability's own 'readonly' if declared, else false
- *     (MCP's own default — nothing to override here across the rw slugs).
+ *     (MCP's own default).
  *   - idempotentHint: the ability's own 'idempotent' if declared, else false
  *     (MCP's own default — every rw-door ability in this codebase declares
  *     one, but the fallback exists for a future addition that doesn't).
- *   - destructiveHint: the ability's own 'destructive' if declared (always
- *     wins outright, no override consulted) — else false when the ability is
- *     already readOnlyHint:true (a read-only tool cannot be destructive by
- *     definition) — else the per-slug override map — else MCP's own
- *     maximally-cautious default (true), for any slug neither this ability's
- *     own registration nor the override map has ever addressed.
+ *   - destructiveHint: the ability's own 'destructive' if declared, else
+ *     false when the ability is already readOnlyHint:true (a read-only tool
+ *     cannot be destructive by definition), else MCP's own maximally-cautious
+ *     default (true). Core stores an undeclared annotation as null.
  *
  * @param object $ability A WP_Ability (or test stand-in) exposing get_meta().
- * @param string $slug    The ability's own slug (get_name()) — the override map's key.
  * @return array{readOnlyHint:bool,destructiveHint:bool,idempotentHint:bool}
  */
-function sn_mcp_ability_annotations( $ability, $slug ) {
+function sn_mcp_ability_annotations( $ability ) {
 	$meta = method_exists( $ability, 'get_meta' ) ? (array) $ability->get_meta() : array();
 	$decl = isset( $meta['annotations'] ) && is_array( $meta['annotations'] ) ? $meta['annotations'] : array();
 
-	$read_only  = ! empty( $decl['readonly'] );
-	$idempotent = ! empty( $decl['idempotent'] );
-
-	if ( array_key_exists( 'destructive', $decl ) ) {
-		$destructive = ! empty( $decl['destructive'] );
-	} elseif ( $read_only ) {
-		$destructive = false;
-	} else {
-		$overrides   = sn_mcp_rw_annotation_destructive_overrides();
-		$destructive = array_key_exists( (string) $slug, $overrides ) ? $overrides[ (string) $slug ] : true;
-	}
+	$read_only = ! empty( $decl['readonly'] );
 
 	return array(
 		'readOnlyHint'    => $read_only,
-		'destructiveHint' => $destructive,
-		'idempotentHint'  => $idempotent,
+		'destructiveHint' => isset( $decl['destructive'] ) ? (bool) $decl['destructive'] : ! $read_only,
+		'idempotentHint'  => ! empty( $decl['idempotent'] ),
 	);
 }
 
@@ -126,9 +57,9 @@ function sn_mcp_ability_annotations( $ability, $slug ) {
  * already be a JSON object. The read door advertises annotations.readOnlyHint
  * ONLY (truthful — every read-door ability is read-only by curation; this
  * single-key shape is byte-frozen, unrelated to R6). The rw door (v9.51.0,
- * lane SEC-C, R6) advertises a fully-populated, curated annotations object
- * via sn_mcp_ability_annotations() — v9.50.0 through v9.50.x omitted rw
- * annotations entirely; R6 replaces that with a translated-and-corrected set.
+ * lane SEC-C, R6) advertises a fully-populated annotations object via
+ * sn_mcp_ability_annotations(). v9.50.0 through v9.50.x omitted rw
+ * annotations entirely; R6 replaces that with a translated set.
  *
  * @param object $ability A WP_Ability (or test stand-in) exposing the accessors.
  * @param string $door    SN_MCP_DOOR_READ (default) or SN_MCP_DOOR_RW.
@@ -149,7 +80,7 @@ function sn_mcp_project_tool( $ability, $door = SN_MCP_DOOR_READ ) {
 	if ( SN_MCP_DOOR_READ === $door ) {
 		$tool['annotations'] = array( 'readOnlyHint' => true );
 	} elseif ( SN_MCP_DOOR_RW === $door ) {
-		$tool['annotations'] = sn_mcp_ability_annotations( $ability, $ability->get_name() );
+		$tool['annotations'] = sn_mcp_ability_annotations( $ability );
 	}
 	return $tool;
 }

@@ -52,7 +52,7 @@ $GLOBALS['__posts'] = array();
 function get_post( $id ) { return $GLOBALS['__posts'][ (int) $id ] ?? null; }
 function tf_post( $id, $content ) {
 	$p = new stdClass();
-	$p->ID = $id; $p->post_content = $content; $p->post_status = 'publish'; $p->post_type = 'post';
+	$p->ID = $id; $p->post_content = $content; $p->post_status = 'publish'; $p->post_date = $p->post_date_gmt = '2026-01-01 00:00:00'; $p->post_type = 'post';
 	$GLOBALS['__posts'][ $id ] = $p;
 }
 
@@ -60,6 +60,7 @@ require __DIR__ . '/../inc/corpus-inspect.php';
 require_once __DIR__ . '/lib/wp-core-kses.php'; // The splice check reads the post with core's HTML API and kses.
 require_once __DIR__ . '/../inc/sn-apply/active-content.php'; // In production the loader brings it in via sentence-replace.php.
 require __DIR__ . '/../inc/sn-apply/link-reshape.php';
+require __DIR__ . '/../inc/sn-apply/plan-changes.php'; // the write that keeps a post's schedule.
 
 $V = 'snt_sn_apply_link_reshape_pair_error';
 $L = 'snt_sn_apply_link_reshape_locate';

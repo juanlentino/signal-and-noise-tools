@@ -63,6 +63,7 @@ foreach ( array(
 	'rollback snapshot of the pre-restore live state',
 	'staged_meta_pending',
 	'REFUSES to empty a post',
+	'SCHEDULED POSTS (block family, batch, payload.edits, sentence_replace, link_reshape and unlink)',
 	'snt_sn_apply_schedule_overdue',
 	'fails loudly (500)',
 	'EXACTLY ONE locator per call',

@@ -20,18 +20,18 @@ if ( ! class_exists( 'WP_Error' ) ) {
 if ( ! function_exists( 'is_wp_error' ) ) { function is_wp_error( $v ) { return $v instanceof WP_Error; } }
 if ( ! function_exists( 'wp_json_encode' ) ) { function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); } }
 
-// A lightweight WP_Ability stand-in (same shape as tests/mcp-tools.php's), plus
+// A lightweight WP_Ability stand-in (built like tests/mcp-tools.php's), plus
 // a registry wp_get_ability()/wp_get_abilities() pair.
 class SN_Test_Ability {
-	private $n, $label, $desc, $meta, $perm, $result;
+	private $n, $label, $desc, $cat, $perm, $result;
 	public function __construct( $n, $args ) {
 		$this->n = $n; $this->label = $args['label'] ?? ''; $this->desc = $args['description'] ?? '';
-		$this->meta = $args['meta'] ?? array(); $this->perm = $args['perm'] ?? true; $this->result = $args['result'] ?? null;
+		$this->cat = $args['category'] ?? ''; $this->perm = $args['perm'] ?? true; $this->result = $args['result'] ?? null;
 	}
 	public function get_name() { return $this->n; }
 	public function get_label() { return $this->label; }
 	public function get_description() { return $this->desc; }
-	public function get_meta() { return $this->meta; }
+	public function get_category() { return $this->cat; } // core keeps the category in its own property, not in the meta.
 	public function prepare_input( $i = null ) { return $i; } // core 7.2: the doors prepare before they ask for permission.
 	public function check_permissions( $i = null ) { return $this->perm; }
 	public function execute( $i = null ) { return $this->result; }
@@ -66,10 +66,10 @@ ok( null === sn_mcp_resource_read( 'sn://does-not-exist' ), 'resources/read on a
 // --- sn://abilities-catalog: generated LIVE from the registry, not the stale docs file ---
 $GLOBALS['__abilities'] = array(
 	'signal-noise/get-health-scan' => new SN_Test_Ability( 'signal-noise/get-health-scan', array(
-		'label' => 'Get health scan', 'description' => 'Cached scan summary.', 'meta' => array( 'category' => 'diagnostics' ),
+		'label' => 'Get health scan', 'description' => 'Cached scan summary.', 'category' => 'diagnostics',
 	) ),
 	'signal-and-noise/get-design-tokens' => new SN_Test_Ability( 'signal-and-noise/get-design-tokens', array(
-		'label' => 'Get design tokens', 'description' => 'Theme tokens.', 'meta' => array( 'category' => 'diagnostics' ),
+		'label' => 'Get design tokens', 'description' => 'Theme tokens.', 'category' => 'diagnostics',
 	) ),
 );
 $catalog_result = sn_mcp_resource_read( 'sn://abilities-catalog' );

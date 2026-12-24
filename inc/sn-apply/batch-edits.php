@@ -147,18 +147,18 @@ function snt_sn_apply_plan_batch_edits( $content, $type, $edits ) {
 			// path's validator — not a copy of them.
 			$pair = snt_sn_apply_sentence_pair_error( $phrase, (string) ( $edit['replacement'] ?? '' ) );
 			if ( is_wp_error( $pair ) ) {
-				return snt_sn_apply_batch_edit_error( $n, $pair );
+				return snt_sn_apply_changes_error( $n, $pair, 'edit' );
 			}
 			$replacement = trim( (string) ( $edit['replacement'] ?? '' ) );
 		} else {
 			$active = snt_sn_apply_active_content_error( (string) ( $edit['replacement'] ?? '' ), 'payload.edits[].replacement' );
 			if ( is_wp_error( $active ) ) {
-				return snt_sn_apply_batch_edit_error( $n, $active );
+				return snt_sn_apply_changes_error( $n, $active, 'edit' );
 			}
 			$replacement       = snt_ai_drift_normalize_replacement( $edit['replacement'] ?? '', $preserve );
 			$replacement_error = snt_ai_drift_replacement_error( $replacement, $preserve );
 			if ( is_wp_error( $replacement_error ) ) {
-				return snt_sn_apply_batch_edit_error( $n, $replacement_error );
+				return snt_sn_apply_changes_error( $n, $replacement_error, 'edit' );
 			}
 		}
 
@@ -324,27 +324,9 @@ function snt_sn_apply_batch_edits_impl( $post_id, $type, $edits, $fingerprint = 
 		return $plan;
 	}
 
-	if ( is_callable( $write_callback ) ) {
-		$result = call_user_func( $write_callback, $post_id, $plan['new_content'] );
-	} else {
-		$result = wp_update_post(
-			// v13.109.6: core wp_unslash()es what it is handed, so an unslashed write
-			// eats literal backslashes -- \u003cem\u003e in a block delimiter attribute,
-			// a BEM --modifier in a className. wp_slash() restores WP's convention:
-			// callers hand core SLASHED data. NOT fixable in the caller;
-			// serialize_block() output is already correct.
-			wp_slash(
-				array(
-					'ID'           => $post_id,
-					'post_content' => $plan['new_content'],
-				)
-			),
-			true
-		);
-	}
-	if ( is_wp_error( $result ) ) {
-		/* translators: %s is the error message from the write step */
-		return new WP_Error( 'snt_sn_apply_write_failed', sprintf( __( 'Write failed: %s', 'signal-and-noise-tools' ), $result->get_error_message() ), array( 'status' => 500 ) );
+	$written = snt_sn_apply_write_preserving_schedule( $post, $plan['new_content'], $write_callback );
+	if ( is_wp_error( $written ) ) {
+		return $written;
 	}
 
 	return array(
@@ -354,28 +336,6 @@ function snt_sn_apply_batch_edits_impl( $post_id, $type, $edits, $fingerprint = 
 		'old_content' => $current_content,
 		'new_content' => $plan['new_content'],
 		'edits'       => $plan['edits'],
-	);
-}
-
-/**
- * Re-wrap a per-edit validation error so the message names WHICH edit failed.
- * A batch refusal that does not say which of 12 spans was wrong is a refusal
- * the caller cannot act on.
- *
- * @param int      $n     1-based edit index.
- * @param WP_Error $error
- * @return WP_Error
- */
-function snt_sn_apply_batch_edit_error( $n, $error ) {
-	return new WP_Error(
-		$error->get_error_code(),
-		sprintf(
-			/* translators: 1: the 1-based index of the failing edit, 2: the underlying error message */
-			__( 'edit %1$d: %2$s', 'signal-and-noise-tools' ),
-			$n,
-			$error->get_error_message()
-		),
-		is_array( $error->data ) ? $error->data : array( 'status' => 422 )
 	);
 }
 

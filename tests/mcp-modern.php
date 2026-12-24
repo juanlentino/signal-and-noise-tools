@@ -153,11 +153,19 @@ $r = modern( 'prompts/list' );
 ok( 'private' === ( $r['payload']['result']['cacheScope'] ?? '' ), 'prompts/list carries cache hints' );
 $r = modern( 'resources/list' );
 ok( 'private' === ( $r['payload']['result']['cacheScope'] ?? '' ), 'resources/list carries cache hints' );
+$r = modern( 'resources/read', array( 'uri' => 'sn://abilities-catalog' ), array( 'mcp-name' => 'sn://abilities-catalog' ) );
+ok( isset( $r['payload']['result']['contents'] ) && 'private' === ( $r['payload']['result']['cacheScope'] ?? '' ), 'resources/read answers the resource and carries cache hints' );
+$r = modern( 'prompts/get', array( 'name' => 'content-audit' ), array( 'mcp-name' => 'content-audit' ) );
+ok( isset( $r['payload']['result']['messages'] ) && ! isset( $r['payload']['result']['ttlMs'] ), 'prompts/get answers the prompt and carries no cache hints' );
 
 // --- the rw door threads through unchanged ---
 $body = json_encode( array( 'jsonrpc' => '2.0', 'id' => 9, 'method' => 'server/discover', 'params' => array( '_meta' => meta() ) ) );
 $r = sn_mcp_dispatch_body( $body, SN_MCP_DOOR_RW, array( 'mcp-protocol-version' => V, 'mcp-method' => 'server/discover' ) );
 ok( 200 === $r['status'] && isset( $r['payload']['result']['_meta'][ META . 'serverInfo' ] ), 'the rw door serves the modern era with its own serverInfo' );
+$GLOBALS['__abilities']['signal-noise/ai-pair-suggest'] = new SN_Test_Ability( 'signal-noise/ai-pair-suggest', array() );
+$body = json_encode( array( 'jsonrpc' => '2.0', 'id' => 10, 'method' => 'tools/list', 'params' => array( '_meta' => meta() ) ) );
+$r = sn_mcp_dispatch_body( $body, SN_MCP_DOOR_RW, array( 'mcp-protocol-version' => V, 'mcp-method' => 'tools/list' ) );
+ok( array( 'signal-noise__ai-pair-suggest' ) === array_column( $r['payload']['result']['tools'] ?? array(), 'name' ), 'tools/list on the rw door lists the rw door\'s tools, not the read door\'s' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -39,12 +39,13 @@ ok( isset( $weekly['messages'] ) && is_array( $weekly['messages'] ) && count( $w
 ok( ( $weekly['messages'][0]['role'] ?? '' ) === 'user', 'weekly-report message role is "user"' );
 ok( ( $weekly['messages'][0]['content']['type'] ?? '' ) === 'text', 'weekly-report message content type is "text"' );
 $weekly_text = $weekly['messages'][0]['content']['text'] ?? '';
-foreach ( array( 'get-analytics-summary', 'get-analytics-events', 'get-rss-stats', 'uptime-status' ) as $tool ) {
+foreach ( array( 'get-analytics-summary', 'sn-metrics', 'analytics_events', 'rss_stats', 'uptime-status' ) as $tool ) {
 	ok( false !== strpos( $weekly_text, $tool ), "weekly-report instructs the agent to call $tool" );
 }
-// v13.0.0 wave 2: get-narration and get-insights are off the doors. A doored
-// prompt naming an undoored tool is a recipe for a not_found — pinned absent.
-foreach ( array( 'get-narration', 'get-insights' ) as $tool ) {
+// v13.0.0 wave 2: get-narration and get-insights are off the doors, and the
+// events and feed reads are sections of sn-metrics. A doored prompt naming an
+// undoored tool is a recipe for a not_found, so each is pinned absent.
+foreach ( array( 'get-narration', 'get-insights', 'get-analytics-events', 'get-rss-stats' ) as $tool ) {
 	ok( false === strpos( $weekly_text, $tool ), "weekly-report no longer names the retired $tool" );
 }
 ok( stripos( $weekly_text, 'empty' ) !== false || stripos( $weekly_text, 'sparse' ) !== false, 'weekly-report explicitly addresses the quiet-week sparse-data case' );
