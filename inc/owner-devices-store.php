@@ -48,10 +48,23 @@ function sn_owner_devices_locked( callable $fn ) {
  * never by a stale index. Call it inside sn_owner_devices_locked().
  *
  * @param callable $change fn( array $devices ): array.
- * @return void
+ * @return bool Whether the changed list is stored.
  */
 function sn_owner_devices_change( callable $change ) {
-	update_option( SN_OWNER_DEVICES_OPT, array_values( $change( sn_owner_devices() ) ), false );
+	$devices = sn_mcp_rw_stored_log( SN_OWNER_DEVICES_OPT );
+	return null !== $devices && sn_owner_store( SN_OWNER_DEVICES_OPT, array_values( $change( array_values( array_filter( $devices, 'is_array' ) ) ) ) );
+}
+
+/**
+ * Store one of the two lists. update_option() also answers false for a value
+ * that is stored already.
+ *
+ * @param string       $option Option name.
+ * @param array<mixed> $value  The whole list.
+ * @return bool Whether it is stored.
+ */
+function sn_owner_store( $option, array $value ) {
+	return update_option( $option, $value, false ) || get_option( $option ) === $value;
 }
 
 /**
@@ -72,12 +85,12 @@ function sn_owner_device_confirmed( array $device ) {
  *
  * @param array<int,string> $ids Ids.
  * @param int               $now Unix time.
- * @return void
+ * @return bool Whether the ids are stored.
  */
 function sn_owner_revoke_ids( array $ids, $now ) {
 	wp_cache_delete( SN_OWNER_REVOKED_OPT, 'options' );
-	$r = sn_owner_revoked();
-	update_option( SN_OWNER_REVOKED_OPT, array( 'ids' => array_slice( array_values( array_unique( array_merge( $r['ids'], $ids ) ) ), -SN_OWNER_REVOKED_MAX ), 'at' => (int) $now ), false );
+	$r = sn_mcp_rw_stored_log( SN_OWNER_REVOKED_OPT );
+	return null !== $r && sn_owner_store( SN_OWNER_REVOKED_OPT, array( 'ids' => array_slice( array_values( array_unique( array_merge( (array) ( $r['ids'] ?? array() ), $ids ) ) ), -SN_OWNER_REVOKED_MAX ), 'at' => (int) $now ) );
 }
 
 /** @return array<int,string> The owner keys: current, previous. */

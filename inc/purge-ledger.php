@@ -36,15 +36,17 @@ const SNT_PURGE_LEDGER_CAP    = 50;
 function snt_purge_ledger_add( array $row ) {
 	// Overlapping purges are what this ledger exists to see, so two writers
 	// must not drop each other's row: each waits up to five seconds for the
-	// other, and nothing is written when the database did not give the lock.
+	// other, and nothing is written when the database did not give the lock
+	// or did not answer the read.
 	sn_mcp_rw_alone(
 		SNT_PURGE_LEDGER_OPTION,
 		'options',
 		static function ( $held, $given ) use ( $row ) {
-			if ( ! $given ) {
+			$rows = $given ? sn_mcp_rw_stored_log( SNT_PURGE_LEDGER_OPTION ) : null;
+			if ( null === $rows ) {
 				return;
 			}
-			$rows = snt_purge_ledger_rows();
+			$rows = array_filter( $rows, 'is_array' );
 			array_unshift( $rows, array_merge( array( 'time' => time() ), $row ) );
 			update_option( SNT_PURGE_LEDGER_OPTION, array_slice( $rows, 0, SNT_PURGE_LEDGER_CAP ), false );
 		}

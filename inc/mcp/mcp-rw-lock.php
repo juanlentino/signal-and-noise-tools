@@ -52,12 +52,12 @@ function sn_mcp_rw_alone( $key, $group, callable $step ) {
 }
 
 /**
- * One of the door's logs as the database holds it, asked past every cache.
+ * One of these logs or lists as the database holds it, asked past every cache.
  *
  * A SELECT without an answer is not an empty log: query() returns false for
  * the one and 0 for the other. It is asked up to three times.
  *
- * @param string $option The log's option name.
+ * @param string $option Its option name.
  * @return array|null The stored log, empty when there is none yet. Null without an answer: the log is then left as it is stored.
  */
 function sn_mcp_rw_stored_log( $option ) {

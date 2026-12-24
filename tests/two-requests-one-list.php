@@ -5,7 +5,8 @@
  * The purge ledger and the owner device lists are each stored whole. Two
  * requests run here in turns, and either may go next at each statement to the
  * database. Each has read the list before, and keeps what it read, as core
- * does for the length of a request. Both changes must be stored at the end.
+ * does for the length of a request. Both changes must be stored at the end,
+ * also when they are the first two: core remembers an absent option as well.
  *
  * Run: php tests/two-requests-one-list.php
  */
@@ -46,15 +47,25 @@ function update_option( $k, $v, $autoload = null ) {
 	return true;
 }
 function wp_cache_delete( $k, $group = '' ) { unset( $GLOBALS['cache'][ $k ] ); return true; }
+function wp_cache_get( $k, $group = '' ) { return $GLOBALS['cache'][ $k ] ?? false; }
+function maybe_unserialize( $v ) { return $v; }
 /** The database's named lock: a second request waits until the first frees it. */
 class wpdb {
 	public $prefix = 'wp_';
+	public $options = 'wp_options';
+	public $last_result = array();
 	public function prepare( $sql, ...$args ) { return array( $sql, $args[0] ); }
 	public function get_var( $query ) {
 		list( $sql, $name ) = $query;
 		do { statement(); } while ( $GLOBALS['request'] !== ( $GLOBALS['locks'][ $name ] ?? $GLOBALS['request'] ) );
 		if ( str_contains( $sql, 'RELEASE_LOCK' ) ) { unset( $GLOBALS['locks'][ $name ] ); } else { $GLOBALS['locks'][ $name ] = $GLOBALS['request']; }
 		return '1';
+	}
+	/** One stored option, asked past the cache. */
+	public function query( $query ) {
+		statement();
+		$this->last_result = isset( $GLOBALS['table'][ $query[1] ] ) ? array( (object) array( 'option_value' => $GLOBALS['table'][ $query[1] ] ) ) : array();
+		return count( $this->last_result );
 	}
 }
 $GLOBALS['wpdb'] = new wpdb();
@@ -94,12 +105,15 @@ function wrong( callable $run ) {
 
 $now = time();
 $add = static fn( $who ) => static function () use ( $who ) { snt_purge_ledger_rows(); snt_purge_ledger_add( array( 'trigger' => $who ) ); };
-$n   = wrong( static function ( $order ) use ( $add ) {
-	$rows = array_column( together( array( SNT_PURGE_LEDGER_OPTION => array( array( 'trigger' => 'before' ) ) ), array(), $order, $add( 'one' ), $add( 'two' ) )[ SNT_PURGE_LEDGER_OPTION ], 'trigger' );
-	sort( $rows );
-	return array( 'before', 'one', 'two' ) === $rows;
-} );
-ok( 0 === $n, "two purges: the ledger holds both rows, whichever request goes first (not in $n of 256 orders)" );
+foreach ( array( 'a stored ledger' => array( 'before' ), 'no ledger yet' => array() ) as $start => $had ) {
+	$table = $had ? array( SNT_PURGE_LEDGER_OPTION => array( array( 'trigger' => 'before' ) ) ) : array();
+	$n     = wrong( static function ( $order ) use ( $add, $table, $had ) {
+		$rows = array_column( together( $table, array(), $order, $add( 'one' ), $add( 'two' ) )[ SNT_PURGE_LEDGER_OPTION ], 'trigger' );
+		sort( $rows );
+		return array_merge( $had, array( 'one', 'two' ) ) === $rows;
+	} );
+	ok( 0 === $n, "two purges, $start: the ledger holds both rows, whichever request goes first (not in $n of 256 orders)" );
+}
 
 $ids    = array( str_repeat( 'a', 16 ), str_repeat( 'b', 16 ), str_repeat( 'c', 16 ) );
 $list   = array(
@@ -108,24 +122,30 @@ $list   = array(
 );
 $mine   = array( SN_OWNER_DEV_COOKIE => sn_owner_device_marker( sn_credential( 'owner_key' ), $ids[0], gmdate( 'Ymd', $now ) ) );
 $enroll = static fn( $label ) => static function () use ( $label, $now ) { sn_owner_devices(); sn_owner_device_enroll( $label, $now ); };
-$n      = wrong( static function ( $order ) use ( $list, $enroll ) {
-	$labels = array_column( together( $list, array(), $order, $enroll( 'one' ), $enroll( 'two' ) )[ SN_OWNER_DEVICES_OPT ], 'label' );
-	sort( $labels );
-	return array( 'a', 'b', 'c', 'one', 'two' ) === $labels;
-} );
-ok( 0 === $n, "two enrollments: the list holds both devices (not in $n of 256 orders)" );
+foreach ( array( 'a stored list' => array( 'a', 'b', 'c' ), 'no list yet' => array() ) as $start => $had ) {
+	$table = $had ? $list : array();
+	$n     = wrong( static function ( $order ) use ( $table, $enroll, $had ) {
+		$labels = array_column( together( $table, array(), $order, $enroll( 'one' ), $enroll( 'two' ) )[ SN_OWNER_DEVICES_OPT ], 'label' );
+		sort( $labels );
+		return array_merge( $had, array( 'one', 'two' ) ) === $labels;
+	} );
+	ok( 0 === $n, "two enrollments, $start: the list holds both devices (not in $n of 256 orders)" );
+}
 
 // The browser asking is device 0, so each request has read both lists before its turn.
 $revoke = static fn( $i ) => static fn() => sn_owner_device_revoke( $i, wp_create_nonce( sn_owner_row_nonce_action( $i, $ids[ $i ] ) ), $now );
-$n      = wrong( static function ( $order ) use ( $list, $mine, $ids, $revoke ) {
-	$t    = together( $list, $mine, $order, $revoke( 1 ), $revoke( 2 ) );
-	$left = array_column( $t[ SN_OWNER_DEVICES_OPT ], 'id' );
-	// A request that starts after the other has ended finds its row moved, and changes nothing.
-	$all = array_merge( $left, $t[ SN_OWNER_REVOKED_OPT ]['ids'] );
-	sort( $all );
-	return count( $left ) < 3 && array_merge( $ids, array( 'earlier' ) ) === $all;
-} );
-ok( 0 === $n, "two revocations: every id that left the list is on the revoked list (not in $n of 256 orders)" );
+foreach ( array( 'a stored revoked list' => array( 'earlier' ), 'no revoked list yet' => array() ) as $start => $had ) {
+	$table = $had ? $list : array( SN_OWNER_DEVICES_OPT => $list[ SN_OWNER_DEVICES_OPT ] );
+	$n     = wrong( static function ( $order ) use ( $table, $mine, $ids, $revoke, $had ) {
+		$t    = together( $table, $mine, $order, $revoke( 1 ), $revoke( 2 ) );
+		$left = array_column( $t[ SN_OWNER_DEVICES_OPT ], 'id' );
+		// A request that starts after the other has ended finds its row moved, and changes nothing.
+		$all = array_merge( $left, $t[ SN_OWNER_REVOKED_OPT ]['ids'] );
+		sort( $all );
+		return count( $left ) < 3 && array_merge( $ids, $had ) === $all;
+	} );
+	ok( 0 === $n, "two revocations, $start: every id that left the list is on the revoked list (not in $n of 256 orders)" );
+}
 
 echo $out, "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -16,6 +16,8 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m
 $GLOBALS['opt'] = array(); $GLOBALS['doing'] = array(); $GLOBALS['cron'] = false; $GLOBALS['sched'] = array();
 function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
 function update_option( $k, $v ) { $GLOBALS['opt'][ $k ] = $v; return true; }
+function maybe_unserialize( $v ) { return $v; }
+function wp_cache_get( $k, $group = '' ) { return false; }
 function add_action() {}
 function add_filter() {}
 function doing_action( $h ) { return in_array( $h, $GLOBALS['doing'], true ); }
@@ -34,9 +36,17 @@ define( 'DB_NAME', 'site' );
 /** The database's named lock: '1' when it is given, '0' when another request kept it, null without an answer. */
 class wpdb {
 	public $prefix = 'wp_';
+	public $options = 'wp_options';
+	public $last_result = array();
 	public $answer = '1';
+	public $reads  = true;
 	public $asked  = array();
 	public function prepare( $sql, ...$args ) { return $sql; }
+	/** The stored ledger, or false when the database does not answer. */
+	public function query( $sql ) {
+		$this->last_result = isset( $GLOBALS['opt'][ SNT_PURGE_LEDGER_OPTION ] ) ? array( (object) array( 'option_value' => $GLOBALS['opt'][ SNT_PURGE_LEDGER_OPTION ] ) ) : array();
+		return $this->reads ? count( $this->last_result ) : false;
+	}
 	public function get_var( $sql ) { $this->asked[] = strtok( $sql, '(' ); return str_contains( $sql, 'GET_LOCK' ) ? $this->answer : '1'; }
 }
 $GLOBALS['wpdb'] = new wpdb();
@@ -126,6 +136,10 @@ foreach ( array( 'another request keeps the lock' => '0', 'the database does not
 	ok( array( 'update' ) === array_column( snt_purge_ledger_rows(), 'trigger' ), "$how: nothing is written" );
 }
 $GLOBALS['wpdb']->answer = '1';
+$GLOBALS['wpdb']->reads  = false;
+snt_purge_ledger_add( array( 'trigger' => 'manual' ) );
+ok( array( 'update' ) === array_column( snt_purge_ledger_rows(), 'trigger' ), 'the ledger cannot be read under the lock: nothing is written' );
+$GLOBALS['wpdb']->reads = true;
 
 echo "\nThe refreshing window counts from an edge purge\n";
 $GLOBALS['opt'] = array();
