@@ -15,8 +15,7 @@
  *
  * 1. SILENT ABSENCE. No citations means no aside — not an empty heading, not
  *    "Cited by (0)". A note nobody has cited should look like a note nobody has
- *    cited. This mirrors inc/ml-related-render.php, where an unbuilt artifact and
- *    an empty one are alike silent.
+ *    cited.
  *
  * 2. THE SOURCE IS SHOWN BY ITS DOMAIN ONLY, on both tiers. A remote page's
  *    <title> is text its author chose, and this aside sits on the owner's own
@@ -131,10 +130,9 @@ function sn_cit_public_html( $post_id ) {
 /**
  * Append the aside to main-query singular note content.
  *
- * Guards mirror inc/ml-related-render.php, including the get_the_excerpt one:
- * core's wp_trim_excerpt() runs the_content, so without it an auto-excerpt
- * generated inside the singular loop would leak the aside's text into the
- * excerpt.
+ * The get_the_excerpt guard: core's wp_trim_excerpt() runs the_content, so
+ * without it an auto-excerpt generated inside the singular loop would leak the
+ * aside's text into the excerpt.
  *
  * @param string $content
  * @return string

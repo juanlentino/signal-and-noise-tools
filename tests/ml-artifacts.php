@@ -1,10 +1,9 @@
 <?php
 /**
- * Tests for the ML artifact layer (inc/ml-artifacts.php) and the reader-facing
- * Related notes section (inc/ml-related-render.php), driven through the REAL
- * kernel (inc/ml-kernel.php) and the REAL corpus walk (inc/corpus-inspect.php)
- * — no stubbed arithmetic, so the ranked orders asserted here are the shipped
- * orders.
+ * Tests for the ML artifact layer (inc/ml-artifacts.php), driven through the
+ * REAL kernel (inc/ml-kernel.php) and the REAL corpus walk
+ * (inc/corpus-inspect.php) — no stubbed arithmetic, so the ranked orders
+ * asserted here are the shipped orders.
  *
  * Stub-fidelity notes (per the repo's stub-drift rules):
  *   - get_posts() FILTERS the fixture registry by post_type + post_status and
@@ -19,13 +18,12 @@
  *     malformed meta rows (skipped, never fabricated).
  *
  * Run: php tests/ml-artifacts.php
- * @since plugin v10.15.0 (SN ML kernel, stage 2: artifacts + render)
+ * @since plugin v10.15.0 (SN ML kernel, stage 2: artifacts)
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 
 define( 'ABSPATH', '/' );
 define( 'HOUR_IN_SECONDS', 3600 );
-define( 'SNT_PATH', __DIR__ . '/../' );
 define( 'SNT_VERSION', 'test' );
 
 error_reporting( E_ALL );
@@ -48,12 +46,8 @@ if ( ! class_exists( 'WP_Error' ) ) {
 }
 if ( ! function_exists( 'is_wp_error' ) ) { function is_wp_error( $x ) { return $x instanceof WP_Error; } }
 if ( ! function_exists( '__' ) ) { function __( $s, $d = null ) { return $s; } }
-if ( ! function_exists( 'esc_html' ) ) { function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); } }
-if ( ! function_exists( 'esc_html__' ) ) { function esc_html__( $s, $d = null ) { return esc_html( $s ); } }
-if ( ! function_exists( 'esc_url' ) ) { function esc_url( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); } }
 if ( ! function_exists( 'untrailingslashit' ) ) { function untrailingslashit( $s ) { return rtrim( (string) $s, '/' ); } }
 if ( ! function_exists( 'home_url' ) ) { function home_url( $path = '' ) { return 'https://example.test' . $path; } }
-if ( ! function_exists( 'plugins_url' ) ) { function plugins_url( $rel, $file ) { return 'https://example.test/plugin/' . $rel; } }
 
 // Registry-aware filter harness (pattern: tests/ml-kernel.php).
 $GLOBALS['__filters'] = array();
@@ -69,9 +63,6 @@ function clear_test_filter( $h ) { unset( $GLOBALS['__filters'][ $h ] ); }
 $GLOBALS['__test_actions'] = array();
 if ( ! function_exists( 'add_action' ) ) {
 	function add_action( $tag, $cb, $p = 10, $a = 1 ) { $GLOBALS['__test_actions'][ $tag ][] = $cb; return true; }
-}
-if ( ! function_exists( 'add_filter' ) ) {
-	function add_filter( $tag, $cb, $p = 10, $a = 1 ) { $GLOBALS['__test_actions'][ $tag ][] = $cb; return true; }
 }
 
 // Fixture registry — WP_Post field names, real shapes.
@@ -188,23 +179,6 @@ if ( ! function_exists( 'wp_is_post_revision' ) ) {
 }
 if ( ! function_exists( 'wp_is_post_autosave' ) ) { function wp_is_post_autosave( $id ) { return false; } }
 
-// Front-end context flags + render collaborators.
-$GLOBALS['__ctx'] = array( 'singular' => false, 'loop' => false, 'main' => false, 'the_id' => 0 );
-if ( ! function_exists( 'is_singular' ) ) { function is_singular( $t = '' ) { return $GLOBALS['__ctx']['singular']; } }
-if ( ! function_exists( 'in_the_loop' ) ) { function in_the_loop() { return $GLOBALS['__ctx']['loop']; } }
-if ( ! function_exists( 'is_main_query' ) ) { function is_main_query() { return $GLOBALS['__ctx']['main']; } }
-if ( ! function_exists( 'get_the_ID' ) ) { function get_the_ID() { return $GLOBALS['__ctx']['the_id']; } }
-if ( ! function_exists( 'get_the_title' ) ) {
-	function get_the_title( $id ) { $p = $GLOBALS['__posts'][ (int) $id ] ?? null; return $p ? $p->post_title : ''; }
-}
-if ( ! function_exists( 'get_permalink' ) ) {
-	function get_permalink( $id ) { $p = $GLOBALS['__posts'][ (int) $id ] ?? null; return $p ? 'https://example.test/notes/' . $p->post_name . '/' : ''; }
-}
-$GLOBALS['__enqueued'] = array();
-if ( ! function_exists( 'wp_enqueue_style' ) ) {
-	function wp_enqueue_style( $handle, $src = '', $deps = array(), $ver = false ) { $GLOBALS['__enqueued'][] = $handle; }
-}
-
 // ─── Load the SUTs (real kernel, real corpus walk) ───────────────────
 require_once __DIR__ . '/lib/wp-html-api.php'; // core's real HTML API: the code under test reads markup through it.
 require_once __DIR__ . '/lib/wp-core-blocks.php'; // WP_Block_Processor, for a body with a Scheduled block.
@@ -212,20 +186,16 @@ if ( ! function_exists( 'current_time' ) ) { function current_time( $type, $gmt 
 require __DIR__ . '/../inc/ml-kernel.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/ml-artifacts.php';
-require __DIR__ . '/../inc/ml-related-render.php';
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
 
-echo "ML artifacts + related render — plugin v10.15.0\n\n";
+echo "ML artifacts — plugin v10.15.0\n\n";
 
 // ─── (a) Not built: the null answer, asserted BEFORE any build ───────
 echo "Group (a): unbuilt artifacts\n";
 ok( null === snt_ml_related_for_post( 1, 4 ), '(a) no corpus option → null (not built), never []' );
-$GLOBALS['__ctx'] = array( 'singular' => true, 'loop' => true, 'main' => true, 'the_id' => 1 );
-ok( 'BODY' === snt_ml_related_render( 'BODY' ), '(a) render is SILENT on unbuilt artifacts (reader surface, not an error surface)' );
 ok( null === snt_ml_topics_get(), '(a) topics reader: NULL before the first build — never a fabricated empty list' );
-$GLOBALS['__ctx']['singular'] = false;
 
 // ─── (b) Internal-link extraction ────────────────────────────────────
 echo "\nGroup (b): /notes/ href extraction\n";
@@ -358,62 +328,7 @@ $m3 = get_post_meta( 3, SNT_ML_RELATED_META, true );
 ok( 1 === count( $m3 ) && 4 === $m3[0]['post_id'] && 1.0 === $m3[0]['score'],
 	'(e) direct_link is direction-agnostic: post 3 carries the single edge back to post 4' );
 clear_test_filter( 'snt_ml_related_weights' );
-snt_ml_build_corpus(); // Restore default-weight artifacts for the render group.
-
-// ─── (f) The render filter ───────────────────────────────────────────
-echo "\nGroup (f): snt_ml_related_render\n";
-$GLOBALS['__ctx'] = array( 'singular' => false, 'loop' => true, 'main' => true, 'the_id' => 1 );
-ok( 'BODY' === snt_ml_related_render( 'BODY' ), '(f) not singular → untouched' );
-$GLOBALS['__ctx']['singular'] = true;
-$GLOBALS['__ctx']['main']     = false;
-ok( 'BODY' === snt_ml_related_render( 'BODY' ), '(f) not the main query → untouched' );
-$GLOBALS['__ctx']['main'] = true;
-
-$out = snt_ml_related_render( 'BODY' );
-ok( 0 === strpos( $out, 'BODY<aside class="snt-ml-related"' ), '(f) aside is APPENDED after the content' );
-ok( false !== strpos( $out, '<h2 class="snt-ml-related-title" id="snt-ml-related-title">Related notes</h2>' ),
-	'(f) mono-kicker heading present and labelledby-linked' );
-ok( false !== strpos( $out, 'href="https://example.test/notes/noise-note/"' ), '(f) top match links its permalink' );
-ok( false !== strpos( $out, 'Noise &amp; &lt;em&gt;attention&lt;/em&gt;' ), '(f) titles are escaped at build — markup in a title never renders' );
-ok( in_array( 'snt-ml-related-front', $GLOBALS['__enqueued'], true ), '(f) stylesheet enqueued at render time only' );
-
-$GLOBALS['__enqueued'] = array();
-$GLOBALS['__ctx']['the_id'] = 6;
-ok( 'BODY' === snt_ml_related_render( 'BODY' ), '(f) [] (nothing related) renders NOTHING — silent absence' );
-ok( array() === $GLOBALS['__enqueued'], '(f) …and the stylesheet is NOT enqueued when nothing renders' );
-
-// Cap: hand a 6-row artifact to post 1 — at most 4 links render.
-update_post_meta( 1, SNT_ML_RELATED_META, array(
-	array( 'post_id' => 2, 'score' => 0.9 ),
-	array( 'post_id' => 3, 'score' => 0.8 ),
-	array( 'post_id' => 4, 'score' => 0.7 ),
-	array( 'post_id' => 6, 'score' => 0.6 ),
-	array( 'post_id' => 7, 'score' => 0.5 ),
-	array( 'post_id' => 5, 'score' => 0.4 ),
-) );
-$GLOBALS['__ctx']['the_id'] = 1;
-$capped = snt_ml_related_render( 'BODY' );
-ok( 4 === substr_count( $capped, '<li>' ), '(f) at most 4 links render' );
-ok( false === strpos( $capped, 'draft-note' ), '(f) the unpublished row never renders (read-time gate holds on the surface)' );
-
-// All rows unpublished → the section disappears entirely.
-update_post_meta( 1, SNT_ML_RELATED_META, array( array( 'post_id' => 5, 'score' => 0.9 ) ) );
-ok( 'BODY' === snt_ml_related_render( 'BODY' ), '(f) every row gated out → no empty shell, just the content' );
-
-// v10.20.0 THEME-OWNERSHIP GATE — MUST BE THE LAST (f) TEST: defining the
-// theme's renderer is one-way (function_exists never un-sees it). With a
-// fully renderable state (valid artifact, singular main-loop context), the
-// presence of the theme's native [sn_related_notes] renderer silences the
-// plugin's content-filter aside — one Related section, theme-placed.
-update_post_meta( 1, SNT_ML_RELATED_META, array( array( 'post_id' => 2, 'score' => 0.9 ) ) );
-ok( 0 === strpos( snt_ml_related_render( 'BODY' ), 'BODY<aside' ), '(f) control: this state DOES render before the theme fn exists' );
-if ( ! function_exists( 'sn_related_notes_shortcode' ) ) { // Block-wrapped: a bare top-level declaration is HOISTED at compile time and would trip the gate for every earlier (f) test.
-	function sn_related_notes_shortcode() { return ''; }
-}
-$GLOBALS['__enqueued'] = array();
-ok( 'BODY' === snt_ml_related_render( 'BODY' ), '(f) theme renderer present → the plugin aside stands down (no duplicate Related section)' );
-ok( array() === $GLOBALS['__enqueued'], '(f) …and no stylesheet ships for a surface the theme owns' );
-$GLOBALS['__ctx'] = array( 'singular' => false, 'loop' => false, 'main' => false, 'the_id' => 0 );
+snt_ml_build_corpus(); // Restore default-weight artifacts for the groups below.
 
 // ─── (g) Rebuild triggers ────────────────────────────────────────────
 echo "\nGroup (g): cron + transition triggers\n";
@@ -443,9 +358,8 @@ ok( 1 === count( $GLOBALS['__cron']['single'] ), '(g) UNpublishing schedules too
 
 ok( isset( $GLOBALS['__test_actions']['transition_post_status'] )
 	&& isset( $GLOBALS['__test_actions'][ SNT_ML_REBUILD_HOOK ] )
-	&& isset( $GLOBALS['__test_actions'][ SNT_ML_REBUILD_ASYNC_HOOK ] )
-	&& isset( $GLOBALS['__test_actions']['the_content'] ),
-	'(g) all four hooks registered (transition, both cron hooks, the_content)' );
+	&& isset( $GLOBALS['__test_actions'][ SNT_ML_REBUILD_ASYNC_HOOK ] ),
+	'(g) all three hooks registered (transition, both cron hooks)' );
 
 // ─── (h) Empty corpus is an ANSWER ───────────────────────────────────
 echo "\nGroup: the search index (v14.0.0)\n";

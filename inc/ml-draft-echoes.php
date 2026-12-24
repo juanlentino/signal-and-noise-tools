@@ -19,7 +19,8 @@
  *
  *   1. NOTHING IN THE READER'S BROWSER. This is the ML family's standing never.
  *      Nothing here hooks a front-end action; the only caller is a read ability
- *      behind manage_options. inc/ml-related-render.php must never reference it.
+ *      behind manage_options. Code that prints a reader's page must never
+ *      reference it.
  *   2. NO NEW MODEL. Same kernel, same TF-IDF, same cosine as the cousin scan.
  *   3. SILENCE BEATS A BAD MATCH. Below the threshold the answer is "nothing",
  *      never the least-bad row in the corpus. A writer who is told everything

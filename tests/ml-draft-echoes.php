@@ -197,10 +197,6 @@ $module = file_get_contents( __DIR__ . '/../inc/ml-draft-echoes.php' );
 ok( false === strpos( $module, 'add_action' ) && false === strpos( $module, 'add_filter' ),
 	'the module registers NO hooks at all — it cannot fire on a front-end request because nothing invites it to' );
 
-$render = file_get_contents( __DIR__ . '/../inc/ml-related-render.php' );
-ok( false === strpos( $render, 'snt_ml_draft_echoes' ) && false === strpos( $render, 'draft-echoes' ),
-	'the READER render path never references the draft-echo surface (the ML family standing never)' );
-
 $abilities = file_get_contents( __DIR__ . '/../inc/abilities-corpus.php' );
 ok( false !== strpos( $abilities, "'signal-noise/draft-echoes'" )
 	&& preg_match( "/'signal-noise\/draft-echoes'.*?'permission_callback'\s*=>\s*'snt_ability_perm_read_corpus'/s", $abilities ),
