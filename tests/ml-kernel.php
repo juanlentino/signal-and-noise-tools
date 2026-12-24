@@ -110,7 +110,7 @@ $bm_docs  = array(
 );
 $bm_stats = snt_ml_corpus_stats( $bm_docs );
 $q        = array( 'espresso', 'crema' );
-$bm25     = static fn( $query, $doc, $k1 = 1.2, $b = 0.75 ) => snt_ml_bm25_score_tf( $query, array_count_values( $doc ), count( $doc ), $bm_stats, $k1, $b );
+$bm25     = static fn( $query, $doc, ...$weights ) => snt_ml_bm25_score_tf( $query, array_count_values( $doc ), count( $doc ), $bm_stats, ...$weights );
 ok( $bm25( $q, $bm_docs['on'] ) > $bm25( $q, $bm_docs['off'] ),
 	'(e) on-topic doc outranks the off-topic one' );
 // Mutation-survivor fix (PR #410 review): orderings alone let a per-term
