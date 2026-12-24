@@ -990,7 +990,8 @@ hc_true( fixture_recorded_call_matches( 'using_model_preference', array( 'gemini
 // ─── Test 33: economy-tier model routing for one-liner features (v9.26.0) ──
 //
 // Short prose one-liners (meta_desc, excerpt, og_title, drift_phrase) route to
-// Haiku 5.5; reasoning + structured-JSON features stay on the default. Registered at priority 20 — a HARD FLOOR over the owner dropdown.
+// Haiku 5.5; reasoning + structured-JSON features stay on the default.
+// Registered at priority 20: a HARD FLOOR over the owner dropdown.
 // The harness clears filters on fixture_reset() and runs them in registration
 // order, so re-register the route each block (and any dropdown filter BEFORE
 // it), mirroring the alt-text route tests above.

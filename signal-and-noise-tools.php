@@ -129,7 +129,7 @@ require_once SNT_PATH . 'inc/beacon-owner-exclusion.php'; // v6.23.0: the exclud
 require_once SNT_PATH . 'inc/seo.php';
 require_once SNT_PATH . 'inc/bilingual.php'; // English/Spanish storefront pairs: _sn_en_counterpart, hreflang, lang, toggle data, English fallback (docs/BILINGUAL.md)
 require_once SNT_PATH . 'inc/security-headers.php';
-require_once SNT_PATH . 'inc/core-fingerprint.php';   // CVE-2026-87902 follow-up: no core version in ver, no admin emoji, no generator.
+require_once SNT_PATH . 'inc/core-fingerprint.php';   // No core version in ver, no generator, no object cache counters; no admin emoji.
 require_once SNT_PATH . 'inc/deploy-core-status.php'; // core + runtime rows for get-deploy-status.
 require_once SNT_PATH . 'inc/rest-hardening.php'; // v9.83.0: anonymous REST surface — route removal (users/comments/batch), rendered-field stripping on posts/pages, TDM headers on every dispatch
 // v11.10.0: purge VERIFICATION must load before cloudflare-purge.php, which
