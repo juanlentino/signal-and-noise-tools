@@ -45,19 +45,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The ledger directory per subject kind — MIRRORS prov-verify-core.js
- * SUBJECT_ROOTS exactly; the suite pins the two maps against each other.
- *
- * @return array<string,string>
- */
-function sn_prov_machine_pointers_roots() {
-	return array(
-		'note' => 'notes',
-		'page' => 'pages',
-	);
-}
-
-/**
  * The schema.org identifier node for a signed subject ('' uid → null).
  *
  * @param int $post_id Post id.
@@ -93,7 +80,8 @@ function sn_prov_machine_pointers_manifest( $post_id ) {
 		return null;
 	}
 	$post_id = (int) $post_id;
-	if ( function_exists( 'sn_prov_subject_kind' ) && '' === (string) sn_prov_subject_kind( get_post( (int) $post_id ) ) ) {
+	$kind    = function_exists( 'sn_prov_subject_kind' ) ? (string) sn_prov_subject_kind( get_post( $post_id ) ) : '';
+	if ( '' === $kind ) {
 		return null; // v13.69.1: not a subject — never mint a UID for something nobody opted in.
 	}
 	$uid     = (string) sn_prov_note_uid( $post_id );
@@ -119,14 +107,10 @@ function sn_prov_machine_pointers_manifest( $post_id ) {
 	// An unresolvable kind now emits NOTHING — the same choice this function
 	// already makes for an unanchored subject two branches up: absence, not a
 	// stub. A missing manifest is recoverable; a false one is not.
-	$roots = sn_prov_machine_pointers_roots();
-	$kind  = ( function_exists( 'sn_prov_subject_kind' ) && function_exists( 'get_post' ) )
-		? (string) sn_prov_subject_kind( get_post( $post_id ) )
-		: '';
-	if ( ! isset( $roots[ $kind ] ) ) {
+	$root = sn_prov_ledger_dir( $kind );
+	if ( '' === $root ) {
 		return null;
 	}
-	$root = $roots[ $kind ];
 	$ep     = sn_prov_verify_endpoints();
 	$ledger = rtrim( $ep['ledger_base'], '/' );
 	$base   = $ledger . '/' . $root . '/' . rawurlencode( $uid );

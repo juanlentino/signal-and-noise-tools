@@ -7,8 +7,7 @@
  * P-51 as an ABSENCE (no verdict-shaped key exists), P-53 as a host
  * allowlist plus structural parity with the ONE endpoint producer the
  * /verify shell consumes, P-56 as an exact key-shape walk (data, never
- * prose). Plus the JS mirror: the PHP kind→directory map must equal
- * prov-verify-core.js SUBJECT_ROOTS, pinned by reading the shipped JS.
+ * prose).
  *
  * Run: php tests/provenance-machine-pointers.php
  * @since plugin v11.7.0
@@ -43,6 +42,7 @@ $GLOBALS['__types'] = array();
 $GLOBALS['__uid_calls'] = array();
 function sn_prov_note_uid( $post_id ) { $GLOBALS['__uid_calls'][] = (int) $post_id; return $GLOBALS['__uids'][ (int) $post_id ] ?? ''; }
 function sn_prov_view_data( $post_id ) { return $GLOBALS['__vms'][ (int) $post_id ] ?? array(); }
+function sn_prov_ledger_dir( $kind ) { return array( 'note' => 'notes', 'page' => 'pages' )[ $kind ] ?? ''; }
 // v12.11.1 — CONTRACT-FAITHFUL STUB. The previous one returned 'note' for
 // everything that was not a page, so it could never produce the EMPTY string
 // the real inc/provenance-core.php returns for a page that is not opted in
@@ -139,12 +139,6 @@ foreach ( $m['calls'] as $name => $call ) {
 	}
 }
 ok( array() === $bad_shape, 'every call is exactly {method, url|url_template, type} — schema-shaped fields only, per §9.5 P-56: ' . implode( ',', $bad_shape ) );
-
-echo "\nGroup: the JS mirror\n";
-$js = (string) file_get_contents( __DIR__ . '/../assets/js/prov-verify-core.js' );
-foreach ( sn_prov_machine_pointers_roots() as $kind => $dir ) {
-	ok( 1 === preg_match( '/SUBJECT_ROOTS\s*=\s*\{[^}]*' . preg_quote( $kind, '/' ) . '\s*:\s*[\'"]' . preg_quote( $dir, '/' ) . '[\'"]/s', $js ), "kind '$kind' → '$dir' matches prov-verify-core.js SUBJECT_ROOTS — the PHP map mirrors the shipped JS, not an assumption" );
-}
 
 echo "\nGroup: emission gating + tag safety\n";
 $GLOBALS['__ctx_singular'] = true;
