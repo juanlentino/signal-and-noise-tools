@@ -5,7 +5,7 @@
  * Required by site-redirects.php. Every function is prefixed `redirects_`.
  *
  * 2026-10-11 (no folds): what both leaves share stays here (the readings,
- * the confirm-carrying form, the 301/302 options, the `sn_edit` param). The
+ * the 301/302 options, the `sn_edit` param). The
  * Redirects ledger and its forms live in site-redirects-rules.php; the Broken
  * links ledger in site-broken-links-ledger.php and its probes in
  * site-broken-links-probes.php.
@@ -59,30 +59,6 @@ function redirects_data() {
 		'probes'     => $probes,
 		'probe_hits' => $hits,
 	);
-}
-
-/**
- * `snt_kit_form()` plus the two confirm attributes the helper does not take —
- * `os-confirm-title` and `os-confirm-label`, both in the framework's trigger
- * vocabulary — which the classic Delete button carries.
- *
- * @param string              $sn_action Handler action.
- * @param string              $inner     Painted fields.
- * @param array<string,mixed> $opts      As snt_kit_form(), plus confirm_title, confirm_label.
- * @return string
- */
-function redirects_form( $sn_action, $inner, array $opts = array() ) {
-	$html  = \snt_kit_form( $sn_action, $inner, $opts );
-	$extra = \snt_kit_attr(
-		array(
-			'os-confirm-title' => isset( $opts['confirm_title'] ) ? (string) $opts['confirm_title'] : null,
-			'os-confirm-label' => isset( $opts['confirm_label'] ) ? (string) $opts['confirm_label'] : null,
-		)
-	);
-	if ( '' === $extra || 0 !== strpos( $html, '<os-form' ) ) {
-		return $html; // Nothing to splice in, or snt_kit_form()'s shape changed underneath us — never inject blind.
-	}
-	return substr_replace( $html, $extra, strlen( '<os-form' ), 0 );
 }
 
 /**

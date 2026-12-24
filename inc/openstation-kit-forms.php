@@ -48,7 +48,8 @@ function snt_kit_hook_action( $sn_action ) {
  * pipeline, or `sn_action=<action>` for a form the leaf handles itself
  * (`pipeline` => `inline`). An `action` field routes to admin-post with no
  * declaration (snt_os_host_pipeline_for()). Options: submit (label), columns
- * (auto|1|2|3), confirm (question), danger, pipeline (`inline`), class,
+ * (auto|1|2|3), confirm (question), confirm_title, confirm_label, danger,
+ * busy (true: the form cannot be submitted), pipeline (`inline`), class,
  * inline (true: the compact one-button form, `.snt-form--inline` in
  * assets/os-app.css, sized to its button with no footer rule, a small
  * secondary button, or a danger outline with `danger`; several sit side by
@@ -79,7 +80,10 @@ function snt_kit_form( $sn_action, $inner, array $opts = array() ) {
 			// 480px form) instead of one 760px column beside an empty half.
 			'columns'           => (string) ( $opts['columns'] ?? 'auto' ),
 			'os-confirm'        => isset( $opts['confirm'] ) ? (string) $opts['confirm'] : null,
+			'os-confirm-title'  => isset( $opts['confirm_title'] ) ? (string) $opts['confirm_title'] : null,
+			'os-confirm-label'  => isset( $opts['confirm_label'] ) ? (string) $opts['confirm_label'] : null,
 			'os-confirm-danger' => ! empty( $opts['danger'] ),
+			'busy'              => ! empty( $opts['busy'] ),
 		),
 		$inner . $hidden
 	);

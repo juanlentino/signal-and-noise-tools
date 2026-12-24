@@ -156,31 +156,25 @@ function webhooks_secret_html( array $wh, $is_new ) {
 
 /**
  * The delete form: the classic's second submit button in the same form, as
- * its own `<os-form>` carrying the same confirm (question, title, label,
- * danger — the `os-confirm-*` family of the view vocabulary) and the id the
- * handler reads. Hand-tagged because snt_kit_form() has no title/label options.
+ * its own form carrying the same confirm (question, title, label, danger) and
+ * the id the handler reads.
  *
  * @param string $id Webhook id.
  * @return string
  */
 function webhooks_delete_form( $id ) {
-	$hidden = \snt_kit_field( 'hidden', 'action', '', 'sn_webhook_delete' )
-		. \snt_kit_field( 'hidden', '_wpnonce', '', \snt_kit_nonce( 'webhook_delete' ) )
-		. \snt_kit_field( 'hidden', 'webhook_id', '', $id );
-	return \snt_kit_tag(
-		'os-form',
+	return \snt_kit_form(
+		'webhook_delete',
+		'',
 		array(
-			'class'             => 'snt-form',
-			'os-action'         => 'post',
-			'submit-label'      => __( 'Delete', 'signal-and-noise-tools' ),
-			'show-reset'        => 'false',
-			'columns'           => '1',
-			'os-confirm'        => __( 'Pending retries will be dropped. This cannot be undone.', 'signal-and-noise-tools' ),
-			'os-confirm-title'  => __( 'Delete this webhook?', 'signal-and-noise-tools' ),
-			'os-confirm-label'  => __( 'Delete', 'signal-and-noise-tools' ),
-			'os-confirm-danger' => true,
-		),
-		$hidden
+			'hidden'        => array( 'webhook_id' => $id ),
+			'columns'       => '1',
+			'submit'        => __( 'Delete', 'signal-and-noise-tools' ),
+			'confirm'       => __( 'Pending retries will be dropped. This cannot be undone.', 'signal-and-noise-tools' ),
+			'confirm_title' => __( 'Delete this webhook?', 'signal-and-noise-tools' ),
+			'confirm_label' => __( 'Delete', 'signal-and-noise-tools' ),
+			'danger'        => true,
+		)
 	);
 }
 

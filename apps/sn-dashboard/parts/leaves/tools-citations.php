@@ -119,7 +119,7 @@ function paint_tools_citations( array $ctx ) {
 		. '<p class="snt-prose">' . \snt_kit_esc( __( 'Inbox:', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_code( function_exists( 'sn_cit_endpoint_url' ) ? sn_cit_endpoint_url() : '', false ) . '</p>'
 		. citations_table( $rows, (int) array_sum( array_intersect_key( $counts, array_flip( defined( 'SN_CIT_TIERS' ) ? SN_CIT_TIERS : array() ) ) ) )
 		. citations_approval_forms( $rows )
-		. citations_forget_form( $rows );
+		. citations_forget_form();
 	$out .= \snt_kit_section( __( 'Citations', 'signal-and-noise-tools' ), $body );
 	return $out;
 }

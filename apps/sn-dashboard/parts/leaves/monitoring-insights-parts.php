@@ -20,36 +20,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * `<os-form os-action="post" busy>` for Run Analysis. `snt_kit_form()` has no
- * `busy` option surface, and the classic leaf disables the submit button (not
- * just shows a notice) while the AI client is unavailable — `busy` is the
- * closest documented `<os-form>` prop that blocks submission, so this builds
- * the form by hand instead of inventing an attribute. Hidden fields mirror
- * `snt_kit_form()` exactly (action + its nonce).
- *
- * @param string $submit_label Submit label.
- * @param bool   $busy         Whether the form is gated.
- * @param string $inner        Painted fields.
- * @return string
- */
-function insights_run_form_tag( $submit_label, $busy, $inner ) {
-	$hidden = \snt_kit_tag( 'input', array( 'type' => 'hidden', 'name' => 'action', 'value' => 'sn_insights_run' ) )
-		. \snt_kit_tag( 'input', array( 'type' => 'hidden', 'name' => '_wpnonce', 'value' => \snt_kit_nonce( 'insights_run' ) ) );
-	return \snt_kit_tag(
-		'os-form',
-		array(
-			'class'        => 'snt-form',
-			'os-action'    => 'post',
-			'submit-label' => (string) $submit_label,
-			'show-reset'   => 'false',
-			'columns'      => '1',
-			'busy'         => (bool) $busy,
-		),
-		$inner . $hidden
-	);
-}
-
-/**
  * The Run Analysis section: the setup-steps notice when AI is unavailable
  * (two doors, same URLs as the classic leaf), the force-refresh checkbox once
  * a prior scan exists, and the gated submit.
@@ -75,7 +45,8 @@ function insights_run_form_html( $last, $ai_ready, $foot = '' ) {
 	if ( $last ) {
 		$fields .= \snt_kit_field( 'checkbox', 'force', __( 'Force fresh scan (ignore cache)', 'signal-and-noise-tools' ), false );
 	}
-	$form = insights_run_form_tag( $last ? __( 'Re-run analysis', 'signal-and-noise-tools' ) : __( 'Run Analysis', 'signal-and-noise-tools' ), ! $ai_ready, $fields );
+	// `busy` blocks the submit while the AI client is unavailable, as the classic leaf disables its button.
+	$form = \snt_kit_form( 'insights_run', $fields, array( 'columns' => '1', 'submit' => $last ? __( 'Re-run analysis', 'signal-and-noise-tools' ) : __( 'Run Analysis', 'signal-and-noise-tools' ), 'busy' => ! $ai_ready ) );
 	return \snt_kit_section(
 		__( 'Run Analysis', 'signal-and-noise-tools' ),
 		'<p class="snt-prose">' . \snt_kit_esc( __( 'Single AI call per scan. Returns zero or more unexplored open questions worth developing; "no angle worth a note right now" is a valid result. Re-runs within 7 days return the cached result unless you check "Force fresh scan".', 'signal-and-noise-tools' ) ) . '</p>' . $form . $foot
