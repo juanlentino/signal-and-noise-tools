@@ -4,21 +4,13 @@
  * made async by render hardening FIX 2).
  *
  * WHY THIS FILE EXISTS (adversarial-review fix 2):
- *   tests/contracts-stub.php Contract 5 asserts an INLINE COPY of the rollover
- *   dispatch — it never invokes the real snt_deploy_history_version_check().
- *   That is tautological: it stays green even if the real function moved the
- *   dispatch OUT of the `if ($dirty)` branch (which would fire a full cache
- *   purge on EVERY admin_init, not just on a real version change). This is the
- *   project's documented "verify impl contracts, test observable effects"
- *   failure mode.
- *
- *   So here we drive the REAL function through a DIRTY state (sentinel version
- *   differs from the on-disk version) and assert — via a spy on the
- *   `sn_purge_all_caches_result` filter — that a version change SCHEDULES the
- *   rollover (does NOT fire the filter inline on admin_init) and that the
- *   scheduled event's own handler, snt_deploy_history_purge_rollover_run(),
- *   fires the filter exactly once with `$args['template_overrides'] === false`
- *   when cron later invokes it.
+ *   Here we drive the REAL function, snt_deploy_history_version_check(),
+ *   through a DIRTY state (sentinel version differs from the on-disk version)
+ *   and assert — via a spy on the `sn_purge_all_caches_result` filter — that a
+ *   version change SCHEDULES the rollover (does NOT fire the filter inline on
+ *   admin_init) and that the scheduled event's own handler,
+ *   snt_deploy_history_purge_rollover_run(), fires the filter exactly once with
+ *   `$args['template_overrides'] === false` when cron later invokes it.
  *
  *   The function carries a `static $checked` short-circuit (it self-limits to
  *   one effective invocation per PHP request), so we can only meaningfully
@@ -32,7 +24,7 @@
  *
  * Pure-PHP CLI harness, modeled on the stub idiom of the former
  * tests/prepop-on-publish.php (removed with the auto-fill, 2026-10-05) +
- * the add_filter/apply_filters/has_filter simulator from tests/contracts-stub.php.
+ * the add_filter/apply_filters/has_filter simulator below.
  *
  * @since plugin v4.8.1
  */
@@ -54,7 +46,7 @@ $GLOBALS['__dh_theme_slug']     = 'signal-and-noise';
 $GLOBALS['__dh_theme_version']  = '9.9.0';
 $GLOBALS['__dh_purge_calls']    = array();    // every $args the spy received
 
-// ─── Filter simulator (from contracts-stub.php) ──────────────────────
+// ─── Filter simulator ─────────────────────────────────────────────────
 $GLOBALS['__test_filters'] = array();
 if ( ! function_exists( 'add_filter' ) ) {
 	function add_filter( $hook, $callback, $priority = 10, $accepted_args = 1 ) {

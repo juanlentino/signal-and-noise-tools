@@ -182,9 +182,7 @@ jobs:
           bash tools/fetch-mcp-adapter-test.sh "$RUNNER_TEMP"
           echo "SNT_MCP_ADAPTER=$RUNNER_TEMP/mcp-adapter" >> "$GITHUB_ENV"
       # Standalone fixture tests — each stubs its own WP functions, so no WP
-      # install or DB is needed. contracts-smoke.php is EXCLUDED: it requires a
-      # live WP env (wp-load.php) and is a manual `wp eval-file` run only — in CI
-      # it would no-op with "ABSPATH not set" and assert nothing (a false green).
+      # install or DB is needed.
       - name: Run standalone test sweep
         # The sweep logic lives in tests/run.sh, committed, so a local sweep and
         # CI apply the SAME gate. It used to be inline here, which meant anyone
