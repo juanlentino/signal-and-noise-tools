@@ -153,6 +153,10 @@ $r = modern( 'prompts/list' );
 ok( 'private' === ( $r['payload']['result']['cacheScope'] ?? '' ), 'prompts/list carries cache hints' );
 $r = modern( 'resources/list' );
 ok( 'private' === ( $r['payload']['result']['cacheScope'] ?? '' ), 'resources/list carries cache hints' );
+$r = modern( 'resources/read', array( 'uri' => 'sn://abilities-catalog' ), array( 'mcp-name' => 'sn://abilities-catalog' ) );
+ok( isset( $r['payload']['result']['contents'] ) && 'private' === ( $r['payload']['result']['cacheScope'] ?? '' ), 'resources/read answers the resource and carries cache hints' );
+$r = modern( 'prompts/get', array( 'name' => 'content-audit' ), array( 'mcp-name' => 'content-audit' ) );
+ok( isset( $r['payload']['result']['messages'] ) && ! isset( $r['payload']['result']['ttlMs'] ), 'prompts/get answers the prompt and carries no cache hints' );
 
 // --- the rw door threads through unchanged ---
 $body = json_encode( array( 'jsonrpc' => '2.0', 'id' => 9, 'method' => 'server/discover', 'params' => array( '_meta' => meta() ) ) );

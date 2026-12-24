@@ -22,6 +22,8 @@
  *
  * The Worker (sn-remote-mcp-worker, src/modern.mjs) is the same layer in
  * JavaScript; the two are kept check-for-check identical on purpose.
+ * After the checks, this file answers server/discover itself and wraps what
+ * sn_mcp_handle_request() answers to the other methods.
  *
  * @package SignalNoiseTools
  * @since 14.2.0
@@ -213,55 +215,30 @@ function sn_mcp_modern_handle( $headers, $decoded, $door = SN_MCP_DOOR_READ ) {
 	if ( null !== $refused ) {
 		return $refused;
 	}
-	$params = isset( $decoded['params'] ) && is_array( $decoded['params'] ) ? $decoded['params'] : array();
 
-	switch ( $method ) {
-		case 'server/discover':
-			return sn_mcp_modern_complete( $id, sn_mcp_discover_result(), $door, true );
-
-		case 'tools/list':
-			return sn_mcp_modern_complete( $id, sn_mcp_list_tools( $door ), $door, true );
-
-		case 'tools/call':
-			$call = sn_mcp_call_tool(
-				isset( $params['name'] ) ? $params['name'] : '',
-				isset( $params['arguments'] ) ? $params['arguments'] : array(),
-				$door
-			);
-			if ( isset( $call['error'] ) ) {
-				// The method exists; the tool named in its arguments does not.
-				// An RPC error at 200, exactly as the legacy path answers it.
-				return sn_mcp_modern_error( $id, $call['error']['code'], $call['error']['message'], 200 );
-			}
-			return sn_mcp_modern_complete( $id, $call['result'], $door );
-
-		case 'resources/list':
-			return sn_mcp_modern_complete( $id, sn_mcp_resources_list(), $door, true );
-
-		case 'resources/read':
-			$uri    = isset( $params['uri'] ) ? (string) $params['uri'] : '';
-			$result = sn_mcp_resource_read( $uri );
-			if ( null === $result ) {
-				return sn_mcp_modern_error( $id, -32602, 'Unknown resource: ' . $uri, 200 );
-			}
-			return sn_mcp_modern_complete( $id, $result, $door, true );
-
-		case 'prompts/list':
-			return sn_mcp_modern_complete( $id, sn_mcp_prompts_list(), $door, true );
-
-		case 'prompts/get':
-			$name   = isset( $params['name'] ) ? (string) $params['name'] : '';
-			$args   = isset( $params['arguments'] ) && is_array( $params['arguments'] ) ? $params['arguments'] : array();
-			$result = sn_mcp_prompt_get( $name, $args );
-			if ( null === $result ) {
-				return sn_mcp_modern_error( $id, -32602, 'Unknown prompt: ' . $name, 200 );
-			}
-			return sn_mcp_modern_complete( $id, $result, $door );
-
-		default:
-			// initialize, ping, notifications/* and the rest are not methods of
-			// this era. The spec pairs -32601 with 404 so a client can tell
-			// "modern server, unknown method" from "no endpoint here".
-			return sn_mcp_modern_error( $id, -32601, 'Method not found: ' . $method, 404 );
+	if ( 'server/discover' === $method ) {
+		return sn_mcp_modern_complete( $id, sn_mcp_discover_result(), $door, true );
 	}
+	// The other methods of this era, and whether the result carries cache hints.
+	$cacheable = array(
+		'tools/list'     => true,
+		'tools/call'     => false,
+		'resources/list' => true,
+		'resources/read' => true,
+		'prompts/list'   => true,
+		'prompts/get'    => false,
+	);
+	if ( ! isset( $cacheable[ $method ] ) ) {
+		// initialize, ping, notifications/* and the rest are not methods of
+		// this era. The spec pairs -32601 with 404 so a client can tell
+		// "modern server, unknown method" from "no endpoint here".
+		return sn_mcp_modern_error( $id, -32601, 'Method not found: ' . $method, 404 );
+	}
+	$answer = sn_mcp_handle_request( $decoded, $door );
+	if ( isset( $answer['error'] ) ) {
+		// The method exists; what its arguments name does not. An RPC error at
+		// 200, exactly as the legacy path answers it.
+		return sn_mcp_modern_error( $id, $answer['error']['code'], $answer['error']['message'], 200 );
+	}
+	return sn_mcp_modern_complete( $id, $answer['result'], $door, $cacheable[ $method ] );
 }
