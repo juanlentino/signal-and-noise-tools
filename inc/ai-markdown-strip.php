@@ -7,8 +7,8 @@
  * text — the owner's live screenshot (2026-07-18) showed "**Weekly Analytics
  * Digest**" with literal asterisks in the insights band. The marks must be
  * REMOVED at store/serve time, never escaped. Pure string transform, no WP
- * dependencies; shared by inc/analytics-narrator.php (digest + narrate run
- * paths) and inc/insights-narration.php (narration parse boundary).
+ * dependencies; shared by inc/analytics-narrator.php (digest run path) and
+ * inc/insights-narration.php (narration parse boundary).
  *
  * @package SignalNoiseTools
  * @since 9.64.2
@@ -67,7 +67,7 @@ function snt_ai_strip_markdown( $text ) {
  *
  * Pure string transform, no WP dependencies, same contract as the
  * stripper above. Shared by inc/insights-narration.php (parse boundary)
- * and inc/analytics-narrator.php (store boundaries).
+ * and inc/analytics-narrator.php (store boundary).
  *
  * @param string $text Model output destined for human eyes.
  * @return string The same prose, markup-free and spoof-character-free.
