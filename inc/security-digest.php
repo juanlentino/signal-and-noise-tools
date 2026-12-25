@@ -10,7 +10,7 @@
  * weeks: the zero week is the heartbeat that proves the pipeline is alive.
  *
  * Opt-in, default OFF (settings toggle on Settings > Notifications and reports), weekly
- * cron with the self-healing schedule-sync pattern from inc/insights-narration.php,
+ * cron with a self-healing schedule sync,
  * wp_mail() cloned from inc/api-rate-monitor.php. No AI anywhere in this path:
  * security observability must not fail when the AI client fails, and the email
  * must be verbatim-trustworthy.

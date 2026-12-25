@@ -71,9 +71,9 @@ function snt_ai_register_alt_text_model_route() {
  *
  * Short, mechanical prose one-liners a human judges at a glance — NOT the
  * structured-JSON suggesters (link/orphan/pair, whose parse-robustness we care
- * about) or the reasoning calls (insights, insights_narration, drift_detect,
- * release_notes), which stay on the default model. Filterable so a deployment
- * can add or drop economy features with no release.
+ * about) or the reasoning calls (insights, drift_detect, release_notes),
+ * which stay on the default model. Filterable so a deployment can add or drop
+ * economy features with no release.
  *
  * @since 9.26.0
  * @return string[] Economy feature labels (see snt_ai_generate_with_constraints $feature).

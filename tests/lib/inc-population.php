@@ -419,7 +419,7 @@ if ( ! function_exists( 'snt_test_insights_src' ) ) {
 	/**
 	 * The source of inc/insights.php AND its three parts files, for suites that
 	 * pin the module's text. Split 2026-10-14 (house line cap). Named, not
-	 * globbed: insights-admin.php, insights-narration.php and the other
+	 * globbed: insights-admin.php and the other
 	 * insights-*.php files are separate modules. A missing file returns '' so
 	 * every presence pin goes red rather than passing on a partial read.
 	 *

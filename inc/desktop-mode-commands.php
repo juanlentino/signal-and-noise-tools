@@ -69,7 +69,6 @@ add_action( 'init', function() {
 		// (glance = widget/badge, one-shot = command, review/config = iframe).
 		array( 'slug' => 'sn-cmd-health-scan',    'label' => 'SN: Run health scan',      'description' => 'Run the full check suite now instead of waiting on the 24h cache.',        'icon' => 'dashicons-heart' ),
 		array( 'slug' => 'sn-cmd-insights-scan',  'label' => 'SN: Run insights scan',    'description' => 'Refresh the AI insights corpus scan now.',                                  'icon' => 'dashicons-lightbulb' ),
-		array( 'slug' => 'sn-cmd-narration',      'label' => 'SN: Run narration',        'description' => 'Regenerate the analytics narration now.',                                   'icon' => 'dashicons-format-chat' ),
 		array( 'slug' => 'sn-cmd-prune-tags',     'label' => 'SN: Prune unused tags',    'description' => 'Delete tags with zero published posts.',                                    'icon' => 'dashicons-tag' ),
 		array( 'slug' => 'sn-cmd-anchor-sweep',   'label' => 'SN: Sweep anchors',        'description' => 'Ask the provenance Worker to upgrade pending Bitcoin anchors now.',         'icon' => 'dashicons-admin-links' ),
 

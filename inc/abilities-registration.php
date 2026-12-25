@@ -20,8 +20,6 @@
  *     + run-cron-event (v4.6.0).
  *   - inc/abilities-insights.php              — 2 abilities: Content Opportunity
  *     Advisor scan + last-result.
- *   - inc/abilities-narration.php             — 2 abilities: weekly analytics
- *     digest run + get (v7.0.0).
  *   - inc/abilities-audit.php                 — 3 abilities: consolidated
  *     audit-log read (view=summary|counters|logins) + prune + CSV/JSON export.
  *   - inc/abilities-block-migrations.php      — 2 abilities: block-migration
@@ -76,7 +74,6 @@ require_once __DIR__ . '/abilities-system.php';
 require_once __DIR__ . '/abilities-content.php';
 require_once __DIR__ . '/abilities-cron.php';
 require_once __DIR__ . '/abilities-insights.php';
-require_once __DIR__ . '/abilities-narration.php';        // v7.0.0: 2 abilities (run + get the weekly analytics digest)
 require_once __DIR__ . '/abilities-audit.php';
 require_once __DIR__ . '/abilities-ai-post-editor.php';
 require_once __DIR__ . '/abilities-ai-health.php';

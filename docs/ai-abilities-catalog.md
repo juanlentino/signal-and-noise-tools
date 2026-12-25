@@ -72,7 +72,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/get-insights` | Get Last Insights Scan | diagnostics | — |
 | `signal-noise/get-machine-readers-crosstab` | Get Machine Readers Crosstab | analytics | READ |
 | `signal-noise/get-machine-readers-summary` | Get Machine Readers Summary | analytics | — |
-| `signal-noise/get-narration` | Get Weekly Analytics Digest | diagnostics | — |
 | `signal-noise/get-post-content` | Fetch full bodies for a bounded set of posts | tools | — |
 | `signal-noise/get-rights-reads` | Get Rights Reads | analytics | READ |
 | `signal-noise/get-rss-stats` | Get RSS feed activity statistics | diagnostics | — |
@@ -122,7 +121,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/run-cron-event` | Run a scheduled cron event now | maintenance | — |
 | `signal-noise/run-health-scan` | Run a health scan now | maintenance | — |
 | `signal-noise/run-insights-scan` | Run Insights Synthesis Scan | diagnostics | — |
-| `signal-noise/run-narration` | Generate Weekly Analytics Digest | diagnostics | — |
 | `signal-noise/schedule-cron-event` | Schedule a cron event to run soon | maintenance | — |
 | `signal-noise/search-coverage` | Search Console: index coverage per post (stored) | diagnostics | READ |
 | `signal-noise/search-crossexam` | Search Console x crawler ledger: do the instruments agree? | diagnostics | READ |

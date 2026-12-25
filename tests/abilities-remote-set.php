@@ -105,7 +105,6 @@ require __DIR__ . '/../inc/abilities-remote-set.php';
 // Admin registrations, required for the parity + execute-sharing groups.
 require __DIR__ . '/../inc/abilities-analytics.php';
 require __DIR__ . '/../inc/abilities-insights.php';
-require __DIR__ . '/../inc/abilities-narration.php';
 require __DIR__ . '/../inc/uptime-status.php';
 require __DIR__ . '/../inc/abilities-health.php';
 require __DIR__ . '/../inc/abilities-content.php';
