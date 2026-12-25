@@ -76,26 +76,22 @@ function sn_mcp_telemetry_insert_row( $row ) {
 		$table,
 		array(
 			'ts'           => $row['ts'],
-			'layer'        => $row['layer'],
 			'door'         => $row['door'],
 			'actor'        => $row['actor'],
 			'tool_name'    => $row['tool_name'],
 			'args_shape'   => $row['args_shape'],
-			'args_hash'    => $row['args_hash'],
 			'outcome'      => $row['outcome'],
 			'refusal_gate' => $row['refusal_gate'],
 			'latency_ms'   => $row['latency_ms'],
-			'result_count' => $row['result_count'],
-			'candidate_id' => $row['candidate_id'],
 			'change_type'  => $row['change_type'] ?? null,
 			'dimensions'   => $row['dimensions'] ?? null,
 			'error_code'   => $row['error_code'] ?? null,
 			'error_detail' => $row['error_detail'] ?? null,
 			'error_status' => $row['error_status'] ?? null,
 		),
-		// v13.48.0: 17 columns, 17 formats. The count pin exists because a new
-		// column without its %s misbinds every column after it.
-		array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%d' )
+		// 13 columns, 13 formats. The count pin exists because a new column
+		// without its %s misbinds every column after it.
+		array( '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d' )
 	);
 }
 
@@ -272,7 +268,6 @@ function sn_mcp_telemetry_maybe_prune() {
  * @param string      $outcome      'ok'|'schema_error'|'not_found'|'refused'|'server_error'.
  * @param string|null $refusal_gate
  * @param int         $latency_ms
- * @param int|null    $result_count
  * @param string|null $error_code   Captured by the WP_Error classifier before
  *                                  the result is flattened to message-only.
  * @param string|null $error_detail DIAGNOSTIC ONLY — the WP_Error's message.
@@ -281,7 +276,7 @@ function sn_mcp_telemetry_maybe_prune() {
  *                                  Never aggregated. @since v13.48.0.
  * @return void
  */
-function sn_mcp_telemetry_record( $tool_name, $arguments, $door, $outcome, $refusal_gate, $latency_ms, $result_count = null, $error_code = null, $error_detail = null, $error_status = null ) {
+function sn_mcp_telemetry_record( $tool_name, $arguments, $door, $outcome, $refusal_gate, $latency_ms, $error_code = null, $error_detail = null, $error_status = null ) {
 	if ( ! sn_mcp_telemetry_enabled() ) {
 		return;
 	}
@@ -293,11 +288,9 @@ function sn_mcp_telemetry_record( $tool_name, $arguments, $door, $outcome, $refu
 			sn_mcp_telemetry_actor(),
 			(string) $tool_name,
 			sn_mcp_telemetry_args_shape( $args ),
-			sn_mcp_telemetry_args_hash( $args ),
 			(string) $outcome,
 			$refusal_gate,
 			(int) $latency_ms,
-			$result_count,
 			sn_mcp_telemetry_change_type( $args, (string) $tool_name ),
 			$error_code,
 			sn_mcp_telemetry_dimensions( $args, (string) $tool_name ),

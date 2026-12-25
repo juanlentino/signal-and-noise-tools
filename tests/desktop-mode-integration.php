@@ -1921,7 +1921,6 @@ $purge_kept = array(
 	'assets/desktop-mode.js'         => "slug: 'sn-cmd-purge-caches'",
 	'inc/desktop-mode-commands.php'  => "'slug' => 'sn-cmd-purge-caches'",
 	'inc/abilities-system.php'       => "wp_register_ability( 'signal-noise/purge-all-caches'",
-	'inc/admin-post-handler.php'     => "'purge_caches'               => 'sn_handle_purge_caches'",
 );
 foreach ( $purge_kept as $purge_file => $purge_needle ) {
 	ok( false !== strpos( $purge_read( $purge_file ), $purge_needle ), "$purge_file still carries the purge command ($purge_needle)" );

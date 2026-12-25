@@ -605,7 +605,7 @@ function snt_watch_ripe_rights_evidence( $watch, $now, $state = null ) {
 		$state = array(
 			'pending' => sn_rights_evidence_pending(),
 			'swings'  => sn_rights_evidence_swing_months(),
-			'reasons' => array_intersect_key( sn_rights_evidence_hold_reasons(), array_flip( sn_rights_evidence_held( false ) ) ),
+			'reasons' => array_intersect_key( sn_rights_evidence_hold_reasons(), array_flip( sn_rights_evidence_held() ) ),
 		);
 	}
 	$parts = array();

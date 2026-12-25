@@ -114,25 +114,36 @@ ok( count( $GLOBALS['__scheduled'] ) === 0, 'enqueue: disabled → schedules not
 unset( $GLOBALS['__enabled'] );
 
 // ── PING (cron callback) ────────────────────────────────────────────
+$log = tempnam( sys_get_temp_dir(), 'sn-websub' );
+ini_set( 'log_errors', '1' );
+ini_set( 'error_log', $log );
+/** Ping once and return what the ping wrote to the error log. */
+function sn_ws_logged() {
+	file_put_contents( $GLOBALS['log'], '' );
+	sn_websub_ping();
+	return (string) file_get_contents( $GLOBALS['log'] );
+}
 $GLOBALS['__remote_post'] = array();
-unset( $GLOBALS['__options'][ SN_WEBSUB_RESULT_OPT ] );
-sn_websub_ping();
+$logged                   = sn_ws_logged();
 ok( count( $GLOBALS['__remote_post'] ) === 1, 'ping: makes one POST to the hub' );
 ok( $GLOBALS['__remote_post'][0]['url'] === 'https://pubsubhubbub.appspot.com/', 'ping: POSTs to the configured hub' );
 ok( strpos( (string) $GLOBALS['__remote_post'][0]['args']['body'], 'hub.mode=publish' ) === 0, 'ping: body is the publish notification' );
 ok( (int) ( $GLOBALS['__remote_post'][0]['args']['redirection'] ?? -1 ) === 0, 'ping: redirection=0 (no internal-redirect follow)' );
-$res = get_option( SN_WEBSUB_RESULT_OPT );
-ok( is_array( $res ) && (int) $res['code'] === 200, 'ping: records the HTTP result' );
+ok( '' === $logged && array() === $GLOBALS['__options'], 'ping: a hub that answers leaves nothing stored and nothing in the error log' );
+$GLOBALS['__remote_post_return'] = array( 'response' => array( 'code' => 503 ) );
+ok( 1 === substr_count( sn_ws_logged(), '[sn-websub] the hub ping failed: HTTP 503' ), 'ping: a refused ping is one line in the error log' );
+$GLOBALS['__remote_post_return'] = new WP_Error( 'http', 'timed out' );
+ok( 1 === substr_count( sn_ws_logged(), '[sn-websub] the hub ping failed: timed out' ), 'ping: so is a hub that does not answer' );
+$GLOBALS['__remote_post_return'] = null;
 
-// ping: SSRF-blocked hub → no POST, error recorded.
+// ping: SSRF-blocked hub → no POST, one line in the error log.
 $GLOBALS['__remote_post'] = array();
 $GLOBALS['__hub'] = 'https://metadata.internal/';
 $GLOBALS['__blocked_hosts'] = array( 'metadata.internal' );
-unset( $GLOBALS['__options'][ SN_WEBSUB_RESULT_OPT ] );
-sn_websub_ping();
+$logged = sn_ws_logged();
 ok( count( $GLOBALS['__remote_post'] ) === 0, 'ping: SSRF-blocked hub → no POST (fail closed)' );
-$res = get_option( SN_WEBSUB_RESULT_OPT );
-ok( is_array( $res ) && '' !== (string) $res['error'], 'ping: blocked hub records an error' );
+ok( 1 === substr_count( $logged, '[sn-websub] the hub was not pinged' ), 'ping: a blocked hub is one line in the error log' );
+unlink( $log );
 unset( $GLOBALS['__hub'], $GLOBALS['__blocked_hosts'] );
 
 // ping: disabled → no POST.

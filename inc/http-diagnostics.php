@@ -151,27 +151,6 @@ function sn_httpdiag_sanitize_pagenow( $pagenow ) {
 }
 
 /**
- * A stored "screen" label as it should read. Entries written before
- * 2026-10-16 ran $pagenow through sanitize_key(), which drops the dot:
- * "admin.php" was stored as "adminphp". Every wp-admin $pagenow is a
- * "*.php" basename, so a file part ending in "php" with no dot in it can only
- * be one of those, and the dot goes back in front of that "php". Nothing else
- * is changed; a label already carrying a dot is returned as is.
- *
- * @param string $screen A stored label, e.g. "adminphp?page=mailpoet-settings".
- * @return string e.g. "admin.php?page=mailpoet-settings"
- */
-function sn_httpdiag_screen_display( $screen ) {
-	$screen = (string) $screen;
-	$cut    = strpos( $screen, '?' );
-	$file   = false === $cut ? $screen : substr( $screen, 0, $cut );
-	if ( ! preg_match( '/^([a-z0-9_-]+)php$/', $file, $m ) ) {
-		return $screen;
-	}
-	return $m[1] . '.php' . ( false === $cut ? '' : substr( $screen, $cut ) );
-}
-
-/**
  * Build the sanitized "screen" label for one logged entry: $pagenow
  * (sn_httpdiag_sanitize_pagenow(), dot kept) plus whichever of
  * SN_HTTPDIAG_SCREEN_QUERY_KEYS are present, each sanitize_key()'d. Every OTHER query key is dropped outright — a hostile
@@ -521,7 +500,7 @@ if ( function_exists( 'add_action' ) ) {
 
 				$label = sprintf(
 					'%s — %ss',
-					sn_httpdiag_screen_display( (string) ( $entry['screen'] ?? '' ) ),
+					(string) ( $entry['screen'] ?? '' ),
 					number_format( (float) ( $entry['wall_s'] ?? 0 ), 2 )
 				);
 				$age = sn_httpdiag_format_age( $entry['t'] ?? null, $now );

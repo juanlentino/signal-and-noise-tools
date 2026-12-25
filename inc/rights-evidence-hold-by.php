@@ -10,10 +10,7 @@
  * stay until the owner lifts them. The strongest mark wins, whichever came
  * first.
  *
- * A hold stored before holds were marked is the rule's when every reason it
- * carries is one the old jump rule wrote (that rule held a month for a train
- * count that moved more than 3x; it holds nothing now), and the owner's
- * otherwise.
+ * A hold with no mark is the owner's.
  *
  * @package SignalNoiseTools
  * @since Unreleased
@@ -26,9 +23,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Who can place a hold, weakest first. */
 const SN_RIGHTS_EVIDENCE_HOLD_BY = array( 'rule', 'worker', 'owner' );
 
-/** A hold reason the old jump rule wrote. */
-const SN_RIGHTS_EVIDENCE_OLD_JUMP = '/^[a-z0-9-]+ crawling\.train moved from \d+ in \d{4}-\d{2} to \d+, more than \d+x/';
-
 /**
  * Who placed a month's hold: rule, worker or owner; '' when it is not held.
  *
@@ -36,15 +30,11 @@ const SN_RIGHTS_EVIDENCE_OLD_JUMP = '/^[a-z0-9-]+ crawling\.train moved from \d+
  * @return string
  */
 function sn_rights_evidence_hold_by( $ym ) {
-	if ( ! in_array( $ym, sn_rights_evidence_held( false ), true ) ) {
+	if ( ! in_array( $ym, sn_rights_evidence_held(), true ) ) {
 		return '';
 	}
 	$by = ( (array) get_option( 'sn_rights_evidence_hold_by', array() ) )[ $ym ] ?? '';
-	if ( in_array( $by, SN_RIGHTS_EVIDENCE_HOLD_BY, true ) ) {
-		return $by;
-	}
-	$reasons = array_map( 'strval', (array) ( sn_rights_evidence_hold_reasons()[ $ym ] ?? array() ) );
-	return $reasons && ! preg_grep( SN_RIGHTS_EVIDENCE_OLD_JUMP, $reasons, PREG_GREP_INVERT ) ? 'rule' : 'owner';
+	return in_array( $by, SN_RIGHTS_EVIDENCE_HOLD_BY, true ) ? $by : 'owner';
 }
 
 /**
@@ -68,7 +58,7 @@ function sn_rights_evidence_hold_mark( $ym, $was, $by ) {
  * @param string $ym YYYY-MM.
  */
 function sn_rights_evidence_release_hold( $ym ) {
-	update_option( 'sn_rights_evidence_hold', array_values( array_diff( sn_rights_evidence_held( false ), array( $ym ) ) ), false );
+	update_option( 'sn_rights_evidence_hold', array_values( array_diff( sn_rights_evidence_held(), array( $ym ) ) ), false );
 	foreach ( array( 'sn_rights_evidence_hold_reasons', 'sn_rights_evidence_hold_by' ) as $option ) {
 		$all = (array) get_option( $option, array() );
 		unset( $all[ $ym ] );

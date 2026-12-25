@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise: MCP Layer B telemetry, the pure call-shape helpers (elapsed, args shape and hash, change type, dimensions, error code, detail and status, result count).
+ * Signal & Noise: MCP Layer B telemetry, the pure call-shape helpers (elapsed, args shape, change type, dimensions, error code, detail and status).
  *
  * Split from inc/mcp/mcp-telemetry.php (house line cap, 2026-10-14); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -334,32 +334,4 @@ function sn_mcp_telemetry_error_status_allowed( $status ) {
 		return null;
 	}
 	return $status;
-}
-
-/**
- * sha256 of the JSON-encoded arguments. Never reversible into the source
- * values by design (a hash, not the spec's original base64 prefix).
- *
- * @param mixed $args
- * @return string
- */
-function sn_mcp_telemetry_args_hash( $args ) {
-	$clean = is_array( $args ) ? $args : array();
-	$json  = function_exists( 'wp_json_encode' ) ? wp_json_encode( $clean ) : json_encode( $clean );
-	return hash( 'sha256', (string) $json );
-}
-
-/**
- * Trivial top-level result count: only when the ability's raw output is a
- * plain (list-shaped) PHP array — never introspects nested shapes. Anything
- * else (assoc array, scalar, object, null) is NULL, not guessed.
- *
- * @param mixed $out The ability's raw execute() output (pre-wrap).
- * @return int|null
- */
-function sn_mcp_telemetry_result_count( $out ) {
-	if ( ! is_array( $out ) ) {
-		return null;
-	}
-	return array_is_list( $out ) ? count( $out ) : null;
 }

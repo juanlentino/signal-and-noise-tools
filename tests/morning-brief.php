@@ -63,10 +63,7 @@ function sn_bing_url_info_label( $a ) { return is_array( $a ) ? 'Bing crawled ' 
 
 function sn_health_last_scan() { return array( 'scanned_at' => 100, 'checks' => array( 'links' => array(), 'seo' => array() ) ); }
 function sn_health_finding_total( $scan ) { return 2; }
-// #1190: mirrors the real production shape -- all four advisory keys live on
-// the `worklist` surface, so the default $surface = 'health' counts none of
-// them (structural 0) and only $surface = null (every surface) sees them.
-function sn_health_advisory_total( $scan, $surface = 'health' ) { return null === $surface ? 4 : 0; }
+function sn_health_advisory_total( $scan ) { return 4; }
 function snt_cron_get_events_impl() {
 	return array(
 		array( 'hook' => 'sn_one', 'is_sn_owned' => true, 'has_handler' => true ),
@@ -96,7 +93,7 @@ echo "\nTest: default and collector\n";
 ok( false === snt_morning_brief_enabled(), 'new mail surface defaults off' );
 $data = snt_morning_brief_collect();
 ok( 2 === $data['health']['findings'] && 4 === $data['health']['advisories'],
-	'#1190: collector counts advisories on the `worklist` surface (via $surface=null), not the health-only default' );
+	'#1190: the collector carries the count of sn_health_advisory_total()' );
 ok( 2 === $data['cron']['total'] && 1 === $data['cron']['failed'], 'collector reads cron events and real history shape' );
 ok( 1 === $data['uptime']['up'] && 1 === $data['uptime']['attention'], 'collector summarizes uptime rows' );
 ok( 'available' === $data['deploy']['plugin']['state'], 'collector reads deploy status helper' );

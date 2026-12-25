@@ -18,7 +18,7 @@ Anthropic's Claude through WordPress's AI Client, with the default model pinned 
 
 ### An embedding model relates
 
-Cloudflare Workers AI (`@cf/baai/bge-base-en-v1.5`) turns each note into a vector, cached on the content hash plus the model id so a model swap can never silently inflate a score. The `ml-*` kernel reads those vectors for the related-notes manifest the theme renders, cousins (notes closer than they should be, a health check), semantic drift between a note's title and its body, publishing cadence, keyword candidates, link isolation and paths through the corpus, reader anomalies (a note read in a way its neighbours are not), and draft echoes (a draft whose nearest published note is too near). Nothing here generates a word.
+Cloudflare Workers AI (`@cf/baai/bge-base-en-v1.5`) turns each note into a vector, cached on the content hash plus the model id so a model swap can never silently inflate a score. The `ml-*` kernel reads those vectors for the related-notes manifest the theme renders, cousins (notes closer than they should be, a health check), semantic drift between a note's title and its body, publishing cadence, keyword candidates, the link graph and paths through the corpus, reader anomalies (a note read in a way its neighbours are not), and draft echoes (a draft whose nearest published note is too near). Nothing here generates a word.
 
 ### Jev judges
 

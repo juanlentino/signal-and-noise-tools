@@ -194,16 +194,10 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 		}
 		if ( function_exists( 'sn_mcp_telemetry_record' ) && function_exists( 'sn_mcp_telemetry_classify_wp_error' ) ) {
 			$sn_mcp_telemetry_class = sn_mcp_telemetry_classify_wp_error( $out );
-			sn_mcp_telemetry_record( $tool_name, $args, $door, $sn_mcp_telemetry_class['outcome'], $sn_mcp_telemetry_class['refusal_gate'], sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ), null, $sn_mcp_telemetry_class['error_code'], $sn_mcp_telemetry_class['error_detail'] ?? null, $sn_mcp_telemetry_class['error_status'] ?? null );
+			sn_mcp_telemetry_record( $tool_name, $args, $door, $sn_mcp_telemetry_class['outcome'], $sn_mcp_telemetry_class['refusal_gate'], sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ), $sn_mcp_telemetry_class['error_code'], $sn_mcp_telemetry_class['error_detail'] ?? null, $sn_mcp_telemetry_class['error_status'] ?? null );
 		}
 		return array( 'result' => sn_mcp_error_result( $out->get_error_message() ) );
 	}
-
-	// Telemetry's result_count is measured against the ability's RAW output —
-	// before the {result: ...} wrap below can turn a list-shaped root into an
-	// assoc array keyed "result", which would make every wrapped tool read as
-	// "not a list" regardless of what it actually returned.
-	$sn_mcp_telemetry_result_count = function_exists( 'sn_mcp_telemetry_result_count' ) ? sn_mcp_telemetry_result_count( $out ) : null;
 
 	// Same rule as the advertised schema (sn_mcp_project_output_schema): wrap the
 	// raw output in {result: ...} when its schema root doesn't guarantee an
@@ -235,7 +229,7 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 				sn_mcp_rw_audit_record( $slug, $args, 'error', new WP_Error( 'sn_mcp_output_schema_mismatch', $sn_mcp_violation ) );
 			}
 			if ( function_exists( 'sn_mcp_telemetry_record' ) ) {
-				sn_mcp_telemetry_record( $tool_name, $args, $door, 'server_error', null, sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ), null, 'sn_mcp_output_schema_mismatch', $sn_mcp_violation, 500 );
+				sn_mcp_telemetry_record( $tool_name, $args, $door, 'server_error', null, sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ), 'sn_mcp_output_schema_mismatch', $sn_mcp_violation, 500 );
 			}
 			return array( 'result' => sn_mcp_error_result( 'Output schema mismatch for ' . $tool_name . ': ' . $sn_mcp_violation ) );
 		}
@@ -248,7 +242,7 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 		sn_mcp_rw_audit_record( $slug, $args, 'ok' );
 	}
 	if ( function_exists( 'sn_mcp_telemetry_record' ) ) {
-		sn_mcp_telemetry_record( $tool_name, $args, $door, 'ok', null, sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ), $sn_mcp_telemetry_result_count );
+		sn_mcp_telemetry_record( $tool_name, $args, $door, 'ok', null, sn_mcp_telemetry_elapsed_ms( $sn_mcp_telemetry_t0 ) );
 	}
 
 	return array( 'result' => sn_mcp_success_result( $out ) );

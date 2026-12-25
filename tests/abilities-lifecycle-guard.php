@@ -24,7 +24,7 @@
  *   sn_mcp_is_allowed( $slug, $door )                    -> bool
  *   sn_mcp_rw_kill_switch_engaged()                      -> bool
  *   sn_mcp_rw_audit_record( $slug, $args, $outcome, $error_source = null )
- *   sn_mcp_telemetry_record( $tool, $args, $door, $outcome, $refusal_gate, $latency_ms, $result_count = null,
+ *   sn_mcp_telemetry_record( $tool, $args, $door, $outcome, $refusal_gate, $latency_ms,
  *                            $error_code = null, $error_detail = null, $error_status = null )
  *   sn_mcp_telemetry_classify_wp_error( $err )           -> array{outcome,refusal_gate,error_code,error_detail,error_status}
  *
@@ -75,17 +75,16 @@ function sn_mcp_rw_kill_switch_engaged() { return $GLOBALS['__rw_kill_engaged'];
 function sn_mcp_rw_audit_record( $slug, $args, $outcome, $error_source = null ) {
 	$GLOBALS['__audit_rows'][] = array( 'slug' => $slug, 'args' => $args, 'outcome' => $outcome, 'error_source' => $error_source );
 }
-function sn_mcp_telemetry_record( $tool_name, $arguments, $door, $outcome, $refusal_gate, $latency_ms, $result_count = null, $error_code = null, $error_detail = null, $error_status = null ) {
+function sn_mcp_telemetry_record( $tool_name, $arguments, $door, $outcome, $refusal_gate, $latency_ms, $error_code = null, $error_detail = null, $error_status = null ) {
 	$GLOBALS['__telemetry_rows'][] = array(
 		'tool_name' => $tool_name, 'door' => $door, 'outcome' => $outcome,
-		'refusal_gate' => $refusal_gate, 'latency_ms' => $latency_ms, 'result_count' => $result_count,
+		'refusal_gate' => $refusal_gate, 'latency_ms' => $latency_ms,
 		'error_code' => $error_code, 'error_detail' => $error_detail, 'error_status' => $error_status,
 	);
 }
 // v13.48.0: models the REAL five-key classifier shape. A stub that kept the
 // three-key shape would let the guard drop the diagnostic pair and stay green.
 function sn_mcp_telemetry_classify_wp_error( $err ) { return array( 'outcome' => 'server_error', 'refusal_gate' => null, 'error_code' => 'snt_stub_failure', 'error_detail' => 'stub failure detail', 'error_status' => 500 ); }
-function sn_mcp_telemetry_result_count( $out ) { return is_array( $out ) ? count( $out ) : null; }
 
 require dirname( __DIR__ ) . '/inc/abilities-lifecycle-guard.php';
 
@@ -239,7 +238,7 @@ ok( $out === $ret, 'observer: result passes through by identity' );
 ok( 1 === count( $GLOBALS['__telemetry_rows'] ), 'observer: direct execution recorded once' );
 $row = $GLOBALS['__telemetry_rows'][0];
 ok( 'direct' === $row['door'], 'observer: direct executions carry door=direct (MCP rows stay distinguishable)' );
-ok( 'ok' === $row['outcome'] && 2 === $row['result_count'], 'observer: ok outcome with raw result_count' );
+ok( 'ok' === $row['outcome'] && null === $row['error_code'], 'observer: ok outcome, no error code' );
 ok( is_int( $row['latency_ms'] ) && $row['latency_ms'] >= 0, 'observer: latency measured from wp_pre_execute_ability' );
 ok( array() === $GLOBALS['__audit_rows'], 'observer: read-class direct execution writes no rw audit row' );
 // 2026-10-12 audit: the remote bridge dispatches through execute() too, and its

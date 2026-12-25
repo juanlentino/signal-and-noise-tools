@@ -8,7 +8,6 @@
  * Core's own update-core.php?force-check=1 needs no nonce — it is gated by
  * the update_core capability — so the plugin's cache clear runs there
  * (load-update-core.php) and every "check updates" link points there.
- * The admin-post handler stays for bookmarks.
  *
  * Run: php tests/force-check-no-nonce.php
  */
@@ -23,8 +22,7 @@ foreach ( array( 'inc/admin-tab-dashboard.php' ) as $f ) { // inc/dash-api-summa
 	// The module is a shell plus three parts files (split 2026-10-16), read whole.
 	require_once __DIR__ . '/lib/inc-population.php';
 	$src = 'inc/admin-tab-dashboard.php' === $f ? snt_test_admin_tab_dashboard_src() : (string) file_get_contents( $root . '/' . $f );
-	// The handler's own registration and its check_admin_referer are allowed; a wp_nonce_url() LINK to it is not.
-	ok( '' !== $src && 0 === preg_match( "/wp_nonce_url\\(\\s*admin_url\\(\\s*'admin-post\\.php\\?action=sn_force_update_check'/", $src ), "$f builds no nonce link to the force-check door" );
+	ok( '' !== $src && false === strpos( $src, 'sn_force_update_check' ), "$f names no nonce door for the check" );
 	ok( false !== strpos( $src, "update-core.php?force-check=1" ), "$f links to core's nonce-free force-check" );
 }
 

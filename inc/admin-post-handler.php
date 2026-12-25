@@ -32,11 +32,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sn_admin_post_handlers() {
 	return array(
 		'clear_overrides'            => 'sn_handle_clear_overrides',
-		'purge_caches'               => 'sn_handle_purge_caches',
 		'full_reset'                 => 'sn_handle_full_reset',
 		'save_identity'              => 'sn_handle_save_identity',
 		'save_login'                 => 'sn_handle_save_login',
-		'cf_purge_now'               => 'sn_handle_cf_purge_now',
 		'cf_monitor_refresh'         => 'sn_handle_cf_monitor_refresh', // 14.9.0
 		// 15.2.0: cf_save, analytics_save, analytics_use_central_token and
 		// monitoring_save left the map with their forms; the keyring's two

@@ -7,11 +7,9 @@
  * two-column shell: the intro, the Credentials form (`sn_action=cf_save`,
  * fields `sn_cf_token` / `sn_cf_zone`, each locked to a disabled input by its
  * wp-config constant), the folded Post-purge probes table, and in the rail the
- * cache status box and the Purge Everything Now card (`sn_action=cf_purge_now`,
- * disabled until configured). Same readings (the token, the zone,
- * SN_CF_LAST_PURGE_OPT, SN_CF_PROBE_LOG_OPT), same forms, same handlers; the
- * kit's parts instead of wp-admin's, on two rows of paired boxes since 17.4.1
- * (#1573).
+ * cache status box. Same readings (the token, the zone, SN_CF_LAST_PURGE_OPT,
+ * SN_CF_PROBE_LOG_OPT), same forms, same handlers; the kit's parts instead of
+ * wp-admin's, on two rows of paired boxes since 17.4.1 (#1573).
  *
  * 2026-10-16 (leaf anatomy, docs/kit-leaf-anatomy.md): a Status card leads
  * (one status line; the analytics-token warning hoisted out of Credentials),

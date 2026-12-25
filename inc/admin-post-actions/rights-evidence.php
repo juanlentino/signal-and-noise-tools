@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_rights_evidence_request_month( array $src ) {
 	$ym = sanitize_text_field( wp_unslash( (string) ( $src['month'] ?? '' ) ) );
-	return function_exists( 'sn_rights_evidence_held' ) && in_array( $ym, sn_rights_evidence_held( false ), true ) ? $ym : '';
+	return function_exists( 'sn_rights_evidence_held' ) && in_array( $ym, sn_rights_evidence_held(), true ) ? $ym : '';
 }
 
 /**

@@ -121,8 +121,8 @@ add_action( 'init', function() {
  * COMMAND IMPLEMENTATIONS
  *
  * Pure functions returning array (success payload) or WP_Error. Only the
- * impls with live callers remain: snt_cmd_impl_force_check (dashboard
- * button + ability) and snt_cmd_impl_rss_stats (abilities-content). The
+ * impls with live callers remain: snt_cmd_impl_force_check (the Updates
+ * screen, the admin bar and an ability) and snt_cmd_impl_rss_stats (abilities-content). The
  * purge-caches / clear-overrides siblings were deleted in v9.75.0 — their
  * ability execute callbacks apply the sn_*_result filters directly, and
  * the legacy /cmd/* REST routes that once shared them left in v7.0.0.
@@ -133,7 +133,7 @@ add_action( 'init', function() {
 
 /**
  * Force-check: clear all "is there a new version?" caches. Single source of
- * truth — the admin dashboard's force-check button handler also calls this.
+ * truth for every caller.
  *
  * v4.1.1 (D-01): The GHA runs cache (deploy history) is intentionally NOT
  * cleared here. Clearing it would force a 60/h GitHub API request without

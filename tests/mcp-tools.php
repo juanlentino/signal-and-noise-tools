@@ -551,7 +551,7 @@ function rest_validate_value_from_schema( $value, $schema, $param = '' ) {
 // Telemetry capture — the wrapper's calls are function_exists-guarded, so
 // defining these NOW arms recording for the calls below only.
 $GLOBALS['__tel'] = array();
-function sn_mcp_telemetry_record( $tool, $args, $door, $outcome, $gate = null, $ms = 0, $count = null, $code = null, $detail = null, $status = null ) {
+function sn_mcp_telemetry_record( $tool, $args, $door, $outcome, $gate = null, $ms = 0, $code = null, $detail = null, $status = null ) {
 	$GLOBALS['__tel'][] = compact( 'tool', 'outcome', 'code', 'detail', 'status' );
 }
 function sn_mcp_telemetry_elapsed_ms( $t0 ) { return 1; }
