@@ -20,13 +20,8 @@ $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
 
 $root = dirname( __DIR__ );
-// Left alone on purpose, with its reason. The public /stats and /maturity
-// painters and live-now.js are covered too since the owner's yes (2026-10-12:
-// "Yes, say 'not read'").
-$skip = array(
-	// Not a painted value: the palette's entity-decoding table.
-	'assets/command-palette.js' => 'maps &#8212; to the character it decodes to',
-);
+// The public /stats and /maturity painters and live-now.js are covered too since
+// the owner's yes (2026-10-12: "Yes, say 'not read'").
 $dash = '/^([\'"])(—|&mdash;|\\\\u2014|&#8212;)\1$/u';
 $bad  = array();
 $files = array_merge(
@@ -36,7 +31,7 @@ $files = array_merge(
 );
 foreach ( $files as $file ) {
 	$rel = substr( $file, strlen( $root ) + 1 );
-	if ( isset( $skip[ $rel ] ) || false !== strpos( $rel, '.min.' ) ) {
+	if ( false !== strpos( $rel, '.min.' ) ) {
 		continue;
 	}
 	$src = (string) file_get_contents( $file );

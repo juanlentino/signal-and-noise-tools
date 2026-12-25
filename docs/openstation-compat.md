@@ -506,9 +506,8 @@ Cmd+K listed `SN: Purge all caches`, `SN: Clear template overrides` and
 `SN: Force-check updates` twice (measured 2026-09-20 on 1.1.10). The harvested
 copy also fed back through the wp-admin `.notice` strip into the shell body,
 carried no `description` or `aiCallable`, and turned every classic navigation
-command (`navigateTo()` is `window.location.assign`) into a top-frame load
-that rebooted the station. In a block-editor window the iframe bridge made a
-third, eager copy. The hoist, the harvest and their filters
+command the script then had into a top-frame load that rebooted the station.
+In a block-editor window the iframe bridge made a third, eager copy. The hoist, the harvest and their filters
 (`openstation_command_palette_contributors_hoisted`,
 `openstation_command_palette_family`,
 `openstation_command_palette_contributor_owns_screen`) are all Experimental;
@@ -516,7 +515,7 @@ the request predicate is the documented gate. The replayed-document guard in
 `assets/command-palette.js` (`executeAbility()`) stays as a harmless guard for
 a site where another plugin's hoist still replays the script; it is no longer
 the mechanism the shell relies on. Pinned in
-`tests/command-palette-localize.php` (Test 4).
+`tests/command-palette.php` (Test 1).
 
 Keep the two palette surfaces apart:
 
