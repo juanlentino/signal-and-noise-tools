@@ -319,7 +319,7 @@ ok( false === strpos( implode( ' | ', $floor['AI']['considering'] ), 'Reach the 
 // answer took, not merely that an answer exists.
 ok( false === strpos( implode( ' | ', $floor['Analytics']['planned'] ), 'send a reader back' ), 'DR floor: the give-back row is NO LONGER promised as planned' );
 // 2026-10-16 (third door write): the give-back row GRADUATED off the board onto the
-// Analytics maturity page as its seventeenth principle. The "not a ratio" guard moved
+// Analytics maturity page as a principle of its own. The "not a ratio" guard moved
 // with it: tests/analytics-maturity-page.php pins the decline on that page now.
 ok( false === strpos( implode( ' | ', call_user_func_array( 'array_merge', array_values( $floor['Analytics'] ) ) ), 'Which machines send a reader back' ), 'DR floor: the give-back row is in NO Analytics column — graduated onto the Analytics maturity page 2026-10-16, removal from the hub, not demotion within it' );
 ok( false === strpos( implode( ' | ', call_user_func_array( 'array_merge', array_values( $floor['Analytics'] ) ) ), 'Give-back ratio per crawler' ), 'DR floor: no stale "Give-back ratio per crawler" phrasing survives in ANY Analytics column' );
@@ -422,10 +422,11 @@ ok( false === strpos( implode( ' | ', call_user_func_array( 'array_merge', array
 // created for a named row and went to that row.
 // 2026-10-16: the two Search Console rows graduated planned -> done, and the
 // digest row (the oldest) graduated OUT onto /maturity/analytics/ as its
-// sixteenth principle. Net +1: the column now sits AT the ceiling.
+// principle, which left that page with the digest in December 2026. Net +1: the
+// column now sits AT the ceiling.
 ok( SN_MATURITY_ROADMAP_MAX_DONE === count( $floor['Analytics']['done'] ), 'DR floor: Analytics done is AT the ceiling since 2026-10-16 — two rows in, the digest row graduated out' );
 $analytics_all = implode( ' | ', call_user_func_array( 'array_merge', array_values( $floor['Analytics'] ) ) );
-ok( false === strpos( $analytics_all, 'AI attention in the weekly digest' ), 'DR floor: the digest row is in NO Analytics column — graduated onto the Analytics maturity page 2026-10-16, removal from the hub, not demotion within it' );
+ok( false === strpos( $analytics_all, 'AI attention in the weekly digest' ), 'DR floor: the digest row is in NO Analytics column: it left the board 2026-10-16' );
 foreach ( array( 'The questions search asked', 'Coverage history kept' ) as $sc_row ) {
 	ok( 0 === count( array_filter( $floor['Analytics']['planned'], static fn( $r ) => 0 === strpos( $r, $sc_row ) ) ) && 1 === count( array_filter( $floor['Analytics']['done'], static fn( $r ) => 0 === strpos( $r, $sc_row ) ) ), "DR floor: '$sc_row' is GONE from planned and present ONCE in done — moved, not copied (2026-10-16)" );
 }
@@ -503,7 +504,7 @@ echo "\nGroup: static floor pinned to the live board (2026-10-16 sync)\n";
 // three-way merge carries a code-changed cell the option did not touch to the
 // live page, so no door write accompanies it.
 ok( '0b96cfb666c4956a0658f54f4691c828' === md5( json_encode( sn_maturity_roadmap_static_board() ) ), 'static floor pinned byte for byte (md5 of json_encode); last moved 2026-12-21 for the shorter rows' );
-ok( false === strpos( json_encode( sn_maturity_roadmap_static_board() ), 'AI attention in the weekly digest' ), 'the graduated AI-attention row is off the board (it lives on the Analytics maturity page now)' );
+ok( false === strpos( json_encode( sn_maturity_roadmap_static_board() ), 'AI attention in the weekly digest' ), 'the graduated AI-attention row is off the board' );
 
 echo "\nGroup: #1227 — length caps are mb_-safe (characters, not bytes)\n";
 // A multibyte-heavy label/item can be well under the character cap while

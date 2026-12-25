@@ -50,7 +50,7 @@ function sn_maturity_roadmap_static_board() {
 				// GRADUATED onto /maturity/analytics/ as a shipped item. It was the oldest
 				// row in this column, and the two Search Console rows below moved planned ->
 				// done in the same door write, which would have put the column past the
-				// five-row cap. Graduation, not deletion: that page now states the claim.
+				// five-row cap. The digest and that page's sentence were removed in December 2026.
 				// 2026-08-12: the founding measurement row RETIRED to the
 				// Analytics family maturity page (the done-column ceiling at
 				// work — graduation off the hub is not deletion; that page
@@ -78,7 +78,7 @@ function sn_maturity_roadmap_static_board() {
 				// publishes only Reading rhythm and Most read.
 				// 2026-10-16 (third door write): the give-back row ('Which machines send a
 				// reader back', done since 2026-08-11) GRADUATED onto /maturity/analytics/ as
-				// its seventeenth principle, the oldest row when the quiet-week row arrived at
+				// a principle of its own, the oldest row when the quiet-week row arrived at
 				// the five-row cap. Its 'not a ratio' decline travels with it and is pinned
 				// there now, so the declined design still cannot return as an unmet promise.
 				__( 'Traffic rhythm flags: the cadence watch now reads views, so a quiet week flags against the site\'s own trailing weeks (robust to a viral spike and one-sided by design), read from the rollups already kept, never profiling a reader', 'signal-and-noise-tools' ),

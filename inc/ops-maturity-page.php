@@ -6,7 +6,7 @@
  * work, clean updates, and gated, versioned change. Drawn by
  * sn_maturity_page(). The principles here are the codified lessons
  * of real incidents (the healthy-readout trap, zero-vs-unknown, left-over
- * files) — that lineage is the page's authority.
+ * files): that lineage is the page's authority.
  *
  * SECURITY CONTRACT (test-enforced in tests/maturity-family.php): model,
  * never levers — no check names, hook names, endpoint paths, hosts, vendor
@@ -24,7 +24,7 @@ function sn_ops_maturity_layers() {
 		'watch'   => array( __( 'Watch', 'signal-and-noise-tools' ), __( 'What checks the site?', 'signal-and-noise-tools' ), __( 'A scheduled health scan runs more than a dozen independent checks across the stack and raises a standing attention flag when anything reads wrong - a flag that stays up until a person clears the cause', 'signal-and-noise-tools' ) ),
 		'probe'   => array( __( 'Probe', 'signal-and-noise-tools' ), __( 'Who watches from outside?', 'signal-and-noise-tools' ), __( 'Uptime is probed from outside the site\'s own infrastructure, because a server reporting itself healthy proves little about whether readers can reach it', 'signal-and-noise-tools' ) ),
 		'narrate' => array( __( 'Narrate', 'signal-and-noise-tools' ), __( 'Can the site explain itself?', 'signal-and-noise-tools' ), __( 'Scheduled work leaves a plain-language narration of what ran and what changed, so "what happened overnight" is a read, not an investigation', 'signal-and-noise-tools' ) ),
-		'clean'   => array( __( 'Clean', 'signal-and-noise-tools' ), __( 'What happens to leftovers?', 'signal-and-noise-tools' ), __( 'An update replaces the whole folder of the old version, so its files do not stay behind', 'signal-and-noise-tools' ) ),
+		'clean'   => array( __( 'Clean', 'signal-and-noise-tools' ), __( 'What happens to leftovers?', 'signal-and-noise-tools' ), __( 'A theme or plugin update replaces the whole folder of the old version, so its files do not stay behind', 'signal-and-noise-tools' ) ),
 		'gate'    => array( __( 'Gate', 'signal-and-noise-tools' ), __( 'How does change arrive?', 'signal-and-noise-tools' ), __( 'Every change ships through automated review gates and lands versioned and tagged, with the changelog public - so what is running is always a fact, never a guess', 'signal-and-noise-tools' ) ),
 	);
 }
@@ -49,7 +49,7 @@ function sn_ops_maturity_principles() {
 		__( 'Zero and unknown are different answers, and the site never confuses them.', 'signal-and-noise-tools' ),
 		__( 'An unreachable check reads unreachable, never failed and never passed.', 'signal-and-noise-tools' ),
 		__( 'The site is watched from outside itself; self-reporting alone is not evidence.', 'signal-and-noise-tools' ),
-		__( 'An update replaces the old version whole: files that are no longer part of it do not stay behind.', 'signal-and-noise-tools' ),
+		__( 'A theme or plugin update replaces the old version whole: files that are no longer part of it do not stay behind.', 'signal-and-noise-tools' ),
 		__( 'Machines review every change before a person ships it, and every release is tagged and reversible.', 'signal-and-noise-tools' ),
 		__( 'Operational history is kept: what ran, when, and what it touched.', 'signal-and-noise-tools' ),
 		// THE NINTH. Graduated off the hub roadmap board (v13.18.0) when the
