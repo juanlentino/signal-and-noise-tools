@@ -8,8 +8,8 @@
  * archives, /notes/tags/). This renders the head of every page kind with
  * core's REAL functions, lifted from robots-template.php and link-template.php
  * beside SNT_WP_HTML_API (the core-fingerprint.php pattern), and pins one
- * robots meta and exactly one canonical per kind (none on search, 404 and
- * MailPoet). Each row prints, so the suite doubles as the before/after table.
+ * robots meta and exactly one canonical per kind (none on search and 404).
+ * Each row prints, so the suite doubles as the before/after table.
  *
  * @package SignalNoiseTools
  */
@@ -174,7 +174,6 @@ $views = array(
 	'search, core ?s='      => array( array( 'search' => true ), '', array( 'noindex', 'follow' ), array() ),
 	'search, not public'    => array( $notes + array( 's' => 'x', 'blog_public' => '0' ), 'https://example.com/notes/', array( 'noindex', 'nofollow' ), array( 'follow' ) ),
 	'404'                   => array( array( 'is404' => true ), '', array(), array( 'noindex' ) ),
-	'MailPoet page'         => array( array( 'id' => 40, 'type' => 'mailpoet_page', 'slug' => 'subscriptions', 'permalink' => 'https://example.com/?mailpoet_page=subscriptions' ), '', array( 'noindex' ), array() ),
 );
 echo "Group: one robots meta and exactly one canonical per page kind\n";
 foreach ( $views as $label => list( $view, $canon, $has, $lacks ) ) {

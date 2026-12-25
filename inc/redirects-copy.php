@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_404_reading() {
 	$candidates = sn_404_published_paths();
-	$part       = sn_404_log_partition( sn_404_log_actionable(), $candidates, (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+	$part       = sn_404_log_partition( sn_404_log_actionable(), $candidates );
 	$busiest    = static fn( $a, $b ) => (int) ( $b['count'] ?? 0 ) <=> (int) ( $a['count'] ?? 0 );
 	$broken     = array();
 	uasort( $part['actionable'], $busiest );

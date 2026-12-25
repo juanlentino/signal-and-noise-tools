@@ -41,7 +41,6 @@ add_action( 'wp_head', function() {
  *
  *   - the _sn_canonical_url override (v1.10.2: republished content whose
  *     canonical lives at the original publisher);
- *   - nothing on MailPoet's subscription page (inc/seo-noindex-parts.php);
  *   - on the /notes/ Page, each page of the list self-canonicals with
  *     ?paged=N (v5.1.0), a query var core's canonical does not read.
  *
@@ -55,9 +54,6 @@ function sn_seo_canonical_url( $url, $post ) {
 	$override = function_exists( 'sn_post_settings_get_canonical_url' ) ? (string) sn_post_settings_get_canonical_url( $post->ID ) : '';
 	if ( '' !== $override ) {
 		return $override;
-	}
-	if ( 'mailpoet_page' === $post->post_type ) {
-		return '';
 	}
 	if ( (int) $post->ID === (int) get_queried_object_id() && is_page( 'notes' ) && sn_seo_current_paged() > 1 ) {
 		list( , , $url ) = sn_seo_meta_for_current_view();
@@ -149,12 +145,6 @@ function sn_seo_robots_directives() {
 		if ( $term && isset( $term->count ) && ! sn_sitemap_tag_is_hub( (int) $term->count ) ) {
 			$directives[] = 'noindex';
 		}
-	}
-
-	// 2026-10: MailPoet's subscription page stays out of the index
-	// (inc/seo-noindex-parts.php sends the matching header).
-	if ( function_exists( 'sn_seo_is_mailpoet_request' ) && sn_seo_is_mailpoet_request() ) {
-		$directives[] = 'noindex';
 	}
 
 	$filtered = apply_filters( 'sn_seo_robots_directives', $directives );
