@@ -82,9 +82,8 @@ define( 'SNT_URL', plugin_dir_url( __FILE__ ) );
 
 // Module includes.
 require_once SNT_PATH . 'inc/word-count.php'; // v10.24.0: pure Unicode word counter (reading time, schema wordCount, AI gates)
-// v10.43.0: WordPress/openstation rename compat (PR #475).
-// Zero deps of its own; every desktop-mode-* / mcp-telemetry-agents
-// consumer below calls into it, so it loads FIRST among them.
+// Asks OpenStation whether it is active and enabled. No deps of its own; the
+// desktop-mode-* files below call into it, so it loads FIRST among them.
 require_once SNT_PATH . 'inc/openstation-compat.php';
 require_once SNT_PATH . 'inc/openstation-login-redirect.php';
 require_once SNT_PATH . 'inc/openstation-station-home-card.php';
