@@ -7,7 +7,7 @@
  * snt_ai_extract_post_text() is declared UNGUARDED in
  * inc/ai-bootstrap/post-signal.php, so
  * we cannot stub it (redeclare fatal). We require the real bootstrap and drive
- * content through get_post()->post_content, mirroring tests/ai-concise-param.php.
+ * content through get_post()->post_content.
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }

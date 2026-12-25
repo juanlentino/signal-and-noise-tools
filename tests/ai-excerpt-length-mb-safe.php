@@ -29,7 +29,7 @@ function snt_word_count( $s ) { return str_word_count( (string) $s ); }
 $GLOBALS['__canned'] = 'A crisp excerpt.';
 function snt_ai_require_text_generation() { return null; }
 function snt_ai_post_signal( $post_id, $words = 1000 ) { return 'TITLE: About'; }
-function snt_ai_generate_with_constraints( $content, $sys, $max, $ctx = '' ) { return $GLOBALS['__canned']; }
+function snt_ai_generate_with_constraints( $content, $sys, $max, $ctx = '' ) { $GLOBALS['__asked'] = array( $sys, $max ); return $GLOBALS['__canned']; }
 
 require __DIR__ . '/../inc/ai-excerpt.php';
 
@@ -38,6 +38,7 @@ $GLOBALS['__canned'] = str_repeat( 'É', 100 ); // 100 chars, 200 bytes.
 $res = snt_ai_excerpt_impl( 9 );
 ok( is_array( $res ), 'returns an array' );
 ok( 100 === ( $res['length'] ?? null ), 'length is 100 (CHARACTERS), not 200 (bytes) — #1227' );
+ok( array( SNT_AI_EXCERPT_SYSTEM, 200 ) === $GLOBALS['__asked'], 'asks with the excerpt prompt and at most 200 tokens' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
