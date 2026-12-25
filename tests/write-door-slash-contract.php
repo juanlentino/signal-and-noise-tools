@@ -142,7 +142,7 @@ foreach ( $files as $f ) {
 	}
 }
 // Guard the guard: a rotted regex finding nothing would pass the loop vacuously.
-ok( $total >= 30, "the census FINDS the write sites across inc/** -- a zero-match sweep would pass over nothing ($total found)" );
+ok( $total >= 25, "the census FINDS the write sites across inc/** -- a zero-match sweep would pass over nothing ($total found)" );
 ok( array() === $unslashed, 'every write site slashes: ' . ( $unslashed ? implode( '; ', $unslashed ) : 'all ' . $total ) );
 
 /* ── NEGATIVE CONTROLS ──────────────────────────────────────────────────── */

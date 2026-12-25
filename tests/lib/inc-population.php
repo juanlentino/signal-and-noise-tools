@@ -7,7 +7,7 @@
  *
  * Why it exists: twelve guards enumerated `inc/*.php`, which is the TOP of inc/
  * and nothing below it. 86 files - 17% of the tree - live in packages
- * (inc/sn-apply/, inc/mcp/, inc/content-migrations/, inc/admin-forms/,
+ * (inc/sn-apply/, inc/mcp/, inc/admin-forms/,
  * inc/admin-post-actions/, inc/ai-bootstrap/) and were invisible to all of
  * them. None of the guards announced the narrowing: fieldset-actions-inline.php
  * printed "PASS: no banned inline styles in inc/*.php" with a live violation

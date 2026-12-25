@@ -547,13 +547,11 @@ require_once SNT_PATH . 'inc/login-defense-gauges.php';
 // (reads the same query builders).
 require_once SNT_PATH . 'inc/login-defense-analytics.php';
 
-require_once __DIR__ . '/inc/content-rendering-helpers.php';
 require_once __DIR__ . '/inc/content-surfaces.php';
 require_once __DIR__ . '/inc/generated-page-contract.php';  // v10.44.0: structural contract for engine-built page bodies, enforced at the write boundary
-require_once __DIR__ . '/inc/page-sync-engine.php';   // v9.81.0: LIVE Now/Uses per-save dossier sync engine (split out of content-migrations)
+require_once __DIR__ . '/inc/page-sync-engine.php';   // v9.81.0: LIVE Now/Uses per-save dossier sync engine
 require_once __DIR__ . '/inc/resume-sync-engine.php'; // v10.33.0: LIVE /resume per-save sync engine (structured doc → wp:html body, drift-proof)
 require_once __DIR__ . '/inc/resume-page-description.php'; // /resume's description is the one résumé's first summary sentence (2026-11-12)
-require_once __DIR__ . '/inc/content-migrations.php'; // spent one-shot seeds behind the master sentinel (sn_run_content_migrations)
 require_once __DIR__ . '/inc/resume-engine-rev.php'; // renders /resume again once per page-engine revision
 require_once __DIR__ . '/inc/mail-topic-senders.php'; // the contact form's topic addresses, mapped onto FluentSMTP's Google connection
 require_once __DIR__ . '/inc/tag-consolidation.php';
@@ -727,7 +725,6 @@ require_once __DIR__ . '/inc/seo-schema-music.php';    // v4.13.0: Music Identit
 require_once __DIR__ . '/inc/music-featured.php';      // v4.14.0: settings-driven featured release (sn_music_featured filter)
 require_once __DIR__ . '/inc/post-settings.php';
 require_once SNT_PATH . 'inc/entity-fields.php'; // The post-settings and Spanish pair meta as read-only fields in core 7.2's Entity Fields API (wp_entity_fields_api_init).
-require_once __DIR__ . '/inc/pillar-meta-seed.php'; // v9.79.1: one-time flag+designation seed for the three known essays
 require_once __DIR__ . '/inc/post-evergreen.php'; // v8.11.0 (B5): evergreen flag accessor + Posts list column
 require_once __DIR__ . '/inc/sitemap.php';
 require_once __DIR__ . '/inc/sitemap-redirect.php';

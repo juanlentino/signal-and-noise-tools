@@ -1,8 +1,7 @@
 <?php
 /**
- * Tests for the /about/uses CMS-flip: the dossier renderer (faithful sn-uses-*
- * markup with name + note items), the child-Page create-and-regenerate helpers,
- * and the one-time migration.
+ * Tests for the /about/uses page sync: the dossier renderer (faithful sn-uses-*
+ * markup with name + note items) and the child-Page create-and-regenerate helpers.
  *
  * Standalone CLI harness (no PHPUnit).
  *
@@ -14,9 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 if ( ! defined( 'SNT_PATH' ) ) { define( 'SNT_PATH', dirname( __DIR__ ) . '/' ); }
 if ( ! defined( 'SN_ABOUT_SLUG' ) ) { define( 'SN_ABOUT_SLUG', 'about' ); }
 if ( ! defined( 'SN_USES_SLUG' ) ) { define( 'SN_USES_SLUG', 'uses' ); }
-if ( ! defined( 'SN_USES_PAGE_MIGRATED_OPT' ) ) { define( 'SN_USES_PAGE_MIGRATED_OPT', 'sn_uses_page_migrated_v1' ); }
 if ( ! defined( 'SN_NOW_SLUG' ) ) { define( 'SN_NOW_SLUG', 'now' ); }
-if ( ! defined( 'SN_NOW_PAGE_MIGRATED_OPT' ) ) { define( 'SN_NOW_PAGE_MIGRATED_OPT', 'sn_now_page_migrated_v1' ); }
 if ( ! defined( 'OBJECT' ) ) { define( 'OBJECT', 'OBJECT' ); }
 
 $GLOBALS['__opt']        = array();
@@ -49,12 +46,11 @@ if ( ! function_exists( 'sn_uses_page_get' ) ) { function sn_uses_page_get() { r
 if ( ! function_exists( 'sn_uses_parse_groups' ) ) { function sn_uses_parse_groups( $raw ) { return $GLOBALS['__uses_groups']; } }
 
 require_once SNT_PATH . 'inc/page-sync-engine.php'; // live Now/Uses sync engine (v9.81.0 split)
-require_once SNT_PATH . 'inc/content-migrations.php';
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "  PASS: $m\n"; } else { ++$fail; echo "  FAIL: $m\n"; } }
 
-echo "/about/uses dossier + child migration\n";
+echo "/about/uses dossier + sync\n";
 
 $grp = array(
 	array( 'label' => 'Microphones', 'items' => array(
@@ -102,31 +98,6 @@ $GLOBALS['__uses_page'] = (object) array( 'ID' => 8, 'post_content' => 'old', 'p
 sn_uses_upsert_page( 'NEW' );
 ok( 0 === count( $GLOBALS['__ins'] ) && 1 === count( $GLOBALS['__upd'] ) && 'NEW' === ( $GLOBALS['__upd'][0]['post_content'] ?? '' ), 'existing child -> update, not insert' );
 ok( ! isset( $GLOBALS['__upd'][0]['post_excerpt'] ), 'existing non-empty excerpt is never clobbered' );
-
-// --- migration: retry until parent + content, then create + flag ---
-$GLOBALS['__opt'] = array(); $GLOBALS['__ins'] = array();
-$GLOBALS['__uses_page'] = null; $GLOBALS['__about_page'] = null;
-$GLOBALS['__uses_raw'] = '## Microphones'; $GLOBALS['__uses_groups'] = $grp;
-sn_migrate_uses_page();
-ok( 0 === count( $GLOBALS['__ins'] ) && empty( $GLOBALS['__opt'][ SN_USES_PAGE_MIGRATED_OPT ] ), 'parent missing -> no create, no flag (retry)' );
-$GLOBALS['__about_page'] = (object) array( 'ID' => 3 );
-sn_migrate_uses_page();
-ok( 1 === count( $GLOBALS['__ins'] ) && ! empty( $GLOBALS['__opt'][ SN_USES_PAGE_MIGRATED_OPT ] ), 'parent present -> creates child + flags' );
-$GLOBALS['__ins'] = array();
-sn_migrate_uses_page();
-ok( 0 === count( $GLOBALS['__ins'] ), 'flag set -> never creates again' );
-
-// --- migration: empty box -> retry; existing non-empty child -> no clobber ---
-$GLOBALS['__opt'] = array(); $GLOBALS['__ins'] = array();
-$GLOBALS['__uses_raw'] = null; $GLOBALS['__uses_groups'] = array();
-sn_migrate_uses_page();
-ok( empty( $GLOBALS['__opt'][ SN_USES_PAGE_MIGRATED_OPT ] ), 'empty box -> no flag (retry)' );
-
-$GLOBALS['__opt'] = array(); $GLOBALS['__ins'] = array(); $GLOBALS['__upd'] = array();
-$GLOBALS['__uses_page'] = (object) array( 'ID' => 8, 'post_content' => '<p>owner</p>', 'post_excerpt' => 'x' );
-$GLOBALS['__uses_raw'] = '## Microphones'; $GLOBALS['__uses_groups'] = $grp;
-sn_migrate_uses_page();
-ok( 0 === count( $GLOBALS['__ins'] ) && 0 === count( $GLOBALS['__upd'] ) && ! empty( $GLOBALS['__opt'][ SN_USES_PAGE_MIGRATED_OPT ] ), 'existing non-empty child -> no write, still flags' );
 
 // --- write guard: with the page contract loaded, a body without its hero is refused ---
 if ( ! function_exists( 'do_action' ) ) { function do_action() {} }
