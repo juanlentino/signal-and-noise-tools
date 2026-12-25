@@ -137,15 +137,15 @@ ok( array() === snt_leaf_classic_markers( $kit ), 'no wp-admin markup survives: 
 // fields hidden by CSS; each carries its handler's OWN nonce, never the
 // shared one, and declares the admin-post pipeline on the button itself.
 ok( false === strpos( $kit, '<os-form' ), 'no os-form on the leaf: every write is a one-click button' );
-ok( 3 === substr_count( $kit, '<os-button' ) && 3 === substr_count( $kit, 'os-action="post"' ), 'baseline: three post buttons, one per write' );
-foreach ( array( 'sn_prov_reanchor', 'sn_prov_runsweep', 'sn_prov_stage_key' ) as $a ) {
+ok( 2 === substr_count( $kit, '<os-button' ) && 2 === substr_count( $kit, 'os-action="post"' ), 'baseline: two post buttons, one per write' );
+foreach ( array( 'sn_prov_runsweep', 'sn_prov_stage_key' ) as $a ) {
 	ok( 1 === preg_match( '/<os-button[^>]*os-action="post"[^>]*os-arg-action="' . $a . '"[^>]*os-arg-nonce="nonce-' . $a . '"[^>]*os-arg-pipeline="admin-post"/', $kit ), $a . ' is a post button carrying its own nonce and the admin-post pipeline' );
 }
 ok( false === strpos( $kit, 'name="_wpnonce"' ), 'no hidden input carries any nonce: each button carries its own as an argument' );
 $css = (string) file_get_contents( SNT_PATH . 'apps/sn-dashboard/sn-dashboard.css' );
 ok( false === strpos( $css, 'snt-provenance-action' ), 'the CSS that hid the os-form chrome is gone' );
 ok(
-	array( 'sn_prov_reanchor', 'sn_prov_runsweep', 'sn_prov_stage_key' ) === prov_actions( $kit )
+	array( 'sn_prov_runsweep', 'sn_prov_stage_key' ) === prov_actions( $kit )
 	&& prov_actions( $classic ) === prov_actions( $kit ),
 	'baseline actions match the classic forms (no candidates yet, so no backfill action): ' . implode( ',', prov_actions( $kit ) )
 );
@@ -201,28 +201,15 @@ $kit     = prov_paint();
 ok( false === strpos( $kit, '<os-form' ) && 3 === substr_count( $kit, 'os-arg-pipeline="admin-post"' ), 'rich fixture: still no os-form, three admin-post buttons' );
 ok( false !== strpos( $kit, 'os-arg-action="sn_prov_rotate_key" os-arg-nonce="nonce-sn_prov_rotate_key"' ), 'rich fixture: the rotate button carries the rotate handler`s own nonce' );
 ok(
-	array( 'sn_prov_chain_backfill', 'sn_prov_rotate_key', 'sn_prov_runsweep' ) === prov_actions( $kit ),
-	'rich fixture: backfill + rotate-key actions appear alongside runsweep: ' . implode( ',', prov_actions( $kit ) )
-);
-// The classic leaf still MARKS UP a `name="action" value="sn_prov_reanchor"`
-// hidden field here — it renders the re-anchor form unconditionally and only
-// disables its submit button — so the raw action set differs by exactly that
-// one inert entry. Confirmed disabled (not merely present) before treating
-// the kit's omission as equivalent rather than a dropped action.
-ok(
-	array( 'sn_prov_chain_backfill', 'sn_prov_reanchor', 'sn_prov_rotate_key', 'sn_prov_runsweep' ) === prov_actions( $classic ),
-	'classic still carries a (disabled) sn_prov_reanchor field while genesis is pending: ' . implode( ',', prov_actions( $classic ) )
-);
-ok(
-	1 === preg_match( '/name="action" value="sn_prov_reanchor"[^>]*\/>\s*<button type="submit" class="button" disabled>/', $classic ),
-	'confirmed the classic sn_prov_reanchor submit is actually disabled while pending, not merely present — the kit form is withheld instead, not dropped'
+	array( 'sn_prov_chain_backfill', 'sn_prov_rotate_key', 'sn_prov_runsweep' ) === prov_actions( $kit )
+	&& prov_actions( $classic ) === prov_actions( $kit ),
+	'rich fixture: backfill + rotate-key actions appear alongside runsweep, as on the classic leaf: ' . implode( ',', prov_actions( $kit ) )
 );
 ok( false !== strpos( $kit, '✓ Configured' ), 'configured Worker URL/HMAC/pubkey read as configured' );
 ok( false !== strpos( $kit, '1.9.0' ), 'the Worker version is shown' );
 ok( false !== strpos( $kit, 'key-2026-09' ) && false !== strpos( $kit, 'site option' ), 'the signing key id and its source are shown' );
 ok( 1 === preg_match( '/<os-stat value="Answered" label="Worker" caption="last answered September 4, 2026 6:00 am EDT"/', $kit ) && false === strpos( $kit, 'Reachable' ) && false === strpos( $kit, 'online' ), 'a pending/confirmed commit makes the Worker read "Answered", its caption dating the last answer in the site format; it never says "online" (inferred, not pinged)' );
 ok( false !== strpos( $kit, 'Pending' ) && false !== strpos( $kit, 'Confirmed' ), 'the genesis pill reads Pending' );
-ok( false !== strpos( $kit, 'Already anchored: nothing to re-anchor.' ) && false === strpos( $kit, 'name="action" value="sn_prov_reanchor"' ), 'a pending genesis omits the re-anchor form' );
 ok( false !== strpos( $kit, 'cdcdcdcdcdcdcdcd…' ), 'the published commitment is truncated the same way the classic root is' );
 ok( false !== strpos( $kit, 'committed September 5, 2026' ) && false !== strpos( $classic, 'committed September 5, 2026' ) && false === strpos( $kit, 'committed 2026-09-05' ), '2026-10-12: the commitment date reads in the site\'s date format on both surfaces, never the raw ISO date' );
 ok( false !== strpos( $kit, 'Rotate to the committed key' ) && false === strpos( $kit, 'Publish a commitment to the staged key' ), 'a published commitment switches to the rotate-key button' );
@@ -256,12 +243,6 @@ $GLOBALS['__options'][ SN_PROV_GENESIS_OPT ]['root'] = str_repeat( 'ab', 20 );
 // ────────────────────────────────────────────────────────────────────────
 // 5. Flash states, carried as state('params') rather than $_GET (a window
 // never has a real query string — inc/openstation-host.php snt_os_host_params()).
-$kit = prov_paint( array( 'sn_prov_reanchor' => 'ok' ) );
-ok( false !== strpos( $kit, 'Re-anchor dispatched' ) && false !== strpos( $kit, 'tone="success"' ), 'a sn_prov_reanchor=ok param paints the dispatched notice' );
-
-$kit = prov_paint( array( 'sn_prov_reanchor' => 'fail' ) );
-ok( false !== strpos( $kit, 'Re-anchor failed' ) && false !== strpos( $kit, 'The Worker rejected the dispatch' ), 'a sn_prov_reanchor=fail param gives the config-aware failure copy (Worker IS configured here)' );
-
 // No sweep-result transient is set here, so the flag says 'ok' but the
 // read-back result carries no 'ok' key, which both the classic leaf and this
 // leaf correctly render as a failed sweep (config-aware: the Worker IS
@@ -448,16 +429,6 @@ $arch_cl  = snt_leaf_classic_html( 'sn_archive_existing_render_fieldset' );
 ok( false !== strpos( $arch_kit, 'Push FAILED' ) && false !== strpos( $arch_kit, 'Older notes:</strong> Not configured' ), 'keys removed after a failed push: the kit still says "not configured" beside the failure' );
 ok( false !== strpos( $arch_cl, 'Push FAILED' ) && false !== strpos( $arch_cl, 'Older notes:</strong> Not configured' ), '...and so does the classic box' );
 unset( $GLOBALS['__options']['sn_archive_push_last'], $GLOBALS['__arch_keys'] );
-
-// ────────────────────────────────────────────────────────────────────────
-// 7. Unreached Worker + unconfigured constants: the reanchor failure copy
-// switches to the unconfigured-constants line instead of the Worker-rejected
-// line (config-aware, per sn_prov_admin_render_reanchor_notice()).
-$GLOBALS['__prov_worker_url'] = '';
-$GLOBALS['__prov_hmac']       = '';
-$GLOBALS['__prov_pubkey']     = '';
-$kit = prov_paint( array( 'sn_prov_reanchor' => 'fail' ) );
-ok( false !== strpos( $kit, 'Set the SN_PROV_* constants in wp-config first.' ), 'unconfigured constants: the re-anchor failure names the missing constants instead of blaming the Worker' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -2,10 +2,9 @@
 /**
  * S&N Dashboard — Connections → Cloudflare: the readouts under the form.
  *
- * The Post-purge probes ledger, the cache status box, the manual purge
- * card and the Cloudways purge status, each painted from the kit for the same
- * readings the classic closure in inc/cloudflare-purge.php prints. Required
- * by connections-cloudflare.php.
+ * The Post-purge probes ledger and the cache status box, each painted from
+ * the kit for the same readings the classic closure in
+ * inc/cloudflare-purge.php prints. Required by connections-cloudflare.php.
  *
  * @package SignalNoiseTools
  * @since 13.106.0
@@ -99,10 +98,10 @@ function cloudflare_probes_html( array $d ) {
 }
 
 /**
- * The cache status: one facts list. Auto-purge, the last purge, the
- * Cloudways leg when that module is configured, and the probe tally. 15.1.0
- * folded three stacked notices into this; the not-configured state keeps its
- * warning because it is a state, not a fact.
+ * The cache status: one facts list. Auto-purge, the last purge, the Breeze
+ * page cache and the probe tally. 15.1.0 folded three stacked notices into
+ * this; the not-configured state keeps its warning because it is a state, not
+ * a fact.
  *
  * @param array<string,mixed> $d From cloudflare_data().
  * @return string
@@ -130,40 +129,12 @@ function cloudflare_status_html( array $d ) {
 		$breeze = \sn_cf_breeze_page_cache_words( get_option( 'sn_last_purge_report', array() ) );
 		$rows[] = array( 'label' => __( 'Breeze page cache', 'signal-and-noise-tools' ), 'value' => $breeze, 'tone' => __( 'on', 'signal-and-noise-tools' ) === $breeze ? 'warn' : '' );
 	}
-	$cw = cloudflare_cloudways_row( $d['cloudways'] );
-	if ( null !== $cw ) {
-		$rows[] = $cw;
-	}
 	$log = (array) ( $d['probe_log'] ?? array() );
 	if ( array() !== $log ) {
 		$stale = count( array_filter( $log, static function ( $r ) { return 'stale' === (string) ( $r['result'] ?? '' ); } ) );
 		$rows[] = array( 'label' => __( 'Post-purge probes', 'signal-and-noise-tools' ), 'value' => sprintf( /* translators: 1: retained, 2: stale */ __( '%1$d retained, %2$d stale', 'signal-and-noise-tools' ), count( $log ), $stale ), 'tone' => $stale > 0 ? 'warn' : '' );
 	}
 	return \snt_kit_kv( $rows );
-}
-
-/**
- * The Cloudways purge as one facts row, when that module is configured: it
- * fires with the same post saves and theme updates, so a failed purge is
- * visible next to the rest. The verdict is the Cloudways leaf's own
- * (sn_admin_cloudways_leg(), 2026-10-12 audit: the two leaves called one
- * record by different names).
- *
- * @param array<string,mixed>|null $cw SNT_CW_LAST_PURGE_OPT, or null when Cloudways is not configured.
- * @return array<string,mixed>|null
- */
-function cloudflare_cloudways_row( $cw ) {
-	if ( ! is_array( $cw ) || ! function_exists( 'sn_admin_cloudways_leg' ) ) {
-		return null;
-	}
-	$leg  = \sn_admin_cloudways_leg( $cw, ! function_exists( 'sn_admin_cloudways_on' ) || \sn_admin_cloudways_on() );
-	$line = '' !== $leg['value'] ? \snt_kit_esc( $leg['value'] ) . '.' : '';
-	if ( $leg['time'] > 0 ) {
-		/* translators: %s: relative time element */
-		$line .= ' ' . sprintf( \snt_kit_esc( __( 'Last attempt: %s.', 'signal-and-noise-tools' ) ), \snt_kit_relative_time( $leg['time'] ) );
-	}
-	$line .= ' ' . str_replace( array( '<code>', '</code>' ), array( '<os-code>', '</os-code>' ), \wp_kses_post( $leg['meta'] ) );
-	return array( 'label' => __( 'Cloudways purge', 'signal-and-noise-tools' ), 'html' => true, 'value' => \snt_kit_badge( $leg['kind'], $leg['text'] ) . ' ' . trim( $line ), 'tone' => in_array( $leg['kind'], array( 'warn', 'err' ), true ) ? 'warn' : '' );
 }
 
 /**

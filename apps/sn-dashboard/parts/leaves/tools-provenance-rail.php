@@ -129,64 +129,25 @@ function provenance_rotation_html( $commitment, $flag = '' ) {
 }
 
 /**
- * The re-anchor flash: dispatched|failed, config-aware on failure, mirroring
- * `sn_prov_admin_render_reanchor_notice()`.
+ * Genesis anchor box: the status badge and the truncated root.
  *
- * @param string $flag 'ok'|'fail'|other.
- * @param array  $sys  sn_prov_admin_system_status() view-model.
+ * @param array $sys sn_prov_admin_system_status() view-model.
  * @return string
  */
-function provenance_reanchor_notice_html( $flag, array $sys ) {
-	if ( 'ok' === $flag ) {
-		$kind  = 'ok';
-		$title = __( 'Re-anchor dispatched', 'signal-and-noise-tools' );
-		$body  = __( 'The genesis root was re-submitted to the Worker for anchoring.', 'signal-and-noise-tools' );
-	} elseif ( 'fail' === $flag ) {
-		$kind   = 'err';
-		$title  = __( 'Re-anchor failed', 'signal-and-noise-tools' );
-		$config = isset( $sys['config'] ) && is_array( $sys['config'] ) ? $sys['config'] : array();
-		$body   = ( ! empty( $config['worker_url'] ) && ! empty( $config['hmac'] ) && ! empty( $config['pubkey'] ) )
-			? __( 'The Worker rejected the dispatch. Check the Worker is deployed and reachable.', 'signal-and-noise-tools' )
-			: __( 'Set the SN_PROV_* constants in wp-config first.', 'signal-and-noise-tools' );
-	} else {
-		return '';
-	}
-	return \snt_kit_notice( $kind, '<b>' . \snt_kit_esc( $title ) . '</b> ' . \snt_kit_esc( $body ) );
-}
-
-/**
- * Genesis anchor box: the re-anchor flash, the status badge, the truncated
- * root, and the re-anchor button, withheld once already anchored.
- *
- * @param array  $sys           sn_prov_admin_system_status() view-model.
- * @param string $reanchor_flag 'ok'|'fail'|''.
- * @return string
- */
-function provenance_genesis_html( array $sys, $reanchor_flag ) {
+function provenance_genesis_html( array $sys ) {
 	$genesis = is_array( $sys['genesis'] ?? null ) ? $sys['genesis'] : array();
 	$status  = (string) ( $genesis['status'] ?? '' );
 	$root    = (string) ( $genesis['root'] ?? '' );
-
-	$inner = '' !== (string) $reanchor_flag ? provenance_reanchor_notice_html( (string) $reanchor_flag, $sys ) : '';
 
 	$colors = array( 'confirmed' => 'ok', 'pending' => 'warn', 'unsent' => 'err' );
 	$label  = isset( $colors[ $status ] )
 		? ( function_exists( 'sn_prov_admin_status_label' ) ? sn_prov_admin_status_label( $status ) : ucfirst( $status ) )
 		: __( 'Not anchored', 'signal-and-noise-tools' );
-	$inner .= '<p>' . \snt_kit_badge( $colors[ $status ] ?? '', $label ) . '</p>';
+	$inner  = '<p>' . \snt_kit_badge( $colors[ $status ] ?? '', $label ) . '</p>';
 
 	if ( '' !== $root ) {
 		$truncated = function_exists( 'sn_prov_admin_truncate' ) ? sn_prov_admin_truncate( $root ) : $root;
 		$inner    .= \snt_kit_code( $truncated, false );
-	}
-
-	if ( 'pending' === $status || 'confirmed' === $status ) {
-		// Classic still marks up the form and only disables its submit. A
-		// window paints no disabled write button, so the button is withheld:
-		// same click blocked, and the suite pins the omission.
-		$inner .= '<p class="snt-hint">' . \snt_kit_esc( __( 'Already anchored: nothing to re-anchor.', 'signal-and-noise-tools' ) ) . '</p>';
-	} else {
-		$inner .= provenance_post_action( 'sn_prov_reanchor', __( 'Re-anchor genesis', 'signal-and-noise-tools' ) );
 	}
 	return \snt_kit_section( __( 'Genesis anchor', 'signal-and-noise-tools' ), $inner );
 }

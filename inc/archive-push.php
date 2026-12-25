@@ -11,9 +11,9 @@
  *
  * The keys are two keyring rows read from wp-config (SN_ARCHIVE_ACCESS_KEY,
  * SN_ARCHIVE_SECRET_KEY; archive.org/account/s3.php). With either missing the
- * module schedules nothing and reports "not configured", like the Cloudways
- * leg. A key is never logged or echoed: a failed call records the status and
- * a bounded, tag-stripped reason.
+ * module schedules nothing and reports "not configured". A key is never
+ * logged or echoed: a failed call records the status and a bounded,
+ * tag-stripped reason.
  *
  * Writes post META only. Nothing the provenance ledger signs (content, title,
  * excerpt) is touched, and no ability schema carries the result.

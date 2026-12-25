@@ -957,8 +957,8 @@ os-button.snt-home__action:hover {
 /* The systems tile. Its row is snt_kit_grid( $cells, 190, 12 ), the kit grid
    with the track cap in os-app.css: a 1,702px row once held EIGHT 202px tracks
    for FOUR tiles (auto-fill, measured 2026-09-10 on AI -> MCP Clients); the
-   cap keeps the four at 417px, spanning the row. Shared by AI -> MCP Clients,
-   Connections -> Cloudways and the Dashboard's own Systems row. */
+   cap keeps the four at 417px, spanning the row. Shared by AI -> MCP Clients
+   and the Dashboard's own Systems row. */
 .snt-sys {
 	display: flex;
 	flex-direction: column;

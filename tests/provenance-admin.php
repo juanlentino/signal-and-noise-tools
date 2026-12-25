@@ -24,8 +24,6 @@ $GLOBALS['__pv_actions'] = array(); // captured add_action( $hook, $cb ) pairs
 $GLOBALS['__pv_can']     = true;    // current_user_can( 'manage_options' ) toggle
 $GLOBALS['__pv_redirect']        = ''; // last wp_safe_redirect() target
 $GLOBALS['__pv_died']            = false; // wp_die() reached
-$GLOBALS['__pv_reanchor_called'] = 0;    // sn_prov_genesis_reanchor() invocation count
-$GLOBALS['__pv_reanchor_return'] = true; // settable sn_prov_genesis_reanchor() return
 
 // The genesis option constant lives in inc/provenance-genesis.php, which this
 // standalone harness deliberately does NOT load (loading it would redeclare its
@@ -243,13 +241,6 @@ if ( ! function_exists( 'wp_die' ) ) {
 if ( ! function_exists( 'check_admin_referer' ) ) {
 	function check_admin_referer( $action = -1, $query_arg = '_wpnonce' ) {
 		return true; }
-}
-// sn_prov_genesis_reanchor() lives in inc/provenance-genesis.php (not loaded
-// here). Stub it so the handler test records the call + toggles the return.
-if ( ! function_exists( 'sn_prov_genesis_reanchor' ) ) {
-	function sn_prov_genesis_reanchor() {
-		++$GLOBALS['__pv_reanchor_called'];
-		return (bool) $GLOBALS['__pv_reanchor_return']; }
 }
 
 // ── Stubs for the manual-sweep trigger + Worker-version readout (Task 12). ──
@@ -515,53 +506,6 @@ ad_eq( false, $sys2['worker']['reachable'], 'worker not reachable when every com
 ad_eq( '', $sys2['worker']['last_contact'], 'no last_contact when nothing ever dispatched' );
 ad_eq( false, $sys2['config']['worker_url'], 'config.worker_url false when option unset' );
 
-echo "\nTask 7: re-anchor handler gating\n";
-$registered = false;
-foreach ( $GLOBALS['__pv_actions'] as $pair ) {
-	if ( 'admin_post_sn_prov_reanchor' === $pair[0] && 'sn_prov_admin_reanchor_handler' === $pair[1] ) {
-		$registered = true;
-	}
-}
-ad_true( $registered, 'handler hooked on admin_post_sn_prov_reanchor' );
-
-// Valid nonce + cap → invokes reanchor, redirects with ok.
-$GLOBALS['__pv_can']             = true;
-$GLOBALS['__pv_reanchor_called'] = 0;
-$GLOBALS['__pv_reanchor_return'] = true;
-$GLOBALS['__pv_redirect']        = '';
-try {
-	sn_prov_admin_reanchor_handler();
-} catch ( SN_Prov_Test_Halt $e ) {
-	unset( $e );
-}
-ad_eq( 1, $GLOBALS['__pv_reanchor_called'], 'reanchor invoked with cap + valid nonce' );
-ad_true( false !== strpos( $GLOBALS['__pv_redirect'], 'sn_prov_reanchor=ok' ), 'redirects with ok result on success' );
-ad_true( false !== strpos( $GLOBALS['__pv_redirect'], 'sub=provenance' ), 'redirects back to the Provenance sub-tab' );
-
-// Reanchor failure → redirects with fail.
-$GLOBALS['__pv_reanchor_called'] = 0;
-$GLOBALS['__pv_reanchor_return'] = false;
-$GLOBALS['__pv_redirect']        = '';
-try {
-	sn_prov_admin_reanchor_handler();
-} catch ( SN_Prov_Test_Halt $e ) {
-	unset( $e );
-}
-ad_true( false !== strpos( $GLOBALS['__pv_redirect'], 'sn_prov_reanchor=fail' ), 'redirects with fail result when reanchor fails' );
-
-// No cap → does NOT invoke reanchor (dies 403 first).
-$GLOBALS['__pv_can']             = false;
-$GLOBALS['__pv_reanchor_called'] = 0;
-$GLOBALS['__pv_died']            = false;
-try {
-	sn_prov_admin_reanchor_handler();
-} catch ( SN_Prov_Test_Halt $e ) {
-	unset( $e );
-}
-ad_eq( 0, $GLOBALS['__pv_reanchor_called'], 'reanchor NOT invoked without manage_options' );
-ad_true( $GLOBALS['__pv_died'], 'handler dies (403) without the cap' );
-$GLOBALS['__pv_can'] = true;
-
 echo "\nTask 8: redesigned section renderer (house pattern + button + secret safety)\n";
 $GLOBALS['__pv_meta']    = array();
 $GLOBALS['__pv_options'] = array();
@@ -569,19 +513,15 @@ $GLOBALS['__pv_options']['sn_prov_pubkey_b64']  = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBA
 $GLOBALS['__pv_options']['sn_prov_worker_url']  = 'https://worker.example/anchor';
 $GLOBALS['__pv_options']['sn_prov_hmac_secret'] = 'SUPERSECRETHMAC';
 $GLOBALS['__pv_options'][ SN_PROV_GENESIS_OPT ] = array( 'root' => str_repeat( 'a', 64 ), 'status' => 'pending', 'date' => '2026-06-30' );
-$_GET['sn_prov_reanchor'] = 'ok';
 ob_start();
 sn_admin_render_provenance_section();
 $html2 = ob_get_clean();
-unset( $_GET['sn_prov_reanchor'] );
 ad_true( false !== strpos( $html2, 'sn-glance' ), 'still renders the first-glance hero' );
 ad_true( false !== strpos( $html2, 'data-endpoint' ), 'live tbody keeps the status data-endpoint' );
 ad_true( false !== strpos( $html2, 'sn-prov-live' ), 'keeps the aria-live commits region' );
 ad_true( false !== strpos( $html2, 'sn-fieldset' ), 'renders the .sn-fieldset block layout' );
 ad_true( false !== strpos( $html2, 'widefat striped' ), 'renders the commits list table' );
 ad_true( false !== strpos( $html2, 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=' ), 'surfaces the public key' );
-ad_true( false !== strpos( $html2, 'sn_prov_reanchor' ), 'renders the re-anchor form action' );
-ad_true( false !== strpos( $html2, 'sn-status-box' ), 'shows the re-anchor result notice' );
 ad_true( false === strpos( $html2, 'SUPERSECRETHMAC' ), 'NEVER echoes the HMAC secret' );
 
 echo "\nTask 9: status labels\n";
@@ -612,33 +552,6 @@ ad_true( false !== $commits_pos && false !== $sys_pos && $commits_pos < $sys_pos
 ad_true( false !== $sys_pos && false !== $gen_pos && $sys_pos < $gen_pos, 'System precedes Genesis within the rail' );
 ad_true( false !== strpos( $html3, 'widefat striped' ), 'Commits renders a widefat table' );
 ad_true( false !== strpos( $html3, 'Pending' ), 'genesis surfaces the capitalized status label' );
-
-echo "\nTask 11: honest re-anchor fail copy (config-aware)\n";
-// Fully configured -> the dispatch reached a deployed Worker that rejected it.
-$GLOBALS['__pv_meta']    = array();
-$GLOBALS['__pv_options'] = array();
-$GLOBALS['__pv_options']['sn_prov_worker_url']  = 'https://worker.example/anchor';
-$GLOBALS['__pv_options']['sn_prov_hmac_secret'] = 'SUPERSECRETHMAC';
-$GLOBALS['__pv_options']['sn_prov_pubkey_b64']  = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
-$_GET['sn_prov_reanchor'] = 'fail';
-ob_start();
-sn_admin_render_provenance_section();
-$html_fail_cfg = ob_get_clean();
-ad_true( false !== strpos( $html_fail_cfg, 'Worker rejected' ), 'configured fail: blames the Worker, not the config' );
-ad_true( false === strpos( $html_fail_cfg, 'SN_PROV_* constants' ), 'configured fail: does NOT mention unset constants' );
-ad_true( false === strpos( $html_fail_cfg, 'SUPERSECRETHMAC' ), 'configured fail still NEVER echoes the HMAC secret' );
-
-// Missing a constant -> the honest cause is unset SN_PROV_* config.
-$GLOBALS['__pv_options'] = array();
-$GLOBALS['__pv_options']['sn_prov_worker_url'] = 'https://worker.example/anchor';
-$GLOBALS['__pv_options']['sn_prov_pubkey_b64'] = 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=';
-// hmac deliberately absent.
-ob_start();
-sn_admin_render_provenance_section();
-$html_fail_unset = ob_get_clean();
-unset( $_GET['sn_prov_reanchor'] );
-ad_true( false !== strpos( $html_fail_unset, 'SN_PROV_* constants' ), 'unconfigured fail: points at the SN_PROV_* constants' );
-ad_true( false === strpos( $html_fail_unset, 'Worker rejected' ), 'unconfigured fail: does NOT blame the Worker' );
 
 echo "\nTask 12: manual sweep trigger + Worker version readout\n";
 $GLOBALS['__pv_meta']       = array();
@@ -699,28 +612,16 @@ $GLOBALS['__pv_transients'] = array();
 $GLOBALS['__pv_http']       = array();
 ad_true( '' === sn_prov_worker_version() && array() === $GLOBALS['__pv_http'], 'a private Worker address gives no version and fires no request' );
 
-echo "\nTask 13: re-anchor button disabled once the genesis is anchored\n";
+echo "\nTask 13: the genesis box shows the status and the root, and no control\n";
 $GLOBALS['__pv_meta']       = array();
-$GLOBALS['__pv_options']    = array();
-$GLOBALS['__pv_options']['sn_prov_worker_url']  = 'https://worker.example/';
 $GLOBALS['__pv_transients'] = array();
-unset( $_GET['sn_prov_swept'], $_GET['sn_prov_reanchor'] );
-
-// Confirmed → disabled + hint.
-$GLOBALS['__pv_options'][ SN_PROV_GENESIS_OPT ] = array( 'root' => str_repeat( 'a', 64 ), 'status' => 'confirmed', 'date' => '2026-07-09' );
-ob_start();
-sn_admin_render_provenance_section();
-$h_conf = ob_get_clean();
-ad_true( false !== strpos( $h_conf, 'disabled' ), 'confirmed genesis → re-anchor button is disabled' );
-ad_true( false !== strpos( $h_conf, 'Already anchored' ), 'confirmed genesis → shows the "already anchored" hint' );
-
-// Unsent → button active (re-anchor is meaningful), no hint.
-$GLOBALS['__pv_options'][ SN_PROV_GENESIS_OPT ]['status'] = 'unsent';
-ob_start();
-sn_admin_render_provenance_section();
-$h_unsent = ob_get_clean();
-ad_true( false !== strpos( $h_unsent, 'value="sn_prov_reanchor"' ), 'unsent genesis still renders the re-anchor form' );
-ad_true( false === strpos( $h_unsent, 'Already anchored' ), 'unsent genesis → no "already anchored" hint (button active)' );
+foreach ( array( 'confirmed' => 'Confirmed', 'pending' => 'Pending', 'unsent' => 'Unsent', '' => 'Not anchored' ) as $state => $word ) {
+	$GLOBALS['__pv_options'] = array( SN_PROV_GENESIS_OPT => array( 'root' => str_repeat( 'a', 64 ), 'status' => $state, 'date' => '2026-07-09' ) );
+	ob_start();
+	sn_prov_admin_render_genesis_fieldset( sn_prov_admin_system_status() );
+	$box = ob_get_clean();
+	ad_true( false !== strpos( $box, '>' . $word . '</span>' ) && false !== strpos( $box, '<code>' . esc_html( sn_prov_admin_truncate( str_repeat( 'a', 64 ) ) ) . '</code>' ) && false === strpos( $box, '<form' ), "genesis reads $word, with its root and no form" );
+}
 
 echo "\nTask 14: provenance times print in the site's zone and its own formats, never raw UTC ISO\n";
 // 2026-10-12: one readable format, the site's date and time formats (WordPress
