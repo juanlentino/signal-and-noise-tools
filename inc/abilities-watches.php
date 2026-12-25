@@ -3,11 +3,7 @@
  * Signal & Noise Tools — Abilities API: which watches have come due.
  *
  * The registry (inc/watches.php) is read by the morning brief, which mails the
- * owner at 07:00. That is one surface, and a human one. This is the other:
- * shipping an instrument only a single surface can see is the defect this
- * codebase found twice in three days — the purge log written for eighteen
- * versions and read by nothing (v13.86.0), and the shape ledger filling for
- * four days with sn_shape_stability() called only from tests (v13.88.0).
+ * owner at 07:00. This is the reader for an agent.
  *
  * READ-ONLY, and it evaluates rather than stores: ripeness is computed from
  * live state on every call, so there is no cached verdict to go stale and

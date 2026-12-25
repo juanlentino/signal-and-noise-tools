@@ -331,13 +331,13 @@ foreach ( $applied_results as $r ) {
 echo "\nA list target is held to the single target's scope enum (2026-10-26)\n";
 $closed = snt_ability_sn_apply( array(
 	'target' => array( array( 'scope' => 'tags' ) ),
-	'change' => array( 'type' => 'merge_tags', 'payload' => array( 'from_slugs' => array( 'a' ), 'into_slug' => 'b' ) ),
+	'change' => array( 'type' => 'anchor_sweep', 'payload' => array() ),
 	'mode'   => 'publish', 'dry_run' => true,
 ) );
 ok( is_wp_error( $closed ) && 'snt_sn_apply_bad_target' === $closed->get_error_code() && 422 === ( $closed->get_error_data()['status'] ?? null ) && false !== strpos( $closed->get_error_message(), 'target[0].scope' ), 'a list naming scope "tags" is refused 422 before anything resolves, naming the item' );
 $mixed = snt_ability_sn_apply( array(
 	'target' => array( array( 'post_id' => 500 ), array( 'scope' => 'cron' ) ),
-	'change' => array( 'type' => 'schedule_cron_event', 'payload' => array() ),
+	'change' => array( 'type' => 'anchor_sweep', 'payload' => array() ),
 	'mode'   => 'publish', 'dry_run' => true,
 ) );
 ok( is_wp_error( $mixed ) && false !== strpos( $mixed->get_error_message(), 'target[1].scope' ), 'one closed scope anywhere in the list refuses the whole call, naming its index' );
@@ -348,10 +348,10 @@ $open = snt_ability_sn_apply( array(
 ) );
 ok( ! ( is_wp_error( $open ) && false !== strpos( $open->get_error_message(), '.scope must be one of' ) ), 'a list of post ids is not caught by the scope check' );
 foreach ( array( 0, 1, true, null, '', array( 'tags' ), 'TAGS' ) as $odd ) {
-	$r = snt_ability_sn_apply( array( 'target' => array( array( 'scope' => $odd ) ), 'change' => array( 'type' => 'merge_tags', 'payload' => array() ), 'mode' => 'publish', 'dry_run' => true ) );
+	$r = snt_ability_sn_apply( array( 'target' => array( array( 'scope' => $odd ) ), 'change' => array( 'type' => 'anchor_sweep', 'payload' => array() ), 'mode' => 'publish', 'dry_run' => true ) );
 	ok( is_wp_error( $r ) && 'snt_sn_apply_bad_target' === $r->get_error_code(), 'a non-enum scope (' . var_export( $odd, true ) . ') in a list is refused by the strict check' );
 }
-$nested = snt_ability_sn_apply( array( 'target' => array( array( array( 'scope' => 'tags' ) ) ), 'change' => array( 'type' => 'merge_tags', 'payload' => array() ), 'mode' => 'publish', 'dry_run' => true ) );
+$nested = snt_ability_sn_apply( array( 'target' => array( array( array( 'scope' => 'provenance_anchors' ) ) ), 'change' => array( 'type' => 'anchor_sweep', 'payload' => array() ), 'mode' => 'publish', 'dry_run' => true ) );
 ok( is_array( $nested ) && false === ( $nested['results'][0]['applied'] ?? null ) && 'target_not_resolved' === ( $nested['results'][0]['gates']['capability']['reason'] ?? null ), 'a nested list reaches no scope: its inner list is a target the resolver cannot resolve' );
 
 echo "\nResult: $pass passed, $fail failed.\n";

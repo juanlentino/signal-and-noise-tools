@@ -40,15 +40,12 @@ if ( ! defined( 'SN_MCP_DOOR_RW' ) ) {
  * Cross-namespace (plugin + theme) resolves through the one global
  * WP_Abilities_Registry. Widened 15 → 23 in v9.50.0 (docs/ai-abilities-catalog
  * audit), 23 → 25 in v9.82.0 (anchor-status, provenance-integrity-status),
- * 25 → 28 in v10.6.0 (corpus inspection trio), 28 → 29 in v10.16.0
- * (near-duplicate-scan), 29 → 31 in v10.17.0 (keyword-candidates,
+ * 25 → 28 in v10.6.0 (corpus inspection), 28 → 29 in v10.16.0
+ * (near duplicates), 29 → 31 in v10.17.0 (keyword-candidates,
  * link-candidates), 31 → 32 in v10.21.0 (topic-clusters), 32 → 33 in
  * v10.22.0 (cadence-flags), 33 → 35 in v10.26.0 (sn-posts, sn-site-facts
- * — the first two CONSOLIDATED tools, new alongside every ability they
- * absorb; nothing below was unregistered), and 35 → 36 in v10.29.0
- * (sn-scan — the third CONSOLIDATED tool, absorbing block-migrations-scan,
- * pattern-adoption-scan, duplicate-body-scan, near-duplicate-scan, and
- * link-candidates; again new alongside old, nothing unregistered), and
+ * — the first two CONSOLIDATED tools), and 35 → 36 in v10.29.0
+ * (sn-scan — the third CONSOLIDATED tool), and
  * 36 → 37 in v10.30.0 (sn-validate — the fourth CONSOLIDATED tool,
  * deterministic model-free validation of proposed content; zero writes,
  * zero model calls), and 37 → 38 in v10.69.0 (ai-cache-probe-status — the
@@ -156,7 +153,7 @@ function sn_mcp_allowlist() {
 		//
 		// A SINGLE, deliberately, and NOT an sn-scan type: sn-scan takes a SCOPE
 		// and walks the corpus, while this REQUIRES post_id and scores ONE draft
-		// against everything else — "the same kernel as near-duplicate-scan,
+		// against everything else — "the same kernel as sn-scan's near_duplicate,
 		// asked from the other direction", and near_duplicate already is that
 		// walk. A single-target query given a scope it cannot honour would
 		// misreport what it does.
@@ -190,7 +187,6 @@ function sn_mcp_allowlist() {
 		// AI change should be able to settle for itself instead of asking a human
 		// to open wp-admin. Read door 37 → 38.
 		'signal-noise/purge-verification-log',
-		'signal-noise/shape-stability',
 		'signal-noise/watches',
 		'signal-noise/cache-freshness',
 		// 14.9.0 — the Cloudflare monitor's stored record; the sn-status `cloudflare` source. Read door 34 → 35.
@@ -276,22 +272,9 @@ function sn_mcp_allowlist() {
  *     admits ANY registered action, not only a scheduled cron event — so the
  *     hazard is dispatch of arbitrary registered hooks, not of arbitrary
  *     strings. The exclusion stands; the reason is the accurate one.
- *     AND IT IS NOW LOAD-BEARING IN A SECOND WAY (v13.49.0): the `sn-apply`
- *     change type `schedule_cron_event` BOOKS a run of an SN-owned hook and
- *     returns, without dispatching anything. Dispatch is the hazard here and
- *     booking is not, which is exactly why one is a change type and this stays
- *     held. Do not "unify" them.
  *   - signal-noise/ai-orphan-apply       — permanent delete, skips trash, no undo.
  *   - signal-noise/merge-tags            — sitewide term reassign + delete.
  *   - signal-noise/clear-template-overrides — wipes Site Editor template rows.
- *
- *     THE LAST TWO AND `sn-apply` (v13.49.0): neither slug is doored, and
- *     neither should be. Both are `sn-apply` change types too, with the target
- *     scopes `tags` and `template_overrides`. The scope list in its input schema
- *     (snt_sn_apply_target_props()) does not hold them, so such a call is
- *     answered as invalid input on every route. `clear_template_overrides` also
- *     refuses a call signed by an Application Password, the dry run included
- *     (snt_template_overrides_refusal()).
  *   - signal-noise/run-health-scan       — too slow to survive the wire. The MCP
  *     layer dispatches synchronously with no timeout and no execution budget;
  *     the scan takes roughly 35s today and up to ~105s when something is
@@ -338,7 +321,6 @@ function sn_mcp_rw_allowlist() {
 		// ── v11.34.0 — RETIRED FROM THE DOOR (tier A) ──────────────────────
 		// Absorbed AND zero calls in the 30-day telemetry window. Removed from
 		// the door, not deleted — see the note on sn_mcp_allowlist().
-		//   duplicate-body-scan       -> sn-scan{duplicate_body}
 		//   pattern-adoption-suggest  -> sn-scan{pattern_adoption}
 		//   pattern-adoption-apply    -> sn-apply{change.type:pattern_adoption}
 		//   anchor-sweep              -> sn-apply{change.type:anchor_sweep}

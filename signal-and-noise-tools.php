@@ -412,7 +412,6 @@ require_once SNT_PATH . 'inc/citations-render.php';   // v11.28.0: the public "C
 // orchestrator like every other health check.
 require_once SNT_PATH . 'inc/machine-readers-taxonomy.php'; // v10.79.0: vendor/purpose enums + normalizers (api.php uses them).
 require_once SNT_PATH . 'inc/machine-readers-api.php';
-require_once SNT_PATH . 'inc/shape-ledger.php';       // v13.84.0: generic payload-structure ledger (no WP calls beyond options).
 require_once SNT_PATH . 'inc/mr-series.php';           // v13.76.0: pure daily-series reshape over the sensor's day grain (no WP calls).
 require_once SNT_PATH . 'inc/family-drift.php'; // v13.62.0: weave Phase 5 — weekly enum-drift check (plugin enum vs deployed worker vs two pinned corpora), fail-closed.
 require_once SNT_PATH . 'inc/inbound-pass.php'; // v13.68.0: daily inbound-link pass — judges older→new pairs for notes born with zero inbound links; fail-closed on an unavailable provider.
@@ -626,11 +625,10 @@ require_once __DIR__ . '/inc/abilities-keyring-status.php';    // 15.2.0: every 
 require_once __DIR__ . '/inc/watch-remedies.php';  // who acts on a ripe watch, its state key, and the finding an agent stored for it.
 require_once __DIR__ . '/inc/abilities-watch-finding.php';  // signal-noise/watch-finding-set: the one write an agent has on a watch (text only).
 require_once __DIR__ . '/inc/abilities-watches.php';  // v13.90.0: the watch registry's agent reader — the brief mails it to a human, this answers "what is outstanding?".
-require_once __DIR__ . '/inc/abilities-shape-stability.php';  // v13.88.0: the shape ledger's FIRST reader. It had a writer since v13.85.0 and sn_shape_stability() was called only from tests.
 require_once __DIR__ . '/inc/abilities-purge-verification-log.php';  // v13.86.0: the purge-verification trail IN ROWS. The log had two render surfaces and no agent reader, so "the stale count is climbing — what do those probes share?" needed a screenshot and a guess.
 require_once __DIR__ . '/inc/abilities-corpus-integrity.php';  // v11.4.0: the readonly corpus-integrity-scan ability over the module above.
 require_once __DIR__ . '/inc/corpus-inspect.php';      // v10.6.0: read-only corpus inspection impls (duplicate scan, listing, bounded content fetch)
-require_once __DIR__ . '/inc/abilities-corpus.php';    // v10.6.0: 3 abilities (duplicate-body-scan, list-posts, get-post-content) — sn read door only
+require_once __DIR__ . '/inc/abilities-corpus.php';    // v10.6.0: corpus reads (draft-echoes, keyword-candidates, link-candidates, topic-clusters, cadence-flags, list-posts, get-post-content)
 require_once __DIR__ . '/inc/abilities-sn-posts.php';      // v10.26.0: MCP consolidation — sn_posts, absorbs list-posts + get-post-content (both stay live)
 require_once __DIR__ . '/inc/abilities-sn-site-facts.php'; // v10.26.0: MCP consolidation — sn_site_facts, absorbs 10 of 11 site-facts reads (get-design-system-summary retired, not absorbed)
 require_once __DIR__ . '/inc/abilities-sn-status.php';  // v13.1.0: read-door coherence — sectioned batch over the ten narrow status reads (new-alongside-old; needs sn-site-facts' dispatcher above)
@@ -650,7 +648,7 @@ require_once __DIR__ . '/inc/sn-scan-editorial-conventions.php'; // v14.7.0: sca
 require_once __DIR__ . '/inc/sn-scan-search-disagreement.php'; // v13.57.0: scan_type "search_disagreement" — TF-IDF <-> Search Console (weave Phase 3), own file per the anchor-violations precedent
 require_once __DIR__ . '/inc/sn-scan-detectors.php';  // v13.6.0: sn_scan detector registry — names the rules behind each scan_type so an empty candidates[] is readable (pattern_adoption's zero means the corpus has no quote/list blocks, not that nothing is registered)
 require_once __DIR__ . '/inc/sn-scan-telemetry.php'; // v10.60.0: per-scan_type run telemetry — metrics builder (pure) + sn_scan_completed listener + sn_scan_run table; the ability itself stays zero-writes (observer split)
-require_once __DIR__ . '/inc/abilities-sn-scan.php';   // v10.29.0: MCP consolidation session 4 — sn_scan, absorbs block-migrations-scan + pattern-adoption-scan + duplicate-body-scan + near-duplicate-scan + link-candidates, plus new orphan_media
+require_once __DIR__ . '/inc/abilities-sn-scan.php';   // v10.29.0: MCP consolidation session 4 — sn_scan, one read-only scan over the corpus, one scan_type per call
 require_once __DIR__ . '/inc/abilities-update-post-surfaces.php'; // v10.7.0: reviewed-text write for excerpt/meta-desc/OG title — rw door
 require_once __DIR__ . '/inc/ml-kernel.php';           // v10.15.0: pure ML primitives (tokenizer, tf-idf, cosine, bm25, graph signals) — zero WP calls
 require_once __DIR__ . '/inc/ml-artifacts.php';        // v10.15.0: corpus build (per-post related meta + cron/publish triggers) + the contract reader (needs corpus-inspect.php above)

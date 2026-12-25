@@ -1,10 +1,8 @@
 <?php
 /**
  * Standalone tests for sn_scan (MCP consolidation session 4, v10.29.0):
- * signal-noise/sn-scan. Absorbs block-migrations-scan, pattern-adoption-scan,
- * duplicate-body-scan, near-duplicate-scan, link-candidates, plus a new
- * orphan_media source — every absorbed ability stays live (verified
- * separately by tests/mcp-capabilities.php).
+ * signal-noise/sn-scan: block migrations, pattern adoption, duplicate bodies,
+ * near-duplicates, link candidates and orphan media.
  *
  * This is an INTEGRATION suite: every adapter calls the REAL underlying
  * detector/pipeline function (never a re-implementation), so the fixtures
@@ -815,10 +813,9 @@ ok( 0 === $GLOBALS['__write_calls']['update_option'], 'ZERO-WRITES GUARD: no upd
 ok( 0 === $GLOBALS['__write_calls']['update_post_meta'], 'ZERO-WRITES GUARD: no update_post_meta() call across all 6 scan_types' );
 ok( 0 === $GLOBALS['__write_calls']['wpdb_write'], 'ZERO-WRITES GUARD: no $wpdb insert/update/write-query across all 6 scan_types' );
 
-// Companion assertion: the LEGACY callers (block-migrations-scan ability /
-// admin tab) must still get the exact same write they always did — the
-// compute()/run_scan() split must be byte-identical behavior, not a
-// behavior change smuggled in under the "fix".
+// Companion assertion: the LEGACY caller (the admin tab) must still get the
+// exact same write it always did — the compute()/run_scan() split must be
+// byte-identical behavior, not a behavior change smuggled in under the "fix".
 $GLOBALS['__transients'] = array();
 $legacy_bm = snt_block_migrations_run_scan();
 $bm_key    = 'snt_block_migrations_candidates_' . (int) get_current_user_id();

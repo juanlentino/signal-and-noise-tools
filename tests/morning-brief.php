@@ -212,21 +212,21 @@ ok( false === stripos( $quiet, 'watch' ) && false === stripos( snt_morning_brief
 	'NO ripe watches emits NOTHING about watches — silence is the signal, not a daily "nothing yet"' );
 
 $loud = snt_morning_brief_compose( array_merge( $base, array( 'watches' => array(
-	array( 'id' => 'x', 'label' => 'reader-anomalies remote twin', 'note' => 'unchanged across 26 readings over 7.4 days', 'read' => 'sn-status{shape_stability}' ),
+	array( 'id' => 'x', 'label' => 'login-guard IPv6 ranges', 'note' => 'unchanged across 26 readings over 7.4 days', 'read' => 'sn-status{ipv6_criterion}' ),
 ) ) ) );
-ok( false !== strpos( $loud, 'Watch due: reader-anomalies remote twin' ), 'a ripe watch is named' );
+ok( false !== strpos( $loud, 'Watch due: login-guard IPv6 ranges' ), 'a ripe watch is named' );
 ok( false !== strpos( $loud, '26 readings' ), 'with the evidence that ripened it, not a restatement of the label' );
-ok( false !== strpos( $loud, "\nFor agents: sn-status{shape_stability}" ) && false === strpos( $loud, 'Where to read it: sn-status' ), 'the tool slug rides on a "For agents" line, never in the human "Where to read it" line' );
+ok( false !== strpos( $loud, "\nFor agents: sn-status{ipv6_criterion}" ) && false === strpos( $loud, 'Where to read it: sn-status' ), 'the tool slug rides on a "For agents" line, never in the human "Where to read it" line' );
 
 // A finding an agent stored for the watch's current state rides under it.
 $found = array_merge( $base, array( 'watches' => array(
-	array( 'id' => 'x', 'label' => 'reader-anomalies remote twin', 'note' => 'unchanged across 26 readings', 'read' => 'sn-status{shape_stability}', 'finding' => array( 'text' => 'The shape held for <b>26</b> readings.', 'recommend' => 'Build the twin', 'at' => gmmktime( 12, 0, 0, 12, 2, 2026 ) ) ),
+	array( 'id' => 'x', 'label' => 'login-guard IPv6 ranges', 'note' => 'unchanged across 26 readings', 'read' => 'sn-status{ipv6_criterion}', 'finding' => array( 'text' => 'The share held for <b>26</b> readings.', 'recommend' => 'Build the ranges', 'at' => gmmktime( 12, 0, 0, 12, 2, 2026 ) ) ),
 ) ) );
 $ft = snt_morning_brief_compose( $found );
-ok( false !== strpos( $ft, "\nAI finding, Dec 2: The shape held for <b>26</b> readings.\nRecommended: Build the twin\n" ), 'TEXT: a stored finding sits under its watch, said to be AI-written and dated, then the recommendation' );
+ok( false !== strpos( $ft, "\nAI finding, Dec 2: The share held for <b>26</b> readings.\nRecommended: Build the ranges\n" ), 'TEXT: a stored finding sits under its watch, said to be AI-written and dated, then the recommendation' );
 ok( strpos( $ft, '26 readings' ) < strpos( $ft, 'AI finding' ) && strpos( $ft, 'AI finding' ) < strpos( $ft, 'For agents:' ), 'TEXT: after the evidence, before the pointers' );
 $fh = snt_morning_brief_compose_html( $found );
-ok( false !== strpos( $fh, '<p>AI finding, Dec 2: The shape held for &lt;b&gt;26&lt;/b&gt; readings.</p><p>Recommended: Build the twin</p>' ), 'HTML: the same two lines, escaped' );
+ok( false !== strpos( $fh, '<p>AI finding, Dec 2: The share held for &lt;b&gt;26&lt;/b&gt; readings.</p><p>Recommended: Build the ranges</p>' ), 'HTML: the same two lines, escaped' );
 ok( false === strpos( $loud, 'AI finding' ) && false === strpos( $loud, 'Recommended:' ), 'a watch with no finding says nothing about one' );
 
 // One sentence per watch, so two ripe watches cannot collapse into one line.

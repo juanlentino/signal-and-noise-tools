@@ -24,8 +24,8 @@
  *     digest run + get (v7.0.0).
  *   - inc/abilities-audit.php                 — 3 abilities: consolidated
  *     audit-log read (view=summary|counters|logins) + prune + CSV/JSON export.
- *   - inc/abilities-block-migrations.php      — 3 abilities: block-migration
- *     scan/suggest/apply ('tools' category).
+ *   - inc/abilities-block-migrations.php      — 2 abilities: block-migration
+ *     suggest/apply ('tools' category).
  *   - inc/abilities-ai-post-editor.php       — 3 abilities: meta-description,
  *     OG card title, excerpt (post-editor AI buttons).
  *   - inc/abilities-ai-health.php             — 9 abilities: Health-tab AI

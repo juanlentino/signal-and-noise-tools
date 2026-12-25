@@ -1,8 +1,8 @@
 <?php
 /**
  * Standalone tests for the MCP resources module: the resources/list catalog,
- * resources/read per-uri dispatch, the live-generated abilities catalog, the
- * CHANGELOG.md slicer, and the ability-passthrough degrade path (unregistered
+ * resources/read per-uri dispatch, the live-generated abilities catalog,
+ * and the ability-passthrough degrade path (unregistered
  * / permission-denied / WP_Error, none of them a JSON-RPC error). Sub-project
  * B, v9.50.0 (lane PROTO).
  *
@@ -48,12 +48,12 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m
 
 echo "MCP resources — plugin v9.50.0\n\n";
 
-// --- resources/list: exactly the 4 descriptors, the sn:// uris R2 names ---
+// --- resources/list: exactly the 3 descriptors ---
 $list = sn_mcp_resources_list();
 ok( isset( $list['resources'] ) && is_array( $list['resources'] ), 'resources_list returns a resources array' );
-ok( count( $list['resources'] ) === 4, 'exactly 4 resources are advertised' );
+ok( count( $list['resources'] ) === 3, 'exactly 3 resources are advertised' );
 $uris = array_column( $list['resources'], 'uri' );
-foreach ( array( 'sn://abilities-catalog', 'sn://changelog-latest', 'sn://design-tokens', 'sn://llms-txt' ) as $expected_uri ) {
+foreach ( array( 'sn://abilities-catalog', 'sn://design-tokens', 'sn://llms-txt' ) as $expected_uri ) {
 	ok( in_array( $expected_uri, $uris, true ), "resources/list advertises $expected_uri" );
 }
 foreach ( $list['resources'] as $r ) {
@@ -87,22 +87,6 @@ $GLOBALS['__abilities'] = array();
 $empty_catalog = sn_mcp_resource_read( 'sn://abilities-catalog' );
 $empty_decoded = json_decode( $empty_catalog['contents'][0]['text'], true );
 ok( is_array( $empty_decoded['abilities'] ) && 0 === count( $empty_decoded['abilities'] ), 'abilities-catalog degrades to an empty list when the registry is empty' );
-
-// --- sn://changelog-latest: the injectable-path slicer, RED-then-GREEN on a fixture ---
-$scratch = sys_get_temp_dir() . '/sn-mcp-resources-test-' . uniqid( '', true ) . '.md';
-file_put_contents( $scratch, "# Changelog\n\nAll notable changes.\n\n## [3.0.0] - Third\n\nThird body.\n\n## [2.0.0] - Second\n\nSecond body.\n\n## [1.0.0] - First\n\nFirst body.\n" );
-$sliced = sn_mcp_changelog_latest_text( 2, $scratch );
-ok( false !== strpos( $sliced, '## [3.0.0] - Third' ), 'changelog slicer includes the newest entry' );
-ok( false !== strpos( $sliced, '## [2.0.0] - Second' ), 'changelog slicer includes the 2nd-newest entry (limit=2)' );
-ok( false === strpos( $sliced, '## [1.0.0] - First' ), 'changelog slicer excludes entries past the limit' );
-unlink( $scratch );
-
-$missing = sn_mcp_changelog_latest_text( 5, sys_get_temp_dir() . '/sn-mcp-resources-does-not-exist-' . uniqid( '', true ) . '.md' );
-ok( false !== stripos( $missing, 'unavailable' ), 'changelog slicer degrades to a plain-text notice when the file is missing (never a fatal)' );
-
-$read_result = sn_mcp_resource_read( 'sn://changelog-latest' );
-ok( ( $read_result['contents'][0]['mimeType'] ?? '' ) === 'text/markdown', 'changelog-latest mimeType is text/markdown' );
-ok( false !== strpos( $read_result['contents'][0]['text'], '## [' ), 'changelog-latest (real file) renders at least one version heading' );
 
 // --- sn://design-tokens: JSON passthrough of the theme ability's result ---
 $GLOBALS['__abilities']['signal-and-noise/get-design-tokens'] = new SN_Test_Ability( 'signal-and-noise/get-design-tokens', array(

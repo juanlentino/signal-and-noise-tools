@@ -2,21 +2,19 @@
 /**
  * Signal & Noise Tools — Abilities API: corpus inspection (read-only).
  *
- * Six abilities for pre-publish collision checking and candidate generation
+ * Abilities for pre-publish collision checking and candidate generation
  * against the whole corpus (all non-trash statuses — scheduled/draft posts
  * are the point):
- *   - signal-noise/duplicate-body-scan  (exact-duplicate hash groups)
- *   - signal-noise/near-duplicate-scan  (cousin pairs — TF-IDF cosine, v10.16.0)
+ *   - signal-noise/draft-echoes         (one draft against the corpus, v10.77.0)
  *   - signal-noise/keyword-candidates   (TF-IDF keyword/bigram ranking, v10.17.0)
  *   - signal-noise/link-candidates      (unlinked related notes, v10.17.0)
+ *   - signal-noise/topic-clusters       (the stored topic partition, v10.21.0)
+ *   - signal-noise/cadence-flags        (rhythms that run late, v10.22.0)
  *   - signal-noise/list-posts           (metadata-only corpus listing)
  *   - signal-noise/get-post-content     (full bodies, bounded ID set)
  *
- * Category 'tools' — deterministic reads, no AI. All six use the
- * manage_options permission callback like the sibling scans; content
- * from non-public statuses is therefore double-gated (ability cap +
- * the MCP read door's own auth). Exposed on the sn READ door only —
- * the mutation surface does not grow.
+ * Category 'tools' — deterministic reads, no AI. Pairs of notes with the same
+ * or nearly the same body are sn-scan's duplicate_body and near_duplicate.
  *
  * Impls live in inc/corpus-inspect.php. Mirrors the registration shape
  * of inc/abilities-block-migrations.php.
@@ -34,47 +32,10 @@ add_action( 'wp_abilities_api_init', function() {
 		return;
 	}
 
-	// ─── 1. Duplicate body scan ─────────────────────────────────────
-	wp_register_ability( 'signal-noise/duplicate-body-scan', array(
-		'label'               => 'Scan the corpus for posts with identical bodies',
-		'description'         => 'Hashes trimmed post_content for every post across publish, future, draft, pending, and private statuses; returns groups where the same non-empty hash appears more than once (each member: post ID, title, slug, status, post_date). Exact duplicates only — catches duplicate-to-seed posts whose body was never replaced. Empty bodies never group. No caching: always a fresh walk.',
-		'category'            => 'tools',
-		'permission_callback' => 'snt_ability_perm_read_corpus',
-		'execute_callback'    => 'snt_ability_corpus_duplicate_scan',
-		'input_schema'        => array(
-			'type'                 => 'object',
-			'default'              => array(), // A bodyless call arrives as null; core runs it with this default.
-			'properties'           => array(
-				'post_type' => array( 'type' => 'string', 'default' => 'post' ),
-			),
-			'additionalProperties' => false,
-		),
-		'output_schema'       => array(
-			'type'       => 'object',
-			'properties' => array(
-				'ok'            => array( 'type' => 'boolean' ),
-				'groups'        => array( 'type' => 'array' ),
-				'group_count'   => array( 'type' => 'integer' ),
-				'posts_scanned' => array( 'type' => 'integer' ),
-				'truncated'     => array( 'type' => 'boolean' ),
-				'scanned_at'    => array( 'type' => 'integer' ),
-			),
-		),
-		'meta'                => array(
-			'show_in_rest' => true,
-			'mcp'          => array( 'public' => false, 'type' => 'tool' ),
-			'annotations'  => array(
-				'readonly'    => true,
-				'destructive' => false,
-				'idempotent'  => true,
-			),
-		),
-	) );
-
 	// ─── 1c. Draft-time echoes — v10.77.0 ───────────────────────────
 	wp_register_ability( 'signal-noise/draft-echoes', array(
 		'label'               => 'Find the existing notes a draft echoes',
-		'description'         => 'Scores ONE draft against the rest of the corpus and returns the existing notes it most overlaps, so the writer sees the overlap while changing course is still cheap. Same kernel as near-duplicate-scan (TF-IDF cosine over the same corpus walk), asked from the other direction: one document against many, rather than all pairs. The draft is excluded from its own comparison corpus. Below the threshold (clamped 0.3-0.95, default 0.45 — lower than the 0.6 cousin bar because a draft in progress covers only part of the ground its finished twin does) the answer is an EMPTY list, never the least-bad match. Pass content to score unsaved editor text; omit it to score the saved body. No caching, no writes, nothing on the reader-facing render path.',
+		'description'         => 'Scores ONE draft against the rest of the corpus and returns the existing notes it most overlaps, so the writer sees the overlap while changing course is still cheap. Same kernel as sn-scan\'s near_duplicate (TF-IDF cosine over the same corpus walk), asked from the other direction: one document against many, rather than all pairs. The draft is excluded from its own comparison corpus. Below the threshold (clamped 0.3-0.95, default 0.45 — lower than the 0.6 cousin bar because a draft in progress covers only part of the ground its finished twin does) the answer is an EMPTY list, never the least-bad match. Pass content to score unsaved editor text; omit it to score the saved body. No caching, no writes, nothing on the reader-facing render path.',
 		'category'            => 'tools',
 		'permission_callback' => 'snt_ability_perm_read_corpus',
 		'execute_callback'    => 'snt_ability_corpus_draft_echoes',
@@ -90,7 +51,7 @@ add_action( 'wp_abilities_api_init', function() {
 					'maximum' => 0.95,
 					'default' => 0.45,
 				),
-				// Literal bounds, like the sibling scan's 0.3/0.95 above: this
+				// Literal bounds, like 0.3/0.95 above: this
 				// file is a DOOR and must register without inc/ml-draft-echoes.php
 				// being loaded. Referencing SNT_ML_ECHO_MAX here fatals every
 				// suite that loads the abilities file alone. The impl clamps.
@@ -118,51 +79,6 @@ add_action( 'wp_abilities_api_init', function() {
 		'meta'                => array(
 			'show_in_rest' => true,
 			'mcp'          => array( 'public' => true, 'type' => 'tool' ),
-			'annotations'  => array(
-				'readonly'    => true,
-				'destructive' => false,
-				'idempotent'  => true,
-			),
-		),
-	) );
-
-	// ─── 1b. Near-duplicate (cousin) scan — v10.16.0 ────────────────
-	wp_register_ability( 'signal-noise/near-duplicate-scan', array(
-		'label'               => 'Scan the corpus for near-duplicate (cousin) post pairs',
-		'description'         => 'Tokenizes every non-empty body across publish, future, draft, pending, and private statuses, vectors them as TF-IDF against the corpus\' own stats, and returns pairs whose cosine similarity meets the threshold (clamped 0.3-0.95, default 0.6) — each pair: two {post_id, title, slug, status} members plus the 4dp cosine, sorted cosine-descending. Byte-exact duplicates are EXCLUDED (those are duplicate-body-scan\'s finding); empty bodies never pair. Catches the duplicated-then-lightly-edited post the exact scan cannot see. No caching: always a fresh walk.',
-		'category'            => 'tools',
-		'permission_callback' => 'snt_ability_perm_read_corpus',
-		'execute_callback'    => 'snt_ability_corpus_near_duplicate_scan',
-		'input_schema'        => array(
-			'type'                 => 'object',
-			'default'              => array(), // A bodyless call arrives as null; core runs it with this default.
-			'properties'           => array(
-				// No post_type this release: the cousin corpus is 'post' by
-				// construction, like the ML artifact build.
-				'threshold' => array(
-					'type'    => 'number',
-					'minimum' => 0.3,
-					'maximum' => 0.95,
-					'default' => 0.6,
-				),
-			),
-			'additionalProperties' => false,
-		),
-		'output_schema'       => array(
-			'type'       => 'object',
-			'properties' => array(
-				'ok'            => array( 'type' => 'boolean' ),
-				'pairs'         => array( 'type' => 'array' ),
-				'pair_count'    => array( 'type' => 'integer' ),
-				'threshold'     => array( 'type' => 'number' ),
-				'posts_scanned' => array( 'type' => 'integer' ),
-				'truncated'     => array( 'type' => 'boolean' ),
-				'scanned_at'    => array( 'type' => 'integer' ),
-			),
-		),
-		'meta'                => array(
-			'show_in_rest' => true,
-			'mcp'          => array( 'public' => false, 'type' => 'tool' ),
 			'annotations'  => array(
 				'readonly'    => true,
 				'destructive' => false,
@@ -414,51 +330,11 @@ add_action( 'wp_abilities_api_init', function() {
  * ════════════════════════════════════════════════════════════════════════ */
 
 /**
- * Ability wrapper: delegates to snt_corpus_duplicate_scan().
- *
- * @param array|null $input Validated against input_schema above.
- * @return array|WP_Error
- *
- * @since 10.6.0
- */
-function snt_ability_corpus_duplicate_scan( $input ) {
-	if ( ! function_exists( 'snt_corpus_duplicate_scan' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
-	// Post-type validation (registered + public) lives in the impl, which
-	// returns WP_Error 422 for internal/unknown types.
-	return snt_corpus_duplicate_scan(
-		is_array( $input ) && isset( $input['post_type'] ) ? (string) $input['post_type'] : 'post'
-	);
-}
-
-/**
- * Ability wrapper: delegates to snt_ml_cousin_pairs() (inc/ml-cousins.php).
- *
- * @param array|null $input Validated against input_schema above.
- * @return array|WP_Error
- *
- * @since 10.16.0
- */
-function snt_ability_corpus_near_duplicate_scan( $input ) {
-	// v10.34.0: this is the one uncached O(n^2) pair comparison in the corpus
-	// set, and the native run-route has no rate limit — throttle a runaway loop
-	// (cap generous enough that no human hits it). Admin-only either way.
-	if ( function_exists( 'snt_ability_rate_gate' ) ) {
-		$gate = snt_ability_rate_gate( 'near_duplicate_scan', 10, 60 );
-		if ( is_wp_error( $gate ) ) {
-			return $gate;
-		}
-	}
-	return snt_ml_cousin_pairs( $input['threshold'] ?? SNT_ML_COUSIN_THRESHOLD_DEFAULT ); // Clamp 0.3..0.95 lives in the impl.
-}
-
-/**
  * Ability wrapper: delegates to snt_ml_draft_echoes() (inc/ml-draft-echoes.php).
  *
- * Rate-gated like its sibling. This walk is O(n) rather than the cousin scan's
- * O(n^2), but it is reachable from the post editor, which means it can be asked
- * far more often than a human presses a Health-tab button — a keystroke-driven
+ * Rate-gated. This walk is O(n) rather than the cousin scan's O(n^2), but it is
+ * reachable from the post editor, which means it can be asked far more often
+ * than a human presses a Health-tab button — a keystroke-driven
  * caller is exactly what an ungated corpus walk should not be behind.
  *
  * @param array|null $input Validated against input_schema above.

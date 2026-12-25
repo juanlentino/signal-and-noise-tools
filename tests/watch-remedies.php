@@ -110,18 +110,15 @@ foreach ( SNT_WATCH_PUBLIC_NOTES as $id ) {
 ok( snt_watch_public_note( 'dompdf_bump' ) && ! snt_watch_public_note( 'ipv6_build_ranges' ) && ! snt_watch_public_note( 'connector_key_wipe_65551' ) && ! snt_watch_public_note( 'secrets_api_keyring_storage' ), 'an upstream version bump is public-safe; the login guard and the key stores are not' );
 ok( ! snt_watch_public_note( 'index_gap' ) && ! snt_watch_public_note( 'app_passwords' ) && ! snt_watch_public_note( 'no_such_watch' ), 'a diagnose, an owner and an unknown watch are never public-safe' );
 
-// The two code watches whose note is a sentence from a gauge key on their decision, not on its wording.
-function sn_shape_stability( $subject, $now ) { return array( 'state' => 'settled', 'reason' => $GLOBALS['__shape_reason'] ); }
+// The code watch whose note is a sentence from a gauge keys on the decision, not on its wording.
 function snt_ipv6_criterion_stored() { return array( 'decision' => 'build_ranges', 'reason' => $GLOBALS['__ipv6_reason'] ); }
 $keys = array();
 foreach ( array( 'first wording, share 12.4% over 9 observations', 'second wording, share 13.1% over 11 observations' ) as $reason ) {
-	$GLOBALS['__shape_reason'] = $reason;
 	$GLOBALS['__ipv6_reason']  = $reason;
-	$s = snt_watch_ripe_shape_settled( array(), 1 );
 	$i = snt_watch_ripe_ipv6_criterion( array(), 1 );
-	$keys[] = array( snt_watch_state_key( array( 'id' => 'reader_anomalies_twin' ) + $s ), snt_watch_state_key( array( 'id' => 'ipv6_build_ranges' ) + $i ) );
+	$keys[] = snt_watch_state_key( array( 'id' => 'ipv6_build_ranges' ) + $i );
 }
-ok( $keys[0] === $keys[1], 'reader_anomalies_twin and ipv6_build_ranges keep one key while their gauge rewords its reason' );
+ok( $keys[0] === $keys[1], 'ipv6_build_ranges keeps one key while its gauge rewords its reason' );
 
 // Every ability a runbook names is registered somewhere in inc/.
 $named = array();

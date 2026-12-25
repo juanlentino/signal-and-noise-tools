@@ -68,7 +68,7 @@ function snt_cron_sn_owned_hooks() {
 		// would return the worker cells to "warming…" with no visible cause.
 		array( 'SNT_DEPLOY_WORKERS_WARM_HOOK', 'snt_deploy_workers_warm' ),
 		// v13.49.0 — MISSING SINCE THE HOOK SHIPPED, found while building
-		// schedule_cron_event. sn_health_scan_daily is scheduled recurring
+		// schedule-cron-event. sn_health_scan_daily is scheduled recurring
 		// ('daily', inc/health-scan-cron.php:86) and was absent from this list,
 		// so the "SN-owned refused" guard did not cover it: unschedule-cron-event
 		// — which IS on the rw door — would have silently stopped the daily

@@ -7,10 +7,8 @@
  * Every resource here is live-generated, never a stale repo doc read: the
  * abilities catalog walks the LIVE WP_Abilities_Registry (superseding
  * docs/ai-abilities-catalog.md as the machine-readable surface — that file
- * goes stale between releases, this can't), design-tokens and llms-txt pass
- * through the theme's own read abilities, and changelog-latest reads the
- * plugin's OWN installed CHANGELOG.md — the exact file that ships with this
- * running code, not a snapshot of it.
+ * goes stale between releases, this can't), and design-tokens and llms-txt pass
+ * through the theme's own read abilities.
  *
  * Degrade contract: an unavailable underlying ability (unregistered,
  * permission-denied, or a WP_Error from execute()) NEVER becomes a JSON-RPC
@@ -28,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The resources/list result: the 4 R2 resource descriptors, identical on both
+ * The resources/list result: the 3 resource descriptors, identical on both
  * doors (resources are read-only regardless of which door asks).
  *
  * @return array{resources:array<int,array<string,string>>}
@@ -41,12 +39,6 @@ function sn_mcp_resources_list() {
 				'name'        => 'Abilities catalog',
 				'description' => 'Every registered WordPress ability (slug, label, description, category), generated live from the registry — supersedes docs/ai-abilities-catalog.md as the machine-readable surface.',
 				'mimeType'    => 'application/json',
-			),
-			array(
-				'uri'         => 'sn://changelog-latest',
-				'name'        => 'Changelog (latest)',
-				'description' => "The top entries of this plugin's own installed CHANGELOG.md.",
-				'mimeType'    => 'text/markdown',
 			),
 			array(
 				'uri'         => 'sn://design-tokens',
@@ -94,9 +86,6 @@ function sn_mcp_resource_read( $uri ) {
 	switch ( (string) $uri ) {
 		case 'sn://abilities-catalog':
 			return array( 'contents' => array( sn_mcp_resource_content( $uri, 'application/json', sn_mcp_abilities_catalog_json() ) ) );
-
-		case 'sn://changelog-latest':
-			return array( 'contents' => array( sn_mcp_resource_content( $uri, 'text/markdown', sn_mcp_changelog_latest_text() ) ) );
 
 		case 'sn://design-tokens':
 			return array( 'contents' => array( sn_mcp_resource_ability_passthrough( 'signal-and-noise/get-design-tokens', $uri, 'application/json' ) ) );
@@ -147,51 +136,6 @@ function sn_mcp_abilities_catalog_json() {
 		}
 	}
 	return (string) wp_json_encode( array( 'abilities' => $abilities ), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
-}
-
-/**
- * Path to the plugin's own installed CHANGELOG.md.
- *
- * @return string
- */
-function sn_mcp_changelog_path() {
-	return defined( 'SNT_PATH' ) ? SNT_PATH . 'CHANGELOG.md' : dirname( __DIR__, 2 ) . '/CHANGELOG.md';
-}
-
-/**
- * The top ~5 CHANGELOG.md entries, verbatim markdown, each starting at a
- * "## [" version heading (the file's own convention — see CHANGELOG.md's own
- * entries). $path is injectable so tests can slice a small fixture instead of
- * depending on this repo's real (386-entry, growing every release) file for
- * anything beyond a light sanity check. Degrades to a plain-text notice
- * (never a fatal, never a JSON-RPC error) when the file is missing or
- * unreadable.
- *
- * @param int         $limit
- * @param string|null $path
- * @return string
- */
-function sn_mcp_changelog_latest_text( $limit = 5, $path = null ) {
-	$path = null !== $path ? $path : sn_mcp_changelog_path();
-	if ( ! is_readable( $path ) ) {
-		return 'Unavailable: CHANGELOG.md not readable.';
-	}
-
-	$raw   = (string) file_get_contents( $path );
-	// Split just before every "## [" heading; the file's leading title (e.g.
-	// "# Changelog") becomes its own (discarded) first chunk.
-	$parts = preg_split( '/(?=^## \[)/m', $raw );
-	$parts = is_array( $parts ) ? $parts : array();
-
-	$entries = array_values( array_filter(
-		$parts,
-		static function ( $chunk ) {
-			return 0 === strpos( ltrim( $chunk ), '## [' );
-		}
-	) );
-	$entries = array_slice( $entries, 0, max( 0, (int) $limit ) );
-
-	return trim( implode( '', $entries ) );
 }
 
 /**

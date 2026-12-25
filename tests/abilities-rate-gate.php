@@ -137,10 +137,10 @@ rg_check( true === $hi1 && is_wp_error( $hi2 ), 'cap of 1 allows exactly one cal
 $boot = (string) file_get_contents( __DIR__ . '/../signal-and-noise-tools.php' );
 rg_check( false !== strpos( $boot, 'inc/abilities-rate-gate.php' ), 'bootstrap: require_once inc/abilities-rate-gate.php' );
 
-// The two intended call sites actually invoke the gate.
+// The intended call sites actually invoke the gate.
 $corpus   = (string) file_get_contents( __DIR__ . '/../inc/abilities-corpus.php' );
 $insights = (string) file_get_contents( __DIR__ . '/../inc/abilities-insights.php' );
-rg_check( false !== strpos( $corpus, "snt_ability_rate_gate( 'near_duplicate_scan'" ), 'wired: near-duplicate-scan gates on near_duplicate_scan' );
+rg_check( false !== strpos( $corpus, "snt_ability_rate_gate( 'draft_echoes'" ), 'wired: draft-echoes gates on draft_echoes' );
 rg_check( false !== strpos( $insights, "snt_ability_rate_gate( 'run_insights_scan'" ), 'wired: run-insights-scan gates on run_insights_scan' );
 
 echo "\n$pass passed, $fail failed\n";

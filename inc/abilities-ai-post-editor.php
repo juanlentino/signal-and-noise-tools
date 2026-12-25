@@ -42,11 +42,6 @@ add_action( 'wp_abilities_api_init', function() {
 					'minimum'     => 1,
 					'examples'    => array( 42, 1023 ),
 				),
-				'concise' => array(
-					'type'        => 'boolean',
-					'default'     => false,
-					'description' => 'Tighten output to the shortest on-brand form.',
-				),
 				// v10.6.1: the plugin stores no focus keyword, so a caller that
 				// knows it (agent, SEO grading workflow) passes it explicitly;
 				// the prompt requires it verbatim in the description. Absent,
@@ -96,10 +91,6 @@ add_action( 'wp_abilities_api_init', function() {
 					'minimum'     => 1,
 					'examples'    => array( 42, 1023 ),
 				),
-				// No `concise` input: unlike meta-desc/excerpt there is no
-				// *_SYSTEM_CONCISE variant for OG titles (already capped at 60
-				// tokens), so the wrapper + impl never read it. Declaring it would
-				// be a dead contract that misleads an agent caller.
 			),
 			'additionalProperties' => false,
 		),
@@ -143,11 +134,6 @@ add_action( 'wp_abilities_api_init', function() {
 					'minimum'     => 1,
 					'examples'    => array( 42, 1023 ),
 				),
-				'concise' => array(
-					'type'        => 'boolean',
-					'default'     => false,
-					'description' => 'Tighten output to the shortest on-brand form.',
-				),
 			),
 			'additionalProperties' => false,
 		),
@@ -187,7 +173,6 @@ function snt_ability_ai_generate_meta_description( $input ) {
 	}
 	return snt_ai_meta_desc_impl(
 		(int) $input['post_id'],
-		! empty( $input['concise'] ),
 		(string) ( $input['focus_keyword'] ?? '' )
 	);
 }
@@ -213,5 +198,5 @@ function snt_ability_ai_generate_excerpt( $input ) {
 	if ( ! function_exists( 'snt_ai_excerpt_impl' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', 'Excerpt helper unavailable.', array( 'status' => 500 ) );
 	}
-	return snt_ai_excerpt_impl( (int) $input['post_id'], ! empty( $input['concise'] ) );
+	return snt_ai_excerpt_impl( (int) $input['post_id'] );
 }

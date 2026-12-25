@@ -16,9 +16,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) {
 }
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 
-$GLOBALS['__shape'] = null;
 $GLOBALS['__drift'] = null;
-function sn_shape_stability( $subject, $now ) { return $GLOBALS['__shape']; }
 function snt_gsc_position_drift() { return $GLOBALS['__drift']; }
 $GLOBALS['__ipv6'] = null;
 function snt_ipv6_criterion_stored() { return $GLOBALS['__ipv6']; }
@@ -47,26 +45,9 @@ $BEFORE = strtotime( '2026-09-05 12:00:00 UTC' );
 $AFTER  = strtotime( '2026-09-30 12:00:00 UTC' );
 
 // --- SILENCE is the default -----------------------------------------------
-$GLOBALS['__shape'] = array( 'state' => 'settling', 'reason' => '3.1 of 7 days, 20 of 24 readings' );
 $GLOBALS['__drift'] = array();
 ok( array() === snt_watches_ripe( $BEFORE ),
 	'nothing ripe means an EMPTY list — a watch with nothing to say says nothing' );
-
-// --- a STATE ripens it, not a date ----------------------------------------
-// The shape watch carries no due date at all: it ripens when the ledger says
-// settled, whenever that is. A date here would be a reminder someone has to
-// honour rather than a fact the site notices.
-$GLOBALS['__shape'] = array( 'state' => 'settled', 'reason' => 'unchanged across 26 readings over 7.4 days' );
-$rows = snt_watches_ripe( $BEFORE );
-$w = has_id( $rows, 'reader_anomalies_twin' );
-ok( null !== $w, 'the twin watch ripens on STATE, before any date has passed' );
-ok( false !== strpos( (string) $w['note'], '26 readings' ), 'and carries the ledger\'s own reason, not a restatement' );
-ok( '' === (string) $w['due'] && empty( $w['date_only'] ), 'it declares no due date — there is nothing to wait for but the state' );
-
-// --- an unreadable watch is NEVER ripe ------------------------------------
-$GLOBALS['__shape'] = null;
-ok( null === has_id( snt_watches_ripe( $BEFORE ), 'reader_anomalies_twin' ),
-	'a ledger that cannot answer leaves the watch quiet — absence of evidence is not a finding' );
 
 // --- notes_drift_reread retired 2026-10-11 ---------------------------------
 ok( ! in_array( 'notes_drift_reread', array_column( snt_watches(), 'id' ), true ) && ! function_exists( 'snt_watch_ripe_notes_drift' ), 'notes_drift_reread is retired: /notes measured with no drift a month past its date, so it was sample noise' );
@@ -105,6 +86,7 @@ $w = has_id( snt_watches_ripe( $AFTER ), 'ipv6_build_ranges' );
 ok( null !== $w, 'build_ranges — the one decision that means act — ripens it' );
 ok( false !== strpos( (string) $w['note'], '22 days covered' ),
 	'and it carries the gauge\'s OWN reason, which is what the build needs' );
+ok( '' === (string) $w['due'] && empty( $w['date_only'] ), 'it declares no due date: there is nothing to wait for but the state' );
 $GLOBALS['__ipv6'] = null;
 
 // --- a watch nobody can TEST is never ripe --------------------------------

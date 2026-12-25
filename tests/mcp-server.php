@@ -95,11 +95,11 @@ $r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 8, 'method' => 't
 ok( ( $r['result']['structuredContent']['result'][0]['hook'] ?? '' ) === 'sn_daily', 'array-rooted tool called end-to-end wraps structuredContent as {result:[...]}' );
 
 // --- end-to-end passthrough pin: an object-rooted tool stays unwrapped ---
-$GLOBALS['__abilities']['signal-noise/shape-stability'] = new SN_Test_Ability( 'signal-noise/shape-stability', array(
+$GLOBALS['__abilities']['signal-noise/cache-freshness'] = new SN_Test_Ability( 'signal-noise/cache-freshness', array(
 	'output_schema' => array( 'type' => 'object' ),
 	'result'        => array( 'ok' => true ),
 ) );
-$r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 9, 'method' => 'tools/call', 'params' => array( 'name' => 'signal-noise__shape-stability', 'arguments' => array() ) ) );
+$r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 9, 'method' => 'tools/call', 'params' => array( 'name' => 'signal-noise__cache-freshness', 'arguments' => array() ) ) );
 ok( ( $r['result']['structuredContent']['ok'] ?? null ) === true && ! array_key_exists( 'result', $r['result']['structuredContent'] ), 'object-rooted tool called end-to-end stays a byte-identical passthrough' );
 
 // ============================================================
@@ -138,7 +138,7 @@ ok( ( $r_allowed['result']['isError'] ?? null ) === false, 'router: the same too
 
 // --- resources/list + resources/read (R1/R2) ---
 $r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 17, 'method' => 'resources/list' ) );
-ok( isset( $r['result']['resources'] ) && count( $r['result']['resources'] ) === 4, 'resources/list returns the 4 R2 resources' );
+ok( isset( $r['result']['resources'] ) && count( $r['result']['resources'] ) === 3, 'resources/list returns the 3 resources' );
 
 $GLOBALS['__abilities']['signal-and-noise/get-design-tokens'] = new SN_Test_Ability( 'signal-and-noise/get-design-tokens', array( 'result' => array( 'colors' => array( 'accent' => '#123456' ) ) ) );
 $r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 18, 'method' => 'resources/read', 'params' => array( 'uri' => 'sn://design-tokens' ) ) );
