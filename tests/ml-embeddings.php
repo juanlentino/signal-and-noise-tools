@@ -1,12 +1,8 @@
 <?php
 /**
- * Tests: semantic embeddings in SHADOW mode (item 8, slice 1).
+ * Tests: semantic embeddings (item 8, inc/ml-embeddings.php).
  *
  * Run: php tests/ml-embeddings.php
- *
- * The instrument has to be trustworthy before its verdict means anything, so
- * the load-bearing tests here are about REFUSAL and DETERMINISM, not about
- * whether embeddings are good.
  */
 
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
@@ -39,11 +35,7 @@ function wp_remote_retrieve_body( $r ) { return $r['body'] ?? ''; }
 
 require __DIR__ . '/lib/wp-core-blocks.php'; // core's own WP_Block_Processor, for a Scheduled block.
 function current_time( $type, $gmt = 0 ) { return strtotime( '2026-06-01 12:00:00 UTC' ); }
-function get_posts( $args ) { return array_keys( $GLOBALS['__posts'] ); }
-function snt_corpus_content_hash( $text ) { return md5( $text ); }
-function snt_ml_related_for_post() { return null; }
 require __DIR__ . '/../inc/ml-embeddings.php';
-require __DIR__ . '/../inc/ml-embeddings-compare.php';
 
 echo "Group: cosine is real arithmetic, not an assumption about unit vectors\n";
 ok( close_to( snt_ml_vec_cosine( array( 1, 0 ), array( 1, 0 ) ), 1.0 ), 'identical vectors -> 1' );
@@ -97,41 +89,13 @@ $later = '<!-- wp:signal-noise/scheduled {"from":"2099-01-01 00:00:00"} --><p>No
 $GLOBALS['__posts'] = array( 8 => array( 'title' => 'T', 'content' => '<p>On the page.</p>' . $later ) );
 ok( "T\n\nOn the page." === snt_ml_embed_text_for_post( 8 ), 'a note is embedded from the text its page shows now' );
 $GLOBALS['__http'] = array( 'code' => 200, 'body' => json_encode( array( 'result' => array( 'data' => array( array( 0.5, 0.5 ) ) ) ) ) );
-snt_ml_embedding_compare_corpus();
-ok( SNT_ML_EMBED_MODEL . ':' . md5( '<p>On the page.</p>' ) === get_post_meta( 8, SNT_ML_EMBED_STAMP_META, true ), 'and stamped with that text, so the vector is made again when a block opens' );
+snt_ml_embedding_for_post( 8, md5( '<p>On the page.</p>' ) );
+ok( SNT_ML_EMBED_MODEL . ':' . md5( '<p>On the page.</p>' ) === get_post_meta( 8, SNT_ML_EMBED_STAMP_META, true ), 'and stamped with the hash it was made for, so another text makes the vector again' );
 
 $GLOBALS['__posts'][9] = array( 'title' => 'T', 'content' => 'body text', 'password' => 'pw' );
 $GLOBALS['__last_args'] = null;
 ok( '' === snt_ml_embed_text_for_post( 9 ) && null === snt_ml_embedding_for_post( 9, 'hash-a' ) && null === $GLOBALS['__last_args'], 'a note with a password has no text to embed: nothing is sent' );
 unset( $GLOBALS['__posts'][9] );
-
-echo "\nGroup: ranking is deterministic\n";
-$vectors = array( 1 => array( 1, 0 ), 2 => array( 0.9, 0.1 ), 3 => array( 0, 1 ), 4 => array( 0.9, 0.1 ) );
-$rank = snt_ml_embed_rank( $vectors, 1, 3 );
-ok( 3 === count( $rank ), 'returns the requested depth' );
-ok( 1 !== $rank[0]['post_id'], 'never ranks the post against itself' );
-ok( array( 2, 4 ) === array( $rank[0]['post_id'], $rank[1]['post_id'] ), 'ties break on post_id, so a rerun is byte-identical' );
-ok( $rank[0]['score'] >= $rank[2]['score'], 'sorted descending' );
-
-echo "\nGroup: the diff reports DISAGREEMENT, which is the whole evidence\n";
-$d = snt_ml_embed_diff( array( 1, 2, 3 ), array( 2, 3, 9 ) );
-ok( 2 === $d['overlap'], 'counts agreement' );
-ok( array( 9 ) === $d['only_embedding'], 'names what ONLY embeddings found — the load-bearing column' );
-ok( array( 1 ) === $d['only_tfidf'], 'and what only TF-IDF found' );
-
-$identical = snt_ml_embed_diff( array( 1, 2 ), array( 1, 2 ) );
-ok( array() === $identical['only_embedding'], 'total agreement -> nothing only-embedding' );
-
-echo "\nGroup: the summary can report a NULL result honestly\n";
-// If item 8's premise is false for this corpus, divergence is 0 and the
-// instrument must say so rather than manufacture a reason to adopt.
-$s = snt_ml_embed_summary( array( $identical, $identical ) );
-ok( 0.0 === $s['divergence'], 'perfect agreement -> divergence 0.0, a real answer meaning "TF-IDF already found these"' );
-ok( 4 === $s['ranked_slots'] && 4 === $s['agreed'], 'and the totals reconcile' );
-
-$s2 = snt_ml_embed_summary( array( $d, $d ) );
-ok( close_to( $s2['divergence'], 2 / 6 ), 'divergence is only_embedding over ranked slots' );
-ok( $s2['posts'] === 2, 'posts counted' );
 
 echo "\nGroup: SHADOW MODE IS OVER — these pins are inverted on purpose\n";
 // Until v11.26.0 these asserted the opposite: that the artifact build called
@@ -163,75 +127,6 @@ ok( $ctr_sim < $raw_sim, 'centred cosine separates them — the shared subject n
 ok( array() === snt_ml_vec_centroid( array() ), 'empty corpus -> empty centroid, never a divide by zero' );
 $mixed = snt_ml_vec_center_all( array( 1 => array( 1, 2 ), 2 => array( 1, 2, 3 ) ) );
 ok( array( 1, 2, 3 ) === $mixed[2], 'a foreign-dimension vector is left UNTOUCHED rather than corrupted' );
-
-echo "\nGroup: hub stats make hubness measurable\n";
-// The metric the first run lacked: divergence said 59.4% and could not see
-// that one note occupied half the results.
-$hubby = array( 1 => array( 9, 2 ), 2 => array( 9, 3 ), 3 => array( 9, 4 ), 4 => array( 9, 5 ) );
-$h = snt_ml_embed_hub_stats( $hubby );
-ok( 9 === $h['top_target'], 'names the hub' );
-ok( 4 === $h['top_count'] && 1.0 === $h['hub_share'], 'and reports it appearing for every source' );
-$even = array( 1 => array( 2, 3 ), 2 => array( 3, 4 ), 3 => array( 4, 5 ) );
-ok( snt_ml_embed_hub_stats( $even )['hub_share'] < 1.0, 'an even spread scores lower' );
-// distinct_targets alone does NOT discriminate — it depends on the fixture, and
-// this one has FEWER distinct targets while being far less hubby. hub_share is
-// the metric that separates them, which is why it is the one on screen.
-ok( 4 === snt_ml_embed_hub_stats( $even )['distinct_targets'], 'distinct targets is counted accurately (4 here)' );
-ok( 5 === $h['distinct_targets'], 'and 5 for the hubby fixture — MORE, despite being worse: the count is context, not a verdict' );
-ok( snt_ml_embed_hub_stats( $even )['hub_share'] < $h['hub_share'], 'hub_share is what actually separates the two' );
-
-echo "\nGroup: mutual k-NN breaks the asymmetry hubness is made of\n";
-// 9 is everyone's neighbour; 9 does not point back at everyone.
-$ranked = array( 1 => array( 9, 2 ), 2 => array( 9, 1 ), 9 => array( 1, 2 ) );
-$mut = snt_ml_embed_mutual( $ranked );
-ok( in_array( 9, $mut[1], true ), '9 survives for 1, because 9 points back at 1' );
-ok( in_array( 2, $mut[1], true ), 'and the reciprocated 1<->2 pair survives' );
-$one_way = array( 1 => array( 9 ), 2 => array( 9 ), 9 => array( 1 ) );
-$mut2 = snt_ml_embed_mutual( $one_way );
-ok( array() === $mut2[2], 'a ONE-WAY link to the hub is dropped — 9 never points back at 2' );
-ok( array( 9 ) === $mut2[1], 'while the reciprocated one is kept' );
-
-echo "\nGroup: the recommendation is ONE fact in one place\n";
-ok( defined( 'SNT_ML_EMBED_RECOMMENDED' ), 'the recommended variant is a constant' );
-ok( 'centered' === SNT_ML_EMBED_RECOMMENDED, "and is 'centered' — mutual filtering dropped the arc's clearest pair (pen/notary <-> gate/signature) because that relation is ASYMMETRIC, which is normal in a corpus of restatements" );
-$cmp_c = (string) file_get_contents( __DIR__ . '/../inc/ml-embeddings-compare.php' );
-ok( 1 === substr_count( $cmp_c, "const SNT_ML_EMBED_RECOMMENDED" ), 'defined exactly once' );
-// The failure this prevents: a screen showing numbers for one ranking and a
-// pair table built from another.
-ok( false === strpos( $cmp_c, "'centered_mutual' === \$name" ), 'the pair list keys off the CONSTANT, never a second hardcoded string' );
-ok( false !== strpos( $cmp_c, "SNT_ML_EMBED_RECOMMENDED === \$name" ), 'so the table and the pairs always describe the same variant' );
-// All three still computed — dropping the losers would destroy the evidence
-// that the choice was measured rather than asserted.
-ok( false !== strpos( $cmp_c, "'centered_mutual'  =>" ), 'and mutual is still COMPUTED and shown, so the comparison stays auditable' );
-
-echo "\nGroup: the three status roles are distinct\n";
-$cmp_src = (string) file_get_contents( __DIR__ . '/../inc/ml-embeddings-compare.php' );
-ok( false !== strpos( $cmp_src, "array( 'publish', 'future' )" ), 'the CENTROID spans published AND scheduled — 22 unseen notes move exactly that' );
-ok( false !== strpos( $cmp_src, 'scheduled_in_centroid' ), 'and the scope is reported, so 33-of-55 can never be silent again' );
-ok( false !== strpos( $cmp_src, '$vec_pub' ), 'while ranking stays within the published subset' );
-
-echo "\nGroup: the instrument has a RUNNER, not just parts\n";
-// v11.22.0 shipped rank/diff/summary with NOTHING calling them: the comparison
-// existed and could not be read. Same shape as the missing token control.
-$cmp     = (string) file_get_contents( __DIR__ . '/../inc/ml-embeddings-compare.php' );
-// Reads the admin-post LAYER, not one file: the handlers live in
-// inc/admin-post-actions/*.php behind a thin loader (v12.21.2), so scanning
-// the loader alone would find nothing.
-$handler = (string) implode( '', array_map( 'file_get_contents', array_merge(
-	array( __DIR__ . '/../inc/admin-post-actions.php' ),
-	glob( __DIR__ . '/../inc/admin-post-actions/*.php' ) ?: array()
-) ) );
-$router  = (string) file_get_contents( __DIR__ . '/../inc/admin-post-handler.php' );
-$form    = (string) file_get_contents( __DIR__ . '/../inc/admin-forms/ai-settings.php' );
-ok( false !== strpos( $cmp, 'function snt_ml_embedding_compare_corpus' ), 'the corpus orchestrator exists' );
-ok( false !== strpos( $cmp, 'snt_ml_related_for_post' ), 'and compares against the SHIPPED artifact, not a fresh reimplementation of TF-IDF' );
-ok( false !== strpos( $cmp, 'snt_corpus_content_hash' ), 'and keys the cache on the CANONICAL hash, so two definitions of "changed" cannot drift' );
-ok( false !== strpos( $handler, 'function sn_handle_ml_embed_compare' ), 'a handler runs it' );
-ok( false !== strpos( $router, "'ml_embed_compare'" ), 'the router reaches the handler' );
-ok( false !== strpos( $form, "sn_admin_post_url( 'ml_embed_compare' )" ) && false !== strpos( $form, 'name="action" value="sn_ml_embed_compare"' ) && false === strpos( $form, 'sn_ai_settings_save' ), 'and a form of its own reaches the router, with its own nonce on its action URL (2026-11: it was a second button inside the settings form, which moved to Settings > AI)' );
-ok( false !== strpos( $form, 'No divergence at all' ), 'the readout can report a NULL result as a real answer, not as a failure' );
-ok( false !== strpos( $form, '<details class="sn-disclosure"' ), 'the pair list is FOLDED — an unbounded table pushed the Save button off the panel' );
-ok( strpos( $form, '<details class="sn-disclosure"' ) > strpos( $form, "'Variant', 'signal-and-noise-tools'" ), 'and folds BELOW the variant summary, which is the part that carries the decision' );
 
 echo "\nGroup: the token has a CONTROL, not just a leaf\n";
 // v11.22.0 shipped the setting with no way to set it — the v10.84.0 failure

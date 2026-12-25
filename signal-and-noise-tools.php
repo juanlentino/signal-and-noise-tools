@@ -676,8 +676,7 @@ require_once __DIR__ . '/inc/note-dossier-numbers.php';    // numbers: analytics
 require_once __DIR__ . '/inc/note-dossier-publish-window.php'; // numbers: the publish window ("First hour"), read on open
 require_once __DIR__ . '/inc/note-dossier-state.php';      // state: edge verdict, coverage, sitemap, schedule
 require_once __DIR__ . '/inc/note-dossier-editorial.php';  // editorial: tags, reading time, words, excerpt, related
-require_once __DIR__ . '/inc/ml-embeddings.php';        // item 8 slice 1: SHADOW semantic vectors — nothing the site serves changes
-require_once __DIR__ . '/inc/ml-embeddings-compare.php'; // item 8 slice 1: the TF-IDF vs embeddings instrument (measure before adopting)
+require_once __DIR__ . '/inc/ml-embeddings.php';        // item 8: semantic vectors, one per note; inc/ml-artifacts.php ranks the related notes with them
 require_once __DIR__ . '/inc/ml-cousins.php';          // v10.16.0: near-duplicate cousin pairs (kernel cosine over the corpus walk, needs ml-kernel + corpus-inspect above) — ML pipeline #2
 require_once __DIR__ . '/inc/ml-draft-echoes.php';     // v10.77.0: draft-time echoes — one draft vs the corpus, editor-side read only (needs ml-cousins above for the shared threshold bounds)
 require_once __DIR__ . '/inc/ml-link-isolation.php';   // v10.83.0: the link graph: how many published notes and pages link to each one (needs corpus-inspect above) — ML pipeline #8

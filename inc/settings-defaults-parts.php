@@ -186,7 +186,7 @@ function sn_settings_defaults() {
 		// and a silently-replaced credential is what drift detection exists for.
 		// The leaf name ends in `credential` so the drift suffix regex hashes it
 		// rather than copying a private key into a second option.
-		// item 8: the Workers AI token for SHADOW embeddings. A settings leaf for
+		// item 8: the Workers AI token for embeddings. A settings leaf for
 		// the same reason the GSC credential is one — inc/config-drift.php
 		// snapshots only SN_SETTINGS_OPTION, so a credential stored elsewhere is
 		// drift-INVISIBLE. The `token` suffix is already in the drift regex.
