@@ -20,9 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SN_DISCO_NOTES_OPT      = 'sn_discography_notes';
-const SN_DISCO_NOTES_SEED_OPT = 'sn_discography_notes_richter_seeded_v1';
-const SN_DISCO_NOTE_MAX       = 200;
+const SN_DISCO_NOTES_OPT = 'sn_discography_notes';
+const SN_DISCO_NOTE_MAX  = 200;
 
 /**
  * @return array<string,array{en:string,es:string}> Release id => notes.
@@ -112,30 +111,5 @@ function sn_discography_notes_save( $post ) {
 	}
 	return true;
 }
-
-/**
- * One-time: the Richter releases get the stage-manager note (English only; the
- * Spanish line is the owner's to write). Waits for a synced store.
- */
-function sn_discography_notes_seed_richter() {
-	if ( get_option( SN_DISCO_NOTES_SEED_OPT ) || ! function_exists( 'sn_discography_get' ) ) {
-		return;
-	}
-	$store = sn_discography_get();
-	$notes = sn_discography_notes_get();
-	$found = false;
-	foreach ( (array) ( $store['entries'] ?? array() ) as $entry ) {
-		if ( is_array( $entry ) && 0 === strcasecmp( trim( (string) ( $entry['artist'] ?? '' ) ), 'Richter' ) && ! empty( $entry['id'] ) ) {
-			$notes[ (string) $entry['id'] ] = $notes[ (string) $entry['id'] ] ?? array( 'en' => 'Stage manager (listed on Muso.AI as Manager).', 'es' => '' );
-			$found                          = true;
-		}
-	}
-	if ( ! $found ) {
-		return;
-	}
-	update_option( SN_DISCO_NOTES_OPT, $notes, false );
-	update_option( SN_DISCO_NOTES_SEED_OPT, time(), false );
-}
-add_action( 'admin_init', 'sn_discography_notes_seed_richter' );
 
 require_once __DIR__ . '/discography-notes-form.php';

@@ -45,19 +45,6 @@ ok( 'Keep' === $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ]['a']['en'], '...and the st
 ok( true === sn_discography_notes_save( array( 'sn_disco_notes_form' => '1', 'sn_disco_note_id' => array( 'a' ), 'sn_disco_note_en' => array( 'New' ), 'sn_disco_note_es' => array( '' ) ) ) && 1 === $GLOBALS['purged'], 'a change saves and purges the page cache' );
 ok( false === sn_discography_notes_save( array( 'sn_disco_notes_form' => '1', 'sn_disco_note_id' => array( 'a' ), 'sn_disco_note_en' => array( 'New' ), 'sn_disco_note_es' => array( '' ) ) ) && 1 === $GLOBALS['purged'], 'an unchanged save neither writes nor purges' );
 
-echo "\nGroup: the Richter seed\n";
-$GLOBALS['opts'] = array(); $GLOBALS['store'] = array( 'entries' => array() );
-sn_discography_notes_seed_richter();
-ok( ! isset( $GLOBALS['opts'][ SN_DISCO_NOTES_SEED_OPT ] ), 'an unsynced store: waits, no flag' );
-$GLOBALS['store'] = array( 'entries' => array( array( 'id' => 'r1', 'artist' => 'Richter' ), array( 'id' => 'r2', 'artist' => 'richter ' ), array( 'id' => 'o', 'artist' => 'Other' ) ) );
-sn_discography_notes_seed_richter();
-$notes = $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ];
-ok( array( 'r1', 'r2' ) === array_keys( $notes ), 'every Richter release gets the note, nothing else' );
-ok( 'Stage manager (listed on Muso.AI as Manager).' === $notes['r1']['en'] && '' === $notes['r1']['es'], 'English line seeded; the Spanish line is left for the owner' );
-$GLOBALS['opts'][ SN_DISCO_NOTES_OPT ]['r1']['en'] = 'Edited';
-sn_discography_notes_seed_richter();
-ok( 'Edited' === $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ]['r1']['en'], 'it runs once: an edited note is never re-seeded' );
-
 echo "\nGroup: the form keeps a note whose release left the sync\n";
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
