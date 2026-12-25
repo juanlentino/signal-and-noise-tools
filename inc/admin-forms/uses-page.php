@@ -79,9 +79,9 @@ function sn_admin_render_uses_section() {
 	if ( $live ) {
 		echo '<p class="sn-fieldset-intro">This form is the editor for the live <a href="' . esc_url( home_url( '/about/uses' ) ) . '" target="_blank" rel="noopener">/about/uses</a> page. Saving here regenerates it. Last saved: <code>' . esc_html( (string) $page['updated'] ) . '</code>.</p>';
 	} else {
-		echo '<p class="sn-fieldset-intro">This form is the editor for the <a href="' . esc_url( home_url( '/about/uses' ) ) . '" target="_blank" rel="noopener">/about/uses</a> page, prefilled from the current live list. Save to take over the page content.</p>';
+		echo '<p class="sn-fieldset-intro">This form is the editor for the <a href="' . esc_url( home_url( '/about/uses' ) ) . '" target="_blank" rel="noopener">/about/uses</a> page. Add a group, fill in the card, and save to publish it.</p>';
 	}
-	echo '<p class="sn-field-helper">Each card is one gear group: a label plus name | note rows (the note after | is optional). Incomplete cards are refused at save (rows need a label, a label needs at least one row, and a note needs a name). Removing every card clears the override: the page falls back to the theme\'s built-in list (it is never silently blanked).</p>';
+	echo '<p class="sn-field-helper">Each card is one gear group: a label plus name | note rows (the note after | is optional). Incomplete cards are refused at save (rows need a label, a label needs at least one row, and a note needs a name). Removing every card clears the saved list here. The page keeps its current content until the next save.</p>';
 
 	echo '<div class="sn-rsm-list" data-rsm-list="uses-groups">';
 	$i = 0;

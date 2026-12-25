@@ -132,7 +132,7 @@ ok( false !== strpos( $b, 'Updated September 2, 2026' ), 'the body carries the l
 $GLOBALS['__opt'][ $opt_key ] = array( 'raw' => "Building\n- x", 'updated' => '2026-02-30-nonsense' );
 ok( 1 === preg_match( '/Updated [A-Z][a-z]+ \d{1,2}, \d{4}/', sn_now_build_body( array( array( 'label' => 'B', 'items' => array( 'x' ) ) ) ) ), 'an unreadable stamp falls back to a real date rather than garbage' );
 unset( $GLOBALS['__opt'][ $opt_key ] );
-ok( 1 === preg_match( '/Updated [A-Z][a-z]+ \d{1,2}, \d{4}/', sn_now_build_body( array( array( 'label' => 'B', 'items' => array( 'x' ) ) ) ) ), 'no stored list (theme file content) still gets a date' );
+ok( 1 === preg_match( '/Updated [A-Z][a-z]+ \d{1,2}, \d{4}/', sn_now_build_body( array( array( 'label' => 'B', 'items' => array( 'x' ) ) ) ) ), 'no stored list still gets a date' );
 
 // --- write guard: with the page contract loaded, a body without its hero is refused ---
 if ( ! function_exists( 'do_action' ) ) { function do_action() {} }

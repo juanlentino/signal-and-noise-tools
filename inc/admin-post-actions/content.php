@@ -236,9 +236,9 @@ function sn_handle_now_save( $post ) {
 		return 'now_cleared';
 	}
 	if ( empty( sn_now_parse_sections( $raw ) ) ) {
-		// Refuse saves that would parse to nothing — the filter guard would
-		// keep the live page on theme content anyway, but a silent "saved"
-		// here would lie about what /now is rendering.
+		// Refuse saves that would parse to nothing: the page would keep its
+		// content anyway, but a silent "saved" here would lie about what /now
+		// is rendering.
 		return 'now_unparseable';
 	}
 	if ( sn_now_page_save( $raw ) ) {

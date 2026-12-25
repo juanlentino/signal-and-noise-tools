@@ -69,7 +69,8 @@ ok( false !== strpos( $kit, 'submit-label="Save now page"' ), 'the submit button
 ok( false !== strpos( $kit, '<os-section heading="Now page"' ), 'the "Now page" heading is the section heading' );
 ok( false !== strpos( $kit, 'editor for the live' ) && false !== strpos( $kit, 'os-action="door" os-arg-url="https://example.test/now"' ) && false === strpos( $kit, 'target="_blank"' ), 'the configured intro links the live /now page as a window (14.7.5: same origin is a door, never target=_blank)' );
 ok( false !== strpos( $kit, 'Last saved: <os-code>2026-09-01</os-code>' ), 'the last-saved stamp is inline kit code' );
-ok( false !== strpos( $kit, 'never silently blanked' ) && false !== strpos( $kit, 'Incomplete cards are refused at save' ), 'the helper text survives as a hint' );
+$clears = 'Removing every card clears the saved list here. The page keeps its current content until the next save.';
+ok( false !== strpos( $kit, 'Incomplete cards are refused at save' ) && false !== strpos( $kit, $clears ) && false !== strpos( $classic, $clears ), 'both surfaces say that clearing the list leaves the page as it is' );
 ok( false !== strpos( $kit, '<os-text-field name="now[groups][0][label]" type="text" value="Building" placeholder="Building"' ), 'card 0: the label is a kit text field carrying "Building"' );
 ok( false !== strpos( $kit, '<os-textarea name="now[groups][0][items]" value="Thing one' . "\n" . 'Thing two" rows="5"' ), 'card 0: the items are a 5-row kit textarea, one item per line' );
 ok( false !== strpos( $kit, 'value="Reading"' ) && false !== strpos( $kit, '<os-textarea name="now[groups][1][items]" value="A book about signals" rows="5"' ), 'card 1: label and items are painted' );

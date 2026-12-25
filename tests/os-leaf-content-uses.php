@@ -27,7 +27,7 @@ function uses_names_but_second_spare( $html ) { return array_values( array_filte
 
 ok( isset( \SignalNoise\OpenStationHost\Dashboard\painters()['content/uses'] ), 'the painter is registered under content/uses' );
 
-// ── Live state: a stored override with two groups.
+// ── Live state: a stored list with two groups.
 uses_stored( "## Interface\n- SSL UF8 | Advanced DAW controller\n\n## Audio\n- Neumann U87 | Vocal mic\n- Cables\n" );
 $classic = snt_leaf_classic_html( 'sn_admin_render_uses_section' );
 $kit     = snt_leaf_paint( 'content', 'uses' );
@@ -51,7 +51,8 @@ ok( false !== strpos( $kit, 'label="Group label"' ) && false !== strpos( $kit, '
 ok( false !== strpos( $kit, 'label="Items: one per line, name | note"' ) && false !== strpos( $classic, '>Items: one per line, <code>name | note</code></label>' ) && false !== strpos( $kit, 'rows="5"' ) && false !== strpos( $kit, "placeholder=\"SSL UF8 | Advanced DAW controller\nAnother thing\"" ), 'the items textarea keeps its label, rows and placeholder' );
 ok( false === strpos( $kit, 'hint="The note after' ) && false === strpos( $classic, 'The note after' ) && 1 === substr_count( $kit, 'the note after | is optional' ) && 1 === substr_count( $classic, 'the note after | is optional' ), 'the note rule is said once, in the section helper, on both surfaces (2026-10-12: repeated under every card)' );
 ok( false === strpos( $kit, '—' ) && false === strpos( $classic, '&mdash;' ), 'no em dash on either surface' );
-ok( false !== strpos( $kit, 'Each card is one gear group' ) && false !== strpos( $kit, 'never silently blanked' ), 'the form-level helper survives as a hint' );
+$clears = 'Removing every card clears the saved list here. The page keeps its current content until the next save.';
+ok( false !== strpos( $kit, 'Each card is one gear group' ) && false !== strpos( $kit, $clears ) && false !== strpos( $classic, $clears ), 'both surfaces say that clearing the list leaves the page as it is' );
 ok( false !== strpos( $kit, 'name="action" value="sn_uses_save"' ) && false !== strpos( $kit, 'name="_wpnonce"' ), 'the action and the nonce ride as hidden fields' );
 ok( false === strpos( $kit, '__I__' ) && false === strpos( $kit, 'data-rsm' ), 'no JS-template plumbing leaks into the kit markup' );
 
@@ -74,7 +75,8 @@ $kit     = snt_leaf_paint( 'content', 'uses' );
 ok( snt_leaf_names( $classic ) === uses_names_but_second_spare( $kit ), 'empty: field names match the classic form: ' . implode( ',', snt_leaf_names( $kit ) ) );
 ok( 2 === substr_count( $kit, '<os-card compact>' ) && false === strpos( $kit, 'uses[groups][0]' ), 'empty: only the two spare cards are painted' );
 ok( false === strpos( $kit, 'Last saved' ), 'empty: no save stamp is shown' );
-ok( array( 'uses_save' ) === snt_leaf_actions( $kit ), 'empty: the save is still offered (zero rows clears the override)' );
+ok( false !== strpos( $kit, 'Fill in a card and save to publish it.' ) && false !== strpos( $classic, 'Add a group, fill in the card, and save to publish it.' ) && false === strpos( $kit . $classic, 'prefilled' ), 'empty: both intros say how to start' );
+ok( array( 'uses_save' ) === snt_leaf_actions( $kit ), 'empty: the save is still offered (zero rows clears the saved list)' );
 
 // ── Reorder instruction: the hint names the only owner-side way to reorder groups.
 uses_stored( "## Interface\n- SSL UF8 | Advanced DAW controller\n\n## Audio\n- Neumann U87 | Vocal mic\n- Cables\n" );
