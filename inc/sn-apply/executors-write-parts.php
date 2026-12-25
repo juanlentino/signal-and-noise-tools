@@ -30,7 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mode, $write = null ) {
 	$payload     = (array) ( $change['payload'] ?? array() );
 	$revision_id = null;
-	$cb          = 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null;
+	$cb          = $write ?? ( 'revision' === $mode ? snt_sn_apply_revision_write_callback( $revision_id ) : null );
+	$refusal     = null;
+	$live        = $cb ?? snt_sn_apply_live_write_callback( $refusal ); // $cb, or a live store that keeps the schedule.
 
 	// The answer to a write: its refusal as it is, or what it returned with the diff made from that.
 	$answer = static function ( $result, $diff ) use ( &$revision_id ) {
@@ -44,20 +46,18 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 	switch ( $type ) {
 		case 'block_migration':
 		case 'pattern_adoption':
-			$cb     = $write ?? $cb;
 			$fp     = (string) ( $change['fingerprint'] ?? '' );
 			$markup = (string) ( $payload['replacement_markup'] ?? '' );
 			if ( 'block_migration' === $type ) {
-				$result = snt_block_migrations_apply_impl( $resolved['post_id'], $fp, $markup, (string) ( $payload['migration_type'] ?? '' ), $cb );
+				$result = snt_block_migrations_apply_impl( $resolved['post_id'], $fp, $markup, (string) ( $payload['migration_type'] ?? '' ), $live );
 			} else {
-				$result = snt_ai_pattern_adoption_apply_impl( $resolved['post_id'], $fp, $markup, (string) ( $payload['pattern_type'] ?? '' ), $cb );
+				$result = snt_ai_pattern_adoption_apply_impl( $resolved['post_id'], $fp, $markup, (string) ( $payload['pattern_type'] ?? '' ), $live );
 			}
-			return $answer( $result, static fn( $result ) => $text( $result, 1 ) );
+			return $answer( $refusal ?? $result, static fn( $result ) => $text( $result, 1 ) );
 
 		case 'emdash_replace':
 		case 'drift_replace':
 		case 'link_insert':
-			$cb = $write ?? $cb;
 			$fp = (string) ( $change['fingerprint'] ?? '' );
 			// v10.66.0: N candidates in ONE post produce ONE write. Without this,
 			// a two-candidate post took two calls, two wp_update_post()s and — for
@@ -66,8 +66,6 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 				$result = snt_sn_apply_batch_edits_impl( $resolved['post_id'], $type, $payload['edits'], $fp, $cb );
 				return $answer( $result, $edits );
 			}
-			$refusal = null;
-			$live    = $cb ?? snt_sn_apply_live_write_callback( $refusal );
 			if ( 'emdash_replace' === $type ) {
 				// v10.65.2: its own named impl, which preserves the replacement's edge
 				// whitespace. Delegating straight to the drift impl trimmed ': ' to ':'
@@ -81,7 +79,7 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 				// time-phrase scanner. Delegating keeps one splice implementation.
 				$result = snt_ai_drift_apply_impl( $resolved['post_id'], (string) ( $payload['phrase'] ?? '' ), (int) ( $payload['position'] ?? -1 ), (string) ( $payload['replacement'] ?? '' ), $fp, (string) ( $payload['context_snippet'] ?? '' ), $live );
 			} else {
-				$result = snt_ai_link_apply_impl( $resolved['post_id'], (string) ( $payload['anchor'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ), $fp, (string) ( $payload['target_url'] ?? '' ), $cb );
+				$result = snt_ai_link_apply_impl( $resolved['post_id'], (string) ( $payload['anchor'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ), $fp, (string) ( $payload['target_url'] ?? '' ), $live );
 			}
 			return $answer( $refusal ?? $result, $text );
 
