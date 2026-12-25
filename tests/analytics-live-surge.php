@@ -56,14 +56,16 @@ $tc  = intdiv( $tn, 300 ) * 300;
 $hr  = array();
 for ( $i = 11; $i >= 0; $i-- ) { $hr[] = array( 't' => $tc - $i * 300, 'readers' => 8, 'engaged' => 6 ); }
 $v = sn_analytics_live_surge_step( $hr );
-ok( 'visitors' === $v['basis'] && 0 === $v['readers_days'] && isset( $GLOBALS['__o'][ SN_ANALYTICS_SURGE_LOG_READERS ][ $tc - 300 ] ), 'with no readers baseline yet, surge judges visitors as before, says so, and starts the readers log' );
+ok( 'learning' === $v['state'] && 'readers' === $v['basis'] && 6 === $v['readers'], 'with no baseline yet: learning, on the readers of the slot' );
+ok( array( 'sn_live_slot_log_readers' ) === array_keys( $GLOBALS['__o'] ) && 6 === $GLOBALS['__o']['sn_live_slot_log_readers'][ $tc - 300 ], 'one log is kept, and it holds the readers' );
 $seed = array();
 for ( $d = 1; $d <= 5; $d++ ) { $seed[ $tc - 300 - $d * 86400 ] = 1; }
-$GLOBALS['__o'][ SN_ANALYTICS_SURGE_LOG_READERS ] = $seed;
+$GLOBALS['__o']['sn_live_slot_log_readers'] = $seed;
 $v = sn_analytics_live_surge_step( $hr );
 ok( 'readers' === $v['basis'] && 'surge' === $v['state'] && 6 === $v['readers'], 'once the readers baseline holds four days, surge judges readers: 6 against a usual 1 is a surge' );
-unset( $hr[10]['engaged'] );
-ok( 'visitors' === sn_analytics_live_surge_step( $hr )['basis'], 'an hour read before the split judges visitors' );
+$kept = $GLOBALS['__o'];
+$bare = array_map( static fn( $s ) => array( 't' => $s['t'], 'readers' => $s['readers'] ), $hr );
+ok( null === sn_analytics_live_surge_step( $bare ) && $kept === $GLOBALS['__o'], 'readers not read: no verdict, and the log stays as it was' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

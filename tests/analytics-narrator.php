@@ -4,8 +4,8 @@
  *
  * Render-path hardening: sn_analytics_digest_ai() must NEVER call
  * snt_ai_generate_with_constraints() on a cache miss: it schedules a single
- * out-of-band event and degrades to a same-key last-good (else null → the
- * caller's deterministic fallback). Only the paired
+ * out-of-band event and returns null (the caller's deterministic fallback).
+ * Only the paired
  * sn_analytics_digest_ai_run() (the scheduled event's handler) may call the AI
  * client. A counting stub on snt_ai_generate_with_constraints() is the
  * pin: it must stay at 0 across every render-path call in the cache-miss
@@ -15,7 +15,8 @@
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 define( 'ABSPATH', '/' );
-if ( ! defined( 'MINUTE_IN_SECONDS' ) ) { define( 'MINUTE_IN_SECONDS', 60 ); }
+define( 'MINUTE_IN_SECONDS', 60 );
+define( 'DAY_IN_SECONDS', 86400 );
 if ( ! function_exists( 'esc_html' ) ) { function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); } }
 if ( ! class_exists( 'WP_Error' ) ) { class WP_Error {} }
 
@@ -28,16 +29,14 @@ function snt_ai_generate_with_constraints( $prompt, $system, $max = 256, $featur
 	return $GLOBALS['__ai_return'];
 }
 
-// ── transient store ──
+// ── transient store with a clock the tests move ──
+$GLOBALS['__now']        = 0;
 $GLOBALS['__transients'] = array();
-function get_transient( $k ) { return $GLOBALS['__transients'][ $k ] ?? false; }
-function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['__transients'][ $k ] = $v; return true; }
-function delete_transient( $k ) { unset( $GLOBALS['__transients'][ $k ] ); return true; }
-
-// ── option store ──
-$GLOBALS['__options'] = array();
-function get_option( $k, $d = false ) { return $GLOBALS['__options'][ $k ] ?? $d; }
-function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; }
+function get_transient( $k ) {
+	$t = $GLOBALS['__transients'][ $k ] ?? null;
+	return null !== $t && ( 0 === $t['ends'] || $GLOBALS['__now'] < $t['ends'] ) ? $t['value'] : false;
+}
+function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['__transients'][ $k ] = array( 'value' => $v, 'ends' => $ttl ? $GLOBALS['__now'] + $ttl : 0 ); return true; }
 
 // ── cron store — args-aware, mirrors tests/provenance-webhook.php's idiom ──
 $GLOBALS['__sched'] = array();
@@ -161,16 +160,21 @@ $dg2 = sn_analytics_digest( $digest_summary, $signals );
 ok( 1 === $GLOBALS['__ai_calls'], 'cache-hit render makes NO additional AI-client call' );
 ok( 'ai' === $dg2['source'] && false !== strpos( $dg2['digest'], 'refresh /notes/x' ), 'cache-hit render serves the cached AI digest' );
 
-echo "\nGroup: digest: last-good degrades a same-key eviction, but not a different key\n";
-ok( $k1 === ( get_option( SN_ANALYTICS_DIGEST_LASTGOOD_OPT )['key'] ?? '' ), 'run() persisted a last-good stamped with the cache key' );
-delete_transient( $k1 ); // simulate an object-cache flush: the underlying signals have NOT changed
-$dg_same = sn_analytics_digest( $digest_summary, $signals );
-ok( 1 === $GLOBALS['__ai_calls'], 'transient eviction (same signals) still makes zero new AI-client calls' );
-ok( 'ai' === $dg_same['source'] && false !== strpos( $dg_same['digest'], 'refresh /notes/x' ), 'transient eviction degrades to the same-key last-good instead of the bare fallback' );
-// A DIFFERENT signal set must NOT reuse that last-good (would be stale-wrong text).
+echo "\nGroup: digest: the text is kept while its facts are the same, and no longer than a day\n";
+$GLOBALS['__sched'] = array(); // the generator ran: its event is spent.
+$kept = array();
+for ( $view = 1; $view <= 71; $view++ ) {
+	$GLOBALS['__now'] = $view * 20 * MINUTE_IN_SECONDS;
+	$kept[] = sn_analytics_digest( $digest_summary, $signals )['digest'];
+}
+ok( array( $dg2['digest'] ) === array_values( array_unique( $kept ) ), 'a view every 20 minutes of the same facts shows the same AI text' );
+ok( array() === $GLOBALS['__sched'], 'none of those views queues another AI call' );
 $dg_other = sn_analytics_digest( $digest_summary, $signals_b );
-ok( 1 === $GLOBALS['__ai_calls'], 'a different signal set still makes zero AI-client calls on its own cache miss' );
-ok( 'fallback' === $dg_other['source'], 'a different signal set does NOT inherit the other key\'s last-good' );
+ok( 'fallback' === $dg_other['source'], 'other facts do not get that text' );
+ok( 1 === count( $GLOBALS['__sched'] ), 'other facts queue their own AI call' );
+$GLOBALS['__now'] = DAY_IN_SECONDS;
+ok( 'fallback' === sn_analytics_digest( $digest_summary, $signals )['source'], 'after a day the text is written again: the plain summary shows until then' );
+ok( 2 === count( $GLOBALS['__sched'] ) && 1 === $GLOBALS['__ai_calls'], 'that view queues the call and does not make it' );
 
 echo "\nGroup: digest: budget-cap WP_Error leaves the cache untouched (FIX 1c)\n";
 $GLOBALS['__ai_calls']  = 0;

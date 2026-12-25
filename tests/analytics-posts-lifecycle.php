@@ -46,43 +46,23 @@ ok( 'sustained' === $c['decay'] && false === $c['refresh_candidate'], 'sustained
 $c = sn_analytics_lifecycle_classify( array(), SN_POSTS_DECAY_DAYS, false );
 ok( '' === $c['decay'] && false === $c['refresh_candidate'], 'no data → empty shape, not a candidate' );
 
-// ── row builder: aligns each path's series to day-of-life, sums lifetime ──
-echo "\nGroup: row builder (posts × batched series → lifecycle rows)\n";
-$now = strtotime( '2026-07-01 00:00:00 UTC' );
-$posts = array(
-	array( 'id' => 1, 'title' => 'Old cooling', 'permalink' => 'https://x.test/a/', 'path' => '/a/', 'publish_ts' => strtotime( '2026-05-01 00:00:00 UTC' ), 'modified_ts' => strtotime( '2026-05-01 00:00:00 UTC' ), 'evergreen' => false ),
-	array( 'id' => 2, 'title' => 'Flagged evergreen', 'permalink' => 'https://x.test/b/', 'path' => '/b/', 'publish_ts' => strtotime( '2026-05-01 00:00:00 UTC' ), 'modified_ts' => strtotime( '2026-06-20 00:00:00 UTC' ), 'evergreen' => true ),
-	array( 'id' => 3, 'title' => 'No traffic', 'permalink' => 'https://x.test/c/', 'path' => '/c/', 'publish_ts' => strtotime( '2026-06-25 00:00:00 UTC' ), 'modified_ts' => strtotime( '2026-06-25 00:00:00 UTC' ), 'evergreen' => false ),
-);
-// Batched series keyed by path (what the single grouped query returns).
-$series_by_path = array(
-	// 60 of 100 views in week 1 → cooling shape (matches the classify group above).
-	'/a/' => array( array( 'day' => '2026-05-01', 'views' => 40 ), array( 'day' => '2026-05-04', 'views' => 20 ), array( 'day' => '2026-06-15', 'views' => 40 ) ),
-	'/b/' => array( array( 'day' => '2026-05-01', 'views' => 40 ), array( 'day' => '2026-05-04', 'views' => 20 ), array( 'day' => '2026-06-15', 'views' => 40 ) ),
-	// '/c/' absent → no traffic.
-);
-$rows = sn_analytics_posts_lifecycle_rows( $posts, $series_by_path, $now );
-ok( count( $rows ) === 3, 'one row per post' );
-$byid = array(); foreach ( $rows as $r ) { $byid[ $r['id'] ] = $r; }
-ok( $byid[1]['lifetime'] === 100, 'lifetime = sum of the path series (40+20+40)' );
-ok( $byid[1]['decay'] === 'cooling' && $byid[1]['refresh_candidate'] === true, 'post 1: cooling + unflagged → candidate' );
-ok( $byid[2]['decay'] === 'cooling' && $byid[2]['refresh_candidate'] === false, 'post 2: same shape but evergreen-flagged → not a candidate' );
-ok( $byid[2]['evergreen'] === true, 'post 2 carries the evergreen flag through' );
-ok( $byid[3]['lifetime'] === 0 && $byid[3]['decay'] === '' && $byid[3]['refresh_candidate'] === false, 'post 3: no traffic → empty shape, not a candidate' );
-ok( $byid[1]['age'] === 61, 'age = whole days since publish (May 1 → Jul 1)' );
-
-// ── summary: counts per shape + total refresh candidates ──
-echo "\nGroup: summary rollup\n";
-$sum = sn_analytics_lifecycle_summary( $rows );
-ok( $sum['counts']['cooling'] === 2, 'summary counts both cooling posts' );
-ok( $sum['counts']['unknown'] === 1, 'summary buckets the no-data post as unknown' );
-ok( $sum['refresh_candidates'] === 1, 'summary: exactly one refresh candidate (post 1)' );
-ok( $sum['total'] === 3, 'summary total = row count' );
-
-// ── ordering helper: candidates first, then by lifetime desc ──
-echo "\nGroup: leaderboard ordering (candidates surface to the top)\n";
-$ordered = sn_analytics_lifecycle_sort( $rows );
-ok( $ordered[0]['id'] === 1, 'refresh candidate sorts to the top' );
+// ── candidates: aligns each path's series to day-of-life, keeps the cooling posts ──
+echo "\nGroup: candidates (posts × batched series → the cooling posts)\n";
+$may   = strtotime( '2026-05-01 00:00:00 UTC' );
+$post  = static fn( $id, $path, $evergreen = false ) => array( 'id' => $id, 'permalink' => 'https://x.test' . $path, 'path' => $path, 'publish_ts' => $may, 'evergreen' => $evergreen );
+$cools = static fn( $scale ) => array( array( 'day' => '2026-05-01', 'views' => 40 * $scale ), array( 'day' => '2026-05-04', 'views' => 20 * $scale ), array( 'day' => '2026-06-15', 'views' => 40 * $scale ) );
+$posts = array( $post( 1, '/a/' ), $post( 2, '/b/', true ), $post( 3, '/c/' ), $post( 4, '/d/' ), $post( 5, '/e/' ), $post( 6, '/f/' ) );
+$found = sn_analytics_posts_lifecycle_candidates( $posts, array(
+	'/a/' => $cools( 1 ),
+	'/b/' => $cools( 9 ), // marked evergreen by the editor
+	// '/c/' absent: no traffic
+	'/d/' => $cools( 3 ),
+	'/e/' => $cools( 1 ),
+	'/f/' => array( array( 'day' => '2026-05-01', 'views' => 90 ) ), // a spike
+) );
+ok( array( 4, 1, 5 ) === array_column( $found, 'id' ), 'only the cooling, unflagged posts, most lifetime views first, equal ones in the order given: ' . json_encode( array_column( $found, 'id' ) ) );
+ok( array( 300, 100, 100 ) === array_column( $found, 'lifetime' ), 'lifetime = the sum of the path series' );
+ok( 'https://x.test/d/' === ( $found[0]['permalink'] ?? '' ), 'each one carries its address' );
 
 // v14.6.0: A SHAPE NEEDS A SAMPLE. Measured live 2026-09-13: the highest
 // lifetime count across 41 notes was 14, and notes were classified on 6 and 7
@@ -97,8 +77,7 @@ ok( '' === $c['decay'] && false === $c['refresh_candidate'], 'fourteen views: st
 $edge[30] = 13; // 15: the floor
 $c = sn_analytics_lifecycle_classify( $edge, SN_POSTS_DECAY_DAYS, false );
 ok( '' !== $c['decay'], 'fifteen views: a shape is claimed (' . $c['decay'] . ')' );
-$sum = sn_analytics_lifecycle_summary( sn_analytics_posts_lifecycle_rows( array( array( 'id' => 9, 'title' => 't', 'permalink' => '/n/t/', 'path' => '/n/t', 'publish_ts' => 0, 'modified_ts' => 0, 'evergreen' => false ) ), array( '/n/t' => array( array( 'day' => '1970-01-01', 'views' => 7 ) ) ), 40 * 86400 ) );
-ok( 1 === $sum['counts']['unknown'] && 0 === $sum['refresh_candidates'], 'a thin note buckets as unknown in the census and is never a refresh candidate' );
+ok( array() === sn_analytics_posts_lifecycle_candidates( array( $post( 9, '/t/' ) ), array( '/t/' => array( array( 'day' => '2026-05-01', 'views' => 2 ), array( 'day' => '2026-06-15', 'views' => 12 ) ) ) ), 'a thin note is never a refresh candidate' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail === 0 ? 0 : 1 );

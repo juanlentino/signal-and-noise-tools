@@ -187,13 +187,7 @@ function snt_corpus_excerpt( $post ) {
  * @return int
  */
 function snt_corpus_word_count( $content ) {
-	$text = preg_replace( '/<!--.*?-->/s', ' ', (string) $content );
-	$text = trim( wp_strip_all_tags( $text ) );
-	if ( '' === $text ) {
-		return 0;
-	}
-	$words = preg_split( '/\s+/u', $text );
-	return is_array( $words ) ? count( $words ) : 0;
+	return snt_word_count( wp_strip_all_tags( preg_replace( '/<!--.*?-->/s', ' ', (string) $content ) ) );
 }
 
 /**

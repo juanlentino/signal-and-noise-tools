@@ -138,7 +138,7 @@ function sn_admin_firewall_render() {
 		}
 		echo '</div>';
 	} elseif ( ! empty( $f['needs_permission'] ) ) {
-		wp_admin_notice( esc_html( 'Firewall events: ' . ( function_exists( 'sn_cf_monitor_permission_hint' ) ? sn_cf_monitor_permission_hint( 'firewall' ) : '' ) . ( '' !== (string) ( $f['error'] ?? '' ) ? ' The API said: "' . (string) $f['error'] . '"' : '' ) . ( '' !== (string) ( $f['error_raw'] ?? '' ) ? ' The raw dataset said: "' . (string) $f['error_raw'] . '"' : '' ) ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
+		wp_admin_notice( esc_html( 'Firewall events: ' . ( function_exists( 'sn_cf_monitor_permission_hint' ) ? sn_cf_monitor_permission_hint( 'firewall' ) : '' ) . ( '' !== (string) ( $f['error'] ?? '' ) ? ' The API said: "' . (string) $f['error'] . '"' : '' ) ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
 	} else {
 		wp_admin_notice( esc_html( 'Firewall events could not be read: ' . (string) ( $f['error'] ?? '' ) ), array( 'type' => 'error', 'additional_classes' => array( 'inline' ) ) );
 	}
