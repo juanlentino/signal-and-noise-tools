@@ -31,7 +31,7 @@ if ( ! function_exists( 'current_user_can' ) ) {
 	function current_user_can( $cap ) { return true; }
 }
 if ( ! function_exists( 'wp_register_script' ) ) {
-	function wp_register_script() { return true; }
+	function wp_register_script( $handle, $src = '', $deps = array() ) { $GLOBALS['__test_deps'][ $handle ] = $deps; return true; }
 }
 // The enqueue is recorded by handle: the #1626 pins read it.
 $GLOBALS['__test_enqueued'] = array();
@@ -94,6 +94,7 @@ $GLOBALS['__os_chromeless'] = true;
 cpl_eq( array(), cpl_run_enqueue(), 'chromeless window request: nothing is enqueued' );
 $GLOBALS['__os_chromeless'] = false;
 cpl_eq( array( 'snt-command-palette' ), cpl_run_enqueue(), 'classic wp-admin enqueues snt-command-palette' );
+cpl_eq( true, in_array( 'snt-ability-run', $GLOBALS['__test_deps']['snt-command-palette'] ?? array(), true ), 'the script declares the ability runner it calls' );
 
 // ─── Test 2: the script registers the four actions and nothing else ──────
 // WordPress lists the admin menu, Add Post and a search over posts itself.

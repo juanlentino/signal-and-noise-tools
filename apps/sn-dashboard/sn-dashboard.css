@@ -1263,12 +1263,6 @@ html[data-os-display="standalone"] .snt-app[data-os-app="sn-dashboard"] textarea
 	flex: 1 1 auto;
 }
 
-/* Cloudways' tile captions are sentences, not values: the systems tile's mono
-   caption read them as code. The wall's own tiles keep the mono. */
-.snt-sys--prose .snt-sys__meta {
-	font: 400 12px/1.45 var( --os-ui-font, system-ui, sans-serif );
-}
-
 /* ══════════════════════════════════════════════════════════════════════════
  * Settings › General (once Site › Identity & SEO) and Settings › Front end (2026.10.4 audit)
  * The two forms use the window's width: Front end's eight short fields take

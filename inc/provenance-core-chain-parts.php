@@ -252,8 +252,8 @@ function sn_prov_drop_unsent( $post_id ) {
 }
 
 /**
- * Genesis parent baseline for a Note's first commit. Plan 4 sets
- * SN_PROV_GENESIS_META for backlog Notes; absent it, first commits have a
+ * Genesis parent baseline for a Note's first commit. SN_PROV_GENESIS_META is
+ * stored on the Notes in the genesis snapshot; absent it, first commits have a
  * null parent.
  *
  * @param int $post_id

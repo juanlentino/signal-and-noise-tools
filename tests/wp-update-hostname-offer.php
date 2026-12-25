@@ -233,7 +233,7 @@ ok( array( $info->requires, $info->tested, $info->requires_php ) === $compat, 'd
 $info = $details( null );
 ok( '' === $info->version && '' === $info->download_link, 'details, failed tag read: no version and no download' );
 ok( SN_GH_PLUGIN_SLUG === $info->slug && $head['Name'] === $info->name && ! empty( $info->sections['description'] ) && array( $info->requires, $info->tested, $info->requires_php ) === $compat, 'details, failed tag read: the window still opens with the header\'s text and compatibility' );
-ok( false === $details( 'v2026.11.20', 'neighbor' ) && false === apply_filters( 'plugins_api', false, 'query_plugins', (object) array() ), 'details: another plugin and another request are left to core' );
+ok( false === $details( 'v2026.11.20', 'neighbor' ) && false === apply_filters( 'plugins_api', false, 'query_plugins', (object) array( 'slug' => SN_GH_PLUGIN_SLUG ) ), 'details: another plugin and another request are left to core' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

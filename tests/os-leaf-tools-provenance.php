@@ -198,6 +198,7 @@ $GLOBALS['__prov_chains'][103] = array();
 $classic = snt_leaf_classic_html( 'sn_admin_render_provenance_section' );
 $kit     = prov_paint();
 
+ok( str_contains( $kit, esc_html( sn_prov_admin_truncate( str_repeat( 'ab', 20 ) ) ) ), 'the genesis root is shown, shortened' );
 ok( false === strpos( $kit, '<os-form' ) && 3 === substr_count( $kit, 'os-arg-pipeline="admin-post"' ), 'rich fixture: still no os-form, three admin-post buttons' );
 ok( false !== strpos( $kit, 'os-arg-action="sn_prov_rotate_key" os-arg-nonce="nonce-sn_prov_rotate_key"' ), 'rich fixture: the rotate button carries the rotate handler`s own nonce' );
 ok(

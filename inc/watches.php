@@ -140,7 +140,7 @@ function snt_watches() {
 		array(
 			'id'        => 'analytics_v2_frozen_bad',
 			'label'     => 'analytics 2.0: the stored verdict is lost or not ok',
-			'why'       => 'Every analytics read follows the stored verdict of the finished comparison between the legacy dataset and the second generation. Without a good one (ok and events_ok) the reads fall back to the legacy dataset, which receives nothing new, so live figures stall. No code writes the verdict any more. Ripe in that state; the fix is to put the option back from a database backup.',
+			'why'       => 'Every analytics read follows the stored verdict of the finished comparison between the legacy dataset and the second generation. Without ok every read falls back to the legacy dataset, without events_ok only the custom-event reads do; it receives nothing new, so those figures stall. No code writes the verdict any more. Ripe in that state; the fix is to put the option back from a database backup.',
 			'read'      => 'signal-noise/analytics-dual-write (verdict); option sn_analytics_v2_verified',
 			'date_only' => false,
 			'due'       => '',

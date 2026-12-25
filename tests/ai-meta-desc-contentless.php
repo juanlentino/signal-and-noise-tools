@@ -39,6 +39,10 @@ ok( isset( $res['description'] ) && '' !== $res['description'], 'produces a non-
 ok( array( SNT_AI_META_DESC_SYSTEM, 150 ) === $GLOBALS['__asked'], 'asks with the description prompt and at most 150 tokens' );
 snt_ai_meta_desc_impl( 9, 'provenance' );
 ok( str_contains( $GLOBALS['__prompt'], 'FOCUS KEYWORD (must appear verbatim): provenance' ), 'the focus keyword is the second argument and reaches the prompt' );
+require __DIR__ . '/../inc/abilities-ai-post-editor.php';
+$GLOBALS['__prompt'] = '';
+snt_ability_ai_generate_meta_description( array( 'post_id' => 9, 'focus_keyword' => 'ledger' ) );
+ok( str_contains( $GLOBALS['__prompt'], 'FOCUS KEYWORD (must appear verbatim): ledger' ), 'the ability hands its focus keyword to the generator' );
 
 echo "\nGroup: the stored excerpt in the prompt\n";
 $GLOBALS['__post'] = (object) array( 'post_excerpt' => 'A stored summary.', 'post_password' => '' );

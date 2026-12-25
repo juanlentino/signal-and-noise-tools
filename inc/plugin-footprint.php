@@ -15,7 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Bytes per top-level entry, or null where the read gave no figure (core's
- * recurse_dirsize() does that for an unreadable folder and when time runs out).
+ * recurse_dirsize() does that for an unreadable top-level folder and when time
+ * runs out; it leaves an unreadable folder further down out of the sum).
  *
  * The cache array keeps core's walk away from its `dirsize_cache` transient:
  * the sizes are read fresh and none are stored.

@@ -207,7 +207,7 @@ function sn_mcp_remote_verdicts() {
 		'design_tokens'        => $out( false, 'Design-system internals. Not analytics scope.' ),
 		'block_patterns'       => $out( false, 'Authoring inventory, not a metric.' ),
 		'editorial_conventions' => $out( false, 'Authoring inventory (the house forms with exemplars), not a metric. Local only, like block_patterns.' ), // v14.7.0
-		'template_overrides'   => $out( false, 'Site Editor internals — and the surface v13.49.0 gave a WRITE change type. Read and write stay on the desktop together.' ),
+		'template_overrides'   => $out( false, 'Site Editor internals. Reading them stays on the desktop.' ),
 		'active_template'      => $out( false, 'Rendering internals for a given route. Not analytics scope.' ),
 		'llms_txt'             => $out( false, 'Already public at its own URL; a credentialed path adds nothing but a second way to fetch it.' ),
 		'seo_route_meta'       => $out( false, 'Per-route metadata that can describe unpublished routes.' ),

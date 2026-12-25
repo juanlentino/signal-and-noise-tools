@@ -10,7 +10,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); 
 define( 'ABSPATH', '/' );
 function __( $s, $d = '' ) { return $s; }
 function add_filter( $hook, $cb ) { $GLOBALS['__hooks'][ $hook ] = $cb; }
-function size_format( $bytes, $decimals = 0 ) { return $bytes . ' B'; }
+function size_format( $bytes, $decimals = 0 ) { $GLOBALS['__decimals'][] = $decimals; return $bytes . ' B'; }
 // Core's walk. It uses the stored transient only when no cache array is given,
 // and answers null when it runs out of time; the folder "slow" plays that part.
 function recurse_dirsize( $dir, $exclude = null, $max = null, &$cache = null ) {
@@ -37,6 +37,7 @@ ok( ! in_array( false, $GLOBALS['__cache_given'], true ), 'core is always given 
 $info   = $panel( "$b/" );
 $fields = $info['snt_footprint']['fields'];
 ok( 1 === $info['core'] && '2148 B' === $fields['total_size']['value'], 'the panel joins the others and carries the total' );
+ok( array( 1 ) === array_values( array_unique( $GLOBALS['__decimals'] ) ), 'sizes are written with one decimal' );
 ok( '.git' === $fields['entry__git']['label'] && '2048 B' === $fields['entry__git']['value'] && true === $fields['entry__git']['private'], 'an entry is named, sized and private' );
 ok( empty( $fields['total_size']['private'] ), 'the total is not private' );
 ok( is_file( "$b/.git/objects/x" ) && is_file( "$b/main.php" ), 'measuring leaves every file in place' );
