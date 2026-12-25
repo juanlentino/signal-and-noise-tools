@@ -543,9 +543,11 @@ pa_eq( 2, count( $GLOBALS['__purged_url_sets'] ), 'resync purges the route too' 
 pa_eq( 'now_incomplete', sn_handle_now_save( $card( 'now', '', 'an item with no label' ) ), 'an item under no label refused, not silently saved' );
 pa_eq( 'Building', sn_now_page_sections()[0]['label'] ?? '', 'refused save leaves the prior content intact' );
 pa_eq( 2, count( $GLOBALS['__purged_url_sets'] ), 'refused save → NO purge (live page did not change)' );
+$syncs = $GLOBALS['__now_syncs'];
 pa_eq( 'now_cleared', sn_handle_now_save( $card( 'now', '  ', " \n " ) ), 'whitespace-only → cleared' );
-pa_eq( 0, count( sn_now_page_sections() ), 'cleared → no stored sections (theme file content live again)' );
-pa_eq( 3, count( $GLOBALS['__purged_url_sets'] ), 'clearing the override → purge (live page reverts to theme content)' );
+pa_eq( 0, count( sn_now_page_sections() ), 'cleared → no stored sections' );
+pa_eq( $syncs, $GLOBALS['__now_syncs'], 'clearing never regenerates the /now page: it keeps its content' );
+pa_eq( 3, count( $GLOBALS['__purged_url_sets'] ), 'clearing the saved list → purge' );
 // tag-stripping rides the per-field sanitize pass.
 sn_handle_now_save( $card( 'now', 'Hostile <script>', '<script>alert(1)</script>item' ) );
 pa_eq( false, strpos( (string) ( sn_now_page_get()['raw'] ?? '<script>' ), '<script>' ), 'tags stripped from stored raw' );
@@ -564,9 +566,15 @@ pa_eq( 'uses_resynced', sn_handle_uses_save( $card( 'uses', 'Interface', 'SSL UF
 pa_eq( 3, $GLOBALS['__uses_syncs'], 'unchanged uses re-save STILL regenerates the page (save syncs unconditionally + handler resync; the real gap was the missing edge purge)' );
 pa_eq( 2, count( $GLOBALS['__purged_url_sets'] ), 'uses resync purges the route too' );
 pa_eq( 'uses_incomplete', sn_handle_uses_save( $card( 'uses', '', 'a name with no label' ) ), 'an item under no label refused' );
+$syncs = $GLOBALS['__uses_syncs'];
 pa_eq( 'uses_cleared', sn_handle_uses_save( $card( 'uses', '  ', " \n " ) ), 'whitespace-only → cleared' );
-pa_eq( null, sn_uses_page_get(), 'cleared → theme file content live again' );
-pa_eq( 3, count( $GLOBALS['__purged_url_sets'] ), 'clearing the uses override → purge' );
+pa_eq( null, sn_uses_page_get(), 'cleared → no stored list' );
+pa_eq( $syncs, $GLOBALS['__uses_syncs'], 'clearing never regenerates the /about/uses page: it keeps its content' );
+pa_eq( 3, count( $GLOBALS['__purged_url_sets'] ), 'clearing the uses list → purge' );
+require_once __DIR__ . '/../inc/admin-flash-messages.php';
+$flash = sn_admin_flash_messages();
+pa_eq( 'Saved Now list cleared. /now keeps its current content until the next save.', $flash['now_cleared'][1], 'the now_cleared notice says the page stays' );
+pa_eq( 'Saved Uses list cleared. /about/uses keeps its current content until the next save.', $flash['uses_cleared'][1], 'the uses_cleared notice says the page stays' );
 
 // ── v10.41.0: structured Now/Uses rows (the form posts group/item arrays;
 // the handler serializes them back into the SAME `## Label` text and rides
@@ -634,7 +642,7 @@ pa_eq(
 	'#-leading item survives round-trip as an item; embedded newline collapsed (an item is one LINE by format)'
 );
 pa_eq( 'now_cleared', sn_handle_now_save( array( 'now' => array( 'groups' => array() ) ) ), 'zero rows posted → cleared' );
-pa_eq( 0, count( sn_now_page_sections() ), 'structured clear → theme file content live again' );
+pa_eq( 0, count( sn_now_page_sections() ), 'structured clear → no stored sections' );
 
 echo "\nTest: sn_handle_uses_save (structured rows, v10.41.0)\n";
 $GLOBALS['__purged_url_sets'] = array();
@@ -686,7 +694,7 @@ pa_eq(
 );
 pa_eq( 'Pipes', $pipe_groups[0]['label'] ?? '', 'refused uses save leaves prior content intact' );
 pa_eq( 'uses_cleared', sn_handle_uses_save( array( 'uses' => array( 'groups' => array() ) ) ), 'zero uses rows → cleared' );
-pa_eq( null, sn_uses_page_get(), 'structured uses clear → theme file content live again' );
+pa_eq( null, sn_uses_page_get(), 'structured uses clear → no stored list' );
 
 // ── v8.0.1: health_scan flash splits on the finding count ─────────────
 echo "\nTest: sn_handle_health_scan findings-aware flash\n";

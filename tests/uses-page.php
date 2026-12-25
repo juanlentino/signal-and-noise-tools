@@ -14,9 +14,7 @@
  *
  * The section grammar is shared with the /now parser (sn_now_parse_sections);
  * this module maps its string items to pairs. Same fallback discipline: empty
- * clears, zero-group content is refused at save so it never blanks the page. A
- * serializer round-trips existing groups so the editor can prefill from them
- * instead of making the owner retype it.
+ * clears, zero-group content is refused at save so it never blanks the page.
  *
  * Run: php tests/uses-page.php
  * @since plugin v7.6.0

@@ -20,7 +20,7 @@ define( 'ABSPATH', '/' );
 define( 'HOUR_IN_SECONDS', 3600 );
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'SNT_VERSION', '2026.11.19' );
-define( 'SNT_PATH', '/wp-content/plugins/signal-and-noise-tools/' );
+define( 'SNT_PATH', dirname( __DIR__ ) . '/' );
 
 $GLOBALS['__filters'] = array();
 function add_action( $h, $c = null, $p = 10, $a = 1 ) {}
@@ -46,6 +46,11 @@ class WP_Error {
 }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
+function esc_url( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
+function get_file_data( $file, $headers, $context = '' ) {
+	$text = (string) file_get_contents( $file, false, null, 0, 8192 );
+	return array_map( static fn( $h ) => preg_match( '/^[ \t\/*#@]*' . preg_quote( $h, '/' ) . ':(.*)$/mi', $text, $m ) ? trim( $m[1] ) : '', $headers );
+}
 function __( $s, $d = null ) { return $s; }
 function current_user_can( $c ) { return false; }
 function plugins_url( $path = '', $plugin = '' ) { return 'https://example.test/wp-content/plugins/signal-and-noise-tools/' . ltrim( $path, '/' ); }
@@ -210,6 +215,25 @@ ok( false === apply_filters( 'update_plugins_github.com', false, array( 'Version
 // ── 7. One writer: the raw transient filter is gone ────────────────────────
 ok( empty( $GLOBALS['__filters']['pre_set_site_transient_update_plugins'] ), 'nothing writes the offer through pre_set_site_transient_update_plugins' );
 ok( in_array( 'sn_plugin_update_drop_stale', array_column( $GLOBALS['__filters']['site_transient_update_plugins'] ?? array(), 0 ), true ), 'the read-time stale guard is still registered' );
+
+// ── 8. "View details" says what the offer and the plugin header say ─────────
+$details = static function ( $tag, $slug = SN_GH_PLUGIN_SLUG ) {
+	$GLOBALS['__site_trans'] = array();
+	$GLOBALS['__tag']        = $tag;
+	return apply_filters( 'plugins_api', false, 'plugin_information', (object) array( 'slug' => $slug ) );
+};
+$head   = get_file_data( SNT_PATH . 'signal-and-noise-tools.php', array( 'Name' => 'Plugin Name', 'Description' => 'Description', 'RequiresWP' => 'Requires at least', 'Tested' => 'Tested up to', 'RequiresPHP' => 'Requires PHP' ) );
+$compat = array( $head['RequiresWP'], $head['Tested'], $head['RequiresPHP'] );
+$info   = $details( 'v2026.11.20' );
+ok( '2026.11.20' === $info->version && 'https://github.com/juanlentino/signal-and-noise-tools/archive/refs/tags/v2026.11.20.zip' === $info->download_link && ! empty( $info->banners['low'] ), 'details: the version, the download and the banner are the offer\'s' );
+ok( $head['Name'] === $info->name && '<a href="https://juanlentino.com">Juan Lentino</a>' === $info->author && 'https://github.com/juanlentino/signal-and-noise-tools' === $info->homepage, 'details: name, author and homepage are the header\'s' );
+ok( '' !== $head['Description'] && '<p>' . esc_html( $head['Description'] ) . '</p>' === $info->sections['description'], 'details: the description is the header\'s' );
+ok( str_contains( $info->sections['changelog'], 'href="https://github.com/juanlentino/signal-and-noise-tools/blob/main/CHANGELOG.md"' ), 'details: the changelog tab links the changelog' );
+ok( array( $info->requires, $info->tested, $info->requires_php ) === $compat, 'details: the compatibility values are the header\'s' );
+$info = $details( null );
+ok( '' === $info->version && '' === $info->download_link, 'details, failed tag read: no version and no download' );
+ok( SN_GH_PLUGIN_SLUG === $info->slug && $head['Name'] === $info->name && ! empty( $info->sections['description'] ) && array( $info->requires, $info->tested, $info->requires_php ) === $compat, 'details, failed tag read: the window still opens with the header\'s text and compatibility' );
+ok( false === $details( 'v2026.11.20', 'neighbor' ) && false === apply_filters( 'plugins_api', false, 'query_plugins', (object) array() ), 'details: another plugin and another request are left to core' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );
