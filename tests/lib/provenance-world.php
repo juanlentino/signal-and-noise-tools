@@ -48,7 +48,7 @@ function get_posts( $a ) { // the public ones, as many as asked; `s` as core mat
 	return array_slice( 'ids' === ( $a['fields'] ?? '' ) ? array_keys( $hit ) : array_values( $hit ), 0, $max < 0 ? null : $max );
 }
 function has_term( $t, $tax, $id ) { return $GLOBALS['w']['seen']['terms'][ $id ] ??= asks( 'terms' ) && $GLOBALS['w']['notes']; }
-function get_the_title( $p ) { return $p->post_title; }
+function get_the_title( $p ) { return ( is_object( $p ) ? $p : get_post( $p ) )->post_title; }
 function get_the_author_meta( $f, $id ) { return 'Author'; }
 if ( ! function_exists( 'wp_json_encode' ) ) { function wp_json_encode( $d, $f = 0, $depth = 512 ) { return json_encode( $d, $f, $depth ); } }
 function wp_generate_uuid4() { $f = $GLOBALS['w']['making'] ?? null; $GLOBALS['w']['making'] = null; $f && $f(); return sprintf( '%08d-0000-4000-8000-000000000000', count( $GLOBALS['w']['meta'] ) + 1 ); } // `making`: another request, just before this one adds its uid.
@@ -76,12 +76,12 @@ function wp_remote_post( $url, $args ) {
 	$GLOBALS['w']['ledger'][ $k ] = $m['canonical'];
 	return array( 'code' => 202, 'body' => '{"ots_status":"' . $GLOBALS['w']['ots'] . '","signature":"sig","pubkey_id":"k","ledger_path":"p"}' );
 }
-/** The public ledger: each record it holds is confirmed. */
+/** The public ledger: each record it holds is confirmed; `ots_more` is what else its proof says. */
 function sn_prov_integrity_ledger_base() { return 'https://ledger.example/'; }
 function sn_prov_integrity_fetch_json( $url, $how ) {
 	during();
 	$c = $GLOBALS['w']['ledger'][ preg_replace( '#^.*/([^/]+/v\d+)\.json$#', '$1', $url ) ] ?? null;
-	return array( 'json' => null === $c ? null : array( 'content_hash' => 'sha256:' . hash( 'sha256', $c ), 'ots' => array( 'status' => 'confirmed' ) ) );
+	return array( 'json' => null === $c ? null : array( 'content_hash' => 'sha256:' . hash( 'sha256', $c ), 'ots' => array( 'status' => 'confirmed' ) + ( $GLOBALS['w']['ots_more'] ?? array() ) ) );
 }
 foreach ( array( 'provenance-settle', 'provenance-core', 'provenance-webhook' ) as $part ) { require_once SNT_PATH . "inc/$part.php"; }
 

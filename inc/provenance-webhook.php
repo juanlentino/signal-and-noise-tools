@@ -358,6 +358,11 @@ function sn_prov_worker_version() {
  * Read again first: the answer took a while, and another request may have
  * recorded a version since.
  *
+ * The transaction a version waits in and its count describe one moment, so
+ * they are replaced together. A confirmation drops what was stored of both:
+ * another calendar's transaction, in another block, may be the one that
+ * confirmed the version.
+ *
  * @param int    $post_id
  * @param int    $version
  * @param array  $fields
@@ -369,6 +374,10 @@ function sn_prov_update_commit( $post_id, $version, array $fields, $content_hash
 	$chain = sn_prov_get_chain( $post_id );
 	foreach ( $chain as $i => $entry ) {
 		if ( (int) ( $entry['version'] ?? 0 ) === (int) $version && $content_hash === ( $entry['content_hash'] ?? null ) ) {
+			$waiting_in = array( 'bitcoin_txid' => 1, 'confirmations' => 1 );
+			if ( 'confirmed' === ( $fields['status'] ?? '' ) || array_intersect_key( $fields, $waiting_in ) ) {
+				$entry = array_diff_key( $entry, $waiting_in );
+			}
 			$chain[ $i ] = array_merge( $entry, $fields );
 			sn_prov_put_chain( $post_id, $chain );
 			return true;
@@ -441,7 +450,7 @@ function sn_prov_post_by_uid( $uid ) {
  *
  * @param string $uid
  * @param int    $version
- * @param array  $data  {status, bitcoin_block?, block_time?}
+ * @param array  $data  {content_hash, status, bitcoin_block?, block_time?, bitcoin_txid?, confirmations?}
  * @return bool
  */
 function sn_prov_apply_confirmation( $uid, $version, array $data ) {
