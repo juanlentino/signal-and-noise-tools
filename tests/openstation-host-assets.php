@@ -322,8 +322,7 @@ ok( snt_has_all( $unshadow_fn, array( 'window.setTimeout(', "querySelectorAll( '
 echo "\nGroup P: every paint re-arms the leaf scripts\n";
 // The nine handles the host appends are first-open window companions: each ran
 // once, against a root holding only the spinner, and nothing called them again.
-// Cron's Run now / Unschedule / history and the Webhooks uptime rail were
-// inert for the life of the window.
+// The Webhooks uptime rail was inert for the life of the window.
 $pass_code = snt_js_code( $pass_fn );
 $i_scripts_c = strpos( $pass_code, 'runScripts(' );
 $i_anchor_c  = strpos( $pass_code, 'scrollToAnchor(' );
@@ -333,9 +332,8 @@ ok( false !== $i_paint && false !== $i_scripts_c && $i_scripts_c < $i_paint, 'OR
 ok( false !== $i_paint && false !== $i_anchor_c && $i_anchor_c < $i_paint, 'ORDER: AFTER the anchor scroll — a leaf painting into the section underneath would otherwise undo the landing' );
 ok( false !== strpos( $pass_code, 'detail: { root: root }' ), 'the painted root rides in detail.root, so a subscriber arms THAT window and not the desktop' );
 
-// (b) The three scripts that bind to leaf elements, or fetch for one, at load.
+// (b) The two scripts that bind to leaf elements, or fetch for one, at load.
 $seamed = array(
-	'cron-dashboard.js'            => 'Cron: Run now, Unschedule, the history toggles and the filter',
 	'uptime-status.js'             => 'the Webhooks + Health uptime mounts',
 	'analytics/analytics-brush.js' => 'the Views-per-day brush',
 );
@@ -357,35 +355,6 @@ echo "\nGroup P2: re-arming is idempotent, and by the RIGHT kind of marker\n";
 // only touches attributes. A marker that must be CLEARED by the morph (the
 // answer I painted is still on screen) is an attribute: the same repaint that
 // restored the server's placeholder removes it.
-$cron = (string) file_get_contents( __DIR__ . '/../assets/cron-dashboard.js' );
-ok( false !== strpos( $cron, 'var wired = new WeakSet()' ), 'cron-dashboard tracks bound controls in a WeakSet' );
-$bind_once = snt_js_code( snt_region( $cron, 'function bindOnce(' ) );
-$i_w   = strpos( $bind_once, 'wired.has( el )' );
-$i_ret = strpos( $bind_once, 'return false;' );
-$i_add = strpos( $bind_once, 'wired.add( el )' );
-$i_a   = strpos( $bind_once, 'el.addEventListener( event, fn )' );
-ok( '' !== $bind_once && false !== $i_w && false !== $i_ret && false !== $i_add && false !== $i_a, 'bindOnce() checks the registry, returns early, records the element and binds' );
-ok( false !== $i_w && false !== $i_ret && $i_w < $i_ret, 'ORDER: the check comes first...' );
-// `check < bind` alone is too weak to be a pin: a mutant that put the bind
-// INSIDE the guard block still reads left-to-right in the right order and
-// stayed green here on 2026-09-06. What actually protects the button is that
-// the EARLY RETURN sits between the check and the bind.
-ok( false !== $i_ret && false !== $i_a && $i_ret < $i_a, 'ORDER: ...and the early RETURN sits between the check and the bind, so an element already in the set is never reached by addEventListener — a repaint reuses the button, and the attribute marker this replaces fired Run now twice' );
-ok( false !== $i_add && false !== $i_a && $i_add < $i_a, 'ORDER: and the element is recorded before it is bound' );
-ok( false === strpos( $cron, 'document.getElementById' ) && false === strpos( $cron, 'document.querySelectorAll' ), 'and it scans the given root, never the desktop document that holds every other open window' );
-
-echo "\nGroup P2b: #1611 the cron strings come through wp.i18n\n";
-// The localize bag is gone from PHP (pinned in tests/openstation-host.php);
-// this side pins that the script reads the registry the translations call
-// fills, under the plugin's exact text domain. Eight sibling scripts pass
-// 'signal-noise-tools' and every lookup falls back to English in silence.
-ok( false !== strpos( $cron, "wp.i18n.__( text, 'signal-and-noise-tools' )" ), 'cron-dashboard reads wp.i18n.__() under the text domain the PHP side loads, signal-and-noise-tools' );
-ok( false !== strpos( $cron, 'wp.i18n.sprintf' ), 'and fills its templates with wp.i18n.sprintf' );
-ok( false === strpos( $cron, 'sntCronI18n' ), 'the sntCronI18n localize bag is no longer read' );
-ok( 0 === preg_match( "/\\.replace\\( '%/", $cron ), 'no hand String.replace template fill remains' );
-$cron_code = (string) preg_replace( '/\/\*.*?\*\/|\/\/[^\n]*/s', '', $cron );
-ok( 0 === preg_match( "/__\\( '[^']*', '/", $cron_code ) && false === strpos( $cron_code, "'signal-noise-tools'" ), 'no call site passes a domain of its own, so the misspelt sibling domain cannot creep in' );
-
 $upt = (string) file_get_contents( __DIR__ . '/../assets/uptime-status.js' );
 $boot_fn = snt_js_code( snt_region( $upt, 'function boot( root )' ) );
 $i_mark  = strpos( $boot_fn, 'm.setAttribute( PAINTED' );
@@ -396,6 +365,19 @@ ok( false !== strpos( $boot_fn, ':not([' ), 'and only unpainted mounts are colle
 $brush = (string) file_get_contents( __DIR__ . '/../assets/analytics/analytics-brush.js' );
 ok( false !== strpos( $brush, 'armed.has(wrap)' ) && false !== strpos( $brush, 'armed.add(wrap)' ), 'the brush binds its pointer handlers once per wrap' );
 ok( false !== strpos( $brush, 'sel.parentNode !== wrap' ), 'and re-attaches its selection overlay when a repaint dropped it: the overlay is a child the server never paints, so the diff removes it every time' );
+
+echo "\nGroup P2b: #1611 the cron strings come through wp.i18n\n";
+// The localize bag is gone from PHP (pinned in tests/openstation-host.php);
+// this side pins that the script reads the registry the translations call
+// fills, under the plugin's exact text domain. Eight sibling scripts pass
+// 'signal-noise-tools' and every lookup falls back to English in silence.
+$cron = (string) file_get_contents( __DIR__ . '/../assets/cron-dashboard.js' );
+ok( false !== strpos( $cron, "wp.i18n.__( text, 'signal-and-noise-tools' )" ), 'cron-dashboard reads wp.i18n.__() under the text domain the PHP side loads, signal-and-noise-tools' );
+ok( false !== strpos( $cron, 'wp.i18n.sprintf' ), 'and fills its templates with wp.i18n.sprintf' );
+ok( false === strpos( $cron, 'sntCronI18n' ), 'the sntCronI18n localize bag is no longer read' );
+ok( 0 === preg_match( "/\\.replace\\( '%/", $cron ), 'no hand String.replace template fill remains' );
+$cron_code = (string) preg_replace( '/\/\*.*?\*\/|\/\/[^\n]*/s', '', $cron );
+ok( 0 === preg_match( "/__\\( '[^']*', '/", $cron_code ) && false === strpos( $cron_code, "'signal-noise-tools'" ), 'no call site passes a domain of its own, so the misspelt sibling domain cannot creep in' );
 
 echo "\nGroup P3: the three scripts that need NO seam, and why\n";
 // Measured, not assumed: each of these attaches its handler to `document` and

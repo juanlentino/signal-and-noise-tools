@@ -19,9 +19,8 @@ add_action( 'sn_admin_cron_tab', 'snt_cron_render_admin_tab' );
 /**
  * Register the cron dashboard script, once.
  *
- * Shared by the classic admin page (below) and the S&N Dashboard host
- * window (inc/openstation-host.php), which cannot ride the
- * `admin_enqueue_scripts` gate: one registrar.
+ * For the classic admin page (below). The desktop window's Cron screen has its
+ * own buttons and does not load this script.
  *
  * #1611: the strings live in assets/cron-dashboard.js as wp.i18n.__()
  * calls and reach it through wp_set_script_translations(), the documented
@@ -38,7 +37,7 @@ function snt_cron_dashboard_register_script() {
 	wp_register_script(
 		'sn-cron-dashboard',
 		plugins_url( 'assets/cron-dashboard.js', SNT_PATH . 'signal-and-noise-tools.php' ),
-		array( 'wp-api-fetch', 'wp-data', 'wp-i18n', 'snt-ability-run' ),
+		array( 'wp-a11y', 'wp-i18n', 'snt-ability-run', 'snt-confirm', 'snt-status' ),
 		SNT_VERSION,
 		true
 	);

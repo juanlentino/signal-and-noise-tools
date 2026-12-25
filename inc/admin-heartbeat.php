@@ -67,9 +67,7 @@ function snt_admin_heartbeat_received( $response, $data ) {
 			}
 			$rows = is_array( $rows ) ? $rows : array();
 			// T5 (Fix D): attach a site-TZ formatted timestamp per row, mirroring
-			// the cron path's 'formatted' field. Without it the JS fell back to a
-			// browser-local format from the raw epoch — inconsistent with the
-			// server-rendered (and cron live-refresh) cells.
+			// the cron path's 'formatted' field. The script prints it as it is.
 			foreach ( $rows as $i => $row ) {
 				$rows[ $i ]['fired_at_formatted'] = empty( $row['fired_at'] )
 					? ''

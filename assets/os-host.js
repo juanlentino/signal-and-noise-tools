@@ -21,8 +21,8 @@
  *      bootstrap call) would silently do nothing. The rewrite pass marks every
  *      such block `data-snt-exec`; this file re-creates each marked node once,
  *      which is the only way to make a parsed-in script run.
- *   2. The leaf-owned scripts the host appends (Cron's buttons, the
- *      uptime panel, the analytics brush) each armed themselves ONCE,
+ *   2. The leaf-owned scripts the host appends (the uptime panel, the
+ *      analytics brush) each armed themselves ONCE,
  *      against the window's first paint, which holds nothing but a
  *      spinner. This file therefore dispatches a
  *      `snt:paint` CustomEvent on `document` at the end of every pass, with
