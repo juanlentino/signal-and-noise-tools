@@ -142,15 +142,6 @@ function snt_os_preferences_rest_permission() {
 }
 
 /**
- * REST GET handler for preferences.
- *
- * @return mixed
- */
-function snt_os_preferences_rest_get() {
-	return rest_ensure_response( snt_os_native_window_preferences() );
-}
-
-/**
  * REST POST handler for preferences.
  *
  * @param mixed $request REST request.
@@ -179,16 +170,7 @@ function snt_os_preferences_rest_update( $request ) {
 		);
 	}
 
-	$defaults = snt_os_native_window_defaults();
-	$patch    = array();
-	foreach ( array_keys( $defaults ) as $key ) {
-		if ( array_key_exists( $key, $input ) ) {
-			$patch[ $key ] = snt_os_sanitize_bool( $input[ $key ] );
-		}
-	}
-
-	$saved = snt_os_save_native_window_preferences( $patch );
-	return rest_ensure_response( $saved );
+	return rest_ensure_response( snt_os_save_native_window_preferences( $input ) );
 }
 
 /**
@@ -276,11 +258,6 @@ function snt_os_register_preferences_rest() {
 		'signal-noise/v1',
 		'/openstation/preferences',
 		array(
-			array(
-				'methods'             => 'GET',
-				'callback'            => 'snt_os_preferences_rest_get',
-				'permission_callback' => 'snt_os_preferences_rest_permission',
-			),
 			array(
 				'methods'             => 'POST',
 				'callback'            => 'snt_os_preferences_rest_update',

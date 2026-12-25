@@ -20,30 +20,14 @@ require_once __DIR__ . '/desktop-mode-reading-moved.php'; // This week and Top p
  * page is the count of 50% milestones over PAGE VIEWS, never over events.
  *
  * @param array|null $totals sn_analytics_range_totals(): views, scroll_avg_per_view, time_avg_per_view (ms).
- * @param array|null $engaged {rate, pts?}: the engaged share of views and its change in points; null when not read.
  * @param array      $dist   The scroll distribution, [{label, views}]: [0,25), [25,50), [50,75), 75+.
  * @return array<int,array{label:string,value:string}>
  */
-function snt_desktop_reading_page_rows( $totals, array $dist, $engaged = null ) {
+function snt_desktop_reading_page_rows( $totals, array $dist ) {
 	$views = is_array( $totals ) ? (int) ( $totals['views'] ?? 0 ) : 0;
 	$rows  = array();
-	// Before the page-view test: a window can hold visitor-days with no page
-	// view (a feed reader), and SN Site Views no longer paints this figure.
-	if ( is_array( $totals ) && (int) ( $totals['visits'] ?? 0 ) > 0 ) {
-		$rows[] = array( 'label' => 'Visitor-days', 'value' => number_format_i18n( (int) $totals['visits'] ) ); // the figure SN Site Views called Visits.
-	}
 	if ( $views < 1 ) {
 		return $rows;
-	}
-	if ( is_array( $engaged ) && isset( $engaged['rate'] ) ) {
-		// As SN Site Views painted it: an arrow and the change in percentage
-		// POINTS, colored only when the change is 5 points or more.
-		$pts = isset( $engaged['pts'] ) ? (int) $engaged['pts'] : 0;
-		$row = array( 'label' => 'Engaged', 'value' => (int) $engaged['rate'] . '%' . ( 0 !== $pts ? ' ' . ( $pts > 0 ? '▲' : '▼' ) . ' ' . abs( $pts ) . ' pts' : '' ) );
-		if ( abs( $pts ) >= 5 ) {
-			$row['tone'] = $pts > 0 ? 'up' : 'down';
-		}
-		$rows[] = $row;
 	}
 	$half = (int) ( array_values( $dist )[2]['views'] ?? 0 ); // [50,75) holds exactly the 50% milestone.
 	if ( 4 === count( $dist ) && $half <= $views ) {
@@ -240,7 +224,7 @@ function snt_desktop_reading_groups( array $win ) {
 	$visits = snt_desktop_reading_visit_rows( function_exists( 'sn_session_rollup_read' ) ? sn_session_rollup_read( $win['from'], $win['to'], 'human' ) : null );
 	// The engaged share opens the tile and the visitor-days open SN Audience,
 	// so neither is repeated as a row here.
-	$page = array_values( array_filter( snt_desktop_reading_page_rows( $totals, $dist( 'scroll' ), $engaged ), static fn( $r ) => ! in_array( $r['label'], array( 'Engaged', 'Visitor-days' ), true ) ) );
+	$page = snt_desktop_reading_page_rows( $totals, $dist( 'scroll' ) );
 	$hero = is_array( $totals ) && (int) ( $totals['views'] ?? 0 ) > 0 ? snt_desktop_reading_hero( $engaged ) : null;
 	// 2026-11-14 (owner): moved here from SN Traffic (inc/desktop-mode-reading-moved.php).
 	$week = snt_desktop_reading_week_rows( function_exists( 'snt_nsm_reading' ) ? snt_nsm_reading() : null );

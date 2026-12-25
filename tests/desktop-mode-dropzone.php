@@ -4,7 +4,7 @@
  * (inc/desktop-mode-dropzone.php).
  *
  * The module's whole PHP surface is one gated enqueue: shell pages
- * only (desktop_mode_is_enabled, per-user), edit_posts only (drops
+ * only (openstation_is_enabled, per-user), edit_posts only (drops
  * create draft posts), wp-hooks + wp-api-fetch deps (the JS registers
  * a filter on the shell's drop pipeline and drafts via core REST).
  *
@@ -26,9 +26,7 @@ $GLOBALS['__actions']  = array();
 $GLOBALS['__enqueued'] = array();
 $GLOBALS['__caps']     = array();
 
-// v10.43.0: desktop-mode-dropzone.php now gates on snt_os_is_enabled()
-// (inc/openstation-compat.php) instead of a raw desktop_mode_is_enabled()
-// function_exists() check.
+// desktop-mode-dropzone.php gates on snt_os_is_enabled().
 require __DIR__ . '/../inc/openstation-compat.php';
 require __DIR__ . '/../inc/desktop-mode-dropzone.php';
 
@@ -42,8 +40,8 @@ ok( array() === $GLOBALS['__enqueued'], 'nothing enqueued without Desktop Mode' 
 
 // --- Gate 2: DM present but user disabled it -----------------------------
 // Conditionally declared: parse-time hoisting would falsify Gate 1.
-if ( ! function_exists( 'desktop_mode_is_enabled' ) ) {
-	function desktop_mode_is_enabled() { return ! empty( $GLOBALS['__dm_enabled'] ); }
+if ( ! function_exists( 'openstation_is_enabled' ) ) {
+	function openstation_is_enabled() { return ! empty( $GLOBALS['__dm_enabled'] ); }
 }
 $GLOBALS['__dm_enabled'] = false;
 ok( false === snt_desktop_dropzone_enqueue(), 'no enqueue when the user has Desktop Mode off (per-user opt-in)' );

@@ -12,7 +12,7 @@ define( 'ABSPATH', __DIR__ . '/' );
 define( 'DAY_IN_SECONDS', 86400 );
 define( 'MINUTE_IN_SECONDS', 60 );
 function add_action() {}
-function snt_os_compat_add_filter() {}
+function add_filter() {}
 require __DIR__ . '/../inc/desktop-mode-payloads.php';
 require __DIR__ . '/../inc/machine-readers-insights.php'; // the real snt_mr_split_windows()
 

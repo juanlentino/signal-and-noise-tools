@@ -15,7 +15,7 @@ define( 'SN_ANALYTICS_REALTIME_RETENTION', 300 );
 define( 'SN_ANALYTICS_VIEWS_TODAY_LASTGOOD', 'sn_lg' );
 $GLOBALS['t'] = array(); $GLOBALS['o'] = array();
 function add_action() {}
-function snt_os_compat_add_filter() {}
+function add_filter() {}
 function __( $s ) { return $s; }
 function sn_setting( $k, $d = null ) { return $d; }
 function apply_filters( $h, $v ) { return $v; }

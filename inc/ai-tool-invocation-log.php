@@ -8,11 +8,11 @@
  * left the v9.59.0 prune with no invocation evidence: it had to argue from
  * redundancy + payload size. This closes that gap.
  *
- * desktop-mode fires `desktop_mode_ai_tool_called` (Stable @ 0.5.1, verified at
- * v0.9.5) on every tool call, in our request, before execute() — carrying the
- * STRIPPED tool name (export_audit_log), the same shape the prune matches. We
- * record which tool the model CHOSE, so the next prune reads "never invoked in
- * N days" instead of guessing.
+ * OpenStation fires `openstation_ai_tool_called` (Stable) on every tool call,
+ * in our request, before execute() — carrying the STRIPPED tool name
+ * (export_audit_log), the same shape the prune matches. We record which tool the
+ * model CHOSE, so the next prune reads "never invoked in N days" instead of
+ * guessing.
  *
  * THE PRIVACY RULE: names + counts + timestamps ONLY. The action also carries
  * `args`, which can hold the user's query fragments or content — we take the tool
@@ -45,22 +45,11 @@ define( 'SN_AI_TOOL_INVOCATIONS_SHOWN', 10 );
 /**
  * Record one Copilot tool invocation: increment its count, stamp first/last.
  *
- * Hooked on desktop-mode's `desktop_mode_ai_tool_called`. Takes the tool name and
+ * Hooked on OpenStation's `openstation_ai_tool_called`. Takes the tool name and
  * NOTHING ELSE from the context — never `args` (potential PII).
  *
- * v10.43.0: post-#475 OpenStation renames the action to
- * `openstation_ai_tool_called` (includes/ai-copilot/search.php:1322/1399/1753)
- * — dual-registered below via snt_os_compat_add_action(). This handler has a
- * real side effect (an option counter increment), guarded by
- * snt_os_compat_seen_once(), keyed on the full triggering payload — see
- * inc/openstation-compat.php. REJECT #11 correction: the guard is NOT merely
- * defending a hypothetical future double-fire — Copilot's $request_id is
- * per-RUN (search.php:888-890, reused across the iteration loop), so a
- * same-tool same-args repeat within ONE turn hashes identically, and a
- * plain per-key guard would have silently dropped that legitimate repeat
- * TODAY. The guard is family-aware (current_filter()'s desktop_mode_/
- * openstation_ prefix), so a same-family repeat like that one still
- * increments every time; only a genuine cross-family shadow is suppressed.
+ * Every firing counts. The request id covers a whole run, so the same tool
+ * called twice with the same args in one turn is two real calls with one payload.
  *
  * @since 9.60.0
  * @param mixed $ctx The action payload: { tool_name, args, user_id, request_id }.
@@ -69,17 +58,6 @@ define( 'SN_AI_TOOL_INVOCATIONS_SHOWN', 10 );
 function snt_ai_record_tool_invocation( $ctx ) {
 	$name = is_array( $ctx ) ? (string) ( $ctx['tool_name'] ?? '' ) : '';
 	if ( '' === $name ) {
-		return;
-	}
-
-	$identity = array(
-		$name,
-		is_array( $ctx ) ? ( $ctx['args'] ?? null ) : null,
-		is_array( $ctx ) ? ( $ctx['user_id'] ?? null ) : null,
-		is_array( $ctx ) ? ( $ctx['request_id'] ?? null ) : null,
-	);
-	if ( function_exists( 'snt_os_compat_seen_once' )
-		&& snt_os_compat_seen_once( 'ai_tool_called:' . md5( serialize( $identity ) ) ) ) {
 		return;
 	}
 
@@ -105,7 +83,7 @@ function snt_ai_record_tool_invocation( $ctx ) {
 
 	update_option( SN_AI_TOOL_INVOCATIONS_OPT, $log, false );
 }
-snt_os_compat_add_action( 'desktop_mode_ai_tool_called', 'openstation_ai_tool_called', 'snt_ai_record_tool_invocation' );
+add_action( 'openstation_ai_tool_called', 'snt_ai_record_tool_invocation' );
 
 /**
  * The tool-invocation map: `[ tool_name => [ n, first, last ] ]`.

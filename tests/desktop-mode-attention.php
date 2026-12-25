@@ -100,11 +100,11 @@ function __( $t, $d = null ) { return $t; }
 function current_user_can( $cap ) { return true; }
 
 // The localize is GATED on this — without desktop-mode there is no shell to
-// badge. Verified real: desktop_mode_is_enabled( $user_id = 0 ) is defined
-// upstream at includes/helpers.php:32 (desktop-mode v0.9.5). A gate on a
+// badge. Verified real: openstation_is_enabled( $user_id = 0 ) is defined
+// upstream in includes/helpers.php. A gate on a
 // function that does not exist would be function_exists()-false forever and the
 // badge would silently never ship.
-function desktop_mode_is_enabled() { return true; }
+function openstation_is_enabled() { return true; }
 
 // ── The three cached sources, stubbed at their REAL shapes ───────────
 // Shapes read from source, NOT imagined:
@@ -142,9 +142,7 @@ function snt_pattern_adoption_run_scan() { throw new RuntimeException( 'BADGE TR
 // REQUIRE the real health-summary — it is PURE (verified: zero WP calls), so a
 // stub could only drift from it. This is the house rule.
 require_once __DIR__ . '/../inc/health-summary.php';
-// v10.43.0: desktop-mode-attention.php now gates on snt_os_is_enabled()
-// (inc/openstation-compat.php) instead of a raw desktop_mode_is_enabled()
-// function_exists() check.
+// desktop-mode-attention.php gates on snt_os_is_enabled().
 require_once __DIR__ . '/../inc/openstation-compat.php';
 require_once __DIR__ . '/../inc/desktop-mode-attention.php';
 
@@ -300,10 +298,7 @@ ok( ( $data['iconId'] ?? '' ) === 'sn-icon-dashboard',
 ok( ( $GLOBALS['__localized_handles']['snDesktopAttention'] ?? '' ) === 'sn-desktop-mode',
 	'localized onto the sn-desktop-mode handle inc/desktop-mode-integration.php registers (:115) — an unregistered handle makes wp_localize_script a SILENT no-op and the badge never ships' );
 
-// v10.43.0: the raw function_exists('desktop_mode_is_enabled') check was
-// replaced by snt_os_is_enabled() (inc/openstation-compat.php), which
-// dispatches to whichever naming family (pre-rename or post-#475) is
-// active — a structurally-forced pin update, not a behavior change.
+// The gate is snt_os_is_enabled() (inc/openstation-compat.php).
 $src = file_get_contents( __DIR__ . '/../inc/desktop-mode-attention.php' );
 ok( strpos( $src, 'snt_os_is_enabled()' ) !== false,
 	'the localize is gated — without OpenStation/Desktop Mode there is no shell to badge' );

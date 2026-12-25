@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * THE DOCK ITEM IS GONE — the app registers it (#1074).
  *
  * From v1.15.0 to v13.103.0 this file put "S&N Dashboard" on the dock through
- * `desktop_mode_dock_items`: a URL tile pointing at the classic admin page,
+ * the shell's dock-items filter: a URL tile pointing at the classic admin page,
  * with an 8-tab submenu derived from `sn_admin_top_tabs()` and the update
  * badge from `snt_desktop_dock_badge()`. All three now belong to
  * apps/sn-dashboard/sn-dashboard.os.php, which declares the SAME id, the same
@@ -56,7 +56,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *      dashicon explicitly — looks like a megaphone glyph on small
  *      screens, which is what surfaced the bug).
  *   2. Our explicit "Signal & Noise" with shield icon — registered in the
- *      desktop_mode_dock_items filter until #1074, and by the App Framework
+ *      shell's dock-items filter until #1074, and by the App Framework
  *      app since (richer: 8-tab menu + update-available badge).
  *
  * Returning 'hidden' for an enabled native window suppresses the auto-imported
@@ -65,12 +65,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * is placed on the dock ('dock') and the native app tile ('app:<slug>' or
  * '<slug>') is suppressed ('hidden').
  *
- * Verified against WordPress/desktop-mode includes/core/payload.php:
- *   apply_filters( 'desktop_mode_dock_placement', 'dock', $menu_slug );
- * Post-#475 OpenStation renames this to `openstation_dock_placement`
- * (includes/core/payload.php:1137, same 2-arg shape) — dual-registered via
- * snt_os_compat_add_filter(), idempotent (pure function of $menu_slug), no
- * double-fire guard needed.
+ * Upstream call, in includes/core/payload.php:
+ *   apply_filters( 'openstation_dock_placement', 'dock', $menu_slug );
  *
  * Added in v2.0.1 (post-v1.15.0 desktop-mode bug fix).
  */
@@ -88,7 +84,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * The classic page keeps every door it has.
  */
-snt_os_compat_add_filter( 'desktop_mode_dock_placement', 'openstation_dock_placement', function( $placement, $menu_slug ) {
+add_filter( 'openstation_dock_placement', function( $placement, $menu_slug ) {
 	// Signal & Noise is native-only. It never receives a classic fallback
 	// preference, but its registered app remains visible in the shell.
 	if ( 'sn-dashboard' === $menu_slug || 'app:sn-dashboard' === $menu_slug ) {
@@ -118,7 +114,7 @@ snt_os_compat_add_filter( 'desktop_mode_dock_placement', 'openstation_dock_place
  * Keep every App Framework definition registered, but remove a disabled app's
  * launcher from the dock by changing only its per-request window placement.
  */
-snt_os_compat_add_filter( 'desktop_mode_app_window_args', 'openstation_app_window_args', function( $window_args, $app_id ) {
+add_filter( 'openstation_app_window_args', function( $window_args, $app_id ) {
 	$preference = array(
 		'sn-dashboard' => 'dashboard',
 		'sn-analytics' => 'analytics',

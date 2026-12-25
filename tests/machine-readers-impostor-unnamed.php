@@ -22,7 +22,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) {
 	exit;
 }
 require __DIR__ . '/lib/machine-readers-impostor-boot.php';
-function snt_os_compat_add_filter( $a, $b, $cb ) {}
+function add_filter() {}
 require __DIR__ . '/../inc/desktop-mode-payloads.php'; // the identity split behind every "who" surface.
 
 $D   = '2026-10-05'; // after SN_RIGHTS_EVIDENCE_VERIFIED_SINCE.

@@ -104,7 +104,7 @@ a tabbed admin with an analytics dashboard, command palette, cron dashboard, aud
 
 ### OpenStation
 
-The plugin is a first-class citizen of the [WordPress/openstation](https://github.com/WordPress/openstation) shell, and still works on the pre-rename "Desktop Mode" family — which one is live is detected at runtime, never declared.
+The plugin is a first-class citizen of the [WordPress/openstation](https://github.com/WordPress/openstation) shell.
 
 Three native App Framework windows:
 

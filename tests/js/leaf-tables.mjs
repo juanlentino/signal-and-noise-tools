@@ -1,11 +1,10 @@
 /** Browser regression for the #1624 port (17.9.0): snt_kit_table() slot cells in
- * the REAL <os-table> (built from OPENSTATION_PATH, which should be checked out
- * at the release the site runs), the REAL assets/health-suggest-actions.js and
- * assets/os-kit-stack.js. The PHP leaf tests pin which controls each cell holds;
- * this pins that the component renders them, the scripts still reach them, and
+ * the REAL <os-table> (built from OPENSTATION_PATH, a checkout of v1.1.16 or
+ * later) and the REAL assets/health-suggest-actions.js. The PHP leaf tests pin
+ * which controls each cell holds; this pins that the component renders them, the scripts still reach them, and
  * a table stacks on the phone stamp and stays stacked through a morph.
  *
- * Run: OPENSTATION_PATH=/path/at/v1.1.11 node tests/js/leaf-tables.mjs
+ * Run: OPENSTATION_PATH=/path/to/openstation node tests/js/leaf-tables.mjs
  * (PLAYWRIGHT_PATH / ESBUILD_PATH when packages do not resolve normally.)
  */
 import { createRequire } from 'node:module';
@@ -42,7 +41,6 @@ await page.evaluate(() => {
 	fixtureBindings.applyProps(document.body, new WeakMap());
 });
 await page.addScriptTag({ content: read('assets/health-suggest-actions.js') });
-await page.addScriptTag({ content: read('assets/os-kit-stack.js') });
 await page.waitForTimeout(200);
 
 console.log('Group 1: the component renders every slot cell');

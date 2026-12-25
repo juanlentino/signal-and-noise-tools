@@ -11,7 +11,7 @@
  *
  * THE MOUNT CONTRACT (verified against the desktop-mode source, not folklore):
  * desktop-mode has two widget paths. Ours is the PHP-declared one:
- * `desktop_mode_register_widget( $id, $args )` publishes label/description/
+ * `openstation_register_widget( $id, $args )` publishes label/description/
  * icon server-side, then desktop-mode's server-sync dynamically loads our
  * script and looks for the mount callback at `window.desktopModeWidgets[ id ]`
  * (src/widgets/server-sync.ts). A def is only registered once that global
@@ -89,9 +89,9 @@ function wp_enqueue_style( $handle, ...$rest ) { $GLOBALS['__enqueued_styles'][]
 $GLOBALS['__dm_widgets']  = array();
 $GLOBALS['__dm_commands'] = array();
 $GLOBALS['__dm_icons']    = array();
-function desktop_mode_register_widget( $id, $args = array() ) { $GLOBALS['__dm_widgets'][ $id ] = $args; }
-function desktop_mode_register_command( $args = array() ) { $GLOBALS['__dm_commands'][ $args['slug'] ] = $args; }
-function desktop_mode_register_icon( $id, $args = array() ) { $GLOBALS['__dm_icons'][ $id ] = $args; }
+function openstation_register_widget( $id, $args = array() ) { $GLOBALS['__dm_widgets'][ $id ] = $args; }
+function openstation_register_command( $args = array() ) { $GLOBALS['__dm_commands'][ $args['slug'] ] = $args; }
+function openstation_register_icon( $id, $args = array() ) { $GLOBALS['__dm_icons'][ $id ] = $args; }
 
 $GLOBALS['__routes'] = array();
 function register_rest_route( $ns, $route, $args = array() ) { $GLOBALS['__routes'][ $ns . $route ] = $args; }
@@ -279,7 +279,7 @@ require_once __DIR__ . '/../inc/admin-tabs-data.php';
 require_once __DIR__ . '/../inc/admin-legacy-redirect.php';
 
 // v10.43.0: the OpenStation rename compat seam desktop-mode-integration.php
-// now calls into (snt_os_active(), snt_os_compat_add_filter(), etc.) — see
+// now calls into (snt_os_active(), snt_os_is_enabled(), etc.) — see
 // inc/openstation-compat.php.
 require_once __DIR__ . '/../inc/openstation-compat.php';
 require_once __DIR__ . '/../inc/desktop-mode-integration.php';
@@ -360,7 +360,7 @@ foreach ( array(
 	ok( in_array( 'sn-desktop-mode-os-compat', $deps, true ), "$h depends directly on sn-desktop-mode-os-compat" );
 }
 
-// desktop_mode_register_widget() has NO 'sort' arg — absent from its $defaults
+// openstation_register_widget() has NO 'sort' arg — absent from its $defaults
 // and from the stored $entry in both v0.8.9 and v0.9.5. Order is registration
 // order (`seed.push( def )`). Passing 'sort' looked like it controlled layout
 // and controlled nothing; express order by registering in it instead.
@@ -757,13 +757,10 @@ echo "\n── The gate: no desktop-mode, no registration ──\n";
 // Re-running the hook with the registry fn absent must be a no-op. We can't
 // un-define a function, so assert the guard is present in the source instead.
 //
-// v10.43.0: the raw function_exists('desktop_mode_register_widget') check
-// was replaced by snt_os_register_widget_available() (inc/openstation-compat.php),
-// which checks BOTH the pre-rename and post-#475 function names — a
-// structurally-forced pin update, not a behavior change (the OLD-name path
-// is still the exact same function_exists() check, just inside the helper).
+// The check is snt_os_register_widget_available() (inc/openstation-compat.php),
+// a function_exists() on the shell's own register function.
 $src = dm_integration_src();
-ok( strpos( $src, 'snt_os_register_widget_available()' ) !== false, 'widget block is gated on widget-registration availability (either naming family)' );
+ok( strpos( $src, 'snt_os_register_widget_available()' ) !== false, 'widget block is gated on widget-registration availability' );
 
 echo "\n── Localized \$shared ──\n";
 $shared = $GLOBALS['__localized']['snDesktopData'] ?? array();
@@ -1008,10 +1005,8 @@ $GLOBALS['__classes'] = array(
 	array( 'day' => '2026-07-13', 'total' => 100, 'bot' => 25, 'bot_pct' => 25 ),
 	array( 'day' => '2026-07-14', 'total' => 100, 'bot' => 35, 'bot_pct' => 35 ),
 );
-// Four rows so the top_paths cap-at-3 assertion has something to cut.
-// Shape is the REAL sn_analytics_top_paths() row (inc/analytics-read.php):
-// path / views / visits / scroll_avg / time_avg — the payload only surfaces
-// path + views, same as the existing top_path compat key.
+// Shape is the REAL sn_analytics_top_paths() row (inc/analytics-read.php). The
+// payload must not carry it.
 $GLOBALS['__top']     = array(
 	array( 'path' => '/notes/provenance', 'views' => 42, 'visits' => 30, 'scroll_avg' => 0.7, 'time_avg' => 90.0 ),
 	array( 'path' => '/notes/signal',     'views' => 18, 'visits' => 14, 'scroll_avg' => 0.6, 'time_avg' => 70.0 ),
@@ -1029,31 +1024,11 @@ $GLOBALS['__sources'] = array(
 $res  = call_user_func( $route['callback'] );
 $body = $res instanceof WP_REST_Response ? $res->get_data() : $res;
 
-ok( ( $body['visits'] ?? null ) === 98, 'payload carries visits alongside views' );
 // 2026-10-10: the card never painted these (owner's pick, 2026-10-04), so the payload stops computing them.
-foreach ( array( 'bot_pct', 'top_mover', 'top_sources' ) as $gone ) {
-	ok( ! array_key_exists( $gone, $body ), "payload no longer carries $gone (never painted, nothing else read it)" );
+foreach ( array( 'bot_pct', 'top_mover', 'top_sources', 'visits', 'top_path', 'top_paths', 'engaged', 'north_star' ) as $gone ) {
+	ok( ! array_key_exists( $gone, $body ), "payload does not carry $gone: the card does not paint it" );
 }
 ok( is_int( $body['generated_at'] ?? null ) && $body['generated_at'] > 0, 'payload carries generated_at, the read time the card\'s "Read at" foot says' );
-ok( ( $body['top_path']['path'] ?? '' ) === '/notes/provenance', 'payload carries the top path' );
-ok( ( $body['top_path']['views'] ?? null ) === 42, 'the top path carries its view count' );
-
-echo "\n── top_paths is additive (top_path stays the first row, for cached-payload compat) ──\n";
-$top_paths = is_array( $body['top_paths'] ?? null ) ? $body['top_paths'] : array();
-ok( is_array( $body['top_paths'] ?? null ), 'payload carries top_paths beside the existing top_path' );
-ok( count( $top_paths ) === 3, 'top_paths is capped at 3 — a tile is a glance' );
-ok( ( $top_paths[0]['path'] ?? '' ) === '/notes/provenance' && ( $top_paths[0]['views'] ?? null ) === 42,
-	'top_paths[0] is the same row top_path already carried — the compat key is unchanged, not recomputed' );
-ok( ( $top_paths[1]['path'] ?? '' ) === '/notes/signal' && ( $top_paths[1]['views'] ?? null ) === 18,
-	'top_paths[1] is the second path by views' );
-ok( ( $top_paths[2]['path'] ?? '' ) === '/' && ( $top_paths[2]['views'] ?? null ) === 11,
-	'top_paths[2] is the third path by views — /about (4th) is cut' );
-ok( isset( $top_paths[0] ) && array( 'path', 'views' ) === array_keys( $top_paths[0] ),
-	'top_paths rows are { path, views } — visits/scroll/time stay on the accessor, not this glance' );
-ok( ( $body['top_path']['path'] ?? '' ) === ( $top_paths[0]['path'] ?? null )
-	&& ( $body['top_path']['views'] ?? null ) === ( $top_paths[0]['views'] ?? null ),
-	'top_path remains byte-identical to the first top_paths row' );
-
 echo "\n── v9.53.0: the forecast, and its honesty gates ──\n";
 // sn_analytics_forecast_of() already encodes the discipline: below
 // SN_ANALYTICS_FORECAST_MIN_POINTS → null, zero median level → null, and
@@ -1083,7 +1058,7 @@ $body2 = $res2 instanceof WP_REST_Response ? $res2->get_data() : $res2;
 ok( array_key_exists( 'forecast', $body2 ) && $body2['forecast'] === null,
 	'one day of history yields NO forecast (present-and-null) — never a fabricated number' );
 
-echo "\n── v11.11.4: glance rows — today / engaged (additive) ──\n";
+echo "\n── v11.11.4: glance rows — today (additive) ──\n";
 // Restore the 60-day noisy series + the enrichment fixtures so the old keys
 // stay byte-identical to the block above while the new optional keys appear.
 $GLOBALS['__series'] = array();
@@ -1122,12 +1097,6 @@ $res  = call_user_func( $route['callback'] );
 $body = $res instanceof WP_REST_Response ? $res->get_data() : $res;
 
 // Additive compat: every pre-v11.11.4 key keeps its value. New keys sit beside.
-ok( ( $body['visits'] ?? null ) === 98, 'compat: visits is byte-unchanged' );
-ok( ( $body['top_path']['path'] ?? '' ) === '/notes/provenance' && ( $body['top_path']['views'] ?? null ) === 42,
-	'compat: top_path is byte-unchanged' );
-ok( is_array( $body['top_paths'] ?? null ) && count( $body['top_paths'] ) === 3
-	&& ( $body['top_paths'][0]['path'] ?? '' ) === '/notes/provenance',
-	'compat: top_paths is byte-unchanged' );
 ok( array_key_exists( 'forecast', $body ), 'compat: forecast key still present' );
 ok( ( $body['total'] ?? null ) === 189, 'compat: total is byte-unchanged' );
 
@@ -1145,22 +1114,11 @@ ok( array_key_exists( 'today', $body ) && $body['today'] === (int) $today_row['v
 ok( $GLOBALS['__series_calls'] === 1,
 	'today is extracted from the fit series — daily_series called once, not re-queried (got ' . (int) $GLOBALS['__series_calls'] . ')' );
 
-// engaged — real delta shape reduced to a glance { rate, pts, dir }.
-ok( is_array( $body['engaged'] ?? null ), 'payload carries engaged when the rate is a measured int' );
-ok( ( $body['engaged']['rate'] ?? null ) === 48, 'engaged.rate is the engaged_rate() int (0–100)' );
-ok( ( $body['engaged']['pts'] ?? null ) === 4, 'engaged.pts is current−previous (48−44), percentage POINTS not relative pct' );
-ok( ( $body['engaged']['dir'] ?? '' ) === 'up', 'engaged.dir is the delta dir' );
-ok( isset( $GLOBALS['__engaged_calls'][0] ) && array( '2026-07-03', '2026-07-16', 'human' ) === $GLOBALS['__engaged_calls'][0],
-	'engaged uses the display window + 3-arg convention (null cwin = adjacent prior)' );
-ok( array_key_exists( '__engaged_delta_cwin', $GLOBALS ) && null === $GLOBALS['__engaged_delta_cwin'],
-	'engaged_rate_delta is called with null $cwin — the glance/widget convention, not an explicit compare window' );
-
+ok( ! array_key_exists( 'engaged', $body ) && array() === $GLOBALS['__engaged_calls'], 'the payload does not read the engaged rate: SN Reading shows it' );
 // 2026-10-10: the top mover is no longer asked for (never painted).
 ok( ! array_key_exists( 'top_mover', $body ) && array() === $GLOBALS['__movers_calls'], 'the payload no longer reads the path movers: no top_mover, no call' );
 
 echo "\n── v11.11.4: null/empty producers omit the key — never a fabricated 0 ──\n";
-$GLOBALS['__engaged']       = null;
-$GLOBALS['__engaged_delta'] = array( 'current' => null, 'previous' => null, 'pct' => null, 'dir' => 'flat' );
 $GLOBALS['__movers']        = array();
 $GLOBALS['__series']        = array( array( 'day' => '2026-07-15', 'views' => 10, 'visits' => 5 ) );
 $GLOBALS['__series_calls']  = 0;
@@ -1169,22 +1127,14 @@ $res3  = call_user_func( $route['callback'] );
 $body3 = $res3 instanceof WP_REST_Response ? $res3->get_data() : $res3;
 ok( ! array_key_exists( 'today', $body3 ),
 	'no today row in the series → today key omitted, never a fabricated 0' );
-ok( ! array_key_exists( 'engaged', $body3 ),
-	'null engaged_rate → engaged key omitted (0 and null are different answers)' );
 
 // A measured 0 is an answer and must survive.
 $GLOBALS['__series']        = array( array( 'day' => '2026-07-16', 'views' => 0, 'visits' => 0 ) );
-$GLOBALS['__engaged']       = 0;
-$GLOBALS['__engaged_delta'] = array( 'current' => 0, 'previous' => 5, 'pct' => -100, 'dir' => 'down' );
 delete_transient( 'sn_desktop_site_views_' . substr( current_time( 'mysql' ), 0, 10 ) . '_' . SNT_VERSION );
 $res4  = call_user_func( $route['callback'] );
 $body4 = $res4 instanceof WP_REST_Response ? $res4->get_data() : $res4;
 ok( array_key_exists( 'today', $body4 ) && 0 === $body4['today'],
 	'measured 0 views today is present — 0 and null are different answers' );
-ok( array_key_exists( 'engaged', $body4 ) && 0 === ( $body4['engaged']['rate'] ?? null ),
-	'measured 0% engaged is present — not omitted as if unmeasured' );
-ok( ( $body4['engaged']['pts'] ?? null ) === -5 && ( $body4['engaged']['dir'] ?? '' ) === 'down',
-	'engaged pts/dir still compute when the rate is a measured 0' );
 
 echo "\n── v9.53.0: Health enrichment — which checks actually failed ──\n";
 $GLOBALS['__health_scan'] = fixture_scan( array(
@@ -1254,7 +1204,7 @@ echo "\n── v9.52.5: the AI Copilot tool-schema normalizer ──\n";
 // sn_mcp_normalize_schema() (inc/mcp/mcp-tools.php), whose own comment predicted
 // this error verbatim ("strict MCP hosts (e.g. the Anthropic tool-schema
 // validator that a client forwards to) reject"). It was simply never wired into
-// a path nobody knew existed. desktop_mode_ai_tools exists to "transform the
+// a path nobody knew existed. openstation_ai_tools exists to "transform the
 // full tool list just before it goes to the provider" — that's the seam.
 require_once __DIR__ . '/../inc/mcp/mcp-tools.php';
 // #1594: the prune list appends sn_mcp_remote_slugs(), which the loader
@@ -1262,7 +1212,7 @@ require_once __DIR__ . '/../inc/mcp/mcp-tools.php';
 // the same way, before the first apply.
 require_once __DIR__ . '/../inc/mcp/mcp-remote-guard.php';
 
-ok( isset( $GLOBALS['__filters']['desktop_mode_ai_tools'] ), 'the desktop_mode_ai_tools filter is registered' );
+ok( isset( $GLOBALS['__filters']['openstation_ai_tools'] ), 'the openstation_ai_tools filter is registered' );
 
 // The real broken shape, straight from inc/abilities-analytics.php.
 $tools_in = array(
@@ -1275,7 +1225,7 @@ $tools_in = array(
 	// A command tool: no `parameters` at all. Must not fatal.
 	array( 'type' => 'function', 'name' => 'sn_cmd_nav_dashboard' ),
 );
-$tools_out = apply_filters( 'desktop_mode_ai_tools', $tools_in );
+$tools_out = apply_filters( 'openstation_ai_tools', $tools_in );
 
 ok( is_array( $tools_out ) && count( $tools_out ) === 3, 'the filter returns every tool it was given' );
 ok( ( $tools_out[1]['parameters']['type'] ?? null ) === 'object',
@@ -1313,7 +1263,7 @@ ok( ( $tools_out[1]['parameters']['properties']['range']['type'] ?? null ) === a
 // execute-time validation still enforces post_id-or-slug server-side, and its
 // description already states the requirement, so the model is still told — in
 // prose instead of schema.
-$anyof_tools = apply_filters( 'desktop_mode_ai_tools', array(
+$anyof_tools = apply_filters( 'openstation_ai_tools', array(
 	array( 'type' => 'function', 'name' => 'get_active_template_structure', 'parameters' => array(
 		'type'       => 'object', // ALREADY valid — the old skip condition bailed here
 		'properties' => array(
@@ -1458,7 +1408,7 @@ echo "\n── v9.53.2: the normalizer must run LAST, or it doesn't run at all �
 // Same lesson as the skip, one level up. v9.53.1 made the normalizer
 // unconditional over the tools it SEES — but it was registered at the default
 // priority 10, so it only ever saw the tools that existed at priority 10.
-// desktop_mode_ai_tools is a public, documented, "Stable" filter whose whole
+// openstation_ai_tools is a public, documented, "Stable" filter whose whole
 // stated purpose is "injecting synthetic command tools". Anything hooking it
 // later than us lands its tools downstream of the normalizer, and ONE
 // non-conformant tool 400s the entire assistant — not just its own tool.
@@ -1470,7 +1420,7 @@ echo "\n── v9.53.2: the normalizer must run LAST, or it doesn't run at all �
 // plugin's bad schema kills Ask AI for the whole SITE, and normalizing it costs
 // a few array ops and weakens nothing (execute-time validation is untouched).
 // It is the same fix we proposed upstream in WordPress/desktop-mode#362.
-$GLOBALS['__filters']['desktop_mode_ai_tools'][ 999 ][] = static function ( $tools ) {
+$GLOBALS['__filters']['openstation_ai_tools'][ 999 ][] = static function ( $tools ) {
 	// A late-registering plugin injecting a synthetic tool — exactly what the
 	// filter's own docblock invites. All three killer shapes at once.
 	$tools[] = array(
@@ -1484,7 +1434,7 @@ $GLOBALS['__filters']['desktop_mode_ai_tools'][ 999 ][] = static function ( $too
 	);
 	return $tools;
 };
-$late = apply_filters( 'desktop_mode_ai_tools', array() );
+$late = apply_filters( 'openstation_ai_tools', array() );
 $injected = null;
 foreach ( $late as $t ) {
 	if ( 'late_injected_tool' === ( $t['name'] ?? '' ) ) { $injected = $t; }
@@ -1496,11 +1446,11 @@ ok( ! isset( $injected['parameters']['anyOf'] ),
 	'a tool injected by a LATER filter still has its top-level anyOf stripped' );
 ok( ( $injected['parameters']['properties'] ?? null ) instanceof stdClass,
 	'a tool injected by a LATER filter still has empty properties cast to {} not []' );
-unset( $GLOBALS['__filters']['desktop_mode_ai_tools'][ 999 ] );
+unset( $GLOBALS['__filters']['openstation_ai_tools'][ 999 ] );
 
 // Nested combinators are FINE — the provider only rejects them at the TOP
 // level, and a property's oneOf is a real constraint worth keeping.
-$nested = apply_filters( 'desktop_mode_ai_tools', array(
+$nested = apply_filters( 'openstation_ai_tools', array(
 	array( 'name' => 'x', 'parameters' => array(
 		'type'       => array( 'object', 'null' ),
 		'properties' => array( 'mode' => array( 'oneOf' => array( array( 'type' => 'string' ), array( 'type' => 'integer' ) ) ) ),
@@ -1524,7 +1474,7 @@ ok( isset( $nested[0]['parameters']['properties']['mode']['oneOf'] ),
 // list is the provider's, not ours, and we learn it one 400 at a time.
 // v9.53.1 deletes the skip: ALWAYS normalize. The function is idempotent and
 // costs a few array ops on a payload we already build per request.
-$props_tools = apply_filters( 'desktop_mode_ai_tools', array(
+$props_tools = apply_filters( 'openstation_ai_tools', array(
 	// The exact shape the old skip called "conformant" and shipped broken.
 	array( 'type' => 'function', 'name' => 'get_theme_version', 'parameters' => array(
 		'type'                 => 'object',
@@ -1541,7 +1491,7 @@ ok( ( $props_tools[0]['parameters']['additionalProperties'] ?? null ) === false,
 
 // A NON-empty properties map must survive untouched — it already encodes as an
 // object, and rewriting it would be gratuitous.
-$keep = apply_filters( 'desktop_mode_ai_tools', array(
+$keep = apply_filters( 'openstation_ai_tools', array(
 	array( 'name' => 'x', 'parameters' => array( 'type' => 'object', 'properties' => array( 'a' => array( 'type' => 'string' ) ) ) ),
 ) );
 ok( ( $keep[0]['parameters']['properties']['a']['type'] ?? '' ) === 'string',
@@ -1618,7 +1568,7 @@ ok( empty( $unhandled ),
 		. ( $unhandled ? ' [' . implode( ', ', array_unique( $unhandled ) ) . ']' : '' ) );
 
 // Degenerate inputs must never fatal a whole Copilot request.
-$weird = apply_filters( 'desktop_mode_ai_tools', array( 'not-an-array', array( 'name' => 'x', 'parameters' => 'not-an-array' ) ) );
+$weird = apply_filters( 'openstation_ai_tools', array( 'not-an-array', array( 'name' => 'x', 'parameters' => 'not-an-array' ) ) );
 ok( is_array( $weird ) && count( $weird ) === 2, 'malformed tool entries pass through without fataling' );
 
 // The abilities no longer carry the union. Since 2026-11-10 they take the
@@ -1643,7 +1593,7 @@ echo "\n── v9.59.0: the Copilot tool list is PRUNED — ours only, matched b
  * real callee produces, not one we imagined. Production calls desktop-mode's OWN
  * function (so it can't drift); this copy lets the standalone suite exercise it.
  */
-function desktop_mode_ai_ability_tool_name( $ability_name ) {
+function openstation_ai_ability_tool_name( $ability_name ) {
 	$slug = (string) $ability_name;
 	$pos  = strpos( $slug, '/' );
 	if ( false !== $pos ) {
@@ -1654,7 +1604,7 @@ function desktop_mode_ai_ability_tool_name( $ability_name ) {
 	return trim( (string) $slug, '_' );
 }
 
-ok( desktop_mode_ai_ability_tool_name( 'signal-noise/export-audit-log' ) === 'export_audit_log',
+ok( openstation_ai_ability_tool_name( 'signal-noise/export-audit-log' ) === 'export_audit_log',
 	'sanity: the tool-name transform strips the namespace and underscores the slug (the real shape the prune must match)' );
 
 // The registry the allow list reads (2026-11-11). Read at filter time, so an
@@ -1684,7 +1634,7 @@ $prune_in    = array_map( $sn_tool, array(
 	'get_active_template_structure', // the THEME's, keep
 	'get_site_info',                 // core's, keep
 ) );
-$prune_out   = apply_filters( 'desktop_mode_ai_tools', $prune_in );
+$prune_out   = apply_filters( 'openstation_ai_tools', $prune_in );
 $prune_names = array_map( static function ( $t ) { return is_array( $t ) ? ( $t['name'] ?? '' ) : ''; }, $prune_out );
 
 ok( ! in_array( 'pattern_adoption_suggest', $prune_names, true ) && ! in_array( 'export_audit_log', $prune_names, true ) && ! in_array( 'block_migrations_suggest', $prune_names, true ),
@@ -1747,9 +1697,9 @@ ok( 'nope' === apply_filters( 'openstation_agent_abilities_catalogue', 'nope' ),
 	'a non-array catalogue passes through untouched' );
 
 echo "\n── v9.59.0: the analytics-vocabulary appendix (every word is rent) ──\n";
-ok( isset( $GLOBALS['__filters']['desktop_mode_ai_system_prompt_appendix'] ),
+ok( isset( $GLOBALS['__filters']['openstation_ai_system_prompt_appendix'] ),
 	'the system-prompt appendix filter is registered' );
-$appendix = apply_filters( 'desktop_mode_ai_system_prompt_appendix', '' );
+$appendix = apply_filters( 'openstation_ai_system_prompt_appendix', '' );
 ok( is_string( $appendix ) && '' !== $appendix,
 	'we contribute a system-prompt appendix' );
 // EVERY WORD IS RENT — this ships on every turn, forever. The cap is enforced,
@@ -1762,7 +1712,7 @@ ok( strpos( $appendix, 'null' ) !== false,
 	'it states that null means never-measured, not zero — the distinction the payloads preserve' );
 // It STACKS onto whatever came before — desktop-mode concatenates appendices
 // across plugins, so we must append, never replace.
-$stacked = apply_filters( 'desktop_mode_ai_system_prompt_appendix', 'PRIOR-PLUGIN-TEXT' );
+$stacked = apply_filters( 'openstation_ai_system_prompt_appendix', 'PRIOR-PLUGIN-TEXT' );
 ok( strpos( $stacked, 'PRIOR-PLUGIN-TEXT' ) === 0,
 	'the appendix STACKS onto a prior plugin\'s text (appends, never replaces)' );
 
@@ -1811,32 +1761,13 @@ foreach ( array( 'sn-cmd-force-check', 'sn-cmd-nav-dashboard' ) as $safe ) {
 }
 
 echo "\n── living-tree filter ──\n";
-ok( isset( $GLOBALS['__filters']['desktop_mode_living_tree_traffic'] ), 'living-tree filter is registered' );
+ok( isset( $GLOBALS['__filters']['openstation_living_tree_traffic'] ), 'living-tree filter is registered' );
 $GLOBALS['__totals'] = array( '*' => array( 'views' => 1234, 'visits' => 900, 'scroll_avg' => 0.0, 'time_avg' => 0.0 ) );
-$traffic = apply_filters( 'desktop_mode_living_tree_traffic', 0 );
+$traffic = apply_filters( 'openstation_living_tree_traffic', 0 );
 ok( $traffic === 1234, 'living-tree filter returns the 14-day human view total' );
 ok( is_int( $traffic ), 'living-tree filter returns an int (desktop-mode types it int)' );
 
-echo "\n── v10.43.0: OpenStation dual registration — all 6 filter hooks ──\n";
-// Post-#475 OpenStation renames every one of these (source-verified — see
-// docs/openstation-compat.md). No shim exists upstream, so every one must be
-// registered under BOTH names to work on either release line.
-$os_filter_pairs = array(
-	'desktop_mode_dock_placement'             => 'openstation_dock_placement',
-	// `dock_items` LEFT this list in #1074: the S&N Dashboard tile is now
-	// registered by apps/sn-dashboard/sn-dashboard.os.php under the same id,
-	// so this plugin adds no dock item at all. Pinned as an absence below.
-	'desktop_mode_ai_tools'                   => 'openstation_ai_tools',
-	'desktop_mode_ai_system_prompt_appendix'  => 'openstation_ai_system_prompt_appendix',
-	'desktop_mode_plugins_window_icon_url'    => 'openstation_plugins_window_icon_url',
-	'desktop_mode_living_tree_traffic'        => 'openstation_living_tree_traffic',
-);
-foreach ( $os_filter_pairs as $old => $new ) {
-	ok( isset( $GLOBALS['__filters'][ $old ] ), "$old is registered (pre-rename name)" );
-	ok( isset( $GLOBALS['__filters'][ $new ] ), "$new is ALSO registered (post-#475 name — dual registration)" );
-}
-
-echo "\n── v10.43.0: the post-#475 hook names actually fire the same behavior ──\n";
+echo "\n── the shell filters, called with their real arguments ──\n";
 /**
  * The test harness's apply_filters() stub only ever threads a SINGLE value
  * arg through (see its definition near the top of this file) — it cannot
@@ -1858,7 +1789,7 @@ function first_filter_cb( $hook ) {
 $dock_placement_cb = first_filter_cb( 'openstation_dock_placement' );
 ok( is_callable( $dock_placement_cb ), 'openstation_dock_placement carries a callable' );
 ok( 'hidden' === call_user_func( $dock_placement_cb, 'dock', 'sn-theme-options' ),
-	'openstation_dock_placement hides the SN auto-imported menu item, same as the old name' );
+	'openstation_dock_placement hides the SN auto-imported menu item' );
 
 // #1074: the dock ITEM moved to the App Framework. From v1.15.0 to v13.103.0
 // this plugin filtered a "sn-dashboard" URL tile onto the dock; the app now
@@ -1866,46 +1797,39 @@ ok( 'hidden' === call_user_func( $dock_placement_cb, 'dock', 'sn-theme-options' 
 // a filtered item would be a SECOND registration under one id -- the trap
 // v13.100.0 fixed by re-keying it. The tile itself is pinned in
 // tests/openstation-host-dashboard.php, where the app is driven.
-ok( array() === apply_filters( 'openstation_dock_items', array() ) && array() === apply_filters( 'desktop_mode_dock_items', array() ),
-	'neither dock_items name carries an item any more -- the S&N Dashboard tile is the app\'s, under the same id' );
+ok( array() === apply_filters( 'openstation_dock_items', array() ),
+	'dock_items carries no item of ours any more -- the S&N Dashboard tile is the app\'s, under the same id' );
 ok( function_exists( 'snt_desktop_dock_badge' ),
 	'   ...while snt_desktop_dock_badge() stays: the app reads the badge from the same function the item did' );
 
 $icon_url_cb = first_filter_cb( 'openstation_plugins_window_icon_url' );
 ok( is_callable( $icon_url_cb ), 'openstation_plugins_window_icon_url carries a callable' );
 ok( 'https://ps.w.org/fallback/assets/icon.svg' === call_user_func( $icon_url_cb, 'https://ps.w.org/fallback/assets/icon.svg', 'not-us' ),
-	'openstation_plugins_window_icon_url passes through unchanged for a foreign slug, same as the old name' );
+	'openstation_plugins_window_icon_url passes through unchanged for a foreign slug' );
 
-$GLOBALS['__totals'] = array( '*' => array( 'views' => 42, 'visits' => 10, 'scroll_avg' => 0.0, 'time_avg' => 0.0 ) );
-$traffic_via_new = apply_filters( 'openstation_living_tree_traffic', 0 );
-ok( 42 === $traffic_via_new, 'openstation_living_tree_traffic returns the same live total as the old name' );
-
-echo "\n── v10.43.0: the appendix guard avoids compounding under a hypothetical double-fire ──\n";
+echo "\n── v10.43.0: the appendix is added once per value ──\n";
 // The real callsite fires this filter TWICE per ordinary request (primary
 // run + composed-reply leg), each starting from a FRESH $appendix — so a
 // naive once-per-request flag would wrongly suppress the second legitimate
 // call. The content-marker guard instead only trips when OUR OWN text is
 // already present in the SAME $appendix value being threaded through.
-$fresh_call_1 = apply_filters( 'desktop_mode_ai_system_prompt_appendix', '' );
+$fresh_call_1 = apply_filters( 'openstation_ai_system_prompt_appendix', '' );
 $fresh_call_2 = apply_filters( 'openstation_ai_system_prompt_appendix', '' ); // a second, independent, FRESH call
 ok( $fresh_call_1 === $fresh_call_2,
 	'two independent fresh calls (as real per-request usage does) each get the full vocabulary appendix — the guard does not remember across separate $appendix values' );
 
-// A hypothetical double-fire for the SAME event threads the SAME $appendix
-// value through both hook names in sequence — that must not double the text.
-$double_fired = apply_filters( 'desktop_mode_ai_system_prompt_appendix', '' );
+// The SAME $appendix value passed through twice must not carry the text twice.
+$double_fired = apply_filters( 'openstation_ai_system_prompt_appendix', '' );
 $double_fired = apply_filters( 'openstation_ai_system_prompt_appendix', $double_fired );
 ok( substr_count( $double_fired, 'Signal & Noise analytics vocabulary.' ) === 1,
-	'threading the SAME appendix value through both hook names appends the vocabulary marker exactly ONCE, not twice' );
+	'passing the SAME appendix value through twice appends the vocabulary marker exactly ONCE' );
 
 echo "\n── REJECT #11 LOW: the appendix filter is future-proofed with accepted_args=2 ──\n";
 // search.php:1594 — apply_filters( 'openstation_ai_system_prompt_appendix', '', $ctx_for_filter )
 // — a 2nd arg this callback doesn't use TODAY but cheaply future-proofs
 // against needing it later without a signature-registration change.
-ok( 2 === ( $GLOBALS['__filter_args']['desktop_mode_ai_system_prompt_appendix'] ?? null ),
-	'the pre-rename appendix hook is registered with accepted_args=2' );
 ok( 2 === ( $GLOBALS['__filter_args']['openstation_ai_system_prompt_appendix'] ?? null ),
-	'the post-#475 appendix hook is ALSO registered with accepted_args=2' );
+	'the appendix hook is registered with accepted_args=2' );
 
 echo "\n── THE MOUNT CONTRACT (all six widgets) ──\n";
 // desktop-mode's server-sync looks for window.desktopModeWidgets[id]; a def
@@ -2142,15 +2066,9 @@ ok( strpos( $dm_gate_js, 'window.wp.desktop = window.wp.desktop || window.wp.os'
 	|| 1 === preg_match( '/window\.wp\.desktop\s*=\s*window\.wp\.desktop\s*\|\|\s*window\.wp\.os/', $dm_gate_js ),
 	'desktop-mode.js self-aliases window.wp.desktop from window.wp.os when only the post-#475 name exists — self-sufficient, not order-dependent on the external prelude' );
 
-echo "\n── REJECT #11 LOW: the REST icon-URL belt dual-writes BOTH field keys ──\n";
-// Desktop Mode's REST field KEY is 'desktop_mode_icon_url'; post-#475
-// OpenStation renames the field itself to 'openstation_icon_url' — distinct
-// from the 'desktop_mode_plugins_window_icon_url' FILTER dual-registered
-// above, which feeds the field's own get_callback (its VALUE) but cannot
-// rename the JSON KEY the REST response actually carries. The belt below
-// only ever wrote the pre-rename key, so on a post-#475 install its
-// "ALWAYS override" promise silently did nothing to the field the response
-// actually returns.
+echo "\n── the REST icon-URL belt overrides the shell's field ──\n";
+// The openstation_plugins_window_icon_url FILTER above feeds the field's VALUE;
+// this belt writes the field itself on the response, after everything else.
 if ( ! defined( 'SN_GH_PLUGIN_BASENAME' ) ) {
 	define( 'SN_GH_PLUGIN_BASENAME', 'signal-and-noise-tools/signal-and-noise-tools.php' );
 }
@@ -2159,17 +2077,12 @@ ok( is_callable( $icon_belt_cb ), 'the rest_prepare_plugin icon-URL belt carries
 
 $item_ours = array( '_file' => SN_GH_PLUGIN_BASENAME );
 
-$resp_dm = new WP_REST_Response( array( 'desktop_mode_icon_url' => 'https://ps.w.org/wrong/assets/icon.svg' ) );
-call_user_func( $icon_belt_cb, $resp_dm, $item_ours, null );
-$data_dm = $resp_dm->get_data();
-ok( isset( $data_dm['desktop_mode_icon_url'] ) && false === strpos( $data_dm['desktop_mode_icon_url'], 'ps.w.org' ),
-	'the pre-rename REST field key (desktop_mode_icon_url) is overridden to our canonical URL' );
-
 $resp_os = new WP_REST_Response( array( 'openstation_icon_url' => 'https://ps.w.org/wrong/assets/icon.svg' ) );
 call_user_func( $icon_belt_cb, $resp_os, $item_ours, null );
 $data_os = $resp_os->get_data();
 ok( isset( $data_os['openstation_icon_url'] ) && false === strpos( $data_os['openstation_icon_url'], 'ps.w.org' ),
-	'REJECT #11 LOW: the post-#475 REST field key (openstation_icon_url) is ALSO overridden — the belt dual-writes both keys' );
+	'the REST field (openstation_icon_url) is overridden to our canonical URL' );
+ok( ! array_key_exists( 'desktop_mode_icon_url', $data_os ), 'no other icon key is added to the row' );
 
 echo "\n── v10.43.1 (REJECT #12): the inline DOM patch is REMOVED, not re-selectored ──\n";
 // f2faa4b "fixed" the wp.org button hider's selector (a[href*=…] →
@@ -2247,28 +2160,23 @@ $item     = array( '_file' => SN_GH_PLUGIN_BASENAME );
 $dirty_res = new WP_REST_Response( array(
 	'name'                  => 'Signal &amp; Noise Tools',
 	'author'                => 'Juan &amp; Team',
-	'desktop_mode_icon_url' => 'https://ps.w.org/some-stale/icon.svg',
+	'openstation_icon_url'  => 'https://ps.w.org/some-stale/icon.svg',
 ) );
 $fixed = $rpp_cb( $dirty_res, $item, null );
 $data  = $fixed->get_data();
 ok( $data['name'] === 'Signal & Noise Tools',
 	'our plugin\'s Name is decoded — the WORKING fix, never the removed DOM patch' );
 ok( $data['author'] === 'Juan & Team', 'our plugin\'s Author is decoded too — same wp_kses-encoding path' );
-ok( $data['desktop_mode_icon_url'] === plugins_url( 'assets/icon.svg', SNT_PATH . 'signal-and-noise-tools.php' ),
-	'desktop_mode_icon_url is unconditionally overridden with our own canonical icon (v2.1.7 always-override fix), even though upstream had already populated it' );
+ok( $data['openstation_icon_url'] === plugins_url( 'assets/icon.svg', SNT_PATH . 'signal-and-noise-tools.php' ),
+	'openstation_icon_url is unconditionally overridden with our own canonical icon (v2.1.7 always-override fix), even though upstream had already populated it' );
 ok( $fixed->set_data_calls === 1, 'a dirty response is written back exactly once' );
 
 // Already-clean response (nothing encoded, icon already canonical) — the
 // dirty flag must skip the write entirely, not just happen to look right.
-// v10.43.0 dual-writes BOTH the pre-rename and post-#475 icon-URL keys
-// (see the REJECT #11 LOW belt test above) — a truly clean fixture must
-// carry both already-canonical, or the openstation_icon_url half alone
-// trips the dirty flag and this pin goes false-negative.
 $canonical_icon = plugins_url( 'assets/icon.svg', SNT_PATH . 'signal-and-noise-tools.php' );
 $clean_res = new WP_REST_Response( array(
-	'name'                  => 'Signal & Noise Tools',
-	'desktop_mode_icon_url' => $canonical_icon,
-	'openstation_icon_url'  => $canonical_icon,
+	'name'                 => 'Signal & Noise Tools',
+	'openstation_icon_url' => $canonical_icon,
 ) );
 $clean_out = $rpp_cb( $clean_res, $item, null );
 ok( $clean_out->get_data()['name'] === 'Signal & Noise Tools', 'an already-clean Name round-trips unchanged' );
