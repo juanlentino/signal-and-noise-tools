@@ -82,44 +82,6 @@ function sn_prov_admin_status_label( $status ) {
 }
 
 /**
- * The ?sn_prov_reanchor=ok|fail flash notice as a status box, rendered inside the
- * Genesis fieldset (beside the re-anchor form). Read-only display of a
- * whitelisted flag — no state change, so no nonce is required here.
- *
- * The failure copy is config-aware (honest reporting): when all three SN_PROV_*
- * constants are present, the dispatch reached a deployed Worker that rejected it,
- * so it blames the Worker; otherwise the constants are simply unset.
- *
- * @param array $sys sn_prov_admin_system_status() view-model (for config booleans).
- */
-function sn_prov_admin_render_reanchor_notice( array $sys ) {
-	if ( ! isset( $_GET['sn_prov_reanchor'] ) ) {
-		return;
-	}
-	$result = sanitize_text_field( wp_unslash( $_GET['sn_prov_reanchor'] ) );
-	if ( 'ok' === $result ) {
-		$mod   = '';
-		$title = __( 'Re-anchor dispatched', 'signal-and-noise-tools' );
-		$body  = __( 'The genesis root was re-submitted to the Worker for anchoring.', 'signal-and-noise-tools' );
-	} elseif ( 'fail' === $result ) {
-		$mod    = ' sn-status-box--err';
-		$title  = __( 'Re-anchor failed', 'signal-and-noise-tools' );
-		$config = isset( $sys['config'] ) && is_array( $sys['config'] ) ? $sys['config'] : array();
-		if ( ! empty( $config['worker_url'] ) && ! empty( $config['hmac'] ) && ! empty( $config['pubkey'] ) ) {
-			$body = __( 'The Worker rejected the dispatch. Check the Worker is deployed and reachable.', 'signal-and-noise-tools' );
-		} else {
-			$body = __( 'Set the SN_PROV_* constants in wp-config first.', 'signal-and-noise-tools' );
-		}
-	} else {
-		return;
-	}
-	echo '<div class="sn-status-box' . esc_attr( $mod ) . '"><div>'
-		. '<p class="sn-status-box-title">' . esc_html( $title ) . '</p>'
-		. '<p class="sn-status-box-body">' . esc_html( $body ) . '</p>'
-		. '</div></div>';
-}
-
-/**
  * The ?sn_prov_swept=ok|fail flash for the manual sweep, rendered inside the
  * Commits fieldset beside the trigger button. Reads the per-user transient the
  * handler stashed (then clears it — one-shot). Count-driven copy on success; a

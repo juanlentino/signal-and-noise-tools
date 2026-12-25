@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: Notes provenance commit-chain core, the payload and the chain (the publish time, the bearing fields, the payload builders, the content hash, the chain reads and writes, the freshness stamp, the genesis parent).
+ * Signal & Noise Tools: Notes provenance commit-chain core, the payload and the chain (the publish time, the bearing fields, the payload builder, the content hash, the chain reads and writes, the freshness stamp, the genesis parent).
  *
  * Split from inc/provenance-core.php (house line cap, 2026-10-15); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -49,23 +49,9 @@ function sn_prov_bearing_fields( $post, $author ) {
 
 /**
  * Build the canonical provenance payload (the object that gets hashed +
- * signed). Provenance-bearing fields only: title, author, published_at,
- * content. Slug and tags are deliberately excluded.
- *
- * @param WP_Post|object $post
- * @param int            $version
- * @param string|null    $parent  Hex content_hash of the parent commit, or null.
- * @param string         $author
- * @return array
- */
-function sn_prov_build_payload( $post, $version, $parent, $author ) {
-	return sn_prov_build_payload_from_fields( sn_prov_bearing_fields( $post, $author ), $version, $parent );
-}
-
-/**
- * Build the canonical payload from already-computed bearing fields. Lets
- * sn_prov_record() reuse the bearing fields it already normalized for the
- * bearing hash, instead of normalizing the content a second time.
+ * signed) from already-computed bearing fields: title, author, published_at,
+ * content. Slug and tags are deliberately excluded. sn_prov_record() reuses
+ * the fields it already normalized for the bearing hash.
  *
  * @param array       $fields  Result of sn_prov_bearing_fields().
  * @param int         $version
