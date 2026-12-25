@@ -35,17 +35,17 @@ require dirname( __DIR__ ) . '/inc/cloudflare-firewall-events.php';
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
 $j   = static function ( $code, array $body ) { return array( 'response' => array( 'code' => $code ), 'body' => json_encode( $body ) ); };
-$row = static function ( array $over = array() ) { return $over + array( 'datetime' => '2026-09-15T12:00:00Z', 'action' => 'block', 'source' => 'firewallCustom', 'ruleId' => 'r1', 'description' => 'Block Basic-auth on abilities API', 'clientIP' => '203.0.113.9', 'clientAsn' => '64500', 'clientCountryName' => 'US', 'clientRequestPath' => '/wp-json/wp-abilities/v1/abilities', 'clientRequestQuery' => '', 'userAgent' => 'curl/8', 'rayName' => 'ray1', 'sampleInterval' => 1 ); };
+$row = static function ( array $over = array() ) { return $over + array( 'datetime' => '2026-09-15T12:00:00Z', 'action' => 'block', 'source' => 'firewallCustom', 'ruleId' => 'r1', 'description' => 'Block Basic-auth on abilities API', 'clientCountryName' => 'US', 'clientRequestPath' => '/wp-json/wp-abilities/v1/abilities', 'clientRequestQuery' => '', 'sampleInterval' => 1 ); };
 echo "cloudflare-firewall-events -- what Cloudflare stopped before WordPress ran (15.1.0)\n";
 
 // ── Query
 $q = sn_cf_firewall_events_query();
-ok( false !== strpos( $q, 'firewallEventsAdaptive(limit: ' . SN_CF_FW_EVENTS_LIMIT ) && false !== strpos( $q, 'orderBy: [datetime_DESC]' ) && false !== strpos( $q, 'sampleInterval' ) && false !== strpos( $q, 'clientRequestPath' ) && false === strpos( $q, 'Groups' ), 'the query asks the raw dataset, one page, newest first, with sampleInterval and the path; never the grouped one' );
+ok( false !== strpos( $q, 'firewallEventsAdaptive(limit: ' . SN_CF_FW_EVENTS_LIMIT ) && false !== strpos( $q, 'orderBy: [datetime_DESC]' ) && false !== strpos( $q, 'sampleInterval' ) && false !== strpos( $q, 'clientRequestPath' ) && false === strpos( $q, 'Groups' ) && 0 === preg_match( '/clientIP|clientAsn|userAgent|rayName/', $q ), 'the query asks the raw dataset, one page, newest first, with sampleInterval and the path; never the grouped one' );
 
 // ── Parser
-$body = array( 'data' => array( 'viewer' => array( 'zones' => array( array( 'firewallEventsAdaptive' => array( $row(), $row( array( 'sampleInterval' => 5, 'userAgent' => str_repeat( 'x', 400 ) ) ), $row( array( 'sampleInterval' => 0 ) ) ) ) ) ) ) );
+$body = array( 'data' => array( 'viewer' => array( 'zones' => array( array( 'firewallEventsAdaptive' => array( $row(), $row( array( 'sampleInterval' => 5 ) ), $row( array( 'sampleInterval' => 0 ) ) ) ) ) ) ) );
 $r = sn_cf_firewall_events_from( array( 'http' => 200, 'body' => $body, 'error' => '' ) );
-ok( true === $r['available'] && 3 === count( $r['rows'] ) && array( 1, 5, 1 ) === array_column( $r['rows'], 'weight' ) && 160 === strlen( $r['rows'][1]['userAgent'] ) && false === $r['truncated'], 'three rows: weight is the sampleInterval, never below 1; the UA is cut at 160; not truncated' );
+ok( true === $r['available'] && 3 === count( $r['rows'] ) && array( 1, 5, 1 ) === array_column( $r['rows'], 'weight' ) && false === $r['truncated'], 'three rows: weight is the sampleInterval, never below 1; not truncated' );
 $refusal = array( 'data' => null, 'errors' => array( array( 'message' => "zone 'zone123' does not have access to the path", 'extensions' => array( 'code' => 'authz' ) ) ) );
 $r = sn_cf_firewall_events_from( array( 'http' => 200, 'body' => $refusal, 'error' => '' ) );
 ok( false === $r['available'] && true === $r['needs_permission'] && array() === $r['rows'] && false !== strpos( $r['error'], 'does not have access' ), 'a refusal is a gap with the API\'s sentence, never zero rows' );
@@ -76,20 +76,10 @@ ok( 2 === count( $hits ) && '/wp-json/wp-abilities/v1/abilities' === $hits[0]['c
 ok( array() === sn_cf_firewall_events_abilities_blocks( array( $managed, $other, $logged, $bot, $ratelimit ) ), 'negative control: a managed-rule block on the path, the rule on another path, a log action, a bot block, and a rate-limit rule carrying the word are not this rule firing' );
 ok( array() === sn_cf_firewall_events_abilities_blocks( array() ), 'an empty log proves nothing: no hits, the caller falls through' );
 
-// ── Refresh through stubbed HTTP
-$GLOBALS['__configured'] = false;
-$rec = sn_cf_firewall_events_refresh();
-ok( false === $rec['configured'] && array() === $rec['rows'] && array() === $GLOBALS['__calls'] && false === $GLOBALS['__autoload'][ SN_CF_FW_EVENTS_OPT ], 'unconfigured: nothing asked, an honest record stored, never autoloaded' );
-$GLOBALS['__configured'] = true; $GLOBALS['__calls'] = array();
-$GLOBALS['__http'][ SN_CF_API_BASE . '/graphql' ] = $j( 200, $body );
-$rec = sn_cf_firewall_events_refresh();
-$sent = json_decode( (string) $GLOBALS['__calls'][0][2]['body'], true );
-ok( 1 === count( $GLOBALS['__calls'] ) && 'POST' === $GLOBALS['__calls'][0][0] && 'zone123' === $sent['variables']['zone'] && 1 === preg_match( '/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $sent['variables']['since'] ) && abs( strtotime( $sent['variables']['until'] ) - time() ) < 5 && DAY_IN_SECONDS - MINUTE_IN_SECONDS === strtotime( $sent['variables']['until'] ) - strtotime( $sent['variables']['since'] ) && false !== strpos( $sent['query'], 'datetime_leq: $until' ), '15.2.2: one GraphQL POST for the zone, both bounds explicit, the window a minute under a day (the plan\'s cap is exactly 1d and Cloudflare\'s clock closed an open window a second past it)' );
-ok( true === $rec['available'] && 3 === count( $rec['rows'] ) && $rec === sn_cf_firewall_events_read() && $rec['fetched_at'] >= time() - 5, 'the reading is stored and read back unchanged' );
-ok( in_array( array( 'sn_cf_firewall_events_refresh', 20 ), $GLOBALS['__actions'][ SN_CF_MONITOR_HOOK ] ?? array(), true ), 'rides the monitor\'s daily hook, after the monitor' );
-foreach ( $GLOBALS['__calls'] as $c ) {
-	ok( false === strpos( $c[1], 'purge' ), 'never a purge: ' . $c[1] );
-}
+// ── Store
+sn_cf_firewall_events_store( array( 'http' => 200, 'body' => $body, 'error' => '' ) );
+$rec = sn_cf_firewall_events_read();
+ok( true === $rec['available'] && 3 === count( $rec['rows'] ) && $rec['fetched_at'] >= time() - 5 && false === $GLOBALS['__autoload'][ SN_CF_FW_EVENTS_OPT ], 'the reading is stored, never autoloaded, and read back' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -293,15 +293,11 @@ function cloudflare_firewall_parts( array $d ) {
 			}
 		}
 		if ( 'raw' === (string) ( $f['dataset'] ?? '' ) ) {
-			// 15.0.1: the grouped dataset is not on this zone's plan; the raw one is.
 			$parts['notes'] = '<p class="snt-hint">' . \snt_kit_esc( __( 'Read from the raw firewallEventsAdaptive dataset and grouped here; the grouped dataset is not on this zone\'s plan.', 'signal-and-noise-tools' ) . ( ! empty( $f['truncated'] ) ? ' ' . __( 'The day had more events than one page holds; the counts are a floor.', 'signal-and-noise-tools' ) : '' ) ) . '</p>';
 		}
 	} elseif ( ! empty( $f['needs_permission'] ) ) {
-		// 15.0.1: the API's two sentences, grouped and raw, beside the plan hint.
+		// 15.0.1: the API's own sentence beside the plan hint.
 		$detail = '' !== (string) ( $f['error'] ?? '' ) ? ' ' . sprintf( /* translators: %s: the API's message. */ __( 'The API said: “%s”', 'signal-and-noise-tools' ), (string) $f['error'] ) : '';
-		if ( '' !== (string) ( $f['error_raw'] ?? '' ) ) {
-			$detail .= ' ' . sprintf( /* translators: %s: the API's message for the raw dataset. */ __( 'The raw dataset said: “%s”', 'signal-and-noise-tools' ), (string) $f['error_raw'] );
-		}
 		$parts['actions'] = \snt_kit_notice( 'warning', \snt_kit_esc( __( 'Firewall events: ', 'signal-and-noise-tools' ) . sn_cf_monitor_permission_hint( 'firewall' ) . $detail ) );
 	} else {
 		$parts['actions'] = \snt_kit_notice( 'error', \snt_kit_esc( sprintf( /* translators: %s: reason. */ __( 'Firewall events could not be read: %s', 'signal-and-noise-tools' ), (string) ( $f['error'] ?? '' ) ) ) );
