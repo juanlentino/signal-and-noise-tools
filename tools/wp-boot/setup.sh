@@ -10,7 +10,7 @@
 #
 set -euo pipefail
 W="${1:?workdir}"; OLD="${2:?old version}"; NEW="${3:?new version}"
-PHP="${PHP:-/opt/homebrew/opt/php@8.3/bin/php}"   # live runs 8.4; 8.3 is the nearest local build
+PHP="${PHP:-/opt/homebrew/opt/php@8.3/bin/php}"   # live runs 8.5
 PLUGIN="$(cd "$(dirname "$0")/../.." && pwd)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WPCLI="$(command -v wp)"
