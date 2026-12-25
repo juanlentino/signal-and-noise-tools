@@ -40,8 +40,6 @@ function wp_count_posts( $t ) { return $GLOBALS['__cq_counts']; }
 function wp_timezone() { return new DateTimeZone( 'Europe/Madrid' ); }
 class WP_Post { public $ID; public $post_title; public $post_date_gmt; public $post_date; public function __construct( $a ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
 
-require __DIR__ . '/../inc/ml-kernel.php';
-require __DIR__ . '/../inc/ml-cadence.php';
 require __DIR__ . '/../inc/abilities-content-queue.php';
 
 $pass = 0; $fail = 0;
@@ -82,7 +80,7 @@ $published = array(
 	array( 'id' => 4, 'title' => 'Too old for the card', 'ts' => $NOW - 9 * 86400, 'edit_url' => 'https://x.test/e/4' ),
 );
 $out = sn_content_queue_shape( $future, 26, $published, $NOW, $TZ );
-ok( array( 'next', 'scheduled_total', 'runs_to', 'published', 'drafts', 'gap', 'scheduled', 'today', 'week_start', 'planned', 'draft_list', 'draft_more', 'cadence', 'runway' ) === array_keys( $out ), 'the payload carries exactly the fourteen keys (the six it had, the calendar\'s six, the cadence warnings and the runway)' );
+ok( array( 'next', 'scheduled_total', 'runs_to', 'published', 'drafts', 'scheduled', 'today', 'week_start', 'planned', 'draft_list', 'draft_more', 'cadence', 'runway' ) === array_keys( $out ), 'the payload carries exactly the thirteen keys (the five it had, the calendar\'s six, the cadence warnings and the runway)' );
 ok( null === $out['drafts'], 'drafts is null when the caller could not count them, never a guessed 0' );
 ok( 7 === sn_content_queue_shape( $future, 26, $published, $NOW, $TZ, 7 )['drafts'] && 0 === sn_content_queue_shape( $future, 26, $published, $NOW, $TZ, 0 )['drafts'], 'a counted draft total passes through, a real 0 included' );
 ok( 4 === count( $out['next'] ), 'next is capped at four (the headline plus three)' );
@@ -122,49 +120,11 @@ $junk = sn_content_queue_shape( 'nope', -3, array( 'x', null, array( 'title' => 
 ok( array() === $junk['next'] && 0 === $junk['scheduled_total'], 'non-array rows and a negative total are tolerated, not fatal' );
 ok( 1 === count( $junk['published'] ) && 0 === $junk['published'][0]['id'], 'a partial row survives with defaults; junk rows are dropped' );
 
-echo "\nGroup C2: the gap, by the publishing-cadence flag's own threshold\n";
-// History: a note every 3 days with a day of jitter (std > 0), newest first.
-$hist = array();
-foreach ( array( 0, 3, 7, 10, 12, 15, 19, 22, 24, 27, 31, 34, 36, 39, 43, 46, 48, 51, 55, 58 ) as $d ) {
-	$hist[] = $NOW - ( $d + 1 ) * 86400;
-}
-$dev = snt_ml_cadence_deviation( $hist, $NOW );
-ok( is_array( $dev ) && $dev['std'] > 0, 'the fixture history has a spread, so the cadence flag can speak' );
-$threshold = $dev['ewma'] + SNT_ML_CADENCE_Z_FLAG * $dev['std'];
-ok( $threshold > 4 * 86400 && $threshold < 10 * 86400, 'its late threshold sits between a normal interval and the hole (' . round( $threshold / 86400, 1 ) . ' days)' );
-// Schedule (UTC 10:00): Sep 18, 21, 24, a hole, Oct 9, Oct 12, then a second hole to Nov 30.
-$at    = static function ( $m, $d ) { return gmmktime( 10, 0, 0, $m, $d, 2026 ); };
-$holey = array( $at( 9, 18 ), $at( 9, 21 ), $at( 9, 24 ), $at( 10, 9 ), $at( 10, 12 ), $at( 11, 30 ) );
-$gap   = sn_content_queue_gap( $holey, $hist, $NOW, $TZ );
-ok( is_array( $gap ) && '2026-09-25' === $gap['from'] && '2026-10-08' === $gap['to'], 'the FIRST hole is reported as the whole empty days between the two notes' );
-ok( is_array( $gap ) && 'Sep 25' === $gap['from_label'] && 'Oct 8' === $gap['to_label'], 'the gap labels are calendar days, formatted like the card\'s dates' );
+echo "\nGroup C2: gaps the owner marked planned\n";
 $as_rows = static function ( $list ) { return array_map( static function ( $t ) { return array( 'id' => 1, 'title' => 't', 'ts' => $t ); }, $list ); };
-$shaped  = sn_content_queue_shape( $as_rows( array_reverse( $holey ) ), 6, $as_rows( $hist ), $NOW, $TZ, 2 );
-ok( is_array( $shaped['gap'] ) && '2026-09-25' === $shaped['gap']['from'], 'the shaper carries the gap from its own rows, in any order' );
-// 2026-10-10: a gap marked planned (the holidays) is skipped, and the next one shows.
-$holey2 = array_merge( $holey, array( $at( 12, 20 ) ) );
-$g1 = sn_content_queue_gap( $holey2, $hist, $NOW, $TZ, array( '2026-09-25|2026-10-08' ) );
-ok( is_array( $g1 ) && '2026-10-13' === $g1['from'], 'a planned gap is skipped: the next gap in the schedule shows instead' );
-ok( null === sn_content_queue_gap( $holey, $hist, $NOW, $TZ, array( '2026-09-25|2026-10-08', '2026-10-13|2026-11-29' ) ), 'every gap planned: no line' );
-$sp = sn_content_queue_shape( $as_rows( $holey ), 6, $as_rows( $hist ), $NOW, $TZ, 2, array( '2026-09-25|2026-10-08' ) );
-ok( is_array( $sp['gap'] ) && '2026-09-25' !== $sp['gap']['from'], 'the shaper passes the planned gaps through' );
 $GLOBALS['__cq_opts'] = array();
 ok( false === sn_content_queue_mark_planned( '2026-10-08', '2026-09-25' ) && false === sn_content_queue_mark_planned( 'x', '2026-09-25' ) && false === sn_content_queue_mark_planned( '2026-99-99', '2026-99-99' ) && false === sn_content_queue_mark_planned( "2026-10-08\n", '2026-10-09' ) && array() === sn_content_queue_planned_gaps(), 'a reversed, malformed, impossible or newline-suffixed range is refused and nothing is stored' );
 ok( true === sn_content_queue_mark_planned( '2026-12-20', '2027-01-03' ) && array( '2026-12-20|2027-01-03' ) === sn_content_queue_planned_gaps(), 'a planned gap is stored as from|to' );
-$steady = array( $at( 9, 18 ), $at( 9, 21 ), $at( 9, 24 ), $at( 9, 27 ), $at( 9, 30 ) );
-ok( null === sn_content_queue_gap( $steady, $hist, $NOW, $TZ ), 'a schedule at the site\'s cadence has no gap' );
-ok( null === sn_content_queue_shape( $as_rows( $steady ), 5, $as_rows( $hist ), $NOW, $TZ, 2 )['gap'], 'and the shaper says null for it' );
-ok( null === sn_content_queue_gap( $holey, array_slice( $hist, 0, 4 ), $NOW, $TZ ), 'thin history (under five notes) is an honest unknown: no gap line' );
-$metronome = array();
-for ( $i = 1; $i <= 10; $i++ ) {
-	$metronome[] = $NOW - $i * 3 * 86400;
-}
-ok( null === sn_content_queue_gap( $holey, $metronome, $NOW, $TZ ), 'a zero-spread history is unquantifiable, as in the cadence flag: no gap line' );
-ok( null === sn_content_queue_gap( array( $at( 9, 18 ) ), $hist, $NOW, $TZ ) && null === sn_content_queue_gap( array(), $hist, $NOW, $TZ ), 'one note or none has no pair to measure' );
-// The day boundary is the site's: 23:30Z on Sep 24 is 01:30 Sep 25 in Madrid, so the hole starts a day later.
-$late = array( $at( 9, 18 ), $at( 9, 21 ), gmmktime( 23, 30, 0, 9, 24, 2026 ), $at( 10, 9 ) );
-$mgap = sn_content_queue_gap( $late, $hist, $NOW, new DateTimeZone( 'Europe/Madrid' ) );
-ok( is_array( $mgap ) && '2026-09-26' === $mgap['from'], 'the empty days are counted in the site timezone' );
 
 echo "\nGroup C3: the cadence warnings (phase 2, 2026-10-12): under 2 days a cluster, over 7 a gap\n";
 $NY  = new DateTimeZone( 'America/New_York' );
@@ -195,6 +155,7 @@ ok( array() === sn_content_queue_cadence( array(), $day( '2026-10-05 09:00' ), $
 ok( 22 === sn_content_queue_cadence( array( $day( '2026-10-11 23:30' ), $day( '2026-11-03 00:30' ) ), null, $cn, new DateTimeZone( 'UTC' ) )[0]['days'] && 23 === sn_content_queue_cadence( array( $day( '2026-10-11 23:30' ), $day( '2026-11-03 00:30' ) ), null, $cn, $NY )[0]['days'], 'days are counted in the site timezone' );
 ok( array() === sn_content_queue_cadence( array(), null, $cn, $NY ) && array() === sn_content_queue_cadence( array( $cn ), null, $cn, $NY ), 'no note or one note: nothing to measure' );
 ok( 'gap' === sn_content_queue_shape( $as_rows( array( $NOW + 86400, $NOW + 20 * 86400 ) ), 2, array(), $NOW, $TZ )['cadence'][0]['kind'], 'the shaper carries the warnings' );
+ok( array() === sn_content_queue_shape( $as_rows( array( $NOW + 86400, $NOW + 20 * 86400 ) ), 2, array(), $NOW, $TZ, null, array( '2026-01-01|2027-12-31' ) )['cadence'], 'and leaves out a gap marked planned' );
 ok( false !== strpos( sn_content_queue_cadence_rule(), 'under 2 days apart are a cluster; over 7 days apart, a gap' ), 'the rule the twins print names both thresholds' );
 
 echo "\nGroup C4: a suggested slot per draft (phase 2, item 2, 2026-10-13), never scheduled\n";
@@ -261,13 +222,12 @@ $GLOBALS['__cq_posts'] = array(
 );
 $GLOBALS['__cq_counts'] = (object) array( 'future' => 26, 'publish' => 60, 'draft' => 4 );
 $res = snt_ability_content_queue( null );
-// 23.8.0: the whole queue serves next, runs_to, the gap walk and (2026-10-12)
-// the calendar; the published read is the cadence flag's history depth; the
-// third read lists the drafts by title.
-ok( 3 === count( $GLOBALS['__cq_queries'] ), 'three reads: the whole queue asc, the published cadence history, the newest drafts' );
+// 23.8.0: the whole queue serves next, runs_to, the cadence walk and (2026-10-12)
+// the calendar; the published read is the rows the card paints; the third read lists the drafts by title.
+ok( 3 === count( $GLOBALS['__cq_queries'] ), 'three reads: the whole queue asc, the last published, the newest drafts' );
 $q = $GLOBALS['__cq_queries'];
 ok( 'future' === $q[0]['post_status'] && 'ASC' === $q[0]['order'] && -1 === $q[0]['numberposts'], 'the first read is the whole scheduled queue, soonest first' );
-ok( 'publish' === $q[1]['post_status'] && 'DESC' === $q[1]['order'] && SNT_ML_CADENCE_PUBLISH_DEPTH === $q[1]['numberposts'], 'the second read is the cadence flag\'s publish depth' );
+ok( 'publish' === $q[1]['post_status'] && 'DESC' === $q[1]['order'] && SN_CONTENT_QUEUE_PUBLISHED === $q[1]['numberposts'], 'the second read is the three published rows the card paints' );
 ok( 'draft' === $q[2]['post_status'] && array( 'modified' => 'DESC', 'ID' => 'DESC' ) === $q[2]['orderby'] && 3 === $q[2]['numberposts'] && false === $q[2]['update_post_meta_cache'], 'the third read is the three newest-edited drafts (ties by ID, so the list never shuffles), with no meta cache primed' );
 ok( array( 'Idea' ) === array_column( $res['draft_list'], 'title' ) && 'https://x.test/wp-admin/post.php?post=21&action=edit' === $res['draft_list'][0]['edit_url'], 'the drafts list carries each title and its wp-admin edit link' );
 ok( 5 === count( $res['scheduled'] ) && 'Last' === $res['scheduled'][4]['title'], 'the calendar gets the whole queue from the same read (five here, not four)' );
@@ -279,9 +239,8 @@ ok( 4 === $res['drafts'], 'drafts rides wp_count_posts()->draft' );
 ok( is_array( $res['runs_to'] ) && $res['runs_to']['date'] === gmdate( 'c', $now + 101 * 86400 ), 'runs_to is the furthest scheduled post, the last of the asc read' );
 ok( 'https://x.test/wp-admin/post.php?post=11&action=edit' === $res['next'][0]['edit_url'], 'rows carry the edit link the shell opens as a native window' );
 ok( array( 'Fresh', 'Older', 'Oldest' ) === array_column( $res['published'], 'title' ) && '2 hours ago' === $res['published'][0]['when'], 'published rows in order with their age' );
-ok( null === $res['gap'], 'three published notes are too little history to call a gap: null, not a guess' );
 $props = $ab['output_schema']['properties'] ?? array();
-ok( array( 'integer', 'null' ) === ( $props['drafts']['type'] ?? null ) && array( 'object', 'null' ) === ( $props['gap']['type'] ?? null ), 'the output schema declares drafts and gap, both nullable' );
+ok( array( 'integer', 'null' ) === ( $props['drafts']['type'] ?? null ), 'the output schema declares drafts, nullable' );
 $rw = $props['runway'] ?? array();
 ok( 'object' === ( $rw['type'] ?? null ) && array( 'string', 'null' ) === ( $rw['properties']['through']['type'] ?? null ) && array( 'integer', 'null' ) === ( $rw['properties']['days']['type'] ?? null ) && 'string' === ( $rw['properties']['text']['type'] ?? null ), 'the output schema declares runway: through and days nullable, text always' );
 ok( isset( $res['runway']['text'] ) && array( 'through', 'days', 'text' ) === array_keys( $res['runway'] ), 'and the ability returns exactly those keys' );

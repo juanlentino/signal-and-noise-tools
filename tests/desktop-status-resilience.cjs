@@ -952,13 +952,13 @@ async function run() {
     stop();
   }
   // 23.8.0: SN Queue pairs Scheduled with Drafts under the card kit's
-  // hairline, and paints the amber gap line only when the payload has a gap.
+  // hairline, and paints the amber gap line only when the payload's cadence has one.
   {
     const x = harness({pages: {scheduled: 'https://x.test/scheduled'}}, {kit: true}), root = new Element('div');
     const stop = x.window.desktopModeWidgets['sn-queue'](root); await flush();
     const payload = gap => ({next: [{title: 'Soon', when: 'Tomorrow 9:38 AM'}], published: [], scheduled_total: 6,
-      runs_to: {label: 'Nov 30'}, drafts: 4, gap});
-    x.calls[0].resolve(payload({from: '2026-09-25', to: '2026-10-08', from_label: 'Sep 25', to_label: 'Oct 8'})); await flush();
+      runs_to: {label: 'Nov 30'}, drafts: 4, cadence: gap ? [{kind: 'gap', ...gap}] : []});
+    x.calls[0].resolve(payload({from: '2026-09-25', to: '2026-10-08', text: 'Gap: no note Sep 25 to Oct 8'})); await flush();
     const pair = nodes(root).find(n => /border-top/.test(n.attrs.style || '') && n.children.length === 2);
     assert.ok(pair, 'Scheduled and Drafts share one card-kit row');
     assert.equal(pair.children[0].textContent, '6 scheduled · to Nov 30', 'a payload without a runway keeps the depth line');
@@ -1045,8 +1045,7 @@ async function run() {
     assert.match(root.textContent, /Scheduled count not read/);
     stop();
     // Phase 2 (2026-10-12): the cadence warnings, one line each with its word
-    // first, Planned on gaps only, three on the card and the rest counted;
-    // a payload with the rule paints no second gap definition.
+    // first, Planned on gaps only, three on the card and the rest counted.
     {
       const c = harness({pages: {scheduled: 'https://x.test/scheduled'}}, {kit: true}), croot = new Element('div');
       const cstop = c.window.desktopModeWidgets['sn-queue'](croot); await flush();
@@ -1055,12 +1054,10 @@ async function run() {
         {kind: 'gap', from: '2026-10-25', to: '2026-11-04', days: 12, count: 0, text: 'Gap: no note Oct 25 to Nov 4 (12 days between notes)'},
         {kind: 'gap', from: '2026-11-10', to: '2026-11-19', days: 11, count: 0, text: 'Gap: no note Nov 10 to Nov 19 (11 days between notes)'},
         {kind: 'gap', from: '2026-12-01', to: '2026-12-09', days: 10, count: 0, text: 'Gap: no note Dec 1 to Dec 9 (10 days between notes)'}];
-      c.calls[0].resolve({next: [{title: 'Soon', when: 'Tomorrow 9:38 AM'}], published: [], scheduled_total: 6, runs_to: {label: 'Dec 30'}, drafts: 0,
-        gap: {from: '2026-09-25', to: '2026-10-08', from_label: 'Sep 25', to_label: 'Oct 8'}, cadence}); await flush();
+      c.calls[0].resolve({next: [{title: 'Soon', when: 'Tomorrow 9:38 AM'}], published: [], scheduled_total: 6, runs_to: {label: 'Dec 30'}, drafts: 0, cadence}); await flush();
       const lines = nodes(croot).filter(n => 'a' === n.tag && /^(Cluster|Gap): /.test(n.text));
       assert.deepEqual(lines.map(n => n.text), cadence.slice(0, 3).map(w => w.text), 'three cadence lines, each the server\'s sentence with its word first');
       assert.ok(lines.every(n => n.href === 'https://x.test/scheduled' && /#d29922/.test(n.attrs.style)), 'each links to Scheduled; amber is the second cue');
-      assert.doesNotMatch(croot.textContent, /Sep 25/, 'the cadence rule replaces the single gap: no second definition on one card');
       assert.match(croot.textContent, /\+1 more in Scheduled/, 'the fourth is counted, never dropped');
       const btns = nodes(croot).filter(n => 'button' === n.tag && 'Planned' === n.text);
       assert.equal(btns.length, 2, 'Planned on the two gap lines, never on a cluster');
@@ -1103,7 +1100,7 @@ async function run() {
     const days = ['2026-10-13', '2026-10-16', '2026-10-20', '2026-10-24', '2026-10-28', '2026-11-01', '2026-11-05', '2026-11-09', '2026-11-09', '2026-11-09', '2026-11-09', '2026-11-09', '2026-11-13', '2026-11-17', '2026-11-21', '2026-11-21', '2026-11-25', '2027-01-25'];
     const scheduled = days.map((day, i) => ({title: 'Note ' + i, day, time: (i % 12 + 1) + ':00 PM', edit_url: 'https://x.test/e/' + i}));
     const payload = extra => ({next: scheduled.slice(0, 4), published: [{title: 'Old', when: '2 days ago'}], scheduled_total: 18, drafts: 2, draft_more: 1,
-      runs_to: {label: 'Jan 25, 2027'}, gap: null, scheduled, today: '2026-10-12', week_start: '2026-10-12',
+      runs_to: {label: 'Jan 25, 2027'}, scheduled, today: '2026-10-12', week_start: '2026-10-12',
       planned: [{from: '2026-11-14', to: '2026-11-16'}], draft_list: [{title: 'Idea', edit_url: 'https://x.test/e/idea'}], ...(extra || {})});
     x.calls[0].resolve(payload()); await flush();
     const cells = () => nodes(root).filter(n => 'gridcell' === n.attrs.role);

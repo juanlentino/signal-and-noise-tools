@@ -134,24 +134,23 @@ function sn_content_queue_ago( $ts, $now ) {
  * A title that is empty paints as "(untitled)" so a row never vanishes.
  *
  * @since 15.8.0
- * @since 23.8.0 $drafts and the gap: every scheduled row and the published
- *               history ride in so the gap is computed here, purely.
+ * @since 23.8.0 $drafts.
  * @since 2026.10.7 (the queue calendar): every scheduled row (`scheduled`), today and
  *               the Monday of this week, the planned gaps as ranges, and the
  *               drafts by title (`draft_list`); every row gains `day` and `time`.
  * @param array        $future    Scheduled rows, soonest first (the whole queue; the last is runs_to).
  * @param int          $total     Scheduled count site-wide.
- * @param array        $published Published rows, newest first (the cadence history; three are painted).
+ * @param array        $published Published rows, newest first (three are painted).
  * @param int          $now       Unix time now.
  * @param DateTimeZone $tz        Site timezone.
  * @param int|null     $drafts    Draft count, or null when it could not be read (never a guessed 0).
- * @param string[]     $planned   Gaps marked planned ("from|to"), skipped by the gap line.
+ * @param string[]     $planned   Gaps marked planned ("from|to"), left out of the cadence warnings.
  * @param array        $draft_list Draft rows (titles and edit links only), newest edit first.
  * @param int|null     $draft_more Drafts left off the list, or null when not read for this user.
  * @since 2026.10.9 (cadence warnings): `cadence`, every cluster and unplanned gap.
  * @since 2026.10.13 (runway): `runway`, how far ahead the schedule covers, in one sentence.
  * @param string[]     $weekday_rules Weekday rules (2026-11-09): off days join `cadence`, and slots keep to the rules.
- * @return array{next:array,scheduled_total:int,runs_to:?array,published:array,drafts:?int,gap:?array,scheduled:array,today:string,week_start:string,planned:array,draft_list:array,draft_more:?int,cadence:array,runway:array}
+ * @return array{next:array,scheduled_total:int,runs_to:?array,published:array,drafts:?int,scheduled:array,today:string,week_start:string,planned:array,draft_list:array,draft_more:?int,cadence:array,runway:array}
  */
 function sn_content_queue_shape( $future, $total, $published, $now, DateTimeZone $tz, $drafts = null, array $planned = array(), $draft_list = array(), $draft_more = null, array $weekday_rules = array() ) {
 	$future    = is_array( $future ) ? array_values( $future ) : array();
@@ -247,7 +246,6 @@ function sn_content_queue_shape( $future, $total, $published, $now, DateTimeZone
 		'runs_to'         => $runs_to,
 		'published'       => $recent,
 		'drafts'          => null === $drafts ? null : max( 0, (int) $drafts ),
-		'gap'             => sn_content_queue_gap( $stamps( $future ), $stamps( $published ), $now, $tz, $planned ),
 		'scheduled'       => $all,
 		'today'           => $today->format( 'Y-m-d' ),
 		'week_start'      => $monday->format( 'Y-m-d' ),
@@ -313,10 +311,9 @@ function sn_content_queue_row( $post ) {
  * Ability execute callback: signal-noise/content-queue.
  *
  * Three reads: the whole scheduled queue (asc; the shaper paints the first
- * four, labels the last as runs_to, walks all of it for the gap and hands
- * all of it to the calendar), the last SNT_ML_CADENCE_PUBLISH_DEPTH
- * published (the cadence history the gap is measured against; three are
- * painted) and the newest SN_CONTENT_QUEUE_DRAFTS drafts (titles and edit
+ * four, labels the last as runs_to, walks all of it for the cadence warnings
+ * and hands all of it to the calendar), the last SN_CONTENT_QUEUE_PUBLISHED
+ * published and the newest SN_CONTENT_QUEUE_DRAFTS drafts (titles and edit
  * links only; no post body leaves the server). The totals ride wp_count_posts(),
  * which is cached.
  *
@@ -330,14 +327,14 @@ function snt_ability_content_queue( $input = null ) {
 		'post_type'        => 'post',
 		'suppress_filters' => false,
 		'orderby'          => 'date',
-		// The whole future queue is read for the gap check: titles and dates
+		// The whole future queue is read for the cadence check: titles and dates
 		// only, so no meta or term caches are primed for every scheduled note.
 		'update_post_meta_cache' => false,
 		'update_post_term_cache' => false,
 	);
 
 	$queue = get_posts( $base + array( 'post_status' => 'future', 'order' => 'ASC', 'numberposts' => -1 ) );
-	$done  = get_posts( $base + array( 'post_status' => 'publish', 'order' => 'DESC', 'numberposts' => defined( 'SNT_ML_CADENCE_PUBLISH_DEPTH' ) ? SNT_ML_CADENCE_PUBLISH_DEPTH : 20 ) );
+	$done  = get_posts( $base + array( 'post_status' => 'publish', 'order' => 'DESC', 'numberposts' => SN_CONTENT_QUEUE_PUBLISHED ) );
 	// The drafts by title for the card's list (2026-10-12), only those this
 	// user can edit, read once for the card and the Scheduled twins.
 	$draft = sn_content_queue_draft_read();
