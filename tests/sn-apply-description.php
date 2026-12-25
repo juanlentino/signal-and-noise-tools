@@ -103,11 +103,10 @@ if ( ! function_exists( '__' ) ) { function __( $s, $d = null ) { return $s; } }
 require_once __DIR__ . '/../inc/sn-apply/executors.php';
 preg_match( '/PUBLISH-ONLY types,[^:]*:(.*?)\. REVISION-ONLY/s', $desc, $pm );
 preg_match( '/REVISION-ONLY types,[^:]*:(.*?);/s', $desc, $rm );
-$unadvertised = array( 'merge_tags', 'clear_template_overrides', 'schedule_cron_event' );
-$code         = array( 'publish' => array(), 'revision' => array() );
+$code = array( 'publish' => array(), 'revision' => array() );
 foreach ( SNT_SN_APPLY_CHANGE_TYPES as $t ) {
 	$modes = snt_sn_apply_mode_support( $t )['modes'];
-	if ( 1 === count( $modes ) && ! in_array( $t, $unadvertised, true ) ) {
+	if ( 1 === count( $modes ) ) {
 		$code[ $modes[0] ][] = $t;
 	}
 }

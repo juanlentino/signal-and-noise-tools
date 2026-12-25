@@ -44,8 +44,9 @@ ok( 'none' !== $lock && ! str_contains( implode( "\n", $GLOBALS['did'] ), $lock 
 snt_door_post( 7, $body );
 snt_door( 'sentence_replace', 7, $mine, $hash, true );
 ok( ! str_contains( implode( "\n", $GLOBALS['did'] ), $lock ) && $body === $text(), 'a dry run takes no lock and writes nothing' );
-$GLOBALS['handlers'] = array( 'sn_health_scan_daily' => true );
-$r = snt_door( 'schedule_cron_event', array( 'scope' => 'cron' ), array( 'hook' => 'sn_health_scan_daily' ), null, false );
+require __DIR__ . '/../inc/maturity-roadmap-merge.php';
+require __DIR__ . '/../inc/maturity-roadmap-shortcode.php';
+$r = snt_door( 'roadmap_board', array( 'scope' => 'maturity_roadmap' ), array( 'reset' => true ), sn_maturity_roadmap_board_fingerprint( sn_maturity_roadmap_effective_board() ), false );
 ok( $r['applied'] && 3 === count( $locks ) && array_slice( $locks, 1 ) === $taken(), 'an edit takes its post\'s lock and those of the two logs; a change without a post takes those of the logs only' );
 
 echo "\nGroup: another request writes first\n";

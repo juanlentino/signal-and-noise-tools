@@ -115,6 +115,9 @@ $GLOBALS['__setcalls'] = array(); $GLOBALS['__deleted'] = array();
 $bad = sn_tag_merge( array( 10, 999 ), 12 );
 ok( is_wp_error( $bad ) && empty( $GLOBALS['__setcalls'] ) && empty( $GLOBALS['__deleted'] ),
 	'merge: bad id aborts with WP_Error and zero mutation' );
+$self = sn_tag_merge( array( 12 ), 12 );
+ok( is_wp_error( $self ) && str_contains( $self->get_error_message(), 'cannot also be a source tag' ) && empty( $GLOBALS['__setcalls'] ) && empty( $GLOBALS['__deleted'] ),
+	'merge: a tag merged into itself is refused, and nothing is deleted' );
 
 // --- unused tags -------------------------------------------------------------
 $GLOBALS['__terms'] = array(

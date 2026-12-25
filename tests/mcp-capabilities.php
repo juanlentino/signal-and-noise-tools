@@ -189,6 +189,8 @@ $excluded = array(
 	'signal-noise/ai-orphan-apply',
 	'signal-noise/merge-tags',
 	'signal-noise/clear-template-overrides',
+	'signal-noise/run-health-scan',     // too slow for the wire, see below; it runs daily and from the "Run scan" button.
+	'signal-noise/schedule-cron-event', // `wp ability run` and the Abilities REST route only.
 );
 foreach ( $excluded as $slug ) {
 	ok( ! in_array( $slug, $rw, true ), "excluded slug absent from rw door: $slug" );
@@ -357,7 +359,7 @@ foreach ( $wave2_retired_outright as $slug ) {
  *
  * THE STANDING RULE (owner, 2026-09-09): an ability that earns a door does not
  * become an isolated tool — it becomes part of a big one, the way
- * schedule_cron_event is a change type of sn-apply rather than its own slug.
+ * anchor_sweep is a change type of sn-apply rather than its own slug.
  *
  * The population is DERIVED from source, so a NEW ability is unclassified the
  * moment it registers and this suite names it. Theme abilities are out of scope
@@ -415,12 +417,6 @@ $verdict_absorbed_by_section = array(
 	'signal-noise/bot-signals-flagged'         => 'sn-metrics{bot_signals_flagged}', // 2026-11-11: owner-only, local door only
 	'signal-noise/relay-networks'              => 'sn-metrics{relay_networks}', // 2026-11-22: owner-only, local door only
 	'signal-noise/get-machine-readers-summary' => 'sn-metrics{machine_readers}',
-	'signal-noise/schedule-cron-event'         => 'sn-apply{schedule_cron_event}',
-	// The CAPABILITY (cause a health scan to run) is reachable: sn_health_scan_daily
-	// is in snt_cron_sn_owned_hooks(), so sn-apply{schedule_cron_event} books it.
-	// Only SYNCHRONOUS dispatch is excluded, by the rule stated at
-	// inc/sn-apply/executors.php: "dispatch is the hazard and booking is not."
-	'signal-noise/run-health-scan'             => 'sn-apply{schedule_cron_event} (booking; sync dispatch excluded)',
 	// v13.108.0 — BUILT. Was absorption-planned below; sn-posts now carries it as
 	// include_dossier:true, bounded to scope.kind "post_ids" and capped at 5.
 	'signal-noise/note-dossier'                => 'sn-posts{include_dossier}',

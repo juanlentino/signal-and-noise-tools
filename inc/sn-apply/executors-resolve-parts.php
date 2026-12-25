@@ -60,21 +60,6 @@ function snt_sn_apply_mode_support( $type ) {
 				'modes'  => array( 'publish' ),
 				'reason' => 'change_class_backfill labels existing provenance versions beside their signed payload: a chain-entry key, not a post field. A label on an existing version has no WordPress revision to stage. Publish-only; dry_run:true is the review step.',
 			);
-		case 'merge_tags':
-			return array(
-				'modes'  => array( 'publish' ),
-				'reason' => 'merge_tags reassigns posts between terms and deletes the emptied ones: a taxonomy write with no post-field revision to stage. Publish-only, the og_card/anchor_sweep/roadmap_board posture; dry_run:true is the review step.',
-			);
-		case 'clear_template_overrides':
-			return array(
-				'modes'  => array( 'publish' ),
-				'reason' => 'clear_template_overrides removes Site Editor template rows: not a post field, and there is no WordPress revision of a deleted override. Publish-only, and it works from wp-admin only.',
-			);
-		case 'schedule_cron_event':
-			return array(
-				'modes'  => array( 'publish' ),
-				'reason' => 'schedule_cron_event writes a WP-Cron row: not a post field, and a cron booking has no WordPress revision to stage. Publish-only; dry_run:true is the review step, and it is a genuine one here — the dry run reports what WOULD be booked without booking it.',
-			);
 		case 'dismiss':
 			return array(
 				'modes'  => array( 'publish' ),
@@ -117,30 +102,6 @@ function snt_sn_apply_resolve_target( $type, $target ) {
 			return new WP_Error( 'snt_sn_apply_bad_target', __( 'anchor_sweep requires target.scope === "provenance_anchors".', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
 		}
 		return array( 'scope' => 'provenance_anchors' );
-	}
-
-	if ( 'merge_tags' === $type ) {
-		// Explicit scope, the anchor_sweep/roadmap_board posture: the target is
-		// the tag vocabulary, not a post — name it rather than accepting any
-		// object at all.
-		if ( 'tags' !== ( $target['scope'] ?? '' ) ) {
-			return new WP_Error( 'snt_sn_apply_bad_target', __( 'merge_tags requires target.scope === "tags".', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
-		}
-		return array( 'scope' => 'tags' );
-	}
-
-	if ( 'clear_template_overrides' === $type ) {
-		if ( 'template_overrides' !== ( $target['scope'] ?? '' ) ) {
-			return new WP_Error( 'snt_sn_apply_bad_target', __( 'clear_template_overrides requires target.scope === "template_overrides".', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
-		}
-		return array( 'scope' => 'template_overrides' );
-	}
-
-	if ( 'schedule_cron_event' === $type ) {
-		if ( 'cron' !== ( $target['scope'] ?? '' ) ) {
-			return new WP_Error( 'snt_sn_apply_bad_target', __( 'schedule_cron_event requires target.scope === "cron".', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
-		}
-		return array( 'scope' => 'cron' );
 	}
 
 	if ( 'change_class_backfill' === $type ) {

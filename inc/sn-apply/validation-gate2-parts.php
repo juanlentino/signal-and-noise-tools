@@ -200,23 +200,6 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 		case 'change_class_backfill':
 			return snt_sn_apply_gate2_change_class_backfill( $change );
 
-		case 'merge_tags':
-			return snt_sn_apply_gate2_merge_tags( $change );
-
-		case 'schedule_cron_event':
-			return snt_sn_apply_gate2_schedule_cron_event( $change );
-
-		case 'clear_template_overrides':
-			// The ability's input_schema has an EMPTY properties map, so the
-			// payload holds nothing to validate; inventing a required key would
-			// invent a contract. Who may clear them is the ability's own answer,
-			// asked here so the dry run gives it too.
-			$refused = snt_template_overrides_refusal();
-			return array(
-				'checks'   => array( 'wp_admin_only' ),
-				'findings' => null === $refused ? array() : array( snt_sn_validate_finding( 'clear_template_overrides', 'wp_admin_only', 'error', $refused->get_error_message(), null, null, array(), 'clear_template_overrides' ) ),
-			);
-
 		case 'delete_draft':
 			// Draft-status + post_type fence (inc/sn-apply/delete-draft.php);
 			// the write primitive re-checks both immediately before trashing.

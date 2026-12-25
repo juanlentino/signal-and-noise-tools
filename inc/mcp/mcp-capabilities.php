@@ -273,22 +273,9 @@ function sn_mcp_allowlist() {
  *     admits ANY registered action, not only a scheduled cron event — so the
  *     hazard is dispatch of arbitrary registered hooks, not of arbitrary
  *     strings. The exclusion stands; the reason is the accurate one.
- *     AND IT IS NOW LOAD-BEARING IN A SECOND WAY (v13.49.0): the `sn-apply`
- *     change type `schedule_cron_event` BOOKS a run of an SN-owned hook and
- *     returns, without dispatching anything. Dispatch is the hazard here and
- *     booking is not, which is exactly why one is a change type and this stays
- *     held. Do not "unify" them.
  *   - signal-noise/ai-orphan-apply       — permanent delete, skips trash, no undo.
  *   - signal-noise/merge-tags            — sitewide term reassign + delete.
  *   - signal-noise/clear-template-overrides — wipes Site Editor template rows.
- *
- *     THE LAST TWO AND `sn-apply` (v13.49.0): neither slug is doored, and
- *     neither should be. Both are `sn-apply` change types too, with the target
- *     scopes `tags` and `template_overrides`. The scope list in its input schema
- *     (snt_sn_apply_target_props()) does not hold them, so such a call is
- *     answered as invalid input on every route. `clear_template_overrides` also
- *     refuses a call signed by an Application Password, the dry run included
- *     (snt_template_overrides_refusal()).
  *   - signal-noise/run-health-scan       — too slow to survive the wire. The MCP
  *     layer dispatches synchronously with no timeout and no execution budget;
  *     the scan takes roughly 35s today and up to ~105s when something is

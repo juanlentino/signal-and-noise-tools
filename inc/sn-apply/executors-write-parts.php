@@ -212,33 +212,6 @@ function snt_sn_apply_execute_write( $type, array $resolved, array $change, $mod
 			// mode:publish only; the write re-plans and re-checks the fingerprint.
 			return snt_sn_apply_write_change_class_backfill( $change );
 
-		case 'merge_tags':
-			// mode:publish only. Routes to the REAL ability, never a
-			// re-implementation; gate 2 has already fenced the payload.
-			$result = snt_ability_merge_tags( array(
-				'from_slugs' => (array) ( $payload['from_slugs'] ?? array() ),
-				'into_slug'  => (string) ( $payload['into_slug'] ?? '' ),
-			) );
-			return $answer( $result, $value );
-
-		case 'clear_template_overrides':
-			// mode:publish only. The ability takes NO input — its input_schema's
-			// properties map is empty, so inventing a payload here would invent
-			// a contract.
-			$result = snt_ability_clear_template_overrides();
-			return $answer( $result, $value );
-
-		case 'schedule_cron_event':
-			// mode:publish only. Routes to the REAL ability, which carries the
-			// SN-owned bound and every refusal — this never calls
-			// wp_schedule_single_event() itself.
-			$result = snt_ability_schedule_cron_event( array(
-				'hook'  => (string) ( $payload['hook'] ?? '' ),
-				'args'  => (array) ( $payload['args'] ?? array() ),
-				'delay' => (int) ( $payload['delay'] ?? 0 ),
-			) );
-			return $answer( $result, $value );
-
 		case 'dismiss':
 			// mode:publish only — see snt_sn_apply_mode_support(). Routes to the
 			// REAL ability (never a re-implementation), whose own per-surface
