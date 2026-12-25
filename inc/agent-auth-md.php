@@ -11,7 +11,7 @@
  * requires /.well-known/oauth-protected-resource and an `agent_auth` block in
  * /.well-known/oauth-authorization-server carrying a register_uri. Publishing
  * those would declare this site an OAuth authorization server. **It is not one**
- * — OAuth appears in this plugin only as a CLIENT (Search Console, Cloudways),
+ * — OAuth appears in this plugin only as a CLIENT (Search Console),
  * the MCP door authenticates with HTTP Basic and a WordPress application
  * password, and there is no registration endpoint anywhere. A register_uri
  * pointing at nothing is the same failure as an agent card claiming a JSON-RPC
