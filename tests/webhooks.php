@@ -522,11 +522,8 @@ wh_eq( array( 'id' => 42, 'title' => 'T' ), $args[3], 'arg3 = snapshot' );
 wh_eq( 2, $args[4], 'arg4 = attempt' );
 wh_eq( 'del_fixed', $args[5], 'arg5 = delivery_id' );
 
-// ─── Test 19: in-flight back-compat — 4-arg dispatch still works ──────
-// An OLD cron event scheduled before this deploy carries [webhook_id, post_id,
-// attempt, delivery_id] and calls sn_webhook_dispatch() with 4 positional args.
-// The widened signature MUST default $event/$snapshot so it does NOT fatal.
-echo "\nTest 19: in-flight OLD 4-arg dispatch back-compat\n";
+// ─── Test 19: dispatch sends a known event, and only a known event ────
+echo "\nTest 19: dispatch sends a known event only\n";
 $GLOBALS['__test_options'][ SN_WEBHOOKS_OPTION ] = array();
 $bc = sn_webhook_create( array( 'name' => 'bc', 'url' => 'https://bc.example', 'enabled' => '1' ) );
 $GLOBALS['__test_posts'][100]->post_status = 'publish'; // ensure resolvable
@@ -541,19 +538,15 @@ if ( ! function_exists( 'wp_remote_post' ) ) {
 	function wp_remote_retrieve_body( $r ) { return is_array( $r ) ? $r['body'] : ''; }
 }
 $GLOBALS['__test_options'][ SN_WEBHOOKS_LOG_PREFIX . $bc['id'] ] = array();
-// Call with EXACTLY 4 args in the OLD order [webhook_id, post_id, attempt, delivery_id].
-// The widened sig's 2nd param is now $event; an old event passes a numeric post_id
-// there. Dispatch must detect the legacy shape, remap, and still deliver the post.
-$GLOBALS['__wh_last_post'] = null;
 $before = count( sn_webhook_log_read( $bc['id'] ) );
-sn_webhook_dispatch( $bc['id'], 100, 1, 'del_oldcron' );
-$after = count( sn_webhook_log_read( $bc['id'] ) );
-wh_eq( $before + 1, $after, '4-arg dispatch records a delivery (no fatal)' );
-wh_true( is_array( $GLOBALS['__wh_last_post'] ), '4-arg dispatch actually POSTed (legacy shape remapped, not dropped)' );
-$bc_body = json_decode( (string) $GLOBALS['__wh_last_post']['args']['body'], true );
-wh_eq( 100, $bc_body['post']['id'], 'legacy 4-arg dispatch resolved the right post id (100)' );
-wh_eq( 'post.published', $bc_body['event'], 'legacy 4-arg dispatch defaults to post.published' );
-wh_eq( 'del_oldcron', $bc_body['delivery_id'], 'legacy delivery_id (4th arg) preserved' );
+// The third argument is always the post id: here 100, a published post.
+sn_webhook_dispatch( $bc['id'], 7, 100, 'del_unknown' );
+wh_eq( null, $GLOBALS['__wh_last_post'], 'a value that names no event sends nothing' );
+wh_eq( $before, count( sn_webhook_log_read( $bc['id'] ) ), '...and records no delivery' );
+sn_webhook_dispatch( $bc['id'], 'post.published', 100, array(), 1, 'del_known' );
+wh_eq( $before + 1, count( sn_webhook_log_read( $bc['id'] ) ), 'a known event records one delivery' );
+$bc_body = json_decode( (string) ( $GLOBALS['__wh_last_post']['args']['body'] ?? '' ), true );
+wh_eq( array( 'post.published', 100, 'del_known' ), array( $bc_body['event'] ?? null, $bc_body['post']['id'] ?? null, $bc_body['delivery_id'] ?? null ), 'the event, the post and the delivery id are sent' );
 
 // ─── Test 20: auto-draft permanent delete fires NOTHING ───────────────
 // WordPress core's wp_delete_auto_drafts() cron force-deletes every
