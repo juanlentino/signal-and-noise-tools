@@ -138,7 +138,7 @@ function bound_attrs( $html, $kit ) {
 $rich = array(
 	'identity' => array( 'site_name' => 'Signal & Noise', 'site_description' => 'Notes on music & provenance', 'person_name' => 'Juan Example', 'job_title' => 'Mixing Engineer', 'availability' => 'Booking Q4 mixes', 'knows_about' => array( 'Mixing', 'Mastering', 'Provenance' ), 'locale' => 'es_AR' ),
 	'social'   => array( 'twitter_handle' => '@juan', 'same_as' => array( 'https://a.example/juan', 'https://b.example/juan' ) ),
-	'og'       => array( 'default_image_url' => 'https://cdn.example/og.png', 'card_width' => 1600, 'card_height' => 900 ),
+	'og'       => array( 'default_image_url' => 'https://cdn.example/og.png' ),
 	'seo_copy' => array( 'home_title' => 'Home T', 'home_description' => 'Home D', 'notes_title' => 'Notes T', 'notes_description' => 'Notes D', 'provenance_title' => 'Prov T', 'provenance_description' => 'Prov D' ),
 );
 
@@ -210,10 +210,10 @@ ok(
 	)
 );
 $readouts = array(
-	'Signal &amp; Noise', 'Notes on music &amp; provenance', 'Juan Example', 'Mixing Engineer', 'Booking Q4 mixes', "Mixing\nMastering\nProvenance", 'es_AR', '@juan', 'https://cdn.example/og.png', 'value="1600"', 'value="900"', 'Prov D',
+	'Signal &amp; Noise', 'Notes on music &amp; provenance', 'Juan Example', 'Mixing Engineer', 'Booking Q4 mixes', "Mixing\nMastering\nProvenance", 'es_AR', '@juan', 'https://cdn.example/og.png', 'Prov D',
 	'<os-section heading="Identity" description="Site-wide name, description, and locale." stack>',
 	'<os-section heading="Social" description="Twitter / X handle and profile URLs (emitted as schema sameAs)." stack>',
-	'<os-section heading="Open Graph" description="Fallback OG image and card dimensions for social shares." stack>',
+	'<os-section heading="Open Graph" description="Fallback OG image for social shares." stack>',
 	'<os-section heading="SEO Copy" description="Per-route title + description for the home, /notes, and /provenance pages." stack>',
 	'Emitted as <os-code>jobTitle</os-code> on the Person schema. Single short phrase.',
 	'A short status line surfaced in the <os-code>/contact</os-code> and <os-code>/services</os-code> page heroes. Leave empty to hide it.',
@@ -239,7 +239,7 @@ sn_settings_save( $post );
 sn_setting_reset_cache();
 $stored = (array) get_option( 'sn_settings' );
 $again  = snt_leaf_paint( 'settings', 'general' );
-ok( array( 'https://a.example/juan', 'https://b.example/juan' ) === ( $stored['social']['same_as'] ?? null ) && array( 'Mixing', 'Mastering', 'Provenance' ) === ( $stored['identity']['knows_about'] ?? null ) && 1600 === ( $stored['og']['card_width'] ?? null ) && 'Prov D' === ( $stored['seo_copy']['provenance_description'] ?? null ), 'sn_settings_save() stores the kit payload exactly as the classic POST (sameAs, knowsAbout, OG ints, SEO copy)' );
+ok( array( 'https://a.example/juan', 'https://b.example/juan' ) === ( $stored['social']['same_as'] ?? null ) && array( 'Mixing', 'Mastering', 'Provenance' ) === ( $stored['identity']['knows_about'] ?? null ) && array( 'default_image_url' => 'https://cdn.example/og.png' ) === ( $stored['og'] ?? null ) && 'Prov D' === ( $stored['seo_copy']['provenance_description'] ?? null ), 'sn_settings_save() stores the kit payload exactly as the classic POST (sameAs, knowsAbout, OG image, SEO copy)' );
 ok( false !== strpos( $again, 'value="Renamed"' ) && false !== strpos( $again, 'value="Home T2"' ) && 3 === count( folded_values( field_values( $again, true ) )['social_same_as'] ), 'the repaint reads the saved values back through sn_setting(), still with one empty sameAs row' );
 
 // ── Escaping: hostile stored values never reach the markup raw.
@@ -256,7 +256,7 @@ fixture( array() );
 $classic = snt_leaf_classic_html( 'sn_admin_render_identity_and_seo_form' );
 $kit     = snt_leaf_paint( 'settings', 'general' );
 ok( folded_values( field_values( $classic, false ) ) === folded_values( field_values( $kit, true ) ), 'defaults: every field carries the classic default value' );
-ok( false !== strpos( $kit, 'name="identity_job_title" type="text" value="Music Producer"' ) && false !== strpos( $kit, 'name="identity_locale" type="text" value="" placeholder="en_US"' ) && false !== strpos( $kit, 'name="identity_site_name" type="text" value="" placeholder="Example Site"' ) && false !== strpos( $kit, 'value="1200"' ) && false !== strpos( $kit, 'value="630"' ) && false !== strpos( $kit, "Music Production\nAudio Engineering\nProvenance\nMusic Industry" ) && false !== strpos( $kit, 'value="Example Site"' ), 'defaults: Music Producer, 1200x630, the four knowsAbout topics, the blog name as the person; site name and locale are empty over core\'s value as the placeholder (an override, not a copy, 2026-11-10)' );
+ok( false !== strpos( $kit, 'name="identity_job_title" type="text" value="Music Producer"' ) && false !== strpos( $kit, 'name="identity_locale" type="text" value="" placeholder="en_US"' ) && false !== strpos( $kit, 'name="identity_site_name" type="text" value="" placeholder="Example Site"' ) && false !== strpos( $kit, "Music Production\nAudio Engineering\nProvenance\nMusic Industry" ) && false !== strpos( $kit, 'value="Example Site"' ), 'defaults: Music Producer, the four knowsAbout topics, the blog name as the person; site name and locale are empty over core\'s value as the placeholder (an override, not a copy, 2026-11-10)' );
 ok( false !== strpos( $kit, 'name="social_same_as[0]" type="url" value=""' ) && false === strpos( $kit, 'social_same_as[1]' ), 'defaults: exactly one (empty) sameAs row' );
 
 // ── The anchor state: a save or a go that named a section opens it (the classic hash).

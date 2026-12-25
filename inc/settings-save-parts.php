@@ -88,8 +88,6 @@ function sn_settings_save( $raw ) {
 
 	$sanitized['og'] = array(
 		'default_image_url' => esc_url_raw( (string) ( $raw['og_default_image_url'] ?? '' ) ),
-		'card_width'        => max( 1, (int) ( $raw['og_card_width'] ?? 1200 ) ),
-		'card_height'       => max( 1, (int) ( $raw['og_card_height'] ?? 630 ) ),
 	);
 
 	// Preserve existing login slug when login_slug isn't in $raw — happens
@@ -151,8 +149,6 @@ function sn_settings_seed_legacy_values() {
 			'og' => array(
 				// 16.7.2: the February PNG was replaced by a WebP upload on 2026-09-19; the file is named, not read.
 				'default_image_url' => home_url( '/wp-content/uploads/2026/09/cropped-jl_logo-min-300x300.webp' ),
-				'card_width'        => 1200,
-				'card_height'       => 630,
 			),
 			'login' => array(
 				'slug' => 'sn-login',

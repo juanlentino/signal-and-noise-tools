@@ -166,5 +166,5 @@ const SNT_PUBLISH_WINDOW_SAVE_FIELDS = array( 'sn_publish_window_minutes' );
 /** The two fixed fields sn_handle_north_star_save() writes beside its page groups. */
 const SNT_NORTH_STAR_SAVE_FIELDS = array( 'sn_nsm_scroll', 'sn_nsm_dwell_s' );
 
-/** The seventeen fixed fields sn_settings_save() writes beside the profile URL rows. */
-const SNT_IDENTITY_SAVE_FIELDS = array( 'identity_site_name', 'identity_site_description', 'identity_person_name', 'identity_job_title', 'identity_availability', 'identity_knows_about', 'identity_locale', 'social_twitter_handle', 'og_default_image_url', 'og_card_width', 'og_card_height', 'seo_home_title', 'seo_home_description', 'seo_notes_title', 'seo_notes_description', 'seo_provenance_title', 'seo_provenance_description' );
+/** The fifteen fixed fields sn_settings_save() writes beside the profile URL rows. */
+const SNT_IDENTITY_SAVE_FIELDS = array( 'identity_site_name', 'identity_site_description', 'identity_person_name', 'identity_job_title', 'identity_availability', 'identity_knows_about', 'identity_locale', 'social_twitter_handle', 'og_default_image_url', 'seo_home_title', 'seo_home_description', 'seo_notes_title', 'seo_notes_description', 'seo_provenance_title', 'seo_provenance_description' );

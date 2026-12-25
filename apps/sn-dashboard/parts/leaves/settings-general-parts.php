@@ -152,10 +152,8 @@ function identity_seo_social_panel() {
 
 /** @return string The Open Graph section. */
 function identity_seo_open_graph_panel() {
-	$fields = identity_seo_field( 'url', 'og_default_image_url', __( 'Default OG image URL', 'signal-and-noise-tools' ), (string) \sn_setting( 'og.default_image_url', '' ), array( 'hint' => __( 'Fallback image used when no per-post OG card exists.', 'signal-and-noise-tools' ) ) )
-		. identity_seo_field( 'number', 'og_card_width', __( 'Card width (px)', 'signal-and-noise-tools' ), (string) \sn_setting( 'og.card_width', 1200 ), array( 'min' => '1' ) )
-		. identity_seo_field( 'number', 'og_card_height', __( 'Card height (px)', 'signal-and-noise-tools' ), (string) \sn_setting( 'og.card_height', 630 ), array( 'min' => '1' ) );
-	return identity_seo_panel( 'open-graph', __( 'Open Graph', 'signal-and-noise-tools' ), __( 'Fallback OG image and card dimensions for social shares.', 'signal-and-noise-tools' ), $fields );
+	$fields = identity_seo_field( 'url', 'og_default_image_url', __( 'Default OG image URL', 'signal-and-noise-tools' ), (string) \sn_setting( 'og.default_image_url', '' ), array( 'hint' => __( 'Fallback image used when no per-post OG card exists.', 'signal-and-noise-tools' ) ) );
+	return identity_seo_panel( 'open-graph', __( 'Open Graph', 'signal-and-noise-tools' ), __( 'Fallback OG image for social shares.', 'signal-and-noise-tools' ), $fields );
 }
 
 /** @return string The SEO Copy section. */

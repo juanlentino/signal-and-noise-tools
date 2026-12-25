@@ -98,8 +98,6 @@ function sn_settings_defaults() {
 		),
 		'og' => array(
 			'default_image_url' => '',
-			'card_width'        => 1200,
-			'card_height'       => 630,
 		),
 		// v4.12.0: front-end render knobs the companion theme reads via filters.
 		// Non-secret; autoloaded inside sn_settings. Defaults == the theme's

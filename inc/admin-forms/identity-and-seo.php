@@ -113,22 +113,12 @@ function sn_admin_render_identity_and_seo_form() {
 
 	sn_admin_render_section( 'open-graph', function() {
 		echo '<h2 class="sn-fieldset-h">Open Graph</h2>';
-		echo '<p class="sn-fieldset-intro">Fallback OG image and card dimensions for social shares.</p>';
+		echo '<p class="sn-fieldset-intro">Fallback OG image for social shares.</p>';
 
 		echo '<div class="sn-field sn-field-w-lg">';
 		echo '<label class="sn-field-label" for="sn_og_default_image_url">Default OG image URL</label>';
 		echo '<input type="url" id="sn_og_default_image_url" name="og_default_image_url" value="' . esc_attr( (string) sn_setting( 'og.default_image_url', '' ) ) . '">';
 		echo '<p class="sn-field-helper">Fallback image used when no per-post OG card exists.</p>';
-		echo '</div>';
-
-		echo '<div class="sn-field sn-field-w-xs">';
-		echo '<label class="sn-field-label" for="sn_og_card_width">Card width (px)</label>';
-		echo '<input type="number" min="1" id="sn_og_card_width" name="og_card_width" value="' . esc_attr( (string) sn_setting( 'og.card_width', 1200 ) ) . '">';
-		echo '</div>';
-
-		echo '<div class="sn-field sn-field-w-xs">';
-		echo '<label class="sn-field-label" for="sn_og_card_height">Card height (px)</label>';
-		echo '<input type="number" min="1" id="sn_og_card_height" name="og_card_height" value="' . esc_attr( (string) sn_setting( 'og.card_height', 630 ) ) . '">';
 		echo '</div>';
 	} );
 
