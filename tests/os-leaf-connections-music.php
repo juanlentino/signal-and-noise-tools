@@ -107,7 +107,7 @@ snt_leaf_preview( 'connections-music', $kit );
 // ── Stale state: releases cached but the last sync failed.
 music_fixture( array( 'store' => array( 'last_error' => 'Muso: HTTP 502' ) ) );
 $kit = snt_leaf_paint( 'connections', 'music' );
-ok( false !== strpos( $kit, 'tone="warning"' ) && false !== strpos( $kit, '<b>Showing last-good data</b> <os-badge tone="warning">Stale</os-badge><br>2 releases still cached, but the last sync failed. The page never blanks: check the error, then press Sync now.' ) && false === strpos( $kit, 'Sync status row' ), 'stale: a warning notice, Showing last-good data / pill Stale, naming the button, not a position' );
+ok( false !== strpos( $kit, 'tone="warning"' ) && false !== strpos( $kit, '<b>Showing last-good data</b> <os-badge tone="warning">Stale</os-badge><br>2 releases still cached, but the last sync had an error. The page never blanks: check the error, then press Sync now.' ) && false === strpos( $kit, 'Sync status row' ), 'stale: a warning notice, Showing last-good data / pill Stale, naming the button, not a position' );
 ok( false !== strpos( $kit, '<os-fact label="Last error"><span class="snt-kv__v"><os-code>Muso: HTTP 502</os-code></span></os-fact>' ), 'stale: the Last error fact appears as code' );
 
 // ── Failed state: an error and nothing cached.

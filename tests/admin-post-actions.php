@@ -74,6 +74,7 @@ require_once __DIR__ . '/../inc/spotify-api.php';
 // v4.14.0: featured-release parser + constant (for sn_handle_music_save). The
 // test guard suppresses the module's add_filter registration on require.
 define( 'SN_MUSIC_FEATURED_TEST', true );
+require_once __DIR__ . '/../inc/discography-store.php';
 require_once __DIR__ . '/../inc/music-featured.php';
 
 // Stub the sync orchestrator so sn_handle_music_sync() is testable without the
@@ -200,6 +201,11 @@ $GLOBALS['__music_sync_calls']  = 0;
 $GLOBALS['__music_sync_result'] = true;
 pa_eq( 'music_synced', sn_handle_music_sync( array() ), 'successful sync → music_synced' );
 pa_eq( 1, $GLOBALS['__music_sync_calls'], 'sync handler invokes sn_discography_run_sync once' );
+update_option( SN_DISCOGRAPHY_OPTION, array( 'last_error' => 'Spotify failed for 1 of 3 releases.' ) );
+pa_eq( 'music_synced_no_spotify', sn_handle_music_sync( array() ), 'credits synced while Spotify failed → its own code' );
+require_once __DIR__ . '/../inc/admin-flash-messages.php';
+pa_eq( 'warning', sn_admin_flash_messages()['music_synced_no_spotify'][0] ?? '', 'and that code has a warning to show' );
+delete_option( SN_DISCOGRAPHY_OPTION );
 $GLOBALS['__music_sync_result'] = false;
 pa_eq( 'music_sync_failed', sn_handle_music_sync( array() ), 'failed sync (last-good kept) → music_sync_failed' );
 

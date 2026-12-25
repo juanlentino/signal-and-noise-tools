@@ -220,6 +220,7 @@ function sn_admin_flash_messages() {
 		'music_saved'               => array( 'success', 'Music settings saved. Hit &ldquo;Sync now&rdquo; to refresh the discography with the new credentials.' ),
 		'music_unchanged'           => array( 'info', 'No changes to save.' ),
 		'music_synced'              => array( 'success', 'Discography synced from Muso.AI + Spotify. The <code>/music</code> timeline and schema now reflect the latest credits.' ),
+		'music_synced_no_spotify'   => array( 'warning', 'Credits synced from Muso.AI. Spotify failed for some releases, and those keep the Spotify data they had. The error is under Status, in Last error.' ),
 		'music_sync_failed'         => array( 'error', 'Sync failed: the previous discography was kept (no blank page). The error is under Status, in Last error.' ),
 		'music_featured_invalid'    => array( 'error', 'That doesn&rsquo;t look like a Spotify link. Paste a track, album, or playlist URL (e.g. <code>https://open.spotify.com/album/&hellip;</code>) or <code>spotify:</code> URI.' ),
 		'indexnow_saved'            => array( 'success', 'IndexNow settings saved. Changed URLs are submitted to search engines automatically.' ),

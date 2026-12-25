@@ -100,7 +100,8 @@ function sn_handle_music_save( $post ) {
 /**
  * v4.13.0 (Music Identity, T6): run a discography sync on demand ("Sync now").
  * Routes through the central orchestrator; a false return means the source
- * failed and the last-good store was preserved (page never blanks).
+ * failed and the last-good store was preserved (page never blanks). A sync that
+ * ran while Spotify failed for some releases has its own code.
  *
  * @param array $post Raw $_POST.
  * @return string Flash code.
@@ -109,5 +110,8 @@ function sn_handle_music_sync( $post ) {
 	if ( ! function_exists( 'sn_discography_run_sync' ) ) {
 		return 'music_sync_failed';
 	}
-	return sn_discography_run_sync() ? 'music_synced' : 'music_sync_failed';
+	if ( ! sn_discography_run_sync() ) {
+		return 'music_sync_failed';
+	}
+	return '' === sn_discography_get()['last_error'] ? 'music_synced' : 'music_synced_no_spotify';
 }

@@ -82,6 +82,20 @@ function sn_spotify_record_error( $url, $code, $message ) {
 }
 
 /**
+ * The most recent recorded failure as a WP_Error, in words the music screen shows.
+ *
+ * @return WP_Error
+ */
+function sn_spotify_failure() {
+	$err = sn_spotify_last_error();
+	if ( ! $err ) {
+		return new WP_Error( 'sn_spotify_failed', 'Spotify gave no usable answer.' );
+	}
+	$what = SN_SPOTIFY_TOKEN_URL === $err['url'] ? 'Spotify sign-in' : 'Spotify API';
+	return new WP_Error( 'sn_spotify_failed', 0 === $err['code'] ? $what . ' did not answer: ' . $err['message'] : $what . ' returned HTTP ' . $err['code'] . ( 200 === $err['code'] ? ' with an unexpected body' : '' ) );
+}
+
+/**
  * Read the most recent recorded Spotify error, if any.
  *
  * @return array{url:string,code:int,message:string,when:int}|null
@@ -93,8 +107,8 @@ function sn_spotify_last_error() {
 
 /**
  * Get a client-credentials bearer token, cached until shortly before expiry.
- * Returns '' when unconfigured or on any auth failure (callers degrade to
- * Muso-only data — no embed — rather than blocking).
+ * Returns '' when unconfigured or on any auth failure; a failure is recorded
+ * (sn_spotify_last_error()).
  *
  * @return string Bearer token, or '' if unavailable.
  */
@@ -140,17 +154,20 @@ function sn_spotify_token() {
 	if ( '' !== $token ) {
 		// Refresh a minute early so an in-flight sync never uses an expired token.
 		set_transient( SN_SPOTIFY_TOKEN_KEY, $token, max( 60, $expires - 60 ) );
+	} else {
+		sn_spotify_record_error( SN_SPOTIFY_TOKEN_URL, $code, 'No access token in the answer.' );
 	}
 	return $token;
 }
 
 /**
- * Resolve a track's Spotify id to its album. Returns null (fail soft) when
- * unconfigured, the track isn't found, or the response lacks an album — the
- * sync then keeps the album's Muso-only fields (artwork stays, no embed).
+ * Resolve a track's Spotify id to its album. Null means there is no album to
+ * give: Spotify is not set up, or it answered that it does not have the track
+ * (404) or that the track has no album. Any other answer is a failure and
+ * comes back as a WP_Error, so the sync can keep what it had.
  *
  * @param string $track_spotify_id Spotify TRACK id (from Muso's track.spotifyId).
- * @return array{spotify_id:string,spotify_url:string,type:string,image:string,year:int}|null
+ * @return array{spotify_id:string,spotify_url:string,type:string,image:string,year:int,date:string}|WP_Error|null
  */
 function sn_spotify_album_for_track( $track_spotify_id ) {
 	$track_spotify_id = (string) $track_spotify_id;
@@ -159,7 +176,7 @@ function sn_spotify_album_for_track( $track_spotify_id ) {
 	}
 	$token = sn_spotify_token();
 	if ( '' === $token ) {
-		return null;
+		return sn_spotify_config() ? sn_spotify_failure() : null;
 	}
 
 	$url      = SN_SPOTIFY_API_BASE . '/tracks/' . rawurlencode( $track_spotify_id );
@@ -176,18 +193,19 @@ function sn_spotify_album_for_track( $track_spotify_id ) {
 
 	if ( is_wp_error( $response ) ) {
 		sn_spotify_record_error( $url, 0, $response->get_error_message() );
-		return null;
+		return sn_spotify_failure();
 	}
 	$code = (int) wp_remote_retrieve_response_code( $response );
 	$body = (string) wp_remote_retrieve_body( $response );
-	if ( 200 !== $code ) {
+	$data = json_decode( $body, true );
+	// A track always carries its own id; a 200 without one is not an answer.
+	if ( 200 !== $code || ! is_array( $data ) || empty( $data['id'] ) ) {
 		sn_spotify_record_error( $url, $code, substr( $body, 0, 240 ) );
-		return null;
+		return 404 === $code ? null : sn_spotify_failure();
 	}
 	delete_transient( SN_SPOTIFY_ERR_KEY ); // success clears any stale diagnostic.
 
-	$data  = json_decode( $body, true );
-	$album = ( is_array( $data ) && isset( $data['album'] ) && is_array( $data['album'] ) ) ? $data['album'] : null;
+	$album = ( isset( $data['album'] ) && is_array( $data['album'] ) ) ? $data['album'] : null;
 	if ( ! $album || empty( $album['id'] ) ) {
 		return null;
 	}
