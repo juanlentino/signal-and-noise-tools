@@ -50,6 +50,9 @@ ok( false !== strpos( $aud, '<div class="snt-home__pulse-group-label">Audience d
 ok( false !== strpos( $aud, '--snt-detail-cols:1' ) && 1 === substr_count( $aud, 'class="snt-home__detail-col"' ) && false === strpos( $aud, '>Top queries · clicks, 28 days</h3>' ) && false !== strpos( $aud, '<p class="snt-hint">Top queries (clicks, 28 days): none brought a click.</p>' ), 'an all-zero queries panel paints no column, only "Top queries (clicks, 28 days): none brought a click."' );
 $none_yet = \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( array( array( 'title' => 'Top queries', 'group' => 'audience', 'caption' => 'clicks, 28 days', 'rows' => array(), 'empty' => 'No queries in the stored window' ) ) );
 ok( false === strpos( $none_yet, 'snt-home__detail-col' ) && false !== strpos( $none_yet, 'Top queries (clicks, 28 days): no queries in the stored window.' ), 'an empty panel is the same one line, with its own sentence' );
+$one = array( 'title' => 'Top pages', 'group' => 'audience', 'caption' => '7 days', 'rows' => array( array( 'label' => '/a', 'value' => '3' ) ) );
+$two = \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( array( $one, array( 'title' => 'Top queries' ) + $one ) );
+ok( str_contains( $two, '--snt-detail-cols:2' ) && 2 === substr_count( $two, 'class="snt-home__detail-col"' ), 'two panels with rows stand in two columns' );
 ok( '' === \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( array( $panels[0] ) ), 'no audience panel paints nothing, not an empty section' );
 
 require __DIR__ . '/fixtures/dashboard-home.php';
