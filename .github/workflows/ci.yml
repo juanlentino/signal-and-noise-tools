@@ -223,19 +223,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # PRODUCTION PARITY. The live server runs PHP 8.4 (Cloudways package
-          # version, read 2026-08-27) while every other job in this file pins
-          # 8.3 — so until this lane existed, CI had never once exercised the
-          # version the site actually serves on. Blocking, deliberately.
+          # Blocking. The label is the older wording and stays for now: it is
+          # part of a job name the repository stores as a required check, by
+          # exact text. Change the required check first, then this lane.
           - php: '8.4'
             label: 'production parity (Cloudways)'
             experimental: false
-          # READINESS, not parity: an incompatibility is cheapest to fix the day
-          # it is written. Blocking. If it ever reds for a version the site
-          # cannot run, demote it by giving its steps the 8.6 lane's step-level
-          # continue-on-error rather than arguing with the red.
+          # PRODUCTION PARITY: production runs PHP 8.5. A failing step reds this
+          # lane.
           - php: '8.5'
-            label: 'readiness'
+            label: 'production parity'
             experimental: false
           # THE NEWEST STABLE: setup-php installs the released 8.6. Every step in
           # this lane is non-blocking, and that is STEP-level on purpose:
