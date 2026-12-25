@@ -51,8 +51,7 @@ define( 'SN_NARRATION_LAST_ERROR_KEY', 'sn_narration_last_error' );
 // generated when run-narration invoked it inline). Generation now rides a
 // near-term single-event cron (snt_narration_schedule → SN_NARRATION_HOOK), and
 // the provider call raises its HTTP timeout for that one call (below). Distinct
-// from the retired weekly-cron hook (sn_insights_narration_weekly, cleared in
-// v9.5.0 by inc/narration-cron-cleanup.php).
+// from the weekly-cron hook (sn_insights_narration_weekly) that v9.5.0 retired.
 define( 'SN_NARRATION_HOOK', 'sn_insights_narration_generate' );
 define( 'SN_NARRATION_HTTP_TIMEOUT', 120 );
 

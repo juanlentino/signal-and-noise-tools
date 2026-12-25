@@ -776,7 +776,6 @@ require_once SNT_PATH . 'inc/admin-heartbeat.php';
 require_once SNT_PATH . 'inc/insights-generation-budget.php'; // v13.20.6: adaptive thinking + an effort level (Claude 5) so thinking is DEMAND-bounded, plus ceiling + timeout headroom; options of the AI Client for the Insights scan and for every AI feature that passes none of its own
 require_once SNT_PATH . 'inc/insights.php';
 require_once SNT_PATH . 'inc/insights-narration.php';
-require_once SNT_PATH . 'inc/narration-cron-cleanup.php'; // v9.5.0: one-time clear of the weekly-digest cron orphaned when R2 retired the scheduler
 require_once SNT_PATH . 'inc/insights-admin.php';
 require_once SNT_PATH . 'inc/health-probe-classify.php'; // shared bot-challenge classifier (used by both health probes below)
 require_once SNT_PATH . 'inc/health-check-surfaces.php'; // v11.13.0: which surface owns each check — Health is defects only
