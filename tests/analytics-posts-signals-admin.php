@@ -23,7 +23,6 @@ function esc_html__( $s, $d = null ) { return htmlspecialchars( (string) $s, ENT
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_url( $s ) { return (string) $s; }
 function wp_kses_post( $s ) { return (string) $s; }
-function sanitize_title( $s ) { return strtolower( trim( preg_replace( '/[^a-z0-9]+/i', '-', (string) $s ), '-' ) ); }
 function number_format_i18n( $n, $d = 0 ) { return number_format( (float) $n, (int) $d ); }
 
 require_once __DIR__ . '/../inc/analytics-panels.php';
@@ -85,7 +84,7 @@ $t = substr( $html, strpos( $html, '<div class="snt-scroll-table"><table class="
 ok( false !== strpos( $html, '<div class="snt-scroll-table"><table' ), 'the wide table scrolls inside its own container (thirteen columns never scroll the page)' );
 $ths = substr_count( $t, '<th ' );
 ok( 13 === $ths && 13 === substr_count( $t, 'data-sort="' ), 'thirteen columns, EVERY one sortable' );
-ok( 1 === preg_match( '/<details class="postbox sn-an-postbox" data-sn-an-collapsible="show-all-notes"><summary class="postbox-header"><h2 class="hndle"><span>Show all notes<\/span>/', $html ), 'the full table sits behind "Show all notes", a native disclosure that is collapsed by default (no open attribute)' );
+ok( 1 === preg_match( '/<details class="postbox sn-an-postbox"><summary class="postbox-header"><h2 class="hndle"><span>Show all notes<\/span>/', $html ), 'the full table sits behind "Show all notes", a native disclosure that is collapsed by default (no open attribute)' );
 ok( 1 === substr_count( $html, '</details>' ) && strpos( $html, '</details>' ) > strrpos( $html, '</table>' ) && 1 === preg_match( '#</table></div></div></details>#', $html ), '...and the disclosure closes once, after the table and its scroll wrapper, so nothing below is swallowed into it' );
 ok( 5 === substr_count( $t, '<tr><td class="column-primary"' ), 'one row per note' );
 ok( false !== strpos( $t, 'Trust doesn&#039;t disappear, it relocates</strong>' ), 'the full title, never truncated' );
