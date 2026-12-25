@@ -132,7 +132,9 @@ function sn_mcp_telemetry_classify_wp_error( $error ) {
 /**
  * PURE row builder — every piece of state is a parameter, mirroring
  * inc/mcp/mcp-rw-audit.php's sn_mcp_rw_audit_build_row() split so this is
- * directly unit-testable without a WP bootstrap.
+ * directly unit-testable without a WP bootstrap. The table's `layer`,
+ * `args_hash`, `result_count` and `candidate_id` columns are not filled: no
+ * code reads them, and a new row takes their defaults.
  *
  * @param string      $ts           'Y-m-d H:i:s.vvv' UTC.
  * @param string      $door         'read' | 'rw'.
@@ -141,11 +143,9 @@ function sn_mcp_telemetry_classify_wp_error( $error ) {
  *                                  produces it yet — see sn_mcp_telemetry_actor()).
  * @param string      $tool_name
  * @param string      $args_shape
- * @param string      $args_hash
  * @param string      $outcome      'ok'|'schema_error'|'conflict'|'not_found'|'refused'|'server_error'.
  * @param string|null $refusal_gate
  * @param int         $latency_ms
- * @param int|null    $result_count
  * @param string|null $change_type  Allowlisted sn-apply change.type, or null.
  *                                  Appended last so existing positional callers
  *                                  keep working. @since v11.8.0.
@@ -160,20 +160,16 @@ function sn_mcp_telemetry_classify_wp_error( $error ) {
  *                                  Never aggregated. @since v13.48.0.
  * @return array<string,mixed>
  */
-function sn_mcp_telemetry_build_row( $ts, $door, $actor, $tool_name, $args_shape, $args_hash, $outcome, $refusal_gate, $latency_ms, $result_count, $change_type = null, $error_code = null, $dimensions = null, $error_detail = null, $error_status = null ) {
+function sn_mcp_telemetry_build_row( $ts, $door, $actor, $tool_name, $args_shape, $outcome, $refusal_gate, $latency_ms, $change_type = null, $error_code = null, $dimensions = null, $error_detail = null, $error_status = null ) {
 	return array(
 		'ts'           => (string) $ts,
-		'layer'        => 'server',
 		'door'         => (string) $door,
 		'actor'        => (string) $actor,
 		'tool_name'    => (string) $tool_name,
 		'args_shape'   => (string) $args_shape,
-		'args_hash'    => (string) $args_hash,
 		'outcome'      => (string) $outcome,
 		'refusal_gate' => null === $refusal_gate ? null : (string) $refusal_gate,
 		'latency_ms'   => (int) $latency_ms,
-		'result_count' => null === $result_count ? null : (int) $result_count,
-		'candidate_id' => null, // Reserved; always NULL this session.
 		// Persist-choke bound (review LOW): the column is VARCHAR(32); a
 		// longer identifier must resolve to NULL here, never silent SQL
 		// truncation — the same belt the error_code grammar re-applies.

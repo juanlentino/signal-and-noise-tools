@@ -158,17 +158,6 @@ ok( '' === sn_mcp_telemetry_args_shape( array() ), 'args_shape: empty args → e
 ok( 'a,b' === sn_mcp_telemetry_args_shape( array( 'b' => 1, 'a' => 2 ) ), 'args_shape: sorted, comma-joined keys' );
 ok( strlen( sn_mcp_telemetry_args_shape( array_fill_keys( range( 1, 100 ), 1 ) ) ) <= 255, 'args_shape: truncated to 255 chars' );
 
-$hash_a = sn_mcp_telemetry_args_hash( array( 'post_id' => 42 ) );
-$hash_b = sn_mcp_telemetry_args_hash( array( 'post_id' => 43 ) );
-ok( 64 === strlen( $hash_a ), 'args_hash: sha256 hex is 64 chars' );
-ok( $hash_a !== $hash_b, 'args_hash: different arg values hash differently' );
-ok( $hash_a === sn_mcp_telemetry_args_hash( array( 'post_id' => 42 ) ), 'args_hash: deterministic for identical args' );
-ok( false === strpos( $hash_a, '42' ), 'args_hash: the raw argument VALUE never appears in the hash string itself' );
-
-ok( 3 === sn_mcp_telemetry_result_count( array( 'a', 'b', 'c' ) ), 'result_count: list-shaped array counts' );
-ok( null === sn_mcp_telemetry_result_count( array( 'k' => 'v' ) ), 'result_count: assoc array → null (never introspected)' );
-ok( null === sn_mcp_telemetry_result_count( 'scalar' ), 'result_count: scalar → null' );
-ok( null === sn_mcp_telemetry_result_count( null ), 'result_count: null → null' );
 
 // Every fixture below reproduces the REAL error's exact (code, status) shape
 // as constructed at its real call site (read directly, not assumed — see
@@ -222,10 +211,9 @@ ok( 'schema_error' === $c_tag['outcome'], 'classify: sn_tag_not_unused (status-l
 $c_unknown = sn_mcp_telemetry_classify_wp_error( new WP_Error( 'some_totally_unmapped_code', 'no idea what happened' ) );
 ok( 'server_error' === $c_unknown['outcome'], 'classify: status-less + unrecognized code → server_error (honest default, not guessed)' );
 
-$row = sn_mcp_telemetry_build_row( '2026-07-31 12:00:00.123', 'rw', 'human', 'signal-noise__get-insights', 'post_id', 'deadbeef', 'ok', null, 12, 3 );
-ok( 'server' === $row['layer'], 'build_row: layer is always "server" this session' );
-ok( null === $row['candidate_id'], 'build_row: candidate_id is always null this session' );
-ok( 3 === $row['result_count'] && 12 === $row['latency_ms'], 'build_row: numeric fields pass through as ints' );
+$row = sn_mcp_telemetry_build_row( '2026-07-31 12:00:00.123', 'rw', 'human', 'signal-noise__get-insights', 'post_id', 'ok', null, 12 );
+ok( array() === array_intersect( array( 'layer', 'args_hash', 'result_count', 'candidate_id' ), array_keys( $row ) ), 'build_row: the four columns no code reads are not filled' );
+ok( 12 === $row['latency_ms'], 'build_row: latency passes through as an int' );
 ok( array_key_exists( 'refusal_gate', $row ) && null === $row['refusal_gate'], 'build_row: refusal_gate null when not supplied' );
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -259,7 +247,7 @@ ok( 0 === count( $GLOBALS['__dbdelta_calls'] ), 'maybe_install: current version 
  * ════════════════════════════════════════════════════════════════════════ */
 
 sn_test_reset_telemetry();
-sn_mcp_telemetry_record( 'signal-noise__get-insights', array( 'post_id' => 7 ), 'read', 'ok', null, 4, 2 );
+sn_mcp_telemetry_record( 'signal-noise__get-insights', array( 'post_id' => 7 ), 'read', 'ok', null, 4 );
 ok( 1 === count( $wpdb->insert_calls ), 'record(): exactly one row inserted for one call' );
 $inserted = $wpdb->insert_calls[0]['data'];
 ok( 'wp_sn_tool_call' === $wpdb->insert_calls[0]['table'], 'record(): inserts into the prefixed table' );
@@ -537,25 +525,25 @@ ok( null === sn_mcp_telemetry_change_type( array( 'sections' => 'uptime' ), 'sig
 ok( 'link_reshape' === sn_mcp_telemetry_change_type( array( 'change' => array( 'type' => 'link_reshape' ) ), 'signal-noise__sn-apply' ), 'dimension: sn-apply extraction is UNCHANGED with tool_name passed' );
 ok( 'uptime' === sn_mcp_telemetry_change_type( array( 'sections' => array( 'uptime' ) ), 'signal-noise/sn-status' ), 'dimension (review MEDIUM): the DIRECT door\'s raw ability-slug format is captured too — a REST-surface single-section read is not dropped from the dimension' );
 ok( null === sn_mcp_telemetry_change_type( array( 'sections' => array( array( 'nested' ) ) ), 'signal-noise__sn-status' ), 'dimension (review LOW): a non-string sections entry is filtered, never strval\'d (no warning, no coercion)' );
-$row_long = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'read', 'human', 'signal-noise__sn-status', 'sections', str_repeat( 'a', 64 ), 'ok', null, 3, null, str_repeat( 'x', 33 ) );
+$row_long = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'read', 'human', 'signal-noise__sn-status', 'sections', 'ok', null, 3, str_repeat( 'x', 33 ) );
 ok( null === $row_long['change_type'], 'build_row (review LOW): a dimension value over VARCHAR(32) resolves to NULL at the persist choke point — never silent SQL truncation' );
 
 // The live wrapper threads tool_name through to the capture.
 sn_test_reset_telemetry();
-sn_mcp_telemetry_record( 'signal-noise__sn-status', array( 'sections' => array( 'ipv6_criterion' ) ), 'read', 'ok', null, 3, null );
+sn_mcp_telemetry_record( 'signal-noise__sn-status', array( 'sections' => array( 'ipv6_criterion' ) ), 'read', 'ok', null, 3 );
 ok( 'ipv6_criterion' === ( $wpdb->insert_calls[0]['data']['change_type'] ?? null ), 'record(): a single-section sn-status call persists its section in the dimension column' );
 sn_test_reset_telemetry();
 
 // --- the row and the insert carry the new column ---
-$row_ct = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'rw', 'human', 'signal-noise__sn-apply', 'change,mode,target', str_repeat( 'a', 64 ), 'conflict', null, 12, null, 'link_reshape' );
+$row_ct = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'rw', 'human', 'signal-noise__sn-apply', 'change,mode,target', 'conflict', null, 12, 'link_reshape' );
 ok( array_key_exists( 'change_type', $row_ct ), 'build_row: emits a change_type key' );
 ok( 'link_reshape' === $row_ct['change_type'], 'build_row: carries the resolved change_type' );
 ok( 'conflict' === $row_ct['outcome'], 'build_row: accepts the new conflict outcome' );
-$row_null = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'read', 'human', 'signal-noise__sn-posts', 'scope', str_repeat( 'b', 64 ), 'ok', null, 3, 5, null );
+$row_null = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'read', 'human', 'signal-noise__sn-posts', 'scope', 'ok', null, 3, null );
 ok( null === $row_null['change_type'], 'build_row: change_type is NULL for a tool that has no change.type' );
-$row_error = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'read', 'human', 'signal-noise__shape-stability', '', str_repeat( 'c', 64 ), 'server_error', null, 8, null, null, 'snt_helper_unavailable' );
+$row_error = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'read', 'human', 'signal-noise__shape-stability', '', 'server_error', null, 8, null, 'snt_helper_unavailable' );
 ok( 'snt_helper_unavailable' === $row_error['error_code'], 'build_row: carries the classifier-captured error_code on an error outcome' );
-$row_success_code = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'read', 'human', 'signal-noise__sn-posts', '', str_repeat( 'd', 64 ), 'ok', null, 3, null, null, 'snt_must_not_survive' );
+$row_success_code = sn_mcp_telemetry_build_row( '2026-08-15 01:00:00.000', 'read', 'human', 'signal-noise__sn-posts', '', 'ok', null, 3, null, 'snt_must_not_survive' );
 ok( null === $row_success_code['error_code'], 'build_row: success forces error_code NULL even if an internal caller supplies one' );
 
 // The insert uses an EXPLICIT format array; a column added without its %s
@@ -630,12 +618,12 @@ foreach ( array( 'short' => "abc\xff", 'long' => "abc\xff " . $long_mb ) as $siz
 
 // build_row: the persist choke point re-applies both bounds, and success
 // forces both to NULL the same way it does error_code.
-$row_diag = sn_mcp_telemetry_build_row( '2026-08-30 20:41:28.000', 'direct', 'human', 'signal-noise__ai-generate-og-card-title', 'post_id', 'abc', 'schema_error', null, 120, null, null, 'prompt_client_error', null, 'Invalid value for parameter max_output_tokens.', 400 );
+$row_diag = sn_mcp_telemetry_build_row( '2026-08-30 20:41:28.000', 'direct', 'human', 'signal-noise__ai-generate-og-card-title', 'post_id', 'schema_error', null, 120, null, 'prompt_client_error', null, 'Invalid value for parameter max_output_tokens.', 400 );
 ok( 'Invalid value for parameter max_output_tokens.' === $row_diag['error_detail'], 'build_row: carries error_detail on an error outcome' );
 ok( 400 === $row_diag['error_status'], 'build_row: carries error_status on an error outcome' );
-$row_diag_ok = sn_mcp_telemetry_build_row( '2026-08-30 20:41:28.000', 'read', 'human', 'signal-noise__sn-posts', '', 'abc', 'ok', null, 5, 2, null, null, null, 'must not survive', 400 );
+$row_diag_ok = sn_mcp_telemetry_build_row( '2026-08-30 20:41:28.000', 'read', 'human', 'signal-noise__sn-posts', '', 'ok', null, 5, null, null, null, 'must not survive', 400 );
 ok( null === $row_diag_ok['error_detail'] && null === $row_diag_ok['error_status'], 'build_row: success forces the diagnostic pair NULL even if an internal caller supplies it' );
-$row_diag_long = sn_mcp_telemetry_build_row( '2026-08-30 20:41:28.000', 'direct', 'human', 'x', '', 'abc', 'server_error', null, 5, null, null, null, null, str_repeat( 'z', 900 ), 700 );
+$row_diag_long = sn_mcp_telemetry_build_row( '2026-08-30 20:41:28.000', 'direct', 'human', 'x', '', 'server_error', null, 5, null, null, null, str_repeat( 'z', 900 ), 700 );
 ok( 255 === strlen( (string) $row_diag_long['error_detail'] ), 'build_row: re-applies the 255 bound at the persist choke point, not only in the extractor' );
 ok( null === $row_diag_long['error_status'], 'build_row: re-applies the status bound at the persist choke point' );
 
@@ -851,7 +839,7 @@ ok( $sn_widest < SN_MCP_TELEMETRY_DIMENSIONS_MAX,
 	"every section of the widest tool fits the column ($sn_widest < " . SN_MCP_TELEMETRY_DIMENSIONS_MAX . ')' );
 
 echo "\nGroup: dimensions rides the row\n";
-$sn_dim_row = sn_mcp_telemetry_build_row( '2026-08-30 12:00:00.000', 'read', 'human', 'signal-noise__sn-metrics', 'sections', 'abc', 'ok', null, 5, 1, null, null, 'analytics_events,rss_stats' );
+$sn_dim_row = sn_mcp_telemetry_build_row( '2026-08-30 12:00:00.000', 'read', 'human', 'signal-noise__sn-metrics', 'sections', 'ok', null, 5, null, null, 'analytics_events,rss_stats' );
 ok( 'analytics_events,rss_stats' === ( $sn_dim_row['dimensions'] ?? null ), 'build_row carries dimensions' );
 ok( array_key_exists( 'change_type', $sn_dim_row ) && null === $sn_dim_row['change_type'],
 	'and change_type is untouched by it — the two columns answer different questions' );
