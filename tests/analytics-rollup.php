@@ -373,7 +373,7 @@ ok( preg_match( "/INTERVAL '1' DAY/", $zero ) === 1, 'rollup-sql: a non-positive
 $tzsql = sn_analytics_rollup_sql( 7, 'America/New_York' );
 ok( strpos( $tzsql, "formatDateTime(timestamp, '%Y-%m-%d', 'America/New_York')" ) !== false,
 	'rollup-sql: zoned day-bucket formats in the site IANA zone' );
-ok( strpos( $tzsql, "toStartOfInterval(now(), INTERVAL '1' DAY, 'America/New_York') - INTERVAL '7' DAY" ) !== false,
+ok( strpos( $tzsql, "timestamp >= toStartOfInterval(now(), INTERVAL '1' DAY, 'America/New_York') - INTERVAL '7' DAY GROUP BY" ) !== false,
 	'rollup-sql: zoned lower bound floors to local-day start, N days back' );
 ok( strpos( $tzsql, 'toStartOfDay(' ) === false, 'rollup-sql: zoned query drops the UTC toStartOfDay bucketing' );
 // An empty zone keeps the UTC path (unchanged); an injectable string is rejected → UTC.
