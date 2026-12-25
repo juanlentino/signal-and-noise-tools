@@ -11,7 +11,7 @@ name: CI
 #                  cannot witness its own absence, so the guard rides a
 #                  different trigger. Its own job, and its own failure row,
 #                  because it answers a different question from the others.
-#   6. php-matrix — the lint and the test sweep again, once per PHP version in
+#   6. php-matrix: the lint and the test sweep again, once per PHP version in
 #                  its matrix.
 #
 # This is the code gate. Deployment is manual via the WP self-updater
