@@ -516,6 +516,7 @@ foreach ( array( array( true, false ), array( false, true ) ) as list( $db, $an 
 		'sn-analytics'     => $an ? 'hidden' : 'dock',
 		'app:sn-analytics' => $an ? 'custom-pos' : 'hidden',
 		'signal-noise'     => 'custom-pos',
+		'app:signal-noise' => 'custom-pos',
 		'edit.php'         => 'custom-pos',
 		''                 => 'custom-pos',
 	);
