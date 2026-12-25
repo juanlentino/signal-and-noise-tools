@@ -301,16 +301,12 @@ $GLOBALS['__daily'] = $daily30;
 $GLOBALS['__camps'] = array( array( 'value' => 'launch', 'views' => 900 ) );
 $dated = static function ( array $vals, $first = 1 ) { $out = array(); foreach ( array_values( $vals ) as $i => $v ) { $out[] = array( 'day' => sprintf( '2026-06-%02d', $first + $i ), 'views' => $v ); } return $out; };
 $GLOBALS['__campseries'] = array( 'launch' => $dated( $stat30 ) );
-$GLOBALS['__lifecycle'] = array( 'rows' => array(
-	array( 'permalink' => 'https://juanlentino.com/notes/x', 'refresh_candidate' => true ),
-	array( 'permalink' => 'https://juanlentino.com/notes/keep', 'refresh_candidate' => false ),
-), 'summary' => array() );
+$GLOBALS['__lifecycle'] = array( array( 'permalink' => 'https://juanlentino.com/notes/x' ) );
 $GLOBALS['__pathseries'] = array( '/notes/x' => $dated( array_column( $dec_rows, 'views' ) ) );
 $fc = sn_analytics_signal_forecasts( '2026-07-06', '2026-07-12', 'human' );
 $fsub = array_map( static function ( $s ) { return $s['subject']; }, $fc );
 ok( count( $fc ) === 4, 'producer: site views+visits, campaign, decay path → 4 forecasts' );
 ok( in_array( 'views', $fsub, true ) && in_array( 'visits', $fsub, true ) && in_array( 'campaign:launch', $fsub, true ) && in_array( 'path:/notes/x', $fsub, true ), 'producer: all four subjects present' );
-ok( ! in_array( 'path:/notes/keep', $fsub, true ), 'producer: non-candidate lifecycle rows skipped' );
 $by = array(); foreach ( $fc as $s ) { $by[ $s['subject'] ] = $s; }
 ok( 'rolling_median' === $by['views']['stat'] && 'forecast' === $by['visits']['kind'] && 'holt_linear' === $by['path:/notes/x']['stat'] && 'down' === $by['path:/notes/x']['direction'] && 2 === $by['path:/notes/x']['severity'], 'producer: steady subjects take the median; the decaying path takes Holt, says down, and ranks first' );
 // 2026-10-12 audit: a subject's series is zero-filled over the site series'
@@ -344,7 +340,7 @@ $GLOBALS['__daily'] = $daily30;
 $GLOBALS['__camps'] = array( array( 'value' => 'launch', 'views' => 900 ) );
 $dated = static function ( array $vals, $first = 1 ) { $out = array(); foreach ( array_values( $vals ) as $i => $v ) { $out[] = array( 'day' => sprintf( '2026-06-%02d', $first + $i ), 'views' => $v ); } return $out; };
 $GLOBALS['__campseries'] = array( 'launch' => $dated( $stat30 ) );
-$GLOBALS['__lifecycle'] = array( 'rows' => array( array( 'permalink' => 'https://juanlentino.com/notes/x', 'refresh_candidate' => true ) ), 'summary' => array() );
+$GLOBALS['__lifecycle'] = array( array( 'permalink' => 'https://juanlentino.com/notes/x' ) );
 $GLOBALS['__pathseries'] = array( '/notes/x' => $dated( array_column( $dec_rows, 'views' ) ) );
 $agg = sn_analytics_signals( '2026-07-06', '2026-07-12', 'human' );
 $fkinds = array_values( array_filter( $agg, static function ( $s ) { return in_array( $s['kind'], array( 'forecast', 'forecast_withheld' ), true ); } ) );

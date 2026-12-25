@@ -59,7 +59,7 @@ function get_posts( $args ) { $GLOBALS['__rule_reads']++; return $GLOBALS['__pag
 function sn_seo_description_for_post( $post ) { return (string) ( $post->__desc ?? '' ); }
 $GLOBALS['__noindex'] = array();
 function sn_post_settings_get_noindex( $id ) { return ! empty( $GLOBALS['__noindex'][ $id ] ); }
-function get_the_title( $p ) { return is_object( $p ) ? ( $p->post_title ?? '' ) : ''; }
+function get_the_title( $p ) { return is_object( $p ) ? ( $p->post_title ?? '' ) : ( 3 === $p ? '' : 'Note ' . $p ); }
 function esc_html( $s ) { return (string) $s; }
 function esc_url( $s ) { return (string) $s; }
 function esc_html__( $s, $d = null ) { return (string) $s; }
@@ -85,14 +85,18 @@ require __DIR__ . '/../inc/analytics-recommendations.php';
 
 // ── Refresh rule ──
 echo "\nRule: refresh candidates\n";
-$GLOBALS['__lifecycle'] = array( 'summary' => array( 'refresh_candidates' => 3 ) );
+$cooling = static fn( $n ) => array_map( static fn( $id ) => array( 'id' => $id, 'permalink' => '/n/' . $id, 'lifetime' => 20 ), range( 1, $n ) );
+$GLOBALS['__lifecycle'] = $cooling( 3 );
 $cards = sn_analytics_recommendations( true ); // re-prime the request memo for the new fixture
 $r = r_card( $cards, 'refresh' );
 r_true( is_array( $r ), 'refresh card present when candidates > 0' );
 r_eq( 3, $r['count'] ?? 0, 'refresh count = 3' );
-r_true( false !== strpos( $r['action_url'] ?? '', 'sn_view=posts' ), 'refresh deep-links to the Posts view' );
+ob_start(); snt_analytics_render_recommendations_panel(); $rh = (string) ob_get_clean();
+r_true( str_contains( $rh, '<li><a href="/wp-admin/post.php?post=1&action=edit">Note 1</a></li>' ), 'the card names each cooling post and links it to its editor' );
+r_true( str_contains( $rh, '>#3</a>' ), 'a post without a title is listed by its number, so the list and the count agree' );
+r_true( ! str_contains( $rh, 'refresh queue' ), 'no button to the refresh queue, which does not list cooling posts' );
 
-$GLOBALS['__lifecycle'] = array( 'summary' => array( 'refresh_candidates' => 0 ) );
+$GLOBALS['__lifecycle'] = array();
 r_true( null === r_card( sn_analytics_recommendations( true ), 'refresh' ), 'no refresh card when candidates = 0' ); // re-prime for the new fixture
 $GLOBALS['__lifecycle'] = null;
 r_true( null === r_card( sn_analytics_recommendations( true ), 'refresh' ), 'no refresh card when lifecycle null (no posts)' ); // re-prime for the new fixture
@@ -167,7 +171,7 @@ r_true( null === r_card( sn_analytics_recommendations( true ), 'seo_meta' ), 'no
 
 // ── Cookieless: no card carries a per-person field (all three signals live) ──
 echo "\nCookieless: no per-person fields in any card\n";
-$GLOBALS['__lifecycle'] = array( 'summary' => array( 'refresh_candidates' => 2 ) );
+$GLOBALS['__lifecycle'] = $cooling( 2 );
 $GLOBALS['__scan']      = array( 'checks' => array( 'unlinked_mentions' => array( 'count' => 1 ) ) );
 $GLOBALS['__pages']     = array( $mk( 11, 'Random', '' ) );
 $GLOBALS['__transients'] = array(); // D3: fixture changed — force a cold scan so the seo_meta card actually fires here.
@@ -182,7 +186,7 @@ foreach ( $all as $c ) {
 // signals and never calls an AI leg any more; the documented
 // 'sn_analytics_recommender' filter is public API and survives untouched. ──
 echo "\nGroup: D2 — the AI brief is retired (single voice lives in the digest)\n";
-$GLOBALS['__lifecycle'] = array( 'summary' => array( 'refresh_candidates' => 3 ) );
+$GLOBALS['__lifecycle'] = $cooling( 3 );
 $GLOBALS['__scan'] = null; $GLOBALS['__pages'] = array();
 $GLOBALS['__transients'] = array(); // D3: fixture changed back to zero pages — force a cold scan, not the previous cached real card.
 sn_analytics_recommendations( true ); // re-prime the request memo for the new fixture
