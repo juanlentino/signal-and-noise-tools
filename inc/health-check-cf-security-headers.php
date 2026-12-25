@@ -89,39 +89,15 @@ function sn_health_check_cf_security_headers() {
 			);
 		}
 
-		// wp_remote_retrieve_headers() returns a WpOrg\Requests
-		// CaseInsensitiveDictionary on live WP (its $data is PROTECTED, so a
-		// (array) cast mangles the key to "\0*\0data" and never unwraps) and a
-		// plain array under test. Use the class's public getAll() — which
-		// returns already-lower-cased keys — with a Traversable/array fallback.
-		$raw     = wp_remote_retrieve_headers( $resp );
-		$present = array();
-		$server  = ''; // server: header value, used for edge detection below.
-		$collect = static function ( $name, $value ) use ( &$present, &$server ) {
-			$lower             = strtolower( (string) $name );
-			$present[ $lower ] = true;
-			if ( 'server' === $lower ) {
-				$server = is_array( $value ) ? implode( ' ', $value ) : (string) $value;
-			}
-		};
-		if ( is_object( $raw ) && method_exists( $raw, 'getAll' ) ) {
-			foreach ( (array) $raw->getAll() as $name => $value ) {
-				$collect( $name, $value );
-			}
-		} elseif ( $raw instanceof \Traversable || is_array( $raw ) ) {
-			foreach ( $raw as $name => $value ) {
-				$collect( $name, $value );
-			}
-		}
-
 		// Edge detection: a CF-served response carries a cf-ray header and a
 		// server: cloudflare. If the probe hit the origin directly (split-horizon
 		// DNS, hosts pin, grey-cloud on Cloudways), none of that is present.
-		$is_edge = isset( $present['cf-ray'] ) || ( '' !== $server && false !== stripos( $server, 'cloudflare' ) );
+		$server  = implode( ' ', (array) wp_remote_retrieve_header( $resp, 'server' ) ); // An array when the header repeats.
+		$is_edge = '' !== wp_remote_retrieve_header( $resp, 'cf-ray' ) || false !== stripos( $server, 'cloudflare' );
 
 		$missing = array();
 		foreach ( $expected as $header ) {
-			if ( ! isset( $present[ $header ] ) ) {
+			if ( '' === wp_remote_retrieve_header( $resp, $header ) ) {
 				$missing[] = $header;
 			}
 		}

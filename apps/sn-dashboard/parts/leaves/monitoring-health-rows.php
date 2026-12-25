@@ -51,13 +51,12 @@ function health_suggest_all_html( $count ) {
  * classic table carries. Every finding becomes a row, so the count past the
  * cap is the real one.
  *
- * @param string $key         Check key.
- * @param array  $check       Check envelope.
- * @param bool   $is_advisory Advisory tier (only changes the "+N more" noun).
- * @param bool   $show_ai     Whether the AI fix column paints.
+ * @param string $key     Check key.
+ * @param array  $check   Check envelope.
+ * @param bool   $show_ai Whether the AI fix column paints.
  * @return string
  */
-function health_finding_rows_html( $key, array $check, $is_advisory, $show_ai ) {
+function health_finding_rows_html( $key, array $check, $show_ai ) {
 	$findings = isset( $check['findings'] ) && is_array( $check['findings'] ) ? $check['findings'] : array();
 
 	$columns = array(
@@ -96,37 +95,29 @@ function health_finding_rows_html( $key, array $check, $is_advisory, $show_ai ) 
 		array(
 			'stack_on_phone' => true,
 			'striped'        => false,
-			'more'           => $is_advisory
-				/* translators: %s: advisories past the cap */
-				? __( '+%s more advisories: re-run scan after fixing the top batch.', 'signal-and-noise-tools' )
-				/* translators: %s: findings past the cap */
-				: __( '+%s more findings: re-run scan after fixing the top batch.', 'signal-and-noise-tools' ),
+			/* translators: %s: findings past the cap */
+			'more'           => __( '+%s more findings: re-run scan after fixing the top batch.', 'signal-and-noise-tools' ),
 		)
 	);
 }
 
 /**
  * One check's card: label, count badge and (when the AI column shows) the
- * Suggest-all button in its header row, then the check's ledger. Advisories
- * and faults share the anatomy; the badge tone and the noun differ.
+ * Suggest-all button in its header row, then the check's ledger.
  *
  * `<os-card class="snt-check">`: health-suggest-actions.js walks
  * `closest('.sn-fieldset,.snt-check')` for Suggest all.
  *
  * @param string $key          Check key.
  * @param array  $check        Check envelope.
- * @param bool   $is_advisory  Advisory tier.
  * @param bool   $ai_available Whether an AI provider is configured.
  * @return string
  */
-function health_finding_card_html( $key, array $check, $is_advisory, $ai_available ) {
+function health_finding_card_html( $key, array $check, $ai_available ) {
 	$count   = (int) ( $check['count'] ?? 0 );
 	$show_ai = $ai_available && function_exists( 'sn_health_suggest_supported_checks' ) && in_array( $key, sn_health_suggest_supported_checks(), true );
-	$badge   = $is_advisory
-		/* translators: %d: advisory count */
-		? \snt_kit_badge( 'info', sprintf( _n( '%d advisory', '%d advisories', $count, 'signal-and-noise-tools' ), $count ) )
-		/* translators: %d: finding count */
-		: \snt_kit_badge( 'warn', sprintf( _n( '%d finding', '%d findings', $count, 'signal-and-noise-tools' ), $count ) );
+	/* translators: %d: finding count */
+	$badge   = \snt_kit_badge( 'warn', sprintf( _n( '%d finding', '%d findings', $count, 'signal-and-noise-tools' ), $count ) );
 
 	$out  = '<header><h3>' . \snt_kit_esc( (string) ( $check['label'] ?? $key ) ) . '</h3>' . $badge . ( $show_ai ? health_suggest_all_html( $count ) : '' ) . '</header>';
 	$partial = function_exists( 'sn_health_check_partial_reason' ) ? sn_health_check_partial_reason( $check ) : '';
@@ -134,6 +125,6 @@ function health_finding_card_html( $key, array $check, $is_advisory, $ai_availab
 		// Same sentence as the classic card: the posts this scan did not judge, and why.
 		$out .= \snt_kit_notice( 'warn', \snt_kit_esc( $partial ) );
 	}
-	$out .= health_finding_rows_html( $key, $check, $is_advisory, $show_ai );
+	$out .= health_finding_rows_html( $key, $check, $show_ai );
 	return \snt_kit_tag( 'os-card', array( 'class' => 'snt-check' ), $out );
 }

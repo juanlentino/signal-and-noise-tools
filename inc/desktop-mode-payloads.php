@@ -165,12 +165,10 @@ function snt_health_summary_for_localize() {
 		'skipped'        => $skipped,
 		'flagged'        => $shown,
 		'flagged_more'   => max( 0, count( $flagged ) - count( $shown ) ),
-		// Advisories are reported SEPARATELY and never as faults: external_links
-		// and link_opportunities carry findings by nature (see
-		// sn_health_advisory_checks()), so folding them into the fault total
-		// would render a healthy site as permanently alarming.
+		// Never counts an advisory check: external_links and link_opportunities
+		// carry findings by nature (see sn_health_advisory_checks()), so counting
+		// them would render a healthy site as permanently alarming.
 		'findings_total' => function_exists( 'sn_health_finding_total' ) ? (int) sn_health_finding_total( $scan ) : 0,
-		'advisory_total' => function_exists( 'sn_health_advisory_total' ) ? (int) sn_health_advisory_total( $scan ) : 0,
 	);
 }
 

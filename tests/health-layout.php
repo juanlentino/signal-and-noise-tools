@@ -492,16 +492,11 @@ $GLOBALS['__scan'] = array(
 		),
 	),
 );
-// v11.13.0: advisories no longer reach the Health tab — they render on the
-// worklist/scan surfaces. The advisory RENDERING contract below is unchanged and
-// still worth pinning, so drive sn_health_render_findings_section() directly with
-// the fixture's own checks rather than through a tab that now filters them out.
+// v11.13.0: advisories do not reach the Health tab. They render on the
+// worklist/scan surfaces.
 ob_start();
 sn_health_render_admin_tab();
 $htmli = ob_get_clean();
-ob_start();
-sn_health_render_findings_section( array_filter( $GLOBALS['__scan']['checks'], static function ( $c ) { return (int) ( $c['count'] ?? 0 ) > 0; } ), false, array() );
-$htmli_adv = ob_get_clean();
 // (1) Family labels present, and ordered canonically rather than by scan order.
 he_assert( false !== strpos( $htmli, 'Content' ) && false !== strpos( $htmli, 'Accessibility' ), 'H5: fault findings carry their family labels' );
 $fam_content = strpos( $htmli, '>Content<' );
@@ -510,21 +505,8 @@ he_assert( is_int( $fam_content ) && is_int( $fam_a11y ) && $fam_content < $fam_
 $stale_at = strpos( $htmli, 'Stale posts' );
 $alt_at   = strpos( $htmli, 'Missing alt text' );
 he_assert( is_int( $stale_at ) && is_int( $alt_at ) && $stale_at < $alt_at, 'H5: and the CARDS follow their families, not the scan registry' );
-// (2) Advisories: separated, folded, and worded as advisories.
-he_assert( false !== strpos( $htmli_adv, 'Advisories' ), 'H5: advisory checks sit under their own subhead' );
-$adv_at = strpos( $htmli_adv, 'Advisories' );
-$alt_at_adv = strpos( $htmli_adv, 'Missing alt text' );
-he_assert( is_int( $adv_at ) && is_int( $alt_at_adv ) && $alt_at_adv < $adv_at, 'H5: advisories come after every fault family — they ask for attention, not action' );
-he_assert( false !== strpos( $htmli_adv, '<details class="sn-health-advisory sn-disclosure">' ), 'H5: an advisory table sits inside a closed disclosure' );
-he_assert( false === strpos( $htmli_adv, '<details class="sn-health-advisory sn-disclosure" open' ), 'H5: and it is closed by default' );
-$adv_det = strpos( $htmli_adv, '<details class="sn-health-advisory' );
-$adv_sum = substr( $htmli_adv, (int) $adv_det, 260 );
-he_assert( false !== stripos( $adv_sum, 'advisor' ) && false === stripos( $adv_sum, 'finding' ), 'H5: the advisory summary says advisory, never finding — the words carry the tier' );
-he_assert( false !== strpos( $adv_sum, '3' ), 'H5: and it names the count, so a closed fold never hides that there is something inside' );
-// Rows are NOT dropped, only folded.
-$adv_row = strpos( $htmli_adv, 'ADVISORY-ROW-1' );
-$adv_end = is_int( $adv_det ) ? strpos( $htmli_adv, '</details>', $adv_det ) : false;
-he_assert( is_int( $adv_row ) && is_int( $adv_end ) && $adv_det < $adv_row && $adv_row < $adv_end, 'H5: every advisory row is still on the page, inside the fold' );
+// (2) No advisory row is among the findings.
+he_assert( false === strpos( $htmli, 'ADVISORY-ROW-1' ), 'H5: an advisory check has no findings card on this tab' );
 // The alarm calculus is untouched: advisories still do not flip the hero.
 $cardsi = snt_health_glance_cards( $GLOBALS['__scan'] );
 he_assert( '3 findings' === $cardsi[0]['value'], 'H5: the hero still counts only fault-tier findings (2 + 1), never the 3 advisories' );
@@ -535,10 +517,10 @@ he_assert( '3 findings' === $cardsi[0]['value'], 'H5: the hero still counts only
 // elsewhere" block names every relocated check WITH ITS COUNT.
 he_assert( false === strpos( (string) $cardsi[0]['meta_html'], 'advisor' ), 'H5: the hero no longer names advisories — they are not on the surface it counts' );
 he_assert( false !== strpos( $htmli, 'Also scanned, shown elsewhere' ), 'H5: and they are surfaced rather than silently dropped — the Elsewhere block carries them' );
-// Fault cards keep their warn pill; the advisory card must not wear one.
+// Fault cards keep their warn pill; an advisory check must not wear one.
 $adv_card_start = strpos( $htmli, 'External links' );
 $adv_card_chunk = substr( $htmli, (int) $adv_card_start, 400 );
-he_assert( false === strpos( $adv_card_chunk, 'sn-pill--warn' ), 'H5: an advisory chip is neutral — colouring it like a fault is what made the two indistinguishable' );
+he_assert( false === strpos( $adv_card_chunk, 'sn-pill--warn' ), 'H5: an advisory check is named without a warn pill' );
 
 // ─── Test H (IA increment H3): the motion report gets its detail view ───────
 // motion_scan shipped report-first with NO renderer — the degrading fallback

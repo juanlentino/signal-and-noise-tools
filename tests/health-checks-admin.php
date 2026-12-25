@@ -96,13 +96,11 @@ hca_eq( 'ok', $cc[1]['pill']['kind'], 'all-clean Checks-passed pill is ok' );
 
 echo "\nTest: advisory tier in the hero (v8.0.4 — external rot re-tiered)\n";
 // Owner decision 2026-07-02: third-party link rot must not flip the hero off
-// "all clear". It surfaces as an advisory count in the Findings card meta;
-// the findings card below stays fully visible and actionable.
+// "all clear".
 $one = array( 'scanned_at' => time(), 'checks' => array( 'external_links' => array( 'count' => 1 ) ) );
 $oc = snt_health_glance_cards( $one );
 hca_eq( '0 findings', $oc[0]['value'], 'external-rot-only scan reads 0 findings' );
 hca_eq( 'ok', $oc[0]['pill']['kind'], 'external-rot-only scan stays all-clear' );
-hca_true( false !== strpos( $oc[0]['meta_html'], '1 advisory' ), 'hero meta surfaces the singular advisory' );
 
 $adv = array( 'scanned_at' => time(), 'elapsed_ms' => 5, 'checks' => array(
 	'missing_alt'    => array( 'count' => 0 ),
@@ -110,7 +108,6 @@ $adv = array( 'scanned_at' => time(), 'elapsed_ms' => 5, 'checks' => array(
 ) );
 $ac = snt_health_glance_cards( $adv );
 hca_eq( '0 findings', $ac[0]['value'], 'advisories alone leave the finding count at 0' );
-hca_true( false !== strpos( $ac[0]['meta_html'], '3 advisories' ), 'hero meta shows the plural advisory count' );
 // Checks-passed must agree with the strip's RAW split (a check carrying
 // advisories is not "passing"), while the pill keys off real findings.
 hca_eq( '1 / 2', $ac[1]['value'], 'checks-passed ratio uses the raw count split (advisory check is not passing)' );
@@ -194,7 +191,7 @@ hca_true( '' === $cell, 'missing_alt with a MISSING subject_type emits no button
 echo "\nTest: the data contract builder the kit row shares with the classic cell (17.2.2)\n";
 hca_true( array() === sn_health_suggest_cell_attrs( 'missing_alt', array( 'subject_type' => 'inline_svg', 'subject_id' => 99 ) ), 'a no-button subject type builds an empty contract' );
 hca_true( array( 'data-snt-suggest' => '1', 'data-check' => 'missing_alt', 'data-attachment-id' => 77 ) === sn_health_suggest_cell_attrs( 'missing_alt', array( 'subject_type' => 'attachment', 'subject_id' => 77 ) ), 'the contract starts with data-snt-suggest and carries the check key and the id, in the classic attribute order' );
-hca_true( array( 'missing_alt', 'drift_time_phrases', 'orphaned_media', 'pattern_adoption_pull_quote', 'pattern_adoption_steps_enumerated', 'unlinked_mentions', 'link_opportunities' ) === sn_health_suggest_supported_checks(), 'the supported-check list is one function, the seven keys the classic tab gated on' );
+hca_true( array( 'missing_alt', 'drift_time_phrases', 'orphaned_media', 'unlinked_mentions', 'link_opportunities' ) === sn_health_suggest_supported_checks(), 'the supported-check list is one function, the five keys the classic tab gates on' );
 $css = file_get_contents( __DIR__ . '/../assets/admin.css' );
 hca_true( 1 === preg_match( '/os-cluster > \.snt-suggest-panel,\s*os-cluster > \.snt-verdict-panel \{\s*flex: 1 1 100%;\s*min-width: 0;/', $css ), 'the Suggest and verdict panels fill an os-cluster cell (a flex host paints a child shrink-to-fit; the classic <td> does not)' );
 

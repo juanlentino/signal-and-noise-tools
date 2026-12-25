@@ -52,7 +52,7 @@ function snt_health_suggest_all_button_html( $count ) {
  * @return string[]
  */
 function sn_health_suggest_supported_checks() {
-	return array( 'missing_alt', 'drift_time_phrases', 'orphaned_media', 'pattern_adoption_pull_quote', 'pattern_adoption_steps_enumerated', 'unlinked_mentions', 'link_opportunities' );
+	return array( 'missing_alt', 'drift_time_phrases', 'orphaned_media', 'unlinked_mentions', 'link_opportunities' );
 }
 
 add_action( 'sn_admin_health_tab', 'sn_health_render_admin_tab' );
@@ -88,8 +88,7 @@ function snt_health_glance_cards( $scan ) {
 	$check_count = sn_health_check_total( $scan );
 	// Shared accessors (inc/health-summary.php) so this hero, the Dashboard-tab
 	// glance card + attention strip, and the Signal & Noise home widget never disagree.
-	$total    = sn_health_finding_total( $scan );
-	$advisory = sn_health_advisory_total( $scan );
+	$total = sn_health_finding_total( $scan );
 	// v8.0.4: the passed RATIO uses the RAW count split so it always agrees
 	// with the passing strip + findings section below (a check carrying
 	// advisories is not "passing"); the PILL keys off real findings only —
@@ -106,9 +105,6 @@ function snt_health_glance_cards( $scan ) {
 	$age          = ! empty( $scan['scanned_at'] ) ? human_time_diff( (int) $scan['scanned_at'], time() ) . ' ago' : 'age unknown';
 
 	$findings_meta = sprintf( 'across %d check%s', $check_count, 1 === $check_count ? '' : 's' );
-	if ( $advisory > 0 ) {
-		$findings_meta .= sprintf( ' · %d advisor%s', $advisory, 1 === $advisory ? 'y' : 'ies' );
-	}
 
 	// v11.12.1: name EVERY bucket that is not in the numerator, not just the
 	// report-only one. "17 / 21 · 2 report-only not counted" left two checks
@@ -238,10 +234,9 @@ function sn_health_render_admin_tab() {
 		}
 	}
 
-	// ── Findings: faults grouped by family, advisories folded (IA H5). The
-	// section moved to inc/health-render-findings.php when the loop grew a
-	// second shape; this file keeps the glance, the run-scan card, and the
-	// three-way split. ──
+	// ── Findings, grouped by family (IA H5). The section lives in
+	// inc/health-render-findings.php; this file keeps the glance, the run-scan
+	// card, and the three-way split. ──
 	sn_health_render_findings_section( $with_findings, $ai_available, $suggest_supported_checks );
 
 	// ── Reports: report-only payloads, between the findings that demand action
@@ -439,16 +434,6 @@ function sn_health_suggest_cell_attrs( $check_key, $finding ) {
 		$attrs['data-check']     = $check_key;
 		$attrs['data-post-id']   = (int) ( $finding['subject_id'] ?? 0 );
 		$attrs['data-target-id'] = (int) ( $finding['target_id'] ?? 0 );
-	} elseif ( 'pattern_adoption_pull_quote' === $check_key || 'pattern_adoption_steps_enumerated' === $check_key ) {
-		// v4.3.0: pattern-adoption opportunities — rendered by snt_pattern_adoption_render_opportunities_section,
-		// not by this generic suggest_cell helper. This branch exists so the existing $suggest_supported_checks
-		// gate in sn_health_render_admin_tab doesn't trip if someone wires these check keys into the general
-		// findings table by accident. NOTE: the candidate row shape uses 'block_fingerprint' (not 'fingerprint')
-		// — verified against snt_pattern_adoption_detect_candidates() return shape.
-		$attrs['data-check']         = $check_key;
-		$attrs['data-post-id']       = (int) ( $finding['post_id'] ?? 0 );
-		$attrs['data-fingerprint']   = (string) ( $finding['block_fingerprint'] ?? '' );
-		$attrs['data-pattern-type']  = (string) ( $finding['pattern_type'] ?? '' );
 	}
 
 	return $attrs;

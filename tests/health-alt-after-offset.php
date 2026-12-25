@@ -2,10 +2,10 @@
 /**
  * The caption and heading an inline <img> is judged against.
  *
- * sn_health_caption_after_offset() and sn_health_heading_after_offset() read
- * the markup after an image: its own <figcaption>, and the heading a screen
- * reader announces next. Each case below gives the image tag the helpers start
- * after, and pins what both return.
+ * sn_health_extract_inline_imgs_with_alt() reads the markup after an image: its
+ * own <figcaption>, and the heading a screen reader announces next. Each case
+ * below gives an image tag and pins what the reader returns for it, and what
+ * sn_health_caption_after_offset() returns from just past that tag.
  *
  * The pins were taken from the byte-regex helpers first, then the helpers moved
  * onto core's Tag Processor. Every expectation that changed says, in its
@@ -52,7 +52,7 @@ $many_delimiters = str_repeat( '<!-- wp:group {"layout":{"type":"constrained"}} 
 $edge_comment = '<div>' . str_repeat( 'x', 1978 ) . '</div><h2>A<!-- ' . str_repeat( 'c', 200 ) . ' -->B</h2>';
 
 $cases = array(
-	// name => array( html, img tag the helpers start after, caption, heading ).
+	// name => array( html, img tag, caption, heading ).
 	'figure with a figcaption' => array(
 		'<figure><img src="a.png" alt="A"><figcaption>A caption</figcaption></figure><p>after</p>',
 		'<img src="a.png" alt="A">', 'A caption', '',
@@ -203,12 +203,10 @@ foreach ( $cases as $name => $case ) {
 	list( $html, $img, $want_caption, $want_heading ) = $case;
 	$at      = after_img( $html, $img );
 	$caption = sn_health_caption_after_offset( $html, $at );
-	$heading = sn_health_heading_after_offset( $html, $at );
 	ok( $want_caption === $caption, "caption: $name" . ( $want_caption === $caption ? '' : ' (got ' . var_export( $caption, true ) . ')' ) );
-	ok( $want_heading === $heading, "heading: $name" . ( $want_heading === $heading ? '' : ' (got ' . var_export( $heading, true ) . ')' ) );
 
-	// The with-alt reader answers the same for this image: it finds each image's
-	// figure in one pass and hands the helpers' walks only what they need.
+	// The reader finds each image's figure in one pass and hands the caption and
+	// heading walks only what they need.
 	preg_match( '/src="([^"]*)"/i', $img, $m );
 	$row = array();
 	foreach ( sn_health_extract_inline_imgs_with_alt( $html ) as $r ) {

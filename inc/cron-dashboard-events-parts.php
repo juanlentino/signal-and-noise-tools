@@ -146,13 +146,8 @@ function snt_cron_run_event_impl( $hook, $args = array() ) {
 	$elapsed_ms = ( microtime( true ) - $start ) * 1000;
 	$last_fired_ts = snt_cron_last_fired_for( $hook );
 
-	// v3.2.0: write a history row with the impl's own success/error
-	// values. The post-hook fires AFTER this (since we're still inside
-	// do_action_ref_array's after-hooks) so we set a global flag to
-	// skip the auto-record in snt_cron_history_post_cb and avoid a
-	// duplicate row.
+	// v3.2.0: write a history row with the impl's own success/error values.
 	if ( function_exists( 'snt_cron_history_record' ) ) {
-		$GLOBALS['__snt_cron_history_skip_auto'] = true;
 		snt_cron_history_record( $hook, is_array( $args ) ? $args : array(), $elapsed_ms, $success, $error );
 	}
 

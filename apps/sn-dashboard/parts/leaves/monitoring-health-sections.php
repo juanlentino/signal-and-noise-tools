@@ -7,8 +7,7 @@
  * down: the finding sentence, then the cards, the facts or the chips. The
  * passing checks and the checks that could not run used to sit behind a
  * disclosure; every figure they carried is painted here, open. The check card
- * (whose advisory rows were folded too) lives with its rows in
- * monitoring-health-rows.php.
+ * lives with its rows in monitoring-health-rows.php.
  *
  * @package SignalNoiseTools
  */
@@ -20,45 +19,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The findings: faults grouped by family, advisories after them, the groups
- * `sn_health_render_findings_section()` paints. One `<os-section>` per family
- * and one for the advisories, its hint as the section's description: the
- * dashboard sheet boxes every section body, so a family section inside a
+ * The findings, grouped by family: the groups
+ * `sn_health_render_findings_section()` paints. One `<os-section>` per family:
+ * the dashboard sheet boxes every section body, so a family section inside a
  * Findings section would be a box in a box (#1600).
  *
- * @param array<string,array> $faults       Non-advisory checks with findings.
- * @param array<string,array> $advisories   Advisory-tier checks with findings.
+ * @param array<string,array> $findings     Checks with findings.
  * @param bool                $ai_available Whether an AI provider is configured.
  * @return string
  */
-function health_findings_html( array $faults, array $advisories, $ai_available ) {
-	if ( empty( $faults ) && empty( $advisories ) ) {
+function health_findings_html( array $findings, $ai_available ) {
+	if ( empty( $findings ) ) {
 		return '';
 	}
 	$out     = '';
 	$grouped = function_exists( 'sn_health_group_checks_by_family' )
-		? sn_health_group_checks_by_family( $faults )
-		: array( 'other' => array( 'label' => __( 'Other checks', 'signal-and-noise-tools' ), 'checks' => $faults ) );
+		? sn_health_group_checks_by_family( $findings )
+		: array( 'other' => array( 'label' => __( 'Other checks', 'signal-and-noise-tools' ), 'checks' => $findings ) );
 	foreach ( $grouped as $family ) {
 		if ( empty( $family['checks'] ) ) {
 			continue;
 		}
 		$cards = '';
 		foreach ( $family['checks'] as $key => $check ) {
-			$cards .= health_finding_card_html( $key, $check, false, $ai_available );
+			$cards .= health_finding_card_html( $key, $check, $ai_available );
 		}
 		$out .= \snt_kit_section( (string) $family['label'], $cards );
-	}
-	if ( ! empty( $advisories ) ) {
-		$cards = '';
-		foreach ( $advisories as $key => $check ) {
-			$cards .= health_finding_card_html( $key, $check, true, $ai_available );
-		}
-		$out .= \snt_kit_section(
-			__( 'Advisories', 'signal-and-noise-tools' ),
-			$cards,
-			__( 'Surfaced, never alarming: these do not count toward the findings total, and a clean site can carry them indefinitely.', 'signal-and-noise-tools' )
-		);
 	}
 	return $out;
 }
