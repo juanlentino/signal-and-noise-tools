@@ -38,12 +38,7 @@ function snt_morning_brief_collect() {
 			$data['health'] = array(
 				'scanned_at' => (int) ( $scan['scanned_at'] ?? 0 ),
 				'findings'   => function_exists( 'sn_health_finding_total' ) ? sn_health_finding_total( $scan ) : 0,
-				// #1190: all four advisory keys live on the `worklist` surface
-				// (inc/health-check-surfaces.php); the default $surface = 'health'
-				// counts none of them, so this was structurally 0 forever.
-				// NULL counts every surface, matching what an agent-facing
-				// readout means by "how many advisories".
-				'advisories' => function_exists( 'sn_health_advisory_total' ) ? sn_health_advisory_total( $scan, null ) : 0,
+				'advisories' => function_exists( 'sn_health_advisory_total' ) ? sn_health_advisory_total( $scan ) : 0,
 				'checks'     => function_exists( 'sn_health_check_total' ) ? sn_health_check_total( $scan ) : count( (array) ( $scan['checks'] ?? array() ) ),
 			);
 		}

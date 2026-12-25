@@ -74,26 +74,16 @@ function sn_health_finding_total( $scan ) {
 /**
  * Total findings across advisory-tier checks only (the "N advisories" figure).
  *
- * ADVISORY IS A TIER, NOT A SURFACE — and that distinction is what v11.17.0
- * fixes. The tier is enumerated by key (sn_health_advisory_checks()); the
- * surface is where a check RENDERS. Since v11.13.0 all three advisory-tier
- * keys render on the `worklist` surface, so a total scoped to `health` could
- * never see one: this returned a structural 0 while the ability's own schema
- * pointed callers here for advisory counts. Zero read as "measured, none
- * found" when the truth was "not measured on this surface"
- * (see the realtime zero-vs-null rule).
+ * ADVISORY IS A TIER, NOT A SURFACE. The tier is enumerated by key
+ * (sn_health_advisory_checks()); the surface is where a check RENDERS. The
+ * advisory-tier keys render on the `worklist` surface, so this counts the tier
+ * wherever it lives and never narrows to one surface.
  *
- * The DEFAULT stays 'health', which the stored scan history records. Pass NULL
- * to count the tier wherever it lives — what an agent-facing readout means by
- * "how many advisories".
- *
- * @param array|null  $scan    A sn_health_last_scan() array (or null / non-array).
- * @param string|null $surface Surface to narrow to, or NULL for every surface.
+ * @param array|null $scan A sn_health_last_scan() array (or null / non-array).
  * @return int
  * @since 8.0.4
  */
-function sn_health_advisory_total( $scan, $surface = 'health' ) {
-	$scan  = ( null === $surface ) ? $scan : sn_health_scan_for_surface( $scan, $surface );
+function sn_health_advisory_total( $scan ) {
 	$total = 0;
 	if ( ! is_array( $scan ) ) {
 		return $total;
