@@ -2,7 +2,7 @@
 /**
  * Asset-contract tests for the v8.5.0 clamp + collapse behavior: the CSS
  * hides rows past the clamp and dresses a collapsible panel's native
- * <details>; the JS toggles the clamp and announces a panel's opening.
+ * <details>; the JS toggles the clamp.
  *
  * Run: php tests/analytics-clamp-asset.php
  * @since plugin v8.5.0
@@ -42,8 +42,6 @@ ok( 1 === preg_match( '/details\.sn-an-postbox > summary\.postbox-header:focus-v
 echo "\nTest: JS contracts\n";
 ok( false !== strpos( $js, 'sn-an-viewall' ), 'JS handles the view-all toggle' );
 ok( false !== strpos( $js, 'sn-an-clamp--open' ), 'JS flips the open class' );
-ok( false !== strpos( $js, "matches( 'details[data-sn-an-collapsible]' )" ), 'JS listens to the collapsible panels\' own disclosure' );
-ok( 1 === preg_match( "/addEventListener\\( 'toggle', function[\\s\\S]*?sn-an-panel-open[\\s\\S]*?\\}, true \\);/", $js ), 'an open fires sn-an-panel-open (the uptime lazy-detail hook) from a capture-phase toggle listener: toggle does not bubble' );
 ok( false === strpos( $js, 'localStorage' ) && false === strpos( $js, 'sn-an-toggle' ) && false === strpos( $js, 'sn-an-collapsed' ), 'no per-browser state and no hand-rolled toggle: the page\'s own open attribute is the state, as for every other fold' );
 
 echo "\nResult: $pass passed, $fail failed.\n";

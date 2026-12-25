@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * data tables in the main column, status readouts in the rail; see
  * inc/admin-shell.php). The Commits <tbody> is the live region
  * assets/provenance-admin.js hydrates by polling /status; it carries the
- * data-endpoint/data-nonce/data-ledger the poller reads.
+ * data-endpoint/data-ledger the poller reads.
  *
  * The dispatcher wraps this callback in <div class="sn-section"> (the leaf is
  * registered 'wide'), so this renderer adds NO outer wrapper of its own.

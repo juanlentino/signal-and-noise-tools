@@ -154,7 +154,8 @@ if ( ! function_exists( 'wp_register_style' ) ) {
 }
 if ( ! function_exists( 'wp_register_script' ) ) {
 	function wp_register_script( $handle, $src, $deps = array(), $ver = false, $args = array() ) {
-		$GLOBALS['__pv_reg'][ 'script:' . $handle ] = $src;
+		$GLOBALS['__pv_reg'][ 'script:' . $handle ]  = $src;
+		$GLOBALS['__pv_deps'][ 'script:' . $handle ] = $deps;
 		return true; }
 }
 if ( ! function_exists( 'wp_enqueue_style' ) ) {
@@ -430,6 +431,7 @@ $GLOBALS['__pv_enq'] = array();
 sn_prov_admin_enqueue( 'toplevel_page_sn-theme-options' );  // a plugin page hook
 ad_true( in_array( 'sn-provenance-admin', $GLOBALS['__pv_enq'], true ), 'assets enqueued on the plugin screen' );
 ad_true( isset( $GLOBALS['__pv_reg']['style:sn-provenance-admin'], $GLOBALS['__pv_reg']['script:sn-provenance-admin'] ) && false !== strpos( (string) $GLOBALS['__pv_reg']['script:sn-provenance-admin'], 'assets/provenance-admin.js' ), 'registered by sn_prov_admin_register_assets() first -- the one registrar the S&N Dashboard host window calls too' );
+ad_eq( array( 'wp-api-fetch' ), $GLOBALS['__pv_deps']['script:sn-provenance-admin'], 'the script asks for wp-api-fetch, which it checks through' );
 sn_prov_admin_register_assets();
 ad_eq( 2, count( $GLOBALS['__pv_reg'] ), 'the registrar is idempotent: a second call registers nothing twice' );
 $GLOBALS['__pv_enq'] = array();
@@ -451,20 +453,6 @@ ad_true( false !== strpos( $html, '>Commits<' ), 'Commits fieldset heading prese
 ad_true( false !== strpos( $html, 'widefat striped' ), 'renders the commits table' );
 ad_true( false !== strpos( $html, 'sn-prov-live' ), 'renders the aria-live commits tbody' );
 ad_true( false !== strpos( $html, 'data-endpoint' ), 'live tbody carries the status data-endpoint' );
-ad_true( false !== strpos( $html, 'data-nonce' ), 'live tbody carries the wp_rest data-nonce' );
-// #1601: the data-nonce is painted once at render and never rewritten, so a
-// window open past the nonce window polled with a stale one and the table
-// read "Status check failed (HTTP 403)" every 30 s. Inside the station the
-// poll rides wp.os.fetch (Stable: the heartbeat-refreshed nonce, stamped at
-// call time); the hand-set header is the classic tab's fallback only.
-$prov_js = (string) file_get_contents( __DIR__ . '/../assets/provenance-admin.js' );
-ad_true( 1 === preg_match( '/window\.wp\.os\.fetch\(endpoint, \{[^}]*\}, \{ silent: true \}\)/', $prov_js ), 'the poll rides the shell\'s fetch when present, silent: a 30 s tick is not the owner\'s activity' );
-ad_eq( 1, substr_count( $prov_js, 'X-WP-Nonce' ), 'the hand-set X-WP-Nonce header survives on the classic fallback branch only (count 1)' );
-// Count 1 alone passed against a shell branch that sent `headers: hdr` with
-// the stale nonce in a variable and a bare fetch on the fallback, the exact
-// 403 this closes. The one literal must sit on the fallback line itself.
-ad_true( false !== strpos( $prov_js, ": fetch(endpoint, { headers: { 'X-WP-Nonce': live.getAttribute('data-nonce') } })" ), 'the one X-WP-Nonce literal is the classic fallback line, the else of the shell ternary' );
-ad_true( false !== strpos( $prov_js, "typeof window.wp.os.fetch === 'function'" ), 'the shell seam is a typeof guard: the classic tab has no shell' );
 ad_true( false !== strpos( $html, 'AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=' ), 'publishes the Ed25519 public key from the option' );
 ad_true( false === strpos( $html, 'sn-card-grid' ), 'no foreign card-grid markup remains' );
 
@@ -588,7 +576,6 @@ $html2 = ob_get_clean();
 unset( $_GET['sn_prov_reanchor'] );
 ad_true( false !== strpos( $html2, 'sn-glance' ), 'still renders the first-glance hero' );
 ad_true( false !== strpos( $html2, 'data-endpoint' ), 'live tbody keeps the status data-endpoint' );
-ad_true( false !== strpos( $html2, 'data-nonce' ), 'live tbody keeps the wp_rest data-nonce' );
 ad_true( false !== strpos( $html2, 'sn-prov-live' ), 'keeps the aria-live commits region' );
 ad_true( false !== strpos( $html2, 'sn-fieldset' ), 'renders the .sn-fieldset block layout' );
 ad_true( false !== strpos( $html2, 'widefat striped' ), 'renders the commits list table' );

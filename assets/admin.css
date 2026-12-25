@@ -58,13 +58,6 @@
 	margin-bottom: var(--sn-space-1);
 }
 
-.sn-card-grid {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--sn-space-3);
-	align-items: flex-start;
-}
-
 .sn-helper {
 	color: var(--sn-text-muted);
 	font-size: 0.85em;
@@ -333,25 +326,6 @@
 /* The pill sits flush-left under the value; keep it from stretching full-width. */
 .sn-glance-card .sn-pill {
 	align-self: flex-start;
-}
-
-/* ─── Dashboard glance: intentional 2×5 grid (10 cards) ──────────────────────
-   The Dashboard tab pins its glance grid to exactly five columns (two rows of
-   five) instead of the shared auto-fit flow, scoped via .sn-dash-glance so the
-   shared .sn-glance (the Provenance panel's 4-card hero and every other section)
-   keeps its responsive auto-fit. Reflows 5 → 3 → 2 → 1 as the content area
-   narrows (laptops, the Desktop Mode portal, mobile). */
-.sn-dash-glance .sn-glance {
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-@media (max-width: 1300px) {
-	.sn-dash-glance .sn-glance { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 850px) {
-	.sn-dash-glance .sn-glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 550px) {
-	.sn-dash-glance .sn-glance { grid-template-columns: 1fr; }
 }
 
 /* ─── Fieldset card (Identity, Login redesigned forms) ──────── */
@@ -729,16 +703,6 @@
 	max-width: 580px;
 }
 
-.sn-sameas-empty input {
-	background: rgba(0,0,0,0.015);
-	border-style: dashed;
-}
-
-.sn-sameas-empty input::placeholder {
-	color: rgba(0,0,0,0.35);
-	font-style: italic;
-}
-
 /* ─── Status box (Login tab) ─────────────────────────────────── */
 
 .sn-status-box {
@@ -967,29 +931,6 @@
 	}
 }
 
-/* ─── Post-edit screen meta box (v1.10.0) ───────────────────── */
-
-/* The meta box renders inside #sn_post_settings .inside provided by
-   WP. Fields inside the meta box ignore the absolute width caps
-   from .sn-field-w-* because the surrounding panel is narrower
-   than the desktop admin page. */
-#sn_post_settings .sn-post-settings {
-	padding: 0;
-}
-
-#sn_post_settings .sn-field {
-	margin: 0 0 var(--sn-space-3);
-}
-
-#sn_post_settings .sn-field:last-child {
-	margin-bottom: 0;
-}
-
-#sn_post_settings .sn-field-label {
-	font-size: 0.85em;
-	margin-bottom: 4px;
-}
-
 /* Inline label variant — checkbox + text on one line. */
 .sn-field-label--inline {
 	display: flex;
@@ -997,25 +938,6 @@
 	gap: 6px;
 	font-weight: 500;
 	cursor: pointer;
-}
-
-#sn_post_settings .sn-field input[type="text"],
-#sn_post_settings .sn-field input[type="url"],
-#sn_post_settings .sn-field textarea {
-	width: 100%;
-	max-width: 100%;
-	font-size: 0.88em;
-}
-
-#sn_post_settings .sn-field textarea {
-	min-height: 60px;
-	resize: vertical;
-}
-
-#sn_post_settings .sn-field-helper {
-	font-size: 0.78em;
-	margin-top: 4px;
-	line-height: 1.4;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1228,60 +1150,6 @@
 	margin: 0 0 var(--sn-space-2);
 }
 
-/* ─── Deploy list ────────────────────────────────────────────────────────
-   Replaces the 6-column table from v1.13.0. Compact rows, positional
-   readability, no header row needed at this density. */
-.sn-deploy-list {
-	list-style: none;
-	margin: 0 0 1.5em;
-	padding: 0;
-	border-top: 1px solid #e0e0e0;
-}
-.sn-deploy-row {
-	display: grid;
-	grid-template-columns: 28px 70px 1fr 70px 110px 24px;
-	gap: 12px;
-	align-items: center;
-	padding: 8px 4px;
-	border-bottom: 1px solid #e0e0e0;
-	font-size: 13px;
-}
-.sn-deploy-row__status {
-	font-size: 14px;
-	font-weight: 600;
-	text-align: center;
-}
-.sn-deploy-row__status--ok   { color: var(--sn-ok, #0a5a1a); }
-.sn-deploy-row__status--err  { color: var(--sn-err, #8b1a1a); }
-.sn-deploy-row__status--warn { color: var(--sn-warn, #6e4d00); }
-.sn-deploy-row__repo {
-	color: var(--sn-text-muted, #646970);
-	font-size: 12px;
-}
-.sn-deploy-row__ref {
-	color: var(--sn-text, #1d2327);
-}
-.sn-deploy-row__duration,
-.sn-deploy-row__when {
-	color: var(--sn-text-muted, #646970);
-	font-size: 12px;
-	text-align: right;
-}
-.sn-deploy-row__link {
-	text-align: right;
-	text-decoration: none;
-	color: var(--sn-link, #2271b1);
-}
-@media (max-width: 782px) {
-	.sn-deploy-row {
-		grid-template-columns: 24px 60px 1fr 90px;
-	}
-	.sn-deploy-row__duration,
-	.sn-deploy-row__link {
-		display: none;
-	}
-}
-
 /* ─── Dashboard attention strip (Phase 1) ────────────────────────────────
    One bg-warning row surfaced only when something is off (health findings,
    DB overrides, cron orphans, stale scan, failed deploy). Uses the WP-native
@@ -1300,69 +1168,8 @@
 	list-style: disc;
 }
 
-/* ─── Dashboard lower row: two columns (Phase 1) ─────────────────────────
-   Recent deploys (wider) beside the Maintenance action grid. Collapses to a
-   single column on narrower viewports (and in the Desktop Mode portal). The
-   maintenance grid gets a dashboard-scoped width bump so its action cards fill
-   the column instead of floating at the shared .sn-card 260px cap (which other
-   tabs still rely on). */
-.sn-dash-cols {
-	display: grid;
-	grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-	gap: 24px;
-	align-items: start;
-}
-.sn-dash-cols__main,
-.sn-dash-cols__side {
-	min-width: 0;
-}
-.sn-card-grid--dash .sn-card {
-	max-width: 340px;
-	flex: 1 1 220px;
-}
-@media (max-width: 1000px) {
-	.sn-dash-cols {
-		grid-template-columns: 1fr;
-	}
-}
-
-/* ─── Single-line API summary ────────────────────────────────────────────
-   Replaces the over-engineered API limits table from v1.13.0. Promotes
-   to a notice-warning above the hero only if any host is critical. */
-.sn-api-summary {
-	margin: 0;
-	padding: 10px 14px;
-	background: #f6f7f7;
-	border: 1px solid #e0e0e0;
-	border-radius: 4px;
-	font-size: 13px;
-	color: var(--sn-text, #1d2327);
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px 14px;
-	align-items: center;
-}
-.sn-api-summary__item {
-	white-space: nowrap;
-}
-.sn-api-summary__item--crit {
-	color: var(--sn-err, #8b1a1a);
-	font-weight: 600;
-}
-.sn-api-summary__item--warn {
-	color: var(--sn-warn, #6e4d00);
-}
-.sn-api-summary__sep {
-	color: var(--sn-border, #c3c4c7);
-}
-
 /* ─── Override details (Dashboard diagnostics) ───────────────────────────
    Tightened from the previous inline-styled <details> block. */
-/* A date that must not break across lines (Broken links' last hit, 2026.10.4). */
-.sn-nowrap {
-	white-space: nowrap;
-}
-
 /* The override names, open under their heading (2026.10.4 audit: the fold
    said "click to expand" on a box that was already open). */
 .sn-override-list {
@@ -1540,11 +1347,6 @@ a.sn-link-card__title::after {
    top spacing so they don't visually fuse to the previous input. */
 .sn-sameas-extra {
 	margin-top: 6px;
-}
-
-/* Match-table ID column — narrow numeric column. */
-.widefat .column-id {
-	width: 60px;
 }
 
 /* ─── Internal-scroll table wrapper (v3.8.6) ──────────────────────────────
@@ -1987,13 +1789,6 @@ os-cluster > .snt-verdict-panel {
 	font-weight: 500;
 }
 
-/* Spaced pill — adds right margin for pill groups rendered in a <p> with
-   foreach. Replaces: style="margin-right:0.5rem;" on .sn-pill spans in
-   insights-admin.php evidence-pills loop. */
-.sn-pill--spaced {
-	margin-right: 0.5rem;
-}
-
 /* ─── v9.x inline-style consolidation (round 2) ──────────────────────────
  *
  * Second pass promoting recurring inline style="" attributes to named
@@ -2028,9 +1823,6 @@ os-cluster > .snt-verdict-panel {
 }
 .snt-mt-1 {
 	margin-top: 1rem;
-}
-.snt-mt-2 {
-	margin-top: 2rem;
 }
 .snt-mb-1 {
 	margin-bottom: 1rem;
@@ -2317,10 +2109,6 @@ os-cluster > .snt-verdict-panel {
 	margin-top: 22px;
 	white-space: nowrap;
 }
-.sn-rsm-bullet .sn-rsm-controls,
-.sn-rsm-card-head .sn-rsm-controls {
-	margin-top: 22px;
-}
 .sn-rsm-controls .button-link {
 	color: #787c82;
 	text-decoration: none;
@@ -2490,87 +2278,6 @@ a.sn-glance-card:focus {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   v11.28.0 — Dashboard zones and the measurement strip.
-
-   State earns space: `ok` and `unknown` collapse to a line, `attention`
-   expands and leads. The `open` attribute is server-rendered, so the correct
-   shape is present on first paint with no flash.
-
-   Tokens, not literals, for border and radius: --sn-border is #c3c4c7 and
-   --sn-radius is 3px (the v8.0.3 crisp-console radius). No var() fallbacks
-   here — every token below is defined at :root in this same file, and a
-   fallback that disagrees with its token is worse than none.
-   ────────────────────────────────────────────────────────────────────────── */
-.sn-dash-zone {
-	border: 1px solid var(--sn-border);
-	border-radius: var(--sn-radius);
-	margin-bottom: var(--sn-space-2);
-}
-.sn-dash-zone-summary {
-	cursor: pointer;
-	padding: var(--sn-space-2) var(--sn-space-3);
-	display: flex;
-	gap: var(--sn-space-2);
-	align-items: baseline;
-}
-.sn-dash-zone-summary:hover { background: rgba(0, 0, 0, .02); }
-.sn-dash-zone-summary:focus-visible {
-	outline: 2px solid var(--sn-link);
-	outline-offset: -2px;
-}
-.sn-dash-zone-detail {
-	color: var(--sn-text-muted);
-	font-size: 12px;
-}
-.sn-dash-zone-body { padding: 0 var(--sn-space-3) var(--sn-space-3); }
-
-.sn-dash-zone--ok { border-color: #a8d5b5; background: #e6f4ea; }
-.sn-dash-zone--attention { border-color: #f0b4ae; background: #fce8e6; }
-/* Unknown is neither, and must not read as either: dashed and neutral,
-   because never-probed is not healthy and not broken. The dash is the
-   signal — it survives a monochrome print and a colour-blind reader, so
-   the third state does not depend on hue alone. */
-.sn-dash-zone--unknown {
-	border-style: dashed;
-	border-color: var(--sn-border);
-	background: #f6f7f8;
-}
-
-/* The strip never collapses — it has no state to fold. */
-.sn-dash-strip {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--sn-space-5);
-	padding: var(--sn-space-2) var(--sn-space-3);
-	border: 1px solid var(--sn-border);
-	border-radius: var(--sn-radius);
-}
-.sn-dash-fig-value { font-size: 16px; font-weight: 600; }
-.sn-dash-fig-label { color: var(--sn-text-muted); font-size: 12px; }
-/* An em dash on its own reads as data at a glance. Dimming is what tells a
-   reader the figure was never measured rather than measured as nothing. */
-.sn-dash-fig--unmeasured .sn-dash-fig-value {
-	color: var(--sn-text-muted);
-	font-weight: 400;
-}
-
-@media (max-width: 600px) {
-	/* Views is the hero — it carries the only sparkline — so it takes a full
-	   row and the remaining four fall into a 2x2. One plus four, no orphan:
-	   this reflow is what enforces the five-figure cap, not taste. */
-	.sn-dash-strip {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--sn-space-1) var(--sn-space-3);
-	}
-	.sn-dash-fig--hero {
-		grid-column: 1 / -1;
-		padding-bottom: var(--sn-space-2);
-		border-bottom: 1px solid var(--sn-border);
-	}
-}
-
-/* ──────────────────────────────────────────────────────────────────────────
    v11.30.0 — The Dashboard screen. "The quiet instrument."
 
    Derived from Stephen Few's rules for at-a-glance monitoring and Google's SRE
@@ -2649,7 +2356,6 @@ a.sn-glance-card:focus {
    hairlines separate within a card. */
 .sn-scr__signals {
 	display: grid;
-	grid-template-columns: repeat( auto-fit, minmax( 150px, 1fr ) );
 	background: var(--sn-surface);
 	border: 1px solid var(--sn-border);
 	border-radius: 6px;
@@ -2677,7 +2383,6 @@ a.sn-glance-card:focus {
 	font-weight: 600;
 	line-height: 1.05;
 	letter-spacing: -.02em;
-	font-variant-numeric: tabular-nums;
 }
 .sn-sig__sub { font-size: 14px; font-weight: 400; font-style: normal; color: var(--sn-text-muted); }
 /* An em dash is not a value: an unmeasured signal must never read as data. */
@@ -2692,20 +2397,11 @@ a.sn-glance-card:focus {
 	border: 1px solid var(--sn-border);
 	border-radius: 6px;
 	box-shadow: 0 1px 2px rgba( 16, 24, 40, .05 ), 0 1px 3px rgba( 16, 24, 40, .04 );
-	padding: var(--sn-space-3) var(--sn-space-4) var(--sn-space-4);
 	margin: 0 0 var(--sn-space-5);
 }
-.sn-stage__head {
-	font-size: 11px;
-	text-transform: uppercase;
-	letter-spacing: .07em;
-	color: var(--sn-text-muted);
-	margin: 0 0 var(--sn-space-1);
-	font-weight: 600;
-}
-.sn-trend { display: block; width: 100%; height: 120px; }
+.sn-trend { display: block; width: 100%; height: 132px; }
 .sn-trend__grid { stroke: var(--sn-border); stroke-width: 1; opacity: .55; }
-.sn-trend__area { fill: var(--sn-link); fill-opacity: .08; stroke: none; }
+.sn-trend__area { fill: url( #sn-trend-fill ); fill-opacity: .08; stroke: none; }
 .sn-trend__line {
 	fill: none;
 	stroke: var(--sn-link);
@@ -2714,16 +2410,9 @@ a.sn-glance-card:focus {
 	stroke-linecap: round;
 	vector-effect: non-scaling-stroke;
 }
-.sn-trend__end { fill: var(--sn-link); }
 
 /* Systems: every check and component, always readable, grey when healthy. */
-/* A FIXED column count, not auto-fit. auto-fit sizes columns to the container,
-   so twelve systems wrapped 9 + 3 and the short last row left border stubs
-   hanging into empty space. Six columns divides 12 exactly at desktop widths;
-   the media queries step it down so the grid stays full at every size. */
 .sn-scr__systems {
-	display: grid;
-	grid-template-columns: repeat( 6, minmax( 0, 1fr ) );
 	background: var(--sn-surface);
 	border: 1px solid var(--sn-border);
 	border-radius: 6px;
@@ -2749,7 +2438,6 @@ a.sn-glance-card:focus {
 }
 .sn-sys__v {
 	font-size: 13px;
-	font-variant-numeric: tabular-nums;
 	color: var(--sn-text);
 	text-decoration: none;
 	overflow: hidden;
@@ -2765,14 +2453,10 @@ a.sn-glance-card:focus {
 
 /* Detail: columns of hairline rows. No cards — see DATA-PIXEL RATIO above. */
 .sn-scr__detail {
-	display: grid;
-	grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) );
-	gap: var(--sn-space-4) var(--sn-space-5);
 	background: var(--sn-surface);
 	border: 1px solid var(--sn-border);
 	border-radius: 6px;
 	box-shadow: 0 1px 2px rgba( 16, 24, 40, .05 ), 0 1px 3px rgba( 16, 24, 40, .04 );
-	padding: var(--sn-space-4);
 	margin: 0 0 var(--sn-space-5);
 }
 .sn-scr__col { min-width: 0; }
@@ -2850,16 +2534,6 @@ a.sn-ops__label { text-decoration: none; }
 	background: var(--sn-border); display: inline-block; align-self: center;
 }
 
-/* Cards own their padding via the head/body split now. The two that used to BE
-   grids must become blocks: with a header child added, a grid container lays the
-   header out as a CELL and the real grid as another, which collapsed the systems
-   wall into a single column. */
-.sn-stage__trend,
-.sn-scr__systems,
-.sn-scr__detail {
-	padding: 0;
-	display: block;
-}
 /* v11.31.2 — THE LAST ROW FILLS ITSELF.
    A fixed 6-column grid holding 11 cells leaves a twelfth slot empty, and
    because each cell draws its own right and bottom hairline the hole reads as
@@ -2970,10 +2644,8 @@ a.sn-ops__label { text-decoration: none; }
 	color: var(--sn-text-muted);
 	pointer-events: none;
 }
-.sn-trend { height: 132px; }
 .sn-trend__stop-a { stop-color: var(--sn-link); stop-opacity: .16; }
 .sn-trend__stop-b { stop-color: var(--sn-link); stop-opacity: .01; }
-.sn-trend__area { fill: url( #sn-trend-fill ); }
 .sn-trend__end { fill: var(--sn-link); stroke: var(--sn-surface); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .sn-trend__axis {
 	display: flex;
@@ -3034,10 +2706,9 @@ a.sn-ops__label:hover, .sn-sys__v[href]:hover { text-decoration: underline; }
    dashboard, which never loads this file. */
 
 /* Side-by-side analytics panels (v13.82.0) — see snt_an_cols_open().
-   A FOURTH column primitive, deliberately: .sn-2col wraps content divs,
-   .sn-2up wraps settings blocks and .sn-dash-cols wraps a main/side pair —
-   none of them wraps .postbox, which needs the margin reset below. The
-   min-width guard is borrowed from .sn-2col__col.
+   A THIRD column primitive, deliberately: .sn-2col wraps content divs and
+   .sn-2up wraps settings blocks; neither wraps .postbox, which needs the
+   margin reset below. The min-width guard is borrowed from .sn-2col__col.
    auto-fit + minmax(min(100%, 360px), 1fr) is the idiom already used by the
    settings fieldsets above: it collapses to one column on a narrow admin screen
    with no media query, and min(100%, …) keeps it from overflowing a container
@@ -3089,22 +2760,6 @@ a.sn-ops__label:hover, .sn-sys__v[href]:hover { text-decoration: underline; }
 	.snt-suggest-textarea,
 	.sn-rsm-items,
 	.sn-gsc-settings textarea {
-		font-size: 16px;
-	}
-}
-
-/* ─── iOS zoom: the one control the block above does not reach ──────────────
- * assets/admin.css already re-raises .snt-modal-textarea, .snt-suggest-textarea,
- * .sn-rsm-items and .sn-gsc-settings textarea at 782px, and core's own
- * `textarea, input { font-size: 16px }` covers the plain cases. Neither reaches
- * these: an id + class + attribute selector (1,2,1) outranks core's 0,0,1, so
- * the post-settings fields stayed at 0.88em and WebKit zoomed on focus without
- * zooming back out. Fixes #1018.
- */
-@media screen and (max-width: 782px) {
-	#sn_post_settings .sn-field input[type="text"],
-	#sn_post_settings .sn-field input[type="url"],
-	#sn_post_settings .sn-field textarea {
 		font-size: 16px;
 	}
 }

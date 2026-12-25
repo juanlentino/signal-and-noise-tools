@@ -130,7 +130,6 @@ html[data-os-mode="mobile"] .snt-subbar > .os-app-list__toolbar-left > os-segmen
    release. */
 .snt-app[data-os-app="sn-dashboard"][data-snt-tab="dashboard"] os-app-frame > .snt-leaf,
 .snt-app[data-os-app="sn-dashboard"] os-app-frame > .snt-leaf:has( os-table ),
-.snt-app[data-os-app="sn-dashboard"] os-app-frame > .snt-leaf:has( .snt-table-wrap ),
 .snt-app[data-os-app="sn-dashboard"] os-app-frame > .snt-leaf:has( os-row ),
 .snt-app[data-os-app="sn-dashboard"] os-app-frame > .snt-leaf:has( os-grid ),
 .snt-app[data-os-app="sn-dashboard"] os-app-frame > .snt-leaf:has( os-form os-field-row ),
@@ -509,8 +508,7 @@ os-button.snt-home__action:hover {
 	--os-ui-button-padding: 10px;
 }
 
-.snt-home__refresh::part( button ),
-.snt-leaf-refresh::part( button ) { min-height: 44px; min-width: 44px; }
+.snt-home__refresh::part( button ) { min-height: 44px; min-width: 44px; }
 
 /* ══════════════════════════════════════════════════════════════════════════
  * Section Rhythm & Headings

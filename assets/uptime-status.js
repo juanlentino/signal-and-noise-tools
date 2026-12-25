@@ -2,12 +2,9 @@
  * S&N Uptime status panel loader (v8.2.0; detail monitor v8.4.0).
  *
  * Populates every [data-sn-uptime-status] mount from ONE call to the
- * readonly signal-noise/uptime-status ability via sntAbilityRun. Two mount
- * flavors: plain status lists (the Signal & Noise widget's Uptime section + the
- * Webhooks-tab rail) and [data-sn-uptime-detail] (the Analytics page
- * monitor: table with availability windows + response times, plus the
- * incidents log). If ANY detail mount is on the page the single call is
- * upgraded to detail=true and every mount is fed from the same payload.
+ * readonly signal-noise/uptime-status ability via sntAbilityRun. The detail
+ * table and the incidents log load on the first opening of the Uptime card
+ * (details.sn-an-uptime), into [data-sn-uptime-lazy-detail].
  * Renders stay zero-cost server-side; the Better Stack round trips happen
  * behind the ability's tiered transients. All API-derived strings land via
  * textContent, never innerHTML.
@@ -220,15 +217,9 @@
 		mounts.forEach( function ( m ) {
 			m.setAttribute( PAINTED, '1' );
 		} );
-		var wantsDetail = scope.querySelector( '[data-sn-uptime-detail]' ) !== null;
-		var input = wantsDetail ? { detail: true } : undefined;
-		window.sntAbilityRun( 'signal-noise/uptime-status', input ).then( function ( data ) {
+		window.sntAbilityRun( 'signal-noise/uptime-status' ).then( function ( data ) {
 			mounts.forEach( function ( m ) {
-				if ( m.hasAttribute( 'data-sn-uptime-detail' ) ) {
-					paintDetail( m, data || {} );
-				} else {
-					paint( m, data || {} );
-				}
+				paint( m, data || {} );
 			} );
 		} ).catch( function () {
 			mounts.forEach( function ( m ) {
@@ -240,11 +231,7 @@
 
 	// Lazy detail: fetch the detail tier on FIRST reveal, once. v9.37.0 (D1):
 	// the merged rail Uptime card is a native <details> — bind its toggle in
-	// the capture phase ('toggle' does not bubble). The sn-an-panel-open
-	// listener serves a collapsible analytics panel (a native <details> since
-	// 2026-11-10; assets/admin.js announces its opening). The eager [data-sn-uptime-detail]
-	// path in boot() still serves any surface that wants detail at load; the
-	// Analytics page ships none.
+	// the capture phase ('toggle' does not bubble).
 	function loadLazyDetail( mount ) {
 		if ( ! mount || mount.hasAttribute( 'data-sn-uptime-loaded' ) || 'function' !== typeof window.sntAbilityRun ) {
 			return;
@@ -265,10 +252,6 @@
 		}
 		loadLazyDetail( d.querySelector( '[data-sn-uptime-lazy-detail]' ) );
 	}, true );
-
-	document.addEventListener( 'sn-an-panel-open', function ( e ) {
-		loadLazyDetail( e.target.querySelector( '[data-sn-uptime-lazy-detail]' ) );
-	} );
 
 	if ( 'loading' === document.readyState ) {
 		document.addEventListener( 'DOMContentLoaded', function () {

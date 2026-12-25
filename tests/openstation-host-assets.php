@@ -1,8 +1,7 @@
 <?php
 /**
- * Standalone test: the OpenStation host's two client-side halves —
- * assets/os-host.js (new) and the `window.snAdmin.init( root )` seam added to
- * assets/admin.js.
+ * Standalone test: the OpenStation host script (assets/os-host.js), the leaf
+ * scripts it re-arms, and assets/admin.js, which only the classic pages load.
  *
  * WHY SOURCE PINS. Both files are behaviour the BROWSER runs; there is no DOM
  * in this suite and no build step in this plugin, so what can be proven here is
@@ -12,14 +11,9 @@
  *   - an inline `<script>` that arrived through innerHTML is inert forever
  *     unless the node is RE-CREATED, so `data-snt-exec` → fresh node → marked
  *     `data-snt-ran` is the whole mechanism, not an implementation detail;
- *   - admin.js binds on DOMContentLoaded, which fired before the window ever
- *     opened, so the seam and the marker that keeps it idempotent are the only
- *     reason a leaf's section tabs work twice;
  *   - a hidden document is never painted and never fires a frame, so the
  *     debounce needs BOTH `requestAnimationFrame` and a timer;
- *   - the order inside one pass is load-bearing: the seam hides every section
- *     panel but the active one, so an anchor scrolled to before it runs lands
- *     on a node that is about to be hidden.
+ *   - the order inside one pass is load-bearing: scripts, anchor, paint event.
  *
  * The regions are extracted BALANCED (brace-matched from the function's own
  * opening brace), never "up to the first `} );`": a first-terminator cut reads
@@ -145,7 +139,7 @@ function snt_js_code( $js ) {
 $host_path  = __DIR__ . '/../assets/os-host.js';
 $admin_path = __DIR__ . '/../assets/admin.js';
 
-echo "openstation-host-assets suite — the host script and the admin.js seam\n";
+echo "openstation-host-assets suite — the host script and the leaf scripts\n";
 
 echo "\nGroup 0: the files are there and readable (a missing file must not read as a clean sweep)\n";
 ok( is_file( $host_path ), 'assets/os-host.js exists' );
@@ -189,16 +183,12 @@ ok( false !== strpos( $schedule, 'setTimeout' ), 'AND a timer does, since a hidd
 ok( false !== strpos( $schedule, 'pending.delete( root )' ), 'whichever fires first clears the latch, so the loser is a no-op instead of a second pass' );
 ok( snt_has_all( $schedule, array( 'anchors.set( root, anchor )', 'anchors.get( root )', 'anchors.delete( root )' ) ), 'the anchor rides a WeakMap from the effect to its pass, and the latest effect wins' );
 
-echo "\nGroup 3: the three things a pass does, in the order that works\n";
+echo "\nGroup 3: what a pass does, in the order that works\n";
 $pass_fn = snt_region( $host, 'function pass(' );
 ok( '' !== $pass_fn, 'VACUITY: pass() is extracted' );
 $i_scripts = strpos( $pass_fn, 'runScripts(' );
-$i_seam    = strpos( $pass_fn, 'snAdmin.init(' );
 $i_anchor  = strpos( $pass_fn, 'scrollToAnchor(' );
-ok( false !== $i_scripts && false !== $i_seam && false !== $i_anchor, 'a pass re-runs scripts, calls the admin.js seam, and lands the anchor' );
-ok( false !== $i_scripts && false !== $i_seam && $i_scripts < $i_seam, 'scripts run BEFORE the seam — a leaf script may create the markup the seam binds' );
-ok( false !== $i_seam && false !== $i_anchor && $i_seam < $i_anchor, 'the seam runs BEFORE the anchor — it hides every section panel but the active one, and a scroll into a panel about to be hidden lands nowhere' );
-ok( false !== strpos( $pass_fn, 'window.snAdmin && typeof window.snAdmin.init === \'function\'' ), 'the seam is called only when admin.js published it: os-host.js depends on nothing else' );
+ok( false !== $i_scripts && false !== $i_anchor && $i_scripts < $i_anchor, 'a pass re-runs scripts, then lands the anchor' );
 
 echo "\nGroup 4: an innerHTML-painted script is re-created so it executes\n";
 $scripts_fn = snt_region( $host, 'function runScripts(' );
@@ -232,69 +222,14 @@ ok( false === strpos( $host, 'fetch(' ), 'no fetch: this file knows no endpoint'
 ok( false === strpos( $host, '/wp-abilities/' ), 'no ability path literal (the assets-wide transport guard in tests/ability-run-client.php says the same thing; said here too, at the file that would be tempted)' );
 ok( false === strpos( $host, 'XMLHttpRequest' ), 'no XHR either' );
 
-echo "\nGroup 7: admin.js publishes an idempotent, root-scoped seam\n";
-ok( false !== strpos( $admin, 'window.snAdmin = window.snAdmin || {};' ), 'the seam object is merged onto, never replaced' );
-ok( false !== strpos( $admin, 'window.snAdmin.init = init;' ), 'window.snAdmin.init is the published entry point' );
-$init_fn = snt_region( $admin, 'function init( root )' );
-ok( '' !== $init_fn, 'VACUITY: init() is extracted' );
-ok( false !== strpos( $init_fn, 'root || document' ), 'init( root ) defaults to document, so the classic page keeps its old scope exactly' );
-ok( snt_has_all( $init_fn, array( 'initSectionTabs( scope )', "scope.querySelector( '.sn-identity-form' )", 'initDirtyTracking( form )', 'initAddRowButton( form )' ) ), 'init() does everything DOMContentLoaded used to do — section tabs first, then the Identity form\'s dirty-tracking and add-row button' );
-ok( false === strpos( $init_fn, 'document.querySelector' ), 'and does it INSIDE the given root: an unscoped query would reach another desktop window\'s leaf' );
-
-echo "\nGroup 7b: the idempotence marker is a WeakSet, because the runtime DELETES attributes\n";
-// The window paints by MORPH: `zt()` (offset 26198 of desktop-mode's
-// app-runtime.min.js) removes every attribute the server's node does not
-// carry, while `Se()` reuses the node — so a `data-snt-init` attribute was
-// gone by the next paint and the seam bound the SAME button a second time
-// (two rows per click, then three). A WeakSet is out of the patcher's reach.
-ok( false === strpos( $admin, "'data-snt-init'" ), 'admin.js never passes `data-snt-init` to a DOM call — the attribute marker the patcher deleted is GONE, not merely supplemented' );
-ok( false === strpos( $host, "'data-snt-init'" ), '...and neither does os-host.js' );
-ok( snt_has_all( $admin, array( 'var boundNavs', 'var boundForms', 'var boundButtons', 'new WeakSet()' ) ), 'the three bind-once registries are module-scope WeakSets, keyed by the element the listeners actually sit on' );
-$dirty_fn = snt_js_code( snt_region( $admin, 'function initDirtyTracking( form )' ) );
-ok( '' !== trim( $dirty_fn ), 'VACUITY: initDirtyTracking() is extracted' );
-$i_base  = strpos( $dirty_fn, 'dirtyBaseline.set( form, snapshotForm( form ) )' );
-$i_guard = strpos( $dirty_fn, 'boundForms.has( form )' );
-$i_bind  = strpos( $dirty_fn, "form.addEventListener( 'input', update )" );
-ok( false !== $i_base && false !== $i_guard && false !== $i_bind, 'it refreshes a baseline, guards on the form, and binds the input listener' );
-ok( $i_base < $i_guard, 'ORDER: the baseline is re-read BEFORE the bind-once guard returns — a repaint restores the server\'s saved values, and a baseline frozen at the first paint reports every SAVED change as still unsaved' );
-ok( $i_guard < $i_bind, 'ORDER: and the guard is checked BEFORE the listener is attached, so a second call adds no second dirty-tracker' );
-ok( false !== strpos( $dirty_fn, 'boundForms.add( form )' ), 'the form is recorded as bound' );
-ok( false !== strpos( $dirty_fn, "form.hasAttribute( 'data-dirty' )" ), 'and a form still marked dirty is mid-edit: its baseline and clean copy are left alone (data-dirty is written only here, so a repaint strips it)' );
-$addrow_fn = snt_js_code( snt_region( $admin, 'function initAddRowButton( form )' ) );
-ok( '' !== trim( $addrow_fn ), 'VACUITY: initAddRowButton() is extracted' );
-$i_bguard = strpos( $addrow_fn, 'boundButtons.has( btn )' );
-$i_bbind  = strpos( $addrow_fn, "btn.addEventListener( 'click'" );
-ok( false !== $i_bguard && false !== $i_bbind && $i_bguard < $i_bbind, 'ORDER: the add-row button is guarded on the BUTTON before its click is bound — this is the pair that added one more empty social_same_as[] row per repaint' );
-ok( false !== strpos( $addrow_fn, 'boundButtons.add( btn )' ), 'and the button is recorded' );
-
-echo "\nGroup 8: the old direct bindings are gone from DOMContentLoaded\n";
-$dcl = snt_region( $admin, "document.addEventListener( 'DOMContentLoaded'" );
-ok( '' !== $dcl, 'VACUITY: the DOMContentLoaded callback is extracted' );
-ok( false !== strpos( $dcl, 'init( document )' ), 'DOMContentLoaded now calls the seam' );
-ok( false === strpos( $dcl, 'initSectionTabs' ), 'it no longer calls initSectionTabs directly' );
-ok( false === strpos( $dcl, 'initDirtyTracking' ) && false === strpos( $dcl, 'initAddRowButton' ), 'nor the form initialisers — one code path, so the window and the page cannot drift' );
-ok( false === strpos( $dcl, 'sn-identity-form' ), 'nor does it look the form up itself' );
-
-echo "\nGroup 9: the section tabs are root-scoped and armed once\n";
-$tabs_fn = snt_js_code( snt_region( $admin, 'function initSectionTabs( root )' ) );
-ok( '' !== trim( $tabs_fn ), 'VACUITY: initSectionTabs() is extracted (comments stripped: a pin an explanatory comment can satisfy is not measuring the code)' );
-ok( false !== strpos( $tabs_fn, "scope.querySelector( '.sn-section-tabs' )" ), 'the nav is looked up inside the root' );
-ok( false === strpos( $tabs_fn, 'document.querySelector' ) && false === strpos( $tabs_fn, 'document.getElementById' ), 'no unscoped document lookup survives — on the desktop that is every open window' );
-$i_bail  = strpos( $tabs_fn, 'pairs.tabs.length < 2' );
-$i_aria  = strpos( $tabs_fn, "nav.setAttribute( 'role', 'tablist' )" );
-$i_mark2 = strpos( $tabs_fn, 'boundNavs.add( nav )' );
-$i_act   = strpos( $tabs_fn, 'activateSection( nav,' );
-ok( false !== strpos( $tabs_fn, 'boundNavs.has( nav )' ) && false !== $i_mark2, 'an already-bound nav is not bound again — the registry is the WeakSet, not an attribute the patcher deletes' );
-ok( false !== $i_bail && false !== $i_mark2 && $i_bail < $i_mark2, 'the nav is recorded only AFTER the <2-pairs bail-out: a nav that bound nothing must stay open to a later paint that brings its panels' );
-ok( false !== $i_aria && false !== $i_mark2 && $i_aria < $i_mark2, 'RE-APPLIED, NOT ONCE: the ARIA upgrade runs BEFORE the bind-once branch, so every paint gets it back — `role`, `aria-*` and `tabindex` are written here and nowhere in the server\'s markup, so the attribute sync deletes all of them on each repaint' );
-ok( false !== $i_act && false !== $i_mark2 && $i_mark2 < $i_act, '...and the panel state is applied AFTER it, on every call, so a repaint does not leave every section expanded' );
-ok( false !== strpos( $tabs_fn, 'navIndex.has( nav ) ? navIndex.get( nav ) : hashIndex(' ), 'the reader\'s own open panel is restored; only a nav armed for the FIRST time opens the one named by location.hash' );
-ok( false !== strpos( $admin, 'function byId( root, id )' ), 'the panel lookup goes through a root-scoped byId()' );
-$bind_tabs = snt_js_code( snt_region( $admin, 'function bindSectionTabs( nav )' ) );
-ok( '' !== trim( $bind_tabs ), 'VACUITY: bindSectionTabs() is extracted' );
-ok( snt_has_all( $bind_tabs, array( "nav.addEventListener( 'click'", "nav.addEventListener( 'keydown'" ) ), 'the two listeners sit on the NAV, by delegation' );
-ok( false === strpos( $bind_tabs, 'tab.addEventListener' ), 'and NOT on the tabs: the ARIA upgrade gives each tab an `id`, which is exactly what the runtime reads as a diff key (te()), while the server paints the anchors unkeyed — so Se() replaces every tab node on each repaint and a listener on one would be thrown away with it' );
-ok( snt_has_all( $bind_tabs, array( 'ArrowRight', 'ArrowLeft', 'Home', 'End' ) ), 'keyboard navigation kept its four keys' );
+echo "\nGroup 7: admin.js sets up the classic page when it has loaded\n";
+$dcl = snt_js_code( snt_region( $admin, "document.addEventListener( 'DOMContentLoaded'" ) );
+ok( snt_has_all( $dcl, array( 'initSectionTabs()', "document.querySelector( '.sn-identity-form' )", 'initDirtyTracking( form )', 'initAddRowButton( form )' ) ), 'the load callback starts the section tabs, the unsaved-changes hint and the add-row button' );
+$tabs_fn = snt_js_code( snt_region( $admin, 'function initSectionTabs()' ) );
+ok( snt_has_all( $tabs_fn, array( "nav.setAttribute( 'role', 'tablist' )", "tab.addEventListener( 'click'", "tab.addEventListener( 'keydown'", 'window.location.hash' ) ), 'the tabs take their role, a click, a key and the panel named in the address' );
+ok( snt_has_all( $tabs_fn, array( 'ArrowRight:', 'ArrowLeft:', 'Home:', 'End:' ) ), 'the four keys move between the tabs' );
+ok( false !== strpos( snt_js_code( snt_region( $admin, 'function initDirtyTracking( form )' ) ), "form.addEventListener( 'input', update )" ), 'typing updates the unsaved-changes hint' );
+ok( false !== strpos( snt_js_code( snt_region( $admin, 'function initAddRowButton( form )' ) ), "btn.addEventListener( 'click'" ), 'the add-row button answers a click' );
 
 echo "\nGroup 10: nothing the two files already did was dropped\n";
 foreach ( array(
@@ -305,7 +240,6 @@ foreach ( array(
 	'sn-add-row-btn'  => 'the add-row button is still wired',
 	'social_same_as[]' => 'the added row still submits as the sameAs array',
 	'sn-an-clamp--open' => 'the analytics clamp toggle (second IIFE) is untouched',
-	'data-sn-an-collapsible' => 'the collapsible panels (second IIFE) still announce their opening',
 ) as $needle => $why ) {
 	ok( false !== strpos( $admin, $needle ), $why );
 }
@@ -385,27 +319,24 @@ $unshadow_fn = snt_js_code( snt_region( $host_js, 'function unshadowSoon(' ) );
 ok( '' !== $unshadow_fn, 'VACUITY: unshadowSoon() is extracted' );
 ok( snt_has_all( $unshadow_fn, array( 'window.setTimeout(', "querySelectorAll( '[data-snt-shadowed]' )", 'disabled = false', "removeAttribute( 'data-snt-shadowed' )" ) ), 'the undo runs on the next tick and re-enables ONLY what was shadowed: a refused dispatch must leave the form usable, not a form of dead fields' );
 
-echo "\nGroup P: every paint re-arms the leaf scripts, not just admin.js\n";
+echo "\nGroup P: every paint re-arms the leaf scripts\n";
 // The nine handles the host appends are first-open window companions: each ran
 // once, against a root holding only the spinner, and nothing called them again.
-// Cron's Run now / Unschedule / history, the Webhooks uptime rail and the
-// Provenance stepper were inert for the life of the window.
+// Cron's Run now / Unschedule / history and the Webhooks uptime rail were
+// inert for the life of the window.
 $pass_code = snt_js_code( $pass_fn );
 $i_scripts_c = strpos( $pass_code, 'runScripts(' );
-$i_seam_c    = strpos( $pass_code, 'snAdmin.init(' );
 $i_anchor_c  = strpos( $pass_code, 'scrollToAnchor(' );
 $i_paint = strpos( $pass_code, "document.dispatchEvent( new CustomEvent( 'snt:paint'" );
 ok( false !== $i_paint, 'pass() dispatches a snt:paint CustomEvent' );
 ok( false !== $i_paint && false !== $i_scripts_c && $i_scripts_c < $i_paint, 'ORDER: AFTER the scripts step — a leaf script re-arming on the event must see the markup an inline block created' );
-ok( false !== $i_paint && false !== $i_seam_c && $i_seam_c < $i_paint, 'ORDER: AFTER the admin.js seam — which hides every section panel but the active one' );
 ok( false !== $i_paint && false !== $i_anchor_c && $i_anchor_c < $i_paint, 'ORDER: AFTER the anchor scroll — a leaf painting into the section underneath would otherwise undo the landing' );
 ok( false !== strpos( $pass_code, 'detail: { root: root }' ), 'the painted root rides in detail.root, so a subscriber arms THAT window and not the desktop' );
 
-// (b) The four scripts that bind to leaf elements, or fetch for one, at load.
+// (b) The three scripts that bind to leaf elements, or fetch for one, at load.
 $seamed = array(
 	'cron-dashboard.js'            => 'Cron: Run now, Unschedule, the history toggles and the filter',
 	'uptime-status.js'             => 'the Webhooks + Health uptime mounts',
-	'provenance-admin.js'          => 'the Provenance live commits stepper',
 	'analytics/analytics-brush.js' => 'the Views-per-day brush',
 );
 foreach ( $seamed as $rel => $what ) {
@@ -461,11 +392,6 @@ $i_mark  = strpos( $boot_fn, 'm.setAttribute( PAINTED' );
 $i_run   = strpos( $boot_fn, 'window.sntAbilityRun(' );
 ok( '' !== $boot_fn && false !== $i_mark && false !== $i_run && $i_mark < $i_run, 'ORDER: uptime marks each mount BEFORE the ability call — the mark is itself a mutation, so the no-op pass it schedules must not start a second round trip' );
 ok( false !== strpos( $boot_fn, ':not([' ), 'and only unpainted mounts are collected, so a mount already answered is left alone' );
-
-$prov = (string) file_get_contents( __DIR__ . '/../assets/provenance-admin.js' );
-ok( 1 === substr_count( $prov, 'setInterval(' ), 'the provenance stepper starts EXACTLY ONE interval in the file — a per-paint re-arm that started another would poll N times per 30s and never stop' );
-ok( false !== strpos( $prov, 'armed.has(live)' ) && false !== strpos( $prov, 'armed.add(live)' ), 'and the interval is started once per live region, tracked in a WeakSet' );
-ok( false !== strpos( $prov, 'clearInterval(timer)' ) && false !== strpos( $prov, 'live.isConnected' ), 'the interval stops itself when the window that owned it is closed — a detached tbody must not be polled forever' );
 
 $brush = (string) file_get_contents( __DIR__ . '/../assets/analytics/analytics-brush.js' );
 ok( false !== strpos( $brush, 'armed.has(wrap)' ) && false !== strpos( $brush, 'armed.add(wrap)' ), 'the brush binds its pointer handlers once per wrap' );

@@ -37,7 +37,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * PER WINDOW, because the two hosts are two pages. `sn-analytics` carries what
  * `toplevel_page_sn-analytics` carries and nothing else: admin.css, the
  * analytics token layer and sheet, the trend brush, the confirm modal, the
- * repeatable rows, the uptime panel. The three leaf-owned SHEETS the Dashboard
+ * uptime panel. Neither window carries assets/admin.js or its handle: the
+ * section tabs, the unsaved-changes counter and the Analytics table controls
+ * it drives are printed on the classic pages only. The three leaf-owned SHEETS the Dashboard
  * needs (the provenance stepper, the audit log, Machine Readers) belong to
  * leaves that page does not have, and a window that carried them would be
  * enqueueing styles for markup it never paints.
@@ -62,10 +64,10 @@ function snt_os_host_asset_handles( $id = 'sn-dashboard' ) {
 	if ( 'sn-analytics' === (string) $id ) {
 		return array(
 			'styles'  => array( 'sn-admin', 'snt-analytics-tokens', 'sn-analytics-admin', 'sn-uptime-status', 'snt-os-app', 'snt-sn-analytics-app', 'sn-live-admin' ),
-			'scripts' => array( 'sn-admin', 'snt-confirm', 'sn-analytics-brush', 'sn-resume-admin', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit', 'snt-analytics-native-tables', 'sn-live-now-admin' ),
+			'scripts' => array( 'snt-confirm', 'sn-analytics-brush', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit', 'snt-analytics-native-tables', 'sn-live-now-admin' ),
 		);
 	}
-	$scripts = array( 'sn-admin', 'snt-confirm', 'sn-analytics-brush', 'sn-resume-admin', 'snt-health-suggest-actions', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit' );
+	$scripts = array( 'snt-confirm', 'sn-resume-admin', 'snt-health-suggest-actions', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit' );
 	// The phone-stacking shim only where OpenStation cannot do it (before 1.1.16).
 	if ( ! function_exists( 'snt_os_native_stack_on_phone' ) || ! snt_os_native_stack_on_phone() ) {
 		$scripts[] = 'snt-os-kit-stack';
@@ -119,9 +121,6 @@ function snt_os_host_register_assets() {
 		snt_ability_run_client_register();
 	}
 
-	if ( ! wp_script_is( 'sn-admin', 'registered' ) ) {
-		wp_register_script( 'sn-admin', SNT_URL . 'assets/admin.js', array(), SNT_VERSION, true );
-	}
 	if ( ! wp_script_is( 'snt-confirm', 'registered' ) ) {
 		wp_register_script( 'snt-confirm', SNT_URL . 'assets/snt-confirm.js', array( 'wp-i18n' ), SNT_VERSION, true );
 	}
@@ -141,7 +140,7 @@ function snt_os_host_register_assets() {
 		wp_register_script( 'sn-uptime-status', SNT_URL . 'assets/uptime-status.js', array( 'snt-ability-run' ), SNT_VERSION, true );
 	}
 	if ( ! wp_script_is( 'snt-os-host', 'registered' ) ) {
-		wp_register_script( 'snt-os-host', SNT_URL . 'assets/os-host.js', array( 'sn-admin' ), SNT_VERSION, true );
+		wp_register_script( 'snt-os-host', SNT_URL . 'assets/os-host.js', array(), SNT_VERSION, true );
 	}
 	// v13.106.0: the native windows. The app sheets paint the kit bodies on the
 	// shell's tokens; the companion script carries the cross-tab links.

@@ -86,7 +86,7 @@ a PWA shell. Every seam this plugin uses survives that:
 | `openstation_workspace_presets` | present since 1.1.6 (`includes/workspaces.php`, `openstation_workspace_presets()`; each entry passes `openstation_sanitize_workspace_preset()`, widget ids kept as namespaced registry keys). We APPEND two templates, S&N Publishing and S&N Operations, that split the Signal & Noise cards across two desks with every app and no windows: `inc/desktop-mode-workspaces.php`. A template is read once when a desk is made from it. Test: `tests/desktop-mode-workspaces.php`. |
 | `openstation.postsWindow.columns`, `openstation.postsWindow.toolbarTrailing`, `openstation.postsWindow.bulkActions`, `openstation.postsWindow.opened`, `openstation.postsWindow.dataLoaded` (JS, `wp.hooks`) | present: documented in the upstream hook reference under the Posts workspace's "JS extension points" (1.1.8, `apps/posts/parts/columns.ts`). Consumed by `assets/os-posts.js` only: `columns` for the Provenance, Edge and Evergreen cells; `toolbarTrailing` for the Attention pill (one `<os-button variant="ghost">`, resolved once per window, `ui.extras`); `opened` fetches the pill's count, `dataLoaded` refreshes it no more than once per 60 s. `wp.os.openWindow( 'signal-noise', { params: { section } } )` on click, the **Stable** window API; the app honours the param through `mount` / `reopen`. `bulkActions` (same table upstream) consumed by `assets/os-posts-reschedule.js` since 17.3.0: one entry, `snt-reschedule`, no `confirm` (the shell's `ctx.host.confirm` is yes/no only, so the date is asked in an `<os-modal>` holding a native `datetime-local` input, upgraded through `wp.os.loadComponents( [ 'os-modal' ] )`, **Stable**); the verdict is `wp.os.showToast( { message } )`, **Stable**; the write is `POST signal-noise/v1/openstation/reschedule` (`inc/batch-schedule-rest.php`, `snt_batch_schedule_apply()`, the classic bulk action's own write) behind `edit_others_posts`, sent through `wp.os.fetch( url, init )`, **Stable**, which stamps the shell's heartbeat-refreshed REST nonce at call time (the Attention pill's read moved onto it in the same cut; a nonce localized at page load goes stale in a long-open shell, the PWA case). Known ceiling: the filter is resolved once per window with no mode argument (`resolveBulkActions( defaults )` in `apps/posts/parts/columns.ts`), so the button also paints in the Pages window; `run()` reads the undocumented `desktop-mode-pages` root class (`apps/posts/parts/app.ts`, `rootClass`) and refuses with a toast, and the route skips anything that is not a post regardless. Not consumed: `statusSegments` (values go verbatim to core as `?status=`, so "needs attention" cannot be a tab). |
 | `wp.os.registerNativeUrlRemap()` | present — documented **Stable** in the upstream JavaScript reference. The settings-tab provider registers gated Dashboard and Analytics URL remaps without removing either app from the server registry. |
-| `wp.os.fetch( input, init, opts )` | present: documented **Stable** in the upstream JavaScript reference ("every HTTP call from a plugin", `src/boot/tracked-fetch.ts`). Since #1601 the shared runner (`assets/snt-ability-run.js`) sends every ability call through it when `typeof window.wp.os.fetch === 'function'`, so the target window's title-bar status ring moves, the heartbeat-refreshed nonce is stamped at call time and a 401/403 reaches the shell's auth recovery; `wp.apiFetch` stays as the classic-page and editor-iframe path. The runner keeps apiFetch's contract on top of the native `Response` (parsed JSON resolves, the parsed `WP_Error` body rejects), so no caller changed. `opts.silent: true` on the desktop widgets' background refreshes and the provenance poll (`assets/provenance-admin.js`), which otherwise breathe the ring of whatever window is focused. `opts.source` is declared but not read at 1.1.10 (an upstream gap, not filed). |
+| `wp.os.fetch( input, init, opts )` | present: documented **Stable** in the upstream JavaScript reference ("every HTTP call from a plugin", `src/boot/tracked-fetch.ts`). Since #1601 the shared runner (`assets/snt-ability-run.js`) sends every ability call through it when `typeof window.wp.os.fetch === 'function'`, so the target window's title-bar status ring moves, the heartbeat-refreshed nonce is stamped at call time and a 401/403 reaches the shell's auth recovery; `wp.apiFetch` stays as the classic-page and editor-iframe path. The runner keeps apiFetch's contract on top of the native `Response` (parsed JSON resolves, the parsed `WP_Error` body rejects), so no caller changed. `opts.silent: true` on the desktop widgets' background refreshes, which otherwise breathe the ring of whatever window is focused. `opts.source` is declared but not read at 1.1.10 (an upstream gap, not filed). |
 | `wp.os.announceContentChange( type, action, ids, source )` | present: documented **Stable** in the upstream JavaScript reference (`src/broadcast.ts`), the typed producer for `os.<type>.changed`. Consumed since #1621 by `assets/os-posts-reschedule.js` (post/updated on a landed reschedule, plain, the script runs only in the shell) and `assets/health-suggest-actions.js` (attachment/deleted for the orphan apply, attachment/updated for alt text, post/updated for the rest, one seam in `callAbility`, behind a `typeof` guard because the classic leaves have no shell). Source tag `signal-noise`, not the app runtime's per-window tag, so the S&N app window still refreshes on an Apply from S&N Home. |
 
 Two seam files did change, and neither is behavioral for us:
@@ -766,15 +766,12 @@ anything already carrying `os-action`).
 view's HTML by assigning it to a `<template>` element's `innerHTML` and then
 patching the resulting nodes into the window — a morph that matches children
 positionally and syncs attributes, REMOVING any attribute the server's node
-does not carry (so a client-written marker attribute never survives a paint;
-admin.js marks bound elements with a property instead) — and script nodes
+does not carry (so a client-written marker attribute never survives a paint) —
+and script nodes
 created by the parser that way are never executed, by the HTML spec, not by an
 OpenStation choice. The leaves' inline bootstraps therefore need re-creating after each
 paint: the rewrite marks them `data-snt-exec` and `assets/os-host.js` clones
-each one once so it runs. The same paint boundary is why
-`assets/admin.js` grew `window.snAdmin.init( root )` — a `DOMContentLoaded`
-binding fires once, and a window's markup arrives long afterwards and again on
-every action.
+each one once so it runs.
 
 **`WP_HTML_Tag_Processor` is the rewrite tool, and it is core's, not
 upstream's.** The pass over captured HTML runs on WordPress core's HTML API
@@ -795,7 +792,8 @@ each style and script handle to the window's own companion lists, registering
 any that is not registered yet with the same localized data the classic
 enqueue functions attach (by calling the same data-building functions, never
 by copying their literals). One handle is new: `snt-os-host`, the host script,
-which depends on `sn-admin`.
+which has no dependency. `assets/admin.js` is a classic-page script: no window
+loads it.
 
 **The dock.** `inc/desktop-mode-dock.php` no longer injects a manual
 `sn-dashboard` item through `openstation_dock_items`; the app registers its own
@@ -863,16 +861,6 @@ keys `snt_analytics_view_reset_params()` returns. A host that re-derived
 those rules would be a second implementation of the page's URL contract,
 free to drift; calling them is why a classic URL and a window state stay
 the same fact.
-
-**One limitation, restated from the host-one fold.** `assets/admin.js`
-persists each analytics panel's collapse state in `localStorage` and
-restores it in a pass that runs once, over `document`, at parse time —
-outside `window.snAdmin.init( root )`, which is the only thing the host
-re-arms after a paint. Inside a window the panels still open and close (the
-toggle is a delegated document listener), but a panel does not come back
-the way the reader left it. Recorded rather than fixed: moving the restore
-into `init()` is a change to the classic page's behaviour as well, and no
-one asked for one.
 
 ## The native windows — both hosts rebuilt in the shell's idiom (#1083)
 

@@ -16,19 +16,21 @@ const all = (n) => [n, ...n.children.flatMap(all)];
 const NOW = Date.parse('2026-10-13T12:00:00Z');
 async function run() {
   const mount = new Element('div');
-  mount.attrs = { 'data-sn-uptime-status': '', 'data-sn-uptime-detail': '' };
+  mount.attrs = { 'data-sn-uptime-lazy-detail': '' };
+  let toggle;
   let resolve;
   const document = {
     readyState: 'complete',
     createElement: (t) => new Element(t),
-    addEventListener() {},
-    querySelectorAll: () => [mount],
-    querySelector: (s) => (s === '[data-sn-uptime-detail]' ? mount : null),
+    addEventListener(t, f) { if (t === 'toggle') toggle = f; },
+    querySelectorAll: () => [],
+    querySelector: () => null,
   };
   class FakeDate extends Date { static now() { return NOW; } }
   FakeDate.parse = Date.parse;
   const window = { sntAbilityRun: () => new Promise((r) => { resolve = r; }) };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../assets/uptime-status.js'), 'utf8'), { window, document, Date: FakeDate });
+  toggle({ target: { open: true, matches: (s) => s === 'details.sn-an-uptime', querySelector: () => mount } });
   resolve({ configured: true, incidents: [], rows: [
     { name: 'Home', kind: 'monitor', status: 'up', level: 'ok', median_ms: 21, max_ms: 28400, max_region: 'Asia', max_at: '2026-10-13T09:06:00Z' },
     { name: 'Feed', kind: 'monitor', status: 'up', level: 'ok', median_ms: 1500, max_ms: 900, max_region: null, max_at: 'not a time' },

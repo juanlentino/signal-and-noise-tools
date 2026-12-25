@@ -14,7 +14,6 @@ if ( ! function_exists( 'esc_html' ) ) { function esc_html( $s ) { return htmlsp
 if ( ! function_exists( 'esc_attr' ) ) { function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); } }
 if ( ! function_exists( 'esc_html__' ) ) { function esc_html__( $s, $d = null ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); } }
 if ( ! function_exists( 'wp_kses_post' ) ) { function wp_kses_post( $s ) { return (string) $s; } }
-if ( ! function_exists( 'sanitize_title' ) ) { function sanitize_title( $s ) { return trim( strtolower( preg_replace( '/[^a-z0-9]+/i', '-', (string) $s ) ), '-' ); } }
 
 require_once __DIR__ . '/../inc/analytics-panels.php';
 
@@ -60,7 +59,7 @@ $html = capture( function () {
 	echo 'BODY';
 	snt_an_panel_close();
 } );
-ok( 0 === strpos( $html, '<details class="postbox sn-an-postbox" data-sn-an-collapsible="uptime-detail">' ), 'a collapsed panel is a <details> with no open attribute, the postbox shell and the lazy-open marker' );
+ok( 0 === strpos( $html, '<details class="postbox sn-an-postbox">' ), 'a collapsed panel is a <details> with no open attribute and the postbox shell' );
 ok( false !== strpos( $html, '<summary class="postbox-header"><h2 class="hndle"><span>Uptime detail</span></h2><span class="sn-an-head-meta">last 7 days</span></summary>' ), 'the header is the <summary>: the panel title and its meta are the control, so the browser gives it keyboard and expanded state' );
 ok( false !== strpos( $html, '<div class="inside">BODY</div></details>' ), 'the body sits inside the disclosure, which closes as a </details>' );
 ok( false === strpos( $html, '<button' ) && false === strpos( $html, 'aria-expanded' ) && false === strpos( $html, 'sn-an-collapsed' ), 'no hand-rolled toggle: no extra button, no aria-expanded to keep in sync, no collapsed class' );
@@ -68,7 +67,7 @@ $html = capture( function () {
 	snt_an_panel_open( 'Open one', array( 'collapsible' => true ) );
 	snt_an_panel_close();
 } );
-ok( false !== strpos( $html, '<details class="postbox sn-an-postbox" data-sn-an-collapsible="open-one" open>' ), 'collapsible defaults to open' );
+ok( false !== strpos( $html, '<details class="postbox sn-an-postbox" open>' ), 'collapsible defaults to open' );
 
 echo "\nTest: a plain panel after a collapsible one still closes as a div\n";
 $html = capture( function () {

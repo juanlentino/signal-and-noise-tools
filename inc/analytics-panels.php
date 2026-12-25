@@ -56,7 +56,7 @@ function snt_an_panel_open( $title, $args = array() ) {
 	// writes every `.postbox` into two user metas, and postbox_classes() has
 	// no default-closed. The plain panels keep the .postbox look and nothing else.
 	if ( $collapsible ) {
-		echo '<details class="' . esc_attr( $panel_class ) . '" data-sn-an-collapsible="' . esc_attr( sanitize_title( $title ) ) . '"'
+		echo '<details class="' . esc_attr( $panel_class ) . '"'
 			. ( empty( $args['collapsed'] ) ? ' open' : '' ) . '>';
 		echo '<summary class="postbox-header">' . $head . '</summary>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $head is built from esc_html() and wp_kses_post() above.
 	} else {

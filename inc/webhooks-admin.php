@@ -7,8 +7,8 @@
  * sn_handle_admin_post dispatcher through admin-post.php, one nonce per
  * action (sn_<action>), and the same PRG flow as every other SN tab.
  *
- * Uses the bespoke .sn-fieldset / .sn-field / .sn-card-grid design
- * system (matches cloudflare-purge.php, plausible-admin.php).
+ * Uses the bespoke .sn-fieldset / .sn-field design system (matches
+ * cloudflare-purge.php, plausible-admin.php).
  *
  * @package SignalNoiseTools
  * @since 3.4.0

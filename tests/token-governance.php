@@ -158,11 +158,11 @@ $BASELINE = array(
 	// are governed BY their token, and excluding them removed 39 phantom
 	// findings and took ten files to zero. The number a governance scan reports
 	// is mostly a statement about its exclusions.
-	'assets/admin.css'            => 42,
+	'assets/admin.css'            => 35,
 	// 13 -> 12 (v13.35.0): .sn-uw-head's bare #646970 became
 	// var(--sn-text, #1d2327) when the heading moved to sentence case. The
 	// ratchet only turns one way, so lowering it is the point.
-	'assets/uptime-status.css'    => 12,
+	'assets/uptime-status.css'    => 11,
 	// 4 -> 0 (v13.71.0): the four were html/body's hardcoded #fff/#000, which
 	// existed only because the palette was scoped to .sn-verify and could not
 	// reach the document ground. Dark mode moved the palette to :root, so those

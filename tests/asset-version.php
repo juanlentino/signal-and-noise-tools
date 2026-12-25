@@ -42,7 +42,7 @@ $admin = array(
 	'ability-run-client.php', 'admin-heartbeat.php', 'admin-menu.php', 'audit-log-admin.php', 'command-palette.php',
 	'cron-dashboard-admin.php', 'dash-widget.php', 'dash-widgets-render.php', 'desktop-mode-assets.php',
 	'desktop-mode-dock.php', 'desktop-mode-dropzone.php', 'editor-assets.php',
-	'editor-change-label.php', 'machine-readers-admin.php', 'ml-candidates-ui.php', 'openstation-host-assets.php', 'openstation-preferences.php',
+	'editor-change-label.php', 'machine-readers-admin.php', 'openstation-host-assets.php', 'openstation-preferences.php',
 	'post-settings.php', 'pre-publish-gate.php', 'provenance-admin-fieldsets-parts.php', 'uptime-status-widget.php',
 );
 $hits = array();
