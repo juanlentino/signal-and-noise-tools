@@ -380,8 +380,11 @@ $node = trim( (string) shell_exec( 'command -v node' ) );
 if ( '' === $node ) {
 	echo "SKIP: node not on PATH, poller render pins not run\n";
 } else {
-	$poll = static function ( array $attrs, array $pending, $error = null ) use ( $node ) {
-		return json_decode( (string) shell_exec( escapeshellarg( $node ) . ' ' . escapeshellarg( __DIR__ . '/js/provenance-poller-render.js' ) . ' ' . escapeshellarg( json_encode( array( 'attrs' => $attrs + array( 'data-endpoint' => 'x' ), 'payload' => array( 'pending' => $pending ), 'error' => $error ) ) ) ), true );
+	$timers = null;
+	$poll   = static function ( array $attrs, array $pending, $error = null ) use ( $node, &$timers ) {
+		$out    = json_decode( (string) shell_exec( escapeshellarg( $node ) . ' ' . escapeshellarg( __DIR__ . '/js/provenance-poller-render.js' ) . ' ' . escapeshellarg( json_encode( array( 'attrs' => $attrs + array( 'data-endpoint' => 'x' ), 'payload' => array( 'pending' => $pending ), 'error' => $error ) ) ) ), true );
+		$timers = $out['timers'] ?? null;
+		return $out['rows'] ?? array();
 	};
 	$cut_attrs = array(
 		'data-unlisted'       => '2',
@@ -392,6 +395,7 @@ if ( '' === $node ) {
 	$minted = array( array( 'note_uid' => 'u-new', 'version' => 1, 'status' => 'pending', 'ledger_url' => 'https://ledger.test/notes/u-new' ) );
 	$rows   = (array) $poll( $cut_attrs, $minted );
 	ok( 2 === count( $rows ) && false !== strpos( (string) ( $rows[0]['text'] ?? '' ), 'u-new' ) && '+2 older proofs waiting are not listed; the table reads the newest 100 subjects.' === ( $rows[1]['text'] ?? '' ), 'poller: a proof minted under an empty table is listed, and the cut is said in a row under it, not left unsaid until a reload' );
+	ok( array( array( 30000, 1 ) ) === $timers, 'poller: one timer, and it checks again every 30 seconds' );
 	$rows = (array) $poll( $cut_attrs, array() );
 	ok( 1 === count( $rows ) && 'None of the newest 100 subjects has a proof waiting; 2 older ones do.' === ( $rows[0]['text'] ?? '' ), 'poller: an empty poll says the cut once, as the empty sentence' );
 	$rows = (array) $poll( array( 'data-unlisted' => '0', 'data-text-cut' => '' ), $minted );

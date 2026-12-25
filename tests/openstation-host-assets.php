@@ -222,6 +222,15 @@ ok( false === strpos( $host, 'fetch(' ), 'no fetch: this file knows no endpoint'
 ok( false === strpos( $host, '/wp-abilities/' ), 'no ability path literal (the assets-wide transport guard in tests/ability-run-client.php says the same thing; said here too, at the file that would be tempted)' );
 ok( false === strpos( $host, 'XMLHttpRequest' ), 'no XHR either' );
 
+echo "\nGroup 7: admin.js sets up the classic page when it has loaded\n";
+$dcl = snt_js_code( snt_region( $admin, "document.addEventListener( 'DOMContentLoaded'" ) );
+ok( snt_has_all( $dcl, array( 'initSectionTabs()', "document.querySelector( '.sn-identity-form' )", 'initDirtyTracking( form )', 'initAddRowButton( form )' ) ), 'the load callback starts the section tabs, the unsaved-changes hint and the add-row button' );
+$tabs_fn = snt_js_code( snt_region( $admin, 'function initSectionTabs()' ) );
+ok( snt_has_all( $tabs_fn, array( "nav.setAttribute( 'role', 'tablist' )", "tab.addEventListener( 'click'", "tab.addEventListener( 'keydown'", 'window.location.hash' ) ), 'the tabs take their role, a click, a key and the panel named in the address' );
+ok( snt_has_all( $tabs_fn, array( 'ArrowRight:', 'ArrowLeft:', 'Home:', 'End:' ) ), 'the four keys move between the tabs' );
+ok( false !== strpos( snt_js_code( snt_region( $admin, 'function initDirtyTracking( form )' ) ), "form.addEventListener( 'input', update )" ), 'typing updates the unsaved-changes hint' );
+ok( false !== strpos( snt_js_code( snt_region( $admin, 'function initAddRowButton( form )' ) ), "btn.addEventListener( 'click'" ), 'the add-row button answers a click' );
+
 echo "\nGroup 10: nothing the two files already did was dropped\n";
 foreach ( array(
 	'sn:row-added'    => 'the dirty-tracker still re-snapshots when a row is added',

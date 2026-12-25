@@ -154,7 +154,8 @@ if ( ! function_exists( 'wp_register_style' ) ) {
 }
 if ( ! function_exists( 'wp_register_script' ) ) {
 	function wp_register_script( $handle, $src, $deps = array(), $ver = false, $args = array() ) {
-		$GLOBALS['__pv_reg'][ 'script:' . $handle ] = $src;
+		$GLOBALS['__pv_reg'][ 'script:' . $handle ]  = $src;
+		$GLOBALS['__pv_deps'][ 'script:' . $handle ] = $deps;
 		return true; }
 }
 if ( ! function_exists( 'wp_enqueue_style' ) ) {
@@ -430,6 +431,7 @@ $GLOBALS['__pv_enq'] = array();
 sn_prov_admin_enqueue( 'toplevel_page_sn-theme-options' );  // a plugin page hook
 ad_true( in_array( 'sn-provenance-admin', $GLOBALS['__pv_enq'], true ), 'assets enqueued on the plugin screen' );
 ad_true( isset( $GLOBALS['__pv_reg']['style:sn-provenance-admin'], $GLOBALS['__pv_reg']['script:sn-provenance-admin'] ) && false !== strpos( (string) $GLOBALS['__pv_reg']['script:sn-provenance-admin'], 'assets/provenance-admin.js' ), 'registered by sn_prov_admin_register_assets() first -- the one registrar the S&N Dashboard host window calls too' );
+ad_eq( array( 'wp-api-fetch' ), $GLOBALS['__pv_deps']['script:sn-provenance-admin'], 'the script asks for wp-api-fetch, which it checks through' );
 sn_prov_admin_register_assets();
 ad_eq( 2, count( $GLOBALS['__pv_reg'] ), 'the registrar is idempotent: a second call registers nothing twice' );
 $GLOBALS['__pv_enq'] = array();
