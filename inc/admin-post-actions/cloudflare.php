@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise — admin POST handlers: the Cloudflare monitor.
+ * Signal & Noise: admin POST handlers: the Cloudflare monitor.
  *
  * Split out of inc/admin-post-actions.php in v12.21.2, which had grown to
  * 1,682 lines. Nothing about the
