@@ -130,9 +130,8 @@
 
 	function buildWebhookRow( entry ) {
 		var tr = document.createElement( 'tr' );
-		// Fix D (T5): prefer the server's site-TZ formatted string (mirrors the
-		// cron path); fall back to the browser-local format only if absent.
-		appendCell( tr, entry.fired_at_formatted ? entry.fired_at_formatted : formatTs( entry.fired_at ) );
+		// The server formats the time in the site's timezone, as for the cron cells.
+		appendCell( tr, entry.fired_at_formatted );
 		appendCell( tr, String( entry.attempt != null ? entry.attempt : '' ) );
 		appendCell( tr, String( entry.response_code != null ? entry.response_code : '' ) );
 
@@ -156,33 +155,6 @@
 		var td = document.createElement( 'td' );
 		td.textContent = text;
 		tr.appendChild( td );
-	}
-
-	function formatTs( ts ) {
-		if ( ! ts ) {
-			return '';
-		}
-		// Server already caps + provides unix seconds; render in local time.
-		var d = new Date( ts * 1000 );
-		if ( isNaN( d.getTime() ) ) {
-			return String( ts );
-		}
-		function pad( n ) {
-			return n < 10 ? '0' + n : '' + n;
-		}
-		return (
-			d.getFullYear() +
-			'-' +
-			pad( d.getMonth() + 1 ) +
-			'-' +
-			pad( d.getDate() ) +
-			' ' +
-			pad( d.getHours() ) +
-			':' +
-			pad( d.getMinutes() ) +
-			':' +
-			pad( d.getSeconds() )
-		);
 	}
 
 	// ── Speed up the heartbeat while the page is visible. ────────────────

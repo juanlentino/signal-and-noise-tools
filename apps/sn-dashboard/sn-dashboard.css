@@ -1267,6 +1267,7 @@ html[data-os-display="standalone"] .snt-app[data-os-app="sn-dashboard"] textarea
    caption read them as code. The wall's own tiles keep the mono. */
 .snt-sys--prose .snt-sys__meta {
 	font: 400 12px/1.45 var( --os-ui-font, system-ui, sans-serif );
+}
 
 /* ══════════════════════════════════════════════════════════════════════════
  * Settings › General (once Site › Identity & SEO) and Settings › Front end (2026.10.4 audit)
@@ -1374,6 +1375,6 @@ html[data-os-display="standalone"] .snt-app[data-os-app="sn-dashboard"] textarea
    design."): the leaf's prose reads the card's full width instead of the
    72ch cap (490px inside a 700px card on the desktop PWA). Its status line
    is the kit's `.snt-status-line` now (assets/os-app.css). */
-.snt-app[data-os-app="sn-dashboard"] .snt-leaf[data-snt-leaf="analytics"] .snt-prose {
+.snt-app[data-os-app="sn-dashboard"][data-snt-tab="monitoring"] .snt-leaf[data-snt-leaf="analytics"] .snt-prose {
 	max-width: none;
 }

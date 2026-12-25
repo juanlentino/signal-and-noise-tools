@@ -2771,8 +2771,8 @@ a.sn-ops__label:hover, .sn-sys__v[href]:hover { text-decoration: underline; }
 .sn-posts-stale { color: var(--sn-warn, #dba617); text-decoration: underline dotted; text-underline-offset: 3px; }
 .sn-posts-table th[data-sort] { cursor: pointer; }
 .sn-posts-table .sn-posts-sort { all: unset; cursor: pointer; font: inherit; color: inherit; }
-.sn-posts-table th[aria-sort="asc"] .sn-posts-sort::after { content: " \2191"; }
-.sn-posts-table th[aria-sort="desc"] .sn-posts-sort::after { content: " \2193"; }
+.sn-posts-table th[aria-sort="ascending"] .sn-posts-sort::after { content: " \2191"; }
+.sn-posts-table th[aria-sort="descending"] .sn-posts-sort::after { content: " \2193"; }
 .sn-posts-table td.column-primary { min-width: 260px; }
 .sn-posts-table td.column-primary strong { white-space: normal; }
 .sn-posts-table td { white-space: nowrap; }

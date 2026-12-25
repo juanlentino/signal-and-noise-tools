@@ -192,7 +192,7 @@
    whole record on paper. */
 @media print{
 	.sn-maturity-roadmap-fold{display:block}
-	.sn-maturity-roadmap-fold::details-content{content-visibility:visible;display:block}
+	.sn-maturity-roadmap-fold::details-content{content-visibility:visible;display:block;block-size:auto}
 	.sn-maturity-roadmap-fold summary{display:none}
 	.sn-maturity-roadmap-fold ul{border-top:0;margin-top:0}
 	.sn-maturity-roadmap-board__cell--considering,.sn-maturity-roadmap-board__cell--later{color:inherit}

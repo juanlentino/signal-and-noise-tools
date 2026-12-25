@@ -472,7 +472,7 @@ function snt_ability_schedule_cron_event( $input ) {
  * v6.55.0: alongside the {ok,message} agent contract, the impl's dashboard
  * fields (elapsed_ms, last_fired_formatted, error) are surfaced ADDITIVELY so
  * the Cron-tab Run-now JS caller can dispatch via this run-path without losing
- * its inline last-fired cell update + elapsed toast. Agent callers that only
+ * the last-fired time and the result it shows in the row. Agent callers that only
  * read {ok,message} are unaffected — the extra keys are nullable.
  *
  * @param array $input { hook: string, args?: array }
