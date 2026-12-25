@@ -50,7 +50,8 @@ ok( false !== strpos( $kit, 'heading="Firewall, 24 hours"' ) && false !== strpos
 fw_opts( $configured + array( SN_CF_MONITOR_OPT => array( 'fetched_at' => time(), 'configured' => true, 'token' => array( 'verified' => true, 'status' => 'active', 'expires_on' => '', 'error' => '', 'kind' => 'user' ), 'zone' => array( 'available' => false, 'needs_permission' => false, 'error' => 'x' ), 'firewall' => array( 'available' => false, 'needs_permission' => true, 'error' => "zone 'z' does not have access to the path", 'events' => 0, 'by_action' => array(), 'top_rules' => array() ) ) ) );
 $classic = snt_leaf_classic_html( 'sn_admin_render_firewall_section' );
 $kit     = snt_leaf_paint( 'security', 'firewall' );
-ok( false !== strpos( $kit, 'does not have access to the path' ) && false !== strpos( $classic, 'does not have access to the path' ), 'refused: the API\'s sentence on both leaves' );
+// The hint quotes the same refusal, so the check looks for the stored sentence behind its label.
+ok( false !== strpos( $kit, 'The API said: “zone ' ) && false !== strpos( $classic, 'The API said: &quot;zone ' ), 'refused: the API\'s sentence on both leaves' );
 
 // ── Read: by action, top rules, the log's tops, the raw note, the footer.
 fw_opts( $configured + array(
