@@ -44,7 +44,7 @@ ok( in_array( 'signal-noise/topic-clusters', $list, true ), 'v10.21.0: topic-clu
 // AND NOT AS AN sn-scan TYPE, which is where the plan first put it. sn-scan
 // takes a SCOPE and walks the corpus; draft-echoes REQUIRES post_id and scores
 // ONE draft against everything else — its own description calls it "the same
-// kernel as near-duplicate-scan, asked from the other direction: one document
+// kernel as sn-scan's near_duplicate, asked from the other direction: one document
 // against many, rather than all pairs". near_duplicate already IS the
 // corpus-walk direction. Forcing a single-target query into a scope-based tool
 // would misreport what it does and give it a scope it cannot honour.

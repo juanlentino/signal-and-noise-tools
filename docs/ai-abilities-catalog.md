@@ -37,7 +37,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/bing-search-performance` | Bing Webmaster: the stored window | diagnostics | READ |
 | `signal-noise/bot-signals-flagged` | Bot signals: flagged human visitor-days (via sn-metrics{bot_signals_flagged}; local only) | analytics | — |
 | `signal-noise/block-migrations-apply` | Apply a block migration to a post | tools | — |
-| `signal-noise/block-migrations-scan` | Scan all posts for block-migration candidates | tools | — |
 | `signal-noise/block-migrations-suggest` | Generate a block-migration suggestion preview | tools | — |
 | `signal-noise/cache-freshness` | Edge Cache Freshness | diagnostics | READ |
 | `signal-noise/cadence-flags` | Scan operational rhythms for cadence deviations | tools | — |
@@ -49,7 +48,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/describe-tags` | Draft tag descriptions (AI) | content | RW |
 | `signal-noise/dismiss-candidate` | Dismiss a scan candidate | tools | — |
 | `signal-noise/draft-echoes` | Find the existing notes a draft echoes | tools | READ |
-| `signal-noise/duplicate-body-scan` | Scan the corpus for posts with identical bodies | tools | — |
 | `signal-noise/edge-errors-summary` | Edge 5xx summary | diagnostics | READ |
 | `signal-noise/edge-sampling-probe` | Edge Sampling Probe | diagnostics | READ |
 | `signal-noise/export-audit-log` | Export login-audit log | diagnostics | — |
@@ -105,7 +103,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/live-now` | What the site looks like right now (23.2.0; the `sn-status{live}` source; local only; optional `hours_back` adds the stored 5-minute slots, see below) | diagnostics | READ |
 | `signal-noise/login-defense-ipv6-criterion` | Login defense: IPv6 criterion | analytics | READ |
 | `signal-noise/merge-tags` | Merge duplicate post tags | content | — |
-| `signal-noise/near-duplicate-scan` | Scan the corpus for near-duplicate (cousin) post pairs | tools | — |
 | `signal-noise/north-star` | North star | diagnostics | READ |
 | `signal-noise/note-dossier` | Note dossier | content | — |
 | `signal-noise/pattern-adoption-apply` | Apply a v9.2.0 pattern upgrade to a post | ai-generation | — |

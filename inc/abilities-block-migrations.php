@@ -2,10 +2,10 @@
 /**
  * Signal & Noise Tools — Abilities API: block-migrations Suggest+Apply.
  *
- * Three abilities backing the Tools-tab Block Migration tool (v4.5.0):
- *   - signal-noise/block-migrations-scan      (full repository scan)
+ * Two abilities backing the Tools-tab Block Migration tool (v4.5.0):
  *   - signal-noise/block-migrations-suggest   (deterministic transformation preview)
  *   - signal-noise/block-migrations-apply     (fingerprint-validated write)
+ * The scan that finds the candidates is sn-scan's block_migrations.
  *
  * Dismissal is signal-noise/dismiss-candidate surface=block-migrations
  * (inc/abilities-dismiss.php), which dispatches to this file's
@@ -32,46 +32,7 @@ add_action( 'wp_abilities_api_init', function() {
 		return;
 	}
 
-	// ─── 1. Scan ────────────────────────────────────────────────────
-	wp_register_ability( 'signal-noise/block-migrations-scan', array(
-		'label'               => 'Scan all posts for block-migration candidates',
-		'description'         => 'Walks all published AND scheduled (status "future") post_type=post posts; identifies core/heading blocks at level 3+ with no preceding level-2 core/heading in the same post (heading-hierarchy-skip, WCAG 1.3.1 violation). RULE (rewritten 2026-08-14, supersedes the old "level 3 only" scope): the single-note template titles with H1, so the correct first-level body subhead is H2 — H4-without-H2 was never a legitimate house pattern, and the rule now flags ANY non-H2 first-level subhead (H3 and H4 alike). A canonical wp:heading h2 stores no level attr; the walker treats missing level as 2. One candidate is minted PER HEADING (each with its own block fingerprint — the apply contract replaces one block per call); heading-level changes are provenance-safe regardless, because the ledger signs normalized prose with markup stripped, so N applies to one Note coalesce to ZERO new signed versions. Scheduled posts are walked so a skip is fixable BEFORE it publishes as permanently dated + canonical. Returns candidates with fingerprints (current_level 3-6, target_level 2) for safe-apply concurrency control. Caches result per-user for 1 hour.',
-		'category'            => 'tools',
-		'permission_callback' => 'snt_ability_perm_manage_options',
-		'required_capabilities' => array( 'manage_options' ),
-		'execute_callback'    => 'snt_ability_block_migrations_scan',
-		'input_schema'        => array(
-			'type'                 => 'object',
-			'default'              => array(), // A bodyless call arrives as null; core runs it with this default.
-			'properties'           => array(),
-			'additionalProperties' => false,
-		),
-		'output_schema'       => array(
-			'type'       => 'object',
-			'properties' => array(
-				'candidates' => array( 'type' => 'array' ),
-				'counts'     => array(
-					'type'       => 'object',
-					'properties' => array(
-						'heading_hierarchy_skip' => array( 'type' => 'integer' ),
-						'posts_affected'         => array( 'type' => 'integer' ),
-					),
-				),
-				'scanned_at' => array( 'type' => 'integer' ),
-			),
-		),
-		'meta'                => array(
-			'show_in_rest' => true,
-			'mcp'          => array( 'public' => false, 'type' => 'tool' ),
-			'annotations'  => array(
-				'readonly'    => false,
-				'destructive' => false,
-				'idempotent'  => true,
-			),
-		),
-	) );
-
-	// ─── 2. Suggest ─────────────────────────────────────────────────
+	// ─── 1. Suggest ─────────────────────────────────────────────────
 	wp_register_ability( 'signal-noise/block-migrations-suggest', array(
 		'label'               => 'Generate a block-migration suggestion preview',
 		'description'         => 'Given (post_id, block_fingerprint, migration_type), returns the deterministic transformation as block markup. NO AI — pure structural mutation via parse_blocks + serialize_block round-trip. Does NOT write.',
@@ -108,7 +69,7 @@ add_action( 'wp_abilities_api_init', function() {
 		),
 	) );
 
-	// ─── 3. Apply ───────────────────────────────────────────────────
+	// ─── 2. Apply ───────────────────────────────────────────────────
 	wp_register_ability( 'signal-noise/block-migrations-apply', array(
 		'label'               => 'Apply a block migration to a post',
 		'description'         => 'Fingerprint-validated structural-block replacement. parse_blocks → locate by fingerprint → mutate node → serialize_blocks → wp_update_post. Returns 409 conflict if the block changed since the suggest call (re-run scan to refresh). Triggers WP revision automatically.',
@@ -149,21 +110,6 @@ add_action( 'wp_abilities_api_init', function() {
 /* ════════════════════════════════════════════════════════════════════════
  * Ability execute wrappers — delegate to impls.
  * ════════════════════════════════════════════════════════════════════════ */
-
-/**
- * Ability wrapper: delegates to snt_block_migrations_run_scan().
- *
- * @param array $input  Validated against input_schema above (empty object — no args).
- * @return array|WP_Error
- *
- * @since 4.5.0
- */
-function snt_ability_block_migrations_scan( $input ) {
-	if ( ! function_exists( 'snt_block_migrations_run_scan' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Block migrations scan helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
-	return snt_block_migrations_run_scan();
-}
 
 /**
  * Ability wrapper: delegates to snt_block_migrations_suggest_impl().

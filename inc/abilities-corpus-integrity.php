@@ -3,7 +3,7 @@
  * Signal & Noise Tools — corpus-integrity scan ability.
  *
  * One readonly ability over inc/corpus-integrity-scan.php. Mirrors the
- * block-migrations-scan registration (its structural sibling) — scan only,
+ * pattern-adoption-scan registration (its structural sibling) — scan only,
  * deliberately: every finding is a judgement call the owner reviews, and
  * the correction path for a published Note is a signed supersede, so there
  * is no auto-apply surface here by design.

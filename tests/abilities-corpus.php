@@ -1,7 +1,7 @@
 <?php
 /**
  * Standalone tests for the corpus-inspection abilities (v10.6.0):
- * duplicate-body-scan, list-posts, get-post-content.
+ * list-posts, get-post-content, and the duplicate-body kernel behind sn-scan.
  *
  * Stub-fidelity notes (per the repo's stub-drift rules):
  *   - get_posts() FILTERS the fixture registry by post_type + post_status
@@ -208,7 +208,7 @@ $GLOBALS['__abilities'] = array();
 function wp_register_ability( $slug, $args ) { $GLOBALS['__abilities'][ $slug ] = $args; }
 foreach ( $GLOBALS['__test_actions']['wp_abilities_api_init'] ?? array() as $cb ) { $cb(); }
 
-$expected = array( 'signal-noise/duplicate-body-scan', 'signal-noise/list-posts', 'signal-noise/get-post-content' );
+$expected = array( 'signal-noise/list-posts', 'signal-noise/get-post-content' );
 foreach ( $expected as $slug ) {
 	$a = $GLOBALS['__abilities'][ $slug ] ?? null;
 	ok( is_array( $a ), "$slug is registered" );
@@ -221,9 +221,6 @@ ok( array( 'post_ids' ) === ( $gpc['input_schema']['required'] ?? array() ), 'ge
 ok( 20 === ( $gpc['input_schema']['properties']['post_ids']['maxItems'] ?? 0 ), 'get-post-content schema caps at 20 IDs' );
 
 // Wrappers delegate to the live impls.
-$w = snt_ability_corpus_duplicate_scan( array() );
-ok( is_array( $w ) && 2 === $w['group_count'], 'duplicate-scan wrapper delegates (default post_type=post)' );
-ok( is_wp_error( snt_ability_corpus_duplicate_scan( array( 'post_type' => 'revision' ) ) ), 'duplicate-scan wrapper surfaces the impl 422 for internal types' );
 $w = snt_ability_corpus_list_posts( array( 'status' => 'future' ) );
 ok( is_array( $w ) && 1 === $w['count'] && 'scheduled-dupe' === $w['posts'][0]['slug'], 'list-posts wrapper threads the status filter' );
 $w = snt_ability_corpus_get_post_content( array( 'post_ids' => array( 2 ) ) );

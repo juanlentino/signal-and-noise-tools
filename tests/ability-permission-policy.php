@@ -136,8 +136,8 @@ ok( '?' !== ( $reg['signal-noise/sn-scan']['perm'] ?? '?' ), 'with its permissio
 // ── Tier A: content reads. THE list, pinned by name. ────────────────────────
 $tier_a = array(
 	'signal-noise/sn-posts', 'signal-noise/sn-scan', 'signal-noise/sn-validate',
-	'signal-noise/get-post-content', 'signal-noise/list-posts', 'signal-noise/duplicate-body-scan',
-	'signal-noise/draft-echoes', 'signal-noise/near-duplicate-scan', 'signal-noise/keyword-candidates',
+	'signal-noise/get-post-content', 'signal-noise/list-posts',
+	'signal-noise/draft-echoes', 'signal-noise/keyword-candidates',
 	'signal-noise/link-candidates', 'signal-noise/topic-clusters',
 );
 
@@ -148,7 +148,7 @@ foreach ( $tier_a as $slug ) {
 	// A write tier-A ability would be the whole policy inverted.
 	ok( 'true' === ( $reg[ $slug ]['readonly'] ?? '' ), "tier A is readonly: $slug" );
 }
-ok( 11 === count( $tier_a ), 'exactly 11 abilities in tier A' );
+ok( 9 === count( $tier_a ), 'exactly 9 abilities in tier A' );
 
 echo "\nGroup: nothing ELSE quietly joined tier A\n";
 $actual_a = array();
