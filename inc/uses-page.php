@@ -66,8 +66,8 @@ function sn_uses_parse_groups( $raw ) {
 }
 
 /**
- * The stored /uses page, shape-validated. Null when nothing is saved (the
- * theme's file content is live) or the stored value is hostile.
+ * The stored /uses page, shape-validated. Null when nothing is saved or the
+ * stored value does not have the expected shape.
  *
  * @return array{raw:string,updated:string}|null
  */
@@ -84,7 +84,7 @@ function sn_uses_page_get() {
 
 /**
  * Save (or clear) the /uses document. Whitespace-only input deletes the
- * option — /uses reverts to the theme's file content.
+ * option and leaves the /about/uses Page as it is.
  *
  * @param string $raw Owner-edited document.
  * @return bool True on a real change; false when re-saving identical content.

@@ -95,8 +95,8 @@
  * fires, which means zero cost; the require below is guarded so plugin load
  * order can never fatal if this file somehow loads before mcp-telemetry.php.
  *
- * v10.43.0 — OpenStation rename compat (WordPress/openstation PR #475, not
- * yet in any release). Both seams' hooks rename to `openstation_agent_tool_result`
+ * v10.43.0 — OpenStation rename compat (WordPress/openstation PR #475).
+ * Both seams' hooks rename to `openstation_agent_tool_result`
  * (includes/agents/runner.php:579) and `openstation_agent_completed`
  * (includes/agents/runner.php:243) with byte-identical signatures. Both
  * callbacks are now dual-registered under old + new names via

@@ -4,7 +4,7 @@
  *
  * Adds a top-bar dropdown labeled "S&N" with one-click access to the
  * maintenance actions that previously required navigating to
- * Appearance → Signal & Noise → Dashboard. Available from any admin
+ * Signal & Noise → Dashboard. Available from any admin
  * page AND from the front-end (when the admin bar is shown).
  *
  * Actions exposed:

@@ -2,7 +2,7 @@
 /**
  * S&N Dashboard — Tools → Provenance, painted from the kit.
  *
- * The classic leaf (inc/provenance-admin.php:266,
+ * The classic leaf (inc/provenance-admin-render-parts.php,
  * `sn_admin_render_provenance_section()`) is a glance-card hero (Worker /
  * Genesis / Pending / Confirmed) over a two-column shell: the wide Commits
  * table (a live JS poller against a REST route) plus a conditional Ledger

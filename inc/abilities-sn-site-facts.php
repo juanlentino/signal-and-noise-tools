@@ -64,7 +64,7 @@
  * post_id/slug were both optional (an anyOf, not two required fields). That
  * reasoning was wrong at the EXECUTE level: the theme's real
  * sn_theme_ability_active_template_structure() (signal-and-noise theme repo,
- * inc/abilities-diagnostics.php:535-554) resolves $post from EITHER
+ * inc/abilities-diagnostics-template-structure.php) resolves $post from EITHER
  * post_id OR slug and, when NEITHER is present, `$post` stays null and the
  * function returns `WP_Error('post_not_found', ..., array('status'=>404))`
  * deterministically — there is no no-args default path. Dispatched with no
@@ -270,7 +270,7 @@ function snt_sn_site_facts_dispatch( $ability_slug, $args ) {
  *
  * R2 FIX (verified live 2026-08-02): the theme's real
  * sn_theme_ability_active_template_structure() slug branch defaults
- * post_type to 'page' (abilities-diagnostics.php:541-546 —
+ * post_type to 'page' (abilities-diagnostics-template-structure.php:
  * get_page_by_path( $slug, OBJECT, $input['post_type'] ?? 'page' )), so a
  * bare-slug dispatch can NEVER resolve a post's slug: every POST slug
  * degraded to {error:'unavailable'} while page slugs worked. The theme

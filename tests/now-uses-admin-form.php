@@ -34,15 +34,6 @@ function get_option( $k, $d = false ) { return $GLOBALS['__options'][ $k ] ?? $d
 function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; }
 function delete_option( $k ) { unset( $GLOBALS['__options'][ $k ] ); return true; }
 
-// Theme-groups seam: /uses prefills from the theme's live list before the
-// first save (the old textarea serialized these; the structured form renders
-// them directly). The stub models the REAL shape sn_uses_groups() returns.
-function sn_uses_groups() {
-	return array(
-		array( 'label' => 'Interface', 'items' => array( array( 'name' => 'SSL UF8', 'note' => 'Advanced DAW controller' ) ) ),
-	);
-}
-
 require_once __DIR__ . '/lib/admin-post-url-stub.php';
 require_once __DIR__ . '/../inc/now-page.php';
 require_once __DIR__ . '/../inc/uses-page.php';
@@ -115,34 +106,31 @@ ok( false !== strpos( $html, 'value="&quot;Quo&lt;b&gt;ted&quot;"' ), 'label val
 delete_option( SN_NOW_PAGE_OPTION );
 
 // ─────────────────────────────────────────────────────────────────────
-echo "\nTest: sn_admin_render_uses_section (theme prefill before first save)\n";
+echo "\nTest: sn_admin_render_uses_section (nothing stored yet)\n";
 ob_start();
 sn_admin_render_uses_section();
 $html = ob_get_clean();
 
 ok( false !== strpos( $html, 'value="sn_uses_save"' ), 'submit posts sn_action=uses_save (action name unchanged)' );
 ok( false === strpos( $html, 'name="uses_content"' ), 'the plain-text box is gone' );
-ok( false !== strpos( $html, 'name="uses[groups][0][label]"' ), 'theme groups prefill the form before first save' );
-ok( false !== strpos( $html, 'value="Interface"' ), 'theme group label prefilled' );
-// v10.48.0: `name | note` per line — the exact shape the stored document uses,
-// so the field shows what actually gets saved.
-ok( false !== strpos( $html, 'name="uses[groups][0][items]"' ), 'uses items post as one textarea per group' );
-ok( false === strpos( $html, 'name="uses[groups][0][items][0][name]"' ), 'the indexed name/note inputs are gone' );
-ok( false !== strpos( $html, 'SSL UF8 | Advanced DAW controller' ), 'a stored pair renders as one `name | note` line' );
+ok( false === strpos( $html, 'name="uses[groups][0]' ), 'no group rows before first save' );
 
 // Token discipline: group template bakes __U__, nested item template __I__.
 ok( false !== strpos( $html, 'name="uses[groups][__U__][label]"' ), 'group template bakes the __U__ token' );
 ok( false !== strpos( $html, 'name="uses[groups][__U__][items]"' ), 'template: group token only — there is no longer an item token to bake' );
 ok( false === strpos( $html, '__I__' ), 'template: the nested item token is gone entirely' );
 
-echo "\nTest: sn_admin_render_uses_section (stored prefill wins over theme)\n";
+echo "\nTest: sn_admin_render_uses_section (stored document)\n";
 sn_uses_page_save( "## Desk\n- Thing | with note\n- Bare name" );
 ob_start();
 sn_admin_render_uses_section();
 $html = ob_get_clean();
 ok( false !== strpos( $html, 'value="Desk"' ), 'stored group label prefilled' );
-ok( false === strpos( $html, 'value="Interface"' ), 'theme prefill NOT used once a document is stored' );
-ok( false !== strpos( $html, 'Thing | with note' ), 'a name+note pair renders as one piped line' );
+// v10.48.0: `name | note` per line — the exact shape the stored document uses,
+// so the field shows what actually gets saved.
+ok( false !== strpos( $html, 'name="uses[groups][0][items]"' ), 'uses items post as one textarea per group' );
+ok( false === strpos( $html, 'name="uses[groups][0][items][0][name]"' ), 'the indexed name/note inputs are gone' );
+ok( false !== strpos( $html, "Thing | with note\nBare name</textarea>" ), 'a stored pair renders as one `name | note` line, a bare name without a pipe' );
 
 preg_match_all( '/data-rsm-add="([^"]+)"/', $html, $m_add );
 preg_match_all( '/data-rsm-tpl="([^"]+)"/', $html, $m_tpl );

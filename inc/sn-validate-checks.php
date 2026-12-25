@@ -48,7 +48,7 @@ const SNT_SN_VALIDATE_OG_TITLE_SOFT_MIN = 60;
 const SNT_SN_VALIDATE_OG_TITLE_SOFT_MAX = 90;
 
 // Sourced from the THEME's signal-and-noise/ai-generate-page-note-summary input
-// schema (~/Projects/signal-and-noise/inc/abilities-ai-generation.php:56-57):
+// schema (inc/abilities-ai-generation-register.php):
 // max_words minimum 10, maximum 60, default 30. Cross-repo constant that
 // cannot be `require`d directly (separate plugin/theme codebases, same
 // caution that applies to get-seo-route-meta), mirrored here

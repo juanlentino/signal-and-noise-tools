@@ -4,10 +4,10 @@
  *
  * The classic leaf (inc/admin-forms/uses-page.php, `sn_admin_render_uses_section()`)
  * paints one form (`sn_action=uses_save`, handled by sn_handle_uses_save() through
- * the shared action table): an intro that says whether the stored override is
- * live or the form is prefilled from the theme's file groups, one card per gear
- * group (`uses[groups][<i>][label]` + `uses[groups][<i>][items]`, the items as
- * `name | note` lines), and the blank group the JS template used to clone. Same
+ * the shared action table): an intro that differs once a document is stored,
+ * one card per gear group (`uses[groups][<i>][label]` +
+ * `uses[groups][<i>][items]`, the items as `name | note` lines), and the blank
+ * group the JS template used to clone. Same
  * readers, same names, same handler; the kit's parts instead of wp-admin's.
  *
  * What changed shape (inline scripts never run in a window): the template +
@@ -29,8 +29,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/content-cards-parts.php';
 
 /**
- * What the classic leaf reads, in the order it reads it: the stored page, its
- * parsed groups, and — before the first save — the theme's live file groups.
+ * What the classic leaf reads, in the order it reads it: the stored page and
+ * its parsed groups.
  *
  * @return array{page:array{raw:string,updated:string}|null,groups:array<int,array<string,mixed>>,live:bool}
  */
@@ -38,9 +38,6 @@ function uses_data() {
 	$page   = function_exists( 'sn_uses_page_get' ) ? \sn_uses_page_get() : null;
 	$groups = $page && function_exists( 'sn_uses_parse_groups' ) ? \sn_uses_parse_groups( $page['raw'] ) : array();
 	$live   = ! empty( $groups );
-	if ( ! $live && function_exists( 'sn_uses_groups' ) ) {
-		$groups = (array) \sn_uses_groups();
-	}
 	return array(
 		'page'   => is_array( $page ) ? $page : null,
 		'groups' => array_map(
@@ -103,7 +100,7 @@ function uses_group_card( $index, array $group ) {
 }
 
 /**
- * The intro: the live override with its save stamp, or the prefilled form.
+ * The intro: the live page with its save stamp, or the text for an empty form.
  *
  * @param array{page:array|null,live:bool} $data From uses_data().
  * @return string

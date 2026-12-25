@@ -1,8 +1,8 @@
 <?php
 /**
- * Signal & Noise Tools — Reading time calculation, caching, and legacy cleanup.
+ * Signal & Noise Tools — Reading time calculation and caching.
  *
- * Owns three concerns:
+ * Owns:
  *
  *   1. Calculation. `sn_calculate_reading_time()` strips Gutenberg block
  *      comments, shortcodes, and HTML, then divides word count by a
@@ -14,17 +14,9 @@
  *      shortcode reads from this cache, populating lazily on first render.
  *      Rebuilt on `wp_after_insert_post` so edits update immediately.
  *
- *   3. Legacy cleanup admin tab. Older posts had reading-time text typed
- *      inline by hand ("8-minute read", "10 min read"). Admin page ships a
- *      Preview/Apply pair that scans post_content/excerpt/custom fields
- *      for these patterns and offers to remove them. The
- *      `sn_admin_reading_time_tab` action hook was a cross-package contract
- *      in v1.2.0 (theme listening for plugin-fired action), intra-plugin
- *      after Phase 3, and RETIRED with the cleanup tab in v10.0.0 — it
- *      fires nowhere today (the shortcode below is the living surface).
- *
- * The theme's `inc/page-notes-render.php` reads the `_sn_reading_time_minutes`
- * post meta directly (stable contract — same meta key as before the move).
+ * The theme's `inc/notes-index-helpers-display.php` reads the
+ * `_sn_reading_time_minutes` post meta directly (stable contract: same meta
+ * key as before the move).
  *
  * Moved from theme inc/reading-time.php in Phase 3 (2026-05-16). Function
  * names unchanged.

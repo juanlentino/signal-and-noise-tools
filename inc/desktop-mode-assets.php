@@ -94,7 +94,7 @@ add_action( 'init', function() {
 	// wp_register_script dependency graph — so under a post-#475
 	// mid-session shell activation, a widget file or assets/desktop-mode.js
 	// can run BEFORE this prelude ever does. Every one of those consumers
-	// (the 8 widget files + desktop-mode.js) now aliases both names ITSELF,
+	// (the widget files + desktop-mode.js) now aliases both names ITSELF,
 	// so none of them actually depends on this file running first anymore;
 	// this registration remains for boot-path print-order tidiness on the
 	// path where WP's own enqueue pipeline IS what delivers the script. See

@@ -159,8 +159,8 @@ function sn_uses_rows_to_text( $groups ) {
 
 /**
  * v7.5.0: save (or clear) the /now page content (Content → Now Page).
- * Rows that are all blank, or no rows, clear the override: /now reverts to the
- * theme's built-in file content. sn_content_row_field() keeps the document
+ * Rows that are all blank, or no rows, clear the stored document and leave the
+ * /now Page as it is. sn_content_row_field() keeps the document
  * plain text (the theme escapes every item at the render sink anyway).
  * v8.0.1: every mutation that changes the live page (save or clear) purges
  * the route from the edge; refused/unchanged inputs do not.
@@ -259,8 +259,8 @@ function sn_handle_now_save( $post ) {
 
 /**
  * v7.6.0: save (or clear) the /uses page content (Content → Uses Page).
- * Mirrors sn_handle_now_save: blank or absent rows clear (theme file content
- * returns), zero-group content is refused rather than silently saved, and
+ * Mirrors sn_handle_now_save: blank or absent rows clear the stored
+ * document, zero-group content is refused rather than silently saved, and
  * (v8.0.1) live-page mutations purge /about/uses from the edge.
  * v10.41.0: the structured form (inc/admin-forms/uses-page.php) posts
  * uses[groups] pair rows; same serialize-then-ride-the-guards pattern as

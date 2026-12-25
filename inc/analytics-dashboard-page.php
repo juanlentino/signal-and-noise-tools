@@ -139,7 +139,7 @@ function snt_analytics_redirect_legacy_url() {
 add_action( 'admin_init', 'snt_analytics_redirect_legacy_url' );
 
 /**
- * Render callback for Dashboard → Analytics: the read-only dashboard wrapped in
+ * Render callback for the S&N Analytics menu: the read-only dashboard wrapped in
  * the standard admin page chrome. Re-checks the capability (core already
  * denies the URL; this covers a direct call), wraps in .wrap + an <h1>, resolves any ?sn_flash notice
  * (so a save on the settings page can redirect here with feedback), then
