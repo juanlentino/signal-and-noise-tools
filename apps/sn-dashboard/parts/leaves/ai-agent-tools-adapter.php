@@ -41,7 +41,7 @@ function agent_tools_doors_html( $usage = null ) {
  * @return string
  */
 function agent_tools_resources_prompts_html() {
-	$body = '<p class="snt-prose">' . \snt_kit_esc( __( 'Both native doors also serve four read-only MCP resources (sn://abilities-catalog, sn://changelog-latest, sn://design-tokens, and sn://llms-txt): a client can fetch any of them directly without calling a tool.', 'signal-and-noise-tools' ) ) . '</p>'
+	$body = '<p class="snt-prose">' . \snt_kit_esc( __( 'Both native doors also serve three read-only MCP resources (sn://abilities-catalog, sn://design-tokens, and sn://llms-txt): a client can fetch any of them directly without calling a tool.', 'signal-and-noise-tools' ) ) . '</p>'
 		. '<p class="snt-prose">' . \snt_kit_esc( __( 'Two ready-made prompts, weekly-report and content-audit, chain several read tools together into one owner-voiced synthesis your client can run in a single step.', 'signal-and-noise-tools' ) ) . '</p>';
 	return \snt_kit_section( __( 'Resources & prompts', 'signal-and-noise-tools' ), $body );
 }

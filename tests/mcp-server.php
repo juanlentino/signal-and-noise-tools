@@ -138,7 +138,7 @@ ok( ( $r_allowed['result']['isError'] ?? null ) === false, 'router: the same too
 
 // --- resources/list + resources/read (R1/R2) ---
 $r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 17, 'method' => 'resources/list' ) );
-ok( isset( $r['result']['resources'] ) && count( $r['result']['resources'] ) === 4, 'resources/list returns the 4 R2 resources' );
+ok( isset( $r['result']['resources'] ) && count( $r['result']['resources'] ) === 3, 'resources/list returns the 3 resources' );
 
 $GLOBALS['__abilities']['signal-and-noise/get-design-tokens'] = new SN_Test_Ability( 'signal-and-noise/get-design-tokens', array( 'result' => array( 'colors' => array( 'accent' => '#123456' ) ) ) );
 $r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 18, 'method' => 'resources/read', 'params' => array( 'uri' => 'sn://design-tokens' ) ) );
