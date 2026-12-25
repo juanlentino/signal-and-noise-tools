@@ -51,27 +51,6 @@ function uses_data() {
 }
 
 /**
- * A group's items as the textarea shows them — `name | note` per line, blank
- * pairs skipped — the classic card's own collapse (sn_nuf_uses_group_card()).
- *
- * @param array<string,mixed> $group label, items.
- * @return string
- */
-function uses_group_lines( array $group ) {
-	$lines = array();
-	foreach ( (array) ( $group['items'] ?? array() ) as $item ) {
-		$item = is_array( $item ) ? $item : array();
-		$name = trim( (string) ( $item['name'] ?? '' ) );
-		$note = trim( (string) ( $item['note'] ?? '' ) );
-		if ( '' === $name && '' === $note ) {
-			continue;
-		}
-		$lines[] = $name . ( '' !== $note ? ' | ' . $note : '' );
-	}
-	return implode( "\n", $lines );
-}
-
-/**
  * One group card: the label field and the items textarea, under the names the
  * classic card posts. `$index` is the group's position, or the template's
  * `__U__` for the spare card.
@@ -87,7 +66,7 @@ function uses_group_card( $index, array $group ) {
 			'textarea',
 			$prefix . '[items]',
 			__( 'Items: one per line, name | note', 'signal-and-noise-tools' ),
-			uses_group_lines( $group ),
+			\sn_uses_group_lines( $group ),
 			// 2026-10-12 audit: the per-card hint ("The note after | is
 			// optional...") repeated under every card; the leaf's hint says it once.
 			array(

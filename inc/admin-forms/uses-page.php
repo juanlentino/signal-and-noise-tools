@@ -38,23 +38,13 @@ function sn_nuf_uses_group_card( $prefix, $items_id, $item_token, $group ) {
 	// the form: the stored document has always written each entry as
 	// `- name | note`, so what the field shows is what gets saved.
 	unset( $item_token );
-	$lines = array();
-	foreach ( (array) ( $group['items'] ?? array() ) as $item ) {
-		$item = is_array( $item ) ? $item : array();
-		$name = trim( (string) ( $item['name'] ?? '' ) );
-		$note = trim( (string) ( $item['note'] ?? '' ) );
-		if ( '' === $name && '' === $note ) {
-			continue;
-		}
-		$lines[] = $name . ( '' !== $note ? ' | ' . $note : '' );
-	}
 	echo '<div class="sn-rsm-row sn-rsm-card" data-rsm-row>';
 	echo '<div class="sn-rsm-card-head">';
 	sn_rsm_input( $prefix . '[label]', (string) ( $group['label'] ?? '' ), 'Group label', 'Interface' );
 	sn_rsm_controls();
 	echo '</div>';
 	echo '<label class="sn-field-label" for="' . esc_attr( $items_id ) . '">Items: one per line, <code>name | note</code></label>';
-	echo '<textarea id="' . esc_attr( $items_id ) . '" name="' . esc_attr( $prefix ) . '[items]" rows="5" class="large-text sn-rsm-items" placeholder="SSL UF8 | Advanced DAW controller&#10;Another thing">' . esc_textarea( implode( "\n", $lines ) ) . '</textarea>';
+	echo '<textarea id="' . esc_attr( $items_id ) . '" name="' . esc_attr( $prefix ) . '[items]" rows="5" class="large-text sn-rsm-items" placeholder="SSL UF8 | Advanced DAW controller&#10;Another thing">' . esc_textarea( sn_uses_group_lines( $group ) ) . '</textarea>';
 	// 2026-10-12 audit: the per-card helper repeated under every card; the
 	// section's helper says it once, as on the native leaf.
 	echo '</div>';
