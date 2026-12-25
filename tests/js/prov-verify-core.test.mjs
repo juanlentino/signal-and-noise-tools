@@ -535,6 +535,21 @@ console.log( '\nGroup 8: deriveBlockOnlyAnchor (9.73.2 — honest NOTE, per-fiel
 		'a ledger record carrying ots.bitcoin_txid + an attesting hash asks the caller to complete the triangle (9.74.1)' );
 	ok( ! o3.verdict, 'the triangle case settles later, not here' );
 
+	// Two calendars, two blocks: a copy of the record from before the
+	// confirmation names the transaction it waited in, not the one in the block.
+	const waiting = JSON.parse( JSON.stringify( recTx.json ) );
+	waiting.ots.status = 'pending';
+	delete waiting.ots.bitcoin_block;
+	const o4 = core.deriveBlockOnlyAnchor( anchor, evidence, { ok: true, status: 200, json: waiting } );
+	ok( ! o4.followTxid && o4.verdict && core.STATE.NOTE === o4.verdict.state && o4.verdict.detail.includes( 'attests the same content hash' ),
+		'the transaction of a record that still waits is not checked against the confirmed block: NOTE' );
+	const w4 = core.deriveProofWalk( credBlock, waiting, null, 'https://mempool.example' );
+	ok( null === w4[ 2 ].href && ! JSON.stringify( w4 ).includes( TXID ) && BLOCK === w4[ 3 ].value,
+		'and the walk shows the block without that transaction' );
+	waiting.content_hash = 'f'.repeat( 64 );
+	eq( core.STATE.FAIL, core.deriveBlockOnlyAnchor( anchor, evidence, { ok: true, status: 200, json: waiting } ).verdict.state,
+		'a record that still waits and names another text is still a FAIL' );
+
 	// Triangle completion.
 	const t1 = core.deriveLedgerTxAnchor( anchor, o3.blockNote, { ok: true, status: 200, json: { confirmed: true, block_height: BLOCK } } );
 	eq( core.STATE.PASS, t1.state, 'mempool confirming the ledger tx at the claimed block completes the triangle: PASS' );
