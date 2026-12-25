@@ -9,10 +9,6 @@
  *
  * Defaults are generic — pulled from WP built-ins (get_bloginfo)
  * where possible — keeping the plugin portable for new installs.
- * The current production site (juanlentino.com) gets its specific
- * legacy values seeded on first v1.8.0 activation via a hostname-
- * gated migration. A lazy admin_init fallback covers SSH-based
- * upgrades where register_activation_hook doesn't fire.
  *
  * Added in v1.8.0 (2026-05-16, Phase 11.5).
  *
@@ -44,9 +40,7 @@ function sn_note_reply_aliases() {
 }
 
 
-const SN_SETTINGS_OPTION       = 'sn_settings';
-const SN_SETTINGS_MIGRATED_FLAG = 'sn_settings_migrated_v1';
-const SN_LEGACY_HOST            = 'juanlentino.com';
+const SN_SETTINGS_OPTION = 'sn_settings';
 
 // The rest of the module lives in three parts files (house line cap, 2026-10-15),
 // loaded in the order it always ran so the init hook keeps its place.

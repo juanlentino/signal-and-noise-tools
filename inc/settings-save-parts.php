@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: settings storage + accessors, the writers (sn_settings_save, the legacy seed, the lazy migration check).
+ * Signal & Noise Tools: settings storage + accessors, the writer (sn_settings_save).
  *
  * Split from inc/settings.php (house line cap, 2026-10-15); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -114,73 +114,4 @@ function sn_settings_save( $raw ) {
 	// other parts are written on other screens and stay as they are stored.
 	$stored = get_option( SN_SETTINGS_OPTION, array() );
 	return (bool) update_option( SN_SETTINGS_OPTION, $sanitized + ( is_array( $stored ) ? $stored : array() ) );
-}
-
-/**
- * One-time seed of the JL-specific legacy values into wp_options.
- *
- * Hostname-gated: only seeds when home_url() host is juanlentino.com.
- * On any other host, sets only the migrated flag so the migration
- * doesn't re-attempt and generic defaults from sn_settings_defaults()
- * take over.
- *
- * Idempotent — guarded by SN_SETTINGS_MIGRATED_FLAG.
- */
-function sn_settings_seed_legacy_values() {
-	if ( get_option( SN_SETTINGS_MIGRATED_FLAG ) ) {
-		return;
-	}
-
-	$host = parse_url( home_url(), PHP_URL_HOST );
-	if ( $host === SN_LEGACY_HOST ) {
-		update_option( SN_SETTINGS_OPTION, array(
-			'identity' => array(
-				'site_name'        => 'Juan Lentino',
-				'site_description' => 'Music Production & Creative Strategy',
-				'person_name'      => 'Juan Lentino',
-				'locale'           => 'en_US',
-			),
-			'social' => array(
-				'twitter_handle' => '@juan_lentino',
-				'same_as'        => array(
-					'https://x.com/juan_lentino',
-					'https://instagram.com/juan_lentino',
-					'https://linkedin.com/in/juanlentino',
-				),
-			),
-			'og' => array(
-				// 16.7.2: the February PNG was replaced by a WebP upload on 2026-09-19; the file is named, not read.
-				'default_image_url' => home_url( '/wp-content/uploads/2026/09/cropped-jl_logo-min-300x300.webp' ),
-				'card_width'        => 1200,
-				'card_height'       => 630,
-			),
-			'login' => array(
-				'slug' => 'sn-login',
-			),
-			'seo_copy' => array(
-				'home_title'             => 'Juan Lentino. Music producer & creative strategist',
-				'home_description'       => 'Music producer, mix engineer, and creative strategist based in Buenos Aires. Founder of Panacea recording studio.',
-				'notes_title'            => 'Notes — Juan Lentino',
-				'notes_description'      => 'Working notes on music, AI, and the infrastructure underneath. Written when there\'s something worth writing.',
-				'provenance_title'       => 'Music has a verification problem. Detection isn\'t the answer.',
-				'provenance_description' => "A short read on why the industry needs to prove what's human, not chase what isn't.",
-			),
-		) );
-	}
-
-	update_option( SN_SETTINGS_MIGRATED_FLAG, '1' );
-}
-
-/**
- * Lazy fallback handler for SSH-based upgrades.
- *
- * register_activation_hook() doesn't fire when the plugin is upgraded
- * via git checkout (Phase 2c auto-deploy uses SSH + git checkout).
- * Run the migration check on admin_init so it self-heals on the next
- * admin pageview.
- */
-function sn_settings_lazy_migration_check() {
-	if ( ! get_option( SN_SETTINGS_MIGRATED_FLAG ) ) {
-		sn_settings_seed_legacy_values();
-	}
 }
