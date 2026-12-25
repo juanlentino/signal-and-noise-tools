@@ -271,7 +271,7 @@
 		if ( ! table ) { return; }
 		var idx = Array.prototype.indexOf.call( th.parentNode.children, th );
 		var kind = th.getAttribute( 'data-sort' ) || 'text';
-		var dir = 'asc' === th.getAttribute( 'aria-sort' ) ? 'desc' : 'asc';
+		var dir = 'ascending' === th.getAttribute( 'aria-sort' ) ? 'descending' : 'ascending';
 		Array.prototype.forEach.call( th.parentNode.children, function ( h ) { h.removeAttribute( 'aria-sort' ); } );
 		th.setAttribute( 'aria-sort', dir );
 		var tbody = table.tBodies[ 0 ];
@@ -282,7 +282,7 @@
 			if ( null === ka ) { return 1; }
 			if ( null === kb ) { return -1; }
 			var c = ka < kb ? -1 : ( ka > kb ? 1 : 0 );
-			return 'asc' === dir ? c : -c;
+			return 'ascending' === dir ? c : -c;
 		} );
 		rows.forEach( function ( r ) { tbody.appendChild( r ); } );
 	} );
