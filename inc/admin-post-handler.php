@@ -86,7 +86,6 @@ function sn_admin_post_handlers() {
 		'mcp_rw_notify_save'         => 'sn_handle_mcp_rw_notify_save',  // Settings > Notifications and reports: the write-door email
 		'reading_save'               => 'sn_handle_reading_save', // Notes per page and JSON feed items (the native twin of Settings > Reading)
 		'ai_settings_save'           => 'sn_handle_ai_settings_save',
-		'ml_embed_compare'           => 'sn_handle_ml_embed_compare',        // v10.46.0: split out of save_theme with the AI tab
 		'analytics_collector_save'   => 'sn_handle_analytics_collector_save', // v10.46.0: collector endpoint moved off Content → RSS
 		'music_save'                 => 'sn_handle_music_save',
 		'music_sync'                 => 'sn_handle_music_sync',

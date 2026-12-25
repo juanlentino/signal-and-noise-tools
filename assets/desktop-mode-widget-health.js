@@ -349,7 +349,7 @@
 	}
 
 	/**
-	 * The analytics 2.0 verdict the daily check stored (never the live check).
+	 * The stored analytics 2.0 verdict.
 	 * A reset waiting for an exact day is said, never amber: nothing on the
 	 * site fixes it. Only the legacy write stopping on a bad verdict is.
 	 */

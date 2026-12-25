@@ -6,8 +6,8 @@
  * monthly budget, the Jev credit and its renewal day) are painted by
  * sn_admin_render_ai_models_form() (ai-models-form.php) on Settings > AI; what
  * stays here is the spend against the cap, the by-feature itemization, the
- * Copilot row, the Workers AI token's state and the embeddings comparison,
- * which is its own form now. The history below is how the settings got here.
+ * Copilot row and the Workers AI token's state. The history below is how the
+ * settings got here.
  *
  * Extracted from inc/admin-forms/front-end.php in v10.46.0. Until then these
  * three settings were fields 8-10 of the Front-End render-knobs form, whose own
@@ -126,7 +126,7 @@ function sn_admin_render_ai_settings_form() {
 	}
 	sn_admin_ai_copilot_row();
 
-	// item 8: the Workers AI token for SHADOW semantic embeddings. 15.3.1: a
+	// item 8: the Workers AI token for semantic embeddings. 15.3.1: a
 	// keyring row (Settings › Accounts and connections); this form reads it and says so.
 	echo '<div class="sn-field">';
 	echo '<span class="sn-field-label">' . esc_html__( 'Workers AI token (semantic embeddings)', 'signal-and-noise-tools' ) . '</span>';
@@ -141,90 +141,6 @@ function sn_admin_render_ai_settings_form() {
 		}
 	}
 	echo '</div>';
-
-	// item 8: the RUNNER. v11.22.0 shipped the instrument with nothing calling
-	// it, so the comparison existed and could not be read.
-	if ( function_exists( 'snt_ml_embed_configured' ) && snt_ml_embed_configured() ) {
-		echo '<div class="sn-field">';
-		echo '<label class="sn-field-label">' . esc_html__( 'TF-IDF vs embeddings', 'signal-and-noise-tools' ) . '</label>';
-		$cmp = get_transient( 'snt_ml_embed_compare' );
-		if ( is_array( $cmp ) && empty( $cmp['ok'] ) ) {
-			echo '<p class="sn-field-helper"><span class="sn-pill sn-pill--warn">' . esc_html( (string) ( $cmp['error'] ?? '' ) ) . '</span></p>';
-		} elseif ( is_array( $cmp ) && ! empty( $cmp['ok'] ) ) {
-			$res  = (array) ( $cmp['result'] ?? array() );
-			$vars = (array) ( $res['variants'] ?? array() );
-			$scope = (array) ( $res['scope'] ?? array() );
-			if ( $scope ) {
-				echo '<p class="sn-field-helper">';
-				printf(
-					/* translators: 1: embedded total, 2: scored sources, 3: scheduled notes. */
-					esc_html__( '%1$d notes embedded (%2$d published and scored; %3$d scheduled, counted in the centroid only, since a scheduled note has no baseline artifact to diverge from).', 'signal-and-noise-tools' ),
-					(int) ( $scope['embedded_total'] ?? 0 ),
-					(int) ( $scope['scored_sources'] ?? 0 ),
-					(int) ( $scope['scheduled_in_centroid'] ?? 0 )
-				);
-				echo '</p>';
-			}
-			$labels = array(
-				'raw'             => __( 'Raw cosine', 'signal-and-noise-tools' ),
-				'centered'        => __( 'Centered', 'signal-and-noise-tools' ),
-				'centered_mutual' => __( 'Centered + mutual', 'signal-and-noise-tools' ),
-			);
-			echo '<div class="snt-scroll-table"><table class="widefat striped"><thead><tr>';
-			echo '<th scope="col">' . esc_html__( 'Variant', 'signal-and-noise-tools' ) . '</th>';
-			echo '<th scope="col">' . esc_html__( 'Divergence', 'signal-and-noise-tools' ) . '</th>';
-			echo '<th scope="col">' . esc_html__( 'Hub share', 'signal-and-noise-tools' ) . '</th>';
-			echo '<th scope="col">' . esc_html__( 'Distinct targets', 'signal-and-noise-tools' ) . '</th>';
-			echo '</tr></thead><tbody>';
-			foreach ( $labels as $key => $label ) {
-				if ( ! isset( $vars[ $key ] ) ) { continue; }
-				$v   = (array) $vars[ $key ];
-				$hub = (array) ( $v['hub'] ?? array() );
-				$is_rec = ( ( $res['recommended'] ?? '' ) === $key );
-				echo '<tr>';
-				echo '<td>' . esc_html( $label ) . ( $is_rec ? ' <span class="sn-pill sn-pill--ok">' . esc_html__( 'recommended', 'signal-and-noise-tools' ) . '</span>' : '' ) . '</td>';
-				echo '<td>' . esc_html( number_format_i18n( 100 * (float) ( $v['divergence'] ?? 0 ), 1 ) ) . '%</td>';
-				// Hub share is the metric the FIRST run lacked: one note occupied
-				// half the results and divergence could not see it.
-				echo '<td>' . esc_html( number_format_i18n( 100 * (float) ( $hub['hub_share'] ?? 0 ), 1 ) ) . '% (' . esc_html( (string) ( $hub['top_count'] ?? 0 ) ) . ' of ' . esc_html( (string) ( $hub['sources'] ?? 0 ) ) . ')</td>';
-				echo '<td>' . esc_html( (string) ( $hub['distinct_targets'] ?? 0 ) ) . '</td>';
-				echo '</tr>';
-			}
-			echo '</tbody></table></div>';
-			$div = (array) ( $res['divergent'] ?? array() );
-			if ( $div ) {
-				// FOLDED by default: the three-row variant summary above is the
-				// decision, and an unbounded pair list pushed the form (and the
-				// Save button) off the panel. snt-scroll-table caps at 50vh,
-				// which is still ~550px here — a cap is not the same as not
-				// taking the space.
-				echo '<details class="sn-disclosure">';
-				echo '<summary>' . sprintf(
-					/* translators: %d: number of notes with pairs only embeddings found. */
-					esc_html( _n( '%d note has a pair TF-IDF does not find', '%d notes have pairs TF-IDF does not find', count( $div ), 'signal-and-noise-tools' ) ),
-					count( $div )
-				) . '</summary>';
-				echo '<div class="snt-scroll-table"><table class="widefat striped"><thead><tr>';
-				echo '<th scope="col">' . esc_html__( 'Note', 'signal-and-noise-tools' ) . '</th>';
-				echo '<th scope="col">' . esc_html__( 'Found only by embeddings', 'signal-and-noise-tools' ) . '</th>';
-				echo '</tr></thead><tbody>';
-				foreach ( array_slice( $div, 0, 25 ) as $row ) {
-					$names = array();
-					foreach ( (array) $row['only_embedding'] as $o ) { $names[] = (string) $o['title']; }
-					echo '<tr><td>' . esc_html( (string) $row['title'] ) . '</td><td>' . esc_html( implode( ' · ', $names ) ) . '</td></tr>';
-				}
-				echo '</tbody></table></div>';
-				echo '</details>';
-			} else {
-				echo '<p class="sn-field-helper">' . esc_html__( 'No divergence at all: TF-IDF already found every pair the embeddings did. That is a real answer, and it argues against adopting a hosted model.', 'signal-and-noise-tools' ) . '</p>';
-			}
-		} else {
-			echo '<p class="sn-field-helper">' . esc_html__( 'Not run yet. This embeds every published note once (cached by content hash) and compares both rankings.', 'signal-and-noise-tools' ) . '</p>';
-		}
-		// Its own form since 2026-11: the button was a second action inside the settings form, which left this leaf.
-		echo '<form method="post" action="' . esc_url( sn_admin_post_url( 'ml_embed_compare' ) ) . '"><input type="hidden" name="action" value="sn_ml_embed_compare"><p><button type="submit" class="button">' . esc_html__( 'Run comparison', 'signal-and-noise-tools' ) . '</button></p></form>';
-		echo '</div>';
-	}
 
 	echo '</div>'; // .sn-fieldset
 	echo '</div>'; // .sn-ai-settings-form

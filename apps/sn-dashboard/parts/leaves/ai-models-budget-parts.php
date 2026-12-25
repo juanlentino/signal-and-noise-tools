@@ -126,9 +126,8 @@ function models_budget_platform_html( array $d ) {
 }
 
 /**
- * Semantic embeddings: configured, the status that leads the comparison box;
- * otherwise a titled box that says what is missing and where to set it
- * (2026-10-12 audit: the page ended on a bare "Not configured." pill). The
+ * Semantic embeddings, a titled box: configured, the status and what the
+ * related notes rank by; otherwise what is missing and where to set it. The
  * words are the classic page's (sn_admin_ai_embed_sentence()). '' when the
  * embeddings lane is not loaded.
  *
@@ -140,8 +139,8 @@ function models_budget_embed_html( array $d ) {
 		return '';
 	}
 	$text = sn_admin_ai_embed_sentence( (bool) $d['embed_configured'], (string) $d['embed_account_id'] );
-	if ( $d['embed_configured'] ) {
-		return \snt_kit_notice( 'ok', \snt_kit_badge( 'ok', __( 'Configured', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( $text ) );
-	}
-	return \snt_kit_section( __( 'Semantic embeddings', 'signal-and-noise-tools' ), '<p class="snt-prose">' . \snt_kit_esc( $text ) . ' ' . \snt_kit_go( __( 'Settings › Accounts and connections', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'accounts', 'current' => 'ai' ) ) . '.</p>' );
+	$body = $d['embed_configured']
+		? \snt_kit_notice( 'ok', \snt_kit_badge( 'ok', __( 'Configured', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( $text ) )
+		: '<p class="snt-prose">' . \snt_kit_esc( $text ) . ' ' . \snt_kit_go( __( 'Settings › Accounts and connections', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'accounts', 'current' => 'ai' ) ) . '.</p>';
+	return \snt_kit_section( __( 'Semantic embeddings', 'signal-and-noise-tools' ), $body );
 }

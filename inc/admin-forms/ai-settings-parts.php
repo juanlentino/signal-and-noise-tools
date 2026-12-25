@@ -48,7 +48,7 @@ function sn_admin_ai_embed_ranking_sentence() {
 			return __( 'The related notes are set to rank by shared words, but the current lists still rank by meaning (embeddings) until the next rebuild.', 'signal-and-noise-tools' );
 		}
 		return 'tfidf' === $built
-			? __( 'Embeddings can be computed and compared against the shared-words ranking, but the related notes under each note are ranked by shared words, so nothing the site serves uses them.', 'signal-and-noise-tools' )
+			? __( 'Embeddings can be computed, but the related notes under each note are ranked by shared words, so nothing the site serves uses them.', 'signal-and-noise-tools' )
 			: __( 'The related notes are set to rank by shared words. From the next rebuild of the lists, nothing the site serves uses embeddings.', 'signal-and-noise-tools' );
 	}
 	if ( 'embeddings' === $built ) {

@@ -6,12 +6,8 @@
  * `sn_admin_render_ai_settings_form()`) paints one form (`sn_action=ai_settings_save`:
  * the prose model, the vision model, the monthly budget, and the masked
  * Workers AI embeddings token), the spend readout (total + by-feature,
- * both guarded on the AI-spend lane existing), the embeddings-token status
- * pill, and — only when embeddings are configured — the TF-IDF-vs-embeddings
- * comparison (a second action, `sn_action=ml_embed_compare`, posted via a
- * button that shares the classic form's own `sn_action` field name; per the
- * port map this is given its own distinct os-action here rather than reusing
- * the name, since FormData has no equivalent to "last value on the wire wins").
+ * both guarded on the AI-spend lane existing) and the embeddings-token status
+ * pill.
  *
  * 2026-10-16 (the leaf anatomy, docs/kit-leaf-anatomy.md): a status line
  * leads (ai-models-budget-status.php) beside the Setup card
@@ -19,8 +15,8 @@
  *
  * 2026-11: the `ai_settings_save` form described above is no longer on this
  * leaf on either twin. Its five fields are settings and paint on Settings >
- * AI (settings-ai.php); the leaf keeps every reading, the comparison and its
- * one action, and one line on the status card saying where they went.
+ * AI (settings-ai.php); the leaf keeps every reading, offers no action, and
+ * has one line on the status card saying where they went.
  *
  * @package SignalNoiseTools
  * @since 13.106.0
@@ -60,7 +56,6 @@ function models_budget_data() {
 		'embed_has_check'  => function_exists( 'snt_ml_embed_configured' ),
 		'embed_configured' => function_exists( 'snt_ml_embed_configured' ) && snt_ml_embed_configured(),
 		'embed_account_id' => function_exists( 'snt_ml_embed_account_id' ) ? snt_ml_embed_account_id() : '',
-		'cmp'              => get_transient( 'snt_ml_embed_compare' ),
 		'jev'              => function_exists( 'sn_jev_meter_reading' ) ? sn_jev_meter_reading() : null,
 		'jev_ready'        => function_exists( 'sn_jev_is_ready' ) && sn_jev_is_ready(),
 		// The platform-reported spend (inc/spend-watch.php): null when the keyring row is absent.
@@ -146,98 +141,6 @@ function models_budget_spend_html( array $d ) {
 	return \snt_kit_section( __( 'This month, by feature', 'signal-and-noise-tools' ), $out );
 }
 
-/** Divergent-pair rows painted before the "+N more" line. */
-const MODELS_BUDGET_DIVERGENT_MAX = 25;
-
-/**
- * The TF-IDF vs embeddings comparison (item 8's runner), gated to when
- * embeddings are configured — same gate the classic leaf uses.
- *
- * @param array  $d    From models_budget_data().
- * @param string $lead The embeddings status notice, on top of its box.
- * @return string
- */
-function models_budget_compare_html( array $d, $lead = '' ) {
-	$cmp  = $d['cmp'];
-	$body = $lead;
-	if ( is_array( $cmp ) && empty( $cmp['ok'] ) ) {
-		$body .= \snt_kit_notice( 'warn', \snt_kit_esc( (string) ( $cmp['error'] ?? '' ) ) );
-	} elseif ( is_array( $cmp ) && ! empty( $cmp['ok'] ) ) {
-		$res    = (array) ( $cmp['result'] ?? array() );
-		$vars   = (array) ( $res['variants'] ?? array() );
-		$scope  = (array) ( $res['scope'] ?? array() );
-		if ( $scope ) {
-			$body .= '<p class="snt-prose">' . sprintf(
-				esc_html__( '%1$d notes embedded (%2$d published and scored; %3$d scheduled, counted in the centroid only, since a scheduled note has no baseline artifact to diverge from).', 'signal-and-noise-tools' ),
-				(int) ( $scope['embedded_total'] ?? 0 ),
-				(int) ( $scope['scored_sources'] ?? 0 ),
-				(int) ( $scope['scheduled_in_centroid'] ?? 0 )
-			) . '</p>';
-		}
-		$labels = array(
-			'raw'             => __( 'Raw cosine', 'signal-and-noise-tools' ),
-			'centered'        => __( 'Centered', 'signal-and-noise-tools' ),
-			'centered_mutual' => __( 'Centered + mutual', 'signal-and-noise-tools' ),
-		);
-		$rows = array();
-		foreach ( $labels as $key => $label ) {
-			if ( ! isset( $vars[ $key ] ) ) {
-				continue;
-			}
-			$v      = (array) $vars[ $key ];
-			$hub    = (array) ( $v['hub'] ?? array() );
-			$is_rec = ( ( $res['recommended'] ?? '' ) === $key );
-			$rows[] = array(
-				'variant'   => $label . ( $is_rec ? ' (' . __( 'recommended', 'signal-and-noise-tools' ) . ')' : '' ),
-				'divergence' => number_format_i18n( 100 * (float) ( $v['divergence'] ?? 0 ), 1 ) . '%',
-				'hub_share' => number_format_i18n( 100 * (float) ( $hub['hub_share'] ?? 0 ), 1 ) . '% (' . (string) ( $hub['top_count'] ?? 0 ) . ' of ' . (string) ( $hub['sources'] ?? 0 ) . ')',
-				'targets'   => (string) ( $hub['distinct_targets'] ?? 0 ),
-			);
-		}
-		$body .= \snt_kit_table(
-			array(
-				array( 'key' => 'variant', 'label' => __( 'Variant', 'signal-and-noise-tools' ) ),
-				array( 'key' => 'divergence', 'label' => __( 'Divergence', 'signal-and-noise-tools' ) ),
-				array( 'key' => 'hub_share', 'label' => __( 'Hub share', 'signal-and-noise-tools' ) ),
-				array( 'key' => 'targets', 'label' => __( 'Distinct targets', 'signal-and-noise-tools' ) ),
-			),
-			$rows
-		);
-		$div = (array) ( $res['divergent'] ?? array() );
-		if ( $div ) {
-			$div_rows = array();
-			foreach ( array_slice( $div, 0, MODELS_BUDGET_DIVERGENT_MAX ) as $row ) {
-				$names = array();
-				foreach ( (array) $row['only_embedding'] as $o ) {
-					$names[] = (string) $o['title'];
-				}
-				$div_rows[] = array( 'note' => (string) $row['title'], 'found' => implode( ' · ', $names ) );
-			}
-			// 17.4.1: a ledger, not a fold: the count as the lead, the table capped, a "+N more" line.
-			$body .= '<p class="snt-prose">' . \snt_kit_esc( sprintf(
-				_n( '%d note has a pair TF-IDF does not find', '%d notes have pairs TF-IDF does not find', count( $div ), 'signal-and-noise-tools' ),
-				count( $div )
-			) ) . '</p>';
-			$body .= \snt_kit_table(
-				array(
-					array( 'key' => 'note', 'label' => __( 'Note', 'signal-and-noise-tools' ) ),
-					array( 'key' => 'found', 'label' => __( 'Found only by embeddings', 'signal-and-noise-tools' ) ),
-				),
-				$div_rows
-			);
-			if ( count( $div ) > MODELS_BUDGET_DIVERGENT_MAX ) {
-				$body .= '<p class="snt-hint">' . \snt_kit_esc( sprintf( __( '+%d more, the list is capped.', 'signal-and-noise-tools' ), count( $div ) - MODELS_BUDGET_DIVERGENT_MAX ) ) . '</p>';
-			}
-		} else {
-			$body .= '<p class="snt-prose">' . \snt_kit_esc( __( 'No divergence at all: TF-IDF already found every pair the embeddings did. That is a real answer, and it argues against adopting a hosted model.', 'signal-and-noise-tools' ) ) . '</p>';
-		}
-	} else {
-		$body .= '<p class="snt-prose">' . \snt_kit_esc( __( 'Not run yet. This embeds every published note once (cached by content hash) and compares both rankings.', 'signal-and-noise-tools' ) ) . '</p>';
-	}
-	$body .= '<p>' . \snt_kit_action_button( __( 'Run comparison', 'signal-and-noise-tools' ), 'ml_embed_compare' ) . '</p>';
-	return \snt_kit_section( __( 'TF-IDF vs embeddings', 'signal-and-noise-tools' ), $body );
-}
-
 /**
  * The leaf.
  *
@@ -250,20 +153,13 @@ function paint_ai_models_budget( array $ctx ) {
 	// 17.4.1 (#1573): boxes on rows of comparable height. 2026-10-16 (the leaf
 	// anatomy, docs/kit-leaf-anatomy.md): the status line leads, then the
 	// readings: the plugin's estimate beside what the platforms billed; the
-	// Jev meter beside the comparison box while that box is short
-	// (configured, no result yet) or beside the Semantic embeddings box that
-	// says what is missing (2026-10-12 audit: a bare "Not configured." notice
-	// ended the page). A comparison carrying its result (a ledger) stands
-	// alone at full width under the Jev box. Since 2026-10-16 (live audit) the
-	// status card and the Setup card (ai-models-budget-setup.php) share the
-	// first row, the state beside the settings that set it; the readings follow.
-	$embed  = models_budget_embed_html( $d );
-	$right  = $d['embed_configured'] ? models_budget_compare_html( $d, $embed ) : $embed;
-	$beside = ! ( $d['embed_configured'] && is_array( $d['cmp'] ) && ! empty( $d['cmp']['ok'] ) );
+	// Jev meter beside the Semantic embeddings box. Since 2026-10-16 (live
+	// audit) the status card and the Setup card (ai-models-budget-setup.php)
+	// share the first row, the state beside the settings that set it; the
+	// readings follow.
 	return \snt_kit_grid( array( models_budget_status_html( $d ), models_budget_setup_html( $d ) ) )
 		. models_budget_pair( models_budget_spend_html( $d ), models_budget_platform_html( $d ) )
-		. models_budget_pair( models_budget_jev_html( $d ), $beside ? $right : '' )
-		. ( $beside ? '' : $right );
+		. models_budget_pair( models_budget_jev_html( $d ), models_budget_embed_html( $d ) );
 }
 
 /**
