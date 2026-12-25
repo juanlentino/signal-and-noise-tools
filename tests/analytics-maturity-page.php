@@ -95,7 +95,7 @@ ok( false !== strpos( $html, 'never painted green' ), 'earned: honest chart colo
 // finds nothing and wrongly reads as unpinned -- they guard the OUTPUT.
 ok( 16 === substr_count( $html, '<li>' ), 'exactly 16 principles: 13 kept, the live-surge row (23.2.0), the search-side row received 2026-09-08, and the give-back row received 2026-10-16, each when the board\'s done column hit its cap (v13.19.0 moved it 12 -> 13 the same way)' );
 ok( false !== strpos( $html, 'Which machines send a reader back is stated per operator' ) && false !== strpos( $html, 'not a ratio' ), 'GRADUATION 2026-10-16: the give-back claim renders here and still NAMES the declined ratio, so it cannot return as an unmet promise' );
-ok( false === strpos( $html, 'weekly digest' ), 'no principle speaks of a weekly digest: the plugin writes none' );
+ok( false === strpos( $html, 'weekly digest' ), 'no principle speaks of the removed weekly digest' );
 ok( false !== strpos( $html, 'AI-sent reader is a different signal' ), 'GRADUATION: the AI-referral claim renders here — it retired off the board, it did not vanish, and the feature it describes is untouched' );
 ok( false !== strpos( $html, 'keep them apart' ), 'GRADUATION: and it keeps the mechanism half — the rollups hold the segment separate, which is the whole claim' );
 
