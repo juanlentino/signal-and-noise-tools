@@ -153,6 +153,9 @@ $two = function ( $url ) use ( &$asked ) { $asked[] = $url; return false !== str
 $b = sn_note_dossier_trust( 7, $two );
 ok( 'success' === by_heading( $b, 'Anchor proof' )['tone'] && false !== strpos( by_heading( $b, 'Anchor proof' )['text'], 'v3' ) && false !== strpos( by_heading( $b, 'Anchor proof' )['text'], '910,333' ), 'with two confirmed commits the NEWEST (v3) is read, not the oldest' );
 ok( 0 === count( array_filter( $asked, static function ( $u ) { return false !== strpos( $u, '/v1.json' ); } ) ), 'and the older record is never requested' );
+$before = fetcher( array( '/notes/u-7/v3.json' => jsonr( array( 'content_hash' => 'sha256:CCC', 'pubkey_id' => 'sn-ed25519-2026-07', 'ots' => array( 'status' => 'pending', 'bitcoin_txid' => str_repeat( 'cd', 32 ), 'confirmations' => 2 ) ) ) ) );
+$anchor = by_heading( sn_note_dossier_trust( 7, $before ), 'Anchor proof' );
+ok( false !== strpos( $anchor['text'], 'names no block yet' ) && false === strpos( json_encode( $anchor ), 'cdcd' ), 'a copy of the record from before the confirmation: its transaction is not offered for a confirmed version' );
 $GLOBALS['__probe'] = array( 'verdict' => 'key_mismatch', 'code' => 200, 'published_ids' => array( 'sn-ed25519-2026-07' ) );
 $b = sn_note_dossier_trust( 7, $two );
 ok( 'danger' === by_heading( $b, 'Signer' )['tone'] && false !== strpos( by_heading( $b, 'Signer' )['text'], 'different key bytes' ), 'the id is published but with other bytes: the probe\'s key_mismatch verdict is a red Signer line, never "the followed key"' );

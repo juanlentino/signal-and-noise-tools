@@ -94,7 +94,8 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 			} else {
 				$record = $res['json'];
 				$ots    = is_array( $record['ots'] ?? null ) ? $record['ots'] : array();
-				$txid   = (string) ( $ots['bitcoin_txid'] ?? ( $record['bitcoin_txid'] ?? '' ) );
+				// A copy from before the confirmation names the transaction it waited in, which can be in another block.
+				$txid   = 'pending' === ( $ots['status'] ?? '' ) ? '' : (string) ( $ots['bitcoin_txid'] ?? ( $record['bitcoin_txid'] ?? '' ) );
 				$block  = (int) ( $ots['bitcoin_block'] ?? 0 );
 				$conf   = isset( $ots['confirmations'] ) ? (int) $ots['confirmations'] : null;
 				$same   = '' !== (string) ( $record['content_hash'] ?? '' ) && sn_note_dossier_hash_norm( $record['content_hash'] ) === sn_note_dossier_hash_norm( $commit['content_hash'] ?? '' );

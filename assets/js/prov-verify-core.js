@@ -777,6 +777,13 @@
 		return String( ledgerBase || '' ).replace( /\/?$/, '' ) + '/keys/provenance-keys.json';
 	}
 
+	/** The transaction a ledger record names for its block. A copy from before
+	 *  the confirmation names the one it waited in, which can be another
+	 *  calendar's, in another block: that one is not read. */
+	function ledgerTxid( rec ) {
+		var ots = ( rec && rec.ots ) || {};
+		return 'pending' === ots.status ? '' : String( ots.bitcoin_txid || '' ).toLowerCase();
+	}
 
 	/**
 	 * Proof walk (v9.87.0): the chain of custody from content hash to Bitcoin
@@ -814,7 +821,7 @@
 		}
 
 		var leaf = String( rec.leaf_hash || '' );
-		var txid = String( anchor.txid || ots.bitcoin_txid || '' ).toLowerCase();
+		var txid = String( anchor.txid || ledgerTxid( rec ) ).toLowerCase();
 		var base = String( mempoolBase || '' ).replace( /\/?$/, '' );
 
 		var height = ( txRes && txRes.confirmed && txRes.block_height ) || anchor.block || ots.bitcoin_block || null;
@@ -871,9 +878,9 @@
 		// chain data predates. When it does AND its hash attests this
 		// content, complete the triangle: mempool must confirm the
 		// ledger-supplied tx at the very block this credential claims.
-		var ledgerTxid = String( ( rec2.ots && rec2.ots.bitcoin_txid ) || '' ).toLowerCase();
-		if ( ledgerTxid && recHash2 && recHash2 === credHash2 ) {
-			return { followTxid: ledgerTxid, blockNote: blockNote };
+		var recTxid2 = ledgerTxid( rec2 );
+		if ( recTxid2 && recHash2 && recHash2 === credHash2 ) {
+			return { followTxid: recTxid2, blockNote: blockNote };
 		}
 		return { verdict: { state: STATE.NOTE, detail: blockNote + ( recHash2 && recHash2 === credHash2 ? ' The independent ledger record attests the same content hash.' : '' ) } };
 	}
