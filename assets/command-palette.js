@@ -108,47 +108,15 @@
 		}, 6000 );
 	}
 
-	/**
-	 * Execute a registered SN ability via the abilities REST API.
-	 *
-	 * @param {string} name         Full ability name (e.g. 'signal-noise/purge-all-caches')
-	 * @param {object} annotations  { readonly?, destructive? } — same shape as PHP meta.annotations
-	 * @param {object|null} input   Input payload matching the ability's input_schema. Pass null for no input.
-	 * @returns {Promise<any>}      Resolves with the ability's output payload, rejects with WP_Error JSON.
-	 */
-	// v7.7.2: transport delegated to the shared runner (assets/snt-ability-run.js).
-	// The verb comes from a map localized off the SERVER's annotations, so a
-	// client verb can never drift from the registration again (the v2.5.x
-	// client-side annotation guesses here 405'd whenever server annotations
-	// changed — most recently the v7.7.0 force-check POST of the readonly
-	// get-deploy-status). GET/DELETE input rides as bracket-encoded query
-	// params (?input[k]=v), which the run controller's raw query read parses
-	// to a real array — a JSON `?input=` string fails object schemas.
-	function executeAbility( name, input ) {
-		// In vanilla wp-admin the dep array guarantees the runner loaded
-		// before us. In a REPLAYED document (OpenStation's shell ⌘K hoist)
-		// that guarantee is soft: upstream's all_deps() bails wholesale if
-		// ANY contributor on the site has an unregistered dependency, and
-		// the fallback replays contributors without their chains. Throw a
-		// named error so the palette's failure surface (openstation#712,
-		// "Command /x failed: …") says what is missing and why, instead of
-		// a bare TypeError.
-		if ( typeof window.sntAbilityRun !== 'function' ) {
-			throw new Error(
-				'window.sntAbilityRun is missing: assets/snt-ability-run.js did not load in this document. ' +
-				'It is a declared dependency of snt-command-palette — if this is the OpenStation shell palette, ' +
-				'the contributor hoist replayed this script without its dependency chain (all_deps() bail; see WordPress/openstation#712).'
-			);
-		}
-		return window.sntAbilityRun( name, input );
-	}
-
 	// Generic runner: close palette → execute → DOM notice with result.
+	// The transport is the shared runner (assets/snt-ability-run.js), a declared
+	// dependency of this script. It takes the verb from a map localized off the
+	// SERVER's annotations, so a client verb never drifts from the registration.
 	function run( label, name, input, close, onSuccess ) {
 		if ( typeof close === 'function' ) {
 			close();
 		}
-		executeAbility( name, input )
+		window.sntAbilityRun( name, input )
 			.then( function( res ) {
 				if ( typeof onSuccess === 'function' ) {
 					onSuccess( res, label );
