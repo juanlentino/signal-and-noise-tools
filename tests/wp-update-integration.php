@@ -120,7 +120,7 @@ echo "\n── v9.54.0: the checker must never fail silently ──\n";
 // A cache that only updates on success cannot report failure — it freezes at
 // the last good value and poses as healthy exactly when it isn't.
 //
-// Same rule as the v9.47.2 janitor: never silent. Keep the reason.
+// Never silent: keep the reason.
 
 // -- a dead token is NAMED, not swallowed --
 $GLOBALS['__site_trans'] = array();

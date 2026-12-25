@@ -816,7 +816,7 @@ require_once SNT_PATH . 'inc/health-render-contrast.php';
 require_once SNT_PATH . 'inc/health-render-motion.php';
 require_once SNT_PATH . 'inc/health-render-reports.php';
 require_once SNT_PATH . 'inc/health-checks-admin.php';
-require_once SNT_PATH . 'inc/plugin-footprint.php'; // plugin-directory footprint diagnostic (Site Health) + the one-time legacy-deploy-file janitor (admin_init, once per SNT_VERSION)
+require_once SNT_PATH . 'inc/plugin-footprint.php'; // the size of the plugin folder, per entry (Site Health)
 require_once SNT_PATH . 'inc/http-diagnostics.php'; // admin-request HTTP-call diagnosis (Site Health) — names the outbound wp_remote_* calls behind slow wp-admin page loads
 require_once SNT_PATH . 'inc/scheduled-actions-health.php'; // Action Scheduler backlog diagnostic (Site Health) — observes the third-party queue table whose dispatch-gate COUNT taxes every page load
 require_once SNT_PATH . 'inc/audit-log.php';

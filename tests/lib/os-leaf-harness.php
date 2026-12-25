@@ -119,6 +119,7 @@ if ( ! function_exists( 'disabled' ) ) { function disabled( $a, $b = true, $echo
 if ( ! function_exists( 'wp_unslash' ) ) { function wp_unslash( $v ) { return $v; } }
 if ( ! function_exists( 'absint' ) ) { function absint( $n ) { return abs( (int) $n ); } }
 if ( ! function_exists( 'size_format' ) ) { function size_format( $b, $d = 0 ) { return $b . ' B'; } }
+if ( ! function_exists( 'recurse_dirsize' ) ) { function recurse_dirsize( $dir, $exclude = null, $max = null, &$cache = null ) { $n = 0; foreach ( array_diff( scandir( $dir ), array( '.', '..' ) ) as $f ) { $n += is_dir( "$dir/$f" ) ? recurse_dirsize( "$dir/$f", null, null, $cache ) : filesize( "$dir/$f" ); } return $n; } }
 if ( ! function_exists( 'get_option' ) ) {
 	$GLOBALS['__options'] = $GLOBALS['__options'] ?? array();
 	function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__options'] ) ? $GLOBALS['__options'][ $k ] : $d; }

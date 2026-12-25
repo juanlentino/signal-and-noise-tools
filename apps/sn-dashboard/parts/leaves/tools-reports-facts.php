@@ -8,10 +8,9 @@
  * inc/script-package-origin.php bought with an incident) and the database
  * template override count (this theme's templates and parts). From
  * `sn_footprint_debug_information()` (inc/plugin-footprint.php): the
- * plugin-directory size and the last janitor sweep. Here they are facts
- * rows in one box, from the same readers the panels call. The footprint's
- * per-entry rows are private on the Info panel (filenames), so the leaf
- * paints the total, the legacy-leftover count and the sweep line only.
+ * plugin-directory size. Here they are facts rows in one box, from the same
+ * readers the panels call. The footprint's per-entry rows are private on the
+ * Info panel (filenames), so the leaf paints the total only.
  * Nothing is computed here. Every row is optional: a reader that is not
  * loaded leaves no row (absent is not zero), and no reader means no box.
  *
@@ -26,46 +25,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The footprint rows: total size, legacy leftovers, the last sweep. Empty
- * when the module is absent. $base is only ever overridden by tests, as on
- * the Info panel; production resolves the plugin root.
+ * The footprint row: the total size. Empty when the module is absent. $base is
+ * only ever overridden by tests, as on the Info panel.
  *
  * @param string|null $base Override for tests; defaults to the plugin root.
  * @return array<int,array<string,mixed>>
  */
 function tools_reports_footprint_rows( $base = null ) {
-	if ( ! function_exists( 'sn_footprint_scan' ) || ! function_exists( 'sn_footprint_format_bytes' ) ) {
+	if ( ! function_exists( 'sn_footprint_sizes' ) ) {
 		return array();
 	}
-	$base = null !== $base ? (string) $base : ( defined( 'SNT_PATH' ) ? SNT_PATH : dirname( __DIR__, 4 ) . '/' );
-	// ponytail: one directory walk per paint, capped at the module's file budget, exactly what the Info panel costs on Site Health.
-	$scan   = \sn_footprint_scan( rtrim( $base, '/' ) );
-	$legacy = 0;
-	foreach ( (array) ( $scan['entries'] ?? array() ) as $entry ) {
-		if ( ! empty( $entry['is_legacy'] ) ) {
-			++$legacy;
-		}
-	}
-	$rows   = array(
+	// ponytail: one directory walk per paint, what the Info panel costs on Site Health.
+	return array(
 		array(
 			'label' => __( 'Total plugin-directory size', 'signal-and-noise-tools' ),
-			'value' => \sn_footprint_format_bytes( (int) ( $scan['total_bytes'] ?? 0 ) )
-				. ( ! empty( $scan['truncated'] ) ? ' (' . __( 'scan truncated at the file budget', 'signal-and-noise-tools' ) . ')' : '' ),
-		),
-		array(
-			'label' => __( 'Legacy deploy leftovers', 'signal-and-noise-tools' ),
-			'value' => number_format_i18n( $legacy ),
-			'tone'  => $legacy > 0 ? 'warn' : null,
+			'value' => \sn_footprint_text( \sn_footprint_sizes( rtrim( $base ?? SNT_PATH, '/' ) ) ),
 		),
 	);
-	$line = function_exists( 'sn_footprint_janitor_line' ) ? \sn_footprint_janitor_line( get_option( 'snt_janitor_log' ) ) : '';
-	if ( '' !== $line ) {
-		$rows[] = array(
-			'label' => __( 'Last janitor sweep', 'signal-and-noise-tools' ),
-			'value' => $line,
-		);
-	}
-	return $rows;
 }
 
 /**

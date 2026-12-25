@@ -234,7 +234,7 @@ function sn_httpdiag_record( array $http, $wall_s, $pagenow_override = null, $qu
 /**
  * Render one captured call as "url. Nms (code)" for the Site Health
  * value string. Pure formatting — no WP calls, no translation (a unit
- * abbreviation, not prose; mirrors sn_footprint_format_bytes()' stance).
+ * abbreviation, not prose).
  *
  * @param array{url?:string,ms?:int,code?:int,error?:bool} $call
  * @return string

@@ -372,8 +372,7 @@ ok( false !== strpos( $classic, 'Every declared motion has a reduced-motion coun
 // ── #1599: the "Plugin environment" box under the reports in every state:
 // the three facts the Site Health Info panels carried and no leaf painted,
 // from the same readers (snt_script_package_override_summary(),
-// snt_dashboard_override_count(), sn_footprint_scan() and the shared
-// sn_footprint_janitor_line()).
+// snt_dashboard_override_count() and sn_footprint_sizes()).
 function reports_leaf_facts_box( $html ) {
 	$at = strpos( $html, 'heading="Plugin environment"' );
 	if ( false === $at ) { return ''; }
@@ -386,7 +385,6 @@ $GLOBALS['__registered'] = array(
 	'wp-element'    => 'https://example.test/wp-includes/js/dist/element.js',
 );
 $GLOBALS['__overrides']  = 3;
-$GLOBALS['__options']['snt_janitor_log'] = array( 'version' => '9.9.9', 'freed_bytes' => 123456, 'errors_total' => 0, 'errors' => array(), 'time' => time() );
 // (a) The rich scan: the box sits under the report cards, one row per fact.
 $GLOBALS['__scan'] = $rich_scan;
 $kit = reports_paint();
@@ -395,23 +393,21 @@ ok( '' !== $box && strrpos( $kit, 'class="snt-cols"' ) < strpos( $kit, 'heading=
 ok( false !== strpos( $box, '<os-fact label="WordPress JS packages served by"><span class="snt-kv__v">plugin:gutenberg' ) && false !== strpos( $box, 'plugin:gutenberg, 1 handle (wp-components)' ), 'the JS-package row names the plugin that serves the wp-* handles, as the Info panel does' );
 ok( false !== strpos( $box, '<os-fact label="Database template overrides"><span class="snt-kv__v">3</span></os-fact>' ), 'the override-count row carries the count' );
 ok( (bool) preg_match( '#<os-fact label="Total plugin-directory size"><span class="snt-kv__v">[0-9.,]+ (B|KB|MB|GB)#', $box ), 'the footprint total is a formatted size' );
-ok( false !== strpos( $box, '<os-fact label="Last janitor sweep"><span class="snt-kv__v">freed 121 KB on v9.9.9</span></os-fact>' ), 'the sweep row is the Info panel\'s sentence from the same option' );
 ok( array() === snt_leaf_classic_markers( $kit ), 'no wp-admin markup with the box painted' );
-// (b) The footprint rows over a fixture: one legacy leftover counted and warn toned, the total summed.
+// (b) The footprint row over a fixture: the total, summed over every entry.
 $fixture = sys_get_temp_dir() . '/snt-reports-facts-' . getmypid();
 @mkdir( $fixture . '/docs', 0777, true );
 @mkdir( $fixture . '/inc', 0777, true );
 file_put_contents( $fixture . '/docs/a.md', str_repeat( 'x', 2048 ) );
 file_put_contents( $fixture . '/inc/b.php', str_repeat( 'y', 1024 ) );
 $rows = function_exists( '\SignalNoise\OpenStationHost\Dashboard\Leaves\tools_reports_footprint_rows' ) ? \SignalNoise\OpenStationHost\Dashboard\Leaves\tools_reports_footprint_rows( $fixture ) : array();
-ok( 3 === count( $rows ) && '3.0 KB' === $rows[0]['value'] && 'Legacy deploy leftovers' === $rows[1]['label'] && '1' === $rows[1]['value'] && 'warn' === $rows[1]['tone'], 'over a fixture: 3.0 KB total, the one manifest name (docs) counted as a legacy leftover and warn toned' );
+ok( 1 === count( $rows ) && 'Total plugin-directory size' === $rows[0]['label'] && '3072 B' === $rows[0]['value'], 'over a fixture: one row, the total of both folders' );
 unlink( $fixture . '/docs/a.md' ); unlink( $fixture . '/inc/b.php' ); rmdir( $fixture . '/docs' ); rmdir( $fixture . '/inc' ); rmdir( $fixture );
-// (c) No sweep stored: no sweep row, the box still paints; and before any scan the box is there under the sentence.
-unset( $GLOBALS['__options']['snt_janitor_log'] );
+// (c) Before any scan the box is there under the sentence.
 $GLOBALS['__scan'] = null;
 $kit = reports_paint();
 $box = reports_leaf_facts_box( $kit );
-ok( '' !== $box && false === strpos( $box, 'Last janitor sweep' ) && strpos( $kit, 'No scan yet' ) < strpos( $kit, 'heading="Plugin environment"' ), 'no scan and no sweep: the box paints under the no-scan sentence without a sweep row' );
+ok( '' !== $box && strpos( $kit, 'No scan yet' ) < strpos( $kit, 'heading="Plugin environment"' ), 'no scan: the box paints under the no-scan sentence' );
 
 // ── 2026-10-11: the caps are counted out loud, never silent. At the cap the
 // "+N more" line is absent; one row past it, it counts the one. 2026-10-12:
