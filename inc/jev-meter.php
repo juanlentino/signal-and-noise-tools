@@ -94,7 +94,9 @@ function sn_jev_meter_record( $feature, $input_tokens, $output_tokens = 0, $cach
 }
 
 /**
- * This cycle's reading. PURE given the roll.
+ * This cycle's reading. PURE given the roll. `seeded` is true for a cycle
+ * whose first amounts were booked from the passes stored before the meter;
+ * the mark is no longer written, and a new cycle starts at zero.
  *
  * @return array{cycle:array,credit:float,spent:float,remaining:float,requests:int,cached:int,failed:int,input_tokens:int,by_feature:array,seeded:bool}
  */
@@ -118,44 +120,3 @@ function sn_jev_meter_reading( $roll = null, $now = null ) {
 	$out['remaining'] = round( max( 0.0, $out['credit'] - $out['spent'] ), 6 );
 	return $out;
 }
-
-/**
- * One-shot seed at install: the passes before 16.6.0 stored their own
- * input tokens (notes, lane map, fit; collision per post). Seeds this
- * cycle's buckets from those once, marked seeded, so the first paint is
- * not zero for spend that already happened. Requests are unknown for the
- * seeded part and read as one per stored pass.
- */
-function sn_jev_meter_seed() {
-	$roll = get_option( SN_JEV_METER_OPTION, array() );
-	$key  = sn_jev_cycle()['key'];
-	if ( is_array( $roll ) && isset( $roll[ $key ]['_seeded'] ) ) {
-		return 'already';
-	}
-	$seed = array();
-	$n    = get_option( 'sn_jev_notes', null );
-	if ( is_array( $n ) && (int) ( $n['usage']['input_tokens'] ?? 0 ) > 0 ) {
-		$seed['notes'] = (int) $n['usage']['input_tokens'];
-	}
-	$l = get_option( 'sn_jev_lanes', null );
-	if ( is_array( $l ) && (int) ( $l['input_tokens'] ?? 0 ) > 0 ) {
-		$seed['lane_map'] = (int) $l['input_tokens'];
-	}
-	$f = get_option( 'sn_jev_query_fit', null );
-	if ( is_array( $f ) && (int) ( $f['usage']['input_tokens'] ?? 0 ) > 0 ) {
-		$seed['fit'] = (int) $f['usage']['input_tokens'];
-	}
-	foreach ( $seed as $feature => $tokens ) {
-		sn_jev_meter_record( $feature, $tokens );
-	}
-	$roll                    = get_option( SN_JEV_METER_OPTION, array() );
-	$roll                    = is_array( $roll ) ? $roll : array();
-	$roll[ $key ]['_seeded'] = time();
-	update_option( SN_JEV_METER_OPTION, $roll, false );
-	return array() === $seed ? 'empty' : 'seeded';
-}
-add_action( 'init', function () {
-	if ( function_exists( 'sn_jev_is_ready' ) && sn_jev_is_ready() ) {
-		sn_jev_meter_seed();
-	}
-}, 30 );
