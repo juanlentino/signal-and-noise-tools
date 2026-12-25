@@ -350,7 +350,7 @@ foreach ( array( 'onclick', 'popover', 'commandfor' ) as $name ) {
 	ok( ! snt_sn_apply_attribute_is_plain( 'a', $name, array( $name => true ) ) && snt_sn_apply_attribute_is_plain( 'a', 'href', array( 'href' => true ) ), "whatever the list for its element says, a write does not add $name" );
 }
 $pages = glob( __DIR__ . '/fixtures/pages/*.html' );
-ok( 10 === count( $pages ), 'ten real pages to check (' . count( $pages ) . ')' );
+ok( 12 === count( $pages ), 'twelve real pages to check (' . count( $pages ) . ')' );
 foreach ( $pages as $page ) {
 	$owner = array( 'the core/file block', 'the core/post-date block' ); // two pages hold one of these, placed by the owner.
 	ok( array() === array_diff( snt_sn_apply_active_constructs( file_get_contents( $page ) ), $owner ), 'a page this site ships passes whole: ' . basename( $page ) );
