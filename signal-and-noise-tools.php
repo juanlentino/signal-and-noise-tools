@@ -80,38 +80,10 @@ unset( $snt_plugin_data );
 define( 'SNT_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SNT_URL', plugin_dir_url( __FILE__ ) );
 
-/**
- * Pre-flight: detect a legacy-theme conflict before loading any modules.
- *
- * Phase 1 of the theme/plugin split shipped as a coordinated release —
- * plugin v1.0.0 first, then theme v8.2.0. Activating the plugin while
- * the theme is still at v8.1.x leaves the 9 legacy module files on disk
- * inside the theme. PHP would then fatal with "Cannot redeclare function
- * sn_*" at theme-load time, the moment both packages try to declare the
- * same function names on the same request.
- *
- * The fix: if any of the legacy theme files is still present, skip the
- * entire require_once chain below and surface an admin notice asking the
- * maintainer to update the theme first. Detection runs against one
- * canonical file (inc/admin-page.php) — the theme either has all 9 of
- * the legacy modules or none of them; checking one is sufficient.
- *
- * @since 1.0.1
- */
-$snt_stylesheet = get_option( 'stylesheet', '' );
-if ( 'signal-and-noise' === $snt_stylesheet
-	&& file_exists( WP_CONTENT_DIR . '/themes/' . $snt_stylesheet . '/inc/admin-page.php' ) ) {
-	add_action( 'admin_notices', function() {
-		wp_admin_notice( '<strong>Signal &amp; Noise Tools:</strong> The Signal &amp; Noise theme is still at v8.1.x (the legacy <code>inc/</code> modules that were supposed to migrate to this plugin are still on disk inside the theme). <strong>Please update the theme to v8.2.0+ before this plugin can load</strong>; otherwise PHP would fatal on duplicate function declarations.', array( 'type' => 'error' ) );
-	} );
-	return; // Skip the entire require chain; the theme owns the modules right now.
-}
-
 // Module includes.
 require_once SNT_PATH . 'inc/word-count.php'; // v10.24.0: pure Unicode word counter (reading time, schema wordCount, AI gates)
-// v10.43.0: WordPress/openstation rename compat (PR #475, not yet in any
-// release). Zero deps of its own; every desktop-mode-* / mcp-telemetry-agents
-// consumer below calls into it, so it loads FIRST among them.
+// Asks OpenStation whether it is active and enabled. No deps of its own; the
+// desktop-mode-* files below call into it, so it loads FIRST among them.
 require_once SNT_PATH . 'inc/openstation-compat.php';
 require_once SNT_PATH . 'inc/openstation-login-redirect.php';
 require_once SNT_PATH . 'inc/openstation-station-home-card.php';
@@ -326,10 +298,10 @@ require_once SNT_PATH . 'inc/admin-forms/settings-accounts.php'; // Settings > A
 require_once SNT_PATH . 'inc/admin-forms/settings-analytics.php'; // Settings > Analytics: the collector, exclusion, tuning, funnels and publish window (from Measurement > Analytics), feed tracking (from RSS), the machine-readers Worker URL and the weekly insights scan
 require_once SNT_PATH . 'inc/theme-filters.php';             // v4.12.0: supply configured theme.* values to theme/plugin filters (front-end)
 require_once SNT_PATH . 'inc/reading-settings-screen.php';  // Settings > Reading: Notes per page and JSON feed items, below core's two
-require_once SNT_PATH . 'inc/now-page.php';                  // v7.5.0: /now content editor data layer + sn_now_sections/sn_now_updated feed
-require_once SNT_PATH . 'inc/uses-page.php';                 // v7.6.0: /uses content editor data layer + sn_uses_groups feed (shares the /now section grammar)
+require_once SNT_PATH . 'inc/now-page.php';                  // v7.5.0: /now content editor data layer
+require_once SNT_PATH . 'inc/uses-page.php';                 // v7.6.0: /uses content editor data layer (shares the /now section grammar)
 require_once SNT_PATH . 'inc/admin-forms/now-page.php';      // v7.5.0: Content → Now Page editor form
-require_once SNT_PATH . 'inc/admin-forms/uses-page.php';     // v7.6.0: Content → Uses Page editor form (prefills from the theme's live list)
+require_once SNT_PATH . 'inc/admin-forms/uses-page.php';     // v7.6.0: Content → Uses Page editor form
 require_once SNT_PATH . 'inc/resume-page.php';               // v10.33.0: /resume structured editor data layer (document option + normalize/refuse)
 require_once SNT_PATH . 'inc/resume-operations-setup.php';   // Unreleased: the operations résumé's starting content, written into the draft
 require_once SNT_PATH . 'inc/resume-draft.php';              // Unreleased: /resume drafts (save never goes live; publish, revert)
@@ -574,30 +546,6 @@ require_once SNT_PATH . 'inc/login-defense-gauges.php';
 // (reads the same query builders).
 require_once SNT_PATH . 'inc/login-defense-analytics.php';
 
-// ── Guard #3 (v1.3.0): function-redeclare defense ──────────────────
-//
-// Phase 3 moved og-image.php, reading-time.php, and notes-and-provenance.php
-// from theme to plugin. If the theme still ships those files (i.e. user
-// installed plugin v1.3.0 before theme v8.4.0), our require_once chain
-// would PHP-fatal at parse time with "Cannot redeclare function." Bail
-// with a clear admin notice instead of a white-screen-of-death.
-$sn_phase3_theme_dir = get_template_directory();
-$sn_phase3_retired   = array(
-	$sn_phase3_theme_dir . '/inc/og-image.php',
-	$sn_phase3_theme_dir . '/inc/reading-time.php',
-	$sn_phase3_theme_dir . '/inc/notes-and-provenance.php',
-);
-foreach ( $sn_phase3_retired as $sn_phase3_legacy_file ) {
-	if ( file_exists( $sn_phase3_legacy_file ) ) {
-		add_action( 'admin_notices', function() use ( $sn_phase3_legacy_file ) {
-			$rel = str_replace( ABSPATH, '', $sn_phase3_legacy_file );
-			wp_admin_notice( '<strong>Signal &amp; Noise Tools v1.3.0:</strong> theme still ships <code>' . esc_html( $rel ) . '</code>. Update theme to v8.4.0+ first to avoid function-redeclare fatals. Plugin require chain skipped.', array( 'type' => 'error' ) );
-		} );
-		return; // Skip the require_once chain entirely.
-	}
-}
-unset( $sn_phase3_theme_dir, $sn_phase3_retired, $sn_phase3_legacy_file );
-
 require_once __DIR__ . '/inc/content-rendering-helpers.php';
 require_once __DIR__ . '/inc/content-surfaces.php';
 require_once __DIR__ . '/inc/generated-page-contract.php';  // v10.44.0: structural contract for engine-built page bodies, enforced at the write boundary
@@ -753,7 +701,6 @@ require_once __DIR__ . '/inc/maturity-index-page.php';   // v10.11.0: [sn_maturi
 require_once __DIR__ . '/inc/maturity-layout.php';         // 2026-10-06: the maturity pages on the page track, spec-sheet bands
 require_once __DIR__ . '/inc/legacy-page-redirects.php'; // v10.12.0: the one 404-only 301 map of old page paths (the maturity family's, then 2026-10 Search Console paths)
 require_once __DIR__ . '/inc/ml-maturity-page.php';       // v10.18.0: [sn_ml_maturity] — the ML-kernel explainer (three never badges; leak-proof by test contract)
-require_once __DIR__ . '/inc/ml-candidates-ui.php';       // v10.19.0: editor buttons for keyword/link candidates (pure kernel — no AI gate; posts only)
 require_once __DIR__ . '/inc/ml-cadence.php';             // v10.22.0: cadence flags (publish + cron rhythm deviations — ML pipeline #5)
 require_once __DIR__ . '/inc/colophon-page.php';             // v10.13.0: [sn_colophon] — the colophon moves from theme template to CMS (theme stays frozen)
 require_once __DIR__ . '/inc/colophon-front.php';            // 2026-10-06: the colophon's stylesheet and its one real record
@@ -794,7 +741,7 @@ require_once __DIR__ . '/inc/archive-push-confirm.php'; // hourly: the Archive's
 require_once __DIR__ . '/inc/archive-push-admin.php'; // 21.1.0: its fieldset on the classic Tools > Provenance page.
 require_once __DIR__ . '/inc/ability-run-client.php';   // v7.7.2: annotation-derived verb map + shared run-path JS client.
 require_once __DIR__ . '/inc/abilities-rate-gate.php';  // v10.34.0: per-user courtesy throttle for expensive abilities (native run-route has no rate limit of its own).
-require_once __DIR__ . '/inc/abilities-lifecycle-guard.php'; // v10.38.0: WP 7.1 forward-compat — rw kill switch + telemetry/audit on core's ability lifecycle hooks (inert pre-7.1).
+require_once __DIR__ . '/inc/abilities-lifecycle-guard.php'; // v10.38.0: rw kill switch + telemetry/audit on core's ability lifecycle hooks.
 require_once __DIR__ . '/inc/abilities-registration.php';
 require_once SNT_PATH . 'inc/abilities-analytics.php';  // v6.1.0: read-only analytics Abilities
 require_once SNT_PATH . 'inc/abilities-analytics-sections.php'; // sn-metrics' analytics sections and analytics_query (hidden abilities)

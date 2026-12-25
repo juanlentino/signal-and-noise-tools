@@ -44,11 +44,10 @@ function attention_integrity() {
 		// two named gaps are a hole in today's evidence, not a claim about the
 		// note -- which is why the sweep counts a note whose codes are all
 		// outages in its own `unreachable` bucket rather than as failed
-		// (inc/provenance-integrity.php:506-513), and why
-		// sn_note_dossier_verify() tones exactly this partition warning
-		// (inc/note-dossier-trust.php:216-286). The estate's rule is that an
-		// unreachable check reads unreachable, never failed; one real code and
-		// the row is danger again.
+		// (sn_prov_integrity_run_sweep()), and why
+		// sn_note_dossier_verify() tones exactly this partition warning. The
+		// estate's rule is that an unreachable check reads unreachable, never
+		// failed; one real code and the row is danger again.
 		$is_outage = function_exists( 'sn_prov_integrity_is_outage' )
 			? 'sn_prov_integrity_is_outage'
 			: static function ( $code ) {
@@ -123,7 +122,7 @@ function attention_integrity() {
  *
  * IT IS A WINDOW, NOT THE CHAIN. sn_prov_admin_status() reads the newest 100
  * PUBLISHED subjects carrying a ledger UID, in the default date-desc order,
- * with no pagination (inc/provenance-admin.php:19-27) -- so an old pending
+ * with no pagination -- so an old pending
  * commit on the 101st subject is not in this reading at all. The row's
  * `source` says so, the way the edge reader discloses its twenty-save window:
  * a bound nobody states is read as "the whole thing".

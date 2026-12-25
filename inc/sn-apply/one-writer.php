@@ -7,7 +7,8 @@
  * stored row again, and writes when the row still says what the gates read.
  * If it does not, the answer is the one for a fingerprint that no longer
  * matches. A call that waits too long for its turn writes nothing, and says
- * that another write is still running. A save in the editor takes no lock.
+ * that another write is still running. A save in the editor does not take the
+ * post's lock.
  *
  * @package SignalNoiseTools
  */

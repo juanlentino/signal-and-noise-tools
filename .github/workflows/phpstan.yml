@@ -12,11 +12,11 @@ name: PHPStan
 # The committed baseline is established, so findings are a hard CI failure.
 # This is the code gate's sibling — deployment stays manual (deploy.yml).
 #
-# Runs on PHP 8.5 to match production (Cloudways: PHP 8.5 / WordPress 7.0.x) so
-# analysis reflects the deployed runtime.
+# Keep php-version below in step with production, so analysis reflects the
+# deployed runtime.
 #
-# All analysis tooling (phpstan, php-stubs/wordpress-stubs, the phpstan-wordpress
-# extension, roave/security-advisories) is composer require-dev ONLY: vendor/ is
+# All analysis tooling (phpstan, php-stubs/wordpress-stubs,
+# roave/security-advisories) is composer require-dev ONLY: vendor/ is
 # gitignored and never reaches the shipped plugin archive — zero runtime deps,
 # no build step preserved.
 #

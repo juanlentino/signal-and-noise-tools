@@ -12,9 +12,8 @@
  *
  * Same readers as the classic leaf: `sn_cit_counts()`, `sn_cit_glance_cards()`,
  * `sn_cit_tier_gloss()`, `sn_cit_summary_sentence()`, `sn_cit_endpoint_url()`,
- * `sn_cit_tier_sentence()`, `sn_cit_table()`, and the same raw
- * `SELECT * FROM {$table} ORDER BY first_seen_gmt DESC LIMIT 100` the classic
- * renderer issues. `sn_cit_render_row()` echoes directly (tier pill markup +
+ * `sn_cit_tier_sentence()` and `sn_cit_all( 100 )`.
+ * `sn_cit_render_row()` echoes directly (tier pill markup +
  * two anchors per row), so its per-row logic is mirrored line for line in
  * `citations_row()` (tools-citations-parts.php) rather than reused, per
  * the port brief.
@@ -30,33 +29,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/tools-citations-parts.php';
-
-/**
- * The glance hero: one `<os-stat>` per tier, in the ladder's order — the SAME
- * cards the classic hero builds (`sn_cit_glance_cards()`), just painted as kit
- * stats instead of `.sn-glance-card` divs.
- *
- * @param array<string,int> $counts From sn_cit_counts().
- * @return string
- */
-function citations_glance( array $counts ) {
-	$cards = function_exists( 'sn_cit_glance_cards' ) ? sn_cit_glance_cards( $counts ) : array();
-	$out   = array();
-	foreach ( $cards as $card ) {
-		if ( ! is_array( $card ) ) {
-			continue;
-		}
-		$tier    = (string) ( $card['label'] ?? '' );
-		$kind    = isset( $card['pill']['kind'] ) ? (string) $card['pill']['kind'] : '';
-		$note    = isset( $card['pill']['text'] ) ? (string) $card['pill']['text'] : '';
-		$caption = function_exists( 'sn_cit_tier_gloss' ) ? sn_cit_tier_gloss( $tier ) : '';
-		if ( '' !== $note ) {
-			$caption = '' !== $caption ? $caption . ' · ' . $note : $note;
-		}
-		$out[] = \snt_kit_stat( (string) ( $card['value'] ?? '' ), $tier, $caption, $kind );
-	}
-	return \snt_kit_grid( $out, 160, 10 );
-}
 
 /**
  * The tier key: what each tier means, as an open facts list (tier left, its
@@ -106,20 +78,17 @@ function citations_approval_forms( array $rows ) {
  */
 function paint_tools_citations( array $ctx ) {
 	unset( $ctx );
-	global $wpdb;
 	$counts = function_exists( 'sn_cit_counts' ) ? sn_cit_counts() : array();
-	$table  = function_exists( 'sn_cit_table' ) ? sn_cit_table() : '';
-	$rows   = $wpdb->get_results( "SELECT * FROM {$table} ORDER BY first_seen_gmt DESC LIMIT 100" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery
-	$rows   = is_array( $rows ) ? $rows : array();
+	$rows   = function_exists( 'sn_cit_all' ) ? sn_cit_all( 100 ) : array();
 
-	$out  = '<section aria-label="' . \snt_kit_esc( __( 'Citations at a glance', 'signal-and-noise-tools' ) ) . '">' . citations_glance( $counts ) . '</section>'
+	$out  = '<section aria-label="' . \snt_kit_esc( __( 'Citations at a glance', 'signal-and-noise-tools' ) ) . '">' . \snt_kit_glance( \sn_cit_glance_cards( $counts ) ) . '</section>'
 		. citations_legend();
 	$body = '<p class="snt-prose"><b>' . \snt_kit_esc( function_exists( 'sn_cit_summary_sentence' ) ? sn_cit_summary_sentence( $counts ) : '' ) . '</b></p>'
 		. '<p class="snt-prose">' . \snt_kit_esc( __( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is kept here and shown to nobody else.', 'signal-and-noise-tools' ) ) . '</p>'
 		. '<p class="snt-prose">' . \snt_kit_esc( __( 'Inbox:', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_code( function_exists( 'sn_cit_endpoint_url' ) ? sn_cit_endpoint_url() : '', false ) . '</p>'
 		. citations_table( $rows, (int) array_sum( array_intersect_key( $counts, array_flip( defined( 'SN_CIT_TIERS' ) ? SN_CIT_TIERS : array() ) ) ) )
 		. citations_approval_forms( $rows )
-		. citations_forget_form( $rows );
+		. citations_forget_form();
 	$out .= \snt_kit_section( __( 'Citations', 'signal-and-noise-tools' ), $body );
 	return $out;
 }

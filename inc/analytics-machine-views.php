@@ -2,8 +2,7 @@
 /**
  * Signal & Noise Tools: the two machine views of S&N Analytics, Machine
  * readers (who reads, and for what) and Reader evidence (how each count is
- * known). The window, the reads, and the section order, shared by the native
- * painters (apps/sn-analytics/parts/painters/view-*.php) and the classic
+ * known). The window, the reads, and the section order, for the two view
  * bodies (inc/analytics-view-machine-readers.php, -reader-evidence.php).
  *
  * @package SignalNoiseTools

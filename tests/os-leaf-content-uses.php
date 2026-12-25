@@ -4,19 +4,13 @@
  *
  * The oracle is the classic leaf: the kit form must carry the same field
  * names (one label + one items field per group, plus the template's spare
- * row) and the same sn_action, in the live, the prefilled and the empty
- * state, print every readout the classic prints, escape a hostile document,
- * and carry none of wp-admin's markup.
+ * row) and the same sn_action, in the live and the empty state, print every
+ * readout the classic prints, escape a hostile document, and carry none of
+ * wp-admin's markup.
  *
  * Run: php tests/os-leaf-content-uses.php
  */
 require_once __DIR__ . '/lib/os-leaf-harness.php';
-
-// The theme's live file groups — the prefill source before the first save.
-$GLOBALS['__theme_groups'] = array(
-	array( 'label' => 'Interface', 'items' => array( array( 'name' => 'SSL UF8', 'note' => 'Advanced DAW controller' ) ) ),
-);
-if ( ! function_exists( 'sn_uses_groups' ) ) { function sn_uses_groups() { return $GLOBALS['__theme_groups']; } }
 
 require SNT_PATH . 'inc/now-page.php';            // sn_now_parse_sections(), the shared grammar.
 require SNT_PATH . 'inc/uses-page.php';           // sn_uses_page_get(), sn_uses_parse_groups().
@@ -67,40 +61,25 @@ $kit = snt_leaf_paint( 'content', 'uses' );
 ok( false === strpos( $kit, 'Quo<b>ted' ) && false !== strpos( $kit, 'Quo&lt;b&gt;ted' ), 'a hostile group label is escaped' );
 ok( false === strpos( $kit, '<i>note' ) && false !== strpos( $kit, '&lt;tags&gt; | &lt;i&gt;note&lt;/i&gt;' ), 'a hostile item name and note are escaped' );
 
-// ── Prefilled state: nothing stored, the theme's file groups fill the form.
-uses_unstored();
-$classic = snt_leaf_classic_html( 'sn_admin_render_uses_section' );
-$kit     = snt_leaf_paint( 'content', 'uses' );
-ok( snt_leaf_names( $classic ) === uses_names_but_second_spare( $kit ), 'prefilled: field names match the classic form: ' . implode( ',', snt_leaf_names( $kit ) ) );
-ok( false !== strpos( $kit, 'prefilled from the current live list' ) && false === strpos( $kit, 'Last saved' ), 'prefilled: the intro says so and shows no save stamp' );
-ok( false !== strpos( $kit, 'name="uses[groups][0][label]" type="text" value="Interface"' ) && false !== strpos( $kit, 'value="SSL UF8 | Advanced DAW controller"' ), 'prefilled: the theme\'s group is in the form' );
-
-// ── Stored but unparseable: the classic falls back to the theme's groups too.
+// ── Stored but unparseable: no group to paint, on both surfaces.
 uses_stored( "no headers here\n- orphan item\n" );
 $classic = snt_leaf_classic_html( 'sn_admin_render_uses_section' );
 $kit     = snt_leaf_paint( 'content', 'uses' );
-ok( snt_leaf_names( $classic ) === uses_names_but_second_spare( $kit ) && false !== strpos( $kit, 'prefilled from the current live list' ) && false !== strpos( $kit, 'value="Interface"' ), 'unparseable store: prefilled from the theme, like the classic' );
+ok( snt_leaf_names( $classic ) === uses_names_but_second_spare( $kit ) && false === strpos( $kit, 'uses[groups][0]' ) && false === strpos( $kit, 'Last saved' ), 'unparseable store: an empty form without a save stamp, like the classic' );
 
-// ── Empty state: nothing stored and no theme groups — only the spare card.
+// ── Empty state: nothing stored, only the spare cards.
 uses_unstored();
-$GLOBALS['__theme_groups'] = array();
 $classic = snt_leaf_classic_html( 'sn_admin_render_uses_section' );
 $kit     = snt_leaf_paint( 'content', 'uses' );
 ok( snt_leaf_names( $classic ) === uses_names_but_second_spare( $kit ), 'empty: field names match the classic form: ' . implode( ',', snt_leaf_names( $kit ) ) );
 ok( 2 === substr_count( $kit, '<os-card compact>' ) && false === strpos( $kit, 'uses[groups][0]' ), 'empty: only the two spare cards are painted' );
+ok( false === strpos( $kit, 'Last saved' ), 'empty: no save stamp is shown' );
 ok( array( 'uses_save' ) === snt_leaf_actions( $kit ), 'empty: the save is still offered (zero rows clears the override)' );
 
 // ── Reorder instruction: the hint names the only owner-side way to reorder groups.
 uses_stored( "## Interface\n- SSL UF8 | Advanced DAW controller\n\n## Audio\n- Neumann U87 | Vocal mic\n- Cables\n" );
 $kit = snt_leaf_paint( 'content', 'uses' );
 ok( false !== strpos( $kit, 'To reorder groups, move the text between cards.' ), 'the hint tells the owner how to reorder groups' );
-
-// ── A non-array group entry from a malformed theme reader is still painted, like the classic.
-$GLOBALS['__theme_groups'] = array( 'oops', array( 'label' => 'Audio', 'items' => array( array( 'name' => 'U87', 'note' => '' ) ) ) );
-uses_unstored();
-$classic = snt_leaf_classic_html( 'sn_admin_render_uses_section' );
-$kit     = snt_leaf_paint( 'content', 'uses' );
-ok( snt_leaf_names( $classic ) === uses_names_but_second_spare( $kit ), 'malformed theme groups: field names match the classic form even with a non-array entry: ' . implode( ',', snt_leaf_names( $kit ) ) . ' (classic: ' . implode( ',', snt_leaf_names( $classic ) ) . ')' );
 
 
 // ── The cards are SIBLINGS, so they pair. ──

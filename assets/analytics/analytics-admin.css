@@ -164,7 +164,6 @@
 .sn-map-figure  { margin: 0; padding: 10px; }
 .sn-map-figure svg { width: 100%; height: auto; display: block; } /* constrain the vendored 2000px-wide SVG inside its column */
 .sn-map-figure svg path { stroke: #fff; stroke-width: 0.3; } /* restore country-border fidelity lost when wrapper changed from .sn-an-choropleth-map to figure */
-.sn-map-svg     { display: block; width: 100%; height: auto; }
 .sn-map-legend {
 	display: flex;
 	align-items: center;

@@ -267,7 +267,7 @@ function sn_404_log_record( $uri, $referer = '' ) {
 	// working if the suggester module is ever loaded without the post layer.
 	if ( count( $log ) > SN_404_LOG_MAX ) {
 		$log = function_exists( 'sn_404_published_paths' )
-			? sn_404_log_evict( $log, sn_404_published_paths(), (string) wp_parse_url( home_url(), PHP_URL_HOST ) )
+			? sn_404_log_evict( $log, sn_404_published_paths() )
 			: array_slice( $log, -SN_404_LOG_MAX, null, true );
 	}
 	// Non-autoloaded: this log is read only in wp-admin and can hold 200 entries —
@@ -442,23 +442,15 @@ function sn_404_suggest_target( $path, array $candidates ) {
  * genuine broken link in the same sample (/provenance/verify → /verify,
  * /es/about, /contact-us). The signal added noise and nothing else.
  *
- * $entry and $home_host stay in the signature: the classifier is called from
- * three places, the arguments cost nothing, and keeping the seam open means a
- * future signal that IS trustworthy (server-side referer validation, say) has
- * somewhere to land without another round of call-site churn.
- *
  * PURE — takes its candidate set as an argument, so the whole classification is
  * testable without a WP bootstrap.
  *
  * @since 10.47.0 (referer signal withdrawn 10.48.0)
  * @param string   $path       The 404'd path.
- * @param array    $entry      Its log entry. Unused since 10.48.0.
  * @param string[] $candidates Published candidate paths.
- * @param string   $home_host  This site's host. Unused since 10.48.0.
  * @return bool
  */
-function sn_404_is_actionable( $path, $entry, array $candidates, $home_host = '' ) {
-	unset( $entry, $home_host );  // v10.48.0: referer withdrawn as a signal — see above.
+function sn_404_is_actionable( $path, array $candidates ) {
 	return '' !== sn_404_suggest_target( $path, $candidates );
 }
 
@@ -473,13 +465,12 @@ function sn_404_is_actionable( $path, $entry, array $candidates, $home_host = ''
  * @since 10.47.0
  * @param array    $log        Path-keyed log.
  * @param string[] $candidates Published candidate paths.
- * @param string   $home_host  This site's host.
  * @return array{actionable:array,probes:array}
  */
-function sn_404_log_partition( array $log, array $candidates, $home_host = '' ) {
+function sn_404_log_partition( array $log, array $candidates ) {
 	$out = array( 'actionable' => array(), 'probes' => array() );
 	foreach ( $log as $path => $entry ) {
-		$bucket = sn_404_is_actionable( $path, (array) $entry, $candidates, $home_host ) ? 'actionable' : 'probes';
+		$bucket = sn_404_is_actionable( $path, $candidates ) ? 'actionable' : 'probes';
 		$out[ $bucket ][ $path ] = $entry;
 	}
 	return $out;
@@ -505,10 +496,9 @@ function sn_404_log_partition( array $log, array $candidates, $home_host = '' ) 
  * @since 10.47.0
  * @param array    $log        Path-keyed log.
  * @param string[] $candidates Published candidate paths.
- * @param string   $home_host  This site's host.
  * @return array Capped log.
  */
-function sn_404_log_evict( array $log, array $candidates, $home_host = '' ) {
+function sn_404_log_evict( array $log, array $candidates ) {
 	if ( count( $log ) <= SN_404_LOG_MAX ) {
 		return $log;
 	}
@@ -516,7 +506,7 @@ function sn_404_log_evict( array $log, array $candidates, $home_host = '' ) {
 	$probes     = array();
 	foreach ( $log as $path => $entry ) {
 		$entry = (array) $entry;
-		$near  = $entry['near'] ?? sn_404_is_actionable( $path, $entry, $candidates, $home_host );
+		$near  = $entry['near'] ?? sn_404_is_actionable( $path, $candidates );
 		if ( $candidates ) {
 			$entry['near'] = $near;
 		}

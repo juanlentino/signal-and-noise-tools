@@ -31,13 +31,7 @@ function snt_feed_utm_url( $url ) {
 	if ( '' === $url || false !== strpos( $url, 'utm_source=' ) ) {
 		return $url;
 	}
-	$hash = '';
-	$pos  = strpos( $url, '#' );
-	if ( false !== $pos ) {
-		$hash = substr( $url, $pos );
-		$url  = substr( $url, 0, $pos );
-	}
-	return $url . ( false === strpos( $url, '?' ) ? '?' : '&' ) . http_build_query( SNT_FEED_UTM ) . $hash;
+	return add_query_arg( SNT_FEED_UTM, $url );
 }
 
 add_filter(

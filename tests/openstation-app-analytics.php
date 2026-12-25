@@ -1,12 +1,12 @@
 <?php
 /**
- * The S&N Analytics native window (apps/sn-analytics): the frame, the picks, the port guard.
+ * The S&N Analytics native window (apps/sn-analytics): the frame, the picks, the window's own pieces.
  *
  * The fifteen views are the framework's tabs, each a session; a control's
  * pick becomes the next query by the classic link rules; the frame paints the
- * chrome pieces in the classic page's order through the painter registry --
- * and, the port-complete guard, every view and every chrome piece has a kit
- * painter, so the classic scaffold cannot ship.
+ * chrome pieces in the classic page's order through the painter registry; the
+ * controls, the drill-down and the two status pieces have a painter each. The
+ * view bodies are pinned in tests/openstation-analytics-parity.php.
  *
  * Run: php tests/openstation-app-analytics.php
  */
@@ -74,7 +74,6 @@ namespace {
 	function snt_os_host_capture( $cb, array $get = array(), array $post = array() ) { ob_start(); call_user_func( $cb ); return (string) ob_get_clean(); }
 	function snt_os_host_keep_forms( $html ) { return $html; }
 	function snt_os_host_rewrite( $html ) { return $html; }
-	function snt_analytics_render_dashboard() { echo '<div class="wrap-classic">classic body</div>'; }
 	function remove_all_test_filters() { $GLOBALS['__filters']['snt_os_analytics_painters'] = array(); }
 	$GLOBALS['__configured'] = true;
 
@@ -217,16 +216,13 @@ namespace {
 		ok( ! in_array( 'chrome/empty', $painted, true ) && in_array( 'view/' . $sensor_view, $painted, true ), $sensor_view . ': reads the edge sensor (its own credentials), so it paints with Analytics Engine unconfigured: ' . implode( ',', $painted ) );
 	}
 	$GLOBALS['__configured'] = true;
-	$html = $paint( 'content' );
-	ok( array() === $painted && false !== strpos( $html, 'class="snt-classic"' ) && false !== strpos( $html, 'classic body' ), 'a view without a painter paints the classic capture as scaffold' );
 
-	echo "\nGroup 4: PORT COMPLETE -- every view and chrome piece has a painter\n";
+	echo "\nGroup 4: the window's own pieces have a painter\n";
 	$GLOBALS['__filters']['snt_os_analytics_painters'] = $sn_analytics_painter_filters;
 	$painters = \SignalNoise\OpenStationHost\Analytics\painters();
-	$want = array( 'chrome/controls', 'chrome/header', 'chrome/insights', 'chrome/drilldown', 'chrome/empty', 'chrome/error', 'chrome/login-header' );
-	foreach ( array_keys( snt_analytics_views() ) as $slug ) { $want[] = 'view/' . $slug; }
+	$want = array( 'chrome/controls', 'chrome/drilldown', 'chrome/empty', 'chrome/error' );
 	$missing = array_values( array_diff( $want, array_keys( $painters ) ) );
-	ok( array() === $missing, 'every view and chrome piece has a painter -- the classic scaffold cannot ship' . ( $missing ? ' -- MISSING ' . count( $missing ) . ': ' . implode( ', ', $missing ) : '' ) );
+	ok( array() === $missing, 'the controls, the drill-down and the two status pieces are registered' . ( $missing ? ' -- MISSING ' . count( $missing ) . ': ' . implode( ', ', $missing ) : '' ) );
 
 	echo "\nGroup 5: the native toolbar stays compact until Custom is chosen\n";
 	$rolling_controls = call_user_func( $painters['chrome/controls'], array( 'range' => '7', 'class' => 'human', 'compare' => 'off', 'get' => array() ) );
@@ -238,8 +234,8 @@ namespace {
 	ok( false !== strpos( $custom_controls, 'snt-custom-range' ) && false !== strpos( $custom_controls, 'name="sn_from"' ) && false !== strpos( $custom_controls, 'name="sn_to"' ), 'choosing Custom reveals both date fields in the range row' );
 	ok( false !== strpos( $rolling_controls, 'os-app-list__toolbar' ) && false !== strpos( $rolling_controls, 'os-bind="range" os-action="filter"' ) && false !== strpos( $rolling_controls, 'os-bind="class" os-action="filter"' ) && false !== strpos( $rolling_controls, 'os-bind="compare" os-action="filter"' ), 'the framework toolbar owns three bound, server-validated controls' );
 
-	foreach ( array( 'overview', 'events', 'edge', 'login-defense' ) as $refresh_view ) {
-		$refresh_html = call_user_func( $painters[ 'login-defense' === $refresh_view ? 'chrome/login-header' : 'chrome/controls' ], array( 'view' => $refresh_view ) );
+	foreach ( array( 'overview', 'events', 'edge' ) as $refresh_view ) {
+		$refresh_html = call_user_func( $painters['chrome/controls'], array( 'view' => $refresh_view ) );
 		ok( 1 === substr_count( $refresh_html, 'os-action="refresh"' ) && false !== strpos( $refresh_html, '>Refresh</os-button>' ), $refresh_view . ': exactly one visible, native in-body Refresh survives hidden mobile titlebars' );
 	}
 	$refresh_state = st( $app, array( 'view' => 'content', 'range' => '30', 'class' => 'bot', 'compare' => 'prev', 'drill' => 'browser:Firefox', 'notice' => array( 'error', 'Old notice' ) ) );
@@ -252,31 +248,12 @@ namespace {
 	ok( false !== strpos( $css, '.snt-app.os-app-list' ) && false !== strpos( $css, '.snt-report-body' ), 'the app adopts the framework list root and a bounded scrolling body' );
 	ok( false !== strpos( $css, '.snt-view os-section' ) && false !== strpos( $css, 'margin-block-end: 0' ), 'the report cancels os-section`s Settings-page margin instead of double-spacing every panel' );
 	ok( false !== strpos( $css, 'container-type: inline-size' ), 'sn-analytics.css establishes container-type: inline-size on snt-view' );
-	ok( false !== strpos( $css, '.snt-report-columns' ) && false !== strpos( $css, '@container ( max-width: 640px )' ), 'independent report columns fold at the 640px window container, not the browser viewport' );
 	ok( false !== strpos( $css, 'data-os-mode="mobile"' ) && false !== strpos( $css, 'font-size: 16px' ) && false !== strpos( $css, 'safe-area-inset-bottom' ), 'Analytics carries the mobile PWA form and safe-area foundation' );
-	$quality_src = (string) file_get_contents( SNT_PATH . 'apps/sn-analytics/parts/painters/view-quality.php' );
-	ok( false !== strpos( $quality_src, 'snt-report-columns' ), 'Quality view arranges quality and bot confidence tables in snt-report-columns' );
-	$posts_src = (string) file_get_contents( SNT_PATH . 'apps/sn-analytics/parts/painters/view-posts.php' );
-	ok( false !== strpos( $posts_src, 'sn_analytics_posts_signals' ) && false === strpos( $posts_src, 'Evergreen' ), 'Posts painter (partial-host fallback) paints the signals counts + queue, no shape table (v14.6.0)' );
-	$camp_src = (string) file_get_contents( SNT_PATH . 'apps/sn-analytics/parts/painters/view-campaigns.php' );
-	ok( false !== strpos( $camp_src, 'snt-report-columns' ), 'Campaigns view arranges campaigns and sources in snt-report-columns' );
-	$login_src = (string) file_get_contents( SNT_PATH . 'apps/sn-analytics/parts/painters/view-login-defense.php' );
-	ok( false !== strpos( $login_src, 'snt-report-columns' ), 'Login defense view arranges attacker tables in snt-report-columns' );
-	$geo_src = (string) file_get_contents( SNT_PATH . 'apps/sn-analytics/parts/painters/view-geography.php' );
-	ok( false !== strpos( $geo_src, '<div class="snt-grid">' ) && false !== strpos( $geo_src, "dim_table( __( 'Countries'" ) && strpos( $geo_src, '<div class="snt-grid">' ) < strpos( $geo_src, "dim_table( __( 'Countries'" ), 'Geography view nests Countries inside snt-grid alongside regional tables' );
 	ok( false !== strpos( $css, '.snt-grid' ) && false !== strpos( $css, '@container ( max-width: 640px )' ), 'sn-analytics.css collapses snt-grid under 640px container query' );
 
-	echo "\nGroup 7: visual polish -- card containment, executive insights, and view doors\n";
+	echo "\nGroup 7: visual polish -- card containment and empty states\n";
 	ok( false !== strpos( $css, 'os-section::part( body )' ) && false !== strpos( $css, '--os-ui-surface-elevated' ), 'reports enclose section bodies in elevated card surfaces' );
-	ok( false !== strpos( $css, '.snt-insights-card' ) && false !== strpos( $css, '.snt-insights-lead' ), 'Insights band styles as an executive briefing card' );
-	ok( false !== strpos( $css, '.snt-doors' ) && false !== strpos( $css, 'snt-door-btn' ), 'View doors render as a styled navigation bar with button pills' );
 	ok( false !== strpos( $css, '.snt-view > os-empty-state' ) && false !== strpos( $css, 'os-section os-empty-state' ), 'Both standalone views and inner sections define bounded empty state cards' );
-
-	$overview_html = call_user_func( $painters['view/overview'], array( 'from' => '2026-09-01', 'to' => '2026-09-07', 'class' => 'human' ) );
-	ok( false !== strpos( $overview_html, 'class="snt-doors snt-toolbar__group"' ) && false !== strpos( $overview_html, 'variant="secondary"' ) && false !== strpos( $overview_html, 'snt-door-btn' ), 'Overview view paints view doors as secondary button pills in an snt-doors group' );
-
-	$insights_html = call_user_func( $painters['chrome/insights'], array( 'from' => '2026-09-01', 'to' => '2026-09-07', 'class' => 'human' ) );
-	ok( false !== strpos( $insights_html, 'class="snt-insights-card"' ) && false !== strpos( $insights_html, 'class="snt-prose snt-insights-lead"' ), 'Insights painter renders structured snt-insights-card container' );
 
 	echo "\nResult: $pass passed, $fail failed.\n";
 	exit( $fail > 0 ? 1 : 0 );

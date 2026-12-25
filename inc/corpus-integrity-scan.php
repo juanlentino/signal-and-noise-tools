@@ -40,8 +40,8 @@
  * address the exact block. Walks publish, future, draft AND pending —
  * corruption is cheapest to catch before publish makes it canonical.
  *
- * Mirrors inc/block-migrations-detect.php structurally: pure compute() +
- * run_scan() (compute + user-scoped 1-hour transient) + last_scan().
+ * snt_corpus_integrity_compute() is the whole scan. Nothing is cached: each
+ * call reads the posts again.
  *
  * @package SignalNoiseTools
  * @since 11.4.0
@@ -51,7 +51,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SNT_CORPUS_INTEGRITY_TRANSIENT_TTL = HOUR_IN_SECONDS;
 const SNT_CORPUS_INTEGRITY_DUP_THRESHOLD = 0.80;
 const SNT_CORPUS_INTEGRITY_DUP_MIN_CHARS = 40;
 const SNT_CORPUS_INTEGRITY_DISMISS_META  = '_snt_corpus_integrity_dismissed';
@@ -414,7 +413,7 @@ function snt_corpus_integrity_is_dated_notice( $sentence ) {
 
 /**
  * Pure compute: detect + envelope, NO writes (the sn_scan read-only
- * contract, same split as the sibling scans).
+ * contract).
  *
  * @return array{candidates:array,counts:array{intra_post_duplication:int,splice_artifact:int,date_coherence:int,posts_affected:int,corrections:int},scanned_at:int}
  */
@@ -444,17 +443,6 @@ function snt_corpus_integrity_compute() {
 }
 
 /**
- * compute() + the user-scoped transient write (admin-UI cache).
- *
- * @return array Same envelope as snt_corpus_integrity_compute().
- */
-function snt_corpus_integrity_run_scan() {
-	$result = snt_corpus_integrity_compute();
-	set_transient( 'snt_corpus_integrity_candidates_' . (int) get_current_user_id(), $result, SNT_CORPUS_INTEGRITY_TRANSIENT_TTL );
-	return $result;
-}
-
-/**
  * Why a finding of this check may not be dismissed, or null when it may. The
  * dry run of sn-apply asks this too.
  *
@@ -470,7 +458,7 @@ function snt_corpus_integrity_check_refusal( $check ) {
 
 /**
  * Dismiss one corpus-integrity finding: append "<check>:<fingerprint>" to
- * the post's dismiss meta and drop that finding from the user's cached scan. Mirrors
+ * the post's dismiss meta, which every scan reads. Mirrors
  * snt_block_migrations_dismiss_impl() including the phantom-empty-entry
  * filter (get_post_meta returns '' when unset; (array)'' is array('')).
  *
@@ -501,9 +489,6 @@ function snt_corpus_integrity_dismiss_impl( $post_id, $fingerprint, $check ) {
 		$existing[] = $key;
 		update_post_meta( $post_id, SNT_CORPUS_INTEGRITY_DISMISS_META, $existing );
 	}
-
-	// Drop just this finding from the user's cached scan; the rest stay listed.
-	snt_block_fp_cache_drop( 'snt_corpus_integrity_candidates_' . (int) get_current_user_id(), $post_id, 'check', $check, $fingerprint, SNT_CORPUS_INTEGRITY_TRANSIENT_TTL );
 
 	return array( 'ok' => true, 'message' => __( 'Finding dismissed.', 'signal-and-noise-tools' ) );
 }

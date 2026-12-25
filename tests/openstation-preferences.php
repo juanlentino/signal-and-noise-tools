@@ -376,19 +376,8 @@ snt_os_register_preferences_rest();
 ok( isset( $GLOBALS['__rest_routes']['signal-noise/v1']['/openstation/preferences'] ), 'route signal-noise/v1 /openstation/preferences is registered' );
 
 $route_defs = $GLOBALS['__rest_routes']['signal-noise/v1']['/openstation/preferences'];
-ok( count( $route_defs ) >= 2, 'route defines both GET and POST endpoints' );
-
-$methods = array_column( $route_defs, 'methods' );
-ok( in_array( 'GET', $methods, true ) && in_array( 'POST', $methods, true ), 'endpoints contain GET and POST methods' );
-
-$get_def = null;
-$post_def = null;
-foreach ( $route_defs as $def ) {
-	if ( 'GET' === $def['methods'] ) { $get_def = $def; }
-	if ( 'POST' === $def['methods'] ) { $post_def = $def; }
-}
-ok( 'snt_os_preferences_rest_get' === ( $get_def['callback'] ?? '' ), 'GET endpoint callback is snt_os_preferences_rest_get' );
-ok( 'snt_os_preferences_rest_permission' === ( $get_def['permission_callback'] ?? '' ), 'GET endpoint permission is snt_os_preferences_rest_permission' );
+ok( array( 'POST' ) === array_column( $route_defs, 'methods' ), 'the route takes a POST and nothing else' );
+$post_def = $route_defs[0];
 ok( 'snt_os_preferences_rest_update' === ( $post_def['callback'] ?? '' ), 'POST endpoint callback is snt_os_preferences_rest_update' );
 ok( 'snt_os_preferences_rest_permission' === ( $post_def['permission_callback'] ?? '' ), 'POST endpoint permission is snt_os_preferences_rest_permission' );
 
@@ -403,14 +392,9 @@ ok( false === snt_os_preferences_rest_permission(), 'permission check fails for 
 $GLOBALS['__caps'] = array( 'manage_options' => true );
 
 // ── Group 5: REST API Handlers ────────────────────────────────────────
-echo "\nGroup 5: REST API GET & POST handlers\n";
+echo "\nGroup 5: REST API POST handler\n";
 $GLOBALS['__user_id'] = 1;
 snt_os_save_native_window_preferences( array( 'dashboard' => true, 'analytics' => true ), 1 );
-
-$get_response = snt_os_preferences_rest_get();
-ok( $get_response instanceof WP_REST_Response, 'GET handler returns WP_REST_Response' );
-ok( 200 === $get_response->get_status(), 'GET handler returns HTTP 200' );
-ok( array( 'dashboard' => true, 'analytics' => true, 'mio_tips' => true, 'mio_help' => true, 'mio_look' => false, 'alert_notify' => true ) === $get_response->get_data(), 'GET handler returns current preferences' );
 
 $post_req = new WP_REST_Request( array( 'dashboard' => false ) );
 $post_response = snt_os_preferences_rest_update( $post_req );
@@ -427,8 +411,8 @@ ok( 400 === ( $invalid_response->get_error_data()['status'] ?? 0 ), 'error statu
 
 // ── Group 6: Dock Placement Filtering ─────────────────────────────────
 echo "\nGroup 6: Dock placement filtering\n";
-ok( has_filter( 'openstation_dock_placement' ) && has_filter( 'desktop_mode_dock_placement' ), 'dock placement filter is dual-registered under openstation_* and desktop_mode_*' );
-ok( has_filter( 'openstation_app_window_args' ) && has_filter( 'desktop_mode_app_window_args' ), 'native app placement filter is dual-registered without altering the app registry' );
+ok( has_filter( 'openstation_dock_placement' ), 'dock placement filter is registered' );
+ok( has_filter( 'openstation_app_window_args' ), 'native app placement filter is registered without altering the app registry' );
 
 // Enabled state
 snt_os_save_native_window_preferences( array( 'dashboard' => true, 'analytics' => true ), 1 );
@@ -437,7 +421,6 @@ ok( 'hidden' === apply_filters( 'openstation_dock_placement', 'dock', 'sn-analyt
 ok( 'dock' === apply_filters( 'openstation_dock_placement', 'dock', 'signal-noise' ), 'signal-noise enabled: app tile remains dock' );
 ok( 'dock' === apply_filters( 'openstation_dock_placement', 'dock', 'app:signal-noise' ), 'app:signal-noise enabled: app tile remains dock' );
 ok( 'dock' === apply_filters( 'openstation_dock_placement', 'dock', 'other-page' ), 'unrelated slug is passed through unchanged' );
-ok( 'hidden' === apply_filters( 'desktop_mode_dock_placement', 'dock', 'sn-theme-options' ), 'dual-hook: desktop_mode_dock_placement hides sn-theme-options when enabled' );
 $native_args = array( 'placement' => 'dock' );
 ok( 'dock' === apply_filters( 'openstation_app_window_args', $native_args, 'signal-noise' )['placement'], 'Signal & Noise is always native and remains on dock' );
 ok( 'dock' === apply_filters( 'openstation_app_window_args', $native_args, 'sn-dashboard' )['placement'], 'dashboard enabled: App Framework launcher stays on dock' );

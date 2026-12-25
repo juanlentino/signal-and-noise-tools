@@ -411,8 +411,11 @@ ok( false !== strpos( $html, htmlspecialchars( $escaping_name, ENT_QUOTES ) ), '
 ok( false === strpos( $html, $escaping_name ), 'REGRESSION: the raw unescaped fixture name never reaches the page' );
 ok( false === strpos( $html, '<admin>' ), 'REGRESSION: no raw unescaped tag from a password name reaches the page' );
 
+ok( array( 'bound' => '', 'passwords' => $GLOBALS['__app_passwords'], 'bound_password' => null ) === sn_admin_mcp_rw_binding_state(), 'the shared reading, unbound: no id, the user\'s passwords, no match' );
+
 // ── Bound + resolvable: binds to a fixture UUID, re-renders in isolation ──
 ok( sn_mcp_set_rw_bound_uuid( $uuid_a ), 'sanity: binding the first fixture UUID succeeds' );
+ok( $uuid_a === sn_admin_mcp_rw_binding_state()['bound'] && 'Claude Code' === sn_admin_mcp_rw_binding_state()['bound_password']['name'], 'the shared reading, bound: the id and the matching password' );
 ob_start();
 sn_admin_render_mcp_rw_binding();
 $bound_html = ob_get_clean();
@@ -435,6 +438,7 @@ ok( stripos( $never_used_html, 'Never used yet' ) !== false, 'bound-but-never-us
 // ── Bound but UNRESOLVABLE: the bound UUID matches none of this user's own passwords ──
 $unresolvable_uuid = '99999999-9999-9999-9999-999999999999';
 ok( sn_mcp_set_rw_bound_uuid( $unresolvable_uuid ), 'sanity: setting an unresolvable (but well-formed) UUID succeeds at the guard layer' );
+ok( $unresolvable_uuid === sn_admin_mcp_rw_binding_state()['bound'] && null === sn_admin_mcp_rw_binding_state()['bound_password'], 'the shared reading, no longer matching: the id is kept, no password matches' );
 ob_start();
 sn_admin_render_mcp_rw_binding();
 $unresolvable_html = ob_get_clean();

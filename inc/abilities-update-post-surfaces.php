@@ -187,6 +187,11 @@ function snt_ability_update_post_surfaces( $input ) {
 	$message          = '';
 
 	if ( null !== $excerpt ) {
+		// First, so a refused excerpt leaves every other field of the call as it was.
+		$overdue = snt_sn_apply_schedule_overdue_error( $post );
+		if ( $overdue ) {
+			return $overdue;
+		}
 		// v13.109.6: wp_slash -- wp_update_post() unslashes what it is given.
 		$res = wp_update_post(
 			wp_slash( array( 'ID' => $post_id, 'post_excerpt' => $excerpt ) ),

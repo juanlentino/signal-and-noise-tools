@@ -33,7 +33,7 @@ function redirects_edit_html( $source, array $r ) {
 	$fields = \snt_kit_field( 'hidden', 'source', '', $source )
 		. \snt_kit_field( 'text', 'target', __( 'Redirects to', 'signal-and-noise-tools' ), $target )
 		. \snt_kit_field( 'select', 'status', __( 'Type', 'signal-and-noise-tools' ), $code, array( 'options' => redirects_status_options() ) );
-	$delete = redirects_form(
+	$delete = \snt_kit_form(
 		'redirect_delete',
 		\snt_kit_field( 'hidden', 'source', '', $source ),
 		array(

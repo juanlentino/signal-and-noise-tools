@@ -118,7 +118,7 @@ ok( false === strpos( $kit, 'snt-ledger-more' ) && false !== strpos( $kit, '<os-
 // 17.9.0 (#1624): an os-table. Its header is the component's own, so the
 // hand-rolled role=columnheader row is gone (the issue's inverted pin).
 $bm_tables = snt_leaf_tables( $kit );
-ok( 1 === count( $bm_tables ) && array( 'Post', 'Issue', 'Action' ) === array_column( $bm_tables[0]['columns'], 'label' ) && 0 === substr_count( $kit, 'role="columnheader"' ) && false !== strpos( $kit, 'data-snt-stack-on-phone' ), 'candidates: one os-table of Post, Issue, Action; no hand-rolled header row; stacks on a phone' );
+ok( 1 === count( $bm_tables ) && array( 'Post', 'Issue', 'Action' ) === array_column( $bm_tables[0]['columns'], 'label' ) && 0 === substr_count( $kit, 'role="columnheader"' ) && false !== strpos( $kit, ' stack-on-phone' ), 'candidates: one os-table of Post, Issue, Action; no hand-rolled header row; stacks on a phone' );
 ok( false !== strpos( $kit, '<os-code>Deep note</os-code>' ) && false !== strpos( $kit, '<os-code>Second note</os-code>' ), 'candidates: each post title is kit code' );
 // 14.7.5: a permalink is same-origin, so it is a DOOR (a window), not a target=_blank anchor (that relaunched the installed PWA).
 ok( false !== strpos( $kit, '<p class="snt-hint"><os-button class="snt-link snt-link--url" variant="link" os-action="door" os-arg-url="https://example.test/notes/deep-note/">https://example.test/notes/deep-note/</os-button></p>' ), 'candidates: the permalink is a door opening the note as a window, demoted in a hint paragraph (matching classic <small>)' );

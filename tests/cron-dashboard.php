@@ -416,7 +416,7 @@ function fix4_reset_healthy_fixture() {
 	$GLOBALS['__test_schedules']      = array();
 	$GLOBALS['__test_apply_filters']  = array();
 	$now = time();
-	foreach ( snt_cron_site_health_hooks() as $hook ) {
+	foreach ( snt_cron_sn_owned_hooks() as $hook ) {
 		$GLOBALS['__test_next_scheduled'][ $hook ] = $now + 3600; // scheduled, healthy, no interval tracked
 	}
 }
@@ -431,7 +431,7 @@ assert_eq( 'Performance', $r20['badge']['label'] ?? null, 'badge stays Performan
 echo "\nTest 21: snt_cron_site_health_result — a NOT-scheduled expected hook → recommended, not critical\n";
 fix4_reset_healthy_fixture();
 $GLOBALS['__test_apply_filters']['sn_cron_system_cron_configured'] = true;
-$hooks21 = snt_cron_site_health_hooks();
+$hooks21 = snt_cron_sn_owned_hooks();
 unset( $GLOBALS['__test_next_scheduled'][ $hooks21[0] ] ); // now reads false = not scheduled
 $r21 = snt_cron_site_health_result();
 assert_eq( 'recommended', $r21['status'], 'an unscheduled expected hook → recommended' );
@@ -445,7 +445,7 @@ assert_true( false === strpos( $r22['description'], 'appears to be running' ), '
 
 echo "\nTest 23: snt_cron_site_health_result — silently disabled + an overdue scheduled hook → CRITICAL\n";
 fix4_reset_healthy_fixture();
-$hooks23  = snt_cron_site_health_hooks();
+$hooks23  = snt_cron_sn_owned_hooks();
 $target23 = $hooks23[0];
 $GLOBALS['__test_schedule_slug'][ $target23 ]    = 'sn_test_5min';
 $GLOBALS['__test_schedules']['sn_test_5min']     = array( 'interval' => 300 ); // 5 min cadence
@@ -460,7 +460,7 @@ assert_true(
 
 echo "\nTest 24: snt_cron_site_health_result — a declared system cron escapes critical even with an overdue hook\n";
 fix4_reset_healthy_fixture();
-$hooks24  = snt_cron_site_health_hooks();
+$hooks24  = snt_cron_sn_owned_hooks();
 $target24 = $hooks24[0];
 $GLOBALS['__test_schedule_slug'][ $target24 ]  = 'sn_test_5min';
 $GLOBALS['__test_schedules']['sn_test_5min']   = array( 'interval' => 300 );
@@ -472,7 +472,7 @@ assert_eq( 'recommended', $r24['status'], 'a declared system cron escapes critic
 
 echo "\nTest 25: snt_cron_site_health_result — a recently-fired hook proves cron works, escaping critical for a separate overdue hook\n";
 fix4_reset_healthy_fixture();
-$hooks25   = snt_cron_site_health_hooks();
+$hooks25   = snt_cron_sn_owned_hooks();
 $overdue25 = $hooks25[0];
 $healthy25 = $hooks25[1];
 $GLOBALS['__test_schedule_slug'][ $overdue25 ]  = 'sn_test_5min';
@@ -487,7 +487,7 @@ assert_eq( 'recommended', $r25['status'], 'evidence cron IS firing escapes criti
 
 echo "\nTest 26: snt_cron_site_health_result — a next_run_ts in the PAST reads 'overdue', not 'in <time>' (#1222)\n";
 fix4_reset_healthy_fixture();
-$hooks26 = snt_cron_site_health_hooks();
+$hooks26 = snt_cron_sn_owned_hooks();
 $past26  = $hooks26[0];
 // human_time_diff() takes the ABSOLUTE difference of its two args, so a
 // next_run_ts 300s in the PAST reads identically to one 300s in the future
@@ -780,7 +780,7 @@ unset( $GLOBALS['__test_next_scheduled']['sn_health_scan_daily'] );
 // One overdue job, so a BUILT overdue row is walked, not just read from the code:
 // scheduled, on a 5 minute cadence, last fired 1000 s ago (more than twice it).
 $sn_ws_od_hook = '';
-foreach ( snt_cron_site_health_hooks() as $sn_ws_h ) {
+foreach ( snt_cron_sn_owned_hooks() as $sn_ws_h ) {
 	if ( ! snt_cron_hook_is_on_demand( $sn_ws_h ) && snt_cron_hook_is_expected( $sn_ws_h ) && 'sn_health_scan_daily' !== $sn_ws_h ) { $sn_ws_od_hook = $sn_ws_h; break; }
 }
 $GLOBALS['__test_schedules']['sn_test_5min']                                 = array( 'interval' => 300 );

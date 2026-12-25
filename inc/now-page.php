@@ -77,8 +77,8 @@ function sn_now_parse_sections( $raw ) {
 }
 
 /**
- * The stored /now page, shape-validated. Null when nothing is saved (the
- * theme's file content is live) or the stored value is hostile.
+ * The stored /now page, shape-validated. Null when nothing is saved or the
+ * stored value does not have the expected shape.
  *
  * @return array{raw:string,updated:string}|null
  */
@@ -105,7 +105,7 @@ function sn_now_page_sections() {
 
 /**
  * Save (or clear) the /now document. Whitespace-only input deletes the
- * option — the /now page reverts to the theme's file content. The updated
+ * option and leaves the /now Page as it is. The updated
  * stamp is set at save time (the theme renders it, so staleness is honest).
  *
  * @param string $raw Owner-edited document.

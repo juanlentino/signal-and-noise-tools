@@ -2,11 +2,8 @@
 /**
  * Standalone test: health check 26 takes its family list from core.
  *
- * The check used to hand-copy the guarded families out of
- * WP_Theme_JSON::PRESETS_METADATA. A family core starts guarding later would
- * then go unchecked, which is the case the check exists for. With the class
- * present the list is derived from the constant; the hand list is only the
- * fallback for a context without WordPress (tests/health-check-theme-presets.php).
+ * The list is derived from WP_Theme_JSON::PRESETS_METADATA, so a family core
+ * starts guarding in a later release is checked too.
  *
  * Run: php tests/health-check-theme-presets-core.php
  */
@@ -42,17 +39,10 @@ $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
 
 $families = sn_health_theme_preset_families();
-$fallback = sn_health_theme_preset_families_fallback();
 
 ok( isset( $families['future.widgets'] ) && array( array( 'future', 'widgets' ), array( 'future', 'defaultWidgets' ) ) === $families['future.widgets'], 'a family core newly guards is picked up from PRESETS_METADATA, as [ settings path, flag path ]' );
 ok( ! isset( $families['typography.fontFamilies'] ) && ! isset( $families['border.radiusSizes'] ) && ! isset( $families['dimensions.dimensionSizes'] ), 'a family core does not guard (prevent_override false) is left out' );
 ok( 8 === count( $families ), 'seven guarded families from 7.1.4 plus the new one' );
-
-$core_714 = $families;
-unset( $core_714['future.widgets'] );
-ksort( $core_714 );
-ksort( $fallback );
-ok( $core_714 === $fallback, 'the fallback list is exactly what core 7.1.4 guards, path for path' );
 
 $declared = array( 'settings' => array( 'future' => array( 'widgets' => array( array( 'slug' => 'a' ), array( 'slug' => 'b' ) ) ) ) );
 $r        = sn_health_check_theme_presets( $declared, array( 'future.widgets' => array( 'a' ) ) );

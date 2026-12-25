@@ -201,7 +201,7 @@ function sn_admin_post_button( $action ) {
 function sn_admin_post_allowed_pages() {
 	$legacy   = function_exists( 'sn_admin_pages' ) ? array_column( sn_admin_pages(), 'slug' ) : array();
 	$registry = function_exists( 'sn_admin_top_tabs' ) ? array_column( sn_admin_top_tabs(), 'slug' ) : array();
-	// v9.2.0: sn-analytics is a Dashboard submenu (index.php via add_dashboard_page),
+	// v9.2.0: sn-analytics is a menu of its own (inc/analytics-dashboard-page.php),
 	// not an SN top-tab, so it is in neither source list — but it carries POST forms
 	// (the analytics CSV export). Its redirect goes back to index.php (below).
 	$dashboard = array( 'sn-analytics' );
@@ -209,8 +209,9 @@ function sn_admin_post_allowed_pages() {
 }
 
 /**
- * Redirect URL for a POST that arrived on an SN Dashboard-submenu page (currently
- * only sn-analytics, registered under index.php). Returns null for the normal
+ * Redirect URL for a POST that arrived on sn-analytics. It names the older
+ * index.php address, which snt_analytics_redirect_legacy_url() sends on to the
+ * page's own menu. Returns null for the normal
  * admin.php pages so the caller falls through to the standard top-tab/sub
  * redirect. Pure (no header/exit) so it is unit-testable.
  *

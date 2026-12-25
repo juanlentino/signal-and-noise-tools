@@ -362,8 +362,8 @@ function sn_health_follow_svg_namespace( $tokens, &$depth ) {
 /**
  * The heading a screen reader announces immediately after this image, if any.
  *
- * The heading is a SIBLING of the <figure>, never a descendant, so the scan
- * steps past the enclosing </figure> before it starts looking.
+ * The heading is a SIBLING of the <figure>, never a descendant, so for an
+ * image in its own figure the scan starts past that </figure>.
  *
  * WRITTEN AGAINST STORED BLOCK MARKUP, which is the only shape this ever sees.
  * Between </figure> and <h3> on a /services/ card sit FIVE `<!-- wp:* -->`
@@ -379,49 +379,6 @@ function sn_health_follow_svg_namespace( $tokens, &$depth ) {
  * Read as core's Tag Processor tokenizes it, so a heading spelled inside a
  * comment, a script, a textarea or an attribute value is not a heading, and a
  * '>' inside an attribute does not end its tag.
- *
- * @param string $content   Post content.
- * @param int    $offset    Byte offset just past the <img> tag.
- * @param int    $max_skips Text-bearing elements tolerated before the heading.
- * @return string Raw heading text (entities intact), or ''.
- */
-function sn_health_heading_after_offset( $content, $offset, $max_skips = 2 ) {
-	$content = (string) $content;
-	$offset  = (int) $offset;
-	$figure  = sn_health_own_figure_end( $content, $offset );
-	return sn_health_heading_from( substr( $content, null === $figure ? $offset : $figure ), $max_skips );
-}
-
-/**
- * Where the figure wrapping the image that ends at $offset closes, if it does.
- *
- * The first figure tag ahead decides. A closer is this image's own figure; a
- * <figure> opening first means the next close belongs to that one, and a bare
- * <img> has neither. Stepping to the first close anywhere ahead would teleport
- * the heading scan into an unrelated card and read its heading.
- *
- * Walks to the next figure tag, however far, so a reader of many images
- * resolves them all in one pass instead (sn_health_extract_inline_imgs_with_alt()).
- *
- * @param string $content Post content.
- * @param int    $offset  Byte offset just past the <img> tag.
- * @return int|null Byte offset just past that </figure>, or null.
- */
-function sn_health_own_figure_end( $content, $offset ) {
-	$rest = substr( (string) $content, (int) $offset );
-	if ( false === stripos( $rest, '</figure' ) ) {
-		return null;
-	}
-	$figure = snt_html_span_processor( $rest );
-	if ( $figure->next_tag( array( 'tag_name' => 'FIGURE', 'tag_closers' => 'visit' ) ) && $figure->is_tag_closer() ) {
-		return (int) $offset + $figure->token_span()[1];
-	}
-	return null;
-}
-
-/**
- * The heading at the start of $rest, within the bounds
- * sn_health_heading_after_offset() describes.
  *
  * @param string $rest      Markup from just past the image, or past its own </figure>.
  * @param int    $max_skips Text-bearing elements tolerated before the heading.
@@ -513,9 +470,10 @@ function sn_health_extract_inline_imgs_with_alt( $content ) {
 	$content = (string) $content;
 
 	// Core's Tag Processor, plus where each tag ends. One pass finds every
-	// image and, from the first figure tag after it, its own </figure> (see
-	// sn_health_own_figure_end()); searching per image walked to the next figure
-	// from every bare image, which is quadratic on a long post.
+	// image and, from the first figure tag after it, its own </figure>: a closer
+	// is this image's figure, an opener means the next close is another's.
+	// Searching per image would walk to the next figure from every bare image,
+	// which is quadratic on a long post.
 	$tags    = snt_html_span_processor( $content );
 	$images  = array();
 	$pending = array(); // Images whose first figure tag ahead is still unread.

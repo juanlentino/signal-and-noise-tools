@@ -66,7 +66,7 @@ function paint_site_redirects( array $ctx ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return ''; // The classic renderer's own gate: a silent return, never a wp_die.
 	}
-	$rules  = redirects_data()['redirects'];
+	$rules  = array_reverse( \sn_redirects_all(), true ); // newest first
 	$source = redirects_editing( $ctx, array_keys( $rules ) );
 	$editor = '' !== $source ? redirects_edit_html( $source, (array) $rules[ $source ] ) : '';
 	// v13.109.7: full width, no rail; the 404 log is Site → Broken links.

@@ -7,8 +7,8 @@
  * checks-passed, last-scan age — `snt_health_glance_cards()`, reused as-is),
  * one form (`sn_action=health_scan`, no fields besides the shared nonce/action,
  * posts to the current URL through the shared sn_action table — same as
- * cf_save/pl_save), and — once a scan exists — the Findings section (faults by
- * family, then advisories folded), the Reports section (report-only checks;
+ * cf_save/pl_save), and — once a scan exists — the Findings section (by
+ * family), the Reports section (report-only checks;
  * always empty on THIS surface since contrast_tokens/motion_scan render on
  * Integrity — v11.13.0), the Passing disclosure, the Skipped disclosure, and
  * the "Also scanned, shown elsewhere" index. Same reads (the shared
@@ -49,7 +49,6 @@ function health_data() {
 		return array( 'scan' => null, 'glance' => $glance );
 	}
 
-	$advisory_keys = function_exists( 'sn_health_advisory_checks' ) ? sn_health_advisory_checks() : array();
 	$with_findings = array();
 	foreach ( (array) $health_scan['checks'] as $key => $check ) {
 		if ( function_exists( 'sn_health_check_has_report' ) && sn_health_check_has_report( $check ) ) {
@@ -59,22 +58,12 @@ function health_data() {
 			$with_findings[ $key ] = $check;
 		}
 	}
-	$faults     = array();
-	$advisories = array();
-	foreach ( $with_findings as $key => $check ) {
-		if ( in_array( (string) $key, $advisory_keys, true ) ) {
-			$advisories[ $key ] = $check;
-		} else {
-			$faults[ $key ] = $check;
-		}
-	}
 
 	return array(
 		'scan'         => $health_scan,
 		'glance'       => $glance,
 		'ai_available' => function_exists( 'snt_ai_is_available' ) && snt_ai_is_available(),
-		'faults'       => $faults,
-		'advisories'   => $advisories,
+		'findings'     => $with_findings,
 		'reports'      => function_exists( 'sn_health_report_checks' ) ? sn_health_report_checks( $health_scan ) : array(),
 		'passing'      => function_exists( 'sn_health_passing_checks' ) ? sn_health_passing_checks( $health_scan ) : array(),
 		'skipped'      => function_exists( 'sn_health_skipped_checks' ) ? sn_health_skipped_checks( $health_scan ) : array(),
@@ -97,13 +86,13 @@ function paint_monitoring_health( array $ctx ) {
 	}
 	$data = health_data();
 
-	$out  = health_hero_html( (array) $data['glance'] );
+	$out  = \snt_kit_glance( (array) $data['glance'] );
 	$out .= health_scan_form_html( null !== $data['scan'] );
 	if ( null === $data['scan'] ) {
 		return $out;
 	}
 
-	$out .= health_findings_html( (array) $data['faults'], (array) $data['advisories'], (bool) $data['ai_available'] );
+	$out .= health_findings_html( (array) $data['findings'], (bool) $data['ai_available'] );
 	$out .= health_reports_html( (array) $data['reports'] );
 	// The checks that could not run read before the passing ones: an unknown is a gap to close, a pass asks nothing.
 	// 2026-10-16 (owner, live): Passing checks and "Also scanned, shown

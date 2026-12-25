@@ -37,20 +37,11 @@ function sn_note_dossier_numbers( $post_id, $days ) {
 	$wl    = sprintf( /* translators: %d: days. */ _n( '%d day', '%d days', $days, 'signal-and-noise-tools' ), $days );
 
 	// ── Views and visits: the durable daily table ────────────────────────
-	$path = function_exists( 'sn_analytics_post_path' ) ? (string) sn_analytics_post_path( $post->ID ) : (string) wp_parse_url( (string) get_permalink( $post ), PHP_URL_PATH );
-	if ( function_exists( 'snt_analytics_range_dates' ) ) {
-		list( $from, $to ) = snt_analytics_range_dates( $days );
-	} else {
-		$to   = gmdate( 'Y-m-d' );
-		$from = gmdate( 'Y-m-d', time() - ( $days - 1 ) * DAY_IN_SECONDS );
-	}
-	$win = ( '' !== $path && function_exists( 'sn_analytics_path_window' ) ) ? sn_analytics_path_window( $path, $from, $to ) : null;
-	if ( ! is_array( $win ) ) {
-		$tiles[] = array( 'label' => __( 'Views', 'signal-and-noise-tools' ), 'value' => $dash, 'window' => $wl, 'note' => __( 'the analytics table could not be read', 'signal-and-noise-tools' ) );
-		$tiles[] = array( 'label' => __( 'Visits', 'signal-and-noise-tools' ), 'value' => $dash, 'window' => $wl, 'note' => '' );
-	} elseif ( null === $win['site_rows'] ) {
-		// The per-path read answered but the site-wide count did not: a failed
-		// read, not "no analytics in this window".
+	$path = sn_analytics_post_path( $post->ID );
+	list( $from, $to ) = snt_analytics_range_dates( $days );
+	$win = '' !== $path ? sn_analytics_path_window( $path, $from, $to ) : null;
+	// A per-path read without the site-wide count is a failed read too, not "no analytics".
+	if ( ! is_array( $win ) || null === $win['site_rows'] ) {
 		$tiles[] = array( 'label' => __( 'Views', 'signal-and-noise-tools' ), 'value' => $dash, 'window' => $wl, 'note' => __( 'the analytics table could not be read', 'signal-and-noise-tools' ) );
 		$tiles[] = array( 'label' => __( 'Visits', 'signal-and-noise-tools' ), 'value' => $dash, 'window' => $wl, 'note' => '' );
 	} elseif ( 0 === (int) $win['site_rows'] ) {

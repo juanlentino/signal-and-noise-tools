@@ -11,7 +11,6 @@
  * @since 15.6.0
  */
 require_once __DIR__ . '/lib/os-leaf-harness.php';
-if ( ! function_exists( 'snt_os_compat_add_action' ) ) { function snt_os_compat_add_action( $a, $b, $cb ) { add_action( $a, $cb ); add_action( $b, $cb ); } }
 $GLOBALS['__mr'] = array( 'ok' => true, 'rows' => array(), 'webmcp' => array( 'calls' => 0, 'by_tool' => array(), 'outcomes' => array() ) );
 function snt_mr_fetch( $days, $view = 'aggregate' ) { $GLOBALS['__mr_days'] = $days; return $GLOBALS['__mr']; }
 $GLOBALS['__posts'] = array();

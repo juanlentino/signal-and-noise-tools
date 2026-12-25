@@ -46,11 +46,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * — so a malformed envelope counted as 1 and badged one nonexistent thing
  * needing attention. Verified: false / 0 / "" each fabricated a count of 1.
  *
- * The isset() + is_array() shape matches the house guard for this exact key at
- * inc/admin-bar.php:231 and inc/abilities-pattern-adoption.php:76, which differ
- * only in falling back to 0 — correct there (they report a fresh scan's result,
- * so there is no "never measured" state to confuse it with).
- *
  * Shared by both detect sources deliberately: the logic was duplicated, and
  * duplicated logic drifts.
  *
@@ -146,10 +141,6 @@ function snt_desktop_attention_total() {
  * @since 9.58.0
  */
 add_action( 'admin_enqueue_scripts', function () {
-	// v10.43.0: snt_os_is_enabled() dispatches to openstation_is_enabled()
-	// post-#475 or desktop_mode_is_enabled() pre-rename — see
-	// inc/openstation-compat.php. false when neither exists, same default
-	// as the pre-compat function_exists() guard.
 	if ( ! snt_os_is_enabled() ) {
 		return;
 	}

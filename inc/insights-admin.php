@@ -114,6 +114,18 @@ function snt_insights_render_status_section( $last ) {
 }
 
 /**
+ * A USD estimate, for both Insights screens: cents precision, with a sub-cent
+ * floor so a tiny real spend never reads as a misleading "$0.00".
+ *
+ * @param mixed $c Dollars.
+ * @return string Plain text; the caller escapes.
+ */
+function snt_insights_fmt_cost( $c ) {
+	$c = (float) $c;
+	return ( $c > 0 && $c < 0.005 ) ? '<$0.01' : '$' . number_format_i18n( $c, 2 );
+}
+
+/**
  * Read-only "AI usage & spend" section: token usage + estimated USD cost for
  * the plugin's OWN AI features, from the recorded usage log
  * (snt_ai_usage_summary). This is the plugin-scoped, cost-annotated complement
@@ -130,15 +142,6 @@ function snt_insights_render_usage_section() {
 	$s30 = snt_ai_usage_summary( 30 );
 	$s7  = snt_ai_usage_summary( 7 );
 
-	// Format a USD estimate: cents precision, with a sub-cent floor so a tiny
-	// real spend never reads as a misleading "$0.00".
-	$fmt_cost = static function ( $c ) {
-		$c = (float) $c;
-		if ( $c > 0 && $c < 0.005 ) {
-			return '<$0.01';
-		}
-		return '$' . number_format_i18n( $c, 2 );
-	};
 	$plural = static function ( $n ) {
 		return 1 === (int) $n ? '' : 's';
 	};
@@ -150,9 +153,9 @@ function snt_insights_render_usage_section() {
 	echo '<p class="sn-status-box-body"><strong>Last 30 days:</strong> '
 		. esc_html( number_format_i18n( (int) $s30['calls'] ) ) . ' call' . esc_html( $plural( $s30['calls'] ) ) . ', '
 		. esc_html( number_format_i18n( (int) $s30['total'] ) ) . ' tokens, est. '
-		. esc_html( $fmt_cost( $s30['cost'] ) ) . '. &nbsp; <strong>Last 7 days:</strong> '
+		. esc_html( snt_insights_fmt_cost( $s30['cost'] ) ) . '. &nbsp; <strong>Last 7 days:</strong> '
 		. esc_html( number_format_i18n( (int) $s7['total'] ) ) . ' tokens, est. '
-		. esc_html( $fmt_cost( $s7['cost'] ) ) . '.</p>';
+		. esc_html( snt_insights_fmt_cost( $s7['cost'] ) ) . '.</p>';
 
 	// v9.26.0: calendar-month spend vs the owner's budget cap (0 = no cap). The
 	// "this month" figure reads the durable rollup, so it is exact regardless of
@@ -163,7 +166,7 @@ function snt_insights_render_usage_section() {
 		// The real share, past 100% too (2026-10-12 audit: Insights capped it, Analytics did not).
 		$sn_pct = (int) round( ( $sn_spent / $sn_budget ) * 100 );
 		echo '<p class="sn-status-box-body"><strong>This month:</strong> '
-			. esc_html( $fmt_cost( $sn_spent ) ) . ' of $' . esc_html( number_format_i18n( $sn_budget, 2 ) )
+			. esc_html( snt_insights_fmt_cost( $sn_spent ) ) . ' of $' . esc_html( number_format_i18n( $sn_budget, 2 ) )
 			. ' budget (' . esc_html( (string) $sn_pct ) . '%)'
 			. ( $sn_spent >= $sn_budget ? ': <strong>limit reached; AI features are paused until next month</strong>' : '' )
 			. '.</p>';
@@ -184,7 +187,7 @@ function snt_insights_render_usage_section() {
 			echo '<tr><td>' . esc_html( $feature ) . '</td><td>'
 				. esc_html( number_format_i18n( (int) $row['calls'] ) ) . '</td><td>'
 				. esc_html( number_format_i18n( (int) $row['total'] ) ) . '</td><td>'
-				. esc_html( $fmt_cost( $row['cost'] ?? 0 ) ) . '</td></tr>';
+				. esc_html( snt_insights_fmt_cost( $row['cost'] ?? 0 ) ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
 	} else {

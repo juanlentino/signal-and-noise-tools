@@ -31,6 +31,12 @@ for the instrument.
 code and will happily confirm a name that is not in the release the site runs.
 Fetch each file at `?ref=vX.Y.Z`.
 
+### The floor for stacked tables is v1.1.16
+
+`snt_kit_table()` paints `<os-table stack-on-phone>` (upstream #981, first in
+v1.1.16) and carries no fallback. On an older station the attribute means
+nothing, so a table keeps its grid on a phone.
+
 ### What v1.1.11 changed for us: the facts floor, and here is the evidence
 
 Re-verified 2026-09-23 for the 17.9.0 arc. v1.1.11 ships three upstream PRs this
@@ -86,7 +92,7 @@ a PWA shell. Every seam this plugin uses survives that:
 | `openstation_workspace_presets` | present since 1.1.6 (`includes/workspaces.php`, `openstation_workspace_presets()`; each entry passes `openstation_sanitize_workspace_preset()`, widget ids kept as namespaced registry keys). We APPEND two templates, S&N Publishing and S&N Operations, that split the Signal & Noise cards across two desks with every app and no windows: `inc/desktop-mode-workspaces.php`. A template is read once when a desk is made from it. Test: `tests/desktop-mode-workspaces.php`. |
 | `openstation.postsWindow.columns`, `openstation.postsWindow.toolbarTrailing`, `openstation.postsWindow.bulkActions`, `openstation.postsWindow.opened`, `openstation.postsWindow.dataLoaded` (JS, `wp.hooks`) | present: documented in the upstream hook reference under the Posts workspace's "JS extension points" (1.1.8, `apps/posts/parts/columns.ts`). Consumed by `assets/os-posts.js` only: `columns` for the Provenance, Edge and Evergreen cells; `toolbarTrailing` for the Attention pill (one `<os-button variant="ghost">`, resolved once per window, `ui.extras`); `opened` fetches the pill's count, `dataLoaded` refreshes it no more than once per 60 s. `wp.os.openWindow( 'signal-noise', { params: { section } } )` on click, the **Stable** window API; the app honours the param through `mount` / `reopen`. `bulkActions` (same table upstream) consumed by `assets/os-posts-reschedule.js` since 17.3.0: one entry, `snt-reschedule`, no `confirm` (the shell's `ctx.host.confirm` is yes/no only, so the date is asked in an `<os-modal>` holding a native `datetime-local` input, upgraded through `wp.os.loadComponents( [ 'os-modal' ] )`, **Stable**); the verdict is `wp.os.showToast( { message } )`, **Stable**; the write is `POST signal-noise/v1/openstation/reschedule` (`inc/batch-schedule-rest.php`, `snt_batch_schedule_apply()`, the classic bulk action's own write) behind `edit_others_posts`, sent through `wp.os.fetch( url, init )`, **Stable**, which stamps the shell's heartbeat-refreshed REST nonce at call time (the Attention pill's read moved onto it in the same cut; a nonce localized at page load goes stale in a long-open shell, the PWA case). Known ceiling: the filter is resolved once per window with no mode argument (`resolveBulkActions( defaults )` in `apps/posts/parts/columns.ts`), so the button also paints in the Pages window; `run()` reads the undocumented `desktop-mode-pages` root class (`apps/posts/parts/app.ts`, `rootClass`) and refuses with a toast, and the route skips anything that is not a post regardless. Not consumed: `statusSegments` (values go verbatim to core as `?status=`, so "needs attention" cannot be a tab). |
 | `wp.os.registerNativeUrlRemap()` | present — documented **Stable** in the upstream JavaScript reference. The settings-tab provider registers gated Dashboard and Analytics URL remaps without removing either app from the server registry. |
-| `wp.os.fetch( input, init, opts )` | present: documented **Stable** in the upstream JavaScript reference ("every HTTP call from a plugin", `src/boot/tracked-fetch.ts`). Since #1601 the shared runner (`assets/snt-ability-run.js`) sends every ability call through it when `typeof window.wp.os.fetch === 'function'`, so the target window's title-bar status ring moves, the heartbeat-refreshed nonce is stamped at call time and a 401/403 reaches the shell's auth recovery; `wp.apiFetch` stays as the classic-page and editor-iframe path. The runner keeps apiFetch's contract on top of the native `Response` (parsed JSON resolves, the parsed `WP_Error` body rejects), so no caller changed. `opts.silent: true` on the desktop widgets' background refreshes and the provenance poll (`assets/provenance-admin.js`), which otherwise breathe the ring of whatever window is focused. `opts.source` is declared but not read at 1.1.10 (an upstream gap, not filed). |
+| `wp.os.fetch( input, init, opts )` | present: documented **Stable** in the upstream JavaScript reference ("every HTTP call from a plugin", `src/boot/tracked-fetch.ts`). Since #1601 the shared runner (`assets/snt-ability-run.js`) sends every ability call through it when `typeof window.wp.os.fetch === 'function'`, so the target window's title-bar status ring moves, the heartbeat-refreshed nonce is stamped at call time and a 401/403 reaches the shell's auth recovery; `wp.apiFetch` stays as the classic-page and editor-iframe path. The runner keeps apiFetch's contract on top of the native `Response` (parsed JSON resolves, the parsed `WP_Error` body rejects), so no caller changed. `opts.silent: true` on the desktop widgets' background refreshes, which otherwise breathe the ring of whatever window is focused. `opts.source` is declared but not read at 1.1.10 (an upstream gap, not filed). |
 | `wp.os.announceContentChange( type, action, ids, source )` | present: documented **Stable** in the upstream JavaScript reference (`src/broadcast.ts`), the typed producer for `os.<type>.changed`. Consumed since #1621 by `assets/os-posts-reschedule.js` (post/updated on a landed reschedule, plain, the script runs only in the shell) and `assets/health-suggest-actions.js` (attachment/deleted for the orphan apply, attachment/updated for alt text, post/updated for the rest, one seam in `callAbility`, behind a `typeof` guard because the classic leaves have no shell). Source tag `signal-noise`, not the app runtime's per-window tag, so the S&N app window still refreshes on an Apply from S&N Home. |
 
 Two seam files did change, and neither is behavioral for us:
@@ -145,10 +151,9 @@ in the current log, resolve through `realpath`, sit inside `ABSPATH` or
 
 **No back-compat shim exists upstream.** A code search of post-#475
 `WordPress/openstation` for any `desktop_mode_*` name returns zero hits.
-Exactly one naming family is ever active for a given install, decided
-entirely by which release the owner is running.
-
-Compat layer: [inc/openstation-compat.php](../inc/openstation-compat.php).
+The calls into the shell go through [inc/openstation-compat.php](../inc/openstation-compat.php).
+**The PHP side uses the `openstation_*` names only** (v1.0.0 and later). The old
+names in the tables below are kept as history.
 
 ## Release timeline
 
@@ -174,24 +179,17 @@ what the honest remaining gap actually is.
 
 Note that the rename is **incomplete upstream at the packaging level**: as of
 v1.1.0 the main plugin file is still `desktop-mode.php`, and the i18n text
-domain is still `'desktop-mode'`. This is why `snt_os_is_post_rename()`
-detects the active family via `function_exists( 'openstation_register_command' )`
-rather than by filename, constant, or text domain — the register function is
-what every consumer already depends on, and it is the thing that actually
-renamed.
+domain is still `'desktop-mode'`. This is why `snt_os_active()` looks for
+`function_exists( 'openstation_register_command' )` rather than a filename,
+constant, or text domain: the register function is what every consumer
+already depends on.
 
 ## The 12 PHP hooks this plugin consumes
 
-Note on the two WP Explorer rows (v12.4.0): the pre-rename v0.9.8 shell
-predates the WP Explorer feature entirely, so their old-family names exist
-nowhere upstream and can never fire. They are dual-registered anyway —
-one pattern, no special cases — and both callbacks are idempotent by
-construction (id/handle dedupe), so no seen-once guard applies.
-
 | Old hook (v0.9.8) | New hook (v1.0.0+) | Upstream firing site | Our consumer |
 |---|---|---|---|
-| `desktop_mode_my_wordpress_entities` (never existed — see note) | `openstation_my_wordpress_entities` | `includes/my-wordpress/window.php` — `apply_filters( 'openstation_my_wordpress_entities', $entities )`, frozen at `init` 99 | none since 2026-10-06 (was inc/desktop-mode-explorer.php, removed: inert since OpenStation 1.1.6) |
-| `desktop_mode_my_wordpress_window_args` (never existed — see note) | `openstation_my_wordpress_window_args` | `includes/my-wordpress/window.php` — `apply_filters( 'openstation_my_wordpress_window_args', $window_args )` | none since 2026-10-06 (was inc/desktop-mode-explorer.php, removed with the legacy window) |
+| `desktop_mode_my_wordpress_entities` (never existed) | `openstation_my_wordpress_entities` | `includes/my-wordpress/window.php` — `apply_filters( 'openstation_my_wordpress_entities', $entities )`, frozen at `init` 99 | none since 2026-10-06 (was inc/desktop-mode-explorer.php, removed: inert since OpenStation 1.1.6) |
+| `desktop_mode_my_wordpress_window_args` (never existed) | `openstation_my_wordpress_window_args` | `includes/my-wordpress/window.php` — `apply_filters( 'openstation_my_wordpress_window_args', $window_args )` | none since 2026-10-06 (was inc/desktop-mode-explorer.php, removed with the legacy window) |
 | `desktop_mode_dock_items` | `openstation_dock_items` | `includes/core/payload.php` — `apply_filters( 'openstation_dock_items', $items )` | [inc/desktop-mode-dock.php](../inc/desktop-mode-dock.php) — the "Signal & Noise" dock entry |
 | `desktop_mode_dock_placement` | `openstation_dock_placement` | `includes/core/payload.php` — `apply_filters( 'openstation_dock_placement', 'dock', $menu_slug )`, inside `openstation_dock_placement()` | [inc/desktop-mode-dock.php](../inc/desktop-mode-dock.php) — suppresses the auto-imported SN dock item |
 | `desktop_mode_ai_tools` | `openstation_ai_tools` | `includes/ai-copilot/search.php` — `apply_filters( 'openstation_ai_tools', $tools, $context )` (2nd arg is post-rename; our callback still declares only `$tools`) | [inc/desktop-mode-ai.php](../inc/desktop-mode-ai.php) — Anthropic tool-schema normalizer + Copilot allow list (since 2026-11-11 Ask AI gets only the plugin abilities in `snt_dm_ai_copilot_kept_abilities()`; theme, OpenStation and core tools are untouched) |
@@ -220,8 +218,8 @@ No hook is involved here; these are ordinary PHP function calls this plugin
 makes, dispatched through [inc/openstation-compat.php](../inc/openstation-compat.php)'s
 wrappers (`snt_os_register_command()`, `snt_os_register_widget()`,
 `snt_os_register_icon()`, `snt_os_is_enabled()`,
-`snt_os_ai_ability_tool_name()`), preferring the post-rename name when both
-exist and falling back to the pre-rename name otherwise.
+`snt_os_ai_ability_tool_name()`). Each one does nothing while the shell is
+absent.
 
 | Old function | New function | Verified @ v1.1.0 |
 |---|---|---|
@@ -241,12 +239,9 @@ All five renamed functions still accept exactly the argument shapes we pass at
 v1.1.0 (re-checked against each function's `$defaults` array, not just its
 signature).
 
-**The sixth row has no old name, and that is the point.** Station Home
-shipped in upstream v1.1.2 (PR #625), *after* the rename, so
-`openstation_register_station_home_card()` never had a `desktop_mode_*`
-twin. `snt_os_register_station_home_card()` therefore checks ONE name where
-every other wrapper in the compat layer checks two — a deliberate
-asymmetry, not a missed case.
+**The sixth row has no old name.** Station Home shipped in upstream v1.1.2
+(PR #625), *after* the rename, so `openstation_register_station_home_card()`
+never had a `desktop_mode_*` twin.
 
 **Rows seven and eight are called directly, not wrapped.**
 `inc/desktop-mode-nav-ids.php` carries a user's placement preference from the
@@ -256,9 +251,7 @@ once per site, on `admin_init` at priority 20 behind the option
 `snt_os_nav_id_migration`. It reads through the getter (a fully shaped,
 sanitized array) and writes through the saver (sanitize-and-REPLACE, the
 same path a save from OS Settings takes), and does nothing while either
-function is absent. Both had `desktop_mode_*` twins before the rename, but
-the app entries the carry targets only exist on 1.1.6+, so there is nothing
-to fall back to; checking one name is correct here.
+function is absent. The app entries the carry targets only exist on 1.1.6+.
 
 (A seventh single-name wrapper, `snt_os_register_desktop_theme()`, existed
 v13.7.0–v13.7.5: the "Signal & Noise" desktop-theme arc, dropped whole by
@@ -283,7 +276,7 @@ its own top-level menu in plugin v12.10.0.
 
 Constant, for detection only: `DESKTOP_MODE_VERSION` (v0.9.8) →
 `OPENSTATION_VERSION` (v1.0.0+, `desktop-mode.php` — note the pre-rename
-*filename*, see above). We do not read it; `snt_os_is_post_rename()` uses
+*filename*, see above). We do not read it; `snt_os_active()` uses
 `function_exists()` instead.
 
 ## JS surface
@@ -356,7 +349,7 @@ The one class selector we DO read from upstream — `body.desktop-mode-chromeles
 in `assets/admin.css` (hides our in-page tab nav inside a chromeless shell
 window, so the shell's own in-window tab strip is the only nav shown) — IS a
 real exposure: it's a body class the shell adds via `admin_body_class`, not a
-hook we register on, so it sits outside the dual-registration mechanism above.
+hook we register on.
 Verified @ v1.1.0: `includes/render/body-classes.php`,
 `openstation_admin_body_classes()` — `ltrim( $classes . ' os-chromeless' )` at
 , the `.desktop-mode-*` → `.os-*` CSS rule holding exactly.
@@ -592,8 +585,9 @@ callback.
 ## Review round — REJECT #11
 
 *Historical record of the original ship's adversarial review (2026-08-04,
-against trunk). Retained as-is; the reasoning below still describes why the
-current code is shaped the way it is.*
+against trunk), retained as-is. It describes the code of that time. On the PHP
+side the guard, the double registration and the second icon key are gone since:
+there is one hook name, and every firing records.*
 
 Adversarial review of the initial ship REJECTed on one HIGH, one MEDIUM, and
 three LOWs. All four findings were fixed in-worktree, watched-RED first for
@@ -766,15 +760,12 @@ anything already carrying `os-action`).
 view's HTML by assigning it to a `<template>` element's `innerHTML` and then
 patching the resulting nodes into the window — a morph that matches children
 positionally and syncs attributes, REMOVING any attribute the server's node
-does not carry (so a client-written marker attribute never survives a paint;
-admin.js marks bound elements with a property instead) — and script nodes
+does not carry (so a client-written marker attribute never survives a paint) —
+and script nodes
 created by the parser that way are never executed, by the HTML spec, not by an
 OpenStation choice. The leaves' inline bootstraps therefore need re-creating after each
 paint: the rewrite marks them `data-snt-exec` and `assets/os-host.js` clones
-each one once so it runs. The same paint boundary is why
-`assets/admin.js` grew `window.snAdmin.init( root )` — a `DOMContentLoaded`
-binding fires once, and a window's markup arrives long afterwards and again on
-every action.
+each one once so it runs.
 
 **`WP_HTML_Tag_Processor` is the rewrite tool, and it is core's, not
 upstream's.** The pass over captured HTML runs on WordPress core's HTML API
@@ -795,7 +786,8 @@ each style and script handle to the window's own companion lists, registering
 any that is not registered yet with the same localized data the classic
 enqueue functions attach (by calling the same data-building functions, never
 by copying their literals). One handle is new: `snt-os-host`, the host script,
-which depends on `sn-admin`.
+which has no dependency. `assets/admin.js` is a classic-page script: no window
+loads it.
 
 **The dock.** `inc/desktop-mode-dock.php` no longer injects a manual
 `sn-dashboard` item through `openstation_dock_items`; the app registers its own
@@ -864,16 +856,6 @@ those rules would be a second implementation of the page's URL contract,
 free to drift; calling them is why a classic URL and a window state stay
 the same fact.
 
-**One limitation, restated from the host-one fold.** `assets/admin.js`
-persists each analytics panel's collapse state in `localStorage` and
-restores it in a pass that runs once, over `document`, at parse time —
-outside `window.snAdmin.init( root )`, which is the only thing the host
-re-arms after a paint. Inside a window the panels still open and close (the
-toggle is a delegated document listener), but a panel does not come back
-the way the reader left it. Recorded rather than fixed: moving the restore
-into `init()` is a change to the classic page's behaviour as well, and no
-one asked for one.
-
 ## The native windows — both hosts rebuilt in the shell's idiom (#1083)
 
 The two hosts above shipped and were then replaced: the classic page's
@@ -938,9 +920,8 @@ help` blocks) and in the sandbox before a line was written:
   Dashboard window's script list; they stay on the classic pages.
 
 The port-complete guards live in `tests/openstation-app-dashboard.php` and
-`tests/openstation-app-analytics.php`: a leaf or piece without a kit painter
-fails the suite, so the classic scaffold the frames paint during a port can
-never ship.
+`tests/openstation-analytics-parity.php`: a leaf without a kit painter, or an
+Analytics view without a body of its own, fails its suite.
 
 ## MIO in this plugin's windows (14.8.0, OpenStation 1.1.9)
 

@@ -130,55 +130,13 @@ function sn_plugin_update_version_watchdog() {
 	$last_seen = (string) get_option( SN_GH_PLUGIN_LAST_SEEN_OPT, '' );
 	$current   = defined( 'SNT_VERSION' ) ? SNT_VERSION : '';
 	if ( $current && $last_seen !== $current ) {
-		delete_site_transient( SN_GH_PLUGIN_CACHE_KEY );
-		// Also clear WP's own plugin update transient so the next poll
-		// re-fetches fresh data (covers the case where WP cached our
-		// pre-update version as "latest").
-		delete_site_transient( 'update_plugins' );
-		// v1.15.1: also clear the parsed-plugins-headers cache so the
-		// Plugins screen renders the current plugin header (Name,
-		// Description, Author) instead of cached pre-update values.
-		// Required because our SSH-checkout deploy path doesn't trigger
-		// WP's installer (which would call wp_clean_plugins_cache
-		// automatically). Bug surfaced when "Signal & Noise Tools"
-		// displayed as the literal text "Signal &amp; Noise Tools" in
-		// the plugins list (header was already plain `&`, but the cache
-		// retained an old double-escaped value across SSH deploys).
-		// wp_clean_plugins_cache() lives in wp-admin/includes/plugin.php, which
-		// is not loaded outside wp-admin. Now that this watchdog runs under
-		// WP-CLI, wp-cron and the front end too, pull the include in rather
-		// than silently skipping the header-cache clear in those contexts —
-		// skipping it would be worse than the bug this fixes, because the
-		// last-seen option is written either way and the next admin request
-		// would see no version change left to act on.
-		if ( ! function_exists( 'wp_clean_plugins_cache' ) && defined( 'ABSPATH' ) && is_readable( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
-		if ( function_exists( 'wp_clean_plugins_cache' ) ) {
-			wp_clean_plugins_cache();
-			// v13.97.1 (#1029): and never leave an EMPTY plugin list behind.
-			// This watchdog is the one thing in the plugin that deliberately
-			// drops WP's plugin cache, it fires exactly once on the first
-			// request after a version change, and since v12.25.0 it runs on
-			// `init` - so under WP-CLI, cron, the front end and REST as well as
-			// wp-admin. Whichever call rebuilds the cache next does so while
-			// the plugin directory may still be settling, and `get_plugins()`
-			// caches whatever it scanned, including nothing. A persistent
-			// object cache then serves "no plugins installed" as a healthy 200
-			// until something evicts it - which is what the OpenStation
-			// Plugins window rendered as an empty list after an update.
-			//
-			// The repair is a no-op unless the registry is empty AND
-			// active_plugins is not, which cannot both be legitimately true.
-			if ( function_exists( 'snt_plugin_registry_repair' ) ) {
-				snt_plugin_registry_repair();
-			}
-		}
-		// v2.1.2: also clear the plugin_information_<slug> transient
-		// which caches the plugins_api response (used by the View
-		// Details modal). Without this, the modal would keep showing
-		// the previous version's metadata even after install.
-		delete_site_transient( 'plugin_information_' . SN_GH_PLUGIN_SLUG );
+		// Core deletes update_plugins and the parsed plugin headers. Our cached
+		// tag goes with update_plugins (inc/wp-update-integration-offer-parts.php).
+		wp_clean_plugins_cache();
+		// #1029: never leave an EMPTY plugin list behind. What rebuilds the cache
+		// next may read the plugin folder while it is still settling, and
+		// get_plugins() caches whatever it scanned, including nothing.
+		snt_plugin_registry_repair();
 		update_option( SN_GH_PLUGIN_LAST_SEEN_OPT, $current );
 	}
 }
@@ -196,9 +154,7 @@ add_action( 'init', 'sn_plugin_update_version_watchdog' );
  * ourselves.
  *
  * v2.1.2: added so the View Details modal renders correctly + the
- * banner + the inline description. Result cached in the
- * `plugin_information_<slug>` site transient (24h TTL by WP default);
- * the version-change watchdog above clears it on each upgrade.
+ * banner + the inline description. Built anew on each call.
  *
  * Verified shape against wp-admin/includes/plugin-install.php
  * install_plugin_information() lines ~872-891 (banner rendering) and

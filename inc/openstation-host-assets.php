@@ -37,7 +37,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * PER WINDOW, because the two hosts are two pages. `sn-analytics` carries what
  * `toplevel_page_sn-analytics` carries and nothing else: admin.css, the
  * analytics token layer and sheet, the trend brush, the confirm modal, the
- * repeatable rows, the uptime panel. The three leaf-owned SHEETS the Dashboard
+ * uptime panel. Neither window carries assets/admin.js or its handle: the
+ * section tabs, the unsaved-changes counter and the Analytics table controls
+ * it drives are printed on the classic pages only. The three leaf-owned SHEETS the Dashboard
  * needs (the provenance stepper, the audit log, Machine Readers) belong to
  * leaves that page does not have, and a window that carried them would be
  * enqueueing styles for markup it never paints.
@@ -62,31 +64,25 @@ function snt_os_host_asset_handles( $id = 'sn-dashboard' ) {
 	if ( 'sn-analytics' === (string) $id ) {
 		return array(
 			'styles'  => array( 'sn-admin', 'snt-analytics-tokens', 'sn-analytics-admin', 'sn-uptime-status', 'snt-os-app', 'snt-sn-analytics-app', 'sn-live-admin' ),
-			'scripts' => array( 'sn-admin', 'snt-confirm', 'sn-analytics-brush', 'sn-resume-admin', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit', 'snt-analytics-native-tables', 'sn-live-now-admin' ),
+			'scripts' => array( 'snt-confirm', 'sn-analytics-brush', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit', 'snt-analytics-native-tables', 'sn-live-now-admin' ),
 		);
-	}
-	$scripts = array( 'sn-admin', 'snt-confirm', 'sn-analytics-brush', 'sn-resume-admin', 'snt-health-suggest-actions', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit' );
-	// The phone-stacking shim only where OpenStation cannot do it (before 1.1.16).
-	if ( ! function_exists( 'snt_os_native_stack_on_phone' ) || ! snt_os_native_stack_on_phone() ) {
-		$scripts[] = 'snt-os-kit-stack';
 	}
 	return array(
 		'styles'  => array( 'sn-admin', 'snt-analytics-tokens', 'sn-analytics-admin', 'sn-uptime-status', 'sn-provenance-admin', 'snt-audit-log', 'sn-machine-readers', 'snt-os-app', 'snt-sn-dashboard-app' ),
-		'scripts' => $scripts,
+		'scripts' => array( 'snt-confirm', 'sn-resume-admin', 'snt-health-suggest-actions', 'sn-uptime-status', 'snt-os-host', 'snt-os-kit' ),
 	);
 }
 
 /**
- * Register every handle EITHER host window can carry, that is not registered
- * yet.
+ * Register every handle EITHER host window can carry.
  *
  * The union, not the per-window list: registration mints no request (the shell
  * enqueues only what the window declares), and one registrar per handle is the
  * point — a second, window-scoped registration path would be a second place
  * for a dependency or a localize payload to drift.
  *
- * Idempotent by `wp_style_is` / `wp_script_is`: on a classic admin page these
- * are already registered by their own enqueues and this adds nothing.
+ * Safe to repeat: WordPress keeps the first registration of a handle, and the
+ * classic admin pages register the same files with the same dependencies.
  *
  * @return void
  */
@@ -96,18 +92,10 @@ function snt_os_host_register_assets() {
 	}
 	$plugin_file = defined( 'SNT_PATH' ) ? SNT_PATH . 'signal-and-noise-tools.php' : __FILE__;
 
-	if ( ! wp_style_is( 'sn-admin', 'registered' ) ) {
-		wp_register_style( 'sn-admin', SNT_URL . 'assets/admin.css', array(), SNT_VERSION );
-	}
-	if ( ! wp_style_is( 'snt-analytics-tokens', 'registered' ) ) {
-		wp_register_style( 'snt-analytics-tokens', SNT_URL . 'assets/analytics/analytics-tokens.css', array(), SNT_VERSION );
-	}
-	if ( ! wp_style_is( 'sn-analytics-admin', 'registered' ) ) {
-		wp_register_style( 'sn-analytics-admin', SNT_URL . 'assets/analytics/analytics-admin.css', array( 'sn-admin', 'snt-analytics-tokens' ), SNT_VERSION );
-	}
-	if ( ! wp_style_is( 'sn-uptime-status', 'registered' ) ) {
-		wp_register_style( 'sn-uptime-status', SNT_URL . 'assets/uptime-status.css', array(), SNT_VERSION );
-	}
+	wp_register_style( 'sn-admin', SNT_URL . 'assets/admin.css', array(), SNT_VERSION );
+	wp_register_style( 'snt-analytics-tokens', SNT_URL . 'assets/analytics/analytics-tokens.css', array(), SNT_VERSION );
+	wp_register_style( 'sn-analytics-admin', SNT_URL . 'assets/analytics/analytics-admin.css', array( 'sn-admin', 'snt-analytics-tokens' ), SNT_VERSION );
+	wp_register_style( 'sn-uptime-status', SNT_URL . 'assets/uptime-status.css', array(), SNT_VERSION );
 
 	// The two shared utilities below are registered by their OWN registrars on
 	// `admin_enqueue_scripts`; the window-args filter runs at `init`, earlier.
@@ -119,57 +107,24 @@ function snt_os_host_register_assets() {
 		snt_ability_run_client_register();
 	}
 
-	if ( ! wp_script_is( 'sn-admin', 'registered' ) ) {
-		wp_register_script( 'sn-admin', SNT_URL . 'assets/admin.js', array(), SNT_VERSION, true );
+	wp_register_script( 'snt-confirm', SNT_URL . 'assets/snt-confirm.js', array( 'wp-i18n' ), SNT_VERSION, true );
+	wp_register_script( 'sn-analytics-brush', SNT_URL . 'assets/analytics/analytics-brush.js', array(), SNT_VERSION, true );
+	wp_register_script( 'sn-resume-admin', SNT_URL . 'assets/resume-admin.js', array(), SNT_VERSION, true );
+	wp_register_script( 'snt-health-suggest-actions', plugins_url( 'assets/health-suggest-actions.js', $plugin_file ), array( 'wp-api-fetch', 'wp-i18n', 'snt-status', 'snt-ability-run' ), SNT_VERSION, true );
+	if ( function_exists( 'wp_set_script_translations' ) ) {
+		wp_set_script_translations( 'snt-health-suggest-actions', 'signal-and-noise-tools' );
 	}
-	if ( ! wp_script_is( 'snt-confirm', 'registered' ) ) {
-		wp_register_script( 'snt-confirm', SNT_URL . 'assets/snt-confirm.js', array( 'wp-i18n' ), SNT_VERSION, true );
-	}
-	if ( ! wp_script_is( 'sn-analytics-brush', 'registered' ) ) {
-		wp_register_script( 'sn-analytics-brush', SNT_URL . 'assets/analytics/analytics-brush.js', array(), SNT_VERSION, true );
-	}
-	if ( ! wp_script_is( 'sn-resume-admin', 'registered' ) ) {
-		wp_register_script( 'sn-resume-admin', SNT_URL . 'assets/resume-admin.js', array(), SNT_VERSION, true );
-	}
-	if ( ! wp_script_is( 'snt-health-suggest-actions', 'registered' ) ) {
-		wp_register_script( 'snt-health-suggest-actions', plugins_url( 'assets/health-suggest-actions.js', $plugin_file ), array( 'wp-api-fetch', 'wp-i18n', 'snt-status', 'snt-ability-run' ), SNT_VERSION, true );
-		if ( function_exists( 'wp_set_script_translations' ) ) {
-			wp_set_script_translations( 'snt-health-suggest-actions', 'signal-and-noise-tools' );
-		}
-	}
-	if ( ! wp_script_is( 'sn-uptime-status', 'registered' ) ) {
-		wp_register_script( 'sn-uptime-status', SNT_URL . 'assets/uptime-status.js', array( 'snt-ability-run' ), SNT_VERSION, true );
-	}
-	if ( ! wp_script_is( 'snt-os-host', 'registered' ) ) {
-		wp_register_script( 'snt-os-host', SNT_URL . 'assets/os-host.js', array( 'sn-admin' ), SNT_VERSION, true );
-	}
+	wp_register_script( 'sn-uptime-status', SNT_URL . 'assets/uptime-status.js', array( 'snt-ability-run' ), SNT_VERSION, true );
+	wp_register_script( 'snt-os-host', SNT_URL . 'assets/os-host.js', array(), SNT_VERSION, true );
 	// v13.106.0: the native windows. The app sheets paint the kit bodies on the
 	// shell's tokens; the companion script carries the cross-tab links.
-	if ( ! wp_script_is( 'snt-os-kit', 'registered' ) ) {
-		wp_register_script( 'snt-os-kit', SNT_URL . 'assets/os-kit.js', array(), SNT_VERSION, true );
-	}
-	// 17.9.0 (#1624): a leaf table marked data-snt-stack-on-phone is a card list on a phone.
-	if ( ! wp_script_is( 'snt-os-kit-stack', 'registered' ) ) {
-		wp_register_script( 'snt-os-kit-stack', SNT_URL . 'assets/os-kit-stack.js', array(), SNT_VERSION, true );
-	}
-	if ( ! wp_style_is( 'sn-live-admin', 'registered' ) ) {
-		wp_register_style( 'sn-live-admin', SNT_URL . 'assets/analytics/live-admin.css', array(), SNT_VERSION );
-	}
-	if ( ! wp_script_is( 'sn-live-now-admin', 'registered' ) ) {
-		wp_register_script( 'sn-live-now-admin', SNT_URL . 'assets/live-now.js', array( 'wp-api-fetch' ), SNT_VERSION, true );
-	}
-	if ( ! wp_script_is( 'snt-analytics-native-tables', 'registered' ) ) {
-		wp_register_script( 'snt-analytics-native-tables', SNT_URL . 'apps/sn-analytics/native-tables.js', array( 'snt-os-kit' ), SNT_VERSION, true );
-	}
-	if ( ! wp_style_is( 'snt-os-app', 'registered' ) ) {
-		wp_register_style( 'snt-os-app', SNT_URL . 'assets/os-app.css', array(), SNT_VERSION );
-	}
-	if ( ! wp_style_is( 'snt-sn-dashboard-app', 'registered' ) ) {
-		wp_register_style( 'snt-sn-dashboard-app', SNT_URL . 'apps/sn-dashboard/sn-dashboard.css', array( 'snt-os-app' ), SNT_VERSION );
-	}
-	if ( ! wp_style_is( 'snt-sn-analytics-app', 'registered' ) ) {
-		wp_register_style( 'snt-sn-analytics-app', SNT_URL . 'apps/sn-analytics/sn-analytics.css', array( 'snt-os-app' ), SNT_VERSION );
-	}
+	wp_register_script( 'snt-os-kit', SNT_URL . 'assets/os-kit.js', array(), SNT_VERSION, true );
+	wp_register_style( 'sn-live-admin', SNT_URL . 'assets/analytics/live-admin.css', array(), SNT_VERSION );
+	wp_register_script( 'sn-live-now-admin', SNT_URL . 'assets/live-now.js', array( 'wp-api-fetch' ), SNT_VERSION, true );
+	wp_register_script( 'snt-analytics-native-tables', SNT_URL . 'apps/sn-analytics/native-tables.js', array( 'snt-os-kit' ), SNT_VERSION, true );
+	wp_register_style( 'snt-os-app', SNT_URL . 'assets/os-app.css', array(), SNT_VERSION );
+	wp_register_style( 'snt-sn-dashboard-app', SNT_URL . 'apps/sn-dashboard/sn-dashboard.css', array( 'snt-os-app' ), SNT_VERSION );
+	wp_register_style( 'snt-sn-analytics-app', SNT_URL . 'apps/sn-analytics/sn-analytics.css', array( 'snt-os-app' ), SNT_VERSION );
 	// Three leaves register their own sheets from their own enqueue callbacks
 	// (Integrity -> Provenance, Security -> Audit log, Measurement -> Machine
 	// Readers), gated on the classic hook suffixes the desktop page never

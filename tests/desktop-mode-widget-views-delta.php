@@ -11,10 +11,9 @@ if ( ! defined( 'SNT_VERSION' ) ) { define( 'SNT_VERSION', '0.0.0-test' ); } // 
 
 define( 'ABSPATH', __DIR__ . '/' );
 if ( ! defined( 'MINUTE_IN_SECONDS' ) ) { define( 'MINUTE_IN_SECONDS', 60 ); }
-if ( ! defined( 'HOUR_IN_SECONDS' ) ) { define( 'HOUR_IN_SECONDS', 3600 ); }
 $GLOBALS['t'] = array();
 function add_action() {}
-function snt_os_compat_add_filter() {}
+function add_filter() {}
 function __( $s ) { return $s; }
 function sn_setting( $k, $d = null ) { return $d; }
 if ( ! function_exists( 'apply_filters' ) ) { function apply_filters( $h, $v ) { return $v; } }
@@ -22,7 +21,6 @@ function get_transient( $k ) { return $GLOBALS['t'][ $k ] ?? false; }
 function set_transient( $k, $v ) { $GLOBALS['t'][ $k ] = $v; return true; }
 function current_time() { return '2026-09-27 12:00:00'; }
 class WP_REST_Response { public $data; public function __construct( $d ) { $this->data = $d; } }
-require __DIR__ . '/../inc/north-star.php';
 require __DIR__ . '/../inc/desktop-mode-payloads.php';
 
 $pass = 0; $fail = 0;
@@ -30,18 +28,6 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m
 
 echo "SN Site Views deltas\n\n";
 
-// ── The mismatch: the card reads the ability's reading ──
-// The ability's cached reading says 3; the card's day payload was cached
-// earlier with a frozen north star of 4. The card must answer 3.
-$GLOBALS['t'][ SNT_NSM_CACHE_KEY ] = array( 'configured' => true, 'value' => 3, 'previous' => 2, 'layers' => array() );
-$GLOBALS['t']['sn_desktop_site_views_2026-09-27_' . SNT_VERSION] = array( 'days' => array(), 'total' => 0, 'north_star' => array( 'value' => 4, 'previous' => 1 ) );
-$res = snt_desktop_site_views_payload()->data;
-$ability = snt_ability_north_star();
-ok( 3 === ( $res['north_star']['value'] ?? null ), 'a cached card payload holding a stale 4 answers the current 3' );
-ok( $ability['value'] === $res['north_star']['value'] && $ability['previous'] === $res['north_star']['previous'], 'card value and previous equal the north-star ability from the same data' );
-$GLOBALS['t'][ SNT_NSM_CACHE_KEY ]['configured'] = false;
-$res = snt_desktop_site_views_payload()->data;
-ok( ! isset( $res['north_star'] ), 'analytics unset: no north star, and the frozen copy is dropped too' );
 function snt_desktop_traffic_groups( $win ) { return array( array( 'title' => 'Countries', 'rows' => array(), 'empty' => 'none', 'win' => $win ) ); }
 unset( $GLOBALS['t']['sn_desktop_site_views_2026-09-27_' . SNT_VERSION] );
 $res = snt_desktop_site_views_payload()->data;

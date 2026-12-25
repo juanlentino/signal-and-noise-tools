@@ -236,9 +236,9 @@ foreach ( $must_survive as $keep ) {
 echo "\n-- v10.47.0: actionable classification --\n";
 $candidates = array( '/notes/design-tokens', '/notes/provenance', '/about', '/uses' );
 
-ok( true === sn_404_is_actionable( '/notes/desing-tokens', array( 'referer' => '' ), $candidates, 'x.test' ),
+ok( true === sn_404_is_actionable( '/notes/desing-tokens', $candidates ),
 	'classify: a typo of a real path is actionable (suggester finds it)' );
-ok( false === sn_404_is_actionable( '/graphql', array( 'referer' => '' ), $candidates, 'x.test' ),
+ok( false === sn_404_is_actionable( '/graphql', $candidates ),
 	'classify: a path resembling nothing published is NOT actionable' );
 // v10.48.0 — THE REFERER SIGNAL IS WITHDRAWN.
 //
@@ -257,11 +257,8 @@ ok( false === sn_404_is_actionable( '/graphql', array( 'referer' => '' ), $candi
 // client-controlled whatever host it names. Similarity alone already found every
 // genuine broken link in that sample (/provenance/verify, /es/about,
 // /contact-us), so the signal was contributing noise and nothing else.
-ok( false === sn_404_is_actionable( '/graphql', array( 'referer' => 'https://x.test/notes/provenance' ), $candidates, 'x.test' ),
-	'classify: a SAME-site referer no longer promotes (a crawler walking the site sends one by definition)' );
-ok( false === sn_404_is_actionable( '/graphql', array( 'referer' => 'https://evil.example/scan' ), $candidates, 'x.test' ),
-	'classify: an off-site referer does not promote either' );
-ok( true === sn_404_is_actionable( '/provenance/verify', array( 'referer' => '' ), array( '/verify', '/about' ), 'x.test' ),
+// The partition below holds that: /graphql carries a same-site referer there.
+ok( true === sn_404_is_actionable( '/provenance/verify', array( '/verify', '/about' ) ),
 	'classify: a genuine broken link is still caught on SIMILARITY alone (/provenance/verify → /verify, the real one found live)' );
 
 // ── Live shapes that reached the actionable list in v10.47.0 and must not ──
@@ -287,10 +284,10 @@ foreach ( array( '/notes/page/2', '/2026/08/my-post', '/notes/top-10-tools' ) as
 $log = array(
 	'/notes/desing-tokens' => array( 'count' => 3, 'referer' => '' ),
 	'/abou'                => array( 'count' => 1, 'referer' => '' ),
-	'/graphql'             => array( 'count' => 9, 'referer' => '' ),
+	'/graphql'             => array( 'count' => 9, 'referer' => 'https://x.test/notes/provenance' ),
 	'/tika'                => array( 'count' => 7, 'referer' => '' ),
 );
-$part = sn_404_log_partition( $log, $candidates, 'x.test' );
+$part = sn_404_log_partition( $log, $candidates );
 ok( 2 === count( $part['actionable'] ), 'partition: the two near-misses land in actionable' );
 ok( 2 === count( $part['probes'] ), 'partition: the two unrecognizable paths land in probes' );
 ok( isset( $part['actionable']['/notes/desing-tokens'] ), 'partition: keyed by path, entry preserved' );
@@ -301,7 +298,7 @@ echo "\n-- v10.47.0: eviction prefers probes --\n";
 $over = array();
 for ( $i = 0; $i < SN_404_LOG_MAX + 10; $i++ ) { $over[ '/probe-' . $i ] = array( 'count' => 1, 'referer' => '' ); }
 $over['/notes/desing-tokens'] = array( 'count' => 1, 'referer' => '' );  // the one real signal, added LAST
-$kept = sn_404_log_evict( $over, $candidates, 'x.test' );
+$kept = sn_404_log_evict( $over, $candidates );
 ok( count( $kept ) <= SN_404_LOG_MAX, 'evict: result respects the cap' );
 ok( isset( $kept['/notes/desing-tokens'] ), 'evict: the actionable entry SURVIVES a flood of probes (the live bug — noise was evicting signal)' );
 

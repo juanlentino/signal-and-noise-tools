@@ -104,7 +104,7 @@ a tabbed admin with an analytics dashboard, command palette, cron dashboard, aud
 
 ### OpenStation
 
-The plugin is a first-class citizen of the [WordPress/openstation](https://github.com/WordPress/openstation) shell, and still works on the pre-rename "Desktop Mode" family — which one is live is detected at runtime, never declared.
+The plugin is a first-class citizen of the [WordPress/openstation](https://github.com/WordPress/openstation) shell.
 
 Three native App Framework windows:
 
@@ -180,7 +180,7 @@ The plugin coordinates with the theme through WordPress hooks rather than shared
 ## Requirements
 
 - WordPress 7.2+ (the plugin header's `Requires at least`; the abilities declare `required_capabilities` and the MCP doors call `WP_Ability::prepare_input()`, both new in 7.2), tested up to 7.2 (the plugin header's `Tested up to`) · PHP 8.3+ (the plugin header's `Requires PHP`; CI pins 8.3)
-- The **Signal & Noise** theme at v8.2.0+ (the release that moved these modules out of the theme; the plugin shows an admin notice rather than fataling if the theme is older)
+- The **Signal & Noise** theme at v8.4.0+ (an older theme declares functions that this plugin declares too, and PHP stops)
 
 ## Install
 

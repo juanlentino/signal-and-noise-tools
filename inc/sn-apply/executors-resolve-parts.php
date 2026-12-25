@@ -222,3 +222,26 @@ function snt_sn_apply_revision_write_callback( &$revision_id_out ) {
 	};
 }
 
+/**
+ * A write_callback that stores a phrase edit live and keeps the post's
+ * schedule. The phrase impl reports every error of a callback as a failed
+ * store, so the schedule's own refusal is handed out by reference.
+ *
+ * @param WP_Error|null $refusal_out By reference; set when the schedule refuses the write.
+ * @return callable
+ */
+function snt_sn_apply_live_write_callback( &$refusal_out ) {
+	return static function ( $post_id, $new_content ) use ( &$refusal_out ) {
+		$written = snt_sn_apply_write_preserving_schedule( get_post( $post_id ), $new_content );
+		if ( ! is_wp_error( $written ) ) {
+			return $post_id;
+		}
+		$cause = $written->get_error_data()['cause'] ?? null;
+		if ( null !== $cause ) {
+			return new WP_Error( $written->get_error_code(), $cause ); // A failed store: the impl words it.
+		}
+		$refusal_out = $written;
+		return $written;
+	};
+}
+

@@ -20,9 +20,9 @@
  *
  * Pure math helpers first (testable with hand-derived ratios, per the prep
  * doc: the test pins known values, never recomputes them with the code
- * under test), palette read reusing the color-drift check's origin logic
- * but keeping slugs — a token-level report that says "#333333 on #e00404"
- * instead of "rust on blood" is a hex dump, not an audit.
+ * under test), then a palette read that keeps slugs — a token-level report
+ * that says "#333333 on #e00404" instead of "rust on blood" is a hex dump,
+ * not an audit.
  *
  * @package SignalNoiseTools
  * @since 10.82.0
@@ -78,9 +78,8 @@ function sn_health_contrast_ratio( $hex_a, $hex_b ) {
 }
 
 /**
- * The theme palette WITH slugs — the color-drift check's origin traversal
- * (theme + custom only; defaultPalette:false makes core defaults drift, so
- * they are not tokens here either), keeping slug => hex instead of a set.
+ * The resolved palette WITH slugs (theme + custom only; defaultPalette:false
+ * makes core defaults drift, so they are not tokens here either).
  *
  * @return array<string,string> slug => '#rrggbb', duplicate hexes kept
  *                              under each slug (aliases like void/white are
@@ -89,10 +88,9 @@ function sn_health_contrast_ratio( $hex_a, $hex_b ) {
 /**
  * EVERY palette the theme serves, keyed by palette IDENTITY.
  *
- * WHY THIS EXISTS. Two Health call sites read
- * `wp_get_global_settings( array( 'color', 'palette' ) )`, which returns the
- * palette WordPress RESOLVED for this request — one palette, whichever is
- * served. That was correct by luck while the theme served one; it has never
+ * WHY THIS EXISTS. `wp_get_global_settings( array( 'color', 'palette' ) )`
+ * returns the palette WordPress RESOLVED for this request — one palette,
+ * whichever is served. That was correct by luck while the theme served one; it has never
  * been able to see the others, and as of theme v12.0.0 it cannot see dark at
  * all, because dark lives in CSS and no global-settings read reaches it.
  *

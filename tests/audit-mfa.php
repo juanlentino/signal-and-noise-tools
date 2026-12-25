@@ -104,6 +104,13 @@ check( $row['login_failed'] === 9 && $row['mfa_failed'] === 0, 'historical failu
 do_action( 'wp_login_failed', 'owner', new WP_Error( array( 'two_factor_invalid' ) ) );
 $row = snt_audit_get_counters_impl( 1 )[0];
 check( $row['login_failed'] === 10 && $row['mfa_failed'] === 1, 'new MFA failure safely extends a legacy bucket' );
+$blob = snt_audit_get_blob();
+foreach ( array( 0 => 1, 6 => 2, 7 => 4, 13 => 8, 14 => 16 ) as $ago => $count ) {
+	$blob['counters'][ gmdate( 'Y-m-d', strtotime( $today ) - $ago * DAY_IN_SECONDS ) ] = array( 'login_failed' => $count );
+}
+update_option( SN_AUDIT_OPTION, $blob );
+$summary = snt_audit_get_summary_impl();
+check( $summary['last_24h']['failed_total'] === 1 && $summary['last_7d_vs_prior'] === array( 'current' => 3, 'prior' => 12, 'pct_delta' => -75 ), 'the summary reads today, the last 7 days and the 7 days before them' );
 check( array_slice( $GLOBALS['outcomes'], 0, 5 ) === array( 'login_success', 'login_success', 'mfa_success', 'mfa_success', 'mfa_success' ), 'outcomes follow the verified login boundary' );
 check( array_slice( $GLOBALS['outcomes'], 5, 6 ) === array( 'auth_failed', 'mfa_failed', 'mfa_throttled', 'mfa_other', 'mfa_failed', 'auth_failed' ), 'failure observations preserve the audit classifications' );
 check( $GLOBALS['hooks']['login_init'][0][2] === 0, 'login_init accepts no args so WordPress empty-string compatibility argument cannot suppress the handshake' );

@@ -125,18 +125,22 @@ function sn_owner_device_enroll( $label, $now ) {
 	if ( ! sn_owner_dev_cookie_allowed() ) {
 		return 'owner_device_not_admin';
 	}
-	// The lock is taken BEFORE the cookie: a marker never leaves without its row.
+	// The row is stored BEFORE the cookie: a marker never leaves without its row.
 	$done = sn_owner_devices_locked( static function () use ( $key, $label, $now ) {
 		$id = bin2hex( random_bytes( 8 ) );
-		if ( null === sn_owner_dev_cookie_write( sn_owner_device_marker( $key, $id, gmdate( 'Ymd', (int) $now ) ), $now ) ) {
-			return 'owner_device_headers_sent';
-		}
 		// Unconfirmed until the marker comes back on a wp-admin request (renewal).
-		$row = array( 'id' => $id, 'label' => function_exists( 'mb_substr' ) ? mb_substr( $label, 0, SN_OWNER_LABEL_MAX ) : substr( $label, 0, SN_OWNER_LABEL_MAX ), 'enrolled' => (int) $now, 'last_seen' => (int) $now, 'confirmed' => false );
-		sn_owner_devices_change( static function ( array $devices ) use ( $row ) {
+		$row    = array( 'id' => $id, 'label' => function_exists( 'mb_substr' ) ? mb_substr( $label, 0, SN_OWNER_LABEL_MAX ) : substr( $label, 0, SN_OWNER_LABEL_MAX ), 'enrolled' => (int) $now, 'last_seen' => (int) $now, 'confirmed' => false );
+		$stored = sn_owner_devices_change( static function ( array $devices ) use ( $row ) {
 			$devices[] = $row;
 			return $devices;
 		} );
+		if ( ! $stored ) {
+			return null;
+		}
+		if ( null === sn_owner_dev_cookie_write( sn_owner_device_marker( $key, $id, gmdate( 'Ymd', (int) $now ) ), $now ) ) {
+			sn_owner_devices_change( static fn( array $devices ) => array_filter( $devices, static fn( $d ) => $id !== ( $d['id'] ?? '' ) ) );
+			return 'owner_device_headers_sent';
+		}
 		return 'owner_device_enrolled';
 	} );
 	return null === $done ? 'owner_device_busy' : (string) $done;
@@ -170,13 +174,11 @@ function sn_owner_device_revoke( $index, $nonce, $now ) {
 	}
 	$this_device = sn_owner_this_device( $now );
 	$done        = sn_owner_devices_locked( static function () use ( $id, $now ) {
-		sn_owner_revoke_ids( array( $id ), $now );
-		sn_owner_devices_change( static function ( array $devices ) use ( $id ) {
+		return sn_owner_revoke_ids( array( $id ), $now ) && sn_owner_devices_change( static function ( array $devices ) use ( $id ) {
 			return array_filter( $devices, static function ( $d ) use ( $id ) { return (string) ( $d['id'] ?? '' ) !== $id; } );
 		} );
-		return true;
 	} );
-	if ( null === $done ) {
+	if ( ! $done ) {
 		return 'owner_device_busy';
 	}
 	if ( null !== $this_device && $this_device['marker']['id'] === $id ) {
@@ -199,13 +201,11 @@ function sn_owner_device_revoke_all( $now ) {
 	}
 	$this_device = sn_owner_this_device( $now );
 	$done        = sn_owner_devices_locked( static function () use ( $ids, $now ) {
-		sn_owner_revoke_ids( $ids, $now );
-		sn_owner_devices_change( static function ( array $devices ) use ( $ids ) {
+		return sn_owner_revoke_ids( $ids, $now ) && sn_owner_devices_change( static function ( array $devices ) use ( $ids ) {
 			return array_filter( $devices, static function ( $d ) use ( $ids ) { return ! in_array( (string) ( $d['id'] ?? '' ), $ids, true ); } );
 		} );
-		return true;
 	} );
-	if ( null === $done ) {
+	if ( ! $done ) {
 		return 'owner_device_busy';
 	}
 	if ( null !== $this_device ) {
@@ -248,8 +248,8 @@ function sn_owner_device_renew( $now ) {
 	// Renewal is best effort on every wp-admin load: a busy lock just waits
 	// for the next one.
 	return true === sn_owner_devices_locked( static function () use ( $id, $now, $key, $today, $resign, $touch ) {
-		$renewed = $resign && null !== sn_owner_dev_cookie_write( sn_owner_device_marker( $key, $id, $today ), $now );
-		sn_owner_devices_change( static function ( array $devices ) use ( $id, $now, $renewed, $touch ) {
+		$renewed = $resign && sn_owner_dev_cookie_allowed() && ! sn_owner_headers_sent();
+		$stored  = sn_owner_devices_change( static function ( array $devices ) use ( $id, $now, $renewed, $touch ) {
 			foreach ( $devices as $i => $d ) {
 				if ( (string) ( $d['id'] ?? '' ) === $id ) {
 					$devices[ $i ]['confirmed'] = true;
@@ -260,7 +260,7 @@ function sn_owner_device_renew( $now ) {
 			}
 			return $devices;
 		} );
-		return $renewed;
+		return $stored && $renewed && null !== sn_owner_dev_cookie_write( sn_owner_device_marker( $key, $id, $today ), $now );
 	} );
 }
 

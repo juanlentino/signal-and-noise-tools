@@ -43,7 +43,6 @@ function snt_fi_fetch_plugin_checksums( $slug, $version ) {
 /** The live sources: core's own functions and the site's install. */
 function snt_fi_live_deps() {
 	require_once ABSPATH . 'wp-admin/includes/update.php';
-	require_once ABSPATH . 'wp-admin/includes/plugin.php';
 	global $wp_version, $wp_local_package;
 	return array(
 		'root'             => ABSPATH,

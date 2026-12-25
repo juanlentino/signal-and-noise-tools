@@ -111,7 +111,7 @@ function sn_prov_admin_render_genesis_fieldset( array $sys ) {
 /**
  * Commits fieldset: a widefat table whose <tbody class="sn-prov-live"> is the
  * aria-live region assets/provenance-admin.js hydrates into commit rows. The
- * tbody carries the data-endpoint/data-nonce/data-ledger the poller reads.
+ * tbody carries the data-endpoint/data-ledger the poller reads.
  *
  * @param string $note_base Per-Note ledger URL base (empty when unconfigured).
  * @param array  $sys       sn_prov_admin_system_status() view-model (the "+N" line).
@@ -145,7 +145,6 @@ function sn_prov_admin_render_commits_fieldset( $note_base, array $sys = array()
 	$hidden = array() !== $sys ? sn_prov_admin_unlisted( $sys, $listed ) : 0;
 	echo '<tbody class="sn-prov-live" aria-live="polite"'
 		. ' data-endpoint="' . esc_attr( esc_url_raw( rest_url( 'sn-prov/v1/status' ) ) ) . '"'
-		. ' data-nonce="' . esc_attr( wp_create_nonce( 'wp_rest' ) ) . '"'
 		. ' data-ledger="' . esc_attr( esc_url_raw( (string) $note_base ) ) . '"'
 		. ' data-unlisted="' . esc_attr( (string) $hidden ) . '"'
 		. ' data-text-empty="' . esc_attr( sn_prov_admin_empty_line( 0 ) ) . '"'
@@ -202,7 +201,7 @@ function sn_prov_admin_register_assets() {
 		wp_register_style( 'sn-provenance-admin', $base . 'provenance-admin.css', array(), SNT_VERSION );
 	}
 	if ( ! wp_script_is( 'sn-provenance-admin', 'registered' ) ) {
-		wp_register_script( 'sn-provenance-admin', $base . 'provenance-admin.js', array(), SNT_VERSION, true );
+		wp_register_script( 'sn-provenance-admin', $base . 'provenance-admin.js', array( 'wp-api-fetch' ), SNT_VERSION, true );
 	}
 }
 add_action( 'admin_enqueue_scripts', 'sn_prov_admin_enqueue' );

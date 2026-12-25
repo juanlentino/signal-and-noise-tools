@@ -48,7 +48,7 @@ add_action( 'wp_abilities_api_init', function () {
 	// since 2026-11-11 only snt_dm_ai_copilot_kept_abilities() reach Ask AI, but the
 	// same schema serves MCP, REST and agents. It therefore mirrors its siblings (an
 	// object with a top-level default): one malformed tool 400s the entire
-	// assistant, and the plugin's desktop_mode_ai_tools normalizer at
+	// assistant, and the plugin's openstation_ai_tools normalizer at
 	// PHP_INT_MAX keeps the list provider-safe.
 	wp_register_ability( 'signal-noise/get-analytics-top-content', array(
 		'label'               => 'Get top content',
@@ -178,8 +178,8 @@ add_action( 'wp_abilities_api_init', function () {
 			),
 			'additionalProperties' => false,
 		),
-		// ADDITIVE ONLY (Desktop Mode normalizes ability schemas at
-		// desktop_mode_ai_tools — never rename/remove a field). Property order
+		// ADDITIVE ONLY (this plugin normalizes ability schemas at
+		// openstation_ai_tools — never rename/remove a field). Property order
 		// mirrors the sn_analytics_range_totals() response; nullable unions
 		// mark exactly where the derive layer returns null ("never measured" /
 		// pre-backfill — never a fabricated 0).

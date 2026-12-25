@@ -178,7 +178,7 @@ baseline fixture; this suite verifies the reinforced layout, not that root cause
 `node tests/desktop-status-resilience.cjs` executes both real widgets and the shared
 ability runner with fake DOM, timers and transport. It checks 429/stale retention,
 backoff/recovery, malformed package/row rejection, legitimate unknown deploy state,
-nonoverlap, cancellation and remount. `bash tests/run.sh desktop-status-resilience.php`
+nonoverlap, cancellation and remount. `bash tests/run.sh node-suites.php`
 also runs it through the PHP sweep; Node must be installed. Fixed-minute limiter
 coverage runs with `bash tests/run.sh mcp-read-rate-window.php` and
 `bash tests/run.sh mcp-read-rate-limit.php`. Cache fixtures test boundary resets and

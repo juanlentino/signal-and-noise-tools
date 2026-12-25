@@ -76,6 +76,7 @@ ok( strpos( $html, 'class="postbox sn-an-postbox"><div class="postbox-header"><h
 ok( strpos( $html, 'sn-kpi-delta' ) === false, 'kpi: empty_slot=omit suppresses the third line entirely (no delta/sub span)' );
 ok( strpos( $html, '2,000' ) !== false, 'kpi: total edge requests' );
 ok( strpos( $html, '176' ) !== false, 'kpi: human pageviews (from the beacon)' );
+ok( strpos( $html, 'Presumed human pageviews' ) !== false && strpos( $html, 'presumed-human pageviews' ) !== false, 'kpi: the class is called presumed human' );
 ok( strpos( $html, '65%' ) !== false, 'kpi: machine-traffic % (the reconciliation headline)' );
 ok( strpos( $html, '80%' ) !== false, 'kpi: cache-hit %' );
 ok( strpos( $html, '7' ) !== false, 'kpi: threats' );

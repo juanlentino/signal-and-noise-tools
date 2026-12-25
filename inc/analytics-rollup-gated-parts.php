@@ -67,12 +67,9 @@ function sn_analytics_rollup_gated_sql( $days, $tz = '' ) {
  * — see sn_analytics_last_result_truncated for the GROUP BY quirk), the WHOLE
  * gated result degrades to the FAILED shape (null → keys stay absent → the
  * upsert binds SQL NULL, "never measured") — degrade, don't corrupt; the next
- * roll self-corrects. Shared by the cron (sn_analytics_run_rollup) and the
- * owner-run reroll tool so both inherit the same fail-safe. Never silent: the
- * refusal is error_log'd.
+ * roll self-corrects. Never silent: the refusal is error_log'd.
  *
- * @param string $sql Gated query SQL (sn_analytics_rollup_gated_sql() output,
- *                    or the reroll tool's bounded-window transform of it).
+ * @param string $sql Gated query SQL (sn_analytics_rollup_gated_sql() output).
  * @return array|null Rows, or null on transport failure OR truncation.
  */
 function sn_analytics_rollup_gated_query( $sql ) {

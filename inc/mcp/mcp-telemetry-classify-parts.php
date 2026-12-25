@@ -14,32 +14,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Status-less WP_Error codes that a multi-line-aware sweep of every
- * `new WP_Error(` construction under inc/ (196 total, run via a
- * paren-balanced perl scan — a plain single-line grep silently drops any
- * construction whose args span multiple lines, which is most of them) proved
- * are (a) missing an array('status'=>N) data payload, (b) reachable as an
- * ability's execute() return value, AND (c) a CALLER-argument problem rather
- * than a server-side failure. Status-less constructions in inc/webhooks.php,
- * inc/muso-api.php, inc/uptime-status.php, and inc/wp-update-integration.php
- * are unreachable via any ability (no execute_callback calls into them and
- * propagates the raw WP_Error). The insights/narration AI-response family IS
- * reachable raw — signal-noise/run-insights-scan and run-narration propagate
- * snt_insights_encode_failed, snt_insights_invalid_json,
- * snt_narration_encode_failed, snt_narration_invalid_json,
- * snt_narration_no_headline, and snt_narration_no_body straight through
- * (inc/insights.php:758-765 and the narration equivalent) — but every one of
- * those is a genuine server/AI-side failure (JSON-encode failure, unparseable
- * or incomplete AI output), so the classifier's status-less default of
- * server_error is CORRECT for them and they are deliberately absent from
- * this list. The only status-less caller-argument code found:
- * 'sn_tag_not_unused' (inc/tag-consolidation.php:376, inside
- * sn_tag_delete_unused()), propagated raw by signal-noise/prune-unused-tags
- * (inc/abilities-content.php's snt_ability_prune_unused_tags(), the
- * `if ( is_wp_error( $res ) ) { return $res; }` tail) — a caller-supplied
- * tag id that turned out non-empty since the scan. If you add a status-less
- * WP_Error that an ability propagates and it is the caller's fault, it
- * belongs HERE; if it is the server's fault, the default already handles it.
+ * WP_Error codes without an array( 'status' => N ) payload that an ability can
+ * return and that are the CALLER's fault, not a server failure.
+ * 'sn_tag_not_unused' comes from sn_tag_delete_unused() and is passed on by
+ * signal-noise/prune-unused-tags: a tag id that got posts since the scan. The
+ * insights and narration errors about encoding or reading an AI answer are
+ * server failures, so the default (server_error) is right for them. A
+ * status-less error that an ability passes on belongs HERE only when it is the
+ * caller's fault.
  *
  * @return string[]
  */
@@ -51,9 +33,8 @@ function sn_mcp_telemetry_status_less_schema_codes() {
  * Status-429 codes that are NOT the rw door's own rate-limit gate (that
  * case is classified directly in sn_mcp_call_tool(), before execute() is
  * even reached) but still represent a throttle/cap an ability itself
- * enforces. The sweep found exactly one: 'snt_surfaces_throttled'
- * (inc/abilities-update-post-surfaces.php:162, a per-post write-cap, status
- * 429 — the ONLY status-429 construction under inc/ today).
+ * enforces: 'snt_surfaces_throttled', the per-post write cap in
+ * inc/abilities-update-post-surfaces.php. Any other 429 is a rate limit.
  *
  * @return string[]
  */
@@ -62,27 +43,11 @@ function sn_mcp_telemetry_throttle_codes() {
 }
 
 /**
- * Classify an execute() WP_Error, status-first — NOT string/substring
- * matching on the error code (a prior version of this function used a
- * code-name regex grounded on a single-line `grep`, which silently missed
- * every multi-line `new WP_Error(` construction — e.g.
- * snt_cron_args_signature_requires_hook, snt_sn_hook_refused,
- * snt_surfaces_nothing_to_write, snt_surfaces_too_long,
- * snt_surfaces_throttled all span multiple lines and were invisible to it;
- * and 'missing' as a substring wrongly caught snt_impl_missing, a genuine
- * HTTP-500 server condition, as a schema error).
- *
- * Nearly every ability-reachable WP_Error in this codebase carries
- * array('status'=>N) as its error_data (paren-balanced sweep of all 196
- * `new WP_Error(` constructions under inc/: 168 carry a status, 28 don't;
- * of the status-less ones, the reachable set is sn_tag_not_unused — the one
- * caller-argument case, mapped explicitly below — plus the insights/
- * narration AI-response failures, which the server_error default classifies
- * correctly; see sn_mcp_telemetry_status_less_schema_codes()'s docblock for
- * the full accounting). get_error_data() with no argument returns the
- * FIRST registered code's data, which is exactly what WP_Error's own
- * add()/get_error_data() implementation does and matches how every ability
- * here constructs its error (one code per WP_Error).
+ * Classify an execute() WP_Error, status-first, never by matching words in the
+ * error code: 'missing' in a code also matches snt_impl_missing, a genuine
+ * HTTP-500 server condition. The caller-fault codes without a status are in
+ * sn_mcp_telemetry_status_less_schema_codes(). get_error_data() with no
+ * argument returns the FIRST registered code's data.
  *
  *   - status 429                        -> refused (refusal_gate 'rate_limit',
  *                                          or 'write_throttle' for the codes
@@ -142,18 +107,10 @@ function sn_mcp_telemetry_classify_wp_error( $error ) {
 			$gate = in_array( $code, sn_mcp_telemetry_throttle_codes(), true ) ? 'write_throttle' : 'rate_limit';
 			return $verdict( 'refused', $gate );
 		}
-		// v11.8.0: 409 is OPTIMISTIC-CONCURRENCY contention, not malformed
-		// input, and must be split out BEFORE the 4xx band that used to
-		// swallow it. A paren-balanced (perl -0777) sweep of every
-		// `new WP_Error(` under inc/ found 24 constructions carrying
-		// array('status'=>409) — the whole apply family's stale-state surface
-		// (fingerprint mismatch, anchor moved, phrase moved, revision belongs
-		// to another post, idempotency key reused against another target) plus
-		// ai-orphan-suggest's TOCTOU re-check. Filed as schema_error they were
-		// indistinguishable from a caller typo, which made the contention rate
-		// — the primary signal for whether a fingerprint's granularity is
-		// right — unreadable. No refusal_gate: a conflict is not a gate
-		// refusal, it is a lost race.
+		// v11.8.0: 409 is a lost race (a stale fingerprint, a moved anchor, a
+		// reused idempotency key), not malformed input, so it leaves the 4xx
+		// band first: filed as schema_error it would hide the contention rate.
+		// No refusal_gate: a conflict is not a gate refusal.
 		if ( 409 === $status ) {
 			return $verdict( 'conflict', null );
 		}

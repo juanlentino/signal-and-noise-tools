@@ -172,13 +172,11 @@ $GLOBALS['__ae_err'] = array( 'url' => 'u', 'code' => 422, 'message' => 'bad', '
 $e = snt_ability_get_analytics_vitals( array() );
 ok( $e instanceof WP_Error && 'The Core Web Vitals read failed: the by-device read failed (Analytics Engine said HTTP 422: bad).' === $e->m, 'the ability error names the leg and the reason' );
 
-echo "\nGroup: the two Engagement twins say the same sentences\n";
+echo "\nGroup: the Engagement device table\n";
 $classic = (string) file_get_contents( __DIR__ . '/../inc/analytics-render-distribution.php' );
-$kit     = (string) file_get_contents( __DIR__ . '/../apps/sn-analytics/parts/paint-kit-tables.php' );
-$painter = (string) file_get_contents( __DIR__ . '/../apps/sn-analytics/parts/painters/view-engagement.php' );
 $view    = (string) file_get_contents( __DIR__ . '/../inc/analytics-view-engagement.php' );
-ok( 1 === preg_match( '/function snt_analytics_render_vitals_devices.*?sn_analytics_vitals_copy\(\)/s', $classic ) && 1 === preg_match( '/function vitals_device_table.*?sn_analytics_vitals_copy\(\)/s', $kit ), 'classic and S&N Analytics take their title, failure and note from one function' );
-ok( false !== strpos( $view, 'snt_analytics_render_vitals_devices( sn_analytics_vitals_device_rows( sn_analytics_vitals( $from, $to, $class, 0 ) ) )' ) && false !== strpos( $painter, 'vitals_device_table( \\sn_analytics_vitals_device_rows( \\sn_analytics_vitals( $from, $to, $class, 0 ) ) )' ), 'both twins paint the same rows from the same devices-only read' );
+ok( 1 === preg_match( '/function snt_analytics_render_vitals_devices.*?sn_analytics_vitals_copy\(\)/s', $classic ), 'the title, the failure and the note come from one function' );
+ok( false !== strpos( $view, 'snt_analytics_render_vitals_devices( sn_analytics_vitals_device_rows( sn_analytics_vitals( $from, $to, $class, 0 ) ) )' ), 'the view paints the rows of the devices-only read' );
 $copy = sn_analytics_vitals_copy();
 ok( false === strpos( implode( ' ', $copy ), "\u{2014}" ) && false !== strpos( $copy['note'], 'fewer than 30' ), 'the copy has no em dash and names the small-sample floor' );
 

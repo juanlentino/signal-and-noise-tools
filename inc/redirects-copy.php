@@ -1,18 +1,46 @@
 <?php
 /**
  * Signal & Noise: the sentences Site › Redirects and Site › Broken links say,
- * once, for both twins: the classic page (inc/redirects-admin.php) and the
- * native leaves (apps/sn-dashboard/parts/leaves/site-redirects*.php,
- * site-broken-links*.php). 2026.10.4 audit: the two surfaces had drifted,
- * explaining the same list in different words, and the native empty state had
- * dropped "or something here links to it", contradicting its own intro.
- * Plain text; each caller escapes.
+ * and the reading of the 404 log behind Broken links, once, for both twins:
+ * the classic page (inc/redirects-admin.php) and the native leaves
+ * (apps/sn-dashboard/parts/leaves/site-redirects*.php, site-broken-links*.php).
+ * 2026.10.4 audit: the two surfaces had drifted, explaining the same list in
+ * different words, and the native empty state had dropped "or something here
+ * links to it", contradicting its own intro.
+ * Plain text; each caller escapes. The reading needs inc/redirects-404-log.php.
  *
  * @package SignalNoiseTools
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+/**
+ * What both Broken links screens show: the actionable 404 log split by
+ * sn_404_log_partition() into broken paths (busiest first, each with its slug
+ * suggestion) and automated probes (busiest first).
+ *
+ * @return array{broken:array,probes:array,probe_hits:int}
+ */
+function sn_404_reading() {
+	$candidates = sn_404_published_paths();
+	$part       = sn_404_log_partition( sn_404_log_actionable(), $candidates );
+	$busiest    = static fn( $a, $b ) => (int) ( $b['count'] ?? 0 ) <=> (int) ( $a['count'] ?? 0 );
+	$broken     = array();
+	uasort( $part['actionable'], $busiest );
+	uasort( $part['probes'], $busiest );
+	foreach ( $part['actionable'] as $path => $entry ) {
+		$broken[ $path ] = array(
+			'entry'     => (array) $entry,
+			'suggested' => (string) sn_404_suggest_target( (string) $path, $candidates ),
+		);
+	}
+	return array(
+		'broken'     => $broken,
+		'probes'     => $part['probes'],
+		'probe_hits' => array_sum( array_map( static fn( $e ) => (int) ( $e['count'] ?? 0 ), $part['probes'] ) ),
+	);
 }
 
 /**

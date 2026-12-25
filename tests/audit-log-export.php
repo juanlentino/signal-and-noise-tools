@@ -259,20 +259,10 @@ assertEq( 'json', $out_bogus['format'], 'ability: unknown format falls back to j
 // sn_audit_export_render() -> sn_audit_export_build_view() directly, full
 // plaintext, for the authenticated owner's own download.
 // ════════════════════════════════════════════════════════════════════
-echo "\n-- R8: PII mask + row cap (pure helpers) --\n";
+echo "\n-- R8: PII mask (pure helper) --\n";
 assertEq( 'j***', sn_audit_export_pii_mask_username( 'juan' ), 'mask: keeps first char, stars the rest' );
 assertEq( '*', sn_audit_export_pii_mask_username( 'x' ), 'mask: a 1-char username still stars at least one char' );
 assertEq( '', sn_audit_export_pii_mask_username( '' ), 'mask: empty username stays empty' );
-
-$many_rows = array();
-for ( $i = 0; $i < 10; $i++ ) {
-	$many_rows[] = array( 'ts' => $i, 'user' => "user$i", 'formatted' => "f$i" );
-}
-$capped = sn_audit_export_cap_rows( $many_rows, 3 );
-assertEq( 3, count( $capped ), 'cap: slices down to the cap' );
-assertEq( 'user0', $capped[0]['user'], 'cap: keeps the FIRST N rows (login_successes rides newest-first already)' );
-$uncapped = sn_audit_export_cap_rows( $many_rows, 100 );
-assertEq( 10, count( $uncapped ), 'cap: a cap larger than the row count is a no-op' );
 
 echo "\n-- R8: default (no include_pii) redacts usernames + applies the page cap --\n";
 $default_out = snt_ability_export_audit_log( array( 'format' => 'json' ) );
@@ -296,13 +286,13 @@ assertEq( 'juan', $pii_decoded['login_successes'][0]['user'] ?? null, 'include_p
 
 echo "\n-- R8: the page-size cap engages end-to-end when the source impl returns more rows than the cap --\n";
 // Flips the mode-switchable stub (defined near the top of this file) to its
-// many-rows fixture for THIS section only — proves sn_audit_export_cap_rows()
-// (already unit-tested above) is actually WIRED into the ability wrapper's
-// view, not just defined in isolation.
+// many-rows fixture for THIS section only: the ability wrapper's view holds
+// the first SNT_AUDIT_EXPORT_LOGINS_PAGE_CAP rows, which are the newest.
 $GLOBALS['__test_many_logins_mode'] = true;
 $capped_out     = snt_ability_export_audit_log( array( 'format' => 'json' ) );
 $capped_decoded = json_decode( $capped_out['content'], true );
 assertTrue( count( $capped_decoded['login_successes'] ?? array() ) === SNT_AUDIT_EXPORT_LOGINS_PAGE_CAP, 'PROBE PIN: export login_successes never exceeds the page-size cap, even when the source impl returns more rows than that' );
+assertEq( range( 0, SNT_AUDIT_EXPORT_LOGINS_PAGE_CAP - 1 ), array_column( $capped_decoded['login_successes'], 'ts' ), 'the cap keeps the first rows, in their order' );
 $GLOBALS['__test_many_logins_mode'] = false;
 
 echo "\n-- 2026-10-18: account and site changes in the export --\n";

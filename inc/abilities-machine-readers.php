@@ -52,8 +52,8 @@ const SN_MR_ABILITY_DEFAULT_DAYS = 30;
 function snt_machine_readers_output_schema() {
 	// Mirrors snt_desktop_machine_readers_payload()'s response order, with
 	// `error` appended. Nothing is `required`: the failure response carries
-	// ok/error/days ONLY, deliberately (see the header). Additive only:
-	// Desktop Mode normalizes ability schemas at desktop_mode_ai_tools.
+	// ok/error/days ONLY, deliberately (see the header). Additive only.
+	// This plugin normalizes ability schemas at openstation_ai_tools.
 	return array(
 		'type'       => 'object',
 		'properties' => array(

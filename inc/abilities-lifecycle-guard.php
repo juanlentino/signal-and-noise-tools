@@ -39,12 +39,9 @@
  * file registers is a member of the shipped set above, which is the assertion
  * that would have caught it.
  *
- * Until 7.1, ALL of this plugin's hardening (kill switches, telemetry, rw
- * audit) is wired into the two MCP REST routes and sn_mcp_call_tool() only —
- * abilities executed through the native /wp-abilities/v1/.../run route or
- * Desktop Mode bypass every layer of it and rely solely on each ability's own
- * permission_callback. This file closes that gap by attaching the SAME policy
- * to the core hooks, additively:
+ * The MCP layer applies its kill switches, telemetry and rw audit in its REST
+ * routes and in sn_mcp_call_tool(). This file attaches to the core hooks, which
+ * fire inside execute() whoever calls it, and does two things there:
  *
  *   - ENFORCEMENT (tighten-only): while the rw kill switch is engaged, any
  *     ability on the rw-door allowlist is denied on EVERY execution path, not

@@ -102,7 +102,7 @@ function sn_publish_window_report( $post_id, $now = null ) {
 	$end   = $stamp + 60 * $minutes;
 	$open  = $now < $end;
 	$out   = array_merge( $out, array( 'state' => $open ? 'open' : 'closed', 'published_at' => $stamp, 'ends_at' => $end, 'minutes_left' => $open ? (int) ceil( ( $end - $now ) / 60 ) : null ) );
-	$read  = sn_publish_window_read( sn_analytics_post_path_or_empty( $post_id ), null !== $hit ? $end : $stamp, $end, null === $hit );
+	$read  = sn_publish_window_read( sn_analytics_post_path( $post_id ), null !== $hit ? $end : $stamp, $end, null === $hit );
 	if ( ! is_array( $read ) ) {
 		$out['state'] = 'unread';
 		$out['why']   = (string) $read;
@@ -116,16 +116,6 @@ function sn_publish_window_report( $post_id, $now = null ) {
 		update_option( SN_PUBLISH_WINDOW_CACHE, sn_publish_window_cache_put( $cache, (int) $post_id, array( 'published_at' => $stamp, 'minutes' => $minutes, 'window' => $out['window'], 'sources' => $out['sources'] ), $now ), false );
 	}
 	return $out;
-}
-
-/**
- * A note's URL path, or ''.
- *
- * @param int $post_id Note id.
- * @return string
- */
-function sn_analytics_post_path_or_empty( $post_id ) {
-	return function_exists( 'sn_analytics_post_path' ) ? (string) sn_analytics_post_path( (int) $post_id ) : (string) wp_parse_url( (string) get_permalink( (int) $post_id ), PHP_URL_PATH );
 }
 
 /**

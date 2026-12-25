@@ -76,7 +76,7 @@
  * the client-side path with `{ id, render }` — wrong path AND wrong shape — so
  * they failed validation and never set the global either. All three were
  * silently dead; the file had no tests to notice.
- * tests/desktop-mode-integration.php now pins the contract for all eight.
+ * tests/desktop-mode-integration.php now pins the contract for every widget.
  *
  * ── COMMANDS DISPATCH THROUGH ABILITIES ───────────────────────────────────
  * The maintenance commands fire without page navigation via the Abilities

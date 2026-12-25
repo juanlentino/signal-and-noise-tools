@@ -14,7 +14,7 @@
  *
  * SEAM 1 — the per-tool filter, runner.php:575:
  *
- *     $output = apply_filters( 'desktop_mode_agent_tool_result', $output, $slug, $args, $agent_user_id );
+ *     $output = apply_filters( 'openstation_agent_tool_result', $output, $slug, $args, $agent_user_id );
  *
  * Fires ONLY on the success path — `! is_wp_error( $output )` gates the
  * apply_filters() call itself at runner.php:561-576, so a failed/refused
@@ -27,7 +27,7 @@
  * SEAM 2 — the run-completed action, runner.php:239, added per adversarial
  * review (the HIGH finding: seam 1 alone is structurally success-only):
  *
- *     do_action( 'desktop_mode_agent_completed', (int) $user->ID, $message, $result, (array) $context );
+ *     do_action( 'openstation_agent_completed', (int) $user->ID, $message, $result, (array) $context );
  *
  * `$result['toolCalls']` (built at runner.php:578-593) carries one entry per
  * tool call for the ENTIRE run, success and failure alike:
@@ -48,8 +48,8 @@
  * inc/mcp/mcp-telemetry.php). A flat, documented `server_error` default is
  * the honest choice over a guessed one.
  *
- * RESIDUAL BLIND SPOT, stated plainly: `desktop_mode_agent_completed` only
- * fires when `desktop_mode_agent_runner_loop()` returns a non-WP_Error
+ * RESIDUAL BLIND SPOT, stated plainly: `openstation_agent_completed` only
+ * fires when the agent runner loop returns a non-WP_Error
  * `$result` (runner.php:216-224 returns early, before the action, on a
  * fatal run error — AI unavailable, rate limit, max-turns-without-answer).
  * A run that dies with one of those DOES lose its tail of already-executed
@@ -95,16 +95,8 @@
  * fires, which means zero cost; the require below is guarded so plugin load
  * order can never fatal if this file somehow loads before mcp-telemetry.php.
  *
- * v10.43.0 — OpenStation rename compat (WordPress/openstation PR #475, not
- * yet in any release). Both seams' hooks rename to `openstation_agent_tool_result`
- * (includes/agents/runner.php:579) and `openstation_agent_completed`
- * (includes/agents/runner.php:243) with byte-identical signatures. Both
- * callbacks are now dual-registered under old + new names via
- * inc/openstation-compat.php's snt_os_compat_add_filter()/
- * snt_os_compat_add_action(), and both write DB rows, so each guards itself
- * against a hypothetical future double-fire with snt_os_compat_seen_once() —
- * see the guard blocks inside sn_mcp_telemetry_agent_record() and
- * sn_mcp_telemetry_agent_record_completed() below.
+ * Every firing records a row. The tool-result filter carries no call id, so two
+ * identical calls in one run look the same here and are two real calls.
  *
  * @package SignalNoiseTools
  * @since 10.31.0
@@ -225,25 +217,6 @@ function sn_mcp_telemetry_agent_record( $output, $slug, $args, $agent_user_id ) 
 		return;
 	}
 
-	// v10.43.0 — OpenStation double-fire guard, FAMILY-AWARE as of REJECT
-	// #11 (the HIGH finding). This filter is dual-registered under both the
-	// pre-rename and post-#475 hook names (see the bootstrap below +
-	// inc/openstation-compat.php). The claim that used to live here — "only
-	// matters if a future release ever ships both as a transition shim" —
-	// was FALSE: openstation_agent_tool_result (runner.php:579) carries no
-	// call_id, so two identical tool calls with byte-identical output in
-	// ONE agent run are indistinguishable by payload, and the pre-#11 guard
-	// silently dropped the second row TODAY, on v0.9.8, single-hook-family,
-	// no shim involved. snt_os_compat_seen_once() is now family-aware: it
-	// keys on the full call identity AND which literal hook name fired
-	// (via current_filter()), so a same-family repeat (this call) always
-	// proceeds, and only a genuine cross-family shadow of an already-
-	// recorded event is suppressed.
-	if ( function_exists( 'snt_os_compat_seen_once' )
-		&& snt_os_compat_seen_once( 'agent_tool_result:' . md5( serialize( array( $slug, $args, $agent_user_id, $output ) ) ) ) ) {
-		return;
-	}
-
 	$args_arr   = is_array( $args ) ? $args : array();
 	$classified = sn_mcp_telemetry_agent_classify_output( $output );
 
@@ -308,7 +281,7 @@ function sn_mcp_telemetry_agent_tool_result( $output, $slug, $args, $agent_user_
 }
 
 /* ════════════════════════════════════════════════════════════════════════
- * SEAM 2 — desktop_mode_agent_completed: the failure-visibility fix.
+ * SEAM 2 — openstation_agent_completed: the failure-visibility fix.
  * ════════════════════════════════════════════════════════════════════════ */
 
 /**
@@ -394,19 +367,6 @@ function sn_mcp_telemetry_agent_record_completed( $agent_user_id, $result ) {
 		return;
 	}
 
-	// v10.43.0 — OpenStation double-fire guard, FAMILY-AWARE as of REJECT
-	// #11. Keys the WHOLE toolCalls trace once per (agent, result, hook
-	// family) so a genuine future double-fire of desktop_mode_agent_completed
-	// / openstation_agent_completed for the SAME run does not replay every
-	// failure row twice — while a same-family repeat of an identical
-	// (agent, result) pair (a real, legitimate case: Copilot's $request_id
-	// is per-RUN, so the SAME trace can legitimately recur) still records
-	// every time. See inc/openstation-compat.php.
-	if ( function_exists( 'snt_os_compat_seen_once' )
-		&& snt_os_compat_seen_once( 'agent_completed:' . (int) $agent_user_id . ':' . md5( serialize( $result ) ) ) ) {
-		return;
-	}
-
 	$id = (int) $agent_user_id;
 	foreach ( $result['toolCalls'] as $call ) {
 		if ( ! sn_mcp_telemetry_agent_call_failed( $call ) ) {
@@ -437,7 +397,7 @@ function sn_mcp_telemetry_agent_completed( $agent_user_id, $message, $result, $c
 
 /**
  * Wire both seams at a late priority (PHP_INT_MAX — same convention this
- * project uses for `desktop_mode_ai_tools` schema normalization) so this
+ * project uses for `openstation_ai_tools` schema normalization) so this
  * runs after any other plugin's own callbacks on the same hooks. We only
  * ever read/log, never mutate, so ordering doesn't change what we record —
  * running last just keeps us out of the way of anything that DOES mutate
@@ -453,22 +413,7 @@ function sn_mcp_telemetry_agents_bootstrap() {
 	if ( ! function_exists( 'add_filter' ) ) {
 		return;
 	}
-	// v10.43.0: dual-registered under both the pre-#475 `desktop_mode_*` name
-	// and the post-#475 `openstation_*` name via snt_os_compat_add_filter()/
-	// snt_os_compat_add_action() (inc/openstation-compat.php) — see the
-	// double-fire guards inside sn_mcp_telemetry_agent_record() and
-	// sn_mcp_telemetry_agent_record_completed() above.
-	if ( function_exists( 'snt_os_compat_add_filter' ) ) {
-		snt_os_compat_add_filter( 'desktop_mode_agent_tool_result', 'openstation_agent_tool_result', 'sn_mcp_telemetry_agent_tool_result', PHP_INT_MAX, 4 );
-	} else {
-		add_filter( 'desktop_mode_agent_tool_result', 'sn_mcp_telemetry_agent_tool_result', PHP_INT_MAX, 4 );
-	}
-	if ( function_exists( 'add_action' ) ) {
-		if ( function_exists( 'snt_os_compat_add_action' ) ) {
-			snt_os_compat_add_action( 'desktop_mode_agent_completed', 'openstation_agent_completed', 'sn_mcp_telemetry_agent_completed', PHP_INT_MAX, 4 );
-		} else {
-			add_action( 'desktop_mode_agent_completed', 'sn_mcp_telemetry_agent_completed', PHP_INT_MAX, 4 );
-		}
-	}
+	add_filter( 'openstation_agent_tool_result', 'sn_mcp_telemetry_agent_tool_result', PHP_INT_MAX, 4 );
+	add_action( 'openstation_agent_completed', 'sn_mcp_telemetry_agent_completed', PHP_INT_MAX, 4 );
 }
 sn_mcp_telemetry_agents_bootstrap();

@@ -42,10 +42,8 @@ function add_filter( $hook, $cb, $p = 10, $a = 1 ) { $GLOBALS['__hooks'][] = arr
 function current_user_can( $cap ) { $GLOBALS['__asked'] = $cap; return $GLOBALS['__can']; }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function wp_admin_notice( $message, $args = array() ) { $GLOBALS['__notices'][] = array( $message, $args ); }
-function plugin_dir_path( $f ) { return dirname( $f ) . '/'; }
-function plugin_dir_url( $f ) { return 'https://example.test/wp-content/plugins/signal-and-noise-tools/'; }
-// The first thing the main file does once it is past the guard. Reaching it is the "went on" signal.
-function get_option( $k, $d = false ) { throw new SNT_Guard_Passed( $k ); }
+// The main file asks for its own folder once it is past the guard. Reaching that is the "went on" signal.
+function plugin_dir_path( $f ) { throw new SNT_Guard_Passed( $f ); }
 
 $main = dirname( __DIR__ ) . '/signal-and-noise-tools.php';
 $went_on = false;
@@ -58,7 +56,7 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "  PASS: 
 
 $floor = get_file_data( $main, array( 'r' => 'Requires at least' ) )['r'];
 echo "WordPress 7.1.4 under a header that requires $floor\n";
-ok( ! $went_on, 'the main file returned at the guard: it never reached its first option read' );
+ok( ! $went_on, 'the main file returned at the guard: it never asked for its own folder' );
 ok( array( 'admin_notices' ) === array_column( $GLOBALS['__hooks'], 0 ), 'one hook was registered, admin_notices, and no other action or filter' );
 $mine = array_values( array_filter( get_included_files(), static fn( $f ) => 0 === strpos( $f, dirname( __DIR__ ) . '/' ) && __FILE__ !== $f ) );
 ok( array( $main ) === $mine, 'no module was loaded: the main file is the only plugin file PHP included' );

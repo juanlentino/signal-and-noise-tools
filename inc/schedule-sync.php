@@ -10,9 +10,9 @@
  * each window edge.
  *
  * This file SCHEDULES the boundary events; it does NOT fire or purge. The
- * sn_schedule_fire handler that flips a row + purges its Cloudflare URLs lands
- * in Task 6. Here we only translate "what the post says" into "what the queue
- * holds" and "when WP-Cron should wake".
+ * sn_schedule_fire() handler that flips a row and purges its Cloudflare URLs is
+ * in inc/schedule-engine-cron-parts.php. Here we only translate "what the post
+ * says" into "what the queue holds" and "when WP-Cron should wake".
  *
  * Cache-coherence note: the render gate (Task 3) is what actually reveals or
  * withholds a fragment on each un-cached render, so the queue rows are NOT the

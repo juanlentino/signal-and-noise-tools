@@ -47,6 +47,8 @@ ob_start(); snt_analytics_render_controls( 'custom', 'human', '2026-06-01', '202
 ok( strpos( $hcus, 'sn-an-range-current">2026-06-01 – 2026-07-13<' ) !== false, 'summary shows the custom window' );
 ok( 2 === substr_count( $hcus, 'max="2031-02-03"' ), 'both date inputs stop at the SITE-LOCAL today, not the UTC day' );
 ok( strpos( $hcus, '<details class="sn-an-range">' ) !== false && strpos( $hcus, ' open' ) === false, 'no auto-open (the summary already names the window)' );
+ok( 1 === preg_match_all( '/<button type="submit" name="format" value="csv" class="button button-secondary/', $html )
+	&& 1 === preg_match_all( '/<button type="submit" name="format" value="json" class="button button-secondary/', $html ), 'export: CSV and JSON are secondary buttons, not text links' );
 
 echo "\nGroup: v9.34.0 — semantic quick-jumps + compare pills\n";
 $html = capture_controls( 7, 'human' );

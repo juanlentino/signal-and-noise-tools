@@ -21,9 +21,16 @@ function get_option( $k, $d = false ) {
 	if ( isset( $GLOBALS['__after_read'][ $k ] ) ) { $f = $GLOBALS['__after_read'][ $k ]; unset( $GLOBALS['__after_read'][ $k ] ); $f(); }
 	return $v;
 }
-function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; $GLOBALS['__autoload'][ $k ] = $a; return true; }
+/** As core: false for a value that is stored already, and for a write the database refuses. */
+function update_option( $k, $v, $a = null ) {
+	if ( in_array( $k, $GLOBALS['__refused'] ?? array(), true ) || ( $GLOBALS['__options'][ $k ] ?? false ) === $v ) { return false; }
+	$GLOBALS['__options'][ $k ] = $v; $GLOBALS['__autoload'][ $k ] = $a;
+	return true;
+}
+function maybe_unserialize( $v ) { return $v; }
+function wp_cache_get( $k, $group = '' ) { return false; }
 function delete_option( $k ) { unset( $GLOBALS['__options'][ $k ] ); return true; }
-function add_option( $k, $v = '', $dep = '', $a = null ) { if ( array_key_exists( $k, $GLOBALS['__options'] ) ) { return false; } $GLOBALS['__options'][ $k ] = $v; return true; }
+function wp_cache_delete( $k, $group = '' ) { return true; }
 $GLOBALS['__is_admin'] = true; $GLOBALS['__can'] = true; $GLOBALS['__logs'] = array();
 function is_admin() { return $GLOBALS['__is_admin']; }
 function current_user_can( $c ) { return $GLOBALS['__can']; }
@@ -47,6 +54,25 @@ require SNT_PATH . 'inc/admin-post-actions/keyring.php';
 require SNT_PATH . 'inc/keyring-admin.php';
 require_once SNT_PATH . 'inc/admin-flash-messages.php';
 require SNT_PATH . 'inc/owner-identity-sign.php';
+define( 'DB_NAME', 'site' );
+/** The database's named lock: '1' when it is given, '0' when another request kept it, null without an answer. */
+class wpdb {
+	public $prefix = 'wp_';
+	public $options = 'wp_options';
+	public $last_result = array();
+	public $answer = '1';
+	public $reads  = true;
+	public $asked  = array();
+	public function prepare( $sql, ...$args ) { return str_replace( 'option_name = %s', "option_name = '$args[0]'", $sql ); }
+	/** One stored option, or false when the database does not answer. */
+	public function query( $sql ) {
+		$k = explode( "'", $sql )[1];
+		$this->last_result = isset( $GLOBALS['__options'][ $k ] ) ? array( (object) array( 'option_value' => $GLOBALS['__options'][ $k ] ) ) : array();
+		return $this->reads ? count( $this->last_result ) : false;
+	}
+	public function get_var( $sql ) { $this->asked[] = strtok( $sql, '(' ); return str_contains( $sql, 'GET_LOCK' ) ? $this->answer : '1'; }
+}
+$GLOBALS['wpdb'] = new wpdb();
 require SNT_PATH . 'inc/owner-devices.php';
 require SNT_PATH . 'inc/rest-no-route.php';
 require SNT_PATH . 'inc/owner-revoked-route.php';
@@ -176,11 +202,15 @@ $drop_ghost = static function () { $GLOBALS['__options']['sn_owner_devices'] = a
 $saved_cookie = $_COOKIE; unset( $_COOKIE['sn_owner_dev'] );
 // Enroll has no earlier read to go stale: its guard is the lock. Another
 // request holding it means refuse, set no cookie and write no row.
-$GLOBALS['__options']['sn_owner_devices_lock'] = (string) time();
 $rows_before = $GLOBALS['__options']['sn_owner_devices'];
-ok( 'owner_device_busy' === sn_owner_device_enroll( 'Tablet', $now ) && $rows_before === $GLOBALS['__options']['sn_owner_devices'] && ! isset( $_COOKIE['sn_owner_dev'] ) && false !== strpos( (string) ( sn_admin_flash_to_notice( 'owner_device_busy' )[1] ?? '' ), 'Nothing changed' ), 'a held lock: enroll refuses, sets no cookie, writes no row, and says so' );
-$GLOBALS['__options']['sn_owner_devices_lock'] = (string) ( time() - 60 );
-ok( 'owner_device_enrolled' === sn_owner_device_enroll( 'Tablet', $now ) && ! isset( $GLOBALS['__options']['sn_owner_devices_lock'] ), 'a lock a dead request left behind is broken, and the lock is released after the write' );
+foreach ( array( 'a held lock' => '0', 'a database that does not answer' => null ) as $how => $answer ) {
+	$GLOBALS['wpdb']->answer = $answer;
+	ok( 'owner_device_busy' === sn_owner_device_enroll( 'Tablet', $now ) && $rows_before === $GLOBALS['__options']['sn_owner_devices'] && ! isset( $_COOKIE['sn_owner_dev'] ) && false !== strpos( (string) ( sn_admin_flash_to_notice( 'owner_device_busy' )[1] ?? '' ), 'Nothing changed' ), "$how: enroll refuses, sets no cookie, writes no row, and says so" );
+	ok( 'owner_device_busy' === sn_owner_device_revoke_all( $now ) && $rows_before === $GLOBALS['__options']['sn_owner_devices'], "$how: revoke all refuses and changes nothing" );
+}
+$GLOBALS['wpdb']->answer = '1';
+$GLOBALS['wpdb']->asked  = array();
+ok( 'owner_device_enrolled' === sn_owner_device_enroll( 'Tablet', $now ) && array( 'SELECT GET_LOCK', 'SELECT RELEASE_LOCK' ) === $GLOBALS['wpdb']->asked, 'with the lock enroll writes, and the lock is freed after the write' );
 $tablet_cookie = $_COOKIE['sn_owner_dev'];
 $GLOBALS['__after_read']['sn_owner_devices'] = $inject;
 ok( true === sn_owner_device_renew( $now + 2 * 86400 ) && $has_ghost(), 'renew keeps a row written concurrently' );
@@ -192,6 +222,29 @@ ok( 'owner_device_revoked' === sn_owner_device_revoke( $tablet_index, wp_create_
 $drop_ghost();
 $_COOKIE = $saved_cookie;
 $GLOBALS['__options']['sn_owner_revoked'] = array( 'ids' => array(), 'at' => 0 );
+
+// ── An answer says "done" only for what is stored.
+$lists  = static fn() => array( $GLOBALS['__options']['sn_owner_devices'], $GLOBALS['__options']['sn_owner_revoked'], $_COOKIE );
+$revoke = static fn( $i ) => sn_owner_device_revoke( $i, wp_create_nonce( sn_owner_row_nonce_action( $i, sn_owner_devices()[ $i ]['id'] ) ), $now );
+foreach ( array( 'a database that refuses writes', 'a database that does not answer the read' ) as $i => $how ) {
+	$GLOBALS['__refused']     = $i ? array() : array( 'sn_owner_devices', 'sn_owner_revoked' );
+	$GLOBALS['wpdb']->reads = ! $i;
+	$as_it_was = $lists();
+	ok( false === sn_owner_device_renew( $now + 5 * 86400 ) && $as_it_was === $lists(), "$how: a renewal keeps the marker and the row as they are" );
+	ok( 'owner_device_busy' === $revoke( 0 ) && $as_it_was === $lists(), "$how: revoke says busy, and the lists and this browser's marker stay" );
+	ok( 'owner_device_busy' === sn_owner_device_revoke_all( $now ) && $as_it_was === $lists(), "$how: revoke all says busy, and the lists and this browser's marker stay" );
+	unset( $_COOKIE['sn_owner_dev'] );
+	$as_it_was = $lists();
+	ok( 'owner_device_busy' === sn_owner_device_enroll( 'Tablet', $now ) && $as_it_was === $lists(), "$how: enroll says busy, and sets no marker" );
+	$_COOKIE = $saved_cookie;
+}
+$GLOBALS['wpdb']->reads = true;
+$GLOBALS['__refused']   = array( 'sn_owner_revoked' );
+$as_it_was = $lists();
+ok( 'owner_device_busy' === $revoke( 0 ) && $as_it_was === $lists(), 'a device leaves the list only once its id is on the revoked list' );
+ok( 'owner_device_busy' === sn_owner_device_revoke_all( $now ) && $as_it_was === $lists(), 'revoke all: the same for every device' );
+$GLOBALS['__refused'] = array();
+ok( true === sn_owner_devices_change( static fn( $devices ) => $devices ), 'a list that is stored as it should be counts as stored' );
 
 // ── Revoke by row index and its nonce; a stale nonce revokes nothing.
 ok( 'owner_device_list_changed' === sn_handle_owner_device_revoke( array( 'sn_owner_row' => 1, 'sn_owner_row_nonce' => wp_create_nonce( sn_owner_row_nonce_action( 0, $ids[0] ) ) ) ) && 2 === count( sn_owner_devices() ), 'a nonce minted for another row revokes nothing' );

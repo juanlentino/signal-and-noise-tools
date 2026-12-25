@@ -36,11 +36,8 @@ function sn_health_normalize_hex( $color ) {
 }
 
 /**
- * The allowed palette as a normalized hex set, read DEFENSIVELY from
- * wp_get_global_settings(): merged data presents either a FLAT entry list (the
- * shape the theme's design-tokens ability reads) or an ORIGIN-KEYED array.
- * When keyed, only theme+custom origins count — the theme sets
- * defaultPalette:false, so core-default colors are drift here.
+ * The allowed palette as a normalized hex set: every color of every palette
+ * sn_health_theme_palettes() returns.
  *
  * @return array<string,true> Set keyed by '#rrggbb'.
  */
@@ -51,52 +48,11 @@ function sn_health_allowed_palette_hexes() {
 	// shared slugs are irrelevant because this is a membership SET keyed by hex,
 	// not by slug, so nothing can overwrite anything. (The contrast panel must
 	// NOT do this: scoring needs the palettes kept apart.)
-	//
-	// Guarded: the accessor lives in inc/health-contrast-tokens.php, which the
-	// loader pulls in alongside this file, but color_drift is also exercised in
-	// isolation by its own suite.
-	if ( function_exists( 'sn_health_theme_palettes' ) ) {
-		$union = array();
-		foreach ( sn_health_theme_palettes() as $palette ) {
-			foreach ( (array) ( $palette['colors'] ?? array() ) as $hex ) {
-				$norm = sn_health_normalize_hex( (string) $hex );
-				if ( '' !== $norm ) {
-					$union[ $norm ] = true;
-				}
-			}
-		}
-		if ( ! empty( $union ) ) {
-			return $union;
-		}
+	$union = array();
+	foreach ( sn_health_theme_palettes() as $palette ) {
+		$union += array_fill_keys( $palette['colors'], true );
 	}
-
-	if ( ! function_exists( 'wp_get_global_settings' ) ) {
-		return array();
-	}
-	$palette = wp_get_global_settings( array( 'color', 'palette' ) );
-	if ( ! is_array( $palette ) ) {
-		return array();
-	}
-	$entries = array();
-	if ( isset( $palette['theme'] ) || isset( $palette['custom'] ) || isset( $palette['default'] ) ) {
-		foreach ( array( 'theme', 'custom' ) as $origin ) {
-			if ( isset( $palette[ $origin ] ) && is_array( $palette[ $origin ] ) ) {
-				$entries = array_merge( $entries, $palette[ $origin ] );
-			}
-		}
-	} else {
-		$entries = $palette;
-	}
-	$allowed = array();
-	foreach ( $entries as $entry ) {
-		if ( is_array( $entry ) && isset( $entry['color'] ) ) {
-			$hex = sn_health_normalize_hex( (string) $entry['color'] );
-			if ( '' !== $hex ) {
-				$allowed[ $hex ] = true;
-			}
-		}
-	}
-	return $allowed;
+	return $union;
 }
 
 /**

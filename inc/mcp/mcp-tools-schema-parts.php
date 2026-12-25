@@ -48,12 +48,10 @@ function sn_mcp_normalize_schema( $schema ) {
 		return array( 'type' => 'object' );
 	}
 
-	// v10.38.0 (WP 7.1 prep): delegate the CLIENT-PREP pass to core when it
-	// exists — wp_prepare_json_schema_for_client() strips server-only keywords
-	// (sanitize_callback / validate_callback / arg_options) and hoists
-	// property-level required=>true into Draft-4 required arrays, neither of
-	// which this function ever did. It runs FIRST; the fixes below stay applied
-	// on top. Pre-7.1 this branch never runs: byte-identical behavior.
+	// Delegate the CLIENT-PREP pass to core: wp_prepare_json_schema_for_client()
+	// strips server-only keywords (sanitize_callback / validate_callback /
+	// arg_options) and hoists property-level required=>true into Draft-4
+	// required arrays. It runs FIRST; the fixes below are applied on top.
 	//
 	// The PROFILE is pinned explicitly rather than taken by default. Core's
 	// signature is
@@ -65,15 +63,9 @@ function sn_mcp_normalize_schema( $schema ) {
 	// every tool schema this server advertises. Pinning a default you depend on
 	// costs one argument; discovering it moved costs a debugging session.
 	//
-	// Overlap correction (2026-08-11): the v10.38.0 comment claimed all three
-	// fixes below were ours alone and that "core's pass does not cover them".
-	// The 7.1 dev note says core's prep also arranges for an empty properties
-	// array to serialize as `{}`, so the third fix OVERLAPS rather than
-	// extending. Ours stays: it is the only thing doing it pre-7.1, and post-7.1
-	// it is a no-op by construction (once core has made properties an object,
-	// `array() === $schema['properties']` is false). The scalar-type and
-	// top-level-combinator fixes remain genuinely ours — they are a contract
-	// with strict MCP hosts that core has no reason to know about.
+	// The fixes below are a contract with strict MCP hosts. Core's pass keeps a
+	// type union, a top-level combinator and an empty properties array as they
+	// are.
 	if ( function_exists( 'wp_prepare_json_schema_for_client' ) ) {
 		$schema = wp_prepare_json_schema_for_client( $schema, 'draft-04' );
 	}
@@ -110,7 +102,8 @@ function sn_mcp_normalize_schema( $schema ) {
 	}
 	// The same for a top-level default of array(), core's idiom for a
 	// bodyless call (WP_Ability::normalize_input() runs a null input with it).
-	// Core's 7.1 prep above already makes it {}; this covers 7.0.
+	// Core's pass above makes it {} when the schema's type allows an object;
+	// this covers every other schema.
 	if ( isset( $schema['default'] ) && array() === $schema['default'] ) {
 		$schema['default'] = (object) array();
 	}

@@ -200,7 +200,7 @@ function snt_sn_scan_adapter_search_disagreement( $allowed_ids ) {
 		if ( ! $post ) {
 			continue;
 		}
-		$text    = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( (string) $post->post_content ) : wp_strip_all_tags( (string) $post->post_content );
+		$text    = wp_strip_all_tags( (string) $post->post_content );
 		$posts[] = array(
 			'id'         => (int) $post->ID,
 			'path'       => sn_path_join_key( (string) get_permalink( (int) $post->ID ) ),

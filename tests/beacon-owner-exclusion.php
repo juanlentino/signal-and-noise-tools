@@ -38,11 +38,9 @@ function add_action( $hook, $cb ) {
 function wp_verify_nonce( $nonce, $action ) {
 	return 'sn_owner_device' === $action && 'goodnonce' === $nonce ? 1 : false;
 }
-function is_user_logged_in() {
-	return (bool) $GLOBALS['__logged_in'];
-}
+/** As core: a signed-out visitor is a user without roles. */
 function wp_get_current_user() {
-	return (object) array( 'roles' => $GLOBALS['__current_roles'] );
+	return (object) array( 'roles' => $GLOBALS['__logged_in'] ? $GLOBALS['__current_roles'] : array() );
 }
 function sanitize_key( $k ) {
 	return strtolower( preg_replace( '/[^a-z0-9_\-]/i', '', (string) $k ) );
@@ -51,14 +49,9 @@ function wp_unslash( $v ) {
 	return $v;
 }
 function wp_roles() {
-	return (object) array(
-		'roles' => array(
-			'administrator' => array( 'name' => 'Administrator' ),
-			'editor'        => array( 'name' => 'Editor' ),
-			'author'        => array( 'name' => 'Author' ),
-			'subscriber'    => array( 'name' => 'Subscriber' ),
-		),
-	);
+	return new class() {
+		public function get_names() { return array( 'administrator' => 'Administrator', 'editor' => 'Editor', 'author' => 'Author', 'subscriber' => 'Subscriber' ); }
+	};
 }
 function sn_setting( $path, $default = null ) {
 	$cursor = $GLOBALS['__settings'];
@@ -124,7 +117,8 @@ $GLOBALS['__current_roles'] = array( 'administrator' );
 ok( true === sn_beacon_owner_current_user_excluded(), 'status: current admin viewer is excluded' );
 $GLOBALS['__current_roles'] = array( 'editor' );
 ok( false === sn_beacon_owner_current_user_excluded(), 'status: current editor viewer is not excluded' );
-$GLOBALS['__logged_in'] = false;
+$GLOBALS['__logged_in']     = false;
+$GLOBALS['__current_roles'] = array( 'administrator' );
 ok( false === sn_beacon_owner_current_user_excluded(), 'status: logged-out viewer is not excluded' );
 
 // 5) Role list + sanitization.
@@ -133,6 +127,7 @@ ok( isset( $roles['administrator'] ) && 'Administrator' === $roles['administrato
 ok( array( 'administrator', 'editor' ) === sn_beacon_sanitize_exclude_roles( array( 'administrator', 'editor', 'nonsense_role' ) ), 'sanitize drops unknown roles, preserves order' );
 ok( array( 'administrator' ) === sn_beacon_sanitize_exclude_roles( array( 'administrator', 'administrator' ) ), 'sanitize de-dupes' );
 ok( array() === sn_beacon_sanitize_exclude_roles( 'not-an-array' ), 'sanitize handles non-array input' );
+ok( array( 'editor', 'author' ) === sn_beacon_sanitize_exclude_roles( array( 3 => 'nonsense_role', 7 => 'Editor', 9 => 'author', 12 => 'editor' ) ), 'sanitize returns a list, numbered from 0' );
 
 
 // 6) Owner-device cookie (sn_owner): set at login for excluded users only.

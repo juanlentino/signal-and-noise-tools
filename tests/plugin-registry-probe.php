@@ -152,16 +152,11 @@ ok( recorded(), 'the anomaly is still recorded' );
 ok( array( 'plugins/plugins' ) === $GLOBALS['snt_cache_dels'], 'and the poisoned cache is dropped in the same pass' );
 
 echo "\nGroup 7: the dependency cannot silently disappear\n";
-// snt_plugin_registry_repair() is called from inc/wp-update-integration.php
-// behind a function_exists guard. If the probe were ever dropped from the
-// loader that guard would degrade to a silent no-op - the exact failure this
-// whole issue is about - so pin that BOTH files are required.
+// The watchdog calls snt_plugin_registry_repair() from inc/plugin-registry-probe.php
+// (tests/wp-update-cache-watchdog.php runs both), so BOTH files are required.
 $boot = (string) file_get_contents( dirname( __DIR__ ) . '/signal-and-noise-tools.php' );
 ok( false !== strpos( $boot, "inc/plugin-registry-probe.php" ), 'the probe is required by the plugin bootstrap' );
 ok( false !== strpos( $boot, "inc/wp-update-integration.php" ), 'the update watchdog is required by the plugin bootstrap' );
-require_once __DIR__ . '/lib/inc-population.php';
-$watchdog = snt_test_wp_update_integration_src(); // the module and its parts files (split 2026-10-15)
-ok( false !== strpos( $watchdog, 'snt_plugin_registry_repair' ), 'the watchdog calls the repair after clearing the plugin cache' );
 
 echo sprintf( "\nResult: %d passed, %d failed.\n", $pass, $fail );
 exit( $fail > 0 ? 1 : 0 );

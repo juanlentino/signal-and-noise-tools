@@ -247,17 +247,7 @@ function sn_admin_mcp_status_state() {
 	} elseif ( ! function_exists( 'sn_mcp_rw_bound_uuid' ) || '' === sn_mcp_rw_bound_uuid() ) {
 		$rw_state = 'inactive';
 	} else {
-		$bound_uuid     = sn_mcp_rw_bound_uuid();
-		$passwords      = class_exists( 'WP_Application_Passwords' )
-			? (array) WP_Application_Passwords::get_user_application_passwords( get_current_user_id() )
-			: array();
-		$bound_password = null;
-		foreach ( $passwords as $pw ) {
-			if ( is_array( $pw ) && ! empty( $pw['uuid'] ) && hash_equals( (string) $pw['uuid'], $bound_uuid ) ) {
-				$bound_password = $pw;
-				break;
-			}
-		}
+		$bound_password = sn_admin_mcp_rw_binding_state()['bound_password'];
 		if ( null !== $bound_password ) {
 			$rw_state     = 'bound';
 			$rw_name      = (string) ( $bound_password['name'] ?? '' );

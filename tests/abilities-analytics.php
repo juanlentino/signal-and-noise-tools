@@ -37,8 +37,8 @@ ok( isset( $ae['permission_callback'] ) && $ae['permission_callback'] === 'snt_a
 // ─── Phase A (spec §4): output-schema contract for get-analytics-summary ─────
 // The FULL field set, pinned in response order (array_merge($legacy, $derived,
 // exact_metrics_since) inside sn_analytics_range_totals()). ADDITIVE ONLY:
-// the legacy quartet keeps its exact names + never-null types — Desktop Mode
-// normalizes these schemas at desktop_mode_ai_tools, so a rename/removal is a
+// the legacy quartet keeps its exact names + never-null types — this plugin
+// normalizes these schemas at openstation_ai_tools, so a rename/removal is a
 // breaking change there. Nullable unions mirror where the derive layer can
 // return null ("never measured" — never a fabricated 0).
 

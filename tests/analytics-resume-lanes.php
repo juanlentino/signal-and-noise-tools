@@ -33,11 +33,9 @@ $root = dirname( __DIR__ );
 require_once $root . '/inc/analytics-render-helpers.php';
 require_once $root . '/inc/analytics-panels.php';
 require_once $root . '/inc/analytics-resume-lanes.php';
-require_once $root . '/apps/sn-analytics/parts/painters/view-links.php';
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
 $classic = static function () { ob_start(); snt_analytics_render_resume_lanes( '2026-10-01', '2026-10-31' ); snt_an_flush_empty_fold(); return (string) ob_get_clean(); };
-$native  = static fn() => SignalNoise\OpenStationHost\Analytics\Painters\paint_resume_lanes( array( 'from' => '2026-10-01', 'to' => '2026-10-31' ) );
 
 echo "\nGroup: the one résumé (2026-11-12): the panel keeps the history\n";
 $emitted = (string) file_get_contents( $root . '/inc/resume-page-bands.php' ) . file_get_contents( $root . '/inc/resume-page-lanes.php' );
@@ -51,18 +49,17 @@ ok( array( 'resume_lane' ) === $GLOBALS['asked']['dimensions'] && '2026-10-01' =
 ok( 2 === count( $m ) && 'music' === $m[0]['lane'] && 'operations' === $m[1]['lane'], 'both lanes, (unknown) dropped' );
 ok( 12 === $m[0]['views'] && 0 === $m[0]['switches'] && 7 === $m[0]['hunks'] && 3 === $m[1]['switches'] && 0 === $m[1]['hunks'], 'views and clicks land on their lane' );
 
-echo "\nGroup: classic and native render both lanes\n";
-foreach ( array( 'classic' => $classic(), 'native' => $native() ) as $k => $html ) {
-	ok( false !== strpos( $html, 'Résumé lanes' ) && false !== strpos( $html, 'Music' ) && false !== strpos( $html, 'Operations' ), "$k: titled, both lanes" );
-	ok( false !== strpos( $html, '1m 05s' ) && false !== strpos( $html, '72%' ), "$k: time and scroll per view" );
-	ok( false === strpos( $html, '900' ) && false === strpos( $html, '/r/' ) && false === strpos( $html, "\u{2014}" ), "$k: no (unknown) row, no link code, no em dash" );
-}
+echo "\nGroup: the panel renders both lanes\n";
+$html = $classic();
+ok( false !== strpos( $html, 'Résumé lanes' ) && false !== strpos( $html, 'Music' ) && false !== strpos( $html, 'Operations' ), 'titled, both lanes' );
+ok( false !== strpos( $html, '1m 05s' ) && false !== strpos( $html, '72%' ), 'time and scroll per view' );
+ok( false === strpos( $html, '900' ) && false === strpos( $html, '/r/' ) && false === strpos( $html, "\u{2014}" ), 'no (unknown) row, no link code, no em dash' );
 $GLOBALS['rows'] = new WP_Error( 'x', 'older than 90 days' );
-ok( false !== strpos( $classic(), 'older than 90 days' ) && false !== strpos( $native(), 'older than 90 days' ), 'a refused read says why, never an empty table' );
+ok( false !== strpos( $classic(), 'older than 90 days' ), 'a refused read says why, never an empty table' );
 
 echo "\nGroup: owner only\n";
 $GLOBALS['admin'] = false;
-ok( null === sn_resume_lanes_read( 'a', 'b' ) && '' === $classic() && '' === $native(), 'nothing for a non-admin, classic or native' );
+ok( null === sn_resume_lanes_read( 'a', 'b' ) && '' === $classic(), 'nothing for a non-admin' );
 foreach ( glob( $root . '/inc/public-stats*.php' ) as $f ) {
 	$src = (string) file_get_contents( $f );
 	ok( false === strpos( $src, 'resume_lane' ) && false === strpos( $src, 'resume_hunk' ) && false === strpos( $src, 'sn_resume_lanes' ), 'public stats untouched: ' . basename( $f ) );

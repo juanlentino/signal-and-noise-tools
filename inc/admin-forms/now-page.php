@@ -10,8 +10,8 @@
  * before; data layer, sync engine, and migrations untouched. Since v9.19.0
  * /now is a real CMS Page regenerated on every save: this form is the editor,
  * the Page is the rendered artifact + Excerpt/SEO surface. Zero rows clears
- * (theme file content returns); rows that cannot survive the text format are
- * refused, never mis-filed — the page is never silently blanked.
+ * the stored document and leaves the Page as it is; rows that cannot survive
+ * the text format are refused, never mis-filed: the page is never silently blanked.
  *
  * Repeatable-row mechanics ride assets/resume-admin.js (self-gating, loaded
  * on every SN admin page) and the sn_rsm_* helpers from admin-forms/

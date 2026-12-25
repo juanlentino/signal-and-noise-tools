@@ -60,6 +60,11 @@ $inline = snt_kit_form( 'owner_device_revoke_all', '', array( 'submit' => 'Revok
 ok( 1 === preg_match( '#^<os-form class="snt-form snt-form--inline"[^>]*os-confirm-danger[ >]#', $inline ) && false !== strpos( $inline, 'submit-label="Revoke all devices"' ) && false !== strpos( $inline, 'value="sn_owner_device_revoke_all"' ), 'inline form: the class, the danger confirm, the action and nonce kept' );
 ok( false === strpos( snt_kit_form( 'x', '' ), 'snt-form--inline' ), 'a form is not inline unless asked' );
 
+// ── snt_kit_form( confirm_title, confirm_label, busy ).
+$asks = snt_kit_form( 'x', '', array( 'confirm' => 'Sure?', 'confirm_title' => 'Delete "it"?', 'confirm_label' => 'Delete', 'busy' => true ) );
+ok( 1 === preg_match( '#^<os-form [^>]*os-confirm="Sure\?" os-confirm-title="Delete &quot;it&quot;\?" os-confirm-label="Delete" busy>#', $asks ), 'a form carries its confirm title and label, escaped, and busy: ' . $asks );
+ok( 0 === preg_match( '#os-confirm|busy#', snt_kit_form( 'x', '' ) ), 'a form neither asks nor is busy unless told' );
+
 // ── The CSS the two defects were fixed with.
 $css = (string) file_get_contents( dirname( __DIR__ ) . '/assets/os-app.css' );
 $rule = static function ( $selector ) use ( $css ) {

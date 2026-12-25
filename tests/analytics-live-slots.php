@@ -204,7 +204,6 @@ ok( 0 === sn_analytics_live_slot_param( '1791489901' ) && 0 === sn_analytics_liv
 $GLOBALS['o'] = array();
 ok( false !== strpos( sn_analytics_live_slots_html( array() ), 'No slots stored yet' ), 'an empty store says so' );
 ok( false !== strpos( sn_analytics_live_admin_html( $get ), 'sn-live-admin__past' ), 'the admin Right now block carries the grid' );
-ok( false !== strpos( (string) file_get_contents( $root . '/apps/sn-analytics/parts/painters/view-overview.php' ), "sn_analytics_live_admin_html( (array) ( \$ctx['get']" ), 'the native Overview hands the block its window state' );
 ok( false !== strpos( (string) file_get_contents( $root . '/inc/analytics-realtime.php' ), 'sn_analytics_live_slots_step( $hour )' ), 'the realtime refresh runs the step on the hour it read' );
 
 echo "\nGroup: the past 24 hours as a compact heat grid\n";

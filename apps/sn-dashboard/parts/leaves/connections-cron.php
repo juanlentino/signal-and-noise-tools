@@ -337,35 +337,6 @@ function cron_filter_rows( array $rows, $filter ) {
 }
 
 /**
- * The glance hero: the same three cards the classic leaf builds
- * (snt_cron_glance_cards(), inc/cron-dashboard-admin.php), as stat tiles.
- *
- * @param array<int,array<string,mixed>> $rows From snt_cron_get_events_impl().
- * @return string
- */
-function cron_glance_html( array $rows ) {
-	$cards = function_exists( 'snt_cron_glance_cards' ) ? \snt_cron_glance_cards( $rows ) : array();
-	$out   = array();
-	foreach ( (array) $cards as $card ) {
-		if ( ! is_array( $card ) ) {
-			continue;
-		}
-		$kind    = isset( $card['pill']['kind'] ) ? (string) $card['pill']['kind'] : '';
-		// `meta_html` arrives pre-escaped (a contract of snt_cron_glance_cards()):
-		// decode + strip it back to plain text before handing it to
-		// snt_kit_stat()'s caption, which escapes attributes itself — otherwise
-		// any future card whose meta_html carries an entity or a tag would be
-		// escaped twice, or render literal markup.
-		$caption = html_entity_decode( strip_tags( (string) ( $card['meta_html'] ?? '' ) ), ENT_QUOTES, 'UTF-8' );
-		if ( '' === $caption && isset( $card['pill']['text'] ) ) {
-			$caption = (string) $card['pill']['text'];
-		}
-		$out[] = \snt_kit_stat( (string) ( $card['value'] ?? '' ), (string) ( $card['label'] ?? '' ), $caption, $kind );
-	}
-	return \snt_kit_section( __( 'Cron at a glance', 'signal-and-noise-tools' ), \snt_kit_grid( $out, 160, 10 ) );
-}
-
-/**
  * The leaf.
  *
  * The classic Heartbeat client's last-fired refresh is the runtime's own
@@ -415,7 +386,7 @@ function paint_connections_cron( array $ctx ) {
 		\snt_kit_esc( number_format_i18n( $count ) )
 	) . '</p>';
 	$filter = isset( $ctx['state'] ) && is_object( $ctx['state'] ) ? (string) $ctx['state']->get( 'filter' ) : '';
-	return $refresh . cron_glance_html( $rows ) . cron_events_fold_html( $rows, $filter, $hint ) . $settings;
+	return $refresh . \snt_kit_section( __( 'Cron at a glance', 'signal-and-noise-tools' ), \snt_kit_glance( \snt_cron_glance_cards( $rows ) ) ) . cron_events_fold_html( $rows, $filter, $hint ) . $settings;
 }
 
 add_filter(

@@ -111,13 +111,12 @@ function citations_table( array $rows, $total = 0 ) {
 
 /**
  * One small form: forget a claim that is shown to nobody (classic twin in
- * `sn_admin_render_citations_section()`). '' when no listed claim qualifies.
+ * `sn_admin_render_citations_section()`). '' when no claim qualifies; it offers
+ * every forgettable claim, not only the listed 100.
  *
- * @param array<int,object> $rows The listed claims.
  * @return string
  */
-function citations_forget_form( array $rows ) {
-	unset( $rows ); // the form reads every forgettable claim, not only the listed 100.
+function citations_forget_form() {
 	$options = function_exists( 'sn_cit_forgettable_all' ) ? \sn_cit_forgettable_all() : array();
 	if ( array() === $options ) {
 		return '';
@@ -129,12 +128,10 @@ function citations_forget_form( array $rows ) {
 	// Nothing preselected, and the field is required (2026-10-12): the newest
 	// claim was preselected and the confirm cannot name it, so a press could
 	// forget a claim nobody chose. The Tags merge picker's shape.
-	$inner = \snt_kit_field( 'select', 'claim', __( 'Forget a claim', 'signal-and-noise-tools' ), '', array( 'options' => $opts, 'placeholder' => __( 'Choose a claim', 'signal-and-noise-tools' ), 'required' => true, 'hint' => __( 'Only asserted and unverified claims can be forgotten. If the source sends its webmention again, it is a new claim.', 'signal-and-noise-tools' ) ) )
-		. \snt_kit_field( 'hidden', 'action', '', \snt_kit_hook_action( 'citation_forget' ) )
-		. \snt_kit_field( 'hidden', '_wpnonce', '', \snt_kit_nonce( 'citation_forget' ) );
-	return \snt_kit_tag(
-		'os-form',
-		array( 'class' => 'snt-form', 'os-action' => 'post', 'submit-label' => __( 'Forget this claim', 'signal-and-noise-tools' ), 'show-reset' => 'false', 'os-confirm' => __( 'The claim selected in "Forget a claim" is deleted. If the source sends its webmention again, it is recorded as a new claim.', 'signal-and-noise-tools' ), 'os-confirm-title' => __( 'Forget this claim?', 'signal-and-noise-tools' ), 'os-confirm-label' => __( 'Forget', 'signal-and-noise-tools' ), 'os-confirm-danger' => true ),
-		$inner
+	$inner = \snt_kit_field( 'select', 'claim', __( 'Forget a claim', 'signal-and-noise-tools' ), '', array( 'options' => $opts, 'placeholder' => __( 'Choose a claim', 'signal-and-noise-tools' ), 'required' => true, 'hint' => __( 'Only asserted and unverified claims can be forgotten. If the source sends its webmention again, it is a new claim.', 'signal-and-noise-tools' ) ) );
+	return \snt_kit_form(
+		'citation_forget',
+		$inner,
+		array( 'submit' => __( 'Forget this claim', 'signal-and-noise-tools' ), 'confirm' => __( 'The claim selected in "Forget a claim" is deleted. If the source sends its webmention again, it is recorded as a new claim.', 'signal-and-noise-tools' ), 'confirm_title' => __( 'Forget this claim?', 'signal-and-noise-tools' ), 'confirm_label' => __( 'Forget', 'signal-and-noise-tools' ), 'danger' => true )
 	);
 }

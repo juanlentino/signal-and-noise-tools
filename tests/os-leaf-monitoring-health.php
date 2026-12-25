@@ -184,19 +184,6 @@ $__ae  = strpos( $kit, 'heading="Also scanned, shown elsewhere"' );
 ok( false !== $__hr && $__hr < $__pc && $__pc < $__ae && $__ae < $__end, 'rich scan: Could not run, Passing checks and Also scanned share one row, in that order' );
 ok( 1 === substr_count( $kit, 'class="snt-hint snt-ledger-more"' ), 'rich scan: exactly one "+N more" line, under the one capped table (Alpha, 52 rows); Beta (1) and Missing alt (2) carry none' );
 
-// ── The advisory card (unreachable from health_data(): every advisory key is
-// worklist-surfaced) still paints a capped ledger, never a fold.
-$hx_adv_rows = array();
-for ( $i = 0; $i < 60; $i++ ) {
-	$hx_adv_rows[] = array( 'subject_label' => 'Tag ' . $i, 'note' => 'undescribed', 'edit_url' => '' );
-}
-$hx_adv = \SignalNoise\OpenStationHost\Dashboard\Leaves\health_finding_card_html( 'tag_hygiene', array( 'label' => 'Tag hygiene', 'count' => 60, 'fix_hint' => 'Describe each tag.', 'findings' => $hx_adv_rows ), true, false );
-$hx_adv_t = snt_leaf_tables( $hx_adv );
-ok( array() === snt_leaf_folds( $hx_adv ) && 1 === count( $hx_adv_t ) && 50 === count( $hx_adv_t[0]['data'] ) && false !== strpos( $hx_adv, '+10 more advisories: re-run scan after fixing the top batch.' ) && false !== strpos( $hx_adv, '>60 advisories</os-badge>' ), 'advisory card: no fold; the count (was the "Show 60 advisories" fold heading) on the badge, a ledger of the first 50 and a "+10 more" line' );
-ok( false !== strpos( $hx_adv, '<p class="snt-prose">Describe each tag.</p>' ) && strpos( $hx_adv, 'Describe each tag.' ) < strpos( $hx_adv, '<os-table' ), 'advisory card: the ledger is led by its sentence' );
-$hx_adv3 = \SignalNoise\OpenStationHost\Dashboard\Leaves\health_finding_card_html( 'tag_hygiene', array( 'label' => 'Tag hygiene', 'count' => 3, 'findings' => array_slice( $hx_adv_rows, 0, 3 ) ), true, false );
-ok( array() === snt_leaf_folds( $hx_adv3 ) && false === strpos( $hx_adv3, 'snt-ledger-more' ), 'advisory card at or under the cap: no "+N more" line' );
-
 // ── Escaping: a hostile subject/note never reaches the markup raw.
 ok( false === strpos( $kit, '<script>' ) && false === strpos( $kit, '<b>title</b>' ), 'rich scan: a hostile finding subject/note is escaped' );
 
@@ -227,7 +214,7 @@ function hx_find( array $tables, $subject ) {
 }
 // #1624 acceptance: a real table, no hand-rolled header, a card on a phone.
 ok( false !== strpos( $kit, '<os-table' ) && 0 === substr_count( $kit, 'role="columnheader"' ) && 0 === substr_count( $kit, 'role="row"' ), '#1624: the findings are an os-table, with no hand-rolled header row (the passing-checks chip row is not a table, see #1600)' );
-ok( 3 === substr_count( $kit, 'data-snt-stack-on-phone' ), '#1624: every findings table is marked to stack on a phone' );
+ok( 3 === substr_count( $kit, ' stack-on-phone' ), '#1624: every findings table is marked to stack on a phone' );
 list( $hx_t, $hx_r ) = hx_find( $hx_tables, 'Post 0' );
 ok( null !== $hx_r && '<os-code>Post 0</os-code>' === snt_leaf_cell_html( $hx_t, $hx_r['subject'] ) && 'missing width' === $hx_r['note'] && '<os-button class="snt-link" variant="link" os-action="door" os-arg-url="https://example.test/wp-admin/post.php?post=0&amp;action=edit">Edit</os-button>' === snt_leaf_cell_html( $hx_t, $hx_r['edit'] ), 'no provider: a finding is a row of subject, note and an Edit door (the URL is a link, not text)' );
 ok( false === strpos( $kit, 'data-snt-suggest' ) && false !== strpos( $classic, 'Missing alt' ) && false === strpos( $classic, 'data-snt-suggest' ), 'no provider: no Suggest button on either leaf' );

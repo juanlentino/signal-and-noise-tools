@@ -7,8 +7,7 @@
  * Request" custom event to the SN collector (the Cloudflare Worker's
  * `/_sn/px`) so feed traffic surfaces in Analytics → Events alongside the
  * rest of the first-party analytics. Renders a 30-day count widget on the WP
- * admin dashboard and a full settings/stats tab under
- * Appearance → Signal & Noise → RSS.
+ * admin dashboard and a full settings/stats tab in the plugin's admin pages.
  *
  * v6.20.0: repointed from Plausible (`/api/event`) to the first-party
  * collector, finishing the Plausible retirement begun in v6.0.0. The event

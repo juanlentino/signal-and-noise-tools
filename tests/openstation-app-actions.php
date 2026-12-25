@@ -80,6 +80,11 @@ namespace {
 		define( $name, is_numeric( $pm[1] ) ? (int) $pm[1] : $pm[1] );
 	}
 
+	// The booking helper comes from the source too: its file paints a wp-admin tab at load.
+	$parts_src = (string) file_get_contents( __DIR__ . '/../inc/cloudflare-purge-tab-parts.php' );
+	if ( ! preg_match( '/^function sn_cf_schedule_probe\(.*?^}/ms', $parts_src, $pm ) ) { echo "FAIL: sn_cf_schedule_probe not found in inc/cloudflare-purge-tab-parts.php\n"; exit( 1 ); }
+	eval( $pm[0] );
+
 	// ── WordPress, flat ──────────────────────────────────────────────
 	$GLOBALS['__filters'] = array();
 	function add_filter( $hook, $cb, $prio = 10, $args = 1 ) { $GLOBALS['__filters'][ $hook ][] = $cb; return true; }
@@ -133,7 +138,7 @@ namespace {
 	$GLOBALS['__scheduled'] = array(); $GLOBALS['__unscheduled'] = array(); $GLOBALS['__next'] = array();
 	function wp_next_scheduled( $hook, $args = array() ) { return $GLOBALS['__next'][ (int) ( $args[0] ?? 0 ) ] ?? false; }
 	function wp_unschedule_event( $timestamp, $hook, $args = array(), $wp_error = false ) { $GLOBALS['__unscheduled'][] = array( (int) $timestamp, (string) $hook, (array) $args ); return true; }
-	function wp_schedule_single_event( $timestamp, $hook, $args = array(), $wp_error = false ) { $GLOBALS['__scheduled'][] = array( (int) $timestamp, (string) $hook, (array) $args ); return true; }
+	function wp_schedule_single_event( $timestamp, $hook, $args = array(), $wp_error = false ) { $GLOBALS['__scheduled'][] = array( (int) $timestamp, (string) $hook, (array) $args ); return empty( $GLOBALS['__schedule_refuses'] ); }
 	$GLOBALS['__options'] = array();
 	function update_option( $option, $value, $autoload = null ) { $GLOBALS['__options'][] = (string) $option; return true; }
 	function get_option( $option, $default_value = false ) { return $default_value; }
@@ -308,6 +313,12 @@ namespace {
 	ok( 2 === count( $GLOBALS['__scheduled'] ) && array( 11 ) === $GLOBALS['__scheduled'][0][2] && array( 12 ) === $GLOBALS['__scheduled'][1][2] && SN_CF_PROBE_HOOK === $GLOBALS['__scheduled'][0][1], '   ...and one probe is scheduled per note, with that note\'s id as the single argument' );
 	ok( abs( $GLOBALS['__scheduled'][0][0] - ( $now + SN_CF_PROBE_DELAY ) ) <= 1, '   ...at the same delay the save hook uses' );
 	ok( ! in_array( SN_CF_PROBE_LOG_OPT, $GLOBALS['__options'], true ), 'the purge NEVER writes the probe log: the verdict is measured later, never a row the button wrote (v13.87.2)' );
+
+	$GLOBALS['__schedule_refuses'] = true;
+	$os = new \OpenStation\App\Os();
+	$app->actions['purge']( st( $app ), $os, array( 'item' => '11' ) );
+	ok( array( 'Purge dispatched for 3 URLs.' ) === $os->toasts, 'a probe core did not book is not promised: ' . implode( ' | ', $os->toasts ) );
+	$GLOBALS['__schedule_refuses'] = false;
 
 	$GLOBALS['__purged'] = array();
 	$GLOBALS['__purge_urls'][21] = array();

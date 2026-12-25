@@ -14,8 +14,8 @@
 require_once __DIR__ . '/lib/os-leaf-harness.php';
 
 // ── A minimal $wpdb stand-in: get_results() answers either the counts query
-// or the claims query by sniffing the SQL, exactly as the classic renderer
-// issues them; get_var() answers the never-checked count.
+// or the claims query by sniffing the SQL, and honors the claims query's LIMIT;
+// get_var() answers the never-checked count.
 class SNT_Citations_Test_WPDB {
 	public $prefix = 'wp_';
 	public $counts_rows = array();
@@ -27,9 +27,13 @@ class SNT_Citations_Test_WPDB {
 			return $this->counts_rows;
 		}
 		if ( false !== strpos( $sql, 'ORDER BY first_seen_gmt' ) ) {
-			return $this->claim_rows;
+			return array_slice( $this->claim_rows, 0, (int) substr( $sql, strpos( $sql, 'LIMIT ' ) + 6 ) );
 		}
 		return array();
+	}
+
+	public function prepare( $sql, ...$args ) {
+		return vsprintf( $sql, $args );
 	}
 
 	public function get_var( $sql ) {
@@ -202,7 +206,7 @@ $cit_table = snt_leaf_tables( $kit )[0] ?? array( 'columns' => array(), 'data' =
 $cit_http  = array_column( $cit_table['data'], 'http' );
 ok( in_array( '404', $cit_http, true ), 'rich fixture: the 404 status is printed in the HTTP field' );
 ok( in_array( 'No response', $cit_http, true ) && ! in_array( '0', $cit_http, true ) && ! in_array( '—', $cit_http, true ), 'rich fixture: the zero-status row says "No response" in words, not "0" or a dash a screen reader skips' );
-ok( array( 'Tier', 'Source', 'Cites', 'First seen', 'Last checked', 'HTTP', 'On the note' ) === array_column( $cit_table['columns'], 'label' ) && false === strpos( $kit, '<os-card compact' ) && false !== strpos( $kit, 'data-snt-stack-on-phone' ), '#1624: the classic table\'s seven columns as one os-table, not a card per claim; stacks on a phone' );
+ok( array( 'Tier', 'Source', 'Cites', 'First seen', 'Last checked', 'HTTP', 'On the note' ) === array_column( $cit_table['columns'], 'label' ) && false === strpos( $kit, '<os-card compact' ) && false !== strpos( $kit, ' stack-on-phone' ), '#1624: the classic table\'s seven columns as one os-table, not a card per claim; stacks on a phone' );
 // Owner approval: the verified row (id 1) waits; both surfaces say so in words
 // and offer the same choice. The native button sits under the table, as on
 // Your devices: a whole os-form is not a slot-cell control.

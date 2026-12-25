@@ -441,19 +441,43 @@ function snt_sn_apply_plan_changes( $content, $changes ) {
 }
 
 /**
+ * Why a live write to this post must wait, or null. WordPress publishes a
+ * scheduled post on any write once its time is under a minute away or past.
+ *
+ * @param WP_Post|object $post The post BEFORE the write.
+ * @return WP_Error|null
+ */
+function snt_sn_apply_schedule_overdue_error( $post ) {
+	$minute = defined( 'MINUTE_IN_SECONDS' ) ? MINUTE_IN_SECONDS : 60;
+	if ( 'future' !== (string) $post->post_status || strtotime( (string) $post->post_date_gmt ) - strtotime( gmdate( 'Y-m-d H:i:s' ) ) >= $minute ) {
+		return null;
+	}
+	return new WP_Error(
+		'snt_sn_apply_schedule_overdue',
+		sprintf(
+			/* translators: %s: the post's scheduled datetime (GMT) */
+			__( 'This scheduled post is overdue (post_date_gmt %s has passed or is under a minute away, and WP-Cron has not published it yet). Writing now would trip WordPress core\'s own status resolution and publish it early as a side effect — refused. Wait for cron to publish it (or publish it deliberately), then retry with a fresh fingerprint.', 'signal-and-noise-tools' ),
+			(string) $post->post_date_gmt
+		),
+		array( 'status' => 409 )
+	);
+}
+
+/**
  * Write new content to a post while GUARANTEEING its schedule survives.
  *
  * Extracted verbatim from snt_sn_apply_block_edit_impl() so the batch path
  * cannot drift from the single path on the one guarantee where drift is a
  * disaster rather than an inconsistency: a scheduled note publishing early as
  * a side effect of an edit. The block edits, both batches, sentence_replace,
- * link_reshape and unlink share this ONE implementation. The refusal and
- * violation strings are kept BYTE-IDENTICAL, because the existing block-edit
- * suite asserts against them and a reworded safety message is a silent test
- * change dressed up as a copy-edit.
+ * drift_replace, emdash_replace, link_reshape and unlink share this ONE
+ * implementation. The refusal and violation strings are kept BYTE-IDENTICAL,
+ * because the existing block-edit suite asserts against them and a reworded
+ * safety message is a silent test change dressed up as a copy-edit.
  *
  * Three parts, each earned by a real failure:
- *   1. An OVERDUE 'future' post refuses UP FRONT — core coerces an explicit
+ *   1. An OVERDUE 'future' post refuses UP FRONT, by
+ *      snt_sn_apply_schedule_overdue_error() — core coerces an explicit
  *      'future' to 'publish' within a minute of post_date_gmt, and a restore
  *      would be coerced identically, so the only honest move is to not write.
  *   2. The write passes status and dates EXPLICITLY.
@@ -470,7 +494,7 @@ function snt_sn_apply_plan_changes( $content, $changes ) {
  * @param string         $new_content    Content to write.
  * @param callable|null  $write_callback Revision-mode seam; when callable the
  *                                       live row is never touched.
- * @return true|WP_Error
+ * @return true|WP_Error A failed write carries the failure's own sentence as `cause` in its data.
  */
 function snt_sn_apply_write_preserving_schedule( $post, $new_content, $write_callback = null ) {
 	$post_id         = (int) $post->ID;
@@ -478,18 +502,9 @@ function snt_sn_apply_write_preserving_schedule( $post, $new_content, $write_cal
 	$before_date     = (string) $post->post_date;
 	$before_date_gmt = (string) $post->post_date_gmt;
 
-	$minute = defined( 'MINUTE_IN_SECONDS' ) ? MINUTE_IN_SECONDS : 60;
-	if ( ! is_callable( $write_callback ) && 'future' === $before_status
-		&& ( strtotime( $before_date_gmt ) - strtotime( gmdate( 'Y-m-d H:i:s' ) ) < $minute ) ) {
-		return new WP_Error(
-			'snt_sn_apply_schedule_overdue',
-			sprintf(
-				/* translators: %s: the post's scheduled datetime (GMT) */
-				__( 'This scheduled post is overdue (post_date_gmt %s has passed or is under a minute away, and WP-Cron has not published it yet). Writing now would trip WordPress core\'s own status resolution and publish it early as a side effect — refused. Wait for cron to publish it (or publish it deliberately), then retry with a fresh fingerprint.', 'signal-and-noise-tools' ),
-				$before_date_gmt
-			),
-			array( 'status' => 409 )
-		);
+	$overdue = is_callable( $write_callback ) ? null : snt_sn_apply_schedule_overdue_error( $post );
+	if ( $overdue ) {
+		return $overdue;
 	}
 
 	if ( is_callable( $write_callback ) ) {
@@ -515,7 +530,7 @@ function snt_sn_apply_write_preserving_schedule( $post, $new_content, $write_cal
 	}
 	if ( is_wp_error( $result ) ) {
 		/* translators: %s is the error message from the write step */
-		return new WP_Error( 'snt_sn_apply_write_failed', sprintf( __( 'Write failed: %s', 'signal-and-noise-tools' ), $result->get_error_message() ), array( 'status' => 500 ) );
+		return new WP_Error( 'snt_sn_apply_write_failed', sprintf( __( 'Write failed: %s', 'signal-and-noise-tools' ), $result->get_error_message() ), array( 'status' => 500, 'cause' => $result->get_error_message() ) );
 	}
 
 	$strict_schedule = ( 'future' === $before_status );

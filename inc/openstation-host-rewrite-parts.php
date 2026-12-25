@@ -100,8 +100,8 @@ function snt_os_host_admin_bootstrap() {
 /**
  * The one rewrite pass. See the spec's table; the branches are in that order.
  *
- * What is NOT touched, and why each: a `#fragment`-only link (the composite
- * Identity & SEO leaf's section tabs are admin.js's job, in-page); `mailto:`,
+ * What is NOT touched, and why each: a `#fragment`-only link (it stays
+ * in the page); `mailto:`,
  * `tel:`, `javascript:`; and anything already carrying `os-action` (a second
  * pass must be a no-op).
  *

@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/settings-analytics-parts.php'; // the line the leaves keep.
 require_once __DIR__ . '/monitoring-analytics-settings.php'; // the collector and the roles kept out.
 require_once __DIR__ . '/monitoring-analytics-tuning.php'; // engine tuning and session funnels.
-require_once __DIR__ . '/monitoring-rss.php'; // rss_form(), the feed tracking form and the tracker's notice.
+require_once __DIR__ . '/monitoring-rss.php'; // the feed tracking form and the tracker's notice.
 require_once __DIR__ . '/monitoring-machine-readers-parts.php'; // machine_readers_url_form_html().
 require_once __DIR__ . '/monitoring-insights-setup.php'; // insights_weekly_form_html().
 

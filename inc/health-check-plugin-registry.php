@@ -65,15 +65,6 @@ function sn_health_check_plugin_registry() {
 	$label    = 'Plugin registry';
 	$fix_hint = 'Every active plugin must appear in get_plugins(). A plugin whose file is still on disk but missing from the registry means the object cache is serving a stale plugin list: run `wp cache flush`. Do not open wp-admin/plugins.php before flushing: core deactivates every active plugin it cannot validate when that screen loads. A plugin whose file is gone should be deactivated.';
 
-	if ( ! function_exists( 'get_plugins' ) && defined( 'ABSPATH' ) && file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
-		require_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-	if ( ! function_exists( 'get_plugins' ) || ! function_exists( 'validate_plugin' ) ) {
-		// NOT a pass: nothing was compared, and a poisoned registry would
-		// produce the same zero findings.
-		return sn_health_pack_check( $label, array(), $fix_hint, 'get_plugins() is unavailable in this context' );
-	}
-
 	$active = get_option( 'active_plugins' );
 	if ( ! is_array( $active ) ) {
 		return sn_health_pack_check( $label, array(), $fix_hint, 'the active_plugins option is unreadable' );

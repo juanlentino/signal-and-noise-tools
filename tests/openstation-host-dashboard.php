@@ -884,10 +884,10 @@ namespace {
 
 	echo "\nGroup 10: the manual dock item is gone\n";
 	$dock = file_get_contents( __DIR__ . '/../inc/desktop-mode-dock.php' );
-	ok( false === strpos( $dock, "'id'      => 'sn-dashboard'" ) && false === strpos( $dock, "snt_os_compat_add_filter( 'desktop_mode_dock_items'" ),
+	ok( false === strpos( $dock, "'id'      => 'sn-dashboard'" ) && false === strpos( $dock, "add_filter( 'openstation_dock_items'" ),
 		'inc/desktop-mode-dock.php no longer registers a dock item -- two registrations under one id would be one id naming two things' );
 	ok( function_exists( 'snt_desktop_dock_badge' ) && 2 === snt_desktop_dock_badge(), 'snt_desktop_dock_badge() stays, unchanged, and the app reads it' );
-	ok( false !== strpos( $dock, "'desktop_mode_dock_placement'" ),
+	ok( false !== strpos( $dock, "add_filter( 'openstation_dock_placement'" ),
 		'the placement filter STAYS: without it the shell auto-imports our add_menu_page() entry as a second tile' );
 	ok( false !== strpos( $dock, 'function snt_desktop_admin_url' ),
 		'and so does snt_desktop_admin_url() -- every door that opens the classic page today still opens it' );

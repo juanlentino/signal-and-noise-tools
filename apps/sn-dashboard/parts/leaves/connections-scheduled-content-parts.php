@@ -277,27 +277,3 @@ function scheduled_content_swaps_html( array $pairs ) {
 		__( 'Two scheduled containers on the same page whose windows meet at one instant: the current version hides and the new version reveals together, with a single edge purge.', 'signal-and-noise-tools' )
 	);
 }
-
-/**
- * The first-glance hero: same cards as snt_schedule_glance_cards() (defined
- * in the classic file — reused verbatim, it is already pure data), inside the
- * classic's own landmark (`<section aria-label="Scheduled content at a
- * glance">`) so it keeps its accessible name.
- *
- * @param array<int,array<string,mixed>> $cards From snt_schedule_glance_cards().
- * @return string
- */
-function scheduled_content_glance_html( array $cards ) {
-	$out = array();
-	foreach ( $cards as $card ) {
-		if ( ! is_array( $card ) ) {
-			continue;
-		}
-		$out[] = \snt_kit_stat( (string) ( $card['value'] ?? '' ), (string) ( $card['label'] ?? '' ), (string) ( $card['meta_html'] ?? '' ) );
-	}
-	return \snt_kit_tag(
-		'section',
-		array( 'aria-label' => __( 'Scheduled content at a glance', 'signal-and-noise-tools' ) ),
-		\snt_kit_grid( $out, 160, 10 )
-	);
-}

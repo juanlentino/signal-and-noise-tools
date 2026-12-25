@@ -50,9 +50,9 @@ $dup = $keyed( array( 'same', 'same' ) );
 ok( $dup['data'][0]['go']['slot'] !== $dup['data'][1]['go']['slot'] && 'same' === snt_leaf_cell_html( $dup, $dup['data'][1]['go'] ), 'two rows sharing a key still get distinct slots, so the second is not blank' );
 
 echo "\nGroup 4: phone\n";
-ok( false !== strpos( snt_kit_table( $cols, array(), array( 'stack_on_phone' => true ) ), 'data-snt-stack-on-phone' ), 'stack_on_phone marks the table' );
-ok( false !== strpos( snt_kit_table( $cols, array() ), 'data-snt-stack-on-phone' ), 'so does a table that does not say (the default since 2026-10-25)' );
-ok( false === strpos( snt_kit_table( $cols, array(), array( 'stack_on_phone' => false ) ), 'data-snt-stack-on-phone' ), "only 'stack_on_phone' => false keeps the grid" );
+ok( false !== strpos( snt_kit_table( $cols, array(), array( 'stack_on_phone' => true ) ), ' stack-on-phone' ), 'stack_on_phone marks the table' );
+ok( false !== strpos( snt_kit_table( $cols, array() ), ' stack-on-phone' ), 'so does a table that does not say (the default since 2026-10-25)' );
+ok( false === strpos( snt_kit_table( $cols, array(), array( 'stack_on_phone' => false ) ), ' stack-on-phone' ), "only 'stack_on_phone' => false keeps the grid" );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

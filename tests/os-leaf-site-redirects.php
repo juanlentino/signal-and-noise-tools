@@ -18,9 +18,9 @@
  */
 require_once __DIR__ . '/lib/os-leaf-harness.php';
 
-// The leaf's own readers: the published slug set the 404 suggester ranks.
+// The published slug set the 404 suggester ranks, counted: this leaf never asks for it.
 $GLOBALS['__published'] = array( 1 => 'https://example.test/notes/design-tokens', 2 => 'https://example.test/contact' );
-if ( ! function_exists( 'get_posts' ) ) { function get_posts( $args = array() ) { return array_keys( $GLOBALS['__published'] ); } }
+if ( ! function_exists( 'get_posts' ) ) { function get_posts( $args = array() ) { $GLOBALS['__get_posts'] = ( $GLOBALS['__get_posts'] ?? 0 ) + 1; return array_keys( $GLOBALS['__published'] ); } }
 if ( ! function_exists( 'get_permalink' ) ) { function get_permalink( $id ) { return $GLOBALS['__published'][ (int) $id ] ?? ''; } }
 
 require SNT_PATH . 'inc/redirects-store.php';
@@ -59,8 +59,10 @@ fixture(
 	array( '/notes/desing-tokens' => entry( 7, $t0 ) )
 );
 $classic = snt_leaf_classic_html( 'sn_admin_render_redirects_section' );
+$GLOBALS['__get_posts'] = 0;
 $kit     = snt_leaf_paint( 'site', 'redirects' );
 $kit_ed  = editing( '/first' );
+ok( 0 === $GLOBALS['__get_posts'], 'the leaf reads its rules only: no published-paths query for the 404 log it does not show, got ' . $GLOBALS['__get_posts'] );
 ok( '' !== $kit && '' !== $kit_ed, 'the kit leaf paints, default and editing' );
 ok( array() === snt_leaf_folds( $kit ) && array() === snt_leaf_folds( $kit_ed ), 'no fold in the default or the editing paint: ' . implode( ',', array_merge( snt_leaf_folds( $kit ), snt_leaf_folds( $kit_ed ) ) ) );
 ok( snt_leaf_names( $classic ) === snt_leaf_names( $kit ) && snt_leaf_names( $classic ) === snt_leaf_names( $kit_ed ), 'field names match the classic forms in both paints: ' . implode( ',', snt_leaf_names( $kit ) ) . ' / ' . implode( ',', snt_leaf_names( $kit_ed ) ) . ' (classic: ' . implode( ',', snt_leaf_names( $classic ) ) . ')' );
@@ -102,7 +104,7 @@ ok( false !== strpos( $edit, '<input type="hidden" name="source" value="/first">
 ok( false !== strpos( $edit, '<os-select name="status" value="301"><os-option value="301">301 permanent</os-option><os-option value="302">302 temporary</os-option></os-select>' ), 'the type select offers 301/302 with the current one selected' );
 ok( false !== strpos( $kit_ed, '<os-button variant="ghost" os-action="go" os-arg-sub="redirects" os-arg-anchor="snt-row-' . substr( md5( '/first' ), 0, 12 ) . '">Cancel</os-button>' ), 'Cancel is a go that clears the param and lands back on the row\'s Edit' );
 $delete = form_block( $kit_ed, 'Delete' );
-ok( '' !== $delete && false !== strpos( $delete, '<os-form os-confirm-title="Delete this redirect?" os-confirm-label="Delete" class="snt-form snt-form--inline" os-action="post" submit-label="Delete"' ) && false !== strpos( $delete, 'os-confirm="This redirect will stop working immediately." os-confirm-danger>' ) && false !== strpos( $delete, 'name="action" value="sn_redirect_delete"' ) && false !== strpos( $delete, '<input type="hidden" name="source" value="/first">' ) && before( $kit_ed, 'heading="Editing /first"', 'submit-label="Delete"' ), 'Delete lives in the edit region: it confirms as the classic button did (title, label, question, danger), is the compact one-button form (2026-10-16), and carries the rule' );
+ok( '' !== $delete && false !== strpos( $delete, '<os-form class="snt-form snt-form--inline" os-action="post" submit-label="Delete"' ) && false !== strpos( $delete, 'os-confirm="This redirect will stop working immediately." os-confirm-title="Delete this redirect?" os-confirm-label="Delete" os-confirm-danger>' ) && false !== strpos( $delete, 'name="action" value="sn_redirect_delete"' ) && false !== strpos( $delete, '<input type="hidden" name="source" value="/first">' ) && before( $kit_ed, 'heading="Editing /first"', 'submit-label="Delete"' ), 'Delete lives in the edit region: it confirms as the classic button did (title, label, question, danger), is the compact one-button form (2026-10-16), and carries the rule' );
 ok( 1 === substr_count( $kit_ed, 'heading="Add a redirect"' ) && 2 === substr_count( $kit_ed, '<input type="hidden" name="source" value="/first">' ) && false === strpos( $kit_ed, 'name="source" value="/second"' ), 'while editing the add form stays; only /first is bound, to its update and its delete form' );
 $unknown = editing( '/nope' );
 ok( false === strpos( $unknown, 'submit-label="Save changes"' ) && false === strpos( $unknown, 'submit-label="Delete"' ) && false === strpos( $unknown, 'Editing' ) && false !== strpos( $unknown, 'heading="Add a redirect"' ) && array() === snt_leaf_folds( $unknown ), 'an unknown sn_edit paints no edit region and the add form instead' );

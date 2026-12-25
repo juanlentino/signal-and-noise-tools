@@ -2,18 +2,17 @@
 /**
  * Signal & Noise Tools — Content Health checks.
  *
- * Detection-only scans of the post / attachment graph. Four independent
- * checks, all dispatched from a single "Run scan" button on the Health
- * admin tab. Results cache for 24h in a transient — visiting the tab
- * shows the last scan; clicking "Run scan" re-computes and overwrites.
+ * Detection-only scans. sn_health_run_scan() runs every check in one pass: once
+ * a day (inc/health-scan-cron.php), from the "Run scan" button on the Health
+ * admin tab, and from the run-health-scan ability. The tab shows the last scan,
+ * which stays stored until the next one overwrites it.
  *
- * The checks intentionally do NOT call any AI / LLM service in v1.
  * Findings are surfaced as plain lists with deep-links to the editor;
  * the user fixes them manually for the read-only checks; AI-assisted
  * Suggest+Apply ships for missing_alt + drift_time_phrases (v4.0.0) and
  * orphaned_media (v4.1.0).
  *
- * The 5 checks (as of v4.1.0):
+ * Some of the checks (sn_health_run_scan() holds the whole list):
  *
  *   1. missing_alt          — image attachments and inline <img> tags
  *                             without an alt attribute. AI Suggest+Apply.
@@ -49,13 +48,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 // transients live in the object cache, so the cache flush a caching plugin
 // fired on a plugin update (Breeze, at the time) wiped the last scan; the owner had to re-run
 // it after every update. An option is a real wp_options row that survives object-
-// cache flushes, so the scan now persists until the next manual run. The KEY name
+// cache flushes, so the scan now persists until the next run. The KEY name
 // is unchanged (it does not collide: a transient was stored under the
 // `_transient_`-prefixed option, never this bare key).
 define( 'SN_HEALTH_CACHE_KEY',     'sn_health_last_scan' );
 // No longer a hard expiry (the option never auto-expires). Retained as the
 // "scan is stale" DISPLAY threshold: the Dashboard attention strip flags a scan
-// older than this so the user knows to re-run (inc/admin-tab-dashboard.php).
+// older than this so the user knows to re-run (inc/dash-attention.php).
 define( 'SN_HEALTH_CACHE_TTL',     DAY_IN_SECONDS );
 define( 'SN_HEALTH_STALE_MONTHS',  12 );
 define( 'SN_HEALTH_LINK_CACHE_TTL', DAY_IN_SECONDS );
