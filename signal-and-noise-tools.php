@@ -110,7 +110,7 @@ require_once SNT_PATH . 'inc/cloudflare-purge-verify.php'; // pure: render norma
 require_once SNT_PATH . 'inc/cloudflare-purge-probe.php';  // scheduled probe + bounded zone-purge escalation
 require_once SNT_PATH . 'inc/cloudflare-purge.php';
 require_once SNT_PATH . 'inc/cloudflare-monitor.php';    // 14.9.0: token verify, zone analytics, firewall events -- what the CF API will tell us (the rate monitor could never fill its row: CF sends no x-ratelimit headers).
-require_once SNT_PATH . 'inc/cloudflare-credentials.php'; // 14.10.0: ONE Cloudflare credential set; the analytics token is an override, migrated once.
+require_once SNT_PATH . 'inc/cloudflare-credentials.php'; // 14.10.0: ONE Cloudflare credential set; the analytics token is an override.
 require_once SNT_PATH . 'inc/cloudflare-firewall-events.php'; // 15.1.0: the raw firewall event log (open to every plan), read daily: the WAF witness from Cloudflare's side; top blocked paths and countries.
 require_once SNT_PATH . 'inc/cloudflare-posture.php';         // 15.4.0: zone settings, DNSSEC and the custom WAF rules, read daily: what the edge is SET TO, which a headers probe cannot see.
 require_once SNT_PATH . 'inc/keyring.php';        // 15.2.0: every credential in one registry; the site secret the handshakes derive from.
@@ -132,7 +132,6 @@ require_once SNT_PATH . 'inc/provenance-genesis.php'; // Notes provenance: genes
 require_once SNT_PATH . 'inc/provenance-render.php'; // Notes provenance: public surfaces (Plan 6)
 require_once SNT_PATH . 'inc/provenance-admin.php'; // Notes provenance: admin surface (Plan 6)
 require_once SNT_PATH . 'inc/provenance-chain-backfill.php'; // v10.3.0: one-shot WP chain import for ledger-backfilled Notes
-require_once SNT_PATH . 'inc/provenance-freshness-backfill.php'; // v11.11.8: one-shot stamp of _sn_prov_last_commit_gmt onto existing chains (Check 4's clock)
 require_once SNT_PATH . 'inc/tag-descriptions-seed.php'; // the 23 owner-approved tag descriptions, examples for inc/ai-tag-describe.php
 require_once SNT_PATH . 'inc/provenance-did.php';        // v9.23.0: did:web DID document (verifiable provenance D1)
 require_once SNT_PATH . 'inc/provenance-author-key.php'; // the author's countersigning key, pinned beside the publisher's
@@ -612,7 +611,6 @@ require_once __DIR__ . '/inc/block-migrations-apply.php';
 require_once __DIR__ . '/inc/block-migrations-admin.php';
 require_once __DIR__ . '/inc/abilities-block-migrations.php';
 require_once __DIR__ . '/inc/corpus-integrity-scan.php';       // v11.4.0: three deterministic content-integrity checks (duplication / splice artifacts / date coherence) born from the 2026-08-14 hand audit.
-require_once __DIR__ . '/inc/settle-cron-cleanup.php';  // v13.87.2: clears the retired snt_cf_settle_manual_purge events left by v13.87.1, which would otherwise surface as orphaned cron.
 require_once __DIR__ . '/inc/ipv6-criterion-store.php';  // v13.91.0: the criterion stored daily, so the watch reading it costs an option read rather than an uncached analytics query.
 require_once __DIR__ . '/inc/watches.php';  // v13.90.0: the things that come due later. Silent until ripe; state-tested where a state exists, dated only where nothing can be measured.
 require_once __DIR__ . '/inc/health-check-gsc-history.php';  // v13.89.0: the GSC sync firing while its history stops growing — the half cron_health cannot see.
@@ -820,11 +818,6 @@ require_once SNT_PATH . 'inc/scheduled-reads.php';   // R6a: daily read-door-onl
 require_once SNT_PATH . 'inc/privacy-exporters.php'; // v4.10.0: GDPR exporter/eraser + suggested privacy policy text
 require_once SNT_PATH . 'inc/speculation-rules.php'; // v4.10.0: Speculation Rules tuning (prerender/moderate, or core's own default)
 
-// Settings migration: seed legacy values once per environment.
-// register_activation_hook fires only on WP-upgrader-driven activations;
-// the admin_init handler covers SSH-based git-checkout deploys.
-register_activation_hook( __FILE__, 'sn_settings_seed_legacy_values' );
 // 15.3.4: the plugin's cron events leave with the plugin (Plugin Handbook, Cron).
 require_once SNT_PATH . 'inc/cron-lifecycle.php';
 register_deactivation_hook( __FILE__, 'sn_cron_deactivate' );
-add_action( 'admin_init', 'sn_settings_lazy_migration_check' );

@@ -73,9 +73,7 @@ function sn_settings_identity_override( $key ) {
 /**
  * Full settings schema with generic defaults.
  *
- * Defaults are intentionally NOT site-specific. The juanlentino.com
- * legacy values are seeded via sn_settings_seed_legacy_values()
- * exactly once per environment, hostname-gated.
+ * Defaults are intentionally NOT site-specific.
  *
  * @return array<string,array<string,mixed>>
  */

@@ -156,14 +156,11 @@ function sn_og_delete_card( $post_id ) {
  * decorative work must never block essential work. This function now
  * encodes that as a contract.
  *
- * Cards are generated via two non-blocking paths instead:
- *   1. `wp_after_insert_post` hook (admin save context, well-bounded)
- *   2. `sn_migrate_backfill_og_cards()` one-time admin_init migration
- *      that proactively fills any missing cards
+ * Cards are generated outside the request path instead: on save, by the
+ * `wp_after_insert_post` hook.
  *
- * If something slips past both — a post that pre-dates the og-image
- * module and hasn't been re-saved since — the page just shows the
- * site default OG. Acceptable degradation; no hangs possible.
+ * A post without a card shows the site default OG until one is made, at the
+ * latest on its next save. Acceptable degradation; no hangs possible.
  *
  * @param int|WP_Post $post
  * @return string|null
@@ -198,9 +195,8 @@ function sn_og_image_url_for_post( $post ) {
 
 	// NO synchronous generation here — see the function header.
 	// On cache miss we fall through and return null so the caller can
-	// use the default OG image. The backfill migration handles
-	// pre-existing posts; the wp_after_insert_post hook handles new
-	// content; both run outside the request path.
+	// use the default OG image. The wp_after_insert_post hook makes the
+	// card on save, outside the request path.
 	if ( ! file_exists( $path ) ) {
 		return null;
 	}

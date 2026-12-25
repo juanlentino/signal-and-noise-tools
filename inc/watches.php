@@ -621,14 +621,3 @@ function snt_watch_ripe_rights_evidence( $watch, $now, $state = null ) {
 		? array( 'ripe' => true, 'note' => implode( ' | ', $parts ) )
 		: array( 'ripe' => false, 'note' => 'no month waiting, none held by a rule' );
 }
-
-// 2026-10-10: the General-save guard and its watch are retired (WordPress/ai#1048
-// fixed upstream); the watch's stored wp-admin reading goes with them. A missing
-// non-autoloaded option is cached as missing, so this costs nothing once gone.
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'admin_init', static function () {
-		if ( false !== get_option( 'snt_watch_general_save_seen', false ) ) {
-			delete_option( 'snt_watch_general_save_seen' );
-		}
-	} );
-}

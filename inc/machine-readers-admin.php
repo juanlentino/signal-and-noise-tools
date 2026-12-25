@@ -5,9 +5,8 @@
  * Session 3, lane 4. Registry-driven registration through the
  * inc/admin-dispatch.php dispatcher (never hardcode $_GET['tab']); the POST
  * slug allowlist contract applies. Preview flag follows the v9.67.0 Overview
- * pattern (an option, `sn_machine_readers_preview`) INCLUDING its lesson: the
- * GA flip in v10.0.0 must remove the option row via the migrate-orphan-options
- * idiom, not just stop reading it (the F3 orphan class).
+ * pattern (an option, `sn_machine_readers_preview`) until v10.0.0 made the tab
+ * permanent.
  *
  * @package SignalNoiseTools
  */
@@ -28,9 +27,8 @@ require_once __DIR__ . '/admin-forms/settings-accounts-pointers.php'; // snt_set
  */
 function snt_mr_preview_enabled() {
 	// v10.0.0 GA: the Machine Readers tab is a permanent surface. The flag is
-	// retired (its option row is deleted once by the orphan migration, the
-	// v9.68.0 F3 lesson); the filter seam stays so the tab can still be hidden
-	// by code if a future deployment needs it.
+	// retired; the filter seam stays so the tab can still be hidden by code if a
+	// future deployment needs it.
 	$enabled = true;
 	if ( function_exists( 'apply_filters' ) ) {
 		$enabled = (bool) apply_filters( 'sn_machine_readers_preview_enabled', $enabled );
