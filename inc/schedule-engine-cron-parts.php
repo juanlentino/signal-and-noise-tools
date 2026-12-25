@@ -217,29 +217,6 @@ function sn_schedule_reconcile() {
 add_action( SN_SCHEDULE_RECONCILE_HOOK, 'sn_schedule_reconcile' );
 
 /**
- * Defensively register the 5-minute cron recurrence this subsystem schedules the
- * reconcile tick on. inc/insights.php registers an identical
- * `sn_five_minutes` interval, but that module may not be loaded (it is opt-in),
- * so the reconcile MUST NOT depend on it: WP-Cron silently refuses to schedule an
- * event on an unknown recurrence. The `! isset` guard makes the two registrations
- * idempotent (whichever runs first wins, the other is a no-op), so they coexist
- * without a "schedule already registered" conflict.
- *
- * @param array $schedules Existing cron schedules.
- * @return array
- */
-function sn_schedule_cron_schedules( $schedules ) {
-	if ( ! isset( $schedules['sn_five_minutes'] ) ) {
-		$schedules['sn_five_minutes'] = array(
-			'interval' => 5 * MINUTE_IN_SECONDS,
-			'display'  => __( 'Every 5 minutes (Signal & Noise)', 'signal-and-noise-tools' ),
-		);
-	}
-	return $schedules;
-}
-add_filter( 'cron_schedules', 'sn_schedule_cron_schedules' );
-
-/**
  * Schedule the recurring reconcile tick, idempotently, on init. The
  * wp_next_scheduled guard prevents a second event from stacking on re-run. Like
  * sn_schedules_maybe_install above, this is dormant until the plugin bootstrap

@@ -9,7 +9,6 @@
  *
  *   snt_block_fp_fingerprint( $block, $post_id, $path )  md5(post|path|serialize_block)
  *   snt_block_fp_find( $tree, $fp, $post_id )            node|null, depth-first
- *   snt_block_fp_replace_in_tree( &$tree, $fp, $n, &$f, $post_id )  first match, in place
  *   snt_block_fp_sanitize_node( $node )                  recursive wp_kses_post
  *   snt_block_fp_apply( $args )                          the shared pipeline
  *
@@ -89,33 +88,6 @@ function snt_block_fp_find( $tree, $fingerprint, $post_id, $path_prefix = '0' ) 
 		}
 	}
 	return null;
-}
-
-/**
- * Recursive in-place mutator. Replaces the block whose position-bound
- * fingerprint matches with $replacement_node and sets $found = true.
- * With path-bound fingerprints at most one node can match.
- *
- * @param array  $tree             By reference.
- * @param string $fingerprint      md5 from the scan.
- * @param array  $replacement_node Parsed replacement block node.
- * @param bool   $found            By reference.
- * @param int    $post_id          The post being mutated.
- * @param string $path_prefix      Internal recursion state; leave default.
- * @return void
- */
-function snt_block_fp_replace_in_tree( &$tree, $fingerprint, $replacement_node, &$found, $post_id, $path_prefix = '0' ) {
-	foreach ( $tree as $i => &$block ) {
-		if ( $found ) { return; }
-		if ( snt_block_fp_fingerprint( $block, $post_id, $path_prefix . '/' . $i ) === $fingerprint ) {
-			$tree[ $i ] = $replacement_node;
-			$found = true;
-			return;
-		}
-		if ( ! empty( $block['innerBlocks'] ) ) {
-			snt_block_fp_replace_in_tree( $block['innerBlocks'], $fingerprint, $replacement_node, $found, $post_id, $path_prefix . '/' . $i . '/innerBlocks' );
-		}
-	}
 }
 
 /**
@@ -308,13 +280,12 @@ function snt_block_fp_apply( $args ) {
  * other candidate vanished until the next scan. The dropped candidate's type
  * count goes down by one (its key is the type with `_` for `-`, the
  * envelopes' own convention), posts_affected is recounted from what is left,
- * any other count (corpus integrity's corrections) is kept, and the cache
- * keeps its original expiry. A cache that is not a scan envelope is deleted,
- * as before.
+ * any other count is kept, and the cache keeps its original expiry. A cache
+ * that is not a scan envelope is deleted, as before.
  *
  * @param string $tkey        The user's scan transient key.
  * @param int    $post_id     The candidate's post.
- * @param string $type_field  'pattern_type', 'migration_type' or 'check'.
+ * @param string $type_field  'pattern_type' or 'migration_type'.
  * @param string $type        The candidate type (e.g. 'pull-quote').
  * @param string $fingerprint The candidate's block fingerprint.
  * @param int    $ttl         The scan cache's TTL in seconds.

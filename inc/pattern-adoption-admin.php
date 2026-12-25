@@ -188,9 +188,6 @@ function snt_pattern_adoption_dismiss_impl( $post_id, $pattern_type, $fingerprin
 	}
 
 	$existing = (array) get_post_meta( $post_id, '_snt_pattern_adoption_dismissed', true );
-	if ( ! is_array( $existing ) ) {
-		$existing = array();
-	}
 	$key = $pattern_type . ':' . $fingerprint;
 	if ( in_array( $key, $existing, true ) ) {
 		// A cache built before the first dismiss can still list it; drop it there too.

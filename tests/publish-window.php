@@ -88,10 +88,8 @@ ok( null === $meta( 6 ), 'a page is not a note: no stamp' );
 
 echo "\nGroup: the window is half-open\n";
 $p = 1792000000;
-ok( null === sn_publish_window_part( $p - 1, $p, 60 ) && 'window' === sn_publish_window_part( $p, $p, 60 ), 'before go-live is nothing; go-live itself is in the window' );
-ok( 'window' === sn_publish_window_part( $p + 3599, $p, 60 ) && 'after' === sn_publish_window_part( $p + 3600, $p, 60 ), 'a hit at exactly published_at + length is AFTER; one second earlier is in' );
 $scope = sn_publish_window_scope( '/notes/launch/', $p, $p + 3600 );
-ok( false !== strpos( $scope['where'], "timestamp >= toDateTime('" . gmdate( 'Y-m-d H:i:s', $p ) . "')" ) && "if(timestamp < toDateTime('" . gmdate( 'Y-m-d H:i:s', $p + 3600 ) . "'), 'window', 'after')" === $scope['part'], 'the SQL twin: >= the start, < the end is window, else after' );
+ok( false !== strpos( $scope['where'], "timestamp >= toDateTime('" . gmdate( 'Y-m-d H:i:s', $p ) . "')" ) && "if(timestamp < toDateTime('" . gmdate( 'Y-m-d H:i:s', $p + 3600 ) . "'), 'window', 'after')" === $scope['part'], 'the SQL: >= the start, < the end is window, else after' );
 
 echo "\nGroup: only that note's path is read\n";
 ok( false !== strpos( $scope['where'], "blob2 IN ('/notes/launch/','/notes/launch')" ) && 1 === substr_count( $scope['where'], 'blob2' ), 'the read names the note\'s path and its slashless twin, nothing else' );

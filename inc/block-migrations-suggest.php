@@ -80,16 +80,7 @@ function snt_block_migrations_suggest_impl( $post_id, $block_fingerprint, $migra
 		);
 	}
 
-	if ( 'heading-hierarchy-skip' === $migration_type ) {
-		$markup = snt_block_migrations_build_heading_promotion( $match );
-	} else {
-		// Defensive — invalid type was already gated above. Defense-in-depth.
-		return new WP_Error(
-			'snt_block_migration_invalid_type',
-			__( 'Unknown migration_type.', 'signal-and-noise-tools' ),
-			array( 'status' => 422 )
-		);
-	}
+	$markup = snt_block_migrations_build_heading_promotion( $match );
 
 	return array(
 		'ok'                => true,

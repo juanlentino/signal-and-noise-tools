@@ -8,7 +8,6 @@
  *
  *   snt_block_fp_fingerprint( $block )                  md5(serialize_block)
  *   snt_block_fp_find( $tree, $fp )                     node|null, depth-first
- *   snt_block_fp_replace_in_tree( &$tree, $fp, $n, &$f) first match, in place
  *   snt_block_fp_sanitize_node( $node )                 recursive wp_kses_post
  *   snt_block_fp_apply( $args )                         the shared pipeline
  *
@@ -141,31 +140,12 @@ if ( function_exists( 'snt_block_fp_fingerprint' ) ) {
 	t_eq( $H3, snt_block_fp_find( array( $H2, $GRP ), $fp_nested, 10 ), 'A.4 find: nested match (innerBlocks recursion, path grammar)' );
 	t( null === snt_block_fp_find( array( $H2 ), $fp, 10 ), 'A.5 find: null on miss' );
 
-	$tree  = array( $H2, $H3, $H3 );
-	$found = false;
-	snt_block_fp_replace_in_tree( $tree, $fp, $H2, $found, 10 );
-	t( $found && $tree[1] === $H2 && $tree[2] === $H3, 'A.6 replace: the addressed occurrence only, in place, found=true' );
-
-	$tree  = array( $GRP, $H3 );
-	$found = false;
-	snt_block_fp_replace_in_tree( $tree, snt_block_fp_fingerprint( $H3, 10, '0/0/innerBlocks/0' ), $H2, $found, 10 );
-	t( $found && $tree[0]['innerBlocks'][0] === $H2 && $tree[1] === $H3, 'A.7 replace: nested match mutates through references' );
-
-	$tree  = array( $H2 );
-	$found = false;
-	snt_block_fp_replace_in_tree( $tree, $fp, $H3, $found, 10 );
-	t( ! $found && $tree[0] === $H2, 'A.8 replace: no match → untouched, found=false' );
-
 	// ── v11.4.0 collision regression (the live corpus shapes) ──
 	t( snt_block_fp_fingerprint( $H3, 10, '0/1' ) !== snt_block_fp_fingerprint( $H3, 11, '0/1' ), 'A.9 same block, different POST → different fingerprint (1589/1587 cross-post collision closed)' );
 	t( snt_block_fp_fingerprint( $H3, 10, '0/1' ) !== snt_block_fp_fingerprint( $H3, 10, '0/3' ), 'A.10 same block, different PATH → different fingerprint (1570 in-post duplicate closed)' );
 	t( md5( serialize_block( $H3 ) ) !== snt_block_fp_fingerprint( $H3, 10, '0/1' ), 'A.11 pre-11.4.0 fingerprints no longer validate (stale candidates 409 → re-scan)' );
-	$tree  = array( $H3, $H2, $H3 );
-	$found = false;
-	snt_block_fp_replace_in_tree( $tree, snt_block_fp_fingerprint( $H3, 10, '0/2' ), $H2, $found, 10 );
-	t( $found && $tree[0] === $H3 && $tree[2] === $H2, 'A.12 duplicate blocks: the SECOND occurrence is addressable (path-bound), first untouched' );
 } else {
-	for ( $i = 2; $i <= 12; $i++ ) { t( false, "A.$i engine primitive available" ); }
+	for ( $i = 2; $i <= 11; $i++ ) { t( false, "A.$i engine primitive available" ); }
 }
 
 echo "\nGroup B: sanitize_node\n";

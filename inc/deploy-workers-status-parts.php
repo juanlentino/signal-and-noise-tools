@@ -182,6 +182,8 @@ add_action( 'snt_deploy_workers_warm', 'snt_deploy_workers_warm_cb' );
  * cache has expired and the dashboard is cold again. The suite pins that
  * relationship as arithmetic rather than as a comment.
  *
+ * The schedule reconcile and the provenance sweep run on this interval too.
+ *
  * @since 11.32.0
  * @param array<string,array<string,mixed>> $schedules Existing schedules.
  * @return array<string,array<string,mixed>>

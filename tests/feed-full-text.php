@@ -23,7 +23,7 @@ function esc_url( $u ) { return str_replace( '&', '&#038;', $u ); }
 function untrailingslashit( $s ) { return rtrim( $s, '/' ); }
 function home_url( $p = '' ) { return 'https://juanlentino.com' . $p; }
 function rest_url( $p ) { return 'https://juanlentino.com/wp-json/' . $p; }
-function add_query_arg( $k, $v, $u ) { return $u . '?' . $k . '=' . $v; }
+function add_query_arg( ...$a ) { $u = array_pop( $a ); return $u . '?' . http_build_query( is_array( $a[0] ) ? $a[0] : array( $a[0] => $a[1] ) ); }
 function get_the_ID() { return 2669; }
 function get_permalink() { return 'https://juanlentino.com/notes/the-form-is-not-part-of-the-process/'; }
 require __DIR__ . '/../inc/feed-utm.php';

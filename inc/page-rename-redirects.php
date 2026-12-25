@@ -116,9 +116,6 @@ function sn_page_publish_reclaims_path( $new_status, $old_status, $post ) {
 	if ( 'publish' !== $new_status || 'publish' === $old_status || ! is_object( $post ) || 'page' !== ( $post->post_type ?? '' ) ) {
 		return;
 	}
-	if ( ! function_exists( 'sn_redirect_delete' ) || ! function_exists( 'sn_redirects_normalize_path' ) ) {
-		return;
-	}
 	sn_redirect_delete( sn_redirects_normalize_path( (string) get_page_uri( $post ) ) );
 }
 add_action( 'transition_post_status', 'sn_page_publish_reclaims_path', 10, 3 );

@@ -23,7 +23,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/corpus-integrity-scan', array(
 		'label'               => 'Scan the corpus for content-integrity defects',
-		'description'         => 'Three independent deterministic checks over post bodies (publish, future, draft AND pending — corruption is cheapest to catch before publish makes a Note canonical), zero AI, zero writes beyond the per-user 1-hour result cache. (a) intra_post_duplication: near-duplicate paragraph/heading pairs within one post — similarity ratio > 0.80, both sides >= 40 chars; reports both block paths, both texts and the ratio. (b) splice_artifact: a lowercase word fused to a period with no space (/[a-z]{2}\\.[a-z]{3,}/) in body prose — the signature of a mid-sentence paste splice (found live on a published Note: "hostile to it.mance rights organization"); domains, URLs, file names, tokens with digits, inline <code> spans and wp:html/wp:code blocks are excluded; reports the surrounding sentence. (c) date_coherence: an in-body date LATER than post_date — severity "warning" when the sentence carries a past-tense event verb (the backdating signature: a May-dated post narrating a June announcement as history), "info" otherwise (future regulation/effective dates are normal prose). The spec\'d same-event-two-dates check is deliberately NOT shipped: it needs entity resolution, and every cheap proxy false-positives on legitimate timeline narration. EVERY finding is severity warning or info, NEVER a blocking error — these are reports for owner review, and NOTHING here writes to any post. Candidates carry post+path-bound block fingerprints (the v11.4.0 scheme shared with block-migrations/pattern-adoption) so a future apply consumer can address the exact block. Dismissals: per-post meta rows "<check>:<fingerprint>", same mechanism as the sibling scans.',
+		'description'         => 'Three independent deterministic checks over post bodies (publish, future, draft AND pending — corruption is cheapest to catch before publish makes a Note canonical), zero AI, zero writes. (a) intra_post_duplication: near-duplicate paragraph/heading pairs within one post — similarity ratio > 0.80, both sides >= 40 chars; reports both block paths, both texts and the ratio. (b) splice_artifact: a lowercase word fused to a period with no space (/[a-z]{2}\\.[a-z]{3,}/) in body prose — the signature of a mid-sentence paste splice (found live on a published Note: "hostile to it.mance rights organization"); domains, URLs, file names, tokens with digits, inline <code> spans and wp:html/wp:code blocks are excluded; reports the surrounding sentence. (c) date_coherence: an in-body date LATER than post_date — severity "warning" when the sentence carries a past-tense event verb (the backdating signature: a May-dated post narrating a June announcement as history), "info" otherwise (future regulation/effective dates are normal prose). The spec\'d same-event-two-dates check is deliberately NOT shipped: it needs entity resolution, and every cheap proxy false-positives on legitimate timeline narration. EVERY finding is severity warning or info, NEVER a blocking error — these are reports for owner review, and NOTHING here writes to any post. Candidates carry post+path-bound block fingerprints (the v11.4.0 scheme shared with block-migrations/pattern-adoption) so a future apply consumer can address the exact block. Dismissals: per-post meta rows "<check>:<fingerprint>", same mechanism as the sibling scans.',
 		'category'            => 'tools',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),
@@ -64,14 +64,14 @@ add_action( 'wp_abilities_api_init', function() {
 } );
 
 /**
- * Ability wrapper: delegates to snt_corpus_integrity_run_scan().
+ * Ability wrapper: delegates to snt_corpus_integrity_compute().
  *
  * @param mixed $input Validated against input_schema above (empty object).
  * @return array|WP_Error
  */
 function snt_ability_corpus_integrity_scan( $input ) {
-	if ( ! function_exists( 'snt_corpus_integrity_run_scan' ) ) {
+	if ( ! function_exists( 'snt_corpus_integrity_compute' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus-integrity scan helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
 	}
-	return snt_corpus_integrity_run_scan();
+	return snt_corpus_integrity_compute();
 }

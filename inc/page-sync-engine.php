@@ -136,27 +136,31 @@ function sn_now_updated_label() {
 }
 
 /**
- * Create-or-update the /now Page with the given body. Creates it (published,
- * bound to page-now, with a seeded Excerpt) when absent; otherwise replaces
- * post_content (the text box is the canonical editor, so a regenerate is a full
- * replace) and seeds the Excerpt only when still empty. Returns the Page ID, or
- * 0 on failure / empty body.
+ * Create-or-update a dossier Page (/now, /about/uses) with the given body.
+ * Creates it (published, bound to its template, with a seeded Excerpt) when
+ * absent; otherwise replaces post_content (the text box is the canonical
+ * editor, so a regenerate is a full replace) and seeds the Excerpt only when
+ * still empty. Returns the Page ID, or 0 on failure, an empty body, a refused
+ * body, or a parent Page that does not exist yet (retry-safe).
  *
- * @param string $body Full post_content (the core/html dossier block).
+ * @param string $key     'now' or 'uses': the write guard's key and the template's suffix.
+ * @param string $path    Page path, with the parent's slug when it has one.
+ * @param string $title   Title of a new Page.
+ * @param string $excerpt Excerpt to seed.
+ * @param string $body    Full post_content (the core/html dossier block).
  * @return int
  */
-function sn_now_upsert_page( $body ) {
+function sn_dossier_upsert_page( $key, $path, $title, $excerpt, $body ) {
 	if ( '' === trim( (string) $body ) ) {
 		return 0;
 	}
 
 	// v10.44.0 write guard: never store a body that has lost its structure.
-	if ( function_exists( 'snt_generated_page_guard' ) && ! snt_generated_page_guard( 'now', $body ) ) {
+	if ( function_exists( 'snt_generated_page_guard' ) && ! snt_generated_page_guard( $key, $body ) ) {
 		return 0;
 	}
 
-	$excerpt = 'What Juan Lentino is focused on right now: current projects, writing, and inputs. Updated whenever it changes.';
-	$page    = get_page_by_path( SN_NOW_SLUG );
+	$page = get_page_by_path( $path );
 
 	if ( $page ) {
 		$update = array(
@@ -170,21 +174,35 @@ function sn_now_upsert_page( $body ) {
 		return (int) $page->ID;
 	}
 
+	$parent_id = 0;
+	if ( str_contains( $path, '/' ) ) {
+		$parent = get_page_by_path( dirname( $path ) );
+		if ( ! $parent ) {
+			return 0; // Parent not ready: retry on the next admin_init.
+		}
+		$parent_id = (int) $parent->ID;
+	}
+
 	$new_id = wp_insert_post(
 		wp_slash( array(
-			'post_title'    => 'Now',
-			'post_name'     => SN_NOW_SLUG,
-			'post_parent'   => 0,
+			'post_title'    => $title,
+			'post_name'     => basename( $path ),
+			'post_parent'   => $parent_id,
 			'post_status'   => 'publish',
 			'post_type'     => 'page',
 			'post_content'  => $body,
 			'post_excerpt'  => $excerpt,
-			'page_template' => 'page-now',
+			'page_template' => 'page-' . $key,
 		) ),
 		false
 	);
 
 	return is_int( $new_id ) && $new_id > 0 ? $new_id : 0;
+}
+
+/** Create-or-update the /now Page. See sn_dossier_upsert_page(). */
+function sn_now_upsert_page( $body ) {
+	return sn_dossier_upsert_page( 'now', SN_NOW_SLUG, 'Now', 'What Juan Lentino is focused on right now: current projects, writing, and inputs. Updated whenever it changes.', $body );
 }
 
 /**
@@ -278,61 +296,9 @@ function sn_uses_current_body() {
 	return sn_uses_dossier_html( $groups );
 }
 
-/**
- * Create-or-update the /about/uses CHILD Page with the given body. Creates it
- * as a child of the About Page (published, bound to page-uses, Excerpt seeded)
- * when absent; otherwise replaces post_content (the text box is canonical) and
- * seeds the Excerpt only when still empty. Returns the Page ID, or 0 on empty
- * body / the About parent not existing yet (retry-safe).
- *
- * @param string $body Full post_content (the core/html dossier block).
- * @return int
- */
+/** Create-or-update the /about/uses child Page. See sn_dossier_upsert_page(). */
 function sn_uses_upsert_page( $body ) {
-	if ( '' === trim( (string) $body ) ) {
-		return 0;
-	}
-
-	// v10.44.0 write guard: never store a body that has lost its structure.
-	if ( function_exists( 'snt_generated_page_guard' ) && ! snt_generated_page_guard( 'uses', $body ) ) {
-		return 0;
-	}
-
-	$excerpt = 'The hardware, software, and instruments behind the work: what Juan Lentino actually uses, grouped and listed.';
-	$page    = get_page_by_path( SN_ABOUT_SLUG . '/' . SN_USES_SLUG );
-
-	if ( $page ) {
-		$update = array(
-			'ID'           => $page->ID,
-			'post_content' => $body,
-		);
-		if ( '' === trim( (string) $page->post_excerpt ) ) {
-			$update['post_excerpt'] = $excerpt;
-		}
-		wp_update_post( wp_slash( $update ) );
-		return (int) $page->ID;
-	}
-
-	$parent = get_page_by_path( SN_ABOUT_SLUG );
-	if ( ! $parent ) {
-		return 0; // About parent not ready — retry on the next admin_init.
-	}
-
-	$new_id = wp_insert_post(
-		wp_slash( array(
-			'post_title'    => 'Uses',
-			'post_name'     => SN_USES_SLUG,
-			'post_parent'   => (int) $parent->ID,
-			'post_status'   => 'publish',
-			'post_type'     => 'page',
-			'post_content'  => $body,
-			'post_excerpt'  => $excerpt,
-			'page_template' => 'page-uses',
-		) ),
-		false
-	);
-
-	return is_int( $new_id ) && $new_id > 0 ? $new_id : 0;
+	return sn_dossier_upsert_page( 'uses', SN_ABOUT_SLUG . '/' . SN_USES_SLUG, 'Uses', 'The hardware, software, and instruments behind the work: what Juan Lentino actually uses, grouped and listed.', $body );
 }
 
 /**

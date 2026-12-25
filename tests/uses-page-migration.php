@@ -128,5 +128,13 @@ $GLOBALS['__uses_raw'] = '## Microphones'; $GLOBALS['__uses_groups'] = $grp;
 sn_migrate_uses_page();
 ok( 0 === count( $GLOBALS['__ins'] ) && 0 === count( $GLOBALS['__upd'] ) && ! empty( $GLOBALS['__opt'][ SN_USES_PAGE_MIGRATED_OPT ] ), 'existing non-empty child -> no write, still flags' );
 
+// --- write guard: with the page contract loaded, a body without its hero is refused ---
+if ( ! function_exists( 'do_action' ) ) { function do_action() {} }
+require_once SNT_PATH . 'inc/generated-page-contract.php';
+foreach ( array( 'absent' => null, 'existing' => (object) array( 'ID' => 8, 'post_content' => 'old', 'post_excerpt' => '' ) ) as $state => $page ) {
+	$GLOBALS['__ins'] = array(); $GLOBALS['__upd'] = array(); $GLOBALS['__uses_page'] = $page;
+	ok( 0 === sn_uses_upsert_page( 'NO HERO' ) && array() === $GLOBALS['__ins'] && array() === $GLOBALS['__upd'], "$state page: a body without its hero is refused and nothing is written" );
+}
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

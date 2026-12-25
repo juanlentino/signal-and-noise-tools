@@ -262,17 +262,14 @@ foreach ( array( 'publish', 'future', 'draft', 'pending' ) as $st ) {
 }
 ci_eq( 1, count( _ci_by_check( $out['candidates'], 'splice_artifact' ) ), 'Test 7.5: a draft post\'s finding is reported' );
 
-// ─── Test 8: envelope + counts + no-error guarantee + cache split ────
-echo "\nTest 8: envelope, purity split, cache\n";
+// ─── Test 8: envelope + counts + no-error guarantee ─────────────────────
+echo "\nTest 8: envelope, purity\n";
 _ci_reset();
 _ci_post( 107, array( _ci_para( $splice ) ) );
 $computed = snt_corpus_integrity_compute();
 ci_true( isset( $computed['counts']['intra_post_duplication'], $computed['counts']['splice_artifact'], $computed['counts']['date_coherence'], $computed['counts']['posts_affected'] ), 'Test 8.1: counts envelope carries all three checks + posts_affected' );
 ci_eq( 0, count( $GLOBALS['__test_transients'] ), 'Test 8.2: compute() writes NO transient' );
-$ran = snt_corpus_integrity_run_scan();
-ci_eq( 1, count( $GLOBALS['__test_transients'] ), 'Test 8.3: run_scan() writes exactly one user-scoped transient' );
-ci_eq( json_encode( $ran ), json_encode( reset( $GLOBALS['__test_transients'] ) ), 'Test 8.4: the cached transient round-trips run_scan()' );
-$sev = array_unique( array_column( $ran['candidates'], 'severity' ) );
+$sev = array_unique( array_column( $computed['candidates'], 'severity' ) );
 ci_true( ! in_array( 'error', $sev, true ), 'Test 8.5: no finding is ever an ERROR (warning/info only)' );
 
 // ─── Test 9: dismiss filter (same shape as sibling scans) ────────────
