@@ -21,7 +21,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "PASS: $m\n"; } else { ++$fail; echo "FAIL: $m\n"; } }
 require __DIR__ . '/lib/sn-apply-door.php';
-function wp_get_post_revision( $id ) { $row = get_post( $id ); return $row && 'revision' === $row->post_type ? $row : null; }
+function wp_get_post_revision( &$id ) { $row = get_post( $id ); return $row && 'revision' === $row->post_type ? $row : null; }
 /** As core: the revision's three fields go through wp_update_post(). */
 function wp_restore_post_revision( $id ) { return wp_update_post( array( 'ID' => get_post( $id )->post_parent ) + array_intersect_key( get_post( $id, ARRAY_A ), array_flip( array( 'post_title', 'post_content', 'post_excerpt' ) ) ) ); }
 
