@@ -503,6 +503,36 @@ ok( 'dock'   === apply_filters( 'openstation_dock_placement', 'dock', 'sn-analyt
 ok( 'hidden' === apply_filters( 'openstation_dock_placement', 'dock', 'app:sn-analytics' ), 'User 402: native analytics tile hidden' );
 ok( 'dock' === apply_filters( 'openstation_dock_placement', 'dock', 'signal-noise' ), 'User 402: native-only Signal & Noise tile remains visible' );
 
+// One window on, the other off: each tile reads its own preference. A shown
+// classic menu lands on the dock; a shown app tile keeps the placement the
+// shell gave it.
+$GLOBALS['__user_id'] = 404;
+foreach ( array( array( true, false ), array( false, true ) ) as list( $db, $an ) ) {
+	snt_os_save_native_window_preferences( array( 'dashboard' => $db, 'analytics' => $an ), 404 );
+	$placements = array(
+		'sn-theme-options' => $db ? 'hidden' : 'dock',
+		'app:sn-dashboard' => $db ? 'custom-pos' : 'hidden',
+		'sn-dashboard'     => $db ? 'custom-pos' : 'hidden',
+		'sn-analytics'     => $an ? 'hidden' : 'dock',
+		'app:sn-analytics' => $an ? 'custom-pos' : 'hidden',
+		'signal-noise'     => 'custom-pos',
+		'app:signal-noise' => 'custom-pos',
+		'edit.php'         => 'custom-pos',
+		''                 => 'custom-pos',
+	);
+	foreach ( $placements as $slug => $want ) {
+		ok( $want === apply_filters( 'openstation_dock_placement', 'custom-pos', $slug ), 'dashboard ' . (int) $db . ' analytics ' . (int) $an . ": $slug is $want" );
+	}
+}
+ok( snt_os_native_window_enabled( 'signal-noise', 404 ), 'the Signal & Noise window has no off state' );
+$needs_slug = false;
+try {
+	apply_filters( 'openstation_dock_placement', 'dock' );
+} catch ( ArgumentCountError $e ) {
+	$needs_slug = true;
+}
+ok( $needs_slug, 'the placement filter needs both the placement and the menu slug' );
+
 // Desktop Icon under User A vs User B
 $GLOBALS['__user_id'] = 401;
 $GLOBALS['__os_icons'] = array();

@@ -1,6 +1,6 @@
 # ADR-0002: Tag reassignment belongs to `sn-apply` as a term-level `tag_merge`
 
-- **Status:** Proposed
+- **Status:** Not built. Tags are merged by `inc/tag-consolidation*.php` and the ability `signal-noise/merge-tags`; `sn-apply` has no `tag_merge` type.
 - **Date:** 2026-08-15
 - **Applies to:** signal-and-noise (WP plugin, MCP write door)
 - **Supersedes:** none

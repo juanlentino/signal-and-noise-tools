@@ -112,8 +112,8 @@ function sn_analytics_daily_install() {
 
 	// v4→v5 needs no gated step: dbDelta above ADDs the four nullable engagement
 	// columns (scroll_sum/scroll_events/time_sum/time_events) additively. Legacy
-	// rows keep NULL there — "never measured" — and the trailing-≤90d backfill is
-	// an explicit owner-run tool, deliberately NOT an install side effect.
+	// rows keep NULL there — "never measured" — and the trailing-≤90d backfill was
+	// a one-time owner-run step, deliberately NOT an install side effect.
 
 	// v6 (v9.66.0): re-base stored scroll_sum to TRUE depth units. The beacon
 	// fires one CUMULATIVE milestone event per 25/50/75/100% reached, so the raw

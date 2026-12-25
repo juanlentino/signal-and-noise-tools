@@ -893,7 +893,7 @@ echo "\nGroup: gated query wrapper — truncation refusal (finding 3, verdict fi
 // A bare before>rows envelope BELOW the cap is the ClickHouse GROUP BY quirk
 // (pre-merge aggregation partials), NOT truncation — the 2026-07-18 production
 // reroll misfired on 25 of 35 days exactly there.
-ok( function_exists( 'sn_analytics_rollup_gated_query' ), 'wrapper: sn_analytics_rollup_gated_query() exists (shared by cron + reroll tool)' );
+ok( function_exists( 'sn_analytics_rollup_gated_query' ), 'wrapper: sn_analytics_rollup_gated_query() exists' );
 
 // A REAL cap hit: rows landed on the applied cap (10000) with more behind it.
 // (Fixture abbreviates the 10,000-row data body — the envelope COUNTERS are
@@ -1212,9 +1212,8 @@ ok( count( $GLOBALS['__ar_single_events'] ) === 1
 ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '6', 'maybe_install: the v3→v4 path stamps the current db version (6)' );
 
 // v4→v5: purely additive — dbDelta ADDs the four nullable engagement-sum
-// columns from the schema string. No drop, no purge, and NO install-side
-// re-roll: the trailing-90d backfill is an explicit owner-run tool (Task 6),
-// never an install side effect.
+// columns from the schema string. No drop, no purge, and no
+// re-roll scheduled.
 ar_reset();
 update_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, '4' );
 sn_analytics_daily_maybe_install();
@@ -1225,7 +1224,7 @@ foreach ( $GLOBALS['wpdb']->queries as $q ) {
 	if ( stripos( $q, 'DELETE FROM wp_sn_analytics_daily' ) !== false ) { $purged_v5 = true; }
 }
 ok( ! $dropped_v5 && ! $purged_v5, 'maybe_install: v4→v5 neither drops nor purges the populated table' );
-ok( count( $GLOBALS['__ar_single_events'] ) === 0, 'maybe_install: v4→v5 schedules no install-side re-roll (backfill is owner-run)' );
+ok( count( $GLOBALS['__ar_single_events'] ) === 0, 'maybe_install: v4→v5 schedules no install-side re-roll' );
 ok( count( $GLOBALS['__ar_dbdelta_calls'] ) === 1
 	&& strpos( $GLOBALS['__ar_dbdelta_calls'][0], 'scroll_sum FLOAT NULL DEFAULT NULL' ) !== false,
 	'maybe_install: v4→v5 runs dbDelta with the nullable engagement-column schema' );
