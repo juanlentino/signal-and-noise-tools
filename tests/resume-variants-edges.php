@@ -1,7 +1,7 @@
 <?php
 /**
  * Guard: the edges of the two résumés (inc/resume-variants.php,
- * inc/resume-page.php, inc/resume-operations-setup.php, the setup action).
+ * inc/resume-page.php, tests/lib/resume-operations-setup.php).
  *
  * A save never leaves the public page (the music view) empty; the operations
  * settings survive the way the form posts them; the experience order matches
@@ -31,7 +31,7 @@ require_once __DIR__ . '/../inc/resume-page.php';
 require_once __DIR__ . '/../inc/resume-draft.php';
 require_once __DIR__ . '/../inc/admin-post-actions/resume-draft.php';
 require_once __DIR__ . '/../inc/resume-pdf/template.php';
-require_once __DIR__ . '/../inc/resume-operations-setup.php';
+require_once __DIR__ . '/lib/resume-operations-setup.php';
 
 $seed = sn_resume_doc_normalize( sn_resume_seed_doc() );
 

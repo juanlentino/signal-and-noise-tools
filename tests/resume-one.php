@@ -65,7 +65,7 @@ if ( '' !== $api ) {
 
 $root = dirname( __DIR__ );
 require_once "$root/inc/resume-page.php";
-require_once "$root/inc/resume-operations-setup.php";
+require_once "$root/tests/lib/resume-operations-setup.php";
 require_once "$root/inc/resume-pdf/operations.php";
 require_once "$root/inc/resume-sync-engine.php";
 require_once "$root/inc/resume-jsonresume.php";

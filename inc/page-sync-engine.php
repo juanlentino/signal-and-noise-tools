@@ -10,11 +10,6 @@
  * body from the canonical text box; an empty box is always a no-op, so
  * the engine never blanks a page.
  *
- * Moved VERBATIM out of inc/content-migrations.php in v9.81.0 — that file
- * now holds only the loader spine for the spent one-shot migrations, which sit
- * in inc/content-migrations/ behind the master sentinel (split in v12.21.3);
- * this engine is the live machinery those migrations originally seeded.
- *
  * @package SignalNoiseTools
  */
 

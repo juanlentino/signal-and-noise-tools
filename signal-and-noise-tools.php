@@ -135,7 +135,7 @@ require_once SNT_PATH . 'inc/provenance-render.php'; // Notes provenance: public
 require_once SNT_PATH . 'inc/provenance-admin.php'; // Notes provenance: admin surface (Plan 6)
 require_once SNT_PATH . 'inc/provenance-chain-backfill.php'; // v10.3.0: one-shot WP chain import for ledger-backfilled Notes
 require_once SNT_PATH . 'inc/provenance-freshness-backfill.php'; // v11.11.8: one-shot stamp of _sn_prov_last_commit_gmt onto existing chains (Check 4's clock)
-require_once SNT_PATH . 'inc/tag-descriptions-seed.php'; // v13.23.0 one-shot: the 23 owner-approved tag descriptions (own flag + hook — the registry's master sentinel would skip it; see the file header).
+require_once SNT_PATH . 'inc/tag-descriptions-seed.php'; // the 23 owner-approved tag descriptions, examples for inc/ai-tag-describe.php
 require_once SNT_PATH . 'inc/provenance-did.php';        // v9.23.0: did:web DID document (verifiable provenance D1)
 require_once SNT_PATH . 'inc/provenance-author-key.php'; // the author's countersigning key, pinned beside the publisher's
 require_once SNT_PATH . 'inc/provenance-rotation.php';   // v13.39.0: the key-rotation PRODUCER (needs provenance-did.php above)
@@ -303,7 +303,6 @@ require_once SNT_PATH . 'inc/uses-page.php';                 // v7.6.0: /uses co
 require_once SNT_PATH . 'inc/admin-forms/now-page.php';      // v7.5.0: Content → Now Page editor form
 require_once SNT_PATH . 'inc/admin-forms/uses-page.php';     // v7.6.0: Content → Uses Page editor form
 require_once SNT_PATH . 'inc/resume-page.php';               // v10.33.0: /resume structured editor data layer (document option + normalize/refuse)
-require_once SNT_PATH . 'inc/resume-operations-setup.php';   // Unreleased: the operations résumé's starting content, written into the draft
 require_once SNT_PATH . 'inc/resume-draft.php';              // Unreleased: /resume drafts (save never goes live; publish, revert)
 require_once SNT_PATH . 'inc/resume-pdf/template.php';       // Resume PDF (docs/RESUME-PDF.md): the ONE template the generator renders
 require_once SNT_PATH . 'inc/resume-pdf/engine-status.php';  // 20.6.0: Dompdf installed/patched/latest, and the bump watch
@@ -546,16 +545,12 @@ require_once SNT_PATH . 'inc/login-defense-gauges.php';
 // (reads the same query builders).
 require_once SNT_PATH . 'inc/login-defense-analytics.php';
 
-require_once __DIR__ . '/inc/content-rendering-helpers.php';
 require_once __DIR__ . '/inc/content-surfaces.php';
 require_once __DIR__ . '/inc/generated-page-contract.php';  // v10.44.0: structural contract for engine-built page bodies, enforced at the write boundary
-require_once __DIR__ . '/inc/page-sync-engine.php';   // v9.81.0: LIVE Now/Uses per-save dossier sync engine (split out of content-migrations)
+require_once __DIR__ . '/inc/page-sync-engine.php';   // v9.81.0: LIVE Now/Uses per-save dossier sync engine
 require_once __DIR__ . '/inc/resume-sync-engine.php'; // v10.33.0: LIVE /resume per-save sync engine (structured doc → wp:html body, drift-proof)
 require_once __DIR__ . '/inc/resume-page-description.php'; // /resume's description is the one résumé's first summary sentence (2026-11-12)
-require_once __DIR__ . '/inc/content-migrations.php'; // spent one-shot seeds behind the master sentinel (sn_run_content_migrations)
-require_once __DIR__ . '/inc/home-page-seed.php'; // seeds the front-page Page once (theme 14.3 renders its content)
-require_once __DIR__ . '/inc/split-hero-migration.php'; // v10.36.0: split-hero one-shot (own hook — master sentinel is spent on live)
-require_once __DIR__ . '/inc/services-hub-migration.php'; // the /services split, one time: four child pages, two hubs, the consulting topic
+require_once __DIR__ . '/inc/resume-engine-rev.php'; // renders /resume again once per page-engine revision
 require_once __DIR__ . '/inc/mail-topic-senders.php'; // the contact form's topic addresses, mapped onto FluentSMTP's Google connection
 require_once __DIR__ . '/inc/tag-consolidation.php';
 require_once __DIR__ . '/inc/tag-consolidation-redirects.php'; // front end too (301 handler)
@@ -728,7 +723,6 @@ require_once __DIR__ . '/inc/seo-schema-music.php';    // v4.13.0: Music Identit
 require_once __DIR__ . '/inc/music-featured.php';      // v4.14.0: settings-driven featured release (sn_music_featured filter)
 require_once __DIR__ . '/inc/post-settings.php';
 require_once SNT_PATH . 'inc/entity-fields.php'; // The post-settings and Spanish pair meta as read-only fields in core 7.2's Entity Fields API (wp_entity_fields_api_init).
-require_once __DIR__ . '/inc/pillar-meta-seed.php'; // v9.79.1: one-time flag+designation seed for the three known essays
 require_once __DIR__ . '/inc/post-evergreen.php'; // v8.11.0 (B5): evergreen flag accessor + Posts list column
 require_once __DIR__ . '/inc/sitemap.php';
 require_once __DIR__ . '/inc/sitemap-redirect.php';

@@ -1,7 +1,7 @@
 <?php
 /**
- * Tests for the /now CMS-flip: the dossier renderer (faithful sn-now-* markup),
- * the create-and-regenerate helpers, and the one-time migration.
+ * Tests for the /now page sync: the dossier renderer (faithful sn-now-* markup)
+ * and the create-and-regenerate helpers.
  *
  * Standalone CLI harness (no PHPUnit): inline WP stubs, a pass/fail counter,
  * and the summary line the CI sweep gates on.
@@ -13,10 +13,8 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); 
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 if ( ! defined( 'SNT_PATH' ) ) { define( 'SNT_PATH', dirname( __DIR__ ) . '/' ); }
 if ( ! defined( 'SN_NOW_SLUG' ) ) { define( 'SN_NOW_SLUG', 'now' ); }
-if ( ! defined( 'SN_NOW_PAGE_MIGRATED_OPT' ) ) { define( 'SN_NOW_PAGE_MIGRATED_OPT', 'sn_now_page_migrated_v1' ); }
 if ( ! defined( 'SN_ABOUT_SLUG' ) ) { define( 'SN_ABOUT_SLUG', 'about' ); }
 if ( ! defined( 'SN_USES_SLUG' ) ) { define( 'SN_USES_SLUG', 'uses' ); }
-if ( ! defined( 'SN_USES_PAGE_MIGRATED_OPT' ) ) { define( 'SN_USES_PAGE_MIGRATED_OPT', 'sn_uses_page_migrated_v1' ); }
 if ( ! defined( 'OBJECT' ) ) { define( 'OBJECT', 'OBJECT' ); }
 
 $GLOBALS['__opt']          = array();
@@ -39,12 +37,11 @@ if ( ! function_exists( 'time' ) ) { function time() { return 1; } }
 if ( ! function_exists( 'sn_now_page_sections' ) ) { function sn_now_page_sections() { return $GLOBALS['__now_sections']; } }
 
 require_once SNT_PATH . 'inc/page-sync-engine.php'; // live Now/Uses sync engine (v9.81.0 split)
-require_once SNT_PATH . 'inc/content-migrations.php';
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "  PASS: $m\n"; } else { ++$fail; echo "  FAIL: $m\n"; } }
 
-echo "/now dossier + migration\n";
+echo "/now dossier + sync\n";
 
 // --- Shared section renderer ---
 $sec = sn_dossier_section_html( 'now', 0, 'Building', '<li class="sn-now-item">x</li>', 3 );
@@ -99,27 +96,6 @@ $GLOBALS['__upd'] = array();
 $GLOBALS['__now_sections'] = array();
 sn_now_sync_page();
 ok( 0 === count( $GLOBALS['__upd'] ), 'sync with an empty box is a no-op (never blanks)' );
-
-// --- migration: create-once / idempotent / retry-safe / never-clobber ---
-$GLOBALS['__opt'] = array(); $GLOBALS['__ins'] = array();
-$GLOBALS['__page'] = null;
-$GLOBALS['__now_sections'] = array( array( 'label' => 'Building', 'items' => array( 'x' ) ) );
-sn_migrate_now_page();
-ok( 1 === count( $GLOBALS['__ins'] ) && ! empty( $GLOBALS['__opt'][ SN_NOW_PAGE_MIGRATED_OPT ] ), 'migration creates the Page + flags' );
-$GLOBALS['__ins'] = array();
-sn_migrate_now_page();
-ok( 0 === count( $GLOBALS['__ins'] ), 'flag set -> never creates again' );
-
-$GLOBALS['__opt'] = array(); $GLOBALS['__ins'] = array();
-$GLOBALS['__now_sections'] = array();
-sn_migrate_now_page();
-ok( 0 === count( $GLOBALS['__ins'] ) && empty( $GLOBALS['__opt'][ SN_NOW_PAGE_MIGRATED_OPT ] ), 'empty box -> no create, no flag (retry)' );
-
-$GLOBALS['__opt'] = array(); $GLOBALS['__ins'] = array(); $GLOBALS['__upd'] = array();
-$GLOBALS['__page'] = (object) array( 'ID' => 9, 'post_content' => '<p>owner</p>', 'post_excerpt' => 'x' );
-$GLOBALS['__now_sections'] = array( array( 'label' => 'Building', 'items' => array( 'x' ) ) );
-sn_migrate_now_page();
-ok( 0 === count( $GLOBALS['__ins'] ) && 0 === count( $GLOBALS['__upd'] ) && ! empty( $GLOBALS['__opt'][ SN_NOW_PAGE_MIGRATED_OPT ] ), 'existing non-empty Page -> no write, still flags' );
 
 echo "\nGroup: the Updated date is the list's own (2026-10-17)\n";
 // The page regenerates on every save, identical re-saves included. Stamping

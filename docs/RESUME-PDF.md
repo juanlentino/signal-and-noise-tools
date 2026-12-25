@@ -54,10 +54,9 @@ every reader already knew, and the editor reads the stored document through `sn_
   left out), the experience order (organizations by name; the rest follow as listed), earlier career
   one line per role, and the file name. Blank fields fall back to the document's `pdf.*` values. The phone is
   never printed in it.
-- **The operations setup** (`sn_resume_operations_setup()`, `inc/resume-operations-setup.php`)
-  wrote that starting content (the owner brief's appendix) into the draft on 2026-11-01. Its box,
-  its `resume_operations_setup` action and its flash codes left the editor on 2026-11-12; the
-  function stays because the tests build their fixtures with it.
+- **The operations setup** (`sn_resume_operations_setup()`, `tests/lib/resume-operations-setup.php`)
+  wrote that starting content into the draft on 2026-11-01. The plugin no longer ships it; the
+  tests build their fixtures with it.
 - **Generate PDF** builds the operations PDF (since 2026-11-12 the only one, with no music file), served at
   `/resume/<PDF file name>`, `JuanLentino_Resume.pdf` by default (the `sn_resume_pdf_operations` option holds its facts,
   `sn_resume_pdf_operations_bytes` the file). The music PDF's HTML is identical to what it was
@@ -114,8 +113,7 @@ The stored document is unchanged, so the music view still exists.
   résumé's summary, verbatim (`inc/resume-page-description.php`): the page's own was written for the
   music résumé.
 - **An update re-renders the page once**, and /cv with it (`SN_RESUME_ENGINE_REV` 7 in
-  `inc/split-hero-migration.php`). Leaving rev 6 also purges the old lane addresses once
-  (`SN_CF_RESUME_LANE_URLS_RETIRED`); they are off the per-save purge list.
+  `inc/resume-engine-rev.php`).
 - **Spanish and no operations settings** keep `sn_resume_body_html()`, the single body, unchanged.
 - **Analytics**: the owner-only "Résumé lanes" panel keeps its history with a dated note; from
   2026-11-12 its lane field means nothing.

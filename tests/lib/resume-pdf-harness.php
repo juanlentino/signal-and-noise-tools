@@ -47,7 +47,7 @@ require_once $root . '/inc/resume-draft.php';
 require_once $root . '/inc/resume-pdf/template.php';
 require_once $root . '/inc/resume-pdf/generate.php';
 require_once $root . '/inc/resume-pdf/text-check.php';
-require_once $root . '/inc/resume-operations-setup.php';
+require_once __DIR__ . '/resume-operations-setup.php';
 require_once $root . '/inc/resume-pdf/operations.php';
 require_once $root . '/inc/resume-page-bands.php'; // sn_resume_credits_url(), which the operations PDF prints
 

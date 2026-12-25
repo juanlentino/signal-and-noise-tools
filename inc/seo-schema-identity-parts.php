@@ -210,8 +210,8 @@ function sn_schema_article_description( $post ) {
 }
 
 /**
- * Is the queried object a pillar page? `_sn_pillar` meta, seeded by
- * inc/pillar-meta-seed.php and read by the site map the same way.
+ * Is the queried object a pillar page? `_sn_pillar` meta, set in the page's
+ * settings panel (inc/post-settings.php) and read by the site map the same way.
  *
  * @return bool
  */
