@@ -183,7 +183,7 @@ ok( count( $rw_plugin ) === count( $rw ), 'the pinned list IS the whole door —
 ok( count( array_unique( $rw ) ) === count( $rw ), 'rw allowlist has no duplicate slugs' );
 ok( count( array_intersect( $rw, sn_mcp_allowlist() ) ) === 0, 'rw allowlist never duplicates a read-door slug' );
 
-// --- explicit ABSENCE of the excluded four, from the rw door ---
+// --- explicit ABSENCE of the excluded slugs, from the rw door ---
 $excluded = array(
 	'signal-noise/run-cron-event',
 	'signal-noise/ai-orphan-apply',
