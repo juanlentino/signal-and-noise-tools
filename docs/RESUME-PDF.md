@@ -114,8 +114,7 @@ The stored document is unchanged, so the music view still exists.
   résumé's summary, verbatim (`inc/resume-page-description.php`): the page's own was written for the
   music résumé.
 - **An update re-renders the page once**, and /cv with it (`SN_RESUME_ENGINE_REV` 7 in
-  `inc/split-hero-migration.php`). Leaving rev 6 also purges the old lane addresses once
-  (`SN_CF_RESUME_LANE_URLS_RETIRED`); they are off the per-save purge list.
+  `inc/split-hero-migration.php`). The old lane addresses are off the per-save purge list.
 - **Spanish and no operations settings** keep `sn_resume_body_html()`, the single body, unchanged.
 - **Analytics**: the owner-only "Résumé lanes" panel keeps its history with a dated note; from
   2026-11-12 its lane field means nothing.

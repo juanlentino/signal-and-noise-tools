@@ -20,8 +20,6 @@
  * The analytics token keeps working as an OVERRIDE (SN_CF_ANALYTICS_TOKEN,
  * then the sn_cf_analytics_token option) so nothing breaks on upgrade; the
  * Analytics tab says when the override is in force and offers to drop it.
- * On the first load after upgrade, an empty central token is filled from
- * the analytics one, once.
  *
  * @package SignalNoiseTools
  * @since 14.10.0
@@ -30,8 +28,6 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-
-const SN_CF_CREDENTIALS_MIGRATED_OPT = 'sn_cf_credentials_migrated';
 
 /**
  * The account id: constant, then the central option.
@@ -108,28 +104,3 @@ function sn_cf_required_grants() {
 		array( 'scope' => 'Zone', 'grant' => 'Workers Routes › Edit', 'for' => __( 'moving the login guard to a new login address when the Login URL is saved', 'signal-and-noise-tools' ), 'status' => 'documented' ),
 	);
 }
-
-/**
- * Once per install: an empty central token takes the analytics token, so a
- * site that only ever configured Analytics keeps working when the callers
- * move to the central resolver. Runs on init; the flag option makes it a
- * single write ever. Never touches a wp-config constant.
- *
- * @return string 'copied' | 'nothing' | 'done_before'
- */
-function sn_cf_credentials_migrate() {
-	if ( get_option( SN_CF_CREDENTIALS_MIGRATED_OPT ) ) {
-		return 'done_before';
-	}
-	$central_locked = defined( 'SN_CLOUDFLARE_API_TOKEN' ) && SN_CLOUDFLARE_API_TOKEN;
-	$central        = (string) get_option( defined( 'SN_CF_TOKEN_OPT' ) ? SN_CF_TOKEN_OPT : 'sn_cf_api_token', '' );
-	$analytics      = (string) get_option( defined( 'SN_CF_ANALYTICS_TOKEN_OPT' ) ? SN_CF_ANALYTICS_TOKEN_OPT : 'sn_cf_analytics_token', '' );
-	$verdict        = 'nothing';
-	if ( ! $central_locked && '' === $central && '' !== $analytics ) {
-		update_option( defined( 'SN_CF_TOKEN_OPT' ) ? SN_CF_TOKEN_OPT : 'sn_cf_api_token', $analytics, false );
-		$verdict = 'copied';
-	}
-	update_option( SN_CF_CREDENTIALS_MIGRATED_OPT, array( 'at' => time(), 'verdict' => $verdict ), false );
-	return $verdict;
-}
-add_action( 'init', 'sn_cf_credentials_migrate', 5 );
