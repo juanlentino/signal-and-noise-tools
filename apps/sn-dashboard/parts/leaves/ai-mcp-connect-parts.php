@@ -34,20 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function mcp_connect_rw_binding_html( $rw_state = '', $explain = '' ) {
-	$bound_uuid = function_exists( 'sn_mcp_rw_bound_uuid' ) ? sn_mcp_rw_bound_uuid() : '';
-	$passwords  = class_exists( 'WP_Application_Passwords' )
-		? (array) \WP_Application_Passwords::get_user_application_passwords( get_current_user_id() )
-		: array();
-
-	$bound_password = null;
-	if ( '' !== $bound_uuid ) {
-		foreach ( $passwords as $pw ) {
-			if ( is_array( $pw ) && ! empty( $pw['uuid'] ) && hash_equals( (string) $pw['uuid'], $bound_uuid ) ) {
-				$bound_password = $pw;
-				break;
-			}
-		}
-	}
+	list( 'bound' => $bound_uuid, 'passwords' => $passwords, 'bound_password' => $bound_password ) = \sn_admin_mcp_rw_binding_state();
 
 	if ( in_array( (string) $rw_state, array( 'constant_killed', 'option_off' ), true ) ) {
 		$status = \snt_kit_notice( 'warn', '<b>' . \snt_kit_esc( __( 'The write door is off.', 'signal-and-noise-tools' ) ) . '</b> ' . (string) $explain . ' ' . \snt_kit_esc( __( 'Binding a credential does not open it while it is off.', 'signal-and-noise-tools' ) ) );

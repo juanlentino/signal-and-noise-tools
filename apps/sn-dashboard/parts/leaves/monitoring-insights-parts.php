@@ -20,36 +20,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * `<os-form os-action="post" busy>` for Run Analysis. `snt_kit_form()` has no
- * `busy` option surface, and the classic leaf disables the submit button (not
- * just shows a notice) while the AI client is unavailable — `busy` is the
- * closest documented `<os-form>` prop that blocks submission, so this builds
- * the form by hand instead of inventing an attribute. Hidden fields mirror
- * `snt_kit_form()` exactly (action + its nonce).
- *
- * @param string $submit_label Submit label.
- * @param bool   $busy         Whether the form is gated.
- * @param string $inner        Painted fields.
- * @return string
- */
-function insights_run_form_tag( $submit_label, $busy, $inner ) {
-	$hidden = \snt_kit_tag( 'input', array( 'type' => 'hidden', 'name' => 'action', 'value' => 'sn_insights_run' ) )
-		. \snt_kit_tag( 'input', array( 'type' => 'hidden', 'name' => '_wpnonce', 'value' => \snt_kit_nonce( 'insights_run' ) ) );
-	return \snt_kit_tag(
-		'os-form',
-		array(
-			'class'        => 'snt-form',
-			'os-action'    => 'post',
-			'submit-label' => (string) $submit_label,
-			'show-reset'   => 'false',
-			'columns'      => '1',
-			'busy'         => (bool) $busy,
-		),
-		$inner . $hidden
-	);
-}
-
-/**
  * The Run Analysis section: the setup-steps notice when AI is unavailable
  * (two doors, same URLs as the classic leaf), the force-refresh checkbox once
  * a prior scan exists, and the gated submit.
@@ -75,7 +45,8 @@ function insights_run_form_html( $last, $ai_ready, $foot = '' ) {
 	if ( $last ) {
 		$fields .= \snt_kit_field( 'checkbox', 'force', __( 'Force fresh scan (ignore cache)', 'signal-and-noise-tools' ), false );
 	}
-	$form = insights_run_form_tag( $last ? __( 'Re-run analysis', 'signal-and-noise-tools' ) : __( 'Run Analysis', 'signal-and-noise-tools' ), ! $ai_ready, $fields );
+	// `busy` blocks the submit while the AI client is unavailable, as the classic leaf disables its button.
+	$form = \snt_kit_form( 'insights_run', $fields, array( 'columns' => '1', 'submit' => $last ? __( 'Re-run analysis', 'signal-and-noise-tools' ) : __( 'Run Analysis', 'signal-and-noise-tools' ), 'busy' => ! $ai_ready ) );
 	return \snt_kit_section(
 		__( 'Run Analysis', 'signal-and-noise-tools' ),
 		'<p class="snt-prose">' . \snt_kit_esc( __( 'Single AI call per scan. Returns zero or more unexplored open questions worth developing; "no angle worth a note right now" is a valid result. Re-runs within 7 days return the cached result unless you check "Force fresh scan".', 'signal-and-noise-tools' ) ) . '</p>' . $form . $foot
@@ -184,13 +155,6 @@ function insights_usage_html() {
 	}
 	$s30 = snt_ai_usage_summary( 30 );
 	$s7  = snt_ai_usage_summary( 7 );
-	$fmt_cost = static function ( $c ) {
-		$c = (float) $c;
-		if ( $c > 0 && $c < 0.005 ) {
-			return '<$0.01';
-		}
-		return '$' . number_format_i18n( $c, 2 );
-	};
 	$out = '<p class="snt-prose">' . \snt_kit_esc( __( "Estimated spend for this plugin's own AI features (Insights, meta descriptions, OG titles, alt text, tag suggestions…), computed from the tokens each call recorded, at Anthropic list pricing.", 'signal-and-noise-tools' ) )
 		. ' ' . \snt_kit_esc( __( 'The full per-request log of all AI Connector traffic lives in', 'signal-and-noise-tools' ) ) . ' '
 		. \snt_kit_door( __( 'Settings → AI', 'signal-and-noise-tools' ), admin_url( 'options-general.php?page=ai-wp-admin' ) )
@@ -199,16 +163,16 @@ function insights_usage_html() {
 		. \snt_kit_esc( number_format_i18n( (int) ( $s30['calls'] ?? 0 ) ) ) . ' '
 		. \snt_kit_esc( _n( 'call', 'calls', (int) ( $s30['calls'] ?? 0 ), 'signal-and-noise-tools' ) ) . ', '
 		. \snt_kit_esc( number_format_i18n( (int) ( $s30['total'] ?? 0 ) ) ) . ' '
-		. \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( $fmt_cost( $s30['cost'] ?? 0 ) ) . '. '
+		. \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( \snt_insights_fmt_cost( $s30['cost'] ?? 0 ) ) . '. '
 		. '<b>' . \snt_kit_esc( __( 'Last 7 days:', 'signal-and-noise-tools' ) ) . '</b> '
-		. \snt_kit_esc( number_format_i18n( (int) ( $s7['total'] ?? 0 ) ) ) . ' ' . \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( $fmt_cost( $s7['cost'] ?? 0 ) ) . '.</p>';
+		. \snt_kit_esc( number_format_i18n( (int) ( $s7['total'] ?? 0 ) ) ) . ' ' . \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( \snt_insights_fmt_cost( $s7['cost'] ?? 0 ) ) . '.</p>';
 
 	$budget = function_exists( 'sn_setting' ) ? (float) sn_setting( 'theme.ai_monthly_budget', 0 ) : 0.0;
 	$spent  = function_exists( 'snt_ai_spend_this_month' ) ? (float) snt_ai_spend_this_month() : 0.0;
 	if ( $budget > 0 ) {
 		// The real share, past 100% too, as Analytics prints it (2026-10-12 audit).
 		$pct  = (int) round( ( $spent / $budget ) * 100 );
-		$out .= '<p class="snt-prose"><b>' . \snt_kit_esc( __( 'This month:', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_esc( $fmt_cost( $spent ) ) . ' '
+		$out .= '<p class="snt-prose"><b>' . \snt_kit_esc( __( 'This month:', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_esc( \snt_insights_fmt_cost( $spent ) ) . ' '
 			. \snt_kit_esc( sprintf( __( 'of $%s budget (%d%%)', 'signal-and-noise-tools' ), number_format_i18n( $budget, 2 ), $pct ) )
 			. ( $spent >= $budget ? \snt_kit_esc( __( ': limit reached; AI features are paused until next month', 'signal-and-noise-tools' ) ) : '' ) . '.</p>';
 	} else {
@@ -225,7 +189,7 @@ function insights_usage_html() {
 		);
 		$rows = array();
 		foreach ( $by_feature as $feature => $row ) {
-			$rows[] = array( 'feature' => (string) $feature, 'calls' => number_format_i18n( (int) ( $row['calls'] ?? 0 ) ), 'tokens' => number_format_i18n( (int) ( $row['total'] ?? 0 ) ), 'cost' => $fmt_cost( $row['cost'] ?? 0 ) );
+			$rows[] = array( 'feature' => (string) $feature, 'calls' => number_format_i18n( (int) ( $row['calls'] ?? 0 ) ), 'tokens' => number_format_i18n( (int) ( $row['total'] ?? 0 ) ), 'cost' => \snt_insights_fmt_cost( $row['cost'] ?? 0 ) );
 		}
 		$out .= \snt_kit_table(
 			array( array( 'key' => 'feature', 'label' => __( 'Feature', 'signal-and-noise-tools' ) ), array( 'key' => 'calls', 'label' => __( 'Calls', 'signal-and-noise-tools' ), 'align' => 'end' ), array( 'key' => 'tokens', 'label' => __( 'Tokens', 'signal-and-noise-tools' ), 'align' => 'end' ), array( 'key' => 'cost', 'label' => __( 'Est. cost', 'signal-and-noise-tools' ), 'align' => 'end' ) ),

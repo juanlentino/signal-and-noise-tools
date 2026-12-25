@@ -10,8 +10,7 @@
  * flash is still its own `?sn_rss_ok`, read directly in that function, not
  * the shared `?sn_flash=`. The `action` field routes a window's submission
  * through the host's admin-post replay (inc/openstation-host-pipelines.php),
- * which runs the same `admin_post_sn_rss_<op>` hook. `rss_form()` stays this
- * leaf's own wrapper only for the confirm title and label.
+ * which runs the same `admin_post_sn_rss_<op>` hook.
  *
  * Same three actions (save_settings, reset_defaults, purge_log), same six
  * field names, same activity counters, same recent-request table, same flash
@@ -30,38 +29,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/monitoring-rss-parts.php';
 require_once __DIR__ . '/settings-analytics-parts.php'; // settings_analytics_moved_html(): the line saying where the three settings went.
 require_once __DIR__ . '/monitoring-rss-setup.php'; // the status line and the Setup card
-
-/**
- * This leaf's own form: the `action=sn_rss_<op>` hook and a nonce minted for
- * it alone, the fields snt_kit_form() prints, plus the confirm title and
- * label snt_kit_form() has no option for. No pipeline is declared: an
- * `action` field routes to the host's admin-post replay.
- *
- * @param string              $sn_rss_action The operation (an SN_RSS_TRACKER_ACTION_* value).
- * @param string              $inner         Painted fields.
- * @param array<string,mixed> $opts          submit, confirm, confirm_title, confirm_label, danger, inline (the compact one-button form, `.snt-form--inline`).
- * @return string
- */
-function rss_form( $sn_rss_action, $inner, array $opts = array() ) {
-	$key    = 'rss_' . (string) $sn_rss_action;
-	$hidden = \snt_kit_tag( 'input', array( 'type' => 'hidden', 'name' => 'action', 'value' => \snt_kit_hook_action( $key ) ) )
-		. \snt_kit_tag( 'input', array( 'type' => 'hidden', 'name' => '_wpnonce', 'value' => \snt_kit_nonce( $key ) ) );
-	return \snt_kit_tag(
-		'os-form',
-		array(
-			'class'             => empty( $opts['inline'] ) ? 'snt-form' : 'snt-form snt-form--inline',
-			'os-action'         => 'post',
-			'submit-label'      => (string) ( $opts['submit'] ?? __( 'Save', 'signal-and-noise-tools' ) ),
-			'show-reset'        => 'false',
-			'columns'           => '1',
-			'os-confirm'        => isset( $opts['confirm'] ) ? (string) $opts['confirm'] : null,
-			'os-confirm-title'  => isset( $opts['confirm_title'] ) ? (string) $opts['confirm_title'] : null,
-			'os-confirm-label'  => isset( $opts['confirm_label'] ) ? (string) $opts['confirm_label'] : null,
-			'os-confirm-danger' => ! empty( $opts['danger'] ),
-		),
-		$inner . $hidden
-	);
-}
 
 /**
  * The state, read the way the classic leaf reads it.

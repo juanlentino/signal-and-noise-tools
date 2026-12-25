@@ -26,36 +26,6 @@ require_once __DIR__ . '/security-audit-log-logins.php';
 require_once __DIR__ . '/security-audit-log-changes.php';
 
 /**
- * The 4-card glance hero, from the classic leaf's own pure card builder
- * (`snt_audit_log_glance_cards()`, inc/audit-log-admin.php) — reused rather
- * than re-derived, so the trend/lockout logic cannot drift between the two
- * surfaces.
- *
- * @param array<string,mixed> $summary snt_audit_get_summary_impl() result.
- * @return string
- */
-function audit_log_glance_html( array $summary ) {
-	if ( ! function_exists( 'snt_audit_log_glance_cards' ) ) {
-		return '';
-	}
-	$out = array();
-	foreach ( snt_audit_log_glance_cards( $summary ) as $card ) {
-		if ( ! is_array( $card ) ) {
-			continue;
-		}
-		$pill      = isset( $card['pill'] ) && is_array( $card['pill'] ) ? $card['pill'] : null;
-		$kind      = null !== $pill ? (string) ( $pill['kind'] ?? '' ) : '';
-		$pill_text = null !== $pill ? (string) ( $pill['text'] ?? '' ) : '';
-		$caption   = (string) ( $card['meta_html'] ?? '' );
-		if ( '' !== $pill_text ) {
-			$caption = '' !== $caption ? $caption . ' · ' . $pill_text : $pill_text;
-		}
-		$out[] = \snt_kit_stat( (string) ( $card['value'] ?? '' ), (string) ( $card['label'] ?? '' ), $caption, $kind );
-	}
-	return \snt_kit_grid( $out, 160, 10 );
-}
-
-/**
  * The 30-day counter timeline as a kit table — same rows, same columns.
  *
  * @param array<int,array<string,mixed>> $counters snt_audit_get_counters_impl() result.
@@ -181,7 +151,7 @@ function paint_security_audit_log( array $ctx ) {
 
 	$retention_intro = (int) sn_setting( 'audit.retention_days', 90 );
 	$out .= '<p class="snt-prose">' . \snt_kit_esc( snt_audit_log_intro_text( $retention_intro ) ) . '</p>';
-	$out .= audit_log_glance_html( $summary );
+	$out .= \snt_kit_glance( \snt_audit_log_glance_cards( $summary ) );
 	$out .= audit_log_counter_table_html( $counters );
 	// The counter timeline keeps the full width (eight columns), and so does
 	// the open logins ledger (up to 50 rows). 2026-10-12 audit: the lockouts

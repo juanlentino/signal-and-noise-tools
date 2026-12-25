@@ -64,6 +64,25 @@ function sn_admin_mcp_rw_options( array $passwords, $bound_uuid, $resolved ) {
 }
 
 /**
+ * The write door's bound credential, looked up among the acting user's own
+ * Application Passwords. Display only: inc/mcp/mcp-rw-guard.php admits calls.
+ *
+ * @return array{bound:string,passwords:array,bound_password:?array}
+ */
+function sn_admin_mcp_rw_binding_state() {
+	$bound     = function_exists( 'sn_mcp_rw_bound_uuid' ) ? sn_mcp_rw_bound_uuid() : '';
+	$passwords = class_exists( 'WP_Application_Passwords' ) ? (array) WP_Application_Passwords::get_user_application_passwords( get_current_user_id() ) : array();
+	$match     = null;
+	foreach ( $passwords as $pw ) {
+		if ( '' !== $bound && is_array( $pw ) && ! empty( $pw['uuid'] ) && hash_equals( (string) $pw['uuid'], $bound ) ) {
+			$match = $pw;
+			break;
+		}
+	}
+	return array( 'bound' => $bound, 'passwords' => $passwords, 'bound_password' => $match );
+}
+
+/**
  * R9 (v9.51.0, lane SEC-C): the write-door credential-binding form, painted in
  * the MCP doors box of Settings > AI since 2026-11 (it was the one form on MCP
  * Clients' otherwise read-only classic leaf). Reads the bound state
@@ -86,20 +105,7 @@ function sn_admin_mcp_rw_options( array $passwords, $bound_uuid, $resolved ) {
  * them on the query string).
  */
 function sn_admin_render_mcp_rw_binding() {
-	$bound_uuid = function_exists( 'sn_mcp_rw_bound_uuid' ) ? sn_mcp_rw_bound_uuid() : '';
-	$passwords  = class_exists( 'WP_Application_Passwords' )
-		? (array) WP_Application_Passwords::get_user_application_passwords( get_current_user_id() )
-		: array();
-
-	$bound_password = null;
-	if ( '' !== $bound_uuid ) {
-		foreach ( $passwords as $pw ) {
-			if ( is_array( $pw ) && ! empty( $pw['uuid'] ) && hash_equals( (string) $pw['uuid'], $bound_uuid ) ) {
-				$bound_password = $pw;
-				break;
-			}
-		}
-	}
+	list( 'bound' => $bound_uuid, 'passwords' => $passwords, 'bound_password' => $bound_password ) = sn_admin_mcp_rw_binding_state();
 
 	echo '<p class="sn-callout-h">' . esc_html__( 'Bind the write-door credential', 'signal-and-noise-tools' ) . '</p>';
 

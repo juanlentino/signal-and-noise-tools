@@ -17,7 +17,7 @@ require_once __DIR__ . '/native-surface.php';
  *
  * @param string $key Piece name.
  * @param array  $ctx Resolved frame context.
- * @return array|null Null lets partial hosts use their registered painter.
+ * @return array|null Null for a piece with a registered painter.
  */
 function canonical_piece( $key, array $ctx ) {
 	$paint = null;

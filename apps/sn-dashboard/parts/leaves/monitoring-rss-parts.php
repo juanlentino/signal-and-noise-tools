@@ -156,10 +156,10 @@ function rss_settings_form_html( array $settings ) {
 		/* translators: %s: prefixed DB table name, e.g. wp_rss_feed_log */
 		'hint' => sprintf( __( 'How long to keep rows in %s. A daily WP-Cron job prunes rows older than this threshold; Purge now, under Maintenance on Measurement › RSS, forces a prune right now.', 'signal-and-noise-tools' ), $table ),
 	) );
-	return rss_form(
-		defined( 'SN_RSS_TRACKER_ACTION_SAVE' ) ? SN_RSS_TRACKER_ACTION_SAVE : 'save_settings',
+	return \snt_kit_form(
+		'rss_' . ( defined( 'SN_RSS_TRACKER_ACTION_SAVE' ) ? SN_RSS_TRACKER_ACTION_SAVE : 'save_settings' ),
 		$fields,
-		array( 'submit' => __( 'Save Settings', 'signal-and-noise-tools' ) )
+		array( 'columns' => '1', 'submit' => __( 'Save Settings', 'signal-and-noise-tools' ) )
 	);
 }
 
@@ -189,10 +189,11 @@ function rss_settings_kept_html( array $settings, $tab ) {
  * @return string
  */
 function rss_reset_form_html() {
-	return rss_form(
-		defined( 'SN_RSS_TRACKER_ACTION_RESET' ) ? SN_RSS_TRACKER_ACTION_RESET : 'reset_defaults',
+	return \snt_kit_form(
+		'rss_' . ( defined( 'SN_RSS_TRACKER_ACTION_RESET' ) ? SN_RSS_TRACKER_ACTION_RESET : 'reset_defaults' ),
 		'',
 		array(
+			'columns'       => '1',
 			'submit'        => __( 'Reset to Defaults', 'signal-and-noise-tools' ),
 			'confirm'       => __( 'Tracking, the event name and log retention return to their defaults. The collector endpoint on Settings › Analytics is kept.', 'signal-and-noise-tools' ),
 			'confirm_title' => __( 'Reset RSS tracker to defaults?', 'signal-and-noise-tools' ),
@@ -214,10 +215,11 @@ function rss_maintenance_html( array $settings ) {
 		'min' => 7,
 		'max' => 365,
 	) );
-	$form   = rss_form(
-		defined( 'SN_RSS_TRACKER_ACTION_PURGE' ) ? SN_RSS_TRACKER_ACTION_PURGE : 'purge_log',
+	$form   = \snt_kit_form(
+		'rss_' . ( defined( 'SN_RSS_TRACKER_ACTION_PURGE' ) ? SN_RSS_TRACKER_ACTION_PURGE : 'purge_log' ),
 		$fields,
 		array(
+			'columns'       => '1',
 			'submit'        => __( 'Purge now', 'signal-and-noise-tools' ),
 			'confirm'       => __( 'Log entries older than the number of days in this box will be permanently deleted.', 'signal-and-noise-tools' ),
 			'confirm_title' => __( 'Purge old log entries?', 'signal-and-noise-tools' ),

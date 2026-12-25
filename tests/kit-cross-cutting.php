@@ -50,6 +50,18 @@ ok( false !== strpos( $warn, 'caption="needs a look"' ), 'a warning stat with no
 ok( false !== strpos( $err, 'caption="a problem"' ), 'a danger stat with no caption says "a problem"' );
 ok( false !== strpos( snt_kit_stat( '1', 'Broken path', 'one hit; needs a look', 'warn' ), 'caption="one hit; needs a look"' ), 'a stat that already says why keeps its caption' );
 ok( false === strpos( snt_kit_stat( '0', 'Threats' ), 'caption=' ), 'an untoned stat gets no caption' );
+$glance = snt_kit_glance(
+	array(
+		array( 'value' => '1', 'label' => 'Meta', 'meta_html' => '<span>R&amp;B &lt;1 h</span>' ),
+		array( 'value' => '2', 'label' => 'Pill', 'pill' => array( 'kind' => 'ok', 'text' => 'clear' ) ),
+		array( 'value' => '3', 'label' => 'Both', 'meta_html' => 'today', 'pill' => array( 'kind' => 'warn', 'text' => 'late' ) ),
+		array( 'value' => '4', 'label' => 'Neither' ),
+	)
+);
+ok( false !== strpos( $glance, 'label="Meta" caption="R&amp;B &lt;1 h">' ), 'a glance card\'s meta line is the caption, its markup dropped and escaped once: ' . $glance );
+ok( false !== strpos( $glance, 'label="Pill" caption="clear">' ), 'a glance card with only a pill says the pill\'s text' );
+ok( false !== strpos( $glance, 'label="Both" caption="today · late" swatch data-tone="warning">' ), 'a glance card with both says both, toned as its pill' );
+ok( false !== strpos( $glance, 'label="Neither">' ), 'a glance card with neither has no caption' );
 // The classic Edge, 7 days card says the same words on its 5xx tile.
 if ( ! function_exists( 'sn_cf_monitor_read' ) ) {
 	function sn_cf_monitor_read() { return $GLOBALS['__cf_record']; }

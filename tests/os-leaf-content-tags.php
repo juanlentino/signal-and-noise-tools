@@ -41,6 +41,7 @@ function get_terms( $args = array() ) {
 	if ( isset( $args['fields'] ) && 'count' === $args['fields'] ) { return (string) count( $GLOBALS['__alltags'] ); }
 	return $GLOBALS['__alltags'];
 }
+function wp_count_terms( $args = array() ) { return get_terms( array( 'fields' => 'count' ) + $args ); }
 if ( ! function_exists( 'is_wp_error' ) ) { function is_wp_error( $x ) { return $x instanceof WP_Error; } }
 if ( ! class_exists( 'WP_Error' ) ) { class WP_Error { public function get_error_message() { return 'The canonical tag cannot also be a source tag.'; } } }
 

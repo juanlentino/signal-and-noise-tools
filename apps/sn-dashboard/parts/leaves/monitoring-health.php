@@ -97,7 +97,7 @@ function paint_monitoring_health( array $ctx ) {
 	}
 	$data = health_data();
 
-	$out  = health_hero_html( (array) $data['glance'] );
+	$out  = \snt_kit_glance( (array) $data['glance'] );
 	$out .= health_scan_form_html( null !== $data['scan'] );
 	if ( null === $data['scan'] ) {
 		return $out;

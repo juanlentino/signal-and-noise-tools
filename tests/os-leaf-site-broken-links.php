@@ -107,6 +107,12 @@ fixture( array(), array( '/notes/desing-tokens' => entry( 7, $t0 ), '/contact-us
 $noref = snt_leaf_paint( 'site', 'broken-links' );
 $noref_t = table_of( $noref, 5 );
 ok( false !== strpos( $noref, '<p class="snt-prose">2 broken paths took 9 hits; the busiest, /notes/desing-tokens, took 7 hits. No referrer was recorded for any of them.</p>' ) && false === strpos( $noref, 'snt-cell-sub' ) && false === strpos( $noref, 'none recorded' ) && 5 === count( $noref_t['columns'] ), 'no referrer anywhere: said once in the sentence, no column and no line under each path' );
+// The log keeps the order the paths came in; both screens list by hits.
+fixture( array(), array( '/contact-us' => entry( 2, $t1 ), '/probe-quiet' => entry( 1, $t0 ), '/notes/desing-tokens' => entry( 7, $t0 ), '/probe-busy' => entry( 9, $t0 ) ) );
+$order   = snt_leaf_paint( 'site', 'broken-links' );
+$order_c = snt_leaf_classic_html( 'sn_admin_render_broken_links_section' );
+ok( array( '/notes/desing-tokens', '/contact-us' ) === array_column( array_column( table_of( $order, 5 )['data'], 'path' ), 'text' ) && before( $order_c, 'name="source" value="/notes/desing-tokens"', 'name="source" value="/contact-us"' ), 'a busier path that came later is listed first, on both surfaces' );
+ok( before( substr( $order, (int) strpos( $order, 'heading="Automated probes"' ) ), '/probe-busy', '/probe-quiet' ) && before( $order_c, '<code>/probe-busy</code>', '<code>/probe-quiet</code>' ), '...and so is a busier probe' );
 fixture( array(), array( '/contact-us' => entry( 2, $t1 ) ) );
 ok( false !== strpos( snt_leaf_paint( 'site', 'broken-links' ), 'took 2 hits. No referrer was recorded for it.</p>' ), 'one path with none: "No referrer was recorded for it."' );
 fixture( array( '/first' => array( 'to' => '/notes/design-tokens', 'status' => 301, 'created_at' => $t0 ) ), $log ); // the rich state again
@@ -227,7 +233,7 @@ foreach ( array(
 	$live[ $probe ] = entry( 1 + ( $i * 7 ) % 23, $t0 );
 }
 fixture( array(), $live );
-$data   = \SignalNoise\OpenStationHost\Dashboard\Leaves\redirects_data();
+$data   = sn_404_reading();
 $kit    = snt_leaf_paint( 'site', 'broken-links' );
 $kit_ed = editing( (string) array_key_first( $data['broken'] ) );
 ok( 31 === count( $data['broken'] ) && 40 === count( $data['probes'] ), 'live-shaped sanity: 31 broken and 40 probes survive the capture filter and the partition -- ' . count( $data['broken'] ) . ' / ' . count( $data['probes'] ) );

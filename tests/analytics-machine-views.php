@@ -1,7 +1,7 @@
 <?php
 /**
  * Tests: S&N Analytics' machine views, Machine readers and Reader evidence,
- * on both surfaces (native kit painters and classic bodies), over a
+ * in both modes of the shared sections (kit and classic), over a
  * live-shaped fixture (7 days to 2026-10-11: 2,154 reads claimed training,
  * 170 of them Google-Extended, 25 verified, all from Anthropic, PBC).
  *
@@ -24,13 +24,8 @@ namespace {
 	}
 }
 namespace SignalNoise\OpenStationHost\Analytics\Painters {
-	function painters() { return \apply_filters( 'snt_os_analytics_painters', array() ); }
 	require_once SNT_PATH . 'apps/sn-analytics/parts/paint-kit.php';
-	require_once SNT_PATH . 'apps/sn-analytics/parts/painters/view-machine-readers.php';
-	require_once SNT_PATH . 'apps/sn-analytics/parts/painters/view-reader-evidence.php';
-	require_once SNT_PATH . 'apps/sn-analytics/parts/painters/chrome-header.php';
 	require_once SNT_PATH . 'apps/sn-analytics/parts/painters/chrome-controls.php';
-	require_once SNT_PATH . 'apps/sn-analytics/parts/painters/view-edge.php';
 }
 namespace {
 	$pass = 0; $fail = 0;
@@ -68,8 +63,8 @@ namespace {
 	$GLOBALS['__report'] = array( 'ok' => true, 'state' => 'ok', 'co_movement' => array( array( 'network' => 'Google LLC', 'day' => '2026-10-10', 'direction' => 'up', 'families' => array( 'amazon-ai', 'anthropic', 'bytedance' ) ) ) );
 	$P   = 'SignalNoise\\OpenStationHost\\Analytics\\Painters\\';
 	$kit = array(
-		'machine-readers' => call_user_func( $P . 'paint_view_machine_readers', array( 'range' => '7' ) ),
-		'reader-evidence' => call_user_func( $P . 'paint_view_reader_evidence', array( 'range' => '7' ) ),
+		'machine-readers' => snt_mr_view_machine_readers_html( snt_mr_view_data( 7 ), 'kit', array( 'evidence' => 'How each count is known: Reader evidence' ) ),
+		'reader-evidence' => snt_mr_view_reader_evidence_html( snt_mr_view_data( 7, true ), 'kit', array() ),
 	);
 	$classic = array();
 	foreach ( array_keys( $kit ) as $v ) {
@@ -83,8 +78,6 @@ namespace {
 	$keys = array_keys( SN_ANALYTICS_VIEWS );
 	ok( array_search( 'machine-readers', $keys, true ) === array_search( 'edge', $keys, true ) + 1 && array_search( 'reader-evidence', $keys, true ) === array_search( 'edge', $keys, true ) + 2 && array_search( 'login-defense', $keys, true ) === array_search( 'edge', $keys, true ) + 3, 'Machine readers and Reader evidence sit after Traffic & edge, before Login defense' );
 	ok( snt_analytics_view_owns_chrome( 'machine-readers' ) && snt_analytics_view_owns_chrome( 'reader-evidence' ), 'both own their chrome (their own hero and window)' );
-	$painted = call_user_func( $P . 'painters' );
-	ok( isset( $painted['view/machine-readers'], $painted['view/reader-evidence'] ), 'both native painters are registered' );
 	ok( ! snt_analytics_view_needs_ae( 'machine-readers' ) && ! snt_analytics_view_needs_ae( 'reader-evidence' ) && array() === array_filter( array_diff( array_keys( SN_ANALYTICS_VIEWS ), array( 'machine-readers', 'reader-evidence' ) ), static fn( $v ) => ! snt_analytics_view_needs_ae( $v ) ), 'only the two machine views skip the Analytics Engine gate; every people view stays behind it' );
 	ok( false !== strpos( $classic['machine-readers'], 'Who reads' ) && false !== strpos( $classic['reader-evidence'], 'Is this crawler real' ), 'the classic dispatch reaches both bodies' );
 	$fd = $GLOBALS['__fetch_days'];
@@ -127,14 +120,6 @@ namespace {
 		ok( false !== strpos( $h, esc_html( $finding ) ), "machine-readers ($s): the finding leads the view" );
 		ok( false !== strpos( $h, 'How each count is known: Reader evidence' ), "machine-readers ($s): a visible-text link to Reader evidence" );
 	}
-	$GLOBALS['__options'][ SNT_BOT_SIGNAL_BY_DAY_OPTION ] = array( '2026-10-09' => array( 'visitor_days' => 12, 'likely_automated' => 2 ) );
-	$head = call_user_func( $P . 'paint_chrome_header', array( 'from' => '2026-10-05', 'to' => '2026-10-11', 'class' => 'human' ) )['html'];
-	$grid = substr( $head, (int) strpos( $head, '<os-grid' ), strpos( $head, '</os-grid>' ) - (int) strpos( $head, '<os-grid' ) );
-	ok( false !== strpos( $grid, 'label="Likely automated (inferred)"' ) && false !== strpos( $grid, 'value="2"' ) && false !== strpos( $grid, 'label="Views"' ), 'native Overview: the likely automated tile sits inside the stats row, beside Views' );
-	ok( false !== strpos( $head, 'measured 1 of 7 UTC days' ), 'native Overview: the days are UTC days' );
-	$GLOBALS['__options'][ SNT_BOT_SIGNAL_BY_DAY_OPTION ] = array();
-	$head = call_user_func( $P . 'paint_chrome_header', array( 'from' => '2026-10-05', 'to' => '2026-10-11', 'class' => 'human' ) )['html'];
-	ok( 1 === substr_count( $head, 'not measured' ) && false === strpos( $head, 'of 0' ), 'native Overview: null reads "not measured" once, never 0 or "of 0"' );
 	// 2026-10-25: the export form has no target: a same-origin target="_blank"
 	// relaunched the installed PWA, an empty window behind every save dialog.
 	$ctl = (string) call_user_func( $P . 'paint_chrome_controls', array( 'range' => '7', 'class' => 'human' ) );
@@ -301,9 +286,6 @@ namespace {
 	ok( 1 === substr_count( $tiles, 'not measured' ), 'hero: a null AI-training figure says "not measured" once, not again under it' );
 	ok( 1 === preg_match( '/\{&quot;key&quot;:&quot;hits&quot;,&quot;label&quot;:&quot;[^&]*[^}]*&quot;align&quot;:&quot;end&quot;/', $kit['reader-evidence'] ) || 1 === preg_match( '/"key":"hits"[^}]*"align":"end"/', html_entity_decode( $kit['reader-evidence'], ENT_QUOTES ) ), 'kit tables: a numeric column aligns to the end' );
 
-	$edge = html_entity_decode( call_user_func( $P . 'paint_view_edge', array( 'from' => '2026-10-05', 'to' => '2026-10-11' ) ), ENT_QUOTES );
-	ok( false !== strpos( $edge, 'label="Presumed human pageviews"' ) && false !== strpos( $edge, 'minus the beacon’s presumed-human pageviews.' ) && false === strpos( $edge, 'label="Human pageviews"' ), 'native Traffic & edge: presumed human, as the classic view says' );
-
 	echo "\nGroup J: two boxes share a row only within 1.5x of each other\n";
 	foreach ( array( 'kit' => '<os-grid', 'classic' => 'class="sn-an-grid"' ) as $sf => $row ) {
 		ok( false !== strpos( snt_ev_pair( $sf, '<p>a</p>', '<p>b</p>', array( 6, 4 ) ), $row ), "pair ($sf): 6 rows beside 4 share a row" );
@@ -311,7 +293,7 @@ namespace {
 	}
 	$saved_rights                 = $GLOBALS['__fetch']['rights'];
 	$GLOBALS['__fetch']['rights'] = array( 'ok' => true, 'rows' => $many );
-	$tall                         = call_user_func( $P . 'paint_view_machine_readers', array( 'range' => '7' ) );
+	$tall                         = snt_mr_view_machine_readers_html( snt_mr_view_data( 7 ), 'kit', array( 'evidence' => 'How each count is known: Reader evidence' ) );
 	$GLOBALS['__fetch']['rights'] = $saved_rights;
 	$doc = new DOMDocument();
 	libxml_use_internal_errors( true );

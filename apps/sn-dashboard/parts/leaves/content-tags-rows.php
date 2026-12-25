@@ -112,7 +112,7 @@ function tags_groups_html() {
 	if ( ! function_exists( 'sn_notes_tag_groups' ) || ! function_exists( 'sn_notes_tag_group_effective' ) ) {
 		return \snt_kit_section( $heading, \snt_kit_empty( \sn_tag_groups_missing() ) );
 	}
-	$ledger = tags_groups_ledger();
+	$ledger = \sn_admin_tag_groups_ledger();
 	if ( array() === $ledger['tags'] ) {
 		return \snt_kit_section( $heading, \snt_kit_empty( __( 'No tags.', 'signal-and-noise-tools' ) ) );
 	}
@@ -140,50 +140,6 @@ function tags_groups_html() {
 		$inner . $hidden
 	);
 	return \snt_kit_section( $heading, '<ul class="snt-list">' . $lines . '</ul>' . $form );
-}
-
-/**
- * The ledger behind the Groups section: every tag with the heading it
- * renders under, grouped; the unfiled ones; the select options. PURE given
- * the theme's two functions and get_terms(). Shared by both surfaces.
- *
- * @return array{groups:array,unfiled:array,tags:array,options:array}
- */
-function tags_groups_ledger() {
-	// The theme owns these; the guard lives here so the builder stands alone.
-	if ( ! function_exists( 'sn_notes_tag_groups' ) || ! function_exists( 'sn_notes_tag_group_effective' ) ) {
-		return array( 'groups' => array(), 'unfiled' => array(), 'tags' => array(), 'options' => array() );
-	}
-	$options = array( '' => __( 'Not yet filed', 'signal-and-noise-tools' ) );
-	$groups  = array();
-	foreach ( \sn_notes_tag_groups() as $g ) {
-		$title = html_entity_decode( (string) $g['title'], ENT_QUOTES, 'UTF-8' );
-		$options[ (string) $g['id'] ] = $title;
-		$groups[ (string) $g['id'] ] = array( 'title' => $title, 'names' => array() );
-	}
-	$terms   = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false ) );
-	$tags    = array();
-	$unfiled = array();
-	foreach ( (array) $terms as $t ) {
-		if ( ! is_object( $t ) || ! isset( $t->term_id ) ) {
-			continue;
-		}
-		$gid    = (string) \sn_notes_tag_group_effective( $t );
-		$name   = \sn_tag_name( $t->name );
-		$tags[] = array( 'id' => (int) $t->term_id, 'name' => $name, 'group' => $gid );
-		if ( isset( $groups[ $gid ] ) ) {
-			$groups[ $gid ]['names'][] = $name;
-		} else {
-			$unfiled[] = $name;
-		}
-	}
-	usort( $tags, static fn( $a, $b ) => strcasecmp( $a['name'], $b['name'] ) );
-	foreach ( $groups as &$g ) {
-		sort( $g['names'], SORT_FLAG_CASE | SORT_STRING );
-	}
-	unset( $g );
-	sort( $unfiled, SORT_FLAG_CASE | SORT_STRING );
-	return array( 'groups' => array_values( $groups ), 'unfiled' => $unfiled, 'tags' => $tags, 'options' => $options );
 }
 
 /**

@@ -274,22 +274,9 @@ function purge_action( State $state, Os $os, array $args ) {
 		return;
 	}
 	// The probe reads what a reader would actually get, later, and writes the
-	// verdict. Rescheduling mirrors the save hook: several purges in a minute
-	// probe once, after the last. Counted, so the toast promises a probe only
-	// when one was booked.
-	$probed = 0;
-	if ( function_exists( 'wp_schedule_single_event' ) && defined( 'SN_CF_PROBE_HOOK' ) ) {
-		foreach ( $ids as $id ) {
-			$probe = array( $id );
-			$next  = wp_next_scheduled( SN_CF_PROBE_HOOK, $probe );
-			if ( $next ) {
-				wp_unschedule_event( $next, SN_CF_PROBE_HOOK, $probe );
-			}
-			if ( false !== wp_schedule_single_event( time() + SN_CF_PROBE_DELAY, SN_CF_PROBE_HOOK, $probe ) ) {
-				++$probed;
-			}
-		}
-	}
+	// verdict; the save hook books it the same way. Counted, so the toast
+	// promises a probe only when one was booked.
+	$probed = count( array_filter( $ids, 'sn_cf_schedule_probe' ) );
 	$count = count( $urls );
 	$os->toast(
 		$probed > 0

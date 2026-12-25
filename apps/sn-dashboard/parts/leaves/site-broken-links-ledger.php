@@ -45,7 +45,7 @@ function broken_links_referrer( array $e, $none ) {
  * The reading: broken paths (with the attention swatch when there are any)
  * and automated probes, each with its hits. Both are measured from the log.
  *
- * @param array<string,mixed> $data From redirects_data().
+ * @param array<string,mixed> $data From sn_404_reading().
  * @return string
  */
 function broken_links_reading_html( array $data ) {

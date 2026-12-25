@@ -40,6 +40,7 @@ if ( ! function_exists( 'wp_strip_all_tags' ) ) { function wp_strip_all_tags( $s
 if ( ! function_exists( 'add_action' ) ) { function add_action() { return true; } }
 if ( ! function_exists( 'wp_next_scheduled' ) ) { function wp_next_scheduled() { return true; } }
 function get_terms( $a = array() ) { return $GLOBALS['__alltags']; }
+function wp_count_terms( $a = array() ) { return (string) count( $GLOBALS['__alltags'] ); }
 function is_wp_error( $x ) { return $x instanceof WP_Error; }
 class WP_Error { public function get_error_message() { return 'The canonical tag cannot also be a source tag.'; } }
 
@@ -82,6 +83,7 @@ ok( strpos( $h, 'Preview merge' ) !== false, 'render: a Preview merge control pe
 // Phase 4b: first-glance hero (counts) leads the full-width list view.
 ok( strpos( $h, 'class="sn-glance"' ) !== false, 'glance: first-glance hero renders on the list view' );
 ok( strpos( $h, 'Duplicate clusters' ) !== false && strpos( $h, 'Unused tags' ) !== false && strpos( $h, 'Tags total' ) !== false, 'glance: hero shows duplicate-cluster / unused / total counts' );
+ok( 1 === preg_match( '/>Tags total<\/[a-z]+>\s*<[^>]+>1</', $h ), 'glance: the total is the number of tags' );
 
 // GET preview -> confirm panel (no mutation; reads $_GET)
 // The cluster card + manual picker submit sn_tag_from as an ARRAY (name="sn_tag_from[]"),

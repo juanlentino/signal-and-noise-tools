@@ -40,10 +40,9 @@
 	min-width: 0;
 }
 
-/* Sections containing self-carded children (stats or custom insight cards) stay flat */
+/* Sections containing stats, which are cards of their own, stay flat */
 .snt-app[data-os-app="sn-analytics"] .snt-view os-section:has( os-stat )::part( body ),
-.snt-app[data-os-app="sn-analytics"] .snt-view os-section:has( .snt-native-stats )::part( body ),
-.snt-app[data-os-app="sn-analytics"] .snt-view os-section:has( .snt-insights-card )::part( body ) {
+.snt-app[data-os-app="sn-analytics"] .snt-view os-section:has( .snt-native-stats )::part( body ) {
 	background: transparent;
 	border: none;
 	box-shadow: none;
@@ -53,7 +52,6 @@
 	gap: 14px;
 }
 
-.snt-report-flow os-table,
 .snt-grid os-table,
 .snt-app[data-os-app="sn-analytics"] os-table {
 	--os-ui-table-max-height: 440px;
@@ -64,17 +62,9 @@
 	display: block;
 }
 
-.snt-report-flow os-table::part( scroll ),
 .snt-grid os-table::part( scroll ),
 .snt-app[data-os-app="sn-analytics"] os-table::part( scroll ) {
 	scrollbar-gutter: stable;
-}
-
-/* Table drilldown links inside the card footer */
-.snt-app[data-os-app="sn-analytics"] os-section .snt-toolbar__group {
-	padding: 8px 12px;
-	border-top: 1px solid var( --os-ui-border, #33303a );
-	background: var( --os-ui-surface-subtle, rgba( 255, 251, 255, 0.02 ) );
 }
 
 /* Empty states inside card sections */
@@ -259,14 +249,6 @@ html[data-os-display="standalone"] .snt-app[data-os-app="sn-analytics"] textarea
 	font-size: 13px;
 }
 
-.snt-toolbar__group {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px;
-	min-width: 0;
-}
-
 .snt-custom-range,
 .snt-export {
 	display: flex;
@@ -337,96 +319,8 @@ html[data-os-display="standalone"] .snt-app[data-os-app="sn-analytics"] textarea
 	box-shadow: var( --os-ui-focus-ring, 0 0 0 2px #0c0b0f, 0 0 0 4px #f252fc );
 }
 
-.snt-report-columns {
-	display: grid;
-	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
-	align-items: start;
-	gap: 18px;
-}
-
-.snt-report-flow {
-	display: flex;
-	flex-direction: column;
-	gap: 18px;
-	min-width: 0;
-}
-
-/* Executive Briefing card for Insights */
-.snt-insights-card {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	padding: 16px 18px;
-	border-radius: 10px;
-	background: var( --os-ui-surface-elevated, #24212a );
-	border: 1px solid var( --os-ui-border, #33303a );
-	box-shadow: 0 1px 3px rgba( 0, 0, 0, 0.12 );
-}
-
-.snt-insights-lead {
-	font-size: 13px;
-	line-height: 1.5;
-	color: var( --os-ui-fg, #fffbff );
-	margin: 0;
-}
-
-.snt-insights-hint {
-	border-top: 1px solid var( --os-ui-border, #33303a );
-	padding-top: 8px;
-	font-size: 11px;
-	line-height: 1.45;
-	color: var( --os-ui-fg-muted, #a39cae );
-	margin: 0;
-}
-
-.snt-chips-wrap {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-	align-items: center;
-}
-
-/* Quick-jump view doorways navigation strip */
-.snt-doors {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-	padding: 8px 14px;
-	margin-block: 2px 8px;
-	border-radius: 8px;
-	background: var( --os-ui-surface-subtle, rgba( 255, 251, 255, 0.03 ) );
-	border: 1px solid var( --os-ui-border, #33303a );
-}
-
-.snt-doors__label {
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var( --os-ui-fg-muted, #a39cae );
-	margin-inline-end: 4px;
-}
-
-.snt-doors os-button.snt-door-btn {
-	--os-button-height: 28px;
-	font-size: 12px;
-}
-
-/* Report footnotes and journey notes */
-.snt-report-note {
-	padding: 6px 10px;
-	border-radius: 6px;
-	background: var( --os-ui-surface-subtle, rgba( 255, 251, 255, 0.02 ) );
-	border: 1px solid var( --os-ui-border, rgba( 255, 251, 255, 0.06 ) );
-	font-size: 11px;
-	color: var( --os-ui-fg-muted, #a39cae );
-	margin: 0;
-}
-
 /* Report grids measure their own canvas; toolbar controls measure the app. */
 @container ( max-width: 640px ) {
-	.snt-report-columns,
 	.snt-grid {
 		grid-template-columns: minmax( 0, 1fr );
 	}

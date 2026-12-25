@@ -43,21 +43,14 @@ require_once __DIR__ . '/parts/pages.php';
 require_once __DIR__ . '/parts/discography.php';
 require_once __DIR__ . '/parts/actions.php';
 // The queue, in two halves: the nine readers that call the estate, and the
-// composition that calls none of them. UNGUARDED, unlike the two below: they
-// ship with this file, and each reader gates itself on the subsystem it reads
-// -- an install missing the citations table or the schedule engine gets a
-// shorter queue, not a missing section.
+// composition that calls none of them. Each reader gates itself on the
+// subsystem it reads -- an install missing the citations table or the schedule
+// engine gets a shorter queue, not a missing section.
 require_once __DIR__ . '/parts/attention-readers.php';
 require_once __DIR__ . '/parts/attention.php';
-// The two entry sections. Guarded because they are read-only glances over
-// optional stores: an install without the citations table or the schedule
-// engine still opens the window.
-if ( file_exists( __DIR__ . '/parts/citations.php' ) ) {
-	require_once __DIR__ . '/parts/citations.php';
-}
-if ( file_exists( __DIR__ . '/parts/schedules.php' ) ) {
-	require_once __DIR__ . '/parts/schedules.php';
-}
+// The two entry sections, each a read-only glance over an optional store.
+require_once __DIR__ . '/parts/citations.php';
+require_once __DIR__ . '/parts/schedules.php';
 
 const APP_ID = 'signal-noise';
 

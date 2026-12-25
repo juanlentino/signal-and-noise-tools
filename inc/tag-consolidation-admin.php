@@ -89,8 +89,7 @@ function sn_admin_render_tag_cleanup_section() {
 	// Phase 4b: a first-glance hero leads the full-width list view (mirrors the
 	// Cron glance-over-table pattern). Counts only — sourced from existing accessors.
 	$unused_tags = function_exists( 'sn_tag_find_unused' ) ? sn_tag_find_unused() : array();
-	$total_tags  = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false, 'fields' => 'count' ) );
-	$total_tags  = is_array( $total_tags ) ? count( $total_tags ) : ( is_numeric( $total_tags ) ? (int) $total_tags : 0 );
+	$total_tags  = (int) wp_count_terms( array( 'taxonomy' => 'post_tag' ) );
 	if ( function_exists( 'sn_admin_glance_grid' ) ) {
 		echo '<section aria-label="Tags at a glance">';
 		sn_admin_glance_grid( snt_tags_glance_cards( $clusters, $unused_tags, $total_tags ) );
@@ -340,8 +339,8 @@ function sn_admin_tag_render_groups_section() {
 }
 
 /**
- * The ledger behind the Groups section (the classic twin of
- * tags_groups_ledger() on the native leaf; same rows, same words).
+ * The ledger behind the Groups section on both surfaces: every tag with the
+ * heading it renders under, grouped; the unfiled ones; the select options.
  *
  * @return array{groups:array,unfiled:array,tags:array,options:array}
  */
@@ -365,11 +364,12 @@ function sn_admin_tag_groups_ledger() {
 			continue;
 		}
 		$gid    = (string) sn_notes_tag_group_effective( $t );
-		$tags[] = array( 'id' => (int) $t->term_id, 'name' => (string) $t->name, 'group' => $gid );
+		$name   = sn_tag_name( $t->name );
+		$tags[] = array( 'id' => (int) $t->term_id, 'name' => $name, 'group' => $gid );
 		if ( isset( $groups[ $gid ] ) ) {
-			$groups[ $gid ]['names'][] = (string) $t->name;
+			$groups[ $gid ]['names'][] = $name;
 		} else {
-			$unfiled[] = (string) $t->name;
+			$unfiled[] = $name;
 		}
 	}
 	usort( $tags, static fn( $a, $b ) => strcasecmp( $a['name'], $b['name'] ) );

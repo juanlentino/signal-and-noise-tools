@@ -2,15 +2,13 @@
 /**
  * S&N Analytics — the tab frame: what every view tab paints around its body.
  *
- * The fifteen views are the framework's tabs (Overview is the main view),
+ * The sixteen views are the framework's tabs (Overview is the main view),
  * each its own session holding the page's nine parameters. A tab paints, in
  * the classic page's order: the notice, the AE diagnostic, the insights band,
  * the header region (controls, the Overview panel, the rail), the drill-down
- * panel, the view body, the empty note — each piece through its kit painter,
- * registered under `chrome/<piece>` or `view/<slug>` through the
- * `snt_os_analytics_painters` filter. A view without a painter yet paints the
- * classic capture as scaffold (tests/openstation-app-analytics.php counts
- * what is left).
+ * panel, the view body, the empty note. The views, the insights band and the
+ * headers paint through the shared renderers (canonical.php); the controls, the
+ * drill-down and the two status pieces through `snt_os_analytics_painters`.
  *
  * @package SignalNoiseTools
  * @since 13.106.0
@@ -77,17 +75,11 @@ function context( $view, State $state, Os $os ) {
 		'class'       => (string) $state->get( 'class' ),
 		'compare'     => (string) $state->get( 'compare' ),
 		'drill'       => '' !== $drill && function_exists( 'sn_analytics_drilldown_parse' ) ? sn_analytics_drilldown_parse( $drill ) : null,
-		'drill_raw'   => $drill,
-		'event_prop'  => (string) $state->get( 'event_prop' ),
-		'lg_range'    => (int) $state->get( 'lg_range' ),
-		'days'        => $days,
 		'granularity' => $granularity,
 		'configured'  => function_exists( 'sn_analytics_config' ) && (bool) sn_analytics_config(),
 		'owns_chrome' => function_exists( 'snt_analytics_view_owns_chrome' ) && snt_analytics_view_owns_chrome( $view ),
 		'get'         => $get,
 		'query'       => \snt_os_analytics_query( $state ),
-		'state'       => $state,
-		'os'          => $os,
 	);
 }
 
@@ -157,15 +149,10 @@ function paint_effect( Os $os ) {
 function tab_view( $view ) {
 	return static function ( State $state, Os $os ) use ( $view ) {
 		$state->set( 'view', $view );
-		$ctx      = context( $view, $state, $os );
-		$painters = painters();
+		$ctx = context( $view, $state, $os );
 		paint_effect( $os );
 		echo '<div class="snt-app os-app-list" data-os-app="sn-analytics" data-snt-view="' . \snt_kit_esc( $view ) . '" data-snt-query="' . \snt_kit_esc( $ctx['query'] ) . '">';
 		echo notice_html( $state->get( 'notice' ) );
-		if ( ! isset( $painters[ 'view/' . $view ] ) ) {
-			echo '<div class="snt-classic">' . dashboard_html( $state ) . '</div></div>';
-			return;
-		}
 		// The machine views read the edge sensor (its own credentials): no gate.
 		if ( ! $ctx['configured'] && ( ! function_exists( 'snt_analytics_view_needs_ae' ) || \snt_analytics_view_needs_ae( $view ) ) ) {
 			echo paint_piece( 'chrome/empty', $ctx )['html'] . '</div>';

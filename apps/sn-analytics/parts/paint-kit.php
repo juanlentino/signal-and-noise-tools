@@ -1,6 +1,6 @@
 <?php
 /**
- * S&N Analytics — kit helpers the chrome and view painters share.
+ * S&N Analytics — kit helpers the chrome painters share.
  *
  * Picks are `go` with `{ key, value }` (the frame's picked() rules). Tables
  * and histograms are the shell's `<os-table>` / `<os-histogram>`, the same
@@ -40,53 +40,9 @@ function pick( $label, $key, $value, $active ) {
 }
 
 /**
- * A doorway onto another view tab. The companion script activates the strip.
- *
- * @param string $label Tab label.
- * @param string $slug  View slug.
- * @return string
- */
-function view_door( $label, $slug ) {
-	return \snt_kit_tag(
-		'os-button',
-		array(
-			'class'        => 'snt-go snt-door-btn',
-			'variant'      => 'secondary',
-			'data-snt-tab' => (string) $slug,
-		),
-		\snt_kit_esc( (string) $label )
-	);
-}
-
-/**
  * @param mixed $n Number.
  * @return string
  */
 function num( $n ) {
 	return function_exists( 'number_format_i18n' ) ? number_format_i18n( (int) $n ) : (string) (int) $n;
 }
-
-/**
- * KPI strip: rows of `l` (label), `n` (value), optional `sub`, `kind`.
- *
- * @param array<int,array<string,mixed>> $cards Cards.
- * @return string
- */
-function stats( array $cards ) {
-	$out = array();
-	foreach ( $cards as $card ) {
-		if ( ! is_array( $card ) ) {
-			continue;
-		}
-		$out[] = \snt_kit_stat(
-			(string) ( $card['n'] ?? '' ),
-			(string) ( $card['l'] ?? '' ),
-			(string) ( $card['sub'] ?? '' ),
-			(string) ( $card['kind'] ?? '' ),
-			(array) ( $card['attrs'] ?? array() )
-		);
-	}
-	return \snt_kit_grid( $out, 160, 10 );
-}
-
-require_once __DIR__ . '/paint-kit-tables.php';

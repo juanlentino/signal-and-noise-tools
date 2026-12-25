@@ -58,6 +58,7 @@ namespace {
 	$GLOBALS['__can'] = true;
 	if ( ! function_exists( 'current_user_can' ) ) { function current_user_can( $cap ) { return (bool) $GLOBALS['__can']; } }
 	require_once __DIR__ . '/lib/os-leaf-harness.php';
+	require_once dirname( __DIR__ ) . '/inc/admin-tabs.php';
 	// The host seam the app requires, stubbed to the pieces the definition touches.
 	if ( ! function_exists( 'snt_os_host_resolve_sub' ) ) { function snt_os_host_resolve_sub( $tab, $sub ) { return (string) $sub; } }
 	if ( ! function_exists( 'snt_os_host_params' ) ) { function snt_os_host_params( array $in ) { $out = array(); foreach ( $in as $k => $v ) { if ( 0 === strpos( (string) $k, 'sn_' ) ) { $out[ $k ] = $v; } } return $out; } }

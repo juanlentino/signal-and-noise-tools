@@ -61,9 +61,6 @@ ok( false !== strpos( $html, 'A CV link is listed as cv/CODE. A page or a file p
 
 $src = (string) file_get_contents( __DIR__ . '/../inc/analytics-admin-resolve-parts.php' );
 ok( 1 === preg_match( "/'campaigns'\s*=> 'Campaigns',\s*(?:\/\/[^\n]*\n\s*)*'links'\s*=> 'Links',/", $src ), 'the Links tab, beside Campaigns' );
-$painter = (string) file_get_contents( __DIR__ . '/../apps/sn-analytics/parts/painters/view-links.php' );
-ok( false !== strpos( $painter, "\$painters['view/links']" ), 'a native painter is registered (frame.php falls back to .snt-classic without one)' );
-ok( false !== strpos( $painter, '/cv/CODE' ), 'whose empty text names both links too' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

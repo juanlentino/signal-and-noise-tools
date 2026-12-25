@@ -76,6 +76,7 @@ hc_contains( $html, '$0.01', 'renders an estimated dollar cost' );
 hc_contains( $html, 'insights', 'per-feature row for insights' );
 hc_contains( $html, 'List-price estimate', 'discloses the estimate basis' );
 hc_contains( $html, '4,500', 'renders total tokens for the window (1500+3000)' );
+hc_contains( '|' . implode( '|', array_map( 'snt_insights_fmt_cost', array( 0, 0.004, 0.005, 1.5 ) ) ) . '|', '|$0.00|<$0.01|$0.01|$1.50|', 'zero, a sub-cent spend and the cent it stops at each read as what they are' );
 
 // ─── Test B: unknown model → unpriced disclosure ─────────────────────
 echo "\nTest B: unpriced-model disclosure\n";
