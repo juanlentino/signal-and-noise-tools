@@ -143,69 +143,34 @@ function sn_plugin_update_version_watchdog() {
 add_action( 'init', 'sn_plugin_update_version_watchdog' );
 
 /**
- * Filter plugins_api to provide the View Details modal data for our
- * self-hosted plugin.
- *
- * WP core's plugin_install.php fires plugins_api( 'plugin_information', $args )
- * when a user clicks "View details" on any plugin row. For
- * wordpress.org plugins, the WP.org API server populates the response.
- * For self-hosted, that API returns nothing, so the modal shows a
- * "Plugin not found" error — unless we filter and supply the response
- * ourselves.
- *
- * v2.1.2: added so the View Details modal renders correctly + the
- * banner + the inline description. Built anew on each call.
- *
- * Verified shape against wp-admin/includes/plugin-install.php
- * install_plugin_information() lines ~872-891 (banner rendering) and
- * wp-admin/includes/class-wp-plugin-install-list-table.php display_rows()
- * lines ~445-475 (icon rendering).
+ * "View details" on the Plugins and Updates screens. WordPress.org does not
+ * know this plugin, so core has no answer of its own. The window shows the
+ * offer of sn_plugin_update_offer() with the plugin header's name, author and
+ * description. While GitHub gives no tag there is no version, no download and
+ * no banner.
  */
-add_filter( 'plugins_api', function( $result, $action, $args ) {
-	if ( 'plugin_information' !== $action ) {
-		return $result;
-	}
-	if ( ! isset( $args->slug ) || SN_GH_PLUGIN_SLUG !== $args->slug ) {
+add_filter( 'plugins_api', function ( $result, $action, $args ) {
+	if ( 'plugin_information' !== $action || SN_GH_PLUGIN_SLUG !== ( $args->slug ?? '' ) ) {
 		return $result;
 	}
 
-	$icon_url       = plugins_url( 'assets/icon.svg', SNT_PATH . 'signal-and-noise-tools.php' );
-	$banner_url     = plugins_url( 'assets/banner.svg', SNT_PATH . 'signal-and-noise-tools.php' );
-	$latest_tag     = sn_gh_latest_plugin_tag();
-	$latest_version = $latest_tag ? ltrim( $latest_tag, 'v' ) : ( defined( 'SNT_VERSION' ) ? SNT_VERSION : '' );
-	$repo_url       = 'https://github.com/' . SN_GH_PLUGIN_OWNER . '/' . SN_GH_PLUGIN_REPO;
+	$head  = get_file_data( SNT_PATH . 'signal-and-noise-tools.php', array(
+		'Name'        => 'Plugin Name',
+		'PluginURI'   => 'Plugin URI',
+		'Description' => 'Description',
+		'Author'      => 'Author',
+		'AuthorURI'   => 'Author URI',
+	), 'plugin' );
+	$offer = sn_plugin_update_offer( array( 'slug' => SN_GH_PLUGIN_SLUG, 'version' => '' ) + sn_gh_plugin_compat(), array(), SN_GH_PLUGIN_BASENAME, array() );
 
-	$info                    = new stdClass();
-	$info->name              = 'Signal & Noise Tools';
-	$info->slug              = SN_GH_PLUGIN_SLUG;
-	$info->version           = $latest_version;
-	$info->author            = '<a href="https://juanlentino.com">Juan Lentino</a>';
-	$info->author_profile    = 'https://juanlentino.com';
-	$info->homepage          = $repo_url;
-	$compat                  = sn_gh_plugin_compat();
-	$info->requires          = $compat['requires'];
-	$info->tested            = $compat['tested'];
-	$info->requires_php      = $compat['requires_php'];
-	$info->download_link     = $latest_tag ? $repo_url . '/archive/refs/tags/' . $latest_tag . '.zip' : '';
-	$info->short_description = 'Operational + content tooling that powers juanlentino.com. SEO emission, cache controls, RSS subscriber tracking, OG card generation, GitHub-Actions deploy status, AI-assisted meta descriptions (WP 7.0+), and a WordPress/desktop-mode integration with on-desktop widgets.';
-	$info->sections          = array(
-		'description' => '<p>Companion plugin to the <a href="https://github.com/juanlentino/signal-and-noise">Signal &amp; Noise</a> brutalist block theme. Owns everything operational + content-authoring-related so the theme can stay focused on presentation.</p>'
-			. '<p><strong>SEO</strong>: meta tags, JSON-LD <code>@graph</code>, sitemap routing, <code>&lt;title&gt;</code> emission, <code>Last-Modified</code> header + <code>If-Modified-Since</code> 304 (post-Phase-13 cutover; The SEO Framework dropped as a dependency).</p>'
-			. '<p><strong>Ops tooling</strong>. Cloudflare cache purge, custom login URL, RSS subscriber tracking, API rate-limit monitor, OG card generator, GitHub Actions deploy status.</p>'
-			. '<p><strong>WP 7.0 readiness</strong>. AI-assisted meta description (Phase 12 scaffold, dormant on 6.x), Abilities API registration (4 abilities: <code>purge-all-caches</code>, <code>regenerate-og-card</code>, <code>get-deploy-status</code>, <code>clear-template-overrides</code>).</p>'
-			. '<p><strong>Desktop-mode integration</strong>: dock entry with 8-tab submenu, three desktop widgets (deploy status, quick actions, RSS subscribers), 13 ⌘K commands.</p>',
-		'changelog'   => '<p>See the full <a href="' . esc_url( $repo_url . '/blob/main/CHANGELOG.md' ) . '">CHANGELOG on GitHub</a>.</p>',
-	);
-	$info->icons             = array(
-		'svg'     => $icon_url,
-		'2x'      => $icon_url,
-		'1x'      => $icon_url,
-		'default' => $icon_url,
-	);
-	$info->banners           = array(
-		'low'  => $banner_url,
-		'high' => $banner_url,
-	);
-
-	return $info;
+	return (object) ( $offer + array(
+		'name'          => $head['Name'],
+		'author'        => '<a href="' . esc_url( $head['AuthorURI'] ) . '">' . esc_html( $head['Author'] ) . '</a>',
+		'homepage'      => $head['PluginURI'],
+		'download_link' => $offer['package'] ?? '',
+		'sections'      => array(
+			'description' => '<p>' . esc_html( $head['Description'] ) . '</p>',
+			'changelog'   => '<p>See the full <a href="' . esc_url( $head['PluginURI'] . '/blob/main/CHANGELOG.md' ) . '">CHANGELOG on GitHub</a>.</p>',
+		),
+	) );
 }, 10, 3 );

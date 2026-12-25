@@ -179,8 +179,8 @@ function sn_plugin_update_offer( $update, $plugin_data, $plugin_file, $locales )
 	// Icons and banners are served from the plugin's own assets/ directory.
 	// The Updates screen reads icons svg > 2x > 1x > default, and the Add
 	// Plugins list reads `default` without an empty() guard, so every key is
-	// set; one SVG serves them all. Banners render only in View Details (the
-	// plugins_api filter) and are here for symmetry.
+	// set; one SVG serves them all. Banners render only in View Details,
+	// which shows this offer (the plugins_api filter).
 	$icon_url   = plugins_url( 'assets/icon.svg', SNT_PATH . 'signal-and-noise-tools.php' );
 	$banner_url = plugins_url( 'assets/banner.svg', SNT_PATH . 'signal-and-noise-tools.php' );
 	// The Updates screen reads tested, requires and requires_php from the

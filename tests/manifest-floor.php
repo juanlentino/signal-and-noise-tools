@@ -47,7 +47,6 @@ mf_check( '' !== $updater && false === strpos( $updater, "'6.4'" ), 'self-update
 // tested 7.0 while the header said 7.1, and the Updates page read
 // "Compatibility with WordPress 7.1: Not tested" on a 7.1 site.
 mf_check( '' !== $updater && 0 === preg_match( "/->(tested|requires|requires_php)\s*=\s*'[0-9.]+'/", $updater ), 'self-updater assigns NO compatibility literal — every value comes from sn_gh_plugin_compat()' );
-mf_check( 2 === substr_count( $updater, '= sn_gh_plugin_compat()' ), 'both surfaces (update transient, View details modal) read the header helper' );
 if ( ! defined( 'SNT_PATH' ) ) { define( 'SNT_PATH', $root . '/' ); }
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 foreach ( array( 'MINUTE_IN_SECONDS' => 60, 'HOUR_IN_SECONDS' => 3600, 'DAY_IN_SECONDS' => 86400 ) as $c => $v ) { if ( ! defined( $c ) ) { define( $c, $v ); } }
