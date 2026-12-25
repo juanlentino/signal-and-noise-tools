@@ -32,14 +32,13 @@ function snt_desktop_zenodo() {
 }
 
 /**
- * The analytics 2.0 verdict the daily check stored (inc/analytics-generation.php),
+ * The stored analytics 2.0 verdict (inc/analytics-generation.php),
  * in the card's terms. Days are 'M j' labels. PURE.
  *
  * ok: `days` clean days (the clean day through the last day that matched)
  * since `since`. Not ok: `reset` names the day that did not match, '' when
  * the second generation has never been verified. `frozen` once the legacy
- * write stopped; `bad` when it stopped on a verdict that was not good (the
- * analytics_v2_frozen_bad watch's state).
+ * write stopped; `bad` when it stopped on a verdict that was not good.
  *
  * @param mixed $v The stored option.
  * @return array{ok:bool,days:int,since:string,last:string,reset:string,frozen:bool,bad:bool,why:string}|null Null when no verdict is stored yet.

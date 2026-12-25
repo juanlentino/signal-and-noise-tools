@@ -148,11 +148,11 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_archive_push',
 		),
-		// 22.3.0: analytics 2.0 stops the legacy write; the verdict freezes.
+		// 22.3.0: every analytics read follows one stored verdict; this watches it.
 		array(
 			'id'        => 'analytics_v2_frozen_bad',
-			'label'     => 'analytics 2.0: the legacy write stopped on a bad verdict',
-			'why'       => 'Analytics worker 2.0.0 stops writing the legacy dataset and the daily comparison ends there: a good verdict freezes and reads stay on the second generation. If the verdict was NOT ok when the stop was seen, every read stays on the legacy dataset, which receives nothing new, so every live figure stalls. Ripe in that state; the fix is to restore the legacy write (roll the worker back) until seven green verdicts are in.',
+			'label'     => 'analytics 2.0: the stored verdict is lost or not ok',
+			'why'       => 'Every analytics read follows the stored verdict of the finished comparison between the legacy dataset and the second generation. Without a good one (ok and events_ok) the reads fall back to the legacy dataset, which receives nothing new, so live figures stall. No code writes the verdict any more. Ripe in that state; the fix is to put the option back from a database backup.',
 			'read'      => 'signal-noise/analytics-dual-write (verdict); option sn_analytics_v2_verified',
 			'date_only' => false,
 			'due'       => '',
