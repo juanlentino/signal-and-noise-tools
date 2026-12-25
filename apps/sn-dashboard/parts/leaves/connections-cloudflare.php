@@ -7,8 +7,7 @@
  * two-column shell: the intro, the Credentials form (`sn_action=cf_save`,
  * fields `sn_cf_token` / `sn_cf_zone`, each locked to a disabled input by its
  * wp-config constant), the folded Post-purge probes table, and in the rail the
- * cache status box, the Purge Everything Now card (`sn_action=cf_purge_now`,
- * disabled until configured) and the Cloudways purge status. Same readings
+ * cache status box and the Cloudways purge status. Same readings
  * (the token, the zone, SN_CF_LAST_PURGE_OPT, SN_CF_PROBE_LOG_OPT,
  * SNT_CW_LAST_PURGE_OPT), same forms, same handlers; the kit's parts instead
  * of wp-admin's, on two rows of paired boxes since 17.4.1 (#1573).

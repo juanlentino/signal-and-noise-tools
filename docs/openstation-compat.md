@@ -841,7 +841,7 @@ keeps `method="post"` and keeps its `action` on the classic page URL, with no
 target, so the download is a navigation in the same window: an attachment
 never leaves the desktop, where `target="_blank"` relaunched the installed
 PWA as an empty window behind the save dialog (until 2026-10-25). This
-is the export's counterpart to host one's `sn_force_update_check` door:
+is the export's counterpart to host one's door to `update-core.php`:
 faithful means the destination still happens, not that the mechanism is
 identical.
 

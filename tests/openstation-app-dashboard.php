@@ -148,9 +148,9 @@ namespace {
 	$app->actions['go']( $st, $os, array( 'sub' => 'redirects', 'anchor' => 'sn-sec-x', 'sn_page' => '2' ) );
 	ok( 'redirects' === $st->get( 'sub' ) && 'sn-sec-x' === $st->get( 'anchor' ) && array( 'sn_page' => '2' ) === $st->get( 'params' ) && null === $st->get( 'notice' ), 'go sets the leaf, the anchor and the sn_* params on this tab`s session and drops the notice' );
 	ok( '' === $st->get( 'filter' ), 'go clears the leaf filter: a filter typed on one leaf never hides rows on the next (#1604)' );
-	$app->actions['post']( $st, $os, array( 'action' => 'purge_caches', 'nonce' => 'n1' ) );
+	$app->actions['post']( $st, $os, array( 'action' => 'cf_monitor_refresh', 'nonce' => 'n1' ) );
 	$replay = end( $GLOBALS['__replays'] );
-	ok( array( 'sn_action' => 'purge_caches', '_wpnonce' => 'n1' ) === $replay['values'] && 'site' === $replay['get']['tab'] && 'redirects' === $replay['get']['sub'], 'a one-click write replays through the shared pipeline with THIS tab and leaf as the page query' );
+	ok( array( 'sn_action' => 'cf_monitor_refresh', '_wpnonce' => 'n1' ) === $replay['values'] && 'site' === $replay['get']['tab'] && 'redirects' === $replay['get']['sub'], 'a one-click write replays through the shared pipeline with THIS tab and leaf as the page query' );
 	ok( array( 'success', 'Saved: purged' ) === $st->get( 'notice' ) && 1 === count( $os->toasts ) && 1 === $os->refresh, 'the flash becomes the notice and a toast, and the menu refreshes' );
 	$os2 = new \OpenStation\App\Os(); $os2->view = 'security';
 	$app->actions['door']( $st, $os2, array( 'url' => 'https://example.test/wp-admin/update-core.php' ) );

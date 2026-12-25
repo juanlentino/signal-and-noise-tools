@@ -137,7 +137,6 @@ function sn_admin_flash_messages() {
 		'owner_device_none'         => array( 'info', 'No devices are enrolled.' ),
 		'keyring_duplicate'         => array( 'error', 'That value is already on another row. Two rows sharing a value means one leak opens both; use a different one.' ),
 		'cf_monitor_unavailable'    => array( 'error', 'The Cloudflare monitor module is not loaded.' ),
-		'purged'                    => array( 'success', 'All caches purged.' ),
 		'wh_updated'                => array( 'success', 'Webhook updated.' ),
 		'wh_deleted'                => array( 'success', 'Webhook deleted. Pending retries (if any) will drop on next dispatch.' ),
 		'wh_invalid'                => array( 'error', 'Could not add webhook: name and valid URL are required.' ),
