@@ -35,24 +35,22 @@ ok( ! file_exists( __DIR__ . '/../assets/freshness-dot.js' ) && false === strpos
 // value and its meta line are still painted (the figures, not the box).
 ok( false !== strpos( $html, '<os-chip>Views 7d · 1,204 · up 12%</os-chip>' ) && false !== strpos( $html, '<os-chip>Plugin · 15.3.2</os-chip>' ) && false !== strpos( $html, '<os-chip>Health · 0 findings</os-chip>' ), 'the meta line and the plain values still paint, each holding system as one chip: label, value, meta' );
 
-// ── 15.3.2: the Detail split. detail_html paints ONE group; the audience group
-// carries the pulse's heading and the queries' unit; an empty group paints nothing.
+// ── 15.3.2: the Detail split. detail_html paints the audience panels only, with
+// the queries' unit; no audience panel paints nothing.
 $panels = array(
 	array( 'title' => 'Recent deploys', 'group' => 'ops', 'rows' => array( array( 'label' => 'plugin v15.3.2', 'value' => 'now' ) ) ),
 	array( 'title' => 'Top pages', 'group' => 'audience', 'rows' => array( array( 'label' => '/', 'value' => '85' ) ) ),
 	array( 'title' => 'Top queries', 'group' => 'audience', 'caption' => 'clicks, 28 days', 'rows' => array( array( 'label' => 'aaru vs evidenza', 'value' => '0' ) ) ),
 	array( 'title' => 'API limits', 'group' => 'ops', 'rows' => array( array( 'label' => 'GitHub API', 'value' => '4,882 / 5,000' ) ) ),
 );
-$ops = \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( $panels, 'ops' );
-$aud = \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( $panels, 'audience', 'Audience detail, 7 days' );
-ok( false !== strpos( $ops, '<div class="snt-home__pulse-group-label">Operations detail</div>' ) && false !== strpos( $ops, '>Recent deploys</h3>' ) && false !== strpos( $ops, '>API limits</h3>' ) && false === strpos( $ops, 'Top pages' ) && false === strpos( $ops, 'Top queries' ) && false !== strpos( $ops, '--snt-detail-cols:2' ) && false === strpos( $ops, '<os-section' ) && false === strpos( $ops, 'snt-col"' ), '15.3.3: the ops detail is an eyebrow over two flat columns, no section, no card: deploys and API limits only' );
-ok( false !== strpos( $aud, '<div class="snt-home__pulse-group-label">Audience detail, 7 days</div>' ) && false !== strpos( $aud, '>Top pages</h3>' ) && false === strpos( $aud, 'Recent deploys' ), 'the audience detail is the same eyebrow shape' );
+$aud = \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( $panels );
+ok( false !== strpos( $aud, '<div class="snt-home__pulse-group-label">Audience detail</div>' ) && false !== strpos( $aud, '>Top pages</h3>' ) && false === strpos( $aud, 'Recent deploys' ) && false === strpos( $aud, 'API limits' ) && false === strpos( $aud, '<os-section' ), 'the audience detail is an eyebrow over flat columns, and paints no ops panel' );
 // 2026.10.4 audit (batch 4, the visual pass): a panel whose every row reads 0
 // (no query brought a click) is not an empty third column; it is one line.
 ok( false !== strpos( $aud, '--snt-detail-cols:1' ) && 1 === substr_count( $aud, 'class="snt-home__detail-col"' ) && false === strpos( $aud, '>Top queries · clicks, 28 days</h3>' ) && false !== strpos( $aud, '<p class="snt-hint">Top queries (clicks, 28 days): none brought a click.</p>' ), 'an all-zero queries panel paints no column, only "Top queries (clicks, 28 days): none brought a click."' );
-$none_yet = \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( array( array( 'title' => 'Top queries', 'group' => 'audience', 'caption' => 'clicks, 28 days', 'rows' => array(), 'empty' => 'No queries in the stored window' ) ), 'audience', 'Audience detail' );
+$none_yet = \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( array( array( 'title' => 'Top queries', 'group' => 'audience', 'caption' => 'clicks, 28 days', 'rows' => array(), 'empty' => 'No queries in the stored window' ) ) );
 ok( false === strpos( $none_yet, 'snt-home__detail-col' ) && false !== strpos( $none_yet, 'Top queries (clicks, 28 days): no queries in the stored window.' ), 'an empty panel is the same one line, with its own sentence' );
-ok( '' === \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( array( $panels[0] ), 'audience' ), 'a group with no panels paints nothing, not an empty section' );
+ok( '' === \SignalNoise\OpenStationHost\Dashboard\Leaves\detail_html( array( $panels[0] ) ), 'no audience panel paints nothing, not an empty section' );
 
 require __DIR__ . '/fixtures/dashboard-home.php';
 

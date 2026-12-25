@@ -155,32 +155,30 @@ function home_pulse_html( array $data, $tab ) {
 		// 15.3.2: the audience lists (top pages, sources, queries) belong here,
 		// under the numbers they explain, not under Operations. Each column
 		// names its own window (2026.10.4: queries are 28 days).
-		. detail_html( (array) ( $data['panels'] ?? array() ), 'audience', __( 'Audience detail', 'signal-and-noise-tools' ) )
+		. detail_html( (array) ( $data['panels'] ?? array() ) )
 		. '</div></section>';
 }
 
 /**
- * Detail panels: one flat column per panel of a group, under an eyebrow.
- * 15.3.2: one painter, two homes (audience under Site pulse, ops under
- * Operations). An audience panel left with no row (every query brought no
- * click) is not an empty column: its sentence stands under the columns.
+ * Audience detail: one flat column per audience panel, under an eyebrow. The
+ * ops panels (deploys, API limits) are painted on the wp-admin dashboard, not
+ * here. A panel left with no row (every query brought no click) is not an
+ * empty column: its sentence stands under the columns.
  *
- * @param array<int,array<string,mixed>> $panels  Panels.
- * @param string                         $group   'audience' | 'ops'.
- * @param string|null                    $heading The eyebrow.
+ * @param array<int,array<string,mixed>> $panels Panels.
  * @return string
  */
-function detail_html( array $panels, $group = 'ops', $heading = null ) {
+function detail_html( array $panels ) {
 	$cols  = '';
 	$count = 0;
 	$quiet = array();
 	foreach ( $panels as $panel ) {
-		if ( ! is_array( $panel ) || (string) ( $panel['group'] ?? 'ops' ) !== $group ) {
+		if ( ! is_array( $panel ) || 'audience' !== ( $panel['group'] ?? '' ) ) {
 			continue;
 		}
 		$rows  = array_key_exists( 'rows', $panel ) ? $panel['rows'] : null;
 		$title = (string) ( $panel['title'] ?? '' ) . ( '' !== (string) ( $panel['caption'] ?? '' ) ? ' · ' . (string) $panel['caption'] : '' );
-		if ( 'audience' === $group && is_array( $rows ) ) {
+		if ( is_array( $rows ) ) {
 			// A query that brought no clicks is noise on Home.
 			$all   = count( $rows );
 			$rows  = array_values( array_filter( $rows, static fn( $r ) => '0' !== (string) ( $r['value'] ?? '' ) ) );
@@ -203,9 +201,8 @@ function detail_html( array $panels, $group = 'ops', $heading = null ) {
 	if ( '' === $cols && array() === $quiet ) {
 		return '';
 	}
-	$label = null === $heading ? __( 'Operations detail', 'signal-and-noise-tools' ) : (string) $heading;
 	return '<div class="snt-home__detail-group">'
-		. '<div class="snt-home__pulse-group-label">' . \snt_kit_esc( $label ) . '</div>'
+		. '<div class="snt-home__pulse-group-label">' . \snt_kit_esc( __( 'Audience detail', 'signal-and-noise-tools' ) ) . '</div>'
 		. ( '' !== $cols ? '<div class="snt-home__detail" style="--snt-detail-cols:' . (int) $count . '">' . $cols . '</div>' : '' )
 		. ( array() !== $quiet ? '<p class="snt-hint">' . \snt_kit_esc( implode( ' ', $quiet ) ) . '</p>' : '' )
 		. '</div>';
