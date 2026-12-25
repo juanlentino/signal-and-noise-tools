@@ -13,8 +13,8 @@
  * because the CONTAINER stretched correctly. Switching to auto-fit measured the
  * same four tiles at 417px, spanning 100%.
  *
- * `.snt-systems` is shared by AI -> MCP Clients, Connections -> Cloudways and the
- * Dashboard's Systems row, so the single word fixed three leaves.
+ * `.snt-systems` is shared by AI -> MCP Clients and the Dashboard's Systems row,
+ * so the single word fixes both.
  *
  * COMMENTS ARE STRIPPED FIRST. This file's own prose says "auto-fill" a dozen
  * times, and so does the rule's explanatory comment in the stylesheet; a scan

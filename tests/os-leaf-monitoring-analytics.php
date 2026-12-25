@@ -101,7 +101,6 @@ require SNT_PATH . 'inc/analytics-render-settings.php';
 require SNT_PATH . 'inc/analytics-admin.php';
 // 15.3.0: the Edge, 7 days section paints at the top of this leaf from the
 // Cloudflare monitor's stored record, through the Connections leaf's parts.
-if ( ! defined( 'SNT_CW_LAST_PURGE_OPT' ) ) { define( 'SNT_CW_LAST_PURGE_OPT', 'sn_cloudways_last_purge' ); }
 if ( ! function_exists( 'size_format' ) ) { function size_format( $b ) { return $b . ' B'; } }
 require SNT_PATH . 'inc/admin-glance.php';
 require SNT_PATH . 'inc/cloudflare-monitor.php'; // not the purge module: this suite stubs sn_cf_get_zone() itself

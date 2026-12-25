@@ -13,7 +13,6 @@
  */
 require_once __DIR__ . '/lib/os-leaf-harness.php';
 
-if ( ! defined( 'SNT_CW_LAST_PURGE_OPT' ) ) { define( 'SNT_CW_LAST_PURGE_OPT', 'sn_cloudways_last_purge' ); }
 if ( ! function_exists( 'size_format' ) ) { function size_format( $b ) { return $b . ' B'; } }
 
 require SNT_PATH . 'inc/admin-shell.php';

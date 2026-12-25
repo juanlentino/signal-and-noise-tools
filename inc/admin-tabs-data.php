@@ -212,7 +212,7 @@ function sn_admin_top_tabs() {
 			'tab'      => 'connections',
 			'label'    => 'Connections',
 			'title'    => 'Signal & Noise. Connections',
-			'subtitle' => 'Everything that talks to a third party: Cloudflare, Cloudways, webhooks, IndexNow, Zenodo, the Spotify discography, and scheduled jobs. Their credentials and settings are in Settings.',
+			'subtitle' => 'Everything that talks to a third party: Cloudflare, webhooks, IndexNow, Zenodo, the Spotify discography, and scheduled jobs. Their credentials and settings are in Settings.',
 			'sub_tabs' => array(
 				// Cloudflare moved from Site; webhooks/indexnow/cron from the retired
 				// Automation tab (v6.18.0). 'wide' (Phase 3, v6.45.0): all
@@ -224,13 +224,6 @@ function sn_admin_top_tabs() {
 				// IndexNow, Zenodo and Discography kept their readings and actions;
 				// their settings went to the same pane, so they have none.
 				'cloudflare'        => array( 'label' => 'Cloudflare', 'render' => 'sn_admin_render_cloudflare_section', 'wide' => true ),
-				// v12.17.0: Cloudways sits directly under Cloudflare because the two
-				// are the same job at two layers — edge cache and origin cache — and
-				// a purge that clears one and not the other is the confusing case.
-				// DISPLAY-ONLY: the four credentials are wp-config-constant only (an
-				// account-wide key deliberately kept out of the DB), so this leaf has
-				// no form. 'wide' matches its Connections siblings.
-				'cloudways'         => array( 'label' => 'Cloudways', 'render' => 'sn_admin_render_cloudways_section', 'wide' => true ),
 				'webhooks'          => array( 'label' => 'Webhooks', 'render' => 'sn_admin_render_webhooks_section', 'wide' => true ),
 				'indexnow'          => array( 'label' => 'IndexNow', 'render' => 'sn_admin_render_indexnow_section', 'wide' => true ),
 				'zenodo'            => array( 'label' => 'Zenodo', 'render' => 'sn_admin_render_zenodo_section', 'wide' => true ), // 15.11.0: DOIs for the signed documents

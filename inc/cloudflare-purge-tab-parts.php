@@ -242,32 +242,5 @@ add_action( 'sn_admin_cloudflare_tab', function() {
 		echo '</form>';
 	}
 
-	// ── CLOUDWAYS PURGE STATUS (render hardening FIX 3b) ──
-	// Retired 2026-10-14 (Varnish is off for this app; the row says so). It
-	// was surfaced here so a failed purge (e.g. a Cloudways API 422
-	// field-validation error) showed next to the rest of the pipeline instead
-	// of a silent ok:false in an option no screen read; the row now reads
-	// Retired.
-	if ( function_exists( 'sn_cloudways_is_configured' ) && sn_cloudways_is_configured() && function_exists( 'sn_admin_cloudways_leg' ) ) {
-		// 2026-10-12 audit: the Cloudways leaf's own verdict (sn_admin_cloudways_leg()),
-		// so the two leaves call one record by one name.
-		$cw_last = defined( 'SNT_CW_LAST_PURGE_OPT' ) ? get_option( SNT_CW_LAST_PURGE_OPT, array() ) : array();
-		$cw_leg  = sn_admin_cloudways_leg( is_array( $cw_last ) ? $cw_last : array(), sn_admin_cloudways_on() );
-		$cw_line = '' !== $cw_leg['value'] ? esc_html( $cw_leg['value'] ) . '.' : '';
-		if ( $cw_leg['time'] > 0 ) {
-			$cw_line .= ' Last attempt: ' . esc_html( human_time_diff( $cw_leg['time'], time() ) ) . ' ago.';
-		}
-		$cw_line .= ' ' . wp_kses_post( $cw_leg['meta'] );
-		$cw_mod   = in_array( $cw_leg['kind'], array( 'warn', 'err' ), true ) ? ' sn-status-box--' . $cw_leg['kind'] : '';
-		echo '<div class="sn-status-box' . esc_attr( $cw_mod ) . '">';
-		echo '<div>';
-		echo '<p class="sn-status-box-title">Cloudways purge</p>';
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $cw_line is esc_html()-escaped values plus the builder's kses-filtered meta.
-		echo '<p class="sn-status-box-body">' . trim( $cw_line ) . '</p>';
-		echo '</div>';
-		echo '<span class="sn-pill sn-pill--' . esc_attr( $cw_leg['kind'] ) . '">' . esc_html( $cw_leg['text'] ) . '</span>';
-		echo '</div>';
-	}
-
 	sn_admin_shell_close();
 } );

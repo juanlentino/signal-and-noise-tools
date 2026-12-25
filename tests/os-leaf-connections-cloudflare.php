@@ -5,7 +5,7 @@
  * The oracle is the classic leaf (the `sn_admin_cloudflare_tab` closure in
  * inc/cloudflare-purge.php): the kit must carry the same field names and the
  * same two sn_actions in every lock state, print every readout the classic
- * prints (status, last purge, probes, Cloudways), escape a hostile value, and
+ * prints (status, last purge, probes), escape a hostile value, and
  * carry none of wp-admin's markup.
  *
  * Run: php tests/os-leaf-connections-cloudflare.php
@@ -17,13 +17,6 @@ if ( ! function_exists( 'sn_mask_secret' ) ) {
 	function sn_mask_secret( $value ) { $value = (string) $value; if ( '' === $value ) { return ''; } return strlen( $value ) <= 8 ? '••••••••' : '••••' . substr( $value, -4 ); }
 }
 if ( ! function_exists( 'update_option' ) ) { function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; } } // 2026-10-12: the monitor's token flush
-$GLOBALS['__cw_configured'] = false;
-if ( ! function_exists( 'sn_cloudways_is_configured' ) ) {
-	function sn_cloudways_is_configured() { return ! empty( $GLOBALS['__cw_configured'] ); }
-}
-if ( ! defined( 'SNT_CW_LAST_PURGE_OPT' ) ) {
-	define( 'SNT_CW_LAST_PURGE_OPT', 'sn_cloudways_last_purge' );
-}
 
 require SNT_PATH . 'inc/admin-shell.php';
 require SNT_PATH . 'inc/admin-render-sections.php';
@@ -34,8 +27,6 @@ require SNT_PATH . 'inc/cloudflare-firewall-events.php'; // 15.1.0: the event lo
 require SNT_PATH . 'inc/cloudflare-credentials.php'; // 14.10.0: the account id + grant list
 require SNT_PATH . 'inc/cloudflare-readings-admin.php'; // PR #2025 review: the classic Refresh form's sentence
 if ( ! function_exists( 'sn_keyring' ) ) { require SNT_PATH . 'inc/keyring.php'; } // 2026-10-12: the cf_token row's monitor flush
-define( 'SN_ADMIN_CLOUDWAYS_TEST', true );
-require SNT_PATH . 'inc/admin-forms/cloudways.php'; // 2026-10-12: the Cloudways verdict both leaves share
 require SNT_PATH . 'apps/sn-dashboard/parts/leaves/connections-cloudflare.php';
 
 $pass = 0; $fail = 0;
@@ -65,7 +56,7 @@ ok( false === strpos( $kit, 'Paste a fresh token' ) && false === strpos( $classi
 ok( false !== strpos( $kit, 'tone="warning"' ) && false !== strpos( $kit, 'Not configured' ) && false !== strpos( $kit, '>Inactive</os-badge>' ), 'the unconfigured state paints a warning notice with the Inactive badge' );
 ok( false !== strpos( $kit, 'Set both the API token and zone ID in Settings › Accounts and connections to activate.' ) && false !== strpos( $classic, 'Set both the API token and zone ID in Settings › Accounts and connections to activate.' ), 'unconfigured: both surfaces name Credentials, not "the main column" (PR #2013 review)' );
 ok( false === strpos( $kit, 'Purge all caches' ) && false === strpos( $kit, 'cf_purge_now' ) && false === strpos( $classic, 'Purge all caches' ) && false === strpos( $classic, 'cf_purge_now' ), 'no purge card and no purge button on either leaf: purging is automated, the command stays in the palette' );
-ok( false === strpos( $kit, 'Post-purge probes' ) && false === strpos( $kit, 'Cloudways purge' ), 'no probes box and no Cloudways box when neither has anything to say' );
+ok( false === strpos( $kit, 'Post-purge probes' ), 'no probes box when it has nothing to say' );
 ok( false !== strpos( $kit, 'a Cache Rule in the Cloudflare dashboard caches HTML at the edge' ) && false === strpos( $kit, 'docs/CACHING.md' ) && false === strpos( $classic, 'docs/CACHING.md' ) && false !== strpos( $classic, 'a Cache Rule in the Cloudflare dashboard caches HTML at the edge' ) && false !== strpos( $kit, 'heading="Keys and grants"' ) && false !== strpos( $kit, 'heading="Cache"' ) && false === strpos( $kit, 'heading="Edge, 7 days"' ) && false === strpos( $kit, 'heading="Firewall, 24 hours"' ) && strpos( $kit, 'heading="Cache"' ) < strpos( $kit, 'a Cache Rule in the Cloudflare' ), '15.3.0: Cache carries the Cache Rule sentence as its hint (no repository path, on both surfaces), the credentials sit in Setup; Edge and Firewall live on Measurement and Security now' );
 ok( false !== strpos( $kit, 'heading="Token"' ) && false !== strpos( $kit, 'The monitor has not run yet' ) && false !== strpos( $kit, 'cf_monitor_refresh' ), '15.3.0: before the monitor ran, the Token section says so and offers Refresh' );
 // 2026-10-16 (leaf anatomy, docs/kit-leaf-anatomy.md): a Status card leads
@@ -145,31 +136,7 @@ $classic = snt_leaf_classic_html( 'sn_admin_render_cloudflare_section' );
 $kit     = snt_leaf_paint( 'connections', 'cloudflare' );
 ok( false === strpos( $classic, 'Post-purge probes' ) && false === strpos( $kit, 'Post-purge probes' ), 'unconfigured: the log is not shown, as on the classic leaf' );
 
-// ── Cloudways: OK, Failed (HTTP + message), timed out, re-authed, and never attempted.
-// 2026-10-12 audit: the row takes the Cloudways leaf's own verdict, so the two
-// leaves call one record by one name, on both surfaces.
-$GLOBALS['__cw_configured'] = true;
-cf_opts( array( 'sn_cf_api_token' => 'cf-token-abcdef1234', 'sn_cf_zone_id' => 'zone0123456789abcdef', 'sn_cloudways_last_purge' => array( 'time' => time() - 120, 'ok' => true ) ) );
-$kit = snt_leaf_paint( 'connections', 'cloudflare' );
-ok( false !== strpos( $kit, 'label="Cloudways purge"' ) && false !== strpos( $kit, '<os-badge tone="success">OK</os-badge> Last attempt: <os-relative-time datetime="' ) && false !== strpos( $kit, '>1 hour ago</os-relative-time>. Dispatched and acknowledged.' ) && false === strpos( $kit, 'Varnish leg' ), 'a successful Cloudways purge reads OK with its age and the Cloudways leaf\'s sentence, as a facts row' );
-cf_opts( array( 'sn_cf_api_token' => 'cf-token-abcdef1234', 'sn_cf_zone_id' => 'zone0123456789abcdef', 'sn_cloudways_last_purge' => array( 'time' => time() - 120, 'ok' => false, 'http' => 422, 'error' => 'field validation failed' ) ) );
-$kit = snt_leaf_paint( 'connections', 'cloudflare' );
-ok( false !== strpos( $kit, '<os-badge tone="danger">Failed</os-badge>' ) && false !== strpos( $kit, '>1 hour ago</os-relative-time>. field validation failed (HTTP <os-code>422</os-code>)' ) && false !== strpos( $kit, 'data-tone="warning"' ), 'a failed Cloudways purge reads Failed with the message and the HTTP status, in the warning tone' );
-cf_opts( array( 'sn_cf_api_token' => 'cf-token-abcdef1234', 'sn_cf_zone_id' => 'zone0123456789abcdef', 'sn_cloudways_last_purge' => array( 'time' => time() - 120, 'ok' => false, 'inconclusive' => true, 'http' => 0, 'error' => 'cURL error 28' ) ) );
-$kit     = snt_leaf_paint( 'connections', 'cloudflare' );
-$classic = snt_leaf_classic_html( 'sn_admin_render_cloudflare_section' );
-ok( false !== strpos( $kit, '<os-badge tone="warning">Unknown</os-badge> Inconclusive.' ) && false === strpos( $kit, 'HTTP 0' ) && false !== strpos( $classic, '<span class="sn-pill sn-pill--warn">Unknown</span>' ) && false !== strpos( $classic, 'Inconclusive.' ), 'a timeout reads Inconclusive / Unknown on both surfaces, never "Error · HTTP 0"' );
-cf_opts( array( 'sn_cf_api_token' => 'cf-token-abcdef1234', 'sn_cf_zone_id' => 'zone0123456789abcdef', 'sn_cloudways_last_purge' => array( 'time' => time() - 120, 'ok' => true, 'reauthed' => true ) ) );
-$kit     = snt_leaf_paint( 'connections', 'cloudflare' );
-$classic = snt_leaf_classic_html( 'sn_admin_render_cloudflare_section' );
-ok( false !== strpos( $kit, '>Check credential</os-badge> OK after re-auth.' ) && false !== strpos( $classic, '>Check credential</span>' ), 'a re-authed success reads Check credential on both surfaces, as the Cloudways leaf does' );
-cf_opts( array( 'sn_cf_api_token' => 'cf-token-abcdef1234', 'sn_cf_zone_id' => 'zone0123456789abcdef' ) );
-$kit     = snt_leaf_paint( 'connections', 'cloudflare' );
-$classic = snt_leaf_classic_html( 'sn_admin_render_cloudflare_section' );
-ok( false !== strpos( $kit, 'Cloudways purge' ) && false !== strpos( $kit, '<os-badge tone="warning">No data</os-badge> Never run.' ) && false === strpos( $kit, 'Last attempt' ) && false !== strpos( $classic, '>No data</span>' ) && false === strpos( $classic, '>Active</span></div>' . "\n" ), 'a configured Cloudways module that never purged reads Never run / No data, not Active' );
-
 // ── 2026-10-13: a stale probe escalates to the whole-site tag; both surfaces say which purge ran, in one sentence.
-$GLOBALS['__cw_configured'] = false;
 $tag_log = array(
 	array( 'time' => time() - 60, 'result' => 'stale', 'escalated' => true, 'escalation' => 'tag', 'algo' => 2, 'url' => 'https://example.test/notes/bar/' ),
 	array( 'time' => time() - 300, 'result' => 'stale', 'escalated' => true, 'escalation' => 'zone', 'algo' => 2, 'url' => 'https://example.test/notes/foo/' ),
@@ -187,27 +154,15 @@ cf_opts( array( 'sn_cf_api_token' => 'cf-token-abcdef1234', 'sn_cf_zone_id' => '
 $classic = snt_leaf_classic_html( 'sn_admin_render_cloudflare_section' );
 $kit     = snt_leaf_paint( 'connections', 'cloudflare' );
 ok( false !== strpos( $kit, '>not read</span></os-fact>' ) && false !== strpos( $classic, 'Breeze page cache: not read.' ), 'no report: the Breeze page cache reads "not read", never off' );
-// Retired Cloudways leg: words, no growing "Last attempt" (Varnish is off for this app).
-if ( true ) { function sn_cloudways_app_purge_on() { return ! empty( $GLOBALS['__cw_on'] ); } }
-$GLOBALS['__cw_configured'] = true;
-cf_opts( array( 'sn_cf_api_token' => 'cf-token-abcdef1234', 'sn_cf_zone_id' => 'zone0123456789abcdef', 'sn_cloudways_last_purge' => array( 'time' => time() - 86400 * 9, 'ok' => true ) ) );
-$classic = snt_leaf_classic_html( 'sn_admin_render_cloudflare_section' );
-$kit     = snt_leaf_paint( 'connections', 'cloudflare' );
-ok( false !== strpos( $kit, '<os-badge tone="neutral">Retired</os-badge>' ) && false !== strpos( $kit, 'Varnish is off for this app' ) && false === strpos( $kit, 'Last attempt' ) && false !== strpos( $classic, '>Retired</span>' ) && false !== strpos( $classic, 'Varnish is off for this app' ) && false === strpos( $classic, 'Last attempt' ), 'a retired Cloudways purge says Retired, Varnish is off, on both surfaces, with no growing Last attempt' );
-$GLOBALS['__cw_on'] = true;
-$kit = snt_leaf_paint( 'connections', 'cloudflare' );
-ok( false !== strpos( $kit, '>OK</os-badge> Last attempt:' ), 'turned back on, it reads its last record again' );
 
-// ── Escaping: hostile values in the zone, a probe URL and the Cloudways error never reach the markup raw.
+// ── Escaping: hostile values in the zone and a probe URL never reach the markup raw.
 cf_opts( array(
 	'sn_cf_api_token'        => 'abc',
 	'sn_cf_zone_id'          => '"><script>x</script>',
 	'sn_cf_purge_probe_log'  => array( array( 'time' => time() - 5, 'result' => 'stale', 'algo' => 2, 'url' => 'https://example.test/<script>y</script>/' ) ),
-	'sn_cloudways_last_purge' => array( 'time' => time() - 5, 'ok' => false, 'http' => 500, 'error' => '<script>z</script>' ),
 ) );
 $kit = snt_leaf_paint( 'connections', 'cloudflare' );
-ok( false === strpos( $kit, '<script>' ) && substr_count( $kit, '&lt;script&gt;' ) >= 3 && false !== strpos( $kit, '>••••••••</span></os-fact>' ), 'hostile zone, probe path and Cloudways error are escaped; a short token masks fully' );
-$GLOBALS['__cw_configured'] = false;
+ok( false === strpos( $kit, '<script>' ) && substr_count( $kit, '&lt;script&gt;' ) >= 2 && false !== strpos( $kit, '>••••••••</span></os-fact>' ), 'hostile zone and probe path are escaped; a short token masks fully' );
 
 // ── Token locked by its constant: no sn_cf_token in either form, the zone still editable, Save still offered.
 define( 'SN_CLOUDFLARE_API_TOKEN', 'const-token-9876' );
