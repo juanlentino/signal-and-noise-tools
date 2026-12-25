@@ -146,25 +146,23 @@ function snt_block_fp_sanitize_node( $node ) {
  *     @type callable|null $write_callback (v10.40.0, sn_apply session 6b)
  *                                      Optional. When set, called as
  *                                      $write_callback( $post_id, $new_content )
- *                                      INSTEAD of wp_update_post() — used by
- *                                      sn_apply's mode:"revision" to route the
- *                                      write step through
- *                                      snt_sn_apply_stage_revision() instead of
- *                                      touching the live post. Must return the
- *                                      same shape wp_update_post( ..., true )
- *                                      would: post ID (or any non-WP_Error
- *                                      truthy value) on success, WP_Error on
- *                                      failure. Every existing caller omits
- *                                      this — default null preserves the
- *                                      original wp_update_post() behavior
- *                                      byte-for-byte.
+ *                                      INSTEAD of wp_update_post(). sn_apply
+ *                                      sets it: to stage a revision, or to
+ *                                      write live and keep the schedule. Must
+ *                                      return the post ID after a live write,
+ *                                      the revision's ID after a staged one,
+ *                                      WP_Error on failure. Default null
+ *                                      preserves the original
+ *                                      wp_update_post() behavior.
  * }
- * @return array{ok:bool,post_id:int,old_content:string,new_content:string}|WP_Error
+ * @return array{ok:bool,post_id:int,old_content:string,new_content:string,live:bool}|WP_Error
  *                                             Success payload's ok/post_id are
  *                                             the original contract; old_content/
  *                                             new_content are additive (v10.40.0,
  *                                             sn_apply's diff reporting) — surface
- *                                             wrappers add their own echo keys.
+ *                                             wrappers add their own echo keys. live:
+ *                                             the post itself was written, not a
+ *                                             revision of it.
  */
 function snt_block_fp_apply( $args ) {
 	$post_id            = (int) ( $args['post_id'] ?? 0 );
@@ -269,6 +267,7 @@ function snt_block_fp_apply( $args ) {
 		'post_id'     => $post_id,
 		'old_content' => $old_content,
 		'new_content' => $new_content,
+		'live'        => (int) $result === (int) $post_id,
 	);
 }
 

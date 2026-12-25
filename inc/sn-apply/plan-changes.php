@@ -470,10 +470,11 @@ function snt_sn_apply_schedule_overdue_error( $post ) {
  * cannot drift from the single path on the one guarantee where drift is a
  * disaster rather than an inconsistency: a scheduled note publishing early as
  * a side effect of an edit. The block edits, both batches, sentence_replace,
- * drift_replace, emdash_replace, link_reshape and unlink share this ONE
- * implementation. The refusal and violation strings are kept BYTE-IDENTICAL,
- * because the existing block-edit suite asserts against them and a reworded
- * safety message is a silent test change dressed up as a copy-edit.
+ * drift_replace, emdash_replace, link_insert, block_migration,
+ * pattern_adoption, link_reshape and unlink share this ONE implementation. The
+ * refusal and violation strings are kept BYTE-IDENTICAL, because the existing
+ * block-edit suite asserts against them and a reworded safety message is a
+ * silent test change dressed up as a copy-edit.
  *
  * Three parts, each earned by a real failure:
  *   1. An OVERDUE 'future' post refuses UP FRONT, by

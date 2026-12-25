@@ -223,8 +223,8 @@ function snt_sn_apply_revision_write_callback( &$revision_id_out ) {
 }
 
 /**
- * A write_callback that stores a phrase edit live and keeps the post's
- * schedule. The phrase impl reports every error of a callback as a failed
+ * A write_callback that stores a phrase, link or block edit live and keeps the
+ * post's schedule. Those impls report every error of a callback as a failed
  * store, so the schedule's own refusal is handed out by reference.
  *
  * @param WP_Error|null $refusal_out By reference; set when the schedule refuses the write.
