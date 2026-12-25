@@ -74,6 +74,7 @@ function update_option( $key, $value, $autoload = null ) { $GLOBALS['db']['optio
 function delete_option( $key ) { unset( $GLOBALS['db']['options'][ $key ], $GLOBALS['seen']['options'][ $key ] ); return true; }
 /** As core: the row it has in hand, with the changed fields, is stored whole. That publishes a scheduled post whose time is under a minute away or past, and schedules a published one whose date is later. */
 function wp_update_post( $change, $wp_error = false ) {
+	if ( ! empty( $GLOBALS['store_fails'] ) ) { return new WP_Error( 'db_update_error', 'Could not update post in the database.' ); }
 	$id  = (int) $change['ID'];
 	$row = array_merge( snt_door_read( 'posts', $id ), $change );
 	if ( in_array( $row['post_status'], array( 'publish', 'future' ), true ) ) { $row['post_status'] = strtotime( $row['post_date_gmt'] ) - strtotime( gmdate( 'Y-m-d H:i:s' ) ) < 60 ? 'publish' : 'future'; }
