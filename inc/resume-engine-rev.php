@@ -19,16 +19,11 @@ const SN_RESUME_ENGINE_REV = 7; // 7 = the one résumé (owner, 2026-11-12): one
 
 /** Re-render /resume once per engine revision (/cv/ follows: the revision is part of its sync state, inc/resume-es.php). */
 function sn_resume_engine_regen() {
-	$from = (int) get_option( 'sn_resume_engine_rev' );
-	if ( SN_RESUME_ENGINE_REV === $from ) {
+	if ( SN_RESUME_ENGINE_REV === (int) get_option( 'sn_resume_engine_rev' ) ) {
 		return;
 	}
 	if ( function_exists( 'sn_resume_sync_page' ) ) {
 		sn_resume_sync_page();
-	}
-	// Leaving the two lanes (rev 7): the edge drops their copies once, then they are off the purge list.
-	if ( $from < 7 && SN_RESUME_ENGINE_REV >= 7 && defined( 'SN_CF_RESUME_LANE_URLS_RETIRED' ) && function_exists( 'sn_cf_purge_urls' ) ) {
-		sn_cf_purge_urls( array_map( 'home_url', SN_CF_RESUME_LANE_URLS_RETIRED ) );
 	}
 	update_option( 'sn_resume_engine_rev', SN_RESUME_ENGINE_REV, false );
 }
