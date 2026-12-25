@@ -63,9 +63,10 @@ $GLOBALS['__slug'] = 'resume';
 $GLOBALS['__post'] = (object) array( 'ID' => 1184, 'post_type' => 'page', 'post_name' => 'resume', 'post_status' => 'publish', 'post_password' => '', 'post_excerpt' => '', 'post_parent' => 0 );
 
 $root = dirname( __DIR__ );
-foreach ( array( 'cloudflare-purge-post-parts', 'resume-page', 'resume-operations-setup', 'resume-pdf/operations', 'resume-sync-engine', 'resume-formats-route', 'seo', 'seo-schema-identity-parts', 'seo-schema-pages-parts', 'resume-page-description' ) as $f ) {
+foreach ( array( 'cloudflare-purge-post-parts', 'resume-page', 'resume-pdf/operations', 'resume-sync-engine', 'resume-formats-route', 'seo', 'seo-schema-identity-parts', 'seo-schema-pages-parts', 'resume-page-description' ) as $f ) {
 	require_once "$root/inc/$f.php";
 }
+require_once __DIR__ . '/lib/resume-operations-setup.php';
 $plain = sn_resume_doc_normalize( sn_resume_seed_doc() );
 $raw   = sn_resume_doc_normalize( sn_resume_operations_setup( $plain )['doc'] );
 $GLOBALS['__opt']['sn_resume_doc']                  = $raw;

@@ -69,7 +69,7 @@ if ( ! function_exists( 'current_user_can' ) ) { function current_user_can( $c )
 if ( ! function_exists( 'wp_mkdir_p' ) ) { function wp_mkdir_p( $d ) { return false; } }
 if ( ! function_exists( 'error_log_stub' ) ) { function error_log_stub() {} }
 require_once "$root/inc/resume-page.php";
-require_once "$root/inc/resume-operations-setup.php";
+require_once "$root/tests/lib/resume-operations-setup.php";
 require_once "$root/inc/resume-sync-engine.php";
 require_once "$root/inc/resume-es.php";
 require_once "$root/inc/resume-es-stale.php";
