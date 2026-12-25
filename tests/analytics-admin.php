@@ -496,6 +496,7 @@ ok( strpos( $html, 'sn-an-choropleth' ) < strpos( $html, '>Countries<' ), 'geogr
 ok( strpos( $html, 'widefat' ) !== false, 'geography: country/city tables use native widefat class' );
 ok( strpos( $html, 'sn-geo-split' ) !== false, 'geography: map+countries split layout wrapper present' );
 ok( strpos( $html, 'sn-geo-tiles' ) !== false, 'geography: tiles grid (cities/regions/networks/edge) present' );
+ok( strpos( $html, 'EDGE-VIEW' ) === false, 'geography: the Edge view is not drawn under it' );
 $GLOBALS['__aa']['dim'] = array( array( 'value' => 'news.ycombinator.com', 'views' => 312, 'visits' => 98 ) );
 
 echo "\nGroup: dashboard. Engagement view\n";
