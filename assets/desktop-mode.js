@@ -468,7 +468,7 @@
 	} );
 
 	// v9.78.0: the mirror-map gap — every one-shot ability gets a ⌘K entry.
-	// All five ride callRest (CMD_ABILITY falls through to the slug itself)
+	// All four ride callRest (CMD_ABILITY falls through to the slug itself)
 	// and toast the ability's own summary; deliberate manual actions, so
 	// aiCallable is omitted throughout (the Copilot already has the abilities).
 
@@ -493,16 +493,6 @@
 			return callRest( 'run-insights-scan' )
 				.then( function() { return toast( 'Insights scan complete.' ); } )
 				.catch( function( err ) { return toast( 'Insights scan failed: ' + ( err.message || 'unknown error' ), 'error' ); } );
-		},
-	} );
-
-	window.wp.desktop.registerCommand( {
-		slug: 'sn-cmd-narration',
-		label: 'SN: Run narration',
-		run: function() {
-			return callRest( 'run-narration' )
-				.then( function() { return toast( 'Narration regenerated.' ); } )
-				.catch( function( err ) { return toast( 'Narration failed: ' + ( err.message || 'unknown error' ), 'error' ); } );
 		},
 	} );
 

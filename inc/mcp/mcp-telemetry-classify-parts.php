@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * return and that are the CALLER's fault, not a server failure.
  * 'sn_tag_not_unused' comes from sn_tag_delete_unused() and is passed on by
  * signal-noise/prune-unused-tags: a tag id that got posts since the scan. The
- * insights and narration errors about encoding or reading an AI answer are
+ * insights errors about encoding or reading an AI answer are
  * server failures, so the default (server_error) is right for them. A
  * status-less error that an ability passes on belongs HERE only when it is the
  * caller's fault.

@@ -37,7 +37,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * attribution survives a provider substituting a model. `served_model`
  * degrades to '' when the accessor is absent.
  *
- * @param string $feature Feature label (e.g. 'insights', 'insights_narration').
+ * @param string $feature Feature label (e.g. 'insights', 'og_title').
  * @param string $model   Requested model preference string.
  * @param mixed  $result  GenerativeAiResult from generate_text_result().
  * @return void

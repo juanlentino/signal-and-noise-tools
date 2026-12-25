@@ -71,8 +71,6 @@ if ( ! function_exists( 'snt_insights_last_scan' ) ) {
 }
 if ( ! function_exists( 'snt_insights_state_read' ) ) { function snt_insights_state_read() { return array( 'dismissed_ids' => array(), 'done_ids' => array() ); } }
 if ( ! function_exists( 'snt_insights_filter_active' ) ) { function snt_insights_filter_active( $recs ) { return $recs; } }
-if ( ! function_exists( 'snt_narration_last' ) ) { function snt_narration_last() { return $GLOBALS['__narration'] ?? null; } }
-if ( ! function_exists( 'snt_narration_enabled' ) ) { function snt_narration_enabled() { return false; } }
 if ( ! function_exists( 'snt_insights_weekly_cron_enabled' ) ) { function snt_insights_weekly_cron_enabled() { return false; } }
 
 require_once __DIR__ . '/lib/admin-post-url-stub.php';

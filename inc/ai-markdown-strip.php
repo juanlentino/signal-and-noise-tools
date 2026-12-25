@@ -7,8 +7,7 @@
  * text — the owner's live screenshot (2026-07-18) showed "**Weekly Analytics
  * Digest**" with literal asterisks in the insights band. The marks must be
  * REMOVED at store/serve time, never escaped. Pure string transform, no WP
- * dependencies; shared by inc/analytics-narrator.php (digest run path) and
- * inc/insights-narration.php (narration parse boundary).
+ * dependencies; used by inc/analytics-narrator.php (digest run path).
  *
  * @package SignalNoiseTools
  * @since 9.64.2
@@ -54,9 +53,8 @@ function snt_ai_strip_markdown( $text ) {
  * On top of snt_ai_strip_markdown():
  *
  *   - HTML tags removed (the tag, inner text kept) — a model-emitted
- *     <a href=…> must never reach a surface that renders it clickable
- *     (the MCP narration abilities serve this text to chat clients that
- *     linkify), and esc_html at a render sink would keep the tag as
+ *     <a href=…> must never reach a surface that renders it clickable,
+ *     and esc_html at a render sink would keep the tag as
  *     visible noise rather than removing it.
  *   - C0/C1 control characters removed (newline and tab kept) — no
  *     terminal-style rewriting of what the owner sees.
@@ -66,8 +64,7 @@ function snt_ai_strip_markdown( $text ) {
  *     display-spoof; narration has no legitimate use for any of them.
  *
  * Pure string transform, no WP dependencies, same contract as the
- * stripper above. Shared by inc/insights-narration.php (parse boundary)
- * and inc/analytics-narrator.php (store boundary).
+ * stripper above. Used by inc/analytics-narrator.php (store boundary).
  *
  * @param string $text Model output destined for human eyes.
  * @return string The same prose, markup-free and spoof-character-free.

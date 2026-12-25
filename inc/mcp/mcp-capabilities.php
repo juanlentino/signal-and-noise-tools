@@ -90,7 +90,7 @@ function sn_mcp_allowlist() {
 		// Retired outright (spec'd "retired, not absorbed" since day one;
 		// the weekly-digest prompt was rewritten in the same release so the
 		// door no longer hands out a recipe for two not_founds):
-		//   get-insights, get-narration
+		//   get-insights, and get-narration, which is no longer registered
 		// ── v19.3.0 — WAVE 4 RETIRED FROM THE DOOR ─────────────────────────
 		// Same contract as waves 1 and 2: door-only removal, nothing deleted.
 		// The 2026-09-27 read (sn-site-facts{tool_telemetry}, 30 days) found
@@ -351,7 +351,8 @@ function sn_mcp_rw_allowlist() {
 		//     fingerprints this one kept fumbling)
 		//   update-post-surfaces     -> sn-apply{change.type:surfaces}
 		//   run-insights-scan, run-narration — retired outright with their
-		//     read siblings (spec'd so since day one)
+		//     read siblings (spec'd so since day one); run-narration is no
+		//     longer registered
 		//
 		// KEPT ON PURPOSE — ai-pair-suggest + ai-link-apply. The spec's
 		// mapping calls them absorbed; the shipped code disproves it: sn-scan

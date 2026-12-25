@@ -460,7 +460,7 @@ function sn_health_flagged_checks( $scan ) {
 /**
  * Humanize a scan-elapsed value: sub-second stays milliseconds ("412ms"),
  * one second and up reads as seconds with one decimal ("22.2s"). Shared by
- * the Health hero, the Insights rail status box, and the weekly-digest meta
+ * the Health hero and the Insights rail status box
  * (relocated here from inc/health-checks-admin.php in v8.0.4 when Insights
  * adopted it — the v8.0.1 fix had only covered the Health hero).
  *

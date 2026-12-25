@@ -13,9 +13,7 @@ if ( ! function_exists( 'home_url' ) ) { function home_url( $p = '' ) { return '
 if ( ! function_exists( 'wp_parse_url' ) ) { function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); } }
 
 $GLOBALS['__paths']  = array();
-$GLOBALS['__totals'] = array();
 function sn_analytics_top_paths( $from, $to, $class = 'human', $limit = 25 ) { return $GLOBALS['__paths']; }
-function sn_analytics_range_totals( $from, $to, $class = 'human' ) { return $GLOBALS['__totals'][ "$from|$to" ] ?? array( 'views' => 0, 'visits' => 0, 'scroll_avg' => 0, 'time_avg' => 0 ); }
 
 // S2 §4: controllable settings stub (tests/analytics-tuning-render.php idiom) so
 // the mapping + behavior groups below can flip the owner preset per-assertion.
@@ -77,21 +75,6 @@ ok( 1 === count( $time_out ) && '/obig' === $time_out[0]['path'], 'anomalies: fa
 ok( $time_out && 'high' === $time_out[0]['dir'] && $time_out[0]['z'] >= 2.0, 'anomalies: outlier record carries dir=high and |z|>=2' );
 ok( empty( $scroll_out ), 'anomalies: a flat metric (sd=0) yields no outliers' );
 
-echo "\nGroup: baseline movers (aggregate week-over-week)\n";
-// Uses the REAL sn_analytics_prior_window() (already loaded from analytics-derived.php);
-// it steps back 7 days per call, so these fixture keys match the windows it generates.
-$GLOBALS['__totals'] = array();
-$GLOBALS['__totals']['2026-06-08|2026-06-14'] = array( 'views' => 1500, 'visits' => 300, 'scroll_avg' => 55, 'time_avg' => 40000 );
-$prior = array( '2026-06-01|2026-06-07' => 1000, '2026-05-25|2026-05-31' => 1010, '2026-05-18|2026-05-24' => 990, '2026-05-11|2026-05-17' => 1005, '2026-05-04|2026-05-10' => 995, '2026-04-27|2026-05-03' => 1000 );
-foreach ( $prior as $k => $v ) { $GLOBALS['__totals'][ $k ] = array( 'views' => $v, 'visits' => 200, 'scroll_avg' => 55, 'time_avg' => 40000 ); }
-$flags     = sn_analytics_baseline_movers( '2026-06-08', '2026-06-14', 'human', 6 );
-$by_metric = array_column( $flags, null, 'metric' );
-ok( isset( $by_metric['views'] ), 'movers: the 1500-vs-~1000 views spike is flagged (>2 sd)' );
-ok( ! isset( $by_metric['scroll_avg'] ), 'movers: a flat metric (constant scroll) is NOT flagged' );
-$v = $by_metric['views'] ?? array();
-ok( isset( $v['typical_low'], $v['typical_high'], $v['dir'] ) && 'above' === $v['dir'], 'movers: flag carries typical range + direction' );
-ok( is_array( sn_analytics_baseline_movers( '2026-06-08', '2026-06-14', 'human', 6 ) ), 'movers: always returns an array' );
-
 echo "\nGroup: sn_analytics_derived_z() sensitivity mapping (S2 §4)\n";
 // Mirrors sn_analytics_signal_opts()'s preset→z map idiom (inc/analytics-signals.php)
 // but at the per-page detector's own scale: relaxed 1.5 / standard 2.0 / strict 2.5.
@@ -129,26 +112,6 @@ $ea_standard = sn_analytics_engagement_anomalies( '2026-06-08', '2026-06-14', 'h
 $out_standard = array_values( array_filter( $ea_standard['outliers'], static function ( $x ) { return '/zout' === $x['path']; } ) );
 ok( 0 === count( $out_standard ), 'engagement_anomalies: standard (2.0, byte-identical default) stays quiet on the same z≈1.73 fixture' );
 $GLOBALS['__paths']    = array();
-$GLOBALS['__settings'] = array();
-
-// Same behavior pin through the OTHER real read site (baseline_movers, :422):
-// 3 trailing weeks [910, 1000, 1090] (population sd≈73.48) + a current week of
-// 1130 → z≈1.769, again strictly between relaxed and standard.
-$GLOBALS['__totals'] = array(
-	'2026-06-08|2026-06-14' => array( 'views' => 1130, 'visits' => 200, 'scroll_avg' => 55, 'time_avg' => 40000 ),
-	'2026-06-01|2026-06-07' => array( 'views' => 910,  'visits' => 200, 'scroll_avg' => 55, 'time_avg' => 40000 ),
-	'2026-05-25|2026-05-31' => array( 'views' => 1000, 'visits' => 200, 'scroll_avg' => 55, 'time_avg' => 40000 ),
-	'2026-05-18|2026-05-24' => array( 'views' => 1090, 'visits' => 200, 'scroll_avg' => 55, 'time_avg' => 40000 ),
-);
-$GLOBALS['__settings'] = array( 'analytics.anomaly_sensitivity' => 'relaxed' );
-$bm_relaxed  = sn_analytics_baseline_movers( '2026-06-08', '2026-06-14', 'human', 3 );
-$bm_relaxed_by = array_column( $bm_relaxed, null, 'metric' );
-ok( isset( $bm_relaxed_by['views'] ) && abs( $bm_relaxed_by['views']['z'] - 1.77 ) < 0.01, 'baseline_movers: relaxed (1.5) flags the z≈1.77 views mover the standard default holds quiet' );
-$GLOBALS['__settings'] = array( 'analytics.anomaly_sensitivity' => 'standard' );
-$bm_standard = sn_analytics_baseline_movers( '2026-06-08', '2026-06-14', 'human', 3 );
-$bm_standard_by = array_column( $bm_standard, null, 'metric' );
-ok( ! isset( $bm_standard_by['views'] ), 'baseline_movers: standard (2.0, byte-identical default) stays quiet on the same z≈1.77 fixture' );
-$GLOBALS['__totals']   = array();
 $GLOBALS['__settings'] = array();
 
 echo "\nResult: $pass passed, $fail failed.\n";

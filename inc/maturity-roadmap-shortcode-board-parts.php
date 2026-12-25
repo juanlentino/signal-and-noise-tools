@@ -75,8 +75,7 @@ function sn_maturity_roadmap_static_board() {
 				// exits were: that page states tiers and honesty principles and had NOTHING
 				// on what is counted (zero hits for referr/assistant/crawl/cadence), and
 				// unlike the stats-page row this one is not self-evidencing -- /stats/
-				// publishes only Reading rhythm and Most read. The FEATURE is untouched:
-				// inc/insights-narration.php still assembles the ai_referrals signal.
+				// publishes only Reading rhythm and Most read.
 				// 2026-10-16 (third door write): the give-back row ('Which machines send a
 				// reader back', done since 2026-08-11) GRADUATED onto /maturity/analytics/ as
 				// its seventeenth principle, the oldest row when the quiet-week row arrived at
