@@ -32,7 +32,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 // MUST match the theme's inc/feed-websub.php default literal so the advertised
 // hub and the pinged hub agree when no sn_websub_hub filter is registered.
 const SN_WEBSUB_DEFAULT_HUB = 'https://pubsubhubbub.appspot.com/';
-const SN_WEBSUB_RESULT_OPT  = 'sn_websub_last_result';
 const SN_WEBSUB_CRON_HOOK   = 'sn_websub_ping';
 
 /** The WebSub hub to notify (public default, filterable). '' disables advertising/pinging. */
@@ -92,10 +91,10 @@ function sn_websub_enqueue() {
 }
 
 /**
- * Cron callback: POST the publish notification to the hub (blocking, so the
- * result can be recorded). Routes the filterable hub host through the shared
- * SSRF guard and fails closed; uses wp_safe_remote_post + redirection=0 so a
- * validated host can't redirect to an internal one.
+ * Cron callback: POST the publish notification to the hub (blocking, so a
+ * failed ping can be written to the error log). Routes the filterable hub host
+ * through the shared SSRF guard and fails closed; uses wp_safe_remote_post +
+ * redirection=0 so a validated host can't redirect to an internal one.
  */
 function sn_websub_ping() {
 	if ( ! sn_websub_is_enabled() ) {
@@ -106,12 +105,9 @@ function sn_websub_ping() {
 		return;
 	}
 
-	$result = array( 'time' => time(), 'hub' => $hub, 'code' => 0, 'error' => '' );
-
 	$host = (string) wp_parse_url( $hub, PHP_URL_HOST );
 	if ( function_exists( 'sn_ssrf_host_blocked' ) && sn_ssrf_host_blocked( $host ) ) {
-		$result['error'] = 'hub host blocked (SSRF guard)';
-		update_option( SN_WEBSUB_RESULT_OPT, $result, false );
+		error_log( '[sn-websub] the hub was not pinged: its address was refused' );
 		return;
 	}
 
@@ -129,12 +125,10 @@ function sn_websub_ping() {
 		'sslverify'   => true,
 	) );
 
-	if ( is_wp_error( $response ) ) {
-		$result['error'] = $response->get_error_message();
-	} else {
-		$result['code'] = (int) wp_remote_retrieve_response_code( $response );
+	$code = (int) wp_remote_retrieve_response_code( $response );
+	if ( $code < 200 || $code > 299 ) {
+		error_log( '[sn-websub] the hub ping failed: ' . ( is_wp_error( $response ) ? $response->get_error_message() : 'HTTP ' . $code ) );
 	}
-	update_option( SN_WEBSUB_RESULT_OPT, $result, false );
 }
 
 /**
