@@ -1,10 +1,7 @@
 <?php
 /**
- * One-time removal of orphaned options (inc/migrate-orphan-options.php).
- *
- * v5.0.0: the orphaned `sn_login_rewrites_flushed` option.
- * v9.68.0: the retired `sn_analytics_landing_preview` flag (the v9.67.0
- * preview toggle whose machinery the graduated Overview removed).
+ * One-time removal of what the retired Plausible Stats integration stored
+ * (inc/migrate-orphan-options.php).
  *
  * Mirrors the sn_webhooks_migrate_autoload pattern (sentinel-gated admin_init
  * migration): runs once, deletes the DB orphan, sets a sentinel, idempotent
@@ -20,9 +17,12 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) {
 
 define( 'ABSPATH', '/' );
 $GLOBALS['__test_options'] = array();
+$GLOBALS['__gone'] = array();
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__test_options'] ) ? $GLOBALS['__test_options'][ $k ] : $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['__test_options'][ $k ] = $v; return true; }
 function delete_option( $k ) { unset( $GLOBALS['__test_options'][ $k ] ); return true; }
+function delete_transient( $k ) { $GLOBALS['__gone'][] = $k; return true; }
+function wp_clear_scheduled_hook( $h ) { $GLOBALS['__gone'][] = $h; return 0; }
 function add_action() {}
 
 $pass = 0; $fail = 0;
@@ -34,35 +34,17 @@ function oo_eq( $expected, $actual, $msg ) {
 
 require dirname( __DIR__ ) . '/inc/migrate-orphan-options.php';
 
-// Seed the orphan + clear the sentinel, then run the migration.
-$GLOBALS['__test_options']['sn_login_rewrites_flushed'] = 1;
-unset( $GLOBALS['__test_options']['sn_orphan_options_removed_v5'] );
-sn_migrate_remove_orphan_options();
-oo_eq( false, array_key_exists( 'sn_login_rewrites_flushed', $GLOBALS['__test_options'] ), 'orphan option deleted' );
-oo_eq( 1, $GLOBALS['__test_options']['sn_orphan_options_removed_v5'] ?? null, 'sentinel set after migration' );
+// Seed what the integration stored, then run the cleanup.
+$GLOBALS['__test_options']['sn_plausible_stats_token'] = 'x';
+sn_migrate_remove_plausible_orphans();
+oo_eq( false, array_key_exists( 'sn_plausible_stats_token', $GLOBALS['__test_options'] ), 'stored option deleted' );
+oo_eq( array( 'sn_plausible_dashboard_v4', 'sn_plausible_realtime_v3', 'sn_plausible_last_error', 'sn_plausible_refresh_dashboard', 'sn_plausible_refresh_realtime' ), $GLOBALS['__gone'], 'three transients and two cron hooks cleared' );
+oo_eq( 1, $GLOBALS['__test_options']['sn_plausible_orphans_removed_v6'] ?? null, 'sentinel set after the cleanup' );
 
-// Idempotent: re-seed the orphan; with the sentinel present the migration must
-// early-return and NOT delete again (proves it runs exactly once).
-$GLOBALS['__test_options']['sn_login_rewrites_flushed'] = 1;
-sn_migrate_remove_orphan_options();
-oo_eq( true, array_key_exists( 'sn_login_rewrites_flushed', $GLOBALS['__test_options'] ), 'idempotent: sentinel gates re-run (no second delete)' );
-
-// v9.68.0: the retired Overview landing-preview flag. v9.67.0 shipped the
-// flag-gated preview tab behind `sn_analytics_landing_preview`; v9.68.0
-// graduated the tab to the permanent default and removed the whole flag
-// machinery — a site that had the preview ON keeps a dormant row nothing
-// reads anymore (the save handler only deleted it when toggled OFF).
-// Same sentinel-gated pattern, pinned the same ways.
-$GLOBALS['__test_options']['sn_analytics_landing_preview'] = 1;
-unset( $GLOBALS['__test_options']['sn_orphan_options_removed_v968'] );
-sn_migrate_remove_landing_preview_orphan();
-oo_eq( false, array_key_exists( 'sn_analytics_landing_preview', $GLOBALS['__test_options'] ), 'v968: landing-preview orphan deleted' );
-oo_eq( 1, $GLOBALS['__test_options']['sn_orphan_options_removed_v968'] ?? null, 'v968: sentinel set after migration' );
-
-// Idempotent: re-seed; sentinel present → no second delete.
-$GLOBALS['__test_options']['sn_analytics_landing_preview'] = 1;
-sn_migrate_remove_landing_preview_orphan();
-oo_eq( true, array_key_exists( 'sn_analytics_landing_preview', $GLOBALS['__test_options'] ), 'v968: idempotent — sentinel gates re-run (no second delete)' );
+// With the sentinel present a second run returns early and deletes nothing.
+$GLOBALS['__test_options']['sn_plausible_stats_token'] = 'x';
+sn_migrate_remove_plausible_orphans();
+oo_eq( true, array_key_exists( 'sn_plausible_stats_token', $GLOBALS['__test_options'] ), 'idempotent: sentinel gates re-run (no second delete)' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );
