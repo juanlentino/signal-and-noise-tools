@@ -25,7 +25,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - **The Provenance page keeps its commits table current when it stays open for a long time.**
 - **An agent's single link, block change or restored revision leaves a scheduled post scheduled.** When the post's time has passed, or is less than a minute away, the call is refused and nothing is written.
 - **/music keeps its last good Spotify data when Spotify fails during the daily sync,** and the music screen shows the error.
-- **A confirmed note names its block and no waiting transaction.** While a note waits, its transaction and its count belong together, and a note that names only its block is not compared with a ledger record that still waits.
+- **A confirmed note names its block and no waiting transaction.** While a note waits, its transaction and its count belong together, and a note that names only its block takes no transaction from a ledger record that still waits.
 - Six desktop screens use their full layout: Settings General and Front end, Agent tools, MCP Clients, Login defense and Measurement Analytics.
 - A printed maturity roadmap holds its folded items.
 - The classic Cron tab keeps the history button after Run now and shows the result in the row.
