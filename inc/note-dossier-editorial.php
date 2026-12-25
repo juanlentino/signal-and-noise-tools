@@ -66,7 +66,7 @@ function sn_note_dossier_editorial( $post_id ) {
 		: array( 'label' => __( 'Reading time', 'signal-and-noise-tools' ), 'value' => sprintf( /* translators: %d: minutes. */ __( '%d min', 'signal-and-noise-tools' ), (int) $mins ), 'window' => '', 'note' => sprintf( /* translators: %d: words per minute. */ __( 'at %d words a minute', 'signal-and-noise-tools' ), $wpm ) );
 	$tiles[] = null === $words
 		? array( 'label' => __( 'Words', 'signal-and-noise-tools' ), 'value' => $dash, 'window' => '', 'note' => __( 'counter not loaded', 'signal-and-noise-tools' ) )
-		: array( 'label' => __( 'Words', 'signal-and-noise-tools' ), 'value' => number_format_i18n( $words ), 'window' => '', 'note' => __( 'whitespace count, as agents receive it', 'signal-and-noise-tools' ) );
+		: array( 'label' => __( 'Words', 'signal-and-noise-tools' ), 'value' => number_format_i18n( $words ), 'window' => '', 'note' => __( 'as agents receive it', 'signal-and-noise-tools' ) );
 	if ( $tagged ) {
 		$tiles[] = array( 'label' => __( 'Tags', 'signal-and-noise-tools' ), 'value' => $terr ? $dash : (string) count( $tags ), 'window' => '', 'note' => '' );
 	}

@@ -50,7 +50,7 @@ ok( 'stats' === $e['kind'] && '3 min' === tile( $e, 'Reading time' )['value'] &&
 $GLOBALS['__wpm'] = 180;
 ok( false !== strpos( tile( by_heading( sn_note_dossier_editorial( 7 ), 'Editorial' ), 'Reading time' )['note'], 'at 180 words' ), 'the pace named is the FILTERED sn_reading_time_wpm, not the default' );
 unset( $GLOBALS['__wpm'] );
-ok( false !== strpos( tile( $e, 'Words' )['note'], 'whitespace' ), 'the word count names its counter, because reading time uses another' );
+ok( false !== strpos( tile( $e, 'Words' )['note'], 'as agents receive it' ), 'the word count says it is the figure agents get' );
 ok( 'provenance, signatures' === by_heading( $b, 'Tags' )['text'], 'tags listed by name' );
 ok( 'one two three four' === by_heading( $b, 'Excerpt served to agents' )['text'] && false !== strpos( by_heading( $b, 'Excerpt served to agents' )['source'], 'sn-posts' ), 'the excerpt is the one agents get, and says which' );
 $r = by_heading( $b, 'Related notes' );

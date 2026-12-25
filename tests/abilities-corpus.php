@@ -123,6 +123,7 @@ if ( ! function_exists( 'wp_trim_words' ) ) {
 }
 
 // ─── Load the SUT ────────────────────────────────────────────────────
+require __DIR__ . '/../inc/word-count.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/abilities-corpus.php';
 
@@ -140,6 +141,8 @@ ok( snt_corpus_content_hash( "  \n\t " ) === '', 'whitespace-only body hashes to
 // ─── Word count + excerpt ────────────────────────────────────────────
 ok( snt_corpus_word_count( $BODY_A ) === 5, 'word count strips block comments and tags (5 words)' );
 ok( snt_corpus_word_count( '' ) === 0, 'empty content counts 0 words' );
+ok( snt_corpus_word_count( '<p>one - two</p>' ) === 2, 'a lone dash is not a word' );
+ok( snt_corpus_word_count( '<!-- wp:paragraph --><p>one two</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>three</p><!-- /wp:paragraph -->' ) === 3, 'blocks with no line between them do not join their words' );
 ok( snt_corpus_word_count( "<!-- wp:x -->\n<p>más allá</p>\n<!-- /wp:x -->" ) === 2, 'unicode words counted correctly' );
 ok( snt_corpus_excerpt( $GLOBALS['__posts'][3] ) === 'Manual excerpt wins.', 'manual excerpt wins when set' );
 $fallback = snt_corpus_excerpt( $GLOBALS['__posts'][1] );

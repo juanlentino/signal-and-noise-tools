@@ -100,6 +100,7 @@ if ( ! function_exists( 'get_post_meta' ) ) {
 // Every walk asks core (WP_Query) for its page; the stand-in reads the
 // same fixture registry. modified_since is pinned in full by abilities-sn-posts-modified-since.php.
 require __DIR__ . '/lib/wp-query-corpus-stub.php';
+require __DIR__ . '/../inc/word-count.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/abilities-sn-posts.php';
 // The thresholds surface_checks grades by, loaded the way production loads them.
