@@ -1,6 +1,5 @@
 /* Signal & Noise — Reading path front styling (v11.3.0, R4 4B).
-   The family's brutalist idiom (model: ml-related-front.css): hard borders,
-   mono kicker, currentColor throughout — so it inherits both themes for free.
+   The family's brutalist idiom: hard borders, mono kicker, currentColor throughout — so it inherits both themes for free.
    Scoped to .sn-reading-path; enqueued only when the nav actually renders. */
 .sn-reading-path{margin:3rem 0 0;border-top:2px solid currentColor;padding-top:1.25rem;line-height:1.6}
 .sn-reading-path__meta{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin:0 0 .85rem}
@@ -9,8 +8,7 @@
 .sn-reading-path__link--next{text-align:right;margin-left:auto}
 .sn-reading-path__link:hover,.sn-reading-path__link:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 /* Hierarchy by size/case/weight ONLY — no opacity. The brutalist register
-   never fades (ml-related-front.css, the sibling this mirrors, uses none),
-   and an opacity on currentColor is a contrast modifier the site's own
+   never fades, and an opacity on currentColor is a contrast modifier the site's own
    contrast instruments cannot see: the token checker reads palette pairs,
    and 75% of currentColor is a color no token names. Owner-flagged. */
 .sn-reading-path__dir{display:block;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.7rem;font-weight:400;text-transform:uppercase;letter-spacing:.07em}
