@@ -17,6 +17,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); 
 define( 'ABSPATH', '/' );
 define( 'MINUTE_IN_SECONDS', 60 );
 define( 'DAY_IN_SECONDS', 86400 );
+define( 'MONTH_IN_SECONDS', 30 * DAY_IN_SECONDS );
 if ( ! function_exists( 'esc_html' ) ) { function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); } }
 if ( ! class_exists( 'WP_Error' ) ) { class WP_Error {} }
 
@@ -160,20 +161,20 @@ $dg2 = sn_analytics_digest( $digest_summary, $signals );
 ok( 1 === $GLOBALS['__ai_calls'], 'cache-hit render makes NO additional AI-client call' );
 ok( 'ai' === $dg2['source'] && false !== strpos( $dg2['digest'], 'refresh /notes/x' ), 'cache-hit render serves the cached AI digest' );
 
-echo "\nGroup: digest: the text is kept while its facts are the same, and no longer than a day\n";
+echo "\nGroup: digest: the text is kept while its facts are the same, and no longer than a month\n";
 $GLOBALS['__sched'] = array(); // the generator ran: its event is spent.
 $kept = array();
-for ( $view = 1; $view <= 71; $view++ ) {
-	$GLOBALS['__now'] = $view * 20 * MINUTE_IN_SECONDS;
+for ( $view = 1; $view <= 29; $view++ ) {
+	$GLOBALS['__now'] = $view * DAY_IN_SECONDS;
 	$kept[] = sn_analytics_digest( $digest_summary, $signals )['digest'];
 }
-ok( array( $dg2['digest'] ) === array_values( array_unique( $kept ) ), 'a view every 20 minutes of the same facts shows the same AI text' );
+ok( array( $dg2['digest'] ) === array_values( array_unique( $kept ) ), 'a view a day of the same facts shows the same AI text' );
 ok( array() === $GLOBALS['__sched'], 'none of those views queues another AI call' );
 $dg_other = sn_analytics_digest( $digest_summary, $signals_b );
 ok( 'fallback' === $dg_other['source'], 'other facts do not get that text' );
 ok( 1 === count( $GLOBALS['__sched'] ), 'other facts queue their own AI call' );
-$GLOBALS['__now'] = DAY_IN_SECONDS;
-ok( 'fallback' === sn_analytics_digest( $digest_summary, $signals )['source'], 'after a day the text is written again: the plain summary shows until then' );
+$GLOBALS['__now'] = MONTH_IN_SECONDS;
+ok( 'fallback' === sn_analytics_digest( $digest_summary, $signals )['source'], 'after a month the text is written again: the plain summary shows until then' );
 ok( 2 === count( $GLOBALS['__sched'] ) && 1 === $GLOBALS['__ai_calls'], 'that view queues the call and does not make it' );
 
 echo "\nGroup: digest: budget-cap WP_Error leaves the cache untouched (FIX 1c)\n";

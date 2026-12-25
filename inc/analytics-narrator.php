@@ -21,8 +21,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 require_once __DIR__ . '/analytics-visitor-text.php'; // the prompt's data markers and the rule that goes with them.
 
 // The key is a hash of the exact question, so other facts never read this text.
-// A day bounds how long texts for old facts stay stored.
-const SN_ANALYTICS_AI_CACHE_TTL = DAY_IN_SECONDS;
+// A month bounds how long texts for old facts stay stored.
+const SN_ANALYTICS_AI_CACHE_TTL = MONTH_IN_SECONDS;
 
 const SN_ANALYTICS_DIGEST_HOOK = 'sn_analytics_digest_generate';
 
