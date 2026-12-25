@@ -90,15 +90,11 @@ require_once __DIR__ . '/analytics-generation.php'; // which dataset a read uses
 require_once __DIR__ . '/analytics-human-rule.php'; // the ONE counted-human rule
 
 const SN_ANALYTICS_DAILY_TABLE          = 'sn_analytics_daily';
-// v3: one-time purge of admin/login rows that leaked in before the ingestion
-// guard (sn_analytics_is_excluded_path) existed. Data-only — no schema change.
 // v5: additive engagement-sum columns (scroll_sum/scroll_events/time_sum/
 // time_events) for exact per-view / per-visit denominators (Phase A spec §6).
 // NULL DEFAULT NULL is load-bearing: legacy rows must read NULL ("never
 // measured"), never a fabricated 0 — the derive layer distinguishes the two.
-// v6 (v9.66.0): scroll_sum re-based to TRUE depth units via the one-time
-// repair UPDATE scroll_sum = 25 * scroll_events (exact identity — both
-// columns come from the same 'sc' events; NULL rows stay NULL). Data-only.
+// v6 (v9.66.0): scroll_sum holds 25 * scroll_events, TRUE depth units.
 const SN_ANALYTICS_DAILY_DB_VERSION     = '6';
 const SN_ANALYTICS_DAILY_DB_VERSION_OPT = 'sn_analytics_daily_db_version';
 

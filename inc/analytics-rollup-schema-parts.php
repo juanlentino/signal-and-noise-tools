@@ -56,93 +56,17 @@ function sn_analytics_daily_schema_sql() {
 }
 
 /**
- * Create/upgrade the table. The function_exists('dbDelta') guard keeps install
- * unit-testable (a stubbed dbDelta skips the upgrade.php require) and is correct
- * production behaviour — don't re-require a file core may already have loaded.
- *
- * v1→v2 migration: dbDelta only ADDs columns and indexes — it cannot rotate a
- * UNIQUE KEY (it would leave the old (day, path) key in place). The table is
- * dormant (never populated before the analytics worker deploys), so drop +
- * recreate is safe and leaves no orphaned index. The DROP is gated on the option
- * being present AND stale so a first install (option absent) goes straight to
- * dbDelta without a spurious DROP.
+ * Create the table, or add the columns and indexes it lacks. The
+ * function_exists('dbDelta') guard keeps install unit-testable (a stubbed
+ * dbDelta skips the upgrade.php require) and is correct production behaviour:
+ * don't re-require a file core may already have loaded. The table holds the
+ * site's history, so nothing here drops it or changes a row.
  */
 function sn_analytics_daily_install() {
 	if ( ! function_exists( 'dbDelta' ) ) {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	}
-	global $wpdb;
-	$table = $wpdb->prefix . SN_ANALYTICS_DAILY_TABLE;
-	$prev  = (string) get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, '' );
-
-	// Structural rotation ONLY for the pre-v2 era. dbDelta can't rotate a UNIQUE
-	// KEY (v1 was (day, path); v2 added class), so v1→v2 needed a drop+recreate —
-	// safe then because the table was dormant (never populated before the worker
-	// deployed). From v2 on the table holds real history, so we must NEVER blanket-
-	// drop it; later migrations mutate data in place.
-	if ( '' !== $prev && version_compare( $prev, '2', '<' ) ) {
-		$wpdb->query( "DROP TABLE IF EXISTS {$table}" );
-	}
-
 	dbDelta( sn_analytics_daily_schema_sql() );
-
-	// v3 one-time purge: admin/login paths leaked into the rollup before the
-	// ingestion guard (sn_analytics_is_excluded_path) existed. The schema is
-	// unchanged from v2, so this is a targeted, history-preserving DELETE — not a
-	// drop. LIKE patterns mirror the predicate; a static query with a trusted
-	// $wpdb->prefix table name, so no bound parameters are needed.
-	if ( '' !== $prev && version_compare( $prev, '3', '<' ) ) {
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL -- static DELETE; $table is $wpdb->prefix + a plugin constant; the path literals/LIKE patterns carry no external input.
-		$wpdb->query( "DELETE FROM {$table} WHERE path = '/wp-admin' OR path LIKE '/wp-admin/%' OR path LIKE '/wp-login.php%'" );
-	}
-
-	// v4: the durable "day" boundary moved from the UTC day to the SITE-LOCAL day
-	// (timezone-aware rollup). No schema change and no drop/purge — existing rows are
-	// UTC-keyed but share the same YYYY-MM-DD key space, so a re-roll simply
-	// overwrites the trailing window's buckets (idempotent by (day, path, class);
-	// history preserved). Schedule ONE immediate re-roll so "views today" / "today so
-	// far" become local promptly instead of waiting for the next warmer/backstop; the
-	// hook self-clears after firing. Buckets older than the window converge on later
-	// scheduled runs. Guarded on '' !== $prev so a fresh install (no data) skips it.
-	if ( '' !== $prev && version_compare( $prev, '4', '<' ) ) {
-		if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SN_ANALYTICS_ROLLUP_HOOK ) ) {
-			wp_schedule_single_event( time(), SN_ANALYTICS_ROLLUP_HOOK );
-		}
-	}
-
-	// v4→v5 needs no gated step: dbDelta above ADDs the four nullable engagement
-	// columns (scroll_sum/scroll_events/time_sum/time_events) additively. Legacy
-	// rows keep NULL there — "never measured" — and the trailing-≤90d backfill was
-	// a one-time owner-run step, deliberately NOT an install side effect.
-
-	// v6 (v9.66.0): re-base stored scroll_sum to TRUE depth units. The beacon
-	// fires one CUMULATIVE milestone event per 25/50/75/100% reached, so the raw
-	// milestone-point sum stored through v5 read 250 for a full-depth view (the
-	// shipped-113% unit). Because milestones are evenly spaced and fire at most
-	// once per view, 25 × scroll_events IS the sum of per-view max depths — an
-	// EXACT identity (both columns aggregate the same 'sc' events), not an
-	// estimate. dbDelta cannot run UPDATEs, so the repair runs explicitly
-	// post-dbDelta; it is idempotent by construction (25 × events is a fixed
-	// point) and NULL rows stay NULL ("never measured" survives). Gated on
-	// '' !== $prev so a fresh install (no data) skips it.
-	if ( '' !== $prev && version_compare( $prev, '6', '<' ) ) {
-		// phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL -- static one-time migration UPDATE; $table is $wpdb->prefix + a plugin constant; no external input.
-		$repair = $wpdb->query( "UPDATE {$table} SET scroll_sum = 25 * scroll_events WHERE scroll_events IS NOT NULL" );
-		if ( false === $repair || '' !== (string) $wpdb->last_error ) {
-			// A transient failure (lock wait, crashed table) must NOT be stamped
-			// over: stamping '6' regardless would make maybe_install never
-			// re-enter and the repair would be skipped permanently AND
-			// invisibly. Leave the option at $prev so the next init retries —
-			// the UPDATE is an idempotent fixed point (25 × events), so
-			// re-running is safe, and dbDelta re-running above is harmless.
-			// Never-silent: the failure reason is logged, never swallowed.
-			$repair_err = (string) $wpdb->last_error;
-			error_log( '[sn-analytics] v6 scroll_sum repair failed (version left at ' . $prev . ' for retry on next init): '
-				. ( '' !== $repair_err ? $repair_err : 'wpdb::query returned false' ) );
-			return;
-		}
-	}
-
 	update_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, SN_ANALYTICS_DAILY_DB_VERSION );
 }
 
