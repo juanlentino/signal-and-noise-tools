@@ -61,7 +61,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - The size of the plugin folder is measured with WordPress' own functions.
 - The log of agent calls keeps neither a fingerprint of the arguments nor a count of results, and a failed ping to the feed hub goes to the error log.
 - The continuous tests name PHP 8.5 as the production version.
-- The operations page and the maturity index say that a theme or plugin update replaces the old version whole. The analytics page no longer lists the AI attention sentence of the removed weekly digest.
+- The operations page says that a theme or plugin update replaces the old version whole, and the maturity index names clean updates. The analytics page no longer lists the AI attention sentence of the removed weekly digest.
 
 ### Removed
 - The plugin's own "Related notes" box (the theme prints that section), the link isolation report that no scan filled, the short analytics narrative that nothing printed with its filter `sn_analytics_narrator`, and the list of pipelines between the corpus abilities and their functions (`inc/ml-pipelines.php`).
