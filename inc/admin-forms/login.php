@@ -25,10 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{state:string,slug:string,locked:bool,login_url:string}
  */
 function sn_login_module_state() {
-	if ( ! function_exists( 'is_plugin_active' ) && defined( 'ABSPATH' ) && file_exists( ABSPATH . 'wp-admin/includes/plugin.php' ) ) {
-		include_once ABSPATH . 'wp-admin/includes/plugin.php';
-	}
-	$genuine = static fn( $basename ) => function_exists( 'is_plugin_active' ) && is_plugin_active( $basename ) && defined( 'WP_PLUGIN_DIR' ) && file_exists( WP_PLUGIN_DIR . '/' . $basename );
+	$genuine = static fn( $basename ) => is_plugin_active( $basename ) && file_exists( WP_PLUGIN_DIR . '/' . $basename );
 	$state   = 'active';
 	if ( defined( 'SN_LOGIN_BYPASS' ) && SN_LOGIN_BYPASS ) {
 		$state = 'bypassed';

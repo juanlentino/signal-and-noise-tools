@@ -5,11 +5,10 @@
  *
  * WHY THIS EXISTS (2026-08-24)
  *
- * The version-change watchdog — the block that clears SN_GH_PLUGIN_CACHE_KEY,
- * WP's `update_plugins` transient, the parsed-plugin-header cache and the
- * `plugin_information_<slug>` transient after an install — was registered on
- * `admin_init`. WP-CLI is not an admin request and wp-cron is not an admin
- * request, so neither ever fired it. A maintainer who drives updates from the
+ * The version-change watchdog (the block that clears SN_GH_PLUGIN_CACHE_KEY,
+ * WP's `update_plugins` transient and the parsed-plugin-header cache after an
+ * install) was registered on `admin_init`. WP-CLI is not an admin request and
+ * wp-cron is not one, so neither ever fired it. A maintainer who drives updates from the
  * CLI got none of the invalidation and read whatever the object cache last
  * held: up to SN_GH_PLUGIN_CACHE_TTL for the tag, up to 12h for update_plugins.
  *
@@ -53,7 +52,16 @@ function __fire( $h, $arg ) { foreach ( $GLOBALS['__actions'][ $h ] ?? array() a
 function delete_site_transient( $k ) { __fire( "delete_site_transient_{$k}", $k ); $GLOBALS['__deleted'][] = $k; unset( $GLOBALS['__site_trans'][ $k ] ); return true; }
 
 $GLOBALS['__clean_plugins_cache'] = 0;
-function wp_clean_plugins_cache( $clear_update_cache = true ) { $GLOBALS['__clean_plugins_cache']++; }
+$GLOBALS['__cache_dels']          = array();
+$GLOBALS['__registry']            = array( 'a/a.php' => array( 'Name' => 'A' ) );
+function wp_cache_delete( $key, $group = '' ) { $GLOBALS['__cache_dels'][] = "$group/$key"; return true; }
+function get_plugins() { return $GLOBALS['__registry']; }
+// As core (wp-admin/includes/plugin.php): update_plugins first, then the headers.
+function wp_clean_plugins_cache( $clear_update_cache = true ) {
+	$GLOBALS['__clean_plugins_cache']++;
+	if ( $clear_update_cache ) { delete_site_transient( 'update_plugins' ); }
+	wp_cache_delete( 'plugins', 'plugins' );
+}
 
 function is_wp_error( $t ) { return $t instanceof WP_Error; }
 class WP_Error {
@@ -75,6 +83,7 @@ function trailingslashit( $s ) { return rtrim( (string) $s, '/\\' ) . '/'; }
 function untrailingslashit( $s ) { return rtrim( (string) $s, '/\\' ); }
 function plugin_basename( $file ) { return 'signal-and-noise-tools/signal-and-noise-tools.php'; }
 
+require __DIR__ . '/../inc/plugin-registry-probe.php';
 require __DIR__ . '/../inc/wp-update-integration.php';
 
 $pass = 0; $fail = 0;
@@ -106,9 +115,18 @@ sn_plugin_update_version_watchdog();
 
 ok( in_array( SN_GH_PLUGIN_CACHE_KEY, $GLOBALS['__deleted'], true ), 'version change: clears the GitHub tag cache' );
 ok( in_array( 'update_plugins', $GLOBALS['__deleted'], true ), "version change: clears WP's update_plugins transient" );
-ok( in_array( 'plugin_information_' . SN_GH_PLUGIN_SLUG, $GLOBALS['__deleted'], true ), 'version change: clears the View Details cache' );
 ok( 1 === $GLOBALS['__clean_plugins_cache'], 'version change: cleans the parsed plugin-header cache' );
 ok( SNT_VERSION === ( $GLOBALS['__options'][ SN_GH_PLUGIN_LAST_SEEN_OPT ] ?? '' ), 'version change: records the new version as last-seen' );
+
+// ── 3b. An empty plugin list read while plugins are active does not stay cached
+$GLOBALS['__options']['active_plugins'] = array( 'a/a.php' );
+foreach ( array( 1 => $GLOBALS['__registry'], 2 => array() ) as $drops => $registry ) {
+	$GLOBALS['__options'][ SN_GH_PLUGIN_LAST_SEEN_OPT ] = '12.23.0';
+	$GLOBALS['__registry']   = $registry;
+	$GLOBALS['__cache_dels'] = array();
+	sn_plugin_update_version_watchdog();
+	ok( array_fill( 0, $drops, 'plugins/plugins' ) === $GLOBALS['__cache_dels'], $registry ? 'version change: a full plugin list is dropped once' : 'version change: an EMPTY plugin list is dropped again after the read' );
+}
 
 // ── 4. Idempotent: a second run must not re-clear anything ─────────────────
 $GLOBALS['__deleted']             = array();

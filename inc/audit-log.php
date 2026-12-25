@@ -281,11 +281,10 @@ function snt_audit_get_login_successes_impl( $days = 30 ) {
  * @return array { last_24h: { failed_total, recon_total, all_total }, last_7d_vs_prior: { current, prior, pct_delta }, unique_attackers_24h: int, unique_ips_floor: bool, guard: array }
  */
 function snt_audit_get_summary_impl() {
-	$counters_7  = snt_audit_get_counters_impl( 7 );  // includes today
-	$counters_14 = snt_audit_get_counters_impl( 14 ); // for prior-7 comparison
+	$counters_14 = snt_audit_get_counters_impl( 14 ); // Newest first: today, then the days for both 7-day sums.
 
 	// Today's row (index 0).
-	$today_row = $counters_7[0] ?? array();
+	$today_row = $counters_14[0] ?? array();
 	$last_24h  = array(
 		'failed_total' => (int) ( $today_row['login_failed'] ?? 0 ),
 		'recon_total'  => (int) ( $today_row['wp_login_404'] ?? 0 ) + (int) ( $today_row['wp_admin_unauth_404'] ?? 0 ),

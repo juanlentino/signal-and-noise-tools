@@ -102,10 +102,7 @@ if ( ! function_exists( 'add_filter' ) ) { function add_filter( $h, $cb, $p = 10
 if ( ! function_exists( 'sanitize_key' ) ) { function sanitize_key( $k ) { return strtolower( preg_replace( '/[^a-z0-9_\-]/i', '', (string) $k ) ); } }
 if ( ! function_exists( 'wp_roles' ) ) {
 	function wp_roles() {
-		return (object) array( 'roles' => array(
-			'administrator' => array( 'name' => 'Administrator' ),
-			'editor'        => array( 'name' => 'Editor' ),
-		) );
+		return new class() { public function get_names() { return array( 'administrator' => 'Administrator', 'editor' => 'Editor' ); } };
 	}
 }
 require_once __DIR__ . '/../inc/beacon-owner-exclusion.php';

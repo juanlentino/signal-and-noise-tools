@@ -16,8 +16,8 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m
 $GLOBALS['opt'] = array(); $GLOBALS['doing'] = array(); $GLOBALS['cron'] = false; $GLOBALS['sched'] = array();
 function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
 function update_option( $k, $v ) { $GLOBALS['opt'][ $k ] = $v; return true; }
-function add_option( $k, $v ) { if ( isset( $GLOBALS['opt'][ $k ] ) ) { return false; } $GLOBALS['opt'][ $k ] = $v; return true; }
-function delete_option( $k ) { unset( $GLOBALS['opt'][ $k ] ); return true; }
+function maybe_unserialize( $v ) { return $v; }
+function wp_cache_get( $k, $group = '' ) { return false; }
 function add_action() {}
 function add_filter() {}
 function doing_action( $h ) { return in_array( $h, $GLOBALS['doing'], true ); }
@@ -32,6 +32,24 @@ function remove_action( $hook, $fn, $prio ) {
 	return false;
 }
 
+define( 'DB_NAME', 'site' );
+/** The database's named lock: '1' when it is given, '0' when another request kept it, null without an answer. */
+class wpdb {
+	public $prefix = 'wp_';
+	public $options = 'wp_options';
+	public $last_result = array();
+	public $answer = '1';
+	public $reads  = true;
+	public $asked  = array();
+	public function prepare( $sql, ...$args ) { return $sql; }
+	/** The stored ledger, or false when the database does not answer. */
+	public function query( $sql ) {
+		$this->last_result = isset( $GLOBALS['opt'][ SNT_PURGE_LEDGER_OPTION ] ) ? array( (object) array( 'option_value' => $GLOBALS['opt'][ SNT_PURGE_LEDGER_OPTION ] ) ) : array();
+		return $this->reads ? count( $this->last_result ) : false;
+	}
+	public function get_var( $sql ) { $this->asked[] = strtok( $sql, '(' ); return str_contains( $sql, 'GET_LOCK' ) ? $this->answer : '1'; }
+}
+$GLOBALS['wpdb'] = new wpdb();
 require __DIR__ . '/../inc/purge-ledger.php';
 
 echo "A row per purge\n";
@@ -107,11 +125,21 @@ $src = (string) file_get_contents( __DIR__ . '/../inc/deploy-history.php' );
 ok( 2 === substr_count( $src, '&& snt_deploy_history_update_purged()' ) && false !== strpos( $src, "'object_cache' => false, 'trigger' => 'rollover'" ), 'the rollover checks it when queued AND when it runs (a delayed cron), and never flushes Redis' );
 
 echo "\nTwo writers do not drop each other's row\n";
-$GLOBALS['opt'] = array( SNT_PURGE_LEDGER_OPTION . '_lock' => time() - 60 );
+// tests/two-requests-one-list.php runs two at once.
+$GLOBALS['opt'] = array();
+$GLOBALS['wpdb']->asked = array();
 snt_purge_ledger_add( array( 'trigger' => 'update' ) );
-ok( 1 === count( snt_purge_ledger_rows() ) && ! isset( $GLOBALS['opt'][ SNT_PURGE_LEDGER_OPTION . '_lock' ] ), 'a crashed writer\'s stale lock is taken over, the row lands, the lock is released' );
-$src = (string) file_get_contents( __DIR__ . '/../inc/purge-ledger.php' );
-ok( false !== strpos( $src, 'if ( add_option( $lock' ) && false !== strpos( $src, "if ( ! \$have ) {\n\t\treturn;" ), 'the append holds a lock, and never writes or releases without it' );
+ok( 1 === count( snt_purge_ledger_rows() ) && array( 'SELECT GET_LOCK', 'SELECT RELEASE_LOCK' ) === $GLOBALS['wpdb']->asked, 'the row lands under the lock, and the lock is freed' );
+foreach ( array( 'another request keeps the lock' => '0', 'the database does not answer' => null ) as $how => $answer ) {
+	$GLOBALS['wpdb']->answer = $answer;
+	snt_purge_ledger_add( array( 'trigger' => 'manual' ) );
+	ok( array( 'update' ) === array_column( snt_purge_ledger_rows(), 'trigger' ), "$how: nothing is written" );
+}
+$GLOBALS['wpdb']->answer = '1';
+$GLOBALS['wpdb']->reads  = false;
+snt_purge_ledger_add( array( 'trigger' => 'manual' ) );
+ok( array( 'update' ) === array_column( snt_purge_ledger_rows(), 'trigger' ), 'the ledger cannot be read under the lock: nothing is written' );
+$GLOBALS['wpdb']->reads = true;
 
 echo "\nThe refreshing window counts from an edge purge\n";
 $GLOBALS['opt'] = array();

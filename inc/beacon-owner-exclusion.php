@@ -42,16 +42,7 @@ function sn_beacon_owner_excluded( $user_roles, $exclude_roles ) {
  * @return bool
  */
 function sn_beacon_owner_current_user_excluded() {
-	if ( ! is_user_logged_in() ) {
-		return false;
-	}
-	$exclude = (array) sn_setting( 'analytics.exclude_roles', array() );
-	if ( empty( $exclude ) ) {
-		return false;
-	}
-	$user  = wp_get_current_user();
-	$roles = ( $user && isset( $user->roles ) ) ? (array) $user->roles : array();
-	return sn_beacon_owner_excluded( $roles, $exclude );
+	return sn_beacon_owner_user_excluded( wp_get_current_user() );
 }
 
 /**
@@ -60,18 +51,7 @@ function sn_beacon_owner_current_user_excluded() {
  * @return array<string,string>
  */
 function sn_beacon_excludable_roles() {
-	if ( ! function_exists( 'wp_roles' ) ) {
-		return array();
-	}
-	$roles = wp_roles()->roles;
-	if ( ! is_array( $roles ) ) {
-		return array();
-	}
-	$out = array();
-	foreach ( $roles as $slug => $data ) {
-		$out[ (string) $slug ] = isset( $data['name'] ) ? (string) $data['name'] : (string) $slug;
-	}
-	return $out;
+	return wp_roles()->get_names();
 }
 
 /**
@@ -83,16 +63,8 @@ function sn_beacon_excludable_roles() {
  * @return string[] Valid, de-duplicated role slugs.
  */
 function sn_beacon_sanitize_exclude_roles( $submitted ) {
-	$submitted = is_array( $submitted ) ? $submitted : array();
-	$valid     = array_keys( sn_beacon_excludable_roles() );
-	$clean     = array();
-	foreach ( $submitted as $slug ) {
-		$slug = sanitize_key( (string) $slug );
-		if ( in_array( $slug, $valid, true ) && ! in_array( $slug, $clean, true ) ) {
-			$clean[] = $slug;
-		}
-	}
-	return $clean;
+	$slugs = is_array( $submitted ) ? array_map( 'sanitize_key', $submitted ) : array();
+	return array_values( array_unique( array_intersect( $slugs, array_keys( sn_beacon_excludable_roles() ) ) ) );
 }
 
 /*
