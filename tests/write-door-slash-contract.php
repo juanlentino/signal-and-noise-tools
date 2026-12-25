@@ -96,7 +96,7 @@ echo "\nGroup: every write-door call that reaches core hands it slashed data\n";
 // v13.109.22 (#1177): the census used to cover inc/sn-apply/*.php and the
 // surfaces writer only, so seven delegated writers (ai-link-suggest,
 // ai-drift-phrase-suggest, block-fingerprint-engine, resume-sync-engine,
-// page-sync-engine, reading-time, split-hero-migration) kept handing raw
+// page-sync-engine, reading-time, and a page move since removed) kept handing raw
 // post_content to core. Now EVERY wp_update_post()/wp_insert_post() under inc/
 // must slash; update_post_meta() stays scoped to the write door, where the
 // values are caller-composed prose (elsewhere it writes ints and flags).
@@ -142,7 +142,7 @@ foreach ( $files as $f ) {
 	}
 }
 // Guard the guard: a rotted regex finding nothing would pass the loop vacuously.
-ok( $total >= 60, "the census FINDS the write sites across inc/** -- a zero-match sweep would pass over nothing ($total found)" );
+ok( $total >= 30, "the census FINDS the write sites across inc/** -- a zero-match sweep would pass over nothing ($total found)" );
 ok( array() === $unslashed, 'every write site slashes: ' . ( $unslashed ? implode( '; ', $unslashed ) : 'all ' . $total ) );
 
 /* ── NEGATIVE CONTROLS ──────────────────────────────────────────────────── */

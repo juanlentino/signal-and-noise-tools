@@ -117,7 +117,7 @@ function sn_cf_markdown_twin_urls( $post ) {
  * JSON Resume and vCard. The ?output_format=markdown twin is the permalink's,
  * above. The lane addresses (?lane=operations) left this list with the one
  * résumé (2026-11-12): they were purged once on that upgrade
- * (SN_CF_RESUME_LANE_URLS_RETIRED, inc/split-hero-migration.php). Listed, not
+ * (SN_CF_RESUME_LANE_URLS_RETIRED, inc/resume-engine-rev.php). Listed, not
  * derived: purging one the edge does not hold is free.
  *
  * @param WP_Post|object $post

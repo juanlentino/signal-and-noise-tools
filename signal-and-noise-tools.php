@@ -555,7 +555,7 @@ require_once __DIR__ . '/inc/resume-sync-engine.php'; // v10.33.0: LIVE /resume 
 require_once __DIR__ . '/inc/resume-page-description.php'; // /resume's description is the one résumé's first summary sentence (2026-11-12)
 require_once __DIR__ . '/inc/content-migrations.php'; // spent one-shot seeds behind the master sentinel (sn_run_content_migrations)
 require_once __DIR__ . '/inc/home-page-seed.php'; // seeds the front-page Page once (theme 14.3 renders its content)
-require_once __DIR__ . '/inc/split-hero-migration.php'; // v10.36.0: split-hero one-shot (own hook — master sentinel is spent on live)
+require_once __DIR__ . '/inc/resume-engine-rev.php'; // renders /resume again once per page-engine revision
 require_once __DIR__ . '/inc/services-hub-migration.php'; // the /services split, one time: four child pages, two hubs, the consulting topic
 require_once __DIR__ . '/inc/mail-topic-senders.php'; // the contact form's topic addresses, mapped onto FluentSMTP's Google connection
 require_once __DIR__ . '/inc/tag-consolidation.php';
