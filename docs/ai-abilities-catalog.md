@@ -129,7 +129,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/search-drift` | Search Console: position drift | diagnostics | READ |
 | `signal-noise/search-performance` | Search Console: the stored window | diagnostics | READ |
 | `signal-noise/search-unanswered` | Search Console: searches the corpus does not answer | diagnostics | READ |
-| `signal-noise/shape-stability` | Payload Shape Stability | diagnostics | READ |
 | `signal-noise/sn-apply` | Apply a change to a post (consolidated write tool) | tools | RW |
 | `signal-noise/sn-metrics` | Batch-read readership metrics (consolidated) | analytics | READ |
 | `signal-noise/sn-posts` | List or fetch corpus posts (consolidated) | tools | READ |

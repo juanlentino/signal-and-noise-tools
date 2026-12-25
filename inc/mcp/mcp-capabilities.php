@@ -187,7 +187,6 @@ function sn_mcp_allowlist() {
 		// AI change should be able to settle for itself instead of asking a human
 		// to open wp-admin. Read door 37 → 38.
 		'signal-noise/purge-verification-log',
-		'signal-noise/shape-stability',
 		'signal-noise/watches',
 		'signal-noise/cache-freshness',
 		// 14.9.0 — the Cloudflare monitor's stored record; the sn-status `cloudflare` source. Read door 34 → 35.

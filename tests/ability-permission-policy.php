@@ -170,7 +170,6 @@ $must_stay = array(
 	'signal-noise/get-analytics-summary'=> 'visitor analytics',
 	'signal-noise/get-collector-status' => 'infrastructure config',
 	'signal-noise/ai-cache-probe-status'=> 'provider config',
-	'signal-noise/shape-stability'      => 'operational diagnostics',
 	'signal-noise/watches'              => 'operational diagnostics',
 	'signal-noise/cache-freshness'      => 'operational diagnostics',
 	'signal-noise/sn-site-facts'        => 'settings drift + telemetry',

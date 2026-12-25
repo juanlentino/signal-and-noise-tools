@@ -2,11 +2,8 @@
 /**
  * The watch registry's agent reader.
  *
- * The registry is mailed to the owner by the morning brief. That is one
- * surface, and a human one. Shipping an instrument only a single surface can
- * see is the defect this codebase found twice in three days — the purge log
- * written for eighteen versions and read by nothing, and the shape ledger
- * filling for four days with its verdict function called only from tests.
+ * The registry is mailed to the owner by the morning brief. This is the
+ * reader for an agent.
  *
  * @since 13.90.0
  */
@@ -39,7 +36,7 @@ function ok( $c, $m ) {
 
 echo "watches ability (v13.90.0)\n\n";
 
-$A = array( 'id' => 'a', 'label' => 'twin', 'read' => 'sn-status{shape_stability}', 'why' => 'freezes a payload shape', 'date_only' => false, 'due' => '' );
+$A = array( 'id' => 'a', 'label' => 'ranges', 'read' => 'sn-status{ipv6_criterion}', 'why' => 'a criterion decides it', 'date_only' => false, 'due' => '' );
 $B = array( 'id' => 'b', 'label' => 'coverage', 'read' => 'sn-status{search_coverage}', 'why' => 'editorial call', 'date_only' => true, 'due' => '2026-09-14' );
 
 // --- nothing due is the NORMAL state, not an error ------------------------
@@ -52,7 +49,7 @@ ok( array() === $r['ripe'] && 0 === $r['counts']['ripe'], 'nothing ripe is an em
 // be told apart from an empty REGISTRY, and those are different facts.
 ok( 2 === $r['counts']['pending'] && 2 === $r['counts']['total'],
 	'pending is reported, so "nothing is due" is distinguishable from "nothing is registered"' );
-ok( 'twin' === $r['pending'][0]['label'], 'and names what is being waited on' );
+ok( 'ranges' === $r['pending'][0]['label'], 'and names what is being waited on' );
 
 // --- a ripe watch carries what acting on it needs -------------------------
 $GLOBALS['__ripe'] = array( array_merge( $A, array( 'note' => 'unchanged across 26 readings over 7.4 days' ) ) );
@@ -60,7 +57,7 @@ $r = snt_ability_watches( null );
 ok( 1 === $r['counts']['ripe'] && 1 === $r['counts']['pending'], 'a ripe watch leaves the pending list' );
 $w = $r['ripe'][0];
 ok( false !== strpos( $w['note'], '26 readings' ), 'the note is the EVIDENCE that ripened it, not a restatement of the label' );
-ok( 'sn-status{shape_stability}' === $w['read'], 'the row says exactly where to look' );
+ok( 'sn-status{ipv6_criterion}' === $w['read'], 'the row says exactly where to look' );
 ok( '' !== $w['why'], 'and what acting on it means' );
 
 // --- the two kinds are distinguishable ------------------------------------

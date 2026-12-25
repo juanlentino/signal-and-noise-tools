@@ -11,11 +11,8 @@
  *
  * So a watch is SILENT until it is ripe, and it ripens on a STATE wherever a
  * state exists — a date only where nothing can be measured. The difference
- * matters: "check the shape ledger on Sept 10" is a reminder someone has to
- * honour, while "the shape ledger reports settled" is a fact the site can
- * notice on its own. The same distinction replaced a scheduled reminder with
- * the shape ledger in the first place (v13.84.0), and replaced "check the drift
- * watch tomorrow" with a health check (v13.89.0).
+ * matters: a date is a reminder someone has to honor, while a state is a fact
+ * the site can notice on its own.
  *
  * A DATE ALONE IS THE WEAK FORM, kept only where there is nothing to test: a
  * re-read of a number that will not announce itself. Those carry `date_only`
@@ -46,15 +43,6 @@ const SNT_MCP_ADAPTER_TESTED = '0.7.4';
  */
 function snt_watches() {
 	return array(
-		array(
-			'id'        => 'reader_anomalies_twin',
-			'label'     => 'reader-anomalies remote twin',
-			'why'       => 'A twin freezes its origin payload shape byte-identically; shipping one before the shape settles costs a contract bump plus a worker release to undo.',
-			'read'      => 'sn-status{shape_stability}',
-			'date_only' => false,
-			'due'       => '',
-			'ripe'      => 'snt_watch_ripe_shape_settled',
-		),
 		// notes_drift_reread retired 2026-10-11: search_drift measured /notes with no
 		// drift a month past its re-read date. It was sample noise; that is the answer.
 		array(
@@ -304,26 +292,6 @@ function snt_watch_ripe_bot_signals( $watch, $now, $stored = false ) {
 		return array( 'ripe' => false, 'note' => $days . ' of 14 days' . ( $thin ? '; under ' . $min . ': ' . implode( ', ', $thin ) : '' ) . $others );
 	}
 	return array( 'ripe' => true, 'note' => $days . ' days, relay at ' . $min . '+ visitor-days' . $others );
-}
-
-/**
- * Ripe when the shape ledger says the subject has settled.
- *
- * @param array $watch The watch row.
- * @return array{ripe:bool,note:string}
- */
-function snt_watch_ripe_shape_settled( $watch, $now ) {
-	unset( $watch );
-	if ( ! function_exists( 'sn_shape_stability' ) ) {
-		return array( 'ripe' => false, 'note' => 'shape ledger unavailable' );
-	}
-	$v     = sn_shape_stability( 'reader-anomalies', (int) $now );
-	$state = (string) ( $v['state'] ?? 'unknown' );
-	if ( 'settled' !== $state ) {
-		return array( 'ripe' => false, 'note' => (string) ( $v['reason'] ?? $state ) );
-	}
-	// The key is the decision: the reason is a sentence the ledger may reword.
-	return array( 'ripe' => true, 'note' => (string) ( $v['reason'] ?? 'settled' ), 'key' => 'settled' );
 }
 
 /**
