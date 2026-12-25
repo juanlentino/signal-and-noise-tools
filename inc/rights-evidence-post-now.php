@@ -71,7 +71,7 @@ function sn_rights_evidence_post_now( $ym, $now = null ) {
 	}
 	set_transient( 'sn_rights_evidence_lock', 1, 5 * MINUTE_IN_SECONDS );
 	foreach ( (array) ( sn_rights_evidence_data()[ $ym ] ?? array() ) as $family => $e ) {
-		if ( in_array( (string) $ym, sn_rights_evidence_held( false ), true ) ) {
+		if ( in_array( (string) $ym, sn_rights_evidence_held(), true ) ) {
 			break; // A refusal of an earlier family held the month: the rest wait.
 		}
 		if ( is_array( $e ) && '' !== (string) ( $e['canonical'] ?? '' ) && '' === (string) ( $e['ledger_path'] ?? '' ) ) {

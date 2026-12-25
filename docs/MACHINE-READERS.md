@@ -637,9 +637,7 @@ which it can be stopped.
 - **Who placed a hold is stored** (`sn_rights_evidence_hold_by`, month =>
   `rule`, `worker` or `owner`; the strongest wins, whichever came first). A
   compose fault is the rule's; a worker refusal is the worker's; Hold on
-  Machine Readers is the owner's. A hold stored before this, with no mark, is
-  the rule's when every reason it carries is one the old jump rule wrote, and
-  the owner's otherwise.
+  Machine Readers is the owner's. A hold with no mark is the owner's.
 - **A rule's hold clears itself.** While the month is inside the sensor's
   window the daily pass composes it whole, its stored unposted records
   included. When that succeeds and every stored unposted record has its

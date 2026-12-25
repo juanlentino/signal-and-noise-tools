@@ -12,7 +12,7 @@ require_once __DIR__ . '/lib/os-leaf-harness.php';
 // The module's readers, from fixtures (the module itself is pinned in tests/rights-evidence.php).
 const SN_RIGHTS_EVIDENCE_HOOK = 'sn_rights_evidence_daily';
 $GLOBALS['__re'] = array( 'ready' => true, 'sensor' => array( 'version' => '1.29.0', 'reachable' => true ), 'next' => strtotime( '2026-10-01T21:43:00Z' ), 'dry' => 0 );
-function sn_rights_evidence_held( $seed = true ) { return $GLOBALS['__options']['sn_rights_evidence_hold'] ?? array( '2026-09' ); }
+function sn_rights_evidence_held() { return $GLOBALS['__options']['sn_rights_evidence_hold'] ?? array( '2026-09' ); }
 function sn_rights_evidence_backlog() { return $GLOBALS['__options']['sn_rights_evidence_backlog'] ?? array(); }
 function sn_rights_evidence_is_ready() { return $GLOBALS['__re']['ready']; }
 function snt_mr_sensor_info() { return $GLOBALS['__re']['sensor']; }

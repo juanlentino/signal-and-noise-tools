@@ -43,7 +43,7 @@ function snt_desktop_status_extra() {
 		),
 		'provenance' => array(
 			'integrity' => snt_desktop_integrity(),
-			'rights'    => snt_desktop_rights_state( function_exists( 'sn_rights_evidence_data' ) ? sn_rights_evidence_data() : null, function_exists( 'sn_rights_evidence_held' ) ? (array) sn_rights_evidence_held( false ) : array() ),
+			'rights'    => snt_desktop_rights_state( function_exists( 'sn_rights_evidence_data' ) ? sn_rights_evidence_data() : null, function_exists( 'sn_rights_evidence_held' ) ? (array) sn_rights_evidence_held() : array() ),
 			'zenodo'    => snt_desktop_zenodo(),
 		),
 		// When these rows were read: SN Provenance's "Read at" foot.
