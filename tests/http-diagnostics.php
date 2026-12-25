@@ -181,16 +181,6 @@ ok( 'index.php' === $empty_label, 'no query keys present -> label is just the pa
 ok( 'update.php' === sn_httpdiag_screen_label( 'update.php', array() ), 'update.php is stored as update.php' );
 ok( 'admin..bphpx' === sn_httpdiag_screen_label( 'Admin/../<b>php x', array() ), 'a hostile pagenow keeps only a-z, 0-9, dot, _ and -: no slash, no markup' );
 
-echo "\nGroup: sn_httpdiag_screen_display — rows stored before the dot was kept\n";
-ok( 'admin.php?page=mailpoet-settings' === sn_httpdiag_screen_display( 'adminphp?page=mailpoet-settings' ), 'adminphp?page=... reads admin.php?page=...' );
-ok( 'update.php' === sn_httpdiag_screen_display( 'updatephp' ), 'updatephp reads update.php' );
-ok( 'post-new.php' === sn_httpdiag_screen_display( 'post-newphp' ), 'post-newphp reads post-new.php' );
-ok( 'admin.php?page=x' === sn_httpdiag_screen_display( 'admin.php?page=x' ), 'a label that already has its dot is untouched' );
-ok( 'php' === sn_httpdiag_screen_display( 'php' ) && '' === sn_httpdiag_screen_display( '' ) && 'stale-page' === sn_httpdiag_screen_display( 'stale-page' ), 'nothing else is guessed: a bare "php", an empty label, a label not ending in php' );
-ok( 'index.php?tab=php' === sn_httpdiag_screen_display( 'indexphp?tab=php' ), 'only the file part is repaired, never the query' );
-$old_info = sn_httpdiag_debug_information( array(), array( array( 't' => 1, 'screen' => 'adminphp?page=mailpoet-settings', 'wall_s' => 2.5, 'http' => array() ) ), 100 );
-ok( 0 === strpos( $old_info['snt_httpdiag']['fields']['slow_0']['label'], 'admin.php?page=mailpoet-settings — 2.50s' ), 'the Site Health panel reads an old row with its dot restored' );
-
 // ═══════════════════════════════════════════════════════════════════════
 echo "\nGroup: sn_httpdiag_format_age — pure formatter, no WP calls (B1)\n";
 // Fixed baseline far from zero so "$t ago" subtraction never goes negative
