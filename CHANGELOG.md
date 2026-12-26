@@ -12,6 +12,8 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+## [2026.12.21] - 2026-12-26 — Agent edits leave scheduled posts scheduled, and the installed plugin is about 41,000 lines smaller
+
 ### Fixed
 - **Sentence, link and batched text edits by an agent leave a scheduled post scheduled.** A live sentence replacement, link reshape, unlink or list of edits on a scheduled post whose time has passed, or is less than a minute away, is refused, and the post stays scheduled.
 - **The time of the last full purge changes only when Cloudflare confirms the purge,** and the purge is retried when Cloudflare is busy.
@@ -77,14 +79,4 @@ adds a bullet below. A release is a separate, deliberate act:
 - In the classic command palette, the entries WordPress lists itself and the five newest notes.
 - The abilities `duplicate-body-scan`, `near-duplicate-scan` and `block-migrations-scan` (`sn-scan` gives the same results), the `shape-stability` tool with its ledger, the `concise` option of the excerpt and description tools, three change types of `sn-apply` that no call could use, the older single `gap` of the content queue, and the agent resource `sn://changelog-latest`.
 - The clean-up of old deploy files with its rows in Site Health and Tools, and two GitHub workflows with no work left.
-
-## [2026.12.20] - 2026-12-24 — The north star counts the page groups you choose, and short AI drafts use Claude Haiku 5.5
-
-### Changed
-- **Share-card titles, drift phrases, and the plugin's own meta descriptions and excerpts are drafted by Claude Haiku 5.5** (`inc/ai-bootstrap/model-routes.php`; it was Haiku 4.5). It lists at a tenth of the price. The price table and the built-in model list know it, and the table has the prices of Sonnet 5.6, Opus 5.6 and Fable 5.2 too. Tests: `tests/ai-bootstrap.php`, `tests/insights-generation-budget.php`, `tests/ai-model-catalog.php`.
-- **The object cache's comment with its counters is left out of public pages** (`inc/core-fingerprint.php`), about 400 bytes in each. Test: `tests/core-fingerprint.php`.
-
-### Fixed
-- **The north star counts the page groups that were chosen, and only those.** Saved lists are laid over their default by position, and this default held all four groups, so a shorter choice was read back with others beside it. The default list is empty now, which the reading takes as every group (`inc/settings-defaults-parts.php`). Test: `tests/settings-list-defaults.php` (new) saves and reads all 15 selections, and finds a default list with entries anywhere in the settings. Saving the form as it is shown still answers that nothing changed (`inc/north-star-settings.php`).
-- **The instruction for drafted tag descriptions asks for no em dash** (`inc/ai-tag-describe.php`). Test: `tests/ai-tag-describe.php`.
 
