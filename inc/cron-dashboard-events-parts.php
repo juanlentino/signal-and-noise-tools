@@ -183,8 +183,7 @@ function snt_cron_run_event_impl( $hook, $args = array() ) {
  *      misclick away.
  *   3. has_action() pre-flight is NOT enforced here — unscheduling
  *      orphan events is the whole point of cleanup, so we WANT to allow
- *      that path. (The orphan-cleanup GHA workflow uses wp-cli; this
- *      gives REST/ability callers the same capability.)
+ *      that path.
  *
  * @since 3.1.0
  *
@@ -237,8 +236,7 @@ function snt_cron_unschedule_event_impl( $hook, $args = array() ) {
 }
 
 /**
- * Why a hook may not be scheduled here, or null when it may. The dry run of
- * sn-apply asks this too.
+ * Why a hook may not be scheduled here, or null when it may.
  *
  * @param string $hook
  * @return WP_Error|null

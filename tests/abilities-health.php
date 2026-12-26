@@ -146,11 +146,10 @@ $a = snt_ability_get_health_scan( null );
 ok( 2 === $a['advisory_total'], 'advisory_total sees the tier on the worklist surface (2), not a structural 0' );
 ok( 3 === $a['finding_total'], 'finding_total still counts fault-tier on the health surface only' );
 ok( 1 === $a['checks_total'], 'checks_total still narrows to health — the two fields answer different questions' );
-// The accessor's two readings must actually DIFFER here, or this pins nothing.
-ok( 0 === sn_health_advisory_total( $GLOBALS['__scan'] ), 'the health-scoped DEFAULT is still 0 — rendering callers are unchanged' );
-ok( 2 === sn_health_advisory_total( $GLOBALS['__scan'], null ), 'the unscoped reading is the real count' );
-ok( sn_health_advisory_total( $GLOBALS['__scan'] ) !== sn_health_advisory_total( $GLOBALS['__scan'], null ),
-    'the two readings DIFFER on this fixture — without that the assertions above are vacuous' );
+// The stored scan history records the same number the ability answers.
+if ( ! function_exists( 'add_action' ) ) { function add_action() {} }
+require_once __DIR__ . '/../inc/health-scan-history.php';
+ok( 2 === sn_health_history_row( $GLOBALS['__scan'] )['advisories'], 'a history row stores the real count of advisories (2)' );
 
 // ── never triggers a scan (sn_health_run_scan is not even defined here) ──
 ok( ! function_exists( 'sn_health_run_scan' ), 'ability path never referenced sn_health_run_scan (read-only)' );

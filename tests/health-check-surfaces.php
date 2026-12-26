@@ -122,7 +122,7 @@ $mixed2 = array( 'checks' => array(
 	'contrast_tokens'    => array( 'count' => 0, 'report' => array( 'x' => 1 ) ), // integrity
 ) );
 ok( 2 === sn_health_finding_total( $mixed2 ), 'finding_total scopes itself — ledger_ci is not a Health finding' );
-ok( 0 === sn_health_advisory_total( $mixed2 ), 'advisory_total scopes itself — the health surface carries no advisory tier' );
+ok( 18 === sn_health_advisory_total( $mixed2 ), 'advisory_total counts its tier wherever it renders, here on the worklist' );
 ok( array( 'broken_links' ) === array_keys( sn_health_flagged_checks( $mixed2 ) ), 'flagged_checks scopes itself — attention badges cannot promote an off-surface check' );
 ok( 1 === sn_health_check_total( $mixed2 ), 'check_total scopes itself — the denominator counts this surface' );
 ok( array() === array_keys( sn_health_passing_checks( $mixed2 ) ), 'passing_checks scopes itself (the one health check here has findings)' );

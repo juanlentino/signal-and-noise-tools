@@ -134,8 +134,8 @@ $denied = sn_mcp_call_tool( 'signal-noise__provenance-integrity-status', array()
 ok( isset( $denied['result'] ) && true === $denied['result']['isError'], 'permission denial returns isError:true' );
 
 // --- tools/call: execute() WP_Error → isError result (not a crash) ---
-$GLOBALS['__abilities']['signal-noise/shape-stability'] = new SN_Test_Ability( 'signal-noise/shape-stability', array( 'result' => new WP_Error( 'boom', 'feed unavailable' ) ) );
-$err = sn_mcp_call_tool( 'signal-noise__shape-stability', array() );
+$GLOBALS['__abilities']['signal-noise/cache-freshness'] = new SN_Test_Ability( 'signal-noise/cache-freshness', array( 'result' => new WP_Error( 'boom', 'feed unavailable' ) ) );
+$err = sn_mcp_call_tool( 'signal-noise__cache-freshness', array() );
 ok( isset( $err['result'] ) && true === $err['result']['isError'] && strpos( $err['result']['content'][0]['text'], 'feed unavailable' ) !== false, 'execute() WP_Error becomes an isError result with the message' );
 
 // --- schema conformance: the abilities' ['object','null'] union + empty properties
@@ -344,7 +344,7 @@ $GLOBALS['__opts'] = array(); // Fresh audit-log option state for this section.
 //     option AT ALL (not "empty rows" — the option itself stays untouched). ---
 sn_mcp_call_tool( 'signal-noise__get-health-scan', array(), SN_MCP_DOOR_READ );          // success
 sn_mcp_call_tool( 'signal-noise__provenance-integrity-status', array(), SN_MCP_DOOR_READ );     // permission denied (perm=false fixture above)
-sn_mcp_call_tool( 'signal-noise__shape-stability', array(), SN_MCP_DOOR_READ );            // execute() WP_Error
+sn_mcp_call_tool( 'signal-noise__cache-freshness', array(), SN_MCP_DOOR_READ );            // execute() WP_Error
 sn_mcp_call_tool( 'signal-noise__run-cron-event', array(), SN_MCP_DOOR_READ );           // unknown tool (protocol error)
 ok( false === get_option( SN_MCP_RW_AUDIT_OPTION, false ), 'READ-DOOR-FROZEN: success/denied/error/unknown calls on the read door never create the rw audit-log option' );
 
@@ -551,7 +551,7 @@ function rest_validate_value_from_schema( $value, $schema, $param = '' ) {
 // Telemetry capture — the wrapper's calls are function_exists-guarded, so
 // defining these NOW arms recording for the calls below only.
 $GLOBALS['__tel'] = array();
-function sn_mcp_telemetry_record( $tool, $args, $door, $outcome, $gate = null, $ms = 0, $count = null, $code = null, $detail = null, $status = null ) {
+function sn_mcp_telemetry_record( $tool, $args, $door, $outcome, $gate = null, $ms = 0, $code = null, $detail = null, $status = null ) {
 	$GLOBALS['__tel'][] = compact( 'tool', 'outcome', 'code', 'detail', 'status' );
 }
 function sn_mcp_telemetry_elapsed_ms( $t0 ) { return 1; }

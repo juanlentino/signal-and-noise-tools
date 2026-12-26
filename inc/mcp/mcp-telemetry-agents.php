@@ -65,7 +65,7 @@
  * fail-open discipline (try/catch, never let telemetry break the run).
  *
  * Reuses inc/mcp/mcp-telemetry.php's helpers (row builder, insert, WP_Error
- * classifier, args_shape/args_hash, result_count, kill switch) rather than
+ * classifier, args_shape, kill switch) rather than
  * duplicating them — this file only adds the pieces the MCP door's telemetry
  * has no equivalent for: namespace filtering (agents can call ANY registered
  * ability, not just allowlisted MCP tools) and agent-actor resolution.
@@ -81,8 +81,7 @@
  * half (a real bug this project has hit before, per CHANGELOG.md's
  * strpos('signal-noise/') note).
  *
- * Row shape: layer 'server' (inherited from build_row), door 'agent' (new
- * value; the `door VARCHAR(8)` column already fits it), actor
+ * Row shape: door 'agent' (the `door VARCHAR(8)` column fits it), actor
  * 'agent:<user_login>' (falls back to 'agent:#<id>' when the user can't be
  * resolved), latency_ms is always 0 — neither seam has a timing start point
  * (the runner passes no start time through either hook), and the
@@ -220,22 +219,15 @@ function sn_mcp_telemetry_agent_record( $output, $slug, $args, $agent_user_id ) 
 	$args_arr   = is_array( $args ) ? $args : array();
 	$classified = sn_mcp_telemetry_agent_classify_output( $output );
 
-	$result_count = null;
-	if ( 'ok' === $classified['outcome'] && function_exists( 'sn_mcp_telemetry_result_count' ) ) {
-		$result_count = sn_mcp_telemetry_result_count( $output );
-	}
-
 	$row = sn_mcp_telemetry_build_row(
 		function_exists( 'sn_mcp_telemetry_now_ts' ) ? sn_mcp_telemetry_now_ts() : gmdate( 'Y-m-d H:i:s' ) . '.000',
 		'agent',
 		sn_mcp_telemetry_agent_actor( $agent_user_id ),
 		sn_mcp_telemetry_agent_tool_name( $slug ),
 		function_exists( 'sn_mcp_telemetry_args_shape' ) ? sn_mcp_telemetry_args_shape( $args_arr ) : '',
-		function_exists( 'sn_mcp_telemetry_args_hash' ) ? sn_mcp_telemetry_args_hash( $args_arr ) : '',
 		$classified['outcome'],
 		$classified['refusal_gate'],
 		0, // No timing seam at this call site — see file docblock.
-		$result_count,
 		// v13.44.0. Was a literal null since this door shipped. The agent door
 		// is the DOMINANT caller of the consolidated tools, so a dimension-less
 		// row here withheld most of the evidence the wave-4 retirement read
@@ -325,11 +317,9 @@ function sn_mcp_telemetry_agent_record_completed_failure( $agent_user_id, array 
 		sn_mcp_telemetry_agent_actor( $agent_user_id ),
 		sn_mcp_telemetry_agent_tool_name( $slug ),
 		function_exists( 'sn_mcp_telemetry_args_shape' ) ? sn_mcp_telemetry_args_shape( $args_arr ) : '',
-		function_exists( 'sn_mcp_telemetry_args_hash' ) ? sn_mcp_telemetry_args_hash( $args_arr ) : '',
 		'server_error', // Coarse-by-design — the WP_Error status/code doesn't survive into toolCalls. See file docblock.
 		null,
 		0, // No timing seam here either — see file docblock.
-		null, // result_count — unknowable on this path; NOT the dimension slot.
 		// v13.44.0. The FAILURE path labels its dimension too: a door that only
 		// labels its successes cannot answer "which section is failing?", which
 		// is exactly the question a retirement read asks when a number looks bad.

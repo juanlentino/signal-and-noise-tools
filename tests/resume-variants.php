@@ -22,7 +22,7 @@ function get_option( $k, $d = false ) { return 'sn_resume_doc' === $k ? $GLOBALS
 require_once __DIR__ . '/../inc/admin-post-actions/content.php';
 require_once __DIR__ . '/../inc/resume-page.php';
 require_once __DIR__ . '/../inc/resume-pdf/template.php';
-require_once __DIR__ . '/../inc/resume-operations-setup.php';
+require_once __DIR__ . '/lib/resume-operations-setup.php';
 
 $seed = sn_resume_doc_normalize( sn_resume_seed_doc() );
 $e0   = $seed['experience'][0];

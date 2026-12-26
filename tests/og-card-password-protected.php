@@ -64,7 +64,7 @@ function mkpost( $id, $password = '', $thumb = false ) {
 	return $p;
 }
 
-// Place a real card PNG on disk for a given id (as the live backfill would).
+// Place a real card PNG on disk for a given id (as a save would).
 function seed_card( $id ) {
 	$dir = sn_og_upload_dir(); // creates <base>/sn-og
 	file_put_contents( $dir['path'] . '/post-' . (int) $id . '.png', 'PNGDATA' );

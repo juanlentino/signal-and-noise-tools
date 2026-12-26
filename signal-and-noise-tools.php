@@ -110,7 +110,7 @@ require_once SNT_PATH . 'inc/cloudflare-purge-verify.php'; // pure: render norma
 require_once SNT_PATH . 'inc/cloudflare-purge-probe.php';  // scheduled probe + bounded zone-purge escalation
 require_once SNT_PATH . 'inc/cloudflare-purge.php';
 require_once SNT_PATH . 'inc/cloudflare-monitor.php';    // 14.9.0: token verify, zone analytics, firewall events -- what the CF API will tell us (the rate monitor could never fill its row: CF sends no x-ratelimit headers).
-require_once SNT_PATH . 'inc/cloudflare-credentials.php'; // 14.10.0: ONE Cloudflare credential set; the analytics token is an override, migrated once.
+require_once SNT_PATH . 'inc/cloudflare-credentials.php'; // 14.10.0: ONE Cloudflare credential set; the analytics token is an override.
 require_once SNT_PATH . 'inc/cloudflare-firewall-events.php'; // 15.1.0: the raw firewall event log (open to every plan), read daily: the WAF witness from Cloudflare's side; top blocked paths and countries.
 require_once SNT_PATH . 'inc/cloudflare-posture.php';         // 15.4.0: zone settings, DNSSEC and the custom WAF rules, read daily: what the edge is SET TO, which a headers probe cannot see.
 require_once SNT_PATH . 'inc/keyring.php';        // 15.2.0: every credential in one registry; the site secret the handshakes derive from.
@@ -124,8 +124,6 @@ require_once SNT_PATH . 'inc/owner-revoked-route.php'; // Unreleased: GET signal
 require_once SNT_PATH . 'inc/cloudflare-readings-admin.php'; // 15.3.0: Edge (Measurement › Analytics) and Firewall (Security › Firewall), classic; the readings where their questions are asked.
 require_once SNT_PATH . 'inc/purge-ledger.php';      // 20.7.0: the purge ledger; keeps purges rare (Breeze update and nightly purges unhooked if Breeze returns)
 require_once SNT_PATH . 'inc/purge-verify-heal.php'; // A purge whose deferred verify was lost gets a new one, hourly.
-require_once SNT_PATH . 'inc/cloudways-purge.php';    // v8.6.0: Cloudways app purge, retired 2026-10-14 (Varnish is off); keeps the credential readers and the last record
-require_once SNT_PATH . 'inc/admin-forms/cloudways.php'; // v12.17.0: Connections → Cloudways status glance (display-only; reads SNT_CW_LAST_PURGE_OPT written by the purge above)
 require_once SNT_PATH . 'inc/provenance-settle.php'; // v11.10.0: settle window — one editing pass, one signed version (pure; loaded before core, which calls its predicate)
 require_once SNT_PATH . 'inc/provenance-core.php'; // Notes provenance: commit-chain core (Plan 1)
 require_once SNT_PATH . 'inc/provenance-webhook.php'; // Notes provenance: Worker glue (Plan 4)
@@ -134,8 +132,7 @@ require_once SNT_PATH . 'inc/provenance-genesis.php'; // Notes provenance: genes
 require_once SNT_PATH . 'inc/provenance-render.php'; // Notes provenance: public surfaces (Plan 6)
 require_once SNT_PATH . 'inc/provenance-admin.php'; // Notes provenance: admin surface (Plan 6)
 require_once SNT_PATH . 'inc/provenance-chain-backfill.php'; // v10.3.0: one-shot WP chain import for ledger-backfilled Notes
-require_once SNT_PATH . 'inc/provenance-freshness-backfill.php'; // v11.11.8: one-shot stamp of _sn_prov_last_commit_gmt onto existing chains (Check 4's clock)
-require_once SNT_PATH . 'inc/tag-descriptions-seed.php'; // v13.23.0 one-shot: the 23 owner-approved tag descriptions (own flag + hook — the registry's master sentinel would skip it; see the file header).
+require_once SNT_PATH . 'inc/tag-descriptions-seed.php'; // the 23 owner-approved tag descriptions, examples for inc/ai-tag-describe.php
 require_once SNT_PATH . 'inc/provenance-did.php';        // v9.23.0: did:web DID document (verifiable provenance D1)
 require_once SNT_PATH . 'inc/provenance-author-key.php'; // the author's countersigning key, pinned beside the publisher's
 require_once SNT_PATH . 'inc/provenance-rotation.php';   // v13.39.0: the key-rotation PRODUCER (needs provenance-did.php above)
@@ -221,8 +218,7 @@ require_once SNT_PATH . 'inc/analytics-sources.php'; // v6.25.0: referrer host �
 require_once SNT_PATH . 'inc/analytics-dims.php';   // referrer/country/device + edge dimension breakdowns
 require_once SNT_PATH . 'inc/analytics-utm.php';    // v9.28.0: UTM campaign attribution (packed blob20 → Source/Medium + Campaign)
 require_once SNT_PATH . 'inc/analytics-generation.php'; // which Analytics Engine dataset a read uses.
-require_once SNT_PATH . 'inc/analytics-v2-figures.php'; // what the v2 check accepts when exact equality is unreachable (owner rule 2026-10-07).
-require_once SNT_PATH . 'inc/analytics-v2-compare.php'; // the dual-write check for the second-generation datasets (worker 1.24.0).
+require_once SNT_PATH . 'inc/analytics-v2-compare.php'; // signal-noise/analytics-dual-write: the stored verdict the reads follow, and the sampled-day record.
 require_once SNT_PATH . 'inc/analytics-sampled-days.php'; // the sampled-day record: which site days Analytics Engine sampled (label only, never a rewrite).
 require_once SNT_PATH . 'inc/analytics-events.php'; // v6.2.0: custom-events table install + read accessors
 require_once SNT_PATH . 'inc/analytics-events-rollup.php'; // v6.10.0: live ce/cp rollups feeding the events tables
@@ -240,7 +236,7 @@ require_once SNT_PATH . 'inc/analytics-posts-signals-admin.php';   // v14.6.0: t
 require_once SNT_PATH . 'inc/analytics-admin.php';  // dashboard renderer + Monitoring → Analytics settings
 require_once SNT_PATH . 'inc/owner-devices-render.php'; // Unreleased: the Owner devices card (Measurement › Analytics).
 require_once SNT_PATH . 'inc/analytics-signals.php';   // v9.30.0: predictive signal engine
-require_once SNT_PATH . 'inc/ai-markdown-strip.php';   // v9.64.2: shared markdown stripper for AI prose (narrator + narration)
+require_once SNT_PATH . 'inc/ai-markdown-strip.php';   // v9.64.2: shared markdown stripper for AI prose
 require_once SNT_PATH . 'inc/analytics-narrator.php';  // v9.30.0: diagnostic/prescriptive narrator
 require_once SNT_PATH . 'inc/analytics-insights.php';  // v9.30.0: the Insights band
 require_once SNT_PATH . 'inc/analytics-maturity-page.php'; // v9.35.0: [sn_analytics_maturity] public explainer (I6)
@@ -303,7 +299,6 @@ require_once SNT_PATH . 'inc/uses-page.php';                 // v7.6.0: /uses co
 require_once SNT_PATH . 'inc/admin-forms/now-page.php';      // v7.5.0: Content → Now Page editor form
 require_once SNT_PATH . 'inc/admin-forms/uses-page.php';     // v7.6.0: Content → Uses Page editor form
 require_once SNT_PATH . 'inc/resume-page.php';               // v10.33.0: /resume structured editor data layer (document option + normalize/refuse)
-require_once SNT_PATH . 'inc/resume-operations-setup.php';   // Unreleased: the operations résumé's starting content, written into the draft
 require_once SNT_PATH . 'inc/resume-draft.php';              // Unreleased: /resume drafts (save never goes live; publish, revert)
 require_once SNT_PATH . 'inc/resume-pdf/template.php';       // Resume PDF (docs/RESUME-PDF.md): the ONE template the generator renders
 require_once SNT_PATH . 'inc/resume-pdf/engine-status.php';  // 20.6.0: Dompdf installed/patched/latest, and the bump watch
@@ -415,7 +410,6 @@ require_once SNT_PATH . 'inc/citations-render.php';   // v11.28.0: the public "C
 // orchestrator like every other health check.
 require_once SNT_PATH . 'inc/machine-readers-taxonomy.php'; // v10.79.0: vendor/purpose enums + normalizers (api.php uses them).
 require_once SNT_PATH . 'inc/machine-readers-api.php';
-require_once SNT_PATH . 'inc/shape-ledger.php';       // v13.84.0: generic payload-structure ledger (no WP calls beyond options).
 require_once SNT_PATH . 'inc/mr-series.php';           // v13.76.0: pure daily-series reshape over the sensor's day grain (no WP calls).
 require_once SNT_PATH . 'inc/family-drift.php'; // v13.62.0: weave Phase 5 — weekly enum-drift check (plugin enum vs deployed worker vs two pinned corpora), fail-closed.
 require_once SNT_PATH . 'inc/inbound-pass.php'; // v13.68.0: daily inbound-link pass — judges older→new pairs for notes born with zero inbound links; fail-closed on an unavailable provider.
@@ -546,16 +540,12 @@ require_once SNT_PATH . 'inc/login-defense-gauges.php';
 // (reads the same query builders).
 require_once SNT_PATH . 'inc/login-defense-analytics.php';
 
-require_once __DIR__ . '/inc/content-rendering-helpers.php';
 require_once __DIR__ . '/inc/content-surfaces.php';
 require_once __DIR__ . '/inc/generated-page-contract.php';  // v10.44.0: structural contract for engine-built page bodies, enforced at the write boundary
-require_once __DIR__ . '/inc/page-sync-engine.php';   // v9.81.0: LIVE Now/Uses per-save dossier sync engine (split out of content-migrations)
+require_once __DIR__ . '/inc/page-sync-engine.php';   // v9.81.0: LIVE Now/Uses per-save dossier sync engine
 require_once __DIR__ . '/inc/resume-sync-engine.php'; // v10.33.0: LIVE /resume per-save sync engine (structured doc → wp:html body, drift-proof)
 require_once __DIR__ . '/inc/resume-page-description.php'; // /resume's description is the one résumé's first summary sentence (2026-11-12)
-require_once __DIR__ . '/inc/content-migrations.php'; // spent one-shot seeds behind the master sentinel (sn_run_content_migrations)
-require_once __DIR__ . '/inc/home-page-seed.php'; // seeds the front-page Page once (theme 14.3 renders its content)
-require_once __DIR__ . '/inc/split-hero-migration.php'; // v10.36.0: split-hero one-shot (own hook — master sentinel is spent on live)
-require_once __DIR__ . '/inc/services-hub-migration.php'; // the /services split, one time: four child pages, two hubs, the consulting topic
+require_once __DIR__ . '/inc/resume-engine-rev.php'; // renders /resume again once per page-engine revision
 require_once __DIR__ . '/inc/mail-topic-senders.php'; // the contact form's topic addresses, mapped onto FluentSMTP's Google connection
 require_once __DIR__ . '/inc/tag-consolidation.php';
 require_once __DIR__ . '/inc/tag-consolidation-redirects.php'; // front end too (301 handler)
@@ -621,7 +611,6 @@ require_once __DIR__ . '/inc/block-migrations-apply.php';
 require_once __DIR__ . '/inc/block-migrations-admin.php';
 require_once __DIR__ . '/inc/abilities-block-migrations.php';
 require_once __DIR__ . '/inc/corpus-integrity-scan.php';       // v11.4.0: three deterministic content-integrity checks (duplication / splice artifacts / date coherence) born from the 2026-08-14 hand audit.
-require_once __DIR__ . '/inc/settle-cron-cleanup.php';  // v13.87.2: clears the retired snt_cf_settle_manual_purge events left by v13.87.1, which would otherwise surface as orphaned cron.
 require_once __DIR__ . '/inc/ipv6-criterion-store.php';  // v13.91.0: the criterion stored daily, so the watch reading it costs an option read rather than an uncached analytics query.
 require_once __DIR__ . '/inc/watches.php';  // v13.90.0: the things that come due later. Silent until ripe; state-tested where a state exists, dated only where nothing can be measured.
 require_once __DIR__ . '/inc/health-check-gsc-history.php';  // v13.89.0: the GSC sync firing while its history stops growing — the half cron_health cannot see.
@@ -633,11 +622,10 @@ require_once __DIR__ . '/inc/abilities-keyring-status.php';    // 15.2.0: every 
 require_once __DIR__ . '/inc/watch-remedies.php';  // who acts on a ripe watch, its state key, and the finding an agent stored for it.
 require_once __DIR__ . '/inc/abilities-watch-finding.php';  // signal-noise/watch-finding-set: the one write an agent has on a watch (text only).
 require_once __DIR__ . '/inc/abilities-watches.php';  // v13.90.0: the watch registry's agent reader — the brief mails it to a human, this answers "what is outstanding?".
-require_once __DIR__ . '/inc/abilities-shape-stability.php';  // v13.88.0: the shape ledger's FIRST reader. It had a writer since v13.85.0 and sn_shape_stability() was called only from tests.
 require_once __DIR__ . '/inc/abilities-purge-verification-log.php';  // v13.86.0: the purge-verification trail IN ROWS. The log had two render surfaces and no agent reader, so "the stale count is climbing — what do those probes share?" needed a screenshot and a guess.
 require_once __DIR__ . '/inc/abilities-corpus-integrity.php';  // v11.4.0: the readonly corpus-integrity-scan ability over the module above.
 require_once __DIR__ . '/inc/corpus-inspect.php';      // v10.6.0: read-only corpus inspection impls (duplicate scan, listing, bounded content fetch)
-require_once __DIR__ . '/inc/abilities-corpus.php';    // v10.6.0: 3 abilities (duplicate-body-scan, list-posts, get-post-content) — sn read door only
+require_once __DIR__ . '/inc/abilities-corpus.php';    // v10.6.0: corpus reads (draft-echoes, keyword-candidates, link-candidates, topic-clusters, cadence-flags, list-posts, get-post-content)
 require_once __DIR__ . '/inc/abilities-sn-posts.php';      // v10.26.0: MCP consolidation — sn_posts, absorbs list-posts + get-post-content (both stay live)
 require_once __DIR__ . '/inc/abilities-sn-site-facts.php'; // v10.26.0: MCP consolidation — sn_site_facts, absorbs 10 of 11 site-facts reads (get-design-system-summary retired, not absorbed)
 require_once __DIR__ . '/inc/abilities-sn-status.php';  // v13.1.0: read-door coherence — sectioned batch over the ten narrow status reads (new-alongside-old; needs sn-site-facts' dispatcher above)
@@ -657,7 +645,7 @@ require_once __DIR__ . '/inc/sn-scan-editorial-conventions.php'; // v14.7.0: sca
 require_once __DIR__ . '/inc/sn-scan-search-disagreement.php'; // v13.57.0: scan_type "search_disagreement" — TF-IDF <-> Search Console (weave Phase 3), own file per the anchor-violations precedent
 require_once __DIR__ . '/inc/sn-scan-detectors.php';  // v13.6.0: sn_scan detector registry — names the rules behind each scan_type so an empty candidates[] is readable (pattern_adoption's zero means the corpus has no quote/list blocks, not that nothing is registered)
 require_once __DIR__ . '/inc/sn-scan-telemetry.php'; // v10.60.0: per-scan_type run telemetry — metrics builder (pure) + sn_scan_completed listener + sn_scan_run table; the ability itself stays zero-writes (observer split)
-require_once __DIR__ . '/inc/abilities-sn-scan.php';   // v10.29.0: MCP consolidation session 4 — sn_scan, absorbs block-migrations-scan + pattern-adoption-scan + duplicate-body-scan + near-duplicate-scan + link-candidates, plus new orphan_media
+require_once __DIR__ . '/inc/abilities-sn-scan.php';   // v10.29.0: MCP consolidation session 4 — sn_scan, one read-only scan over the corpus, one scan_type per call
 require_once __DIR__ . '/inc/abilities-update-post-surfaces.php'; // v10.7.0: reviewed-text write for excerpt/meta-desc/OG title — rw door
 require_once __DIR__ . '/inc/ml-kernel.php';           // v10.15.0: pure ML primitives (tokenizer, tf-idf, cosine, bm25, graph signals) — zero WP calls
 require_once __DIR__ . '/inc/ml-artifacts.php';        // v10.15.0: corpus build (per-post related meta + cron/publish triggers) + the contract reader (needs corpus-inspect.php above)
@@ -675,8 +663,7 @@ require_once __DIR__ . '/inc/note-dossier-numbers.php';    // numbers: analytics
 require_once __DIR__ . '/inc/note-dossier-publish-window.php'; // numbers: the publish window ("First hour"), read on open
 require_once __DIR__ . '/inc/note-dossier-state.php';      // state: edge verdict, coverage, sitemap, schedule
 require_once __DIR__ . '/inc/note-dossier-editorial.php';  // editorial: tags, reading time, words, excerpt, related
-require_once __DIR__ . '/inc/ml-embeddings.php';        // item 8 slice 1: SHADOW semantic vectors — nothing the site serves changes
-require_once __DIR__ . '/inc/ml-embeddings-compare.php'; // item 8 slice 1: the TF-IDF vs embeddings instrument (measure before adopting)
+require_once __DIR__ . '/inc/ml-embeddings.php';        // item 8: semantic vectors, one per note; inc/ml-artifacts.php ranks the related notes with them
 require_once __DIR__ . '/inc/ml-cousins.php';          // v10.16.0: near-duplicate cousin pairs (kernel cosine over the corpus walk, needs ml-kernel + corpus-inspect above) — ML pipeline #2
 require_once __DIR__ . '/inc/ml-draft-echoes.php';     // v10.77.0: draft-time echoes — one draft vs the corpus, editor-side read only (needs ml-cousins above for the shared threshold bounds)
 require_once __DIR__ . '/inc/ml-link-isolation.php';   // v10.83.0: the link graph: how many published notes and pages link to each one (needs corpus-inspect above) — ML pipeline #8
@@ -728,7 +715,6 @@ require_once __DIR__ . '/inc/seo-schema-music.php';    // v4.13.0: Music Identit
 require_once __DIR__ . '/inc/music-featured.php';      // v4.14.0: settings-driven featured release (sn_music_featured filter)
 require_once __DIR__ . '/inc/post-settings.php';
 require_once SNT_PATH . 'inc/entity-fields.php'; // The post-settings and Spanish pair meta as read-only fields in core 7.2's Entity Fields API (wp_entity_fields_api_init).
-require_once __DIR__ . '/inc/pillar-meta-seed.php'; // v9.79.1: one-time flag+designation seed for the three known essays
 require_once __DIR__ . '/inc/post-evergreen.php'; // v8.11.0 (B5): evergreen flag accessor + Posts list column
 require_once __DIR__ . '/inc/sitemap.php';
 require_once __DIR__ . '/inc/sitemap-redirect.php';
@@ -775,8 +761,6 @@ require_once SNT_PATH . 'inc/uptime-status-widget.php'; // v8.3.0: Uptime sectio
 require_once SNT_PATH . 'inc/admin-heartbeat.php';
 require_once SNT_PATH . 'inc/insights-generation-budget.php'; // v13.20.6: adaptive thinking + an effort level (Claude 5) so thinking is DEMAND-bounded, plus ceiling + timeout headroom; options of the AI Client for the Insights scan and for every AI feature that passes none of its own
 require_once SNT_PATH . 'inc/insights.php';
-require_once SNT_PATH . 'inc/insights-narration.php';
-require_once SNT_PATH . 'inc/narration-cron-cleanup.php'; // v9.5.0: one-time clear of the weekly-digest cron orphaned when R2 retired the scheduler
 require_once SNT_PATH . 'inc/insights-admin.php';
 require_once SNT_PATH . 'inc/health-probe-classify.php'; // shared bot-challenge classifier (used by both health probes below)
 require_once SNT_PATH . 'inc/health-check-surfaces.php'; // v11.13.0: which surface owns each check — Health is defects only
@@ -815,7 +799,7 @@ require_once SNT_PATH . 'inc/health-render-contrast.php';
 require_once SNT_PATH . 'inc/health-render-motion.php';
 require_once SNT_PATH . 'inc/health-render-reports.php';
 require_once SNT_PATH . 'inc/health-checks-admin.php';
-require_once SNT_PATH . 'inc/plugin-footprint.php'; // plugin-directory footprint diagnostic (Site Health) + the one-time legacy-deploy-file janitor (admin_init, once per SNT_VERSION)
+require_once SNT_PATH . 'inc/plugin-footprint.php'; // the size of the plugin folder, per entry (Site Health)
 require_once SNT_PATH . 'inc/http-diagnostics.php'; // admin-request HTTP-call diagnosis (Site Health) — names the outbound wp_remote_* calls behind slow wp-admin page loads
 require_once SNT_PATH . 'inc/scheduled-actions-health.php'; // Action Scheduler backlog diagnostic (Site Health) — observes the third-party queue table whose dispatch-gate COUNT taxes every page load
 require_once SNT_PATH . 'inc/audit-log.php';
@@ -834,11 +818,6 @@ require_once SNT_PATH . 'inc/scheduled-reads.php';   // R6a: daily read-door-onl
 require_once SNT_PATH . 'inc/privacy-exporters.php'; // v4.10.0: GDPR exporter/eraser + suggested privacy policy text
 require_once SNT_PATH . 'inc/speculation-rules.php'; // v4.10.0: Speculation Rules tuning (prerender/moderate, or core's own default)
 
-// Settings migration: seed legacy values once per environment.
-// register_activation_hook fires only on WP-upgrader-driven activations;
-// the admin_init handler covers SSH-based git-checkout deploys.
-register_activation_hook( __FILE__, 'sn_settings_seed_legacy_values' );
 // 15.3.4: the plugin's cron events leave with the plugin (Plugin Handbook, Cron).
 require_once SNT_PATH . 'inc/cron-lifecycle.php';
 register_deactivation_hook( __FILE__, 'sn_cron_deactivate' );
-add_action( 'admin_init', 'sn_settings_lazy_migration_check' );

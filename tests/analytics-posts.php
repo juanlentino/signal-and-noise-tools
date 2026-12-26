@@ -48,10 +48,6 @@ echo "\nGroup: publish day is the SITE-LOCAL day, like the rollup's day column (
 $pub_evening = strtotime( '2026-06-02 01:30:00 UTC' ); // 21:30 ET on 2026-06-01
 $bd = sn_analytics_posts_daily_by_dol( array( array( 'day' => '2026-06-01', 'views' => 10 ), array( 'day' => '2026-06-02', 'views' => 4 ) ), $pub_evening );
 ok( ( $bd[0] ?? null ) === 10 && ( $bd[1] ?? null ) === 4, 'launch-evening rows (local day of publish) are day-of-life 0, not dropped as dol -1' );
-$now_after_midnight = strtotime( '2026-06-02 04:30:00 UTC' ); // 00:30 ET on 2026-06-02, 3h after publish
-ok( 1 === sn_analytics_posts_age( $pub_evening, $now_after_midnight ), 'age is a calendar-day difference in site-local days (published yesterday evening -> age 1), not a 24h count' );
-ok( 0 === sn_analytics_posts_age( $pub_evening, $pub_evening + 3600 ), 'same local day -> age 0' );
-ok( 0 === sn_analytics_posts_age( 0, $now_after_midnight ), 'no publish stamp -> age 0' );
 
 echo "\nGroup: launch velocity (first-N-day views)\n";
 ok( 13 === sn_analytics_posts_velocity( array( 0 => 10, 1 => 3, 2 => 5 ), 2 ), 'velocity(2) = day0 + day1' );

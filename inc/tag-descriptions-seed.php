@@ -1,28 +1,7 @@
 <?php
 /**
- * Signal & Noise Tools: one-shot seed of the 23 tag descriptions.
- *
- * v13.23.0. Both consuming surfaces have waited on these sentences since they
- * shipped — the tag archive's hero dek (theme v12.11.0) and the tag page's
- * meta description (plugin v13.14.0) — each falling back cleanly per
- * undescribed tag. The sentences were owner-approved 2026-08-28; this walks
- * the vocabulary once and writes them.
- *
- * NOT REGISTERED IN sn_content_migrations_registry(). That registry sits
- * behind SN_CONTENT_MIGRATIONS_MASTER_OPT and its runner returns EARLY once
- * the master flag is set — which it is on any live install. A new entry there
- * would look registered, pass the registry's pinning test, and never execute
- * in production (the lesson inc/provenance-freshness-backfill.php recorded).
- * The master sentinel is an optimisation over a CLOSED set; this migration
- * carries its own flag and its own hook.
- *
- * NEVER CLOBBERS: a description is written only where the term's existing
- * description is empty, so a sentence the owner has edited in wp-admin —
- * before or after this ships — survives. A term the map names but the site
- * lacks (renamed, pruned) is skipped without error: the vocabulary is
- * wp-admin's to govern, not this file's. The flag burns after one full pass
- * regardless of skips — new tags added later are new editorial work, not this
- * seed's business.
+ * Signal & Noise Tools: the 23 owner-approved tag descriptions. The first few
+ * are the examples in the tag-description prompt (inc/ai-tag-describe.php).
  *
  * @package SignalNoiseTools
  */
@@ -31,12 +10,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SN_TAG_DESCRIPTIONS_SEED_OPT = 'sn_tag_descriptions_seeded_v1';
-
 /**
- * The owner-approved sentence per tag NAME (2026-08-28). Names, not slugs:
- * this is the vocabulary as wp-admin displays it, and a lookup by name fails
- * soft on a rename exactly as intended.
+ * The owner-approved sentence per tag name (2026-08-28).
  *
  * @return array<string, string> tag name => description sentence.
  */
@@ -67,27 +42,3 @@ function sn_tag_description_seed_map() {
 		'Writing'                  => 'Notes on the writing itself — including the industry\'s habit of talking to itself in code.',
 	);
 }
-
-/**
- * Run the seed once. Writes only empty descriptions; skips missing terms;
- * burns the flag after one full pass.
- */
-function sn_seed_tag_descriptions() {
-	if ( get_option( SN_TAG_DESCRIPTIONS_SEED_OPT ) ) {
-		return;
-	}
-
-	foreach ( sn_tag_description_seed_map() as $name => $sentence ) {
-		$term = get_term_by( 'name', $name, 'post_tag' );
-		if ( ! is_object( $term ) || empty( $term->term_id ) ) {
-			continue; // Renamed or pruned — the vocabulary is wp-admin's call.
-		}
-		if ( '' !== trim( (string) ( $term->description ?? '' ) ) ) {
-			continue; // Owner-written (or already seeded) — never clobber.
-		}
-		wp_update_term( (int) $term->term_id, 'post_tag', array( 'description' => $sentence ) );
-	}
-
-	update_option( SN_TAG_DESCRIPTIONS_SEED_OPT, time(), false );
-}
-add_action( 'admin_init', 'sn_seed_tag_descriptions' );

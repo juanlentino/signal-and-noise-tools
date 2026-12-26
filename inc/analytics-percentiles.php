@@ -202,7 +202,7 @@ function sn_analytics_percentiles( $metric, $from, $to, $class = 'human' ) {
 		return null;
 	}
 
-	// The dataset is part of the key: when the daily verdict moves a window from
+	// The dataset is part of the key: when the stored verdict moves a window from
 	// one generation to the other, an answer cached from the one just left is
 	// not served.
 	list( $lo, $hi ) = sn_analytics_local_day_bounds_utc( $from, $to );

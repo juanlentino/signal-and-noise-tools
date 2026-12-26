@@ -3,8 +3,7 @@
  * The reads store (inc/analytics-reads.php): one option, site day => page =>
  * class => reads. A day present with no pages is measured with none; a day
  * absent is not measured, never 0. Refreshed with the nightly rollup (the
- * trailing week) and backfilled night by night as far back as Analytics
- * Engine holds, about 90 days.
+ * trailing week).
  *
  * @package SignalNoiseTools
  */
@@ -13,12 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SN_ANALYTICS_READS_OPTION          = 'sn_analytics_reads_by_day';
-const SN_ANALYTICS_READS_BACKFILL_OPTION = 'sn_analytics_reads_backfill_v2'; // v2 (2026-11-14): walk again, a read now needs a page view.
-const SN_ANALYTICS_READS_KEEP            = 400;
-const SN_ANALYTICS_READS_NIGHTLY_DAYS    = 7;
-const SN_ANALYTICS_READS_CHUNK           = 7;
-const SN_ANALYTICS_READS_HOLD_DAYS       = 88; // Analytics Engine keeps about 90 days; the oldest is partial.
+const SN_ANALYTICS_READS_OPTION       = 'sn_analytics_reads_by_day';
+const SN_ANALYTICS_READS_KEEP         = 400;
+const SN_ANALYTICS_READS_NIGHTLY_DAYS = 7;
 
 /** Today in the site's zone, 'Y-m-d'. */
 function sn_analytics_reads_today() {
@@ -65,27 +61,10 @@ function sn_analytics_reads_measure( $first, $end ) {
 	return true;
 }
 
-/**
- * Nightly: the trailing week again, then ONE backfill chunk back (the
- * bot-signal job runs on the same tick and has most of WP-Cron's minute;
- * about 12 nights reach the 88 days Analytics Engine holds).
- */
+/** Nightly: the trailing week again. */
 function sn_analytics_reads_refresh() {
-	// The cursors the backfills walked under before they were restarted
-	// (2026-11-13, 2026-11-14): nothing reads them. Idempotent, one cheap call each.
-	delete_option( 'sn_bot_signals_by_day_backfill' );
-	delete_option( 'sn_analytics_reads_backfill' );
 	$today = sn_analytics_reads_today();
 	sn_analytics_reads_measure( sn_analytics_reads_shift( $today, 1 - SN_ANALYTICS_READS_NIGHTLY_DAYS ), sn_analytics_reads_shift( $today, 1 ) );
-	$floor  = sn_analytics_reads_shift( $today, -SN_ANALYTICS_READS_HOLD_DAYS );
-	$cursor = (string) get_option( SN_ANALYTICS_READS_BACKFILL_OPTION, '' );
-	$cursor = 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $cursor ) ? $cursor : sn_analytics_reads_shift( $today, 1 - SN_ANALYTICS_READS_NIGHTLY_DAYS );
-	if ( $cursor > $floor ) {
-		$from = max( $floor, sn_analytics_reads_shift( $cursor, -SN_ANALYTICS_READS_CHUNK ) );
-		if ( sn_analytics_reads_measure( $from, $cursor ) ) {
-			update_option( SN_ANALYTICS_READS_BACKFILL_OPTION, $from, false );
-		}
-	}
 }
 
 /** With the on-demand rollup (the hourly warmer): yesterday and today, so reads keep pace with the views under them. */

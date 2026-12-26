@@ -337,7 +337,7 @@ echo "\n── REGISTRATION TIMING (the v9.52.1 root cause) ──\n";
 fire( 'init' );
 $widgets = $GLOBALS['__dm_widgets'];
 ok( count( $widgets ) === 6, 'all six widgets are registered by the end of init (NOT admin_enqueue_scripts), got ' . count( $widgets ) );
-ok( count( $GLOBALS['__dm_commands'] ) === 22, 'all 22 Cmd+K commands are registered by the end of init, got ' . count( $GLOBALS['__dm_commands'] ) );
+ok( count( $GLOBALS['__dm_commands'] ) === 21, 'all 21 Cmd+K commands are registered by the end of init, got ' . count( $GLOBALS['__dm_commands'] ) );
 ok( count( $GLOBALS['__dm_icons'] ) === 2, 'both desktop icons are registered on init (this part was always correct)' );
 foreach ( array( 'sn-desktop-mode', 'sn-desktop-mode-widget', 'sn-desktop-mode-widget-views', 'sn-desktop-mode-widget-health' ) as $h ) {
 	ok( isset( $GLOBALS['__scripts'][ $h ] ), "script handle $h is registered by the end of init (desktop-mode enqueues widget scripts at admin_enqueue_scripts:20)" );
@@ -411,8 +411,8 @@ $registered = array_keys( $GLOBALS['__dm_commands'] );
 $dead       = array_values( array_diff( $registered, $wired ) );
 ok( empty( $dead ),
 	'every registered command has a JS run() — no dead palette entries' . ( $dead ? ' [DEAD: ' . implode( ', ', $dead ) . ']' : '' ) );
-ok( count( $registered ) === 22,
-	'22 commands registered (17 + the v9.78.0 one-shot mirror five), got ' . count( $registered ) );
+ok( count( $registered ) === 21,
+	'21 commands registered (17 + the four one-shot abilities), got ' . count( $registered ) );
 // The converse: a JS run() with no PHP registration is equally dead (it can
 // never be invoked, because nothing puts it in the palette).
 $orphan = array_values( array_diff( $wired, $registered ) );
@@ -1921,7 +1921,6 @@ $purge_kept = array(
 	'assets/desktop-mode.js'         => "slug: 'sn-cmd-purge-caches'",
 	'inc/desktop-mode-commands.php'  => "'slug' => 'sn-cmd-purge-caches'",
 	'inc/abilities-system.php'       => "wp_register_ability( 'signal-noise/purge-all-caches'",
-	'inc/admin-post-handler.php'     => "'purge_caches'               => 'sn_handle_purge_caches'",
 );
 foreach ( $purge_kept as $purge_file => $purge_needle ) {
 	ok( false !== strpos( $purge_read( $purge_file ), $purge_needle ), "$purge_file still carries the purge command ($purge_needle)" );

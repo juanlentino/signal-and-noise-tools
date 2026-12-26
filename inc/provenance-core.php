@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 const SN_PROV_ALGO        = 'sn-normalize-v2';
 const SN_PROV_CHAIN_META  = '_sn_prov_chain';   // serialized array of commit records
 const SN_PROV_UID_META    = '_sn_prov_uid';     // per-Note UUID (ledger key)
-const SN_PROV_GENESIS_META = '_sn_prov_genesis_parent'; // set by Plan 4
+const SN_PROV_GENESIS_META = '_sn_prov_genesis_parent'; // stored once on the Notes in the genesis snapshot; read only
 const SN_PROV_LAST_COMMIT_META = '_sn_prov_last_commit_gmt'; // v11.11.8: denormalized freshness clock (MySQL datetime, GMT)
 
 // The rest of the module lives in four parts files (house line cap, 2026-10-15),

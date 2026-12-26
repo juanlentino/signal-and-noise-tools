@@ -1,17 +1,11 @@
 <?php
 /**
- * Signal & Noise Tools — semantic embeddings, SHADOW MODE (item 8, slice 1).
+ * Signal & Noise Tools: semantic embeddings (item 8).
  *
- * WHAT THIS IS NOT, YET. Nothing here changes what the site serves or what the
- * ML maturity page claims. The kernel still ranks with TF-IDF; this computes a
- * second opinion beside it so the premise behind item 8 can be MEASURED before
- * it is adopted.
- *
- * THE PREMISE UNDER TEST: the corpus is deliberately one argument restated many
- * ways, so two notes making the same point in different vocabulary score as
- * unrelated under lexical cosine. That is a stated ceiling of the method — and
- * a testable claim, not a settled fact. `snt_ml_embedding_compare()` is the
- * instrument.
+ * One vector per note from a hosted model, kept in post meta under the content
+ * hash and the model id. inc/ml-artifacts.php ranks the related notes with them
+ * while `ml.related_source` is 'embeddings'; if any note has no vector, that
+ * build ranks by shared words.
  *
  * WHY THERE IS NO VECTORIZE, despite the ticket naming it. Vectorize is an
  * APPROXIMATE nearest-neighbour index for large vector sets. The corpus is 55
@@ -19,12 +13,6 @@
  * is under a megabyte of post meta. Adding Vectorize would buy an index to keep
  * in sync, a new service dependency, and approximate answers where exact ones
  * are free. The scale does not justify it and may never.
- *
- * WHAT ADOPTING THIS WOULD COST, recorded here because it is easy to forget at
- * swap time: the maturity page states "No neural network, no training run, no
- * weights file… computed exactly" and "Compute: inside the site". An embedding
- * model breaks all four clauses. That is an owner decision about what the site
- * PUBLICLY CLAIMS, not a refactor.
  *
  * @package SignalNoiseTools
  */

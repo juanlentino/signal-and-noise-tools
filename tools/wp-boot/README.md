@@ -23,4 +23,4 @@ Signal & Noise inspector panel on both.
 Known on both versions, so not a finding: SQLite rejects MySQL-only SQL
 (TRIM(TRAILING ...)); the single-note template's group logs a block validation
 error in the editor (comments inside the group); `HTTP_HOST` warnings from the
-CLI install. PHP is 8.3 by default (live runs 8.4); set `PHP=` to change it.
+CLI install. PHP is 8.3 by default (live runs 8.5); set `PHP=` to change it.

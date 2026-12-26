@@ -188,11 +188,8 @@ function snt_ability_get_health_scan( $input ) {
 		// and BOTH check counts narrow with them — every number in this envelope
 		// now describes the same population, so passed + flagged === total.
 		'finding_total'  => sn_health_finding_total( $scan ),
-		// v11.17.0: NULL surface — the advisory TIER, wherever it renders. The
-		// health-scoped default returns a structural 0 (all three advisory keys
-		// moved to the worklist surface in v11.13.0), which made this field
-		// contradict the schema line above that points callers here.
-		'advisory_total' => sn_health_advisory_total( $scan, null ),
+		// The advisory TIER, wherever it renders: not narrowed to a surface.
+		'advisory_total' => sn_health_advisory_total( $scan ),
 		'checks_total'   => sn_health_check_total( $scan ),
 		// ASK THE ACCESSOR. `count( $checks ) - count( $flagged )` was a hand
 		// count — the fourth site of the class v11.16.2 fixed in three others,

@@ -7,14 +7,14 @@
  * Genesis / Pending / Confirmed) over a two-column shell: the wide Commits
  * table (a live JS poller against a REST route) plus a conditional Ledger
  * backfill fieldset in the main column, and System + Key rotation + Genesis
- * anchor fieldsets in the rail. Same five `admin-post.php` forms
- * (`sn_prov_reanchor`, `sn_prov_runsweep`, `sn_prov_chain_backfill`,
- * `sn_prov_stage_key`, `sn_prov_rotate_key`), same readers
+ * anchor fieldsets in the rail. Same four `admin-post.php` forms
+ * (`sn_prov_runsweep`, `sn_prov_chain_backfill`, `sn_prov_stage_key`,
+ * `sn_prov_rotate_key`), same readers
  * (`sn_prov_admin_system_status()`, `sn_prov_admin_glance_cards()`,
  * `sn_prov_admin_status()`, `sn_prov_backfill_candidates()`,
  * `sn_prov_next_key_commitment()`), the kit's parts instead of wp-admin's.
  *
- * The five writes are one-click `snt_kit_action_button()`s that declare the
+ * The four writes are one-click `snt_kit_action_button()`s that declare the
  * admin-post pipeline (`os-arg-pipeline="admin-post"`): `posted_values()`
  * (apps/sn-dashboard/sn-dashboard.os.php) names the field `action` for that
  * pipeline, the literal name the host's admin-post routing reads
@@ -103,13 +103,12 @@ function provenance_data( array $ctx ) {
 		}
 	}
 
-	$reanchor_flag = isset( $params['sn_prov_reanchor'] ) ? sanitize_text_field( (string) $params['sn_prov_reanchor'] ) : '';
-	$swept_flag    = isset( $params['sn_prov_swept'] ) ? sanitize_text_field( (string) $params['sn_prov_swept'] ) : '';
+	$swept_flag = isset( $params['sn_prov_swept'] ) ? sanitize_text_field( (string) $params['sn_prov_swept'] ) : '';
 
 	// The rotation handlers' flag (staged|rotated|e-<code>): a flag alone, no
-	// transient, so it rides `params` until the next go or post like the
-	// re-anchor flag. Read on both surfaces since 2026-10-12; before that
-	// nothing painted it, and a rotation looked like nothing had happened.
+	// transient, so it rides `params` until the next go or post. Read on both
+	// surfaces since 2026-10-12; before that nothing painted it, and a rotation
+	// looked like nothing had happened.
 	$rotate_flag = isset( $params['sn_prov_rotate'] ) ? sanitize_text_field( (string) $params['sn_prov_rotate'] ) : '';
 
 	// The sweep result is a one-shot transient the classic notice deletes on read,
@@ -143,7 +142,6 @@ function provenance_data( array $ctx ) {
 		'candidates'      => (array) $candidates,
 		'backfill_result' => is_array( $backfill ) ? $backfill : null,
 		'commitment'      => function_exists( 'sn_prov_next_key_commitment' ) ? sn_prov_next_key_commitment() : null,
-		'reanchor_flag'   => $reanchor_flag,
 		'rotate_flag'     => $rotate_flag,
 		'swept_flag'      => $swept_flag,
 		'sweep_result'    => $sweep_result,
@@ -323,7 +321,7 @@ function paint_tools_provenance( array $ctx ) {
 		array(
 			\snt_kit_stack( provenance_commits_html( $data ) . provenance_backfill_html( $data ) . ( function_exists( __NAMESPACE__ . '\\provenance_archive_html' ) ? provenance_archive_html() : '' ) ),
 			\snt_kit_stack(
-				provenance_system_html( $sys ) . provenance_rotation_html( $data['commitment'], $data['rotate_flag'] ) . provenance_genesis_html( $sys, $data['reanchor_flag'] ),
+				provenance_system_html( $sys ) . provenance_rotation_html( $data['commitment'], $data['rotate_flag'] ) . provenance_genesis_html( $sys ),
 				18,
 				array( 'role' => 'complementary', 'aria-label' => __( 'Provenance status', 'signal-and-noise-tools' ) )
 			),

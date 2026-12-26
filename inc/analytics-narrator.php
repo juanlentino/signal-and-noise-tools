@@ -9,8 +9,8 @@
  * user-initiated action. Before this hardening, a cache miss meant an inline
  * 2.5-8.2s billed Anthropic call blocking that render. sn_analytics_digest_ai()
  * is now a CACHE-READER ONLY: cache hit → cached text; cache miss →
- * schedule a single out-of-band event and return (degrading to a same-key
- * last-good, else null → the caller's deterministic fallback). The paired
+ * schedule a single out-of-band event and return null (the caller's
+ * deterministic fallback). The paired
  * sn_analytics_digest_ai_run(), hooked to that event, is the ONLY caller of
  * snt_ai_generate_with_constraints() for the digest.
  *
@@ -20,12 +20,11 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 require_once __DIR__ . '/analytics-visitor-text.php'; // the prompt's data markers and the rule that goes with them.
 
-// 15 min mirrors the analytics worker's */15 refresh cadence — a cached
-// digest is never staler than the underlying data it describes.
-const SN_ANALYTICS_AI_CACHE_TTL = 15 * MINUTE_IN_SECONDS;
+// The key is a hash of the exact question, so other facts never read this text.
+// A month bounds how long texts for old facts stay stored.
+const SN_ANALYTICS_AI_CACHE_TTL = MONTH_IN_SECONDS;
 
-const SN_ANALYTICS_DIGEST_HOOK           = 'sn_analytics_digest_generate';
-const SN_ANALYTICS_DIGEST_LASTGOOD_OPT   = 'sn_analytics_digest_lastgood';
+const SN_ANALYTICS_DIGEST_HOOK = 'sn_analytics_digest_generate';
 
 /**
  * Cache-key builder for the AI digest. Hashes the EXACT text that
@@ -44,7 +43,7 @@ const SN_ANALYTICS_DIGEST_LASTGOOD_OPT   = 'sn_analytics_digest_lastgood';
  * @param string $prompt    The exact prompt string.
  * @param string $system    The exact system instruction string.
  * @param string $feature   The feature label passed to snt_ai_generate_with_constraints().
- * @return string Transient/option-safe cache key.
+ * @return string Transient-safe cache key.
  */
 function sn_analytics_ai_cache_key( $namespace, $prompt, $system, $feature ) {
 	$model = defined( 'SN_AI_DEFAULT_MODEL' ) ? SN_AI_DEFAULT_MODEL : '';
@@ -219,9 +218,8 @@ function sn_analytics_digest_ai_prompt( $summary, $signals, $top_action = '' ) {
  * AI weekly digest: CACHE-READER ONLY (see file docblock). Two short
  * paragraphs over the descriptive summary + every
  * signal's plain_label + the top action. Returns null on no-signals /
- * wrapper-absent, a genuine cache miss with no matching last-good, or an
- * empty cached/last-good digest. Never calls snt_ai_generate_with_constraints()
- * itself.
+ * wrapper-absent, a cache miss, or an empty cached digest. Never calls
+ * snt_ai_generate_with_constraints() itself.
  *
  * @param array  $summary    Descriptive summary (views/visits).
  * @param array  $signals    Signal[] for the period.
@@ -238,16 +236,9 @@ function sn_analytics_digest_ai( $summary, $signals, $top_action = '' ) {
 		return $cached;
 	}
 
-	// Cache miss: schedule the out-of-band generator (deduped) and degrade to
-	// a same-key last-good if the transient merely evicted rather than the
-	// underlying summary/signals/top_action changing — never call the AI
-	// client inline.
+	// Cache miss: schedule the out-of-band generator (deduped); never call the
+	// AI client inline.
 	sn_analytics_ai_schedule( SN_ANALYTICS_DIGEST_HOOK, array( $summary, $signals, $top_action ) );
-
-	$last_good = get_option( SN_ANALYTICS_DIGEST_LASTGOOD_OPT, array() );
-	if ( is_array( $last_good ) && $key === (string) ( $last_good['key'] ?? '' ) && '' !== trim( (string) ( $last_good['digest'] ?? '' ) ) ) {
-		return array( 'digest' => $last_good['digest'], 'source' => 'ai', 'model' => $last_good['model'] ?? 'wp-ai-client' );
-	}
 	return null;
 }
 
@@ -271,7 +262,6 @@ function sn_analytics_digest_ai_run( $summary, $signals, $top_action = '' ) {
 	// behind the instruction's markdown ban.
 	$payload = array( 'digest' => '<p>' . nl2br( esc_html( trim( snt_ai_untrusted_display( trim( $text ) ) ) ) ) . '</p>', 'source' => 'ai', 'model' => 'wp-ai-client' );
 	set_transient( $key, $payload, SN_ANALYTICS_AI_CACHE_TTL );
-	update_option( SN_ANALYTICS_DIGEST_LASTGOOD_OPT, array_merge( $payload, array( 'key' => $key ) ), false );
 }
 add_action( SN_ANALYTICS_DIGEST_HOOK, 'sn_analytics_digest_ai_run', 10, 3 );
 

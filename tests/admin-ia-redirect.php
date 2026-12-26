@@ -158,7 +158,7 @@ eq( array( 'tab' => 'connections', 'sub' => 'music', 'anchor' => null ), sn_admi
 // so tab/sub arrive via $_REQUEST and flow through this same resolver.
 eq( array( 'tab' => 'settings', 'sub' => 'front-end', 'anchor' => null ), sn_admin_post_redirect_target( 'content', 'front-end' ), 'POST stale content/front-end → settings/front-end' );
 eq( array( 'tab' => 'monitoring', 'sub' => 'rss', 'anchor' => null ), sn_admin_post_redirect_target( 'content', 'rss' ), 'POST stale content/rss → monitoring/rss' );
-eq( array( 'tab' => 'ai', 'sub' => 'models-budget', 'anchor' => null ), sn_admin_post_redirect_target( 'ai', 'models-budget' ), 'POST ai/models-budget → passthrough (Run comparison, the one form the leaf keeps, answers in place)' );
+eq( array( 'tab' => 'ai', 'sub' => 'models-budget', 'anchor' => null ), sn_admin_post_redirect_target( 'ai', 'models-budget' ), 'POST ai/models-budget → passthrough' );
 eq( array( 'tab' => 'connections', 'sub' => 'cloudflare', 'anchor' => null ), sn_admin_post_redirect_target( 'site', 'cloudflare' ), 'POST stale site/cloudflare → connections/cloudflare' );
 eq( array( 'tab' => 'connections', 'sub' => 'webhooks', 'anchor' => null ), sn_admin_post_redirect_target( 'connections', 'webhooks' ), 'POST connections/webhooks → passthrough' );
 eq( array( 'tab' => 'settings', 'sub' => 'general', 'anchor' => 'identity' ), sn_admin_post_redirect_target( 'identity', '' ), 'POST legacy identity → settings/general#identity (anchor preserved; named directly, not via site)' );

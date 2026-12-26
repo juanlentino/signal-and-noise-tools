@@ -181,8 +181,7 @@ function snt_sn_scan_adapter_duplicate_body( $allowed_ids ) {
 	}
 	// Fixed to post_type 'post' — the same corpus convention near_duplicate/
 	// link_candidates already use ("the cousin corpus is 'post' by
-	// construction"); the standalone duplicate-body-scan ability still
-	// exposes a post_type parameter for callers who need it.
+	// construction").
 	$result = snt_corpus_duplicate_scan( 'post' );
 	if ( is_wp_error( $result ) ) {
 		return $result;
@@ -245,9 +244,7 @@ function snt_sn_scan_adapter_near_duplicate( $allowed_ids ) {
 	if ( ! function_exists( 'snt_ml_cousin_pairs' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', __( 'Cousin-detection module not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
 	}
-	// No threshold parameter on sn_scan — always the pipeline default. A
-	// caller needing a custom threshold uses the standalone
-	// near-duplicate-scan ability directly.
+	// No threshold parameter on sn_scan — always the pipeline default.
 	$result = snt_ml_cousin_pairs( SNT_ML_COUSIN_THRESHOLD_DEFAULT );
 	if ( is_wp_error( $result ) ) {
 		return $result;

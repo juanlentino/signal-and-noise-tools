@@ -415,14 +415,6 @@ function sn_webhook_enqueue( $webhook_id, $event = 'post.published', $post_id = 
  * with attempt+1, up to SN_WEBHOOK_MAX_RETRIES. 4xx responses are
  * treated as receiver-side rejections (no retry).
  *
- * Defensive defaults ($event='post.published', $snapshot=[]) keep
- * in-flight OLD 4-arg cron events from before this deploy alive: an
- * install can't observe its own deploy, so events scheduled by the
- * pre-v4.10.0 enqueue (arg order [webhook_id, post_id, attempt,
- * delivery_id]) still fire here. The legacy shape is detected by a
- * numeric 2nd arg (the old post_id sits where $event now is) and remapped
- * so the right post is delivered, not just "no fatal".
- *
  * @since 4.10.0 widened from ( webhook_id, post_id, attempt, delivery_id ).
  * @param string $webhook_id
  * @param string $event       Event key (see sn_webhook_events()).
@@ -432,19 +424,8 @@ function sn_webhook_enqueue( $webhook_id, $event = 'post.published', $post_id = 
  * @param string $delivery_id
  */
 function sn_webhook_dispatch( $webhook_id, $event = 'post.published', $post_id = 0, $snapshot = array(), $attempt = 1, $delivery_id = null ) {
-	// In-flight back-compat: a pre-v4.10.0 cron event passes
-	// [webhook_id, post_id, attempt, delivery_id]. Those land as
-	// ($event=post_id, $post_id=attempt, $snapshot=delivery_id). Detect by
-	// a non-event 2nd arg and remap to the new positions.
-	if ( ! is_string( $event ) || ! array_key_exists( $event, sn_webhook_events() ) ) {
-		$legacy_post_id     = (int) $event;
-		$legacy_attempt     = is_scalar( $post_id ) ? (int) $post_id : 1;
-		$legacy_delivery_id = is_string( $snapshot ) ? $snapshot : null;
-		$event       = 'post.published';
-		$post_id     = $legacy_post_id;
-		$attempt     = $legacy_attempt;
-		$delivery_id = $legacy_delivery_id;
-		$snapshot    = array();
+	if ( ! array_key_exists( $event, sn_webhook_events() ) ) {
+		return;
 	}
 
 	$attempt = max( 1, (int) $attempt );

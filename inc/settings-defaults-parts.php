@@ -73,9 +73,7 @@ function sn_settings_identity_override( $key ) {
 /**
  * Full settings schema with generic defaults.
  *
- * Defaults are intentionally NOT site-specific. The juanlentino.com
- * legacy values are seeded via sn_settings_seed_legacy_values()
- * exactly once per environment, hostname-gated.
+ * Defaults are intentionally NOT site-specific.
  *
  * @return array<string,array<string,mixed>>
  */
@@ -98,8 +96,6 @@ function sn_settings_defaults() {
 		),
 		'og' => array(
 			'default_image_url' => '',
-			'card_width'        => 1200,
-			'card_height'       => 630,
 		),
 		// v4.12.0: front-end render knobs the companion theme reads via filters.
 		// Non-secret; autoloaded inside sn_settings. Defaults == the theme's
@@ -186,7 +182,7 @@ function sn_settings_defaults() {
 		// and a silently-replaced credential is what drift detection exists for.
 		// The leaf name ends in `credential` so the drift suffix regex hashes it
 		// rather than copying a private key into a second option.
-		// item 8: the Workers AI token for SHADOW embeddings. A settings leaf for
+		// item 8: the Workers AI token for embeddings. A settings leaf for
 		// the same reason the GSC credential is one — inc/config-drift.php
 		// snapshots only SN_SETTINGS_OPTION, so a credential stored elsewhere is
 		// drift-INVISIBLE. The `token` suffix is already in the drift regex.

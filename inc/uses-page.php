@@ -12,9 +12,7 @@
  *     a site-timezone save-stamp (wp_date — the v7.5.1 lesson, from day one);
  *   - the SECTION grammar is shared with /now (sn_now_parse_sections);
  *     /uses items are {name, note} pairs, split on the FIRST ` | `;
- *   - a serializer so the admin editor can PREFILL from existing groups
- *     instead of making the owner retype eleven items. Fallback discipline:
- *     zero-group content is refused at save time, never blanking /about/uses.
+ *   - zero-group content is refused at save time, never blanking /about/uses.
  *
  * The theme's former `sn_uses_groups` filter seam (theme v10.10.0) was retired
  * when /about/uses became a real Page; this module no longer registers it.
@@ -63,6 +61,27 @@ function sn_uses_parse_groups( $raw ) {
 		}
 	}
 	return $groups;
+}
+
+/**
+ * A group's items as both editors show them in the textarea: `name | note`,
+ * one per line, blank pairs skipped.
+ *
+ * @param array<string,mixed> $group label, items.
+ * @return string
+ */
+function sn_uses_group_lines( $group ) {
+	$lines = array();
+	foreach ( (array) ( $group['items'] ?? array() ) as $item ) {
+		$item = is_array( $item ) ? $item : array();
+		$name = trim( (string) ( $item['name'] ?? '' ) );
+		$note = trim( (string) ( $item['note'] ?? '' ) );
+		if ( '' === $name && '' === $note ) {
+			continue;
+		}
+		$lines[] = $name . ( '' !== $note ? ' | ' . $note : '' );
+	}
+	return implode( "\n", $lines );
 }
 
 /**

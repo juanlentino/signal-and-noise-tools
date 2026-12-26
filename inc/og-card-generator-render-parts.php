@@ -22,8 +22,8 @@ function sn_generate_og_card( $post_id ) {
 		return false;
 	}
 
-	// One test for every caller: the save hook, the backfill, the ability, the
-	// admin-bar action and the card-title writers.
+	// One test for every caller: the save hook, the ability, the admin-bar action
+	// and the card-title writers.
 	if ( ! sn_og_card_allowed_now( $post ) ) {
 		return false;
 	}

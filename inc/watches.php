@@ -11,11 +11,8 @@
  *
  * So a watch is SILENT until it is ripe, and it ripens on a STATE wherever a
  * state exists — a date only where nothing can be measured. The difference
- * matters: "check the shape ledger on Sept 10" is a reminder someone has to
- * honour, while "the shape ledger reports settled" is a fact the site can
- * notice on its own. The same distinction replaced a scheduled reminder with
- * the shape ledger in the first place (v13.84.0), and replaced "check the drift
- * watch tomorrow" with a health check (v13.89.0).
+ * matters: a date is a reminder someone has to honor, while a state is a fact
+ * the site can notice on its own.
  *
  * A DATE ALONE IS THE WEAK FORM, kept only where there is nothing to test: a
  * re-read of a number that will not announce itself. Those carry `date_only`
@@ -46,15 +43,6 @@ const SNT_MCP_ADAPTER_TESTED = '0.7.4';
  */
 function snt_watches() {
 	return array(
-		array(
-			'id'        => 'reader_anomalies_twin',
-			'label'     => 'reader-anomalies remote twin',
-			'why'       => 'A twin freezes its origin payload shape byte-identically; shipping one before the shape settles costs a contract bump plus a worker release to undo.',
-			'read'      => 'sn-status{shape_stability}',
-			'date_only' => false,
-			'due'       => '',
-			'ripe'      => 'snt_watch_ripe_shape_settled',
-		),
 		// notes_drift_reread retired 2026-10-11: search_drift measured /notes with no
 		// drift a month past its re-read date. It was sample noise; that is the answer.
 		array(
@@ -148,11 +136,11 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_archive_push',
 		),
-		// 22.3.0: analytics 2.0 stops the legacy write; the verdict freezes.
+		// 22.3.0: every analytics read follows one stored verdict; this watches it.
 		array(
 			'id'        => 'analytics_v2_frozen_bad',
-			'label'     => 'analytics 2.0: the legacy write stopped on a bad verdict',
-			'why'       => 'Analytics worker 2.0.0 stops writing the legacy dataset and the daily comparison ends there: a good verdict freezes and reads stay on the second generation. If the verdict was NOT ok when the stop was seen, every read stays on the legacy dataset, which receives nothing new, so every live figure stalls. Ripe in that state; the fix is to restore the legacy write (roll the worker back) until seven green verdicts are in.',
+			'label'     => 'analytics 2.0: the stored verdict is lost or not ok',
+			'why'       => 'Every analytics read follows the stored verdict of the finished comparison between the legacy dataset and the second generation. Without ok every read falls back to the legacy dataset, without events_ok only the custom-event reads do; it receives nothing new, so those figures stall. No code writes the verdict any more. Ripe in that state; the fix is to put the option back from a database backup.',
 			'read'      => 'signal-noise/analytics-dual-write (verdict); option sn_analytics_v2_verified',
 			'date_only' => false,
 			'due'       => '',
@@ -304,26 +292,6 @@ function snt_watch_ripe_bot_signals( $watch, $now, $stored = false ) {
 		return array( 'ripe' => false, 'note' => $days . ' of 14 days' . ( $thin ? '; under ' . $min . ': ' . implode( ', ', $thin ) : '' ) . $others );
 	}
 	return array( 'ripe' => true, 'note' => $days . ' days, relay at ' . $min . '+ visitor-days' . $others );
-}
-
-/**
- * Ripe when the shape ledger says the subject has settled.
- *
- * @param array $watch The watch row.
- * @return array{ripe:bool,note:string}
- */
-function snt_watch_ripe_shape_settled( $watch, $now ) {
-	unset( $watch );
-	if ( ! function_exists( 'sn_shape_stability' ) ) {
-		return array( 'ripe' => false, 'note' => 'shape ledger unavailable' );
-	}
-	$v     = sn_shape_stability( 'reader-anomalies', (int) $now );
-	$state = (string) ( $v['state'] ?? 'unknown' );
-	if ( 'settled' !== $state ) {
-		return array( 'ripe' => false, 'note' => (string) ( $v['reason'] ?? $state ) );
-	}
-	// The key is the decision: the reason is a sentence the ledger may reword.
-	return array( 'ripe' => true, 'note' => (string) ( $v['reason'] ?? 'settled' ), 'key' => 'settled' );
 }
 
 /**
@@ -637,7 +605,7 @@ function snt_watch_ripe_rights_evidence( $watch, $now, $state = null ) {
 		$state = array(
 			'pending' => sn_rights_evidence_pending(),
 			'swings'  => sn_rights_evidence_swing_months(),
-			'reasons' => array_intersect_key( sn_rights_evidence_hold_reasons(), array_flip( sn_rights_evidence_held( false ) ) ),
+			'reasons' => array_intersect_key( sn_rights_evidence_hold_reasons(), array_flip( sn_rights_evidence_held() ) ),
 		);
 	}
 	$parts = array();
@@ -652,15 +620,4 @@ function snt_watch_ripe_rights_evidence( $watch, $now, $state = null ) {
 	return $parts
 		? array( 'ripe' => true, 'note' => implode( ' | ', $parts ) )
 		: array( 'ripe' => false, 'note' => 'no month waiting, none held by a rule' );
-}
-
-// 2026-10-10: the General-save guard and its watch are retired (WordPress/ai#1048
-// fixed upstream); the watch's stored wp-admin reading goes with them. A missing
-// non-autoloaded option is cached as missing, so this costs nothing once gone.
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'admin_init', static function () {
-		if ( false !== get_option( 'snt_watch_general_save_seen', false ) ) {
-			delete_option( 'snt_watch_general_save_seen' );
-		}
-	} );
 }

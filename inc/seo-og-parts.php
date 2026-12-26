@@ -173,16 +173,11 @@ add_action( 'wp_head', function() {
 	if ( $og_image ) {
 		// v6.24.0: declare the image's ACTUAL pixel size. Generated /sn-og/ cards
 		// resolve to the generator's constant; other local uploads are measured.
-		// Falls back to the og.card_* setting only when the size can't be read —
-		// previously the setting was used unconditionally and drifted (cards are
-		// 1200 wide but the stored setting declared 1000). Still filterable.
+		// Falls back to 1200 by 630 when the size can't be read. Filterable.
 		$measured = sn_seo_image_dimensions( $og_image );
 		$dims     = (array) apply_filters(
 			'sn_og_image_dimensions',
-			null !== $measured ? $measured : array(
-				sn_setting( 'og.card_width', 1200 ),
-				sn_setting( 'og.card_height', 630 ),
-			),
+			$measured ?? array( 1200, 630 ),
 			$og_image
 		);
 		echo '<meta property="og:image" content="' . esc_url( $og_image ) . '">' . "\n";

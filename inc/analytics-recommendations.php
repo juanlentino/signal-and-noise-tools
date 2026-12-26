@@ -139,25 +139,30 @@ function sn_analytics_recommendations( $refresh = false ) {
 
 /**
  * Refresh rule: cooling, non-evergreen posts worth a refresh, from the transient-
- * cached lifecycle bundle. Deep-links to the Posts view (which renders the refresh
- * queue). Null when there is no bundle or zero candidates.
+ * cached candidate list. Names each post and links it to its editor. Null when
+ * there are no candidates.
  *
  * @return array|null
  */
 function sn_analytics_rec_refresh() {
-	$bundle = function_exists( 'sn_analytics_posts_lifecycle' ) ? sn_analytics_posts_lifecycle() : null;
-	$n      = is_array( $bundle ) ? (int) ( $bundle['summary']['refresh_candidates'] ?? 0 ) : 0;
+	$posts = function_exists( 'sn_analytics_posts_lifecycle' ) ? (array) sn_analytics_posts_lifecycle() : array();
+	$n     = count( $posts );
 	if ( $n < 1 ) {
 		return null;
 	}
 	return array(
-		'id'           => 'refresh',
+		'id'     => 'refresh',
 		// translators: %d is the number of cooling posts worth a refresh.
-		'title'        => sprintf( _n( '%d cooling post worth a refresh', '%d cooling posts worth a refresh', $n, 'signal-and-noise-tools' ), $n ),
-		'detail'       => 'These posts are past their peak and not marked evergreen: a refresh can revive them.',
-		'count'        => $n,
-		'action_url'   => snt_analytics_page_url( array( 'sn_view' => 'posts' ) ),
-		'action_label' => 'Open the refresh queue',
+		'title'  => sprintf( _n( '%d cooling post worth a refresh', '%d cooling posts worth a refresh', $n, 'signal-and-noise-tools' ), $n ),
+		'detail' => 'These posts are past their peak and not marked evergreen: a refresh can revive them.',
+		'count'  => $n,
+		'items'  => array_map(
+			static fn( $p ) => array(
+				'label' => get_the_title( $p['id'] ) ?: '#' . $p['id'],
+				'url'   => admin_url( 'post.php?post=' . $p['id'] . '&action=edit' ),
+			),
+			$posts
+		),
 	);
 }
 

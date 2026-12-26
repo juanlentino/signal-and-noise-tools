@@ -112,7 +112,7 @@ add_action( 'admin_notices', 'sn_plugin_basename_mismatch_notice' );
  * evidence was a fossil of the last success. A cache that only updates on
  * success cannot report failure; it poses as healthy exactly when it isn't.
  *
- * Same rule as the v9.47.2 janitor: never silent. The fetch still fails the
+ * Never silent: the fetch still fails the
  * same way — this only stops the REASON from being thrown away.
  *
  * @since 9.54.0

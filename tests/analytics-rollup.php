@@ -1164,105 +1164,15 @@ sn_analytics_daily_maybe_install();
 ok( count( $GLOBALS['__ar_dbdelta_calls'] ) === 0, 'maybe_install: current version → no dbDelta' );
 ok( SN_ANALYTICS_DAILY_DB_VERSION === '6', 'db version is 6 (scroll_sum re-based to true depth units)' );
 
-// Upgrading from a pre-v2 version drops the old table (dbDelta cannot rotate the
-// unique key) then recreates. The stub records the DROP via query().
+// Older stored version → dbDelta runs, and the rows stay as they are.
 ar_reset();
 update_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, '1' );
 sn_analytics_daily_maybe_install();
-$dropped = false;
-foreach ( $GLOBALS['wpdb']->queries as $q ) {
-	if ( stripos( $q, 'DROP TABLE IF EXISTS wp_sn_analytics_daily' ) !== false ) { $dropped = true; }
-}
-ok( $dropped, 'maybe_install: pre-v2 upgrade drops the old table before recreating' );
-ok( count( $GLOBALS['__ar_dbdelta_calls'] ) === 1, 'maybe_install: pre-v2 upgrade runs dbDelta to recreate' );
-ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '6', 'maybe_install: stamps the current db version (6)' );
-
-// v2→v3 must NOT drop the table (it now holds real history). It runs a targeted
-// one-time DELETE of the admin/login rows that leaked in before the ingestion
-// guard existed — history-preserving, unlike the structural pre-v2 rotation.
-ar_reset();
-update_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, '2' );
-sn_analytics_daily_maybe_install();
-$dropped_v3 = false;
-$purged     = false;
-foreach ( $GLOBALS['wpdb']->queries as $q ) {
-	if ( stripos( $q, 'DROP TABLE' ) !== false ) { $dropped_v3 = true; }
-	if ( stripos( $q, 'DELETE FROM wp_sn_analytics_daily' ) !== false && stripos( $q, '/wp-admin' ) !== false ) { $purged = true; }
-}
-ok( ! $dropped_v3, 'maybe_install: v2→v3 does NOT drop the populated table' );
-ok( $purged, 'maybe_install: v2→v3 purges admin/login rows with a targeted DELETE' );
-ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '6', 'maybe_install: upgrading past v3 stamps the current db version (6)' );
-
-// v3→v4: the rollup day boundary moved from UTC to the SITE-LOCAL day. No drop, no
-// purge — just schedule a one-time re-roll so the trailing window is overwritten
-// with local-day buckets (idempotent by (day, path, class); history preserved).
-ar_reset();
-update_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, '3' );
-sn_analytics_daily_maybe_install();
-$dropped_v4 = false;
-$purged_v4  = false;
-foreach ( $GLOBALS['wpdb']->queries as $q ) {
-	if ( stripos( $q, 'DROP TABLE' ) !== false ) { $dropped_v4 = true; }
-	if ( stripos( $q, 'DELETE FROM wp_sn_analytics_daily' ) !== false ) { $purged_v4 = true; }
-}
-ok( ! $dropped_v4 && ! $purged_v4, 'maybe_install: v3→v4 neither drops nor purges the table' );
-ok( count( $GLOBALS['__ar_single_events'] ) === 1
-	&& $GLOBALS['__ar_single_events'][0]['hook'] === SN_ANALYTICS_ROLLUP_HOOK,
-	'maybe_install: v3→v4 schedules a one-time re-roll' );
-ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '6', 'maybe_install: the v3→v4 path stamps the current db version (6)' );
-
-// v4→v5: purely additive — dbDelta ADDs the four nullable engagement-sum
-// columns from the schema string. No drop, no purge, and no
-// re-roll scheduled.
-ar_reset();
-update_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, '4' );
-sn_analytics_daily_maybe_install();
-$dropped_v5 = false;
-$purged_v5  = false;
-foreach ( $GLOBALS['wpdb']->queries as $q ) {
-	if ( stripos( $q, 'DROP TABLE' ) !== false ) { $dropped_v5 = true; }
-	if ( stripos( $q, 'DELETE FROM wp_sn_analytics_daily' ) !== false ) { $purged_v5 = true; }
-}
-ok( ! $dropped_v5 && ! $purged_v5, 'maybe_install: v4→v5 neither drops nor purges the populated table' );
-ok( count( $GLOBALS['__ar_single_events'] ) === 0, 'maybe_install: v4→v5 schedules no install-side re-roll' );
 ok( count( $GLOBALS['__ar_dbdelta_calls'] ) === 1
 	&& strpos( $GLOBALS['__ar_dbdelta_calls'][0], 'scroll_sum FLOAT NULL DEFAULT NULL' ) !== false,
-	'maybe_install: v4→v5 runs dbDelta with the nullable engagement-column schema' );
-ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '6', 'maybe_install: v4→v5 upgrades stamp the current db version (6)' );
-
-// v5→v6 (v9.66.0): scroll_sum re-based to TRUE depth units. dbDelta cannot run
-// UPDATEs, so the install runs the retroactive repair explicitly post-dbDelta:
-// UPDATE ... SET scroll_sum = 25 * scroll_events WHERE scroll_events IS NOT
-// NULL — an exact identity (both columns come from the same 'sc' events), a
-// fixed point (idempotent by construction), and NULL rows stay NULL.
-ar_reset();
-update_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, '5' );
-sn_analytics_daily_maybe_install();
-$rebased_v6 = false;
-$dropped_v6 = false;
-$purged_v6  = false;
-foreach ( $GLOBALS['wpdb']->queries as $q ) {
-	if ( stripos( $q, 'UPDATE wp_sn_analytics_daily' ) !== false
-		&& stripos( $q, 'scroll_sum = 25 * scroll_events' ) !== false
-		&& stripos( $q, 'scroll_events IS NOT NULL' ) !== false ) { $rebased_v6 = true; }
-	if ( stripos( $q, 'DROP TABLE' ) !== false ) { $dropped_v6 = true; }
-	if ( stripos( $q, 'DELETE FROM wp_sn_analytics_daily' ) !== false ) { $purged_v6 = true; }
-}
-ok( $rebased_v6, 'maybe_install: v5→v6 runs the one-time scroll_sum = 25 * scroll_events repair (scroll_events IS NOT NULL gate)' );
-ok( ! $dropped_v6 && ! $purged_v6, 'maybe_install: v5→v6 neither drops nor purges the populated table' );
-ok( count( $GLOBALS['__ar_single_events'] ) === 0, 'maybe_install: v5→v6 schedules no install-side re-roll (the identity repairs in place)' );
-ok( count( $GLOBALS['__ar_dbdelta_calls'] ) === 1, 'maybe_install: v5→v6 still runs dbDelta first (schema unchanged, additive-safe)' );
-ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '6', 'maybe_install: v5→v6 stamps db version 6' );
-
-// Re-running with the option already at 6 must NOT repeat the repair (the
-// UPDATE is idempotent anyway — 25*events is a fixed point — but the gate is
-// the machinery under test).
-sn_analytics_daily_maybe_install();
-$update_count = 0;
-foreach ( $GLOBALS['wpdb']->queries as $q ) {
-	if ( stripos( $q, 'scroll_sum = 25 * scroll_events' ) !== false ) { ++$update_count; }
-}
-ok( 1 === $update_count, 'maybe_install: at version 6 the repair does not run again (gated exactly once)' );
+	'maybe_install: an older version → dbDelta with the nullable engagement columns' );
+ok( array() === $GLOBALS['wpdb']->queries && array() === $GLOBALS['__ar_single_events'], 'maybe_install: an older version → no query of its own, no re-roll' );
+ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '6', 'maybe_install: an older version → stamps the current one (6)' );
 
 // Option absent → install runs dbDelta with the schema + stamps the version.
 ar_reset();
@@ -1270,46 +1180,7 @@ sn_analytics_daily_maybe_install();
 ok( count( $GLOBALS['__ar_dbdelta_calls'] ) === 1, 'maybe_install: missing version → runs dbDelta' );
 ok( strpos( $GLOBALS['__ar_dbdelta_calls'][0], 'wp_sn_analytics_daily' ) !== false, 'maybe_install: dbDelta gets the CREATE TABLE' );
 ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === SN_ANALYTICS_DAILY_DB_VERSION, 'maybe_install: stamps the db version option' );
-$fresh_rebase = false;
-foreach ( $GLOBALS['wpdb']->queries as $q ) {
-	if ( stripos( $q, 'scroll_sum = 25 * scroll_events' ) !== false ) { $fresh_rebase = true; }
-}
-ok( ! $fresh_rebase, 'maybe_install: a FRESH install (option absent, no data) skips the v6 repair UPDATE' );
-
-// ── v6 repair failure — no stamp, logged, retried (pre-merge review F1) ───────
-// A transient UPDATE failure (lock wait, crashed table) must NOT be stamped
-// over: stamping '6' unconditionally makes maybe_install never re-enter, so the
-// repair would be permanently and invisibly skipped. On failure the option must
-// stay at the PRIOR value (the next init retries — the UPDATE is an idempotent
-// fixed point, so re-running is safe, and dbDelta re-running is harmless) and
-// the failure must be error_log'd WITH $wpdb->last_error (never-silent rule:
-// never swallow the failure reason).
-echo "\nGroup: v6 repair failure gating\n";
-ar_reset();
-update_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT, '5' );
-$GLOBALS['__ar_query_fail'] = 'Lock wait timeout exceeded; try restarting transaction';
-$v6_fail_log = tempnam( sys_get_temp_dir(), 'sn_v6fail' );
-$old_v6_log  = ini_set( 'error_log', $v6_fail_log );
-sn_analytics_daily_maybe_install();
-ini_set( 'error_log', (string) $old_v6_log );
-ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '5',
-	'v6 repair failure: the version option is NOT stamped (stays 5 → maybe_install retries on the next init)' );
-$v6_fail_out = (string) @file_get_contents( $v6_fail_log );
-@unlink( $v6_fail_log );
-ok( strpos( $v6_fail_out, '[sn-analytics] v6 scroll_sum repair failed' ) !== false,
-	'v6 repair failure: the failure is error_log\'d (never silent)' );
-ok( strpos( $v6_fail_out, 'Lock wait timeout exceeded' ) !== false,
-	'v6 repair failure: the log carries $wpdb->last_error (the reason is never swallowed)' );
-// Next init: the transient failure has cleared → maybe_install re-enters
-// (option still '5'), re-runs the idempotent UPDATE, and stamps 6 on success.
-$GLOBALS['__ar_query_fail'] = false;
-sn_analytics_daily_maybe_install();
-$v6_retry_updates = 0;
-foreach ( $GLOBALS['wpdb']->queries as $q ) {
-	if ( stripos( $q, 'scroll_sum = 25 * scroll_events' ) !== false ) { ++$v6_retry_updates; }
-}
-ok( 2 === $v6_retry_updates, 'v6 repair retry: the next init re-runs the repair UPDATE (fixed point — retry is safe)' );
-ok( get_option( SN_ANALYTICS_DAILY_DB_VERSION_OPT ) === '6', 'v6 repair retry: success stamps db version 6' );
+ok( array() === $GLOBALS['wpdb']->queries, 'maybe_install: a fresh install runs no query of its own' );
 
 // ── Over-cap visitor-days fold into the bot row (the readers' rule) ─────────
 // The /stats Automated tile sums suspect+bot from the daily table. Before

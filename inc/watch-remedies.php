@@ -23,7 +23,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   owner    account security. Never automated.
  */
 const SNT_WATCH_REMEDIES = array(
-	'reader_anomalies_twin'       => 'code',
 	'ipv6_build_ranges'           => 'code',
 	'connector_key_wipe_65551'    => 'code',
 	'mcp_adapter_read_door'       => 'code',
@@ -48,10 +47,10 @@ const SNT_WATCH_REMEDIES = array(
 
 /**
  * The code watches whose note and why may be copied into a public issue: an
- * upstream version, a date, a shape that settled. Everything else stays on
- * the site, and a new watch is private until it is named here.
+ * upstream version or a date. Everything else stays on the site, and a new
+ * watch is private until it is named here.
  */
-const SNT_WATCH_PUBLIC_NOTES = array( 'dompdf_bump', 'mcp_adapter_read_door', 'wave4_telemetry', 'reader_anomalies_twin' );
+const SNT_WATCH_PUBLIC_NOTES = array( 'dompdf_bump', 'mcp_adapter_read_door', 'wave4_telemetry' );
 
 /**
  * A watch's remedy. An unknown id reads diagnose: looking is always safe,

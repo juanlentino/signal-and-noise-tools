@@ -154,7 +154,7 @@ $api  = by_title( sn_dash_ops_panels( array( 'api' => $real ) ), 'API limits' );
 ok( is_array( $api['rows'] ) && count( $api['rows'] ) >= 2, 'a row per tracked host' );
 $labels = array_map( function ( $r ) { return $r['label']; }, $api['rows'] );
 ok( in_array( 'GitHub API', $labels, true ),
-	'THE HOST RENDERS ITS HUMAN LABEL — snt_rate_limit_hosts() has carried "GitHub API" all along; the panel printed the array KEY instead' );
+	'THE HOST RENDERS ITS HUMAN LABEL — snt_rate_limit_all_statuses() has carried "GitHub API" all along; the panel printed the array KEY instead' );
 ok( in_array( 'Cloudflare API', $labels, true ), 'and Cloudflare API, not api.cloudflare.com' );
 
 $gh = null;

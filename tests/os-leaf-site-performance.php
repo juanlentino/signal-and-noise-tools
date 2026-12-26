@@ -140,20 +140,6 @@ foreach ( $panel['snt_httpdiag']['fields'] as $key => $field ) {
 ok( 4 === count( $panel_hosts ) && array() === array_diff( $panel_hosts, array_column( (array) $rows, 'host' ) ), 'parity: every host the Site Health panel paints is in the ledger (' . implode( ',', $panel_hosts ) . ')' );
 unset( $GLOBALS['__options']['snt_httpdiag_log'] );
 
-// 2026-10-16, live: entries written before the pagenow kept its dot were
-// stored as "adminphp" and "updatephp". They read back with the dot restored;
-// a core screen is named again; a label that already has its dot is untouched.
-$GLOBALS['__options']['snt_httpdiag_log'] = array(
-	array( 't' => $now - 10, 'screen' => 'adminphp?page=mailpoet-settings', 'wall_s' => 1.0, 'http' => array( array( 'url' => 'https://a.example.com/', 'ms' => 30, 'code' => 200, 'error' => false ) ) ),
-	array( 't' => $now - 20, 'screen' => 'updatephp', 'wall_s' => 1.0, 'http' => array( array( 'url' => 'https://b.example.com/', 'ms' => 20, 'code' => 200, 'error' => false ) ) ),
-	array( 't' => $now - 30, 'screen' => 'indexphp', 'wall_s' => 1.0, 'http' => array( array( 'url' => 'https://c.example.com/', 'ms' => 10, 'code' => 200, 'error' => false ) ) ),
-);
-$kit = snt_leaf_paint( 'site', 'performance' );
-preg_match( '/<os-table[^>]* os-prop-data="([^"]*)"/', $kit, $m );
-$rows = json_decode( html_entity_decode( $m[1] ?? '', ENT_QUOTES, 'UTF-8' ), true );
-ok( array( 'admin.php?page=mailpoet-settings', 'update.php', 'Dashboard' ) === array_column( (array) $rows, 'screen' ) && false === strpos( $kit, 'adminphp' ) && false === strpos( $kit, 'updatephp' ), 'old rows read back with the dot restored: admin.php?page=mailpoet-settings, update.php, and indexphp named Dashboard again' );
-unset( $GLOBALS['__options']['snt_httpdiag_log'] );
-
 // A stored url of '' (the sanitizer's answer to a URL with no parseable host)
 // is an absent host, named as such in the row and in the warning.
 $GLOBALS['__options']['snt_httpdiag_log'] = array( array( 't' => $now - 10, 'screen' => 'index.php', 'wall_s' => 1.0, 'http' => array( array( 'url' => '', 'ms' => 700, 'code' => 0, 'error' => true ) ) ) );

@@ -86,23 +86,12 @@ function sn_rights_evidence_signed_post( $url, array $fields ) {
 }
 
 /**
- * The months on hold (YYYY-MM). Seeded once with 2026-09 (the reservation
- * block attests versions not in force for the month, and September's rights
- * stream is truncated by our own probes); add_option never overwrites, so an
- * owner who empties the list keeps it empty.
+ * The months on hold (YYYY-MM).
  *
- * @param bool $seed Store the seed when absent (the pass does; a read does not).
  * @return string[]
  */
-function sn_rights_evidence_held( $seed = true ) {
-	$held = get_option( 'sn_rights_evidence_hold', null );
-	if ( null === $held ) {
-		$held = array( '2026-09' );
-		if ( $seed ) {
-			add_option( 'sn_rights_evidence_hold', $held, '', false );
-		}
-	}
-	return array_values( array_filter( (array) $held, 'is_string' ) );
+function sn_rights_evidence_held() {
+	return array_values( array_filter( (array) get_option( 'sn_rights_evidence_hold', array() ), 'is_string' ) );
 }
 
 /** After this many failing passes in a row on one backlog month, the next pass works the current month. */
@@ -331,7 +320,7 @@ function sn_rights_evidence_run( $now = null ) {
 	// The hold, once per pass: as read at the start, plus any hold placed
 	// before the lock was taken. A Lift while this pass runs cannot let it
 	// post a month it treated as held; a refusal below stops later sends.
-	$held_pass = in_array( $ym, $held, true ) || in_array( $ym, sn_rights_evidence_held( false ), true );
+	$held_pass = in_array( $ym, $held, true ) || in_array( $ym, sn_rights_evidence_held(), true );
 	$refused = array(); // Refused this pass: left as refused (the read shows it), recomposed by the next pass.
 	// Stored bytes first, for every family of the month whatever the sensor
 	// says today: they are the record, and they need no sensor read. Sent only
@@ -366,7 +355,7 @@ function sn_rights_evidence_run( $now = null ) {
 	}
 	delete_transient( 'sn_rights_evidence_lock' );
 	$compose_error = $out['error'];
-	if ( '' === $out['error'] && ( $held_pass || in_array( $ym, sn_rights_evidence_held( false ), true ) ) ) {
+	if ( '' === $out['error'] && ( $held_pass || in_array( $ym, sn_rights_evidence_held(), true ) ) ) {
 		$out['error'] = 'held: ' . $ym; // Composed, maybe; posted, never.
 	}
 	$out['ok'] = '' === $out['error'] && 0 === $out['failed'] && 0 === $out['refused'];

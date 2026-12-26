@@ -167,7 +167,8 @@
 			escapeHandler = function ( e ) {
 				if ( ! activeBackdrop ) { return; }
 				if ( 'Escape' === e.key ) { e.preventDefault(); finish( false ); }
-				else if ( 'Enter' === e.key && 'TEXTAREA' !== ( e.target && e.target.tagName ) ) {
+				// A button runs its own click on Enter: Cancel and the close x cancel.
+				else if ( 'Enter' === e.key && ! ( e.target && e.target.closest && e.target.closest( 'button, textarea' ) ) ) {
 					e.preventDefault();
 					finish( true );
 				}

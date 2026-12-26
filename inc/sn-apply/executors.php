@@ -67,27 +67,6 @@ const SNT_SN_APPLY_CHANGE_TYPES = array(
 	// APPLY but cannot DISMISS, so a candidate list never converges.
 	// See inc/abilities-dismiss.php for the contract this mirrors.
 	'dismiss',
-	// PHASE 3 (un-versioned handoff): two exclusions the OPTIONS framing reverses.
-	// mcp-capabilities.php holds both OFF the rw door "on purpose" — merge-tags
-	// as "sitewide term reassign + delete", clear-template-overrides as "wipes
-	// Site Editor template rows". BOTH REASONS WERE WRITTEN AGAINST A DOORED
-	// TOOL. As a change type each inherits dry_run:true by default, four gates,
-	// idempotency and the rw audit trail: same capability, different risk
-	// object. Both abilities are manage_options, so no permission tier is
-	// crossed. ai-orphan-apply is NOT reversed — it is a permanent delete that
-	// skips trash, and irreversibility is the one thing the gates cannot fix.
-	'merge_tags',
-	'clear_template_overrides',
-	// v13.49.0 — the cron half of Phase 3, which the plan got WRONG in a way
-	// worth recording. It named two types: run_cron_event allowlisted to
-	// scheduled hooks, plus a fire-and-forget schedule_health_scan. Those
-	// COLLAPSE: SN_HEALTH_CRON_HOOK ('sn_health_scan_daily') is itself a daily
-	// scheduled hook, so an allowlisted run_cron_event would admit the health
-	// scan and run it SYNCHRONOUSLY — reintroducing the 35-105s-against-a-~100s
-	// edge cap that the fire-and-forget half exists to avoid. One type, not two:
-	// schedule_cron_event books a run and returns. run-cron-event stays off
-	// every door, because dispatch is the hazard and booking is not.
-	'schedule_cron_event',
 	// v10.58.0 (audit item 6): makes create_draft's advertised
 	// rollback:{method:"delete_draft"} REAL — trash-only, draft-only,
 	// fingerprint-gated. See inc/sn-apply/delete-draft.php.

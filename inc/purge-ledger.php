@@ -129,8 +129,7 @@ function snt_purge_ledger_open( $args = array() ) {
 add_action( 'sn_before_cache_flush', 'snt_purge_ledger_open', 1, 1 );
 
 /**
- * Close it (theme sn_after_full_cache_flush): one row, with the Cloudways
- * leg's own answer when it ran in this request.
+ * Close it (theme sn_after_full_cache_flush): one row.
  *
  * @return void
  */
@@ -142,7 +141,7 @@ function snt_purge_ledger_close() {
 	}
 	// An explicit label, never a missing one: the Cloudways app purge is
 	// retired (2026-10-14), so every new row says so in words.
-	$row['cloudways'] = function_exists( 'sn_cloudways_not_run_label' ) ? sn_cloudways_not_run_label() : 'not run';
+	$row['cloudways'] = 'retired: Varnish is off for this app';
 	$row['edge']      = ! empty( $GLOBALS['snt_purge_edge'] );
 	// 2026-10-13: a code update marks the zone stale rather than deleting it.
 	if ( 'invalidate_cache' === ( $GLOBALS['snt_purge_edge_call'] ?? '' ) ) {

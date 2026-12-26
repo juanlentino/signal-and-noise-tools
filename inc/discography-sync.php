@@ -19,8 +19,9 @@
  * Robustness (load-bearing): the sync FAILS CLOSED. If Muso errors or returns
  * nothing, the prior store is PRESERVED (re-stamped with the new time + the
  * error) so /music never blanks on an API outage — only a successful, non-empty
- * fetch ever replaces the entries. Spotify failing is softer still: that album
- * simply keeps its Muso-only fields (artwork stays, no embed).
+ * fetch ever replaces the entries. When Spotify fails for a release, the release
+ * keeps the Spotify fields it had and the error is stored; when Spotify answers
+ * that it has no album, the release keeps only its Muso fields.
  *
  * Standalone-safe contract: sn_discography_entries_filter() answers the
  * `sn_discography_entries` filter the companion theme's [sn_discography]
@@ -46,7 +47,8 @@ const SN_DISCOGRAPHY_CRON_HOOK = 'sn_discography_cron';
  * album_type (Muso doesn't expose it); the Muso release year wins when present.
  *
  * @param array<string,mixed>      $album      Partial Muso album entry.
- * @param array<string,mixed>|null $resolution sn_spotify_album_for_track() output.
+ * @param array<string,mixed>|null $resolution sn_spotify_album_for_track() output,
+ *                                             or the stored entry it last gave.
  * @return array<string,mixed> The merged entry.
  */
 function sn_discography_merge_spotify( $album, $resolution ) {
@@ -77,10 +79,11 @@ function sn_discography_merge_spotify( $album, $resolution ) {
 
 /**
  * Run a full discography sync. Fails closed (preserves last-good) on any Muso
- * error or empty result.
+ * error or empty result. A Spotify failure keeps that release's stored Spotify
+ * fields and is stored as the last error.
  *
- * @return bool True if the store was refreshed with new entries; false if the
- *              source failed and the prior store was preserved.
+ * @return bool True if the store was refreshed with new Muso credits; false if
+ *              Muso failed and the prior store was preserved.
  */
 function sn_discography_run_sync() {
 	$items = sn_muso_fetch_credits();
@@ -103,20 +106,27 @@ function sn_discography_run_sync() {
 	}
 
 	$spotify_on = (bool) sn_spotify_config();
+	$before     = array_column( (array) sn_discography_get()['entries'], null, 'id' );
+	$failures   = array();
 
 	$entries = array();
 	foreach ( $albums as $album ) {
 		$track_id = (string) ( $album['spotify_track_id'] ?? '' );
 		if ( $spotify_on && '' !== $track_id ) {
 			$resolution = sn_spotify_album_for_track( $track_id );
-			$album      = sn_discography_merge_spotify( $album, $resolution );
+			if ( is_wp_error( $resolution ) ) {
+				$failures[] = $resolution->get_error_message();
+				$had        = $before[ (string) ( $album['id'] ?? '' ) ] ?? array();
+				$resolution = empty( $had['spotify_id'] ) ? null : $had;
+			}
+			$album = sn_discography_merge_spotify( $album, $resolution );
 		}
 		// Drop the internal-only resolution hint before persisting.
 		unset( $album['spotify_track_id'] );
 		$entries[] = sn_discography_normalize_entry( $album );
 	}
 
-	sn_discography_set( $entries, time(), '' );
+	sn_discography_set( $entries, time(), $failures ? sprintf( 'Spotify failed for %d of %d releases. First error: %s', count( $failures ), count( $albums ), $failures[0] ) : '' );
 	return true;
 }
 

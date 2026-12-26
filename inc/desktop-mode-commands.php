@@ -48,7 +48,7 @@ add_action( 'init', function() {
 		array( 'slug' => 'sn-cmd-nav-login',        'label' => 'SN: Open Login',        'description' => 'Custom login URL + emergency unlock.',             'icon' => 'dashicons-lock' ),
 		array( 'slug' => 'sn-cmd-nav-cloudflare',   'label' => 'SN: Open Cloudflare',   'description' => 'CF API token + zone + auto-purge config.',         'icon' => 'dashicons-cloud' ),
 		array( 'slug' => 'sn-cmd-nav-rss',          'label' => 'SN: Open RSS',          'description' => 'Subscriber tracking + recent feed requests.',      'icon' => 'dashicons-rss' ),
-		array( 'slug' => 'sn-cmd-nav-reading-time', 'label' => 'SN: Open Reading Time', 'description' => 'Legacy reading-time-string cleanup tool.',         'icon' => 'dashicons-clock' ),
+		array( 'slug' => 'sn-cmd-nav-reading-time', 'label' => 'SN: Open Reading Time', 'description' => 'Opens the Content tab.',                           'icon' => 'dashicons-clock' ),
 
 		// Info (read from localized data → toast).
 		array( 'slug' => 'sn-cmd-version-theme',  'label' => 'SN: Theme version',  'description' => 'Show current theme version + GitHub-latest comparison.',  'icon' => 'dashicons-admin-appearance' ),
@@ -69,7 +69,6 @@ add_action( 'init', function() {
 		// (glance = widget/badge, one-shot = command, review/config = iframe).
 		array( 'slug' => 'sn-cmd-health-scan',    'label' => 'SN: Run health scan',      'description' => 'Run the full check suite now instead of waiting on the 24h cache.',        'icon' => 'dashicons-heart' ),
 		array( 'slug' => 'sn-cmd-insights-scan',  'label' => 'SN: Run insights scan',    'description' => 'Refresh the AI insights corpus scan now.',                                  'icon' => 'dashicons-lightbulb' ),
-		array( 'slug' => 'sn-cmd-narration',      'label' => 'SN: Run narration',        'description' => 'Regenerate the analytics narration now.',                                   'icon' => 'dashicons-format-chat' ),
 		array( 'slug' => 'sn-cmd-prune-tags',     'label' => 'SN: Prune unused tags',    'description' => 'Delete tags with zero published posts.',                                    'icon' => 'dashicons-tag' ),
 		array( 'slug' => 'sn-cmd-anchor-sweep',   'label' => 'SN: Sweep anchors',        'description' => 'Ask the provenance Worker to upgrade pending Bitcoin anchors now.',         'icon' => 'dashicons-admin-links' ),
 
@@ -122,8 +121,8 @@ add_action( 'init', function() {
  * COMMAND IMPLEMENTATIONS
  *
  * Pure functions returning array (success payload) or WP_Error. Only the
- * impls with live callers remain: snt_cmd_impl_force_check (dashboard
- * button + ability) and snt_cmd_impl_rss_stats (abilities-content). The
+ * impls with live callers remain: snt_cmd_impl_force_check (the Updates
+ * screen, the admin bar and an ability) and snt_cmd_impl_rss_stats (abilities-content). The
  * purge-caches / clear-overrides siblings were deleted in v9.75.0 — their
  * ability execute callbacks apply the sn_*_result filters directly, and
  * the legacy /cmd/* REST routes that once shared them left in v7.0.0.
@@ -134,7 +133,7 @@ add_action( 'init', function() {
 
 /**
  * Force-check: clear all "is there a new version?" caches. Single source of
- * truth — the admin dashboard's force-check button handler also calls this.
+ * truth for every caller.
  *
  * v4.1.1 (D-01): The GHA runs cache (deploy history) is intentionally NOT
  * cleared here. Clearing it would force a 60/h GitHub API request without

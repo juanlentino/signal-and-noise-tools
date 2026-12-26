@@ -7,11 +7,9 @@
  * two-column shell: the intro, the Credentials form (`sn_action=cf_save`,
  * fields `sn_cf_token` / `sn_cf_zone`, each locked to a disabled input by its
  * wp-config constant), the folded Post-purge probes table, and in the rail the
- * cache status box, the Purge Everything Now card (`sn_action=cf_purge_now`,
- * disabled until configured) and the Cloudways purge status. Same readings
- * (the token, the zone, SN_CF_LAST_PURGE_OPT, SN_CF_PROBE_LOG_OPT,
- * SNT_CW_LAST_PURGE_OPT), same forms, same handlers; the kit's parts instead
- * of wp-admin's, on two rows of paired boxes since 17.4.1 (#1573).
+ * cache status box. Same readings (the token, the zone, SN_CF_LAST_PURGE_OPT,
+ * SN_CF_PROBE_LOG_OPT), same forms, same handlers; the kit's parts instead of
+ * wp-admin's, on two rows of paired boxes since 17.4.1 (#1573).
  *
  * 2026-10-16 (leaf anatomy, docs/kit-leaf-anatomy.md): a Status card leads
  * (one status line; the analytics-token warning hoisted out of Credentials),
@@ -41,11 +39,6 @@ function cloudflare_data() {
 	$zone       = function_exists( 'sn_cf_get_zone' ) ? (string) sn_cf_get_zone() : '';
 	$last_purge = defined( 'SN_CF_LAST_PURGE_OPT' ) ? get_option( SN_CF_LAST_PURGE_OPT, array() ) : array();
 	$probe_log  = defined( 'SN_CF_PROBE_LOG_OPT' ) ? get_option( SN_CF_PROBE_LOG_OPT, array() ) : array();
-	$cloudways  = null;
-	if ( function_exists( 'sn_cloudways_is_configured' ) && sn_cloudways_is_configured() ) {
-		$cloudways = defined( 'SNT_CW_LAST_PURGE_OPT' ) ? get_option( SNT_CW_LAST_PURGE_OPT, array() ) : array();
-		$cloudways = is_array( $cloudways ) ? $cloudways : array();
-	}
 	// The mask never degrades to the raw token: without the masker, four dots.
 	$obscured = function_exists( 'sn_mask_secret' ) ? (string) sn_mask_secret( $token ) : ( '' === $token ? '' : '••••' );
 	return array(
@@ -61,7 +54,6 @@ function cloudflare_data() {
 		'last_purge'      => is_array( $last_purge ) ? $last_purge : array(),
 		'is_configured'   => function_exists( 'sn_cf_is_configured' ) && sn_cf_is_configured(),
 		'probe_log'       => is_array( $probe_log ) ? $probe_log : array(),
-		'cloudways'       => $cloudways,
 	);
 }
 

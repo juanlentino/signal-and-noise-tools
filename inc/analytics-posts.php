@@ -59,26 +59,6 @@ function sn_analytics_posts_local_day( $ts ) {
 }
 
 /**
- * Age of a post in whole SITE-LOCAL calendar days — the unit `by_dol` is keyed
- * in, so "views at age N" and the leaderboard's day-N bucket agree. A 24h
- * count read a note published yesterday evening as age 0 while its rows sat
- * under day 1, and the hero said "no recorded views yet" (#1200).
- *
- * @param int $publish_ts Publish moment (0 = unknown -> age 0).
- * @param int $now        The reference moment.
- * @return int
- */
-function sn_analytics_posts_age( $publish_ts, $now ) {
-	$publish_ts = (int) $publish_ts;
-	if ( $publish_ts <= 0 ) {
-		return 0;
-	}
-	$pub = strtotime( sn_analytics_posts_local_day( $publish_ts ) . ' 00:00:00 UTC' );
-	$cur = strtotime( sn_analytics_posts_local_day( (int) $now ) . ' 00:00:00 UTC' );
-	return max( 0, (int) round( ( $cur - $pub ) / DAY_IN_SECONDS ) );
-}
-
-/**
  * Re-index a calendar-day series to day-of-life (publish day = 0). Days before
  * publish are dropped; gap days are simply absent (not zero-filled).
  *

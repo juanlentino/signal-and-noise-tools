@@ -174,7 +174,7 @@ function snt_deploy_runs_at( $runs ) {
 /**
  * The answer to a call that may not clear the template overrides, or null when
  * it may. Clearing them is for a person in wp-admin: a call signed by an
- * Application Password is told so. The dry run of sn-apply asks this too.
+ * Application Password is told so.
  *
  * @return WP_Error|null
  */

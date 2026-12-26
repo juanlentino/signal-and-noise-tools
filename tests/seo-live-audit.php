@@ -50,7 +50,8 @@ function is_singular( $t = '' ) { return false; }
 function is_feed() { return false; }
 function is_wp_error( $x ) { return false; }
 function home_url( $p = '' ) { return 'https://x.test' . $p; }
-function sn_setting( $k, $d = '' ) { return $d; }
+function sn_setting( $k, $d = '' ) { return $GLOBALS['__set'][ $k ] ?? $d; }
+function content_url( $p = '' ) { return 'https://x.test/wp-content' . $p; }
 function get_bloginfo( $k ) { return 'Juan Lentino'; }
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_url( $s ) { return (string) $s; }
@@ -187,6 +188,11 @@ foreach ( array( 'tags' => 'https://x.test/notes/tags/', 'tag' => 'https://x.tes
 	ok( is_array( $bc ) && ( 'tag' === $view ? 'AI & music' : 'Tags' ) === $bc['itemListElement'][2]['name'], "$view: the breadcrumb names the page by its raw name (no texturized &#038;)" );
 	ok( is_array( $bc ) && 3 === count( $bc['itemListElement'] ) && 'https://x.test/notes/' === $bc['itemListElement'][1]['item'] && $url === $bc['itemListElement'][2]['item'], "$view: Home, Notes, then this page" );
 }
+$GLOBALS['__set'] = array( 'og.default_image_url' => 'https://img.example/card.png', 'og.card_width' => 1000, 'og.card_height' => 500 );
+ob_start();
+$og();
+ok( 1 === preg_match( '~og:image:width" content="1200">\s*<meta property="og:image:height" content="630">~', (string) ob_get_clean() ), 'an image that cannot be measured is declared 1200 by 630, whatever the stored settings hold' );
+$GLOBALS['__set'] = array();
 $GLOBALS['__v'] = array( 'tags' => false, 'tag' => false );
 ok( function_exists( 'sn_seo_head_view_wanted' ) && ! sn_seo_head_view_wanted(), 'off these views (and off front, home, singular) nothing new is emitted' );
 ok( null === sn_schema_collection_page() && null === sn_schema_breadcrumb_list(), 'no CollectionPage or breadcrumb off the views' );

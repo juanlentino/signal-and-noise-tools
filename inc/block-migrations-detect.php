@@ -165,7 +165,7 @@ function snt_block_migrations_compute() {
 /**
  * Run the scan and cache the result in a user-scoped transient. Byte-identical
  * behavior to pre-10.29.0: this is now compute() + the write, unchanged for
- * every existing caller (the block-migrations-scan ability, the admin tab).
+ * every existing caller (the admin tab).
  *
  * @return array{candidates:array,counts:array{heading_hierarchy_skip:int,posts_affected:int},scanned_at:int}
  *

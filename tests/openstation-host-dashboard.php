@@ -739,7 +739,7 @@ namespace {
 	$os = new \OpenStation\App\Os();
 	$app->actions['door']( $st, $os, array( 'url' => 'https://example.test/wp-admin/update-core.php' ) );
 	ok( array( array( 'https://example.test/wp-admin/update-core.php', '', '' ) ) === $os->opened,
-		'an admin URL of this site opens as its own window -- the sn_force_update_check door still lands on update-core.php' );
+		'an admin URL of this site opens as its own window -- the Updates link still lands on update-core.php' );
 	$os = new \OpenStation\App\Os();
 	// 14.7.5: the FRONT END of this site is a door too (a window; the shell
 	// iframes it like a preview). A same-origin target=_blank relaunched the

@@ -173,13 +173,10 @@ function sn_analytics_signal_forecasts( $from, $to, $class = 'human', $opts = ar
 		}
 	}
 	if ( function_exists( 'sn_analytics_posts_lifecycle' ) && function_exists( 'sn_analytics_path_daily_series' ) && function_exists( 'wp_parse_url' ) ) {
-		$bundle = sn_analytics_posts_lifecycle();
-		$rows   = is_array( $bundle ) ? (array) ( $bundle['rows'] ?? array() ) : array();
-		$done   = 0;
-		$cap    = (int) ( $opts['decay_paths'] ?? 3 );
-		foreach ( $rows as $r ) {
-			if ( empty( $r['refresh_candidate'] ) ) { continue; }
-			$path = (string) wp_parse_url( (string) ( $r['permalink'] ?? '' ), PHP_URL_PATH );
+		$done = 0;
+		$cap  = (int) ( $opts['decay_paths'] ?? 3 );
+		foreach ( (array) sn_analytics_posts_lifecycle() as $r ) {
+			$path = (string) wp_parse_url( $r['permalink'], PHP_URL_PATH );
 			if ( '' === $path ) { continue; }
 			$sig = sn_analytics_forecast_of( 'path:' . $path, $path, sn_analytics_series_on_days( (array) sn_analytics_path_daily_series( $path, $hist_from, (string) $to ), $site_days ), $hist_from, $to, $opts );
 			if ( $sig ) {

@@ -69,7 +69,7 @@ function sn_rights_evidence_retract_confirm( $label ) {
  * @return string Plain text.
  */
 function sn_rights_evidence_status_line() {
-	$held    = sn_rights_evidence_held( false );
+	$held    = sn_rights_evidence_held();
 	$review  = array_keys( sn_rights_evidence_pending() );
 	$backlog = sn_rights_evidence_backlog();
 	$next    = wp_next_scheduled( SN_RIGHTS_EVIDENCE_HOOK );
@@ -90,7 +90,7 @@ function sn_rights_evidence_status_line() {
  */
 function sn_rights_evidence_control_months() {
 	$out = array_fill_keys( array_keys( sn_rights_evidence_pending() ), 'review' );
-	foreach ( sn_rights_evidence_held( false ) as $ym ) {
+	foreach ( sn_rights_evidence_held() as $ym ) {
 		$out[ $ym ] = 'held';
 	}
 	ksort( $out );
@@ -166,7 +166,7 @@ function sn_admin_render_rights_evidence() {
 		}
 		echo '</div>';
 	}
-	if ( ! $can && sn_rights_evidence_held( false ) ) {
+	if ( ! $can && sn_rights_evidence_held() ) {
 		echo '<p class="sn-field-helper">Lift appears once the provenance worker is set up and the sensor answers: a month that cannot be composed stays held.</p>';
 	}
 	sn_admin_render_rights_evidence_retract();

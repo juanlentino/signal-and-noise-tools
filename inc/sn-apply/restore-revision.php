@@ -87,7 +87,8 @@
  *
  * ── The write step ──
  *
- * snt_sn_apply_write_restore_revision() below, in order:
+ * snt_sn_apply_write_restore_revision() below refuses a scheduled post whose
+ * time has passed or is under a minute away. Then, in order:
  *   1. Compute the diff (snt_sn_apply_revision_diff(), read-only) BEFORE
  *      anything writes — after the restore, live-vs-revision would show no
  *      difference at all.
@@ -430,6 +431,12 @@ function snt_sn_apply_apply_staged_meta_for_post( $post_id ) {
 function snt_sn_apply_write_restore_revision( $post_id, $revision_id, $apply_staged_meta ) {
 	$post_id     = (int) $post_id;
 	$revision_id = (int) $revision_id;
+
+	// First, so a refused restore leaves no snapshot and applies no staged meta.
+	$overdue = snt_sn_apply_schedule_overdue_error( get_post( $post_id ) );
+	if ( $overdue ) {
+		return $overdue;
+	}
 
 	// Step 1: compute the diff BEFORE writing anything — after the restore,
 	// live-vs-revision would show no difference at all.

@@ -3,26 +3,18 @@
  * Native window leaf: AI → Models & Budget (apps/sn-dashboard/parts/leaves/ai-models-budget.php).
  *
  * The oracle is the classic leaf (inc/admin-forms/ai-settings.php): the kit
- * form must carry the same field names and the same two sn_action values
- * (ai_settings_save, ml_embed_compare — the second given its own os-action
- * per the port map rather than reusing the field name), the same spend /
- * by-feature readout, the same embeddings-token status, and the same
- * TF-IDF-vs-embeddings comparison states, with none of wp-admin's markup.
+ * form must carry the same field names and the same sn_action value
+ * (ai_settings_save), the same spend / by-feature readout and the same
+ * embeddings-token status, with none of wp-admin's markup.
  *
  * 2026-11: the ai_settings_save form moved to Settings › AI. Its assertions
  * are kept and read the form where it paints (mb_form_kit(),
- * mb_form_classic() below); the leaf is asserted to hold readings, the
- * comparison's one action, and the line saying where the settings went.
+ * mb_form_classic() below); the leaf is asserted to hold readings, no
+ * action, and the line saying where the settings went.
  *
  * Run: php tests/os-leaf-ai-models-budget.php
  */
 require_once __DIR__ . '/lib/os-leaf-harness.php';
-
-// get_transient() redeclared UNCONDITIONALLY so it is bound at compile time
-// (before the harness's guarded default runs) and can be driven from a global
-// — same pattern as tests/os-leaf-content-tags.php.
-$GLOBALS['__transients'] = array();
-function get_transient( $k ) { return $GLOBALS['__transients'][ $k ] ?? false; }
 
 // ── The leaf's own readers, stubbed the way the harness convention expects.
 $GLOBALS['__settings'] = array(
@@ -105,7 +97,7 @@ $form_k = mb_form_kit();
 $form_c = mb_form_classic();
 ok( array( 'theme_ai_alt_model', 'theme_ai_model', 'theme_ai_monthly_budget', 'theme_jev_credit', 'theme_jev_cycle_day' ) === snt_leaf_names( $form_k ) && snt_leaf_names( $form_c ) === snt_leaf_names( $form_k ), 'field names match the classic form: ' . implode( ',', snt_leaf_names( $form_k ) ) . ' (classic: ' . implode( ',', snt_leaf_names( $form_c ) ) . ')' );
 ok( array() === snt_leaf_names( $kit ) && array() === snt_leaf_names( $classic ), '2026-11: the leaf itself holds no field on either twin' );
-ok( array( 'ai_settings_save' ) === snt_leaf_actions( $form_k ) && array( 'ai_settings_save' ) === snt_leaf_actions( $form_c ) && array() === snt_leaf_actions( $kit ) && array() === snt_leaf_actions( $classic ), 'unconfigured: the form offers ai_settings_save alone, and the leaf offers no action (the comparison button is gated off), on both twins' );
+ok( array( 'ai_settings_save' ) === snt_leaf_actions( $form_k ) && array( 'ai_settings_save' ) === snt_leaf_actions( $form_c ) && array() === snt_leaf_actions( $kit ) && array() === snt_leaf_actions( $classic ), 'unconfigured: the form offers ai_settings_save alone, and the leaf offers no action, on both twins' );
 ok( array() === snt_leaf_classic_markers( $kit ), 'no wp-admin markup survives: ' . implode( ',', snt_leaf_classic_markers( $kit ) ) );
 ok( false !== strpos( $form_k, '<os-form' ) && false !== strpos( $form_k, 'os-action="post"' ) && false === strpos( $kit, '<os-form' ), 'the settings form is an os-form dispatching post, and the unconfigured leaf has no form' );
 ok( false !== strpos( $form_k, 'name="theme_ai_model"' ) && false !== strpos( $form_k, 'name="theme_ai_alt_model"' ) && false !== strpos( $form_k, 'name="theme_ai_monthly_budget"' ) && false === strpos( $form_k . $kit, 'name="sn_ml_embeddings_token"' ), '15.3.1: three classic fields survive as kit fields; the token field is the keyring\'s now: all four classic fields survive as kit fields' );
@@ -190,15 +182,12 @@ $GLOBALS['__spend']         = 0.0;
 $GLOBALS['__spend_by_feat'] = array();
 $GLOBALS['__settings']['theme.ai_monthly_budget'] = 0;
 
-// ── Embeddings configured but not run yet: the comparison section and its
-// button appear, and the second action is now offered alongside the first.
+// ── Embeddings configured: the status alone, and still no action.
 $GLOBALS['__embed_token']      = 'a-real-token-value';
 $GLOBALS['__embed_configured'] = true;
 $classic = snt_leaf_classic_html( 'sn_admin_render_ai_settings_form' );
 $kit     = snt_leaf_paint( 'ai', 'models-budget' );
-ok( array( 'ml_embed_compare' ) === snt_leaf_actions( $kit ) && snt_leaf_actions( $classic ) === snt_leaf_actions( $kit ), 'configured: the comparison is the leaf\'s one action, on both twins: ' . implode( ',', snt_leaf_actions( $kit ) ) );
-ok( 1 === preg_match( '#<form method="post" action="https://example\.test/wp-admin/admin-post\.php\?_wpnonce=nonce-sn_ml_embed_compare"><input type="hidden" name="action" value="sn_ml_embed_compare"><p><button type="submit" class="button">Run comparison</button></p></form>#', $classic ) && 1 === substr_count( $classic, '<form' ), 'classic: Run comparison is its own form with its own nonce (it was a second button inside the settings form), the only form on the leaf' );
-ok( false !== strpos( $kit, 'Not run yet' ) && false !== strpos( $kit, 'Run comparison' ), 'configured, not run yet: the runner prompt and button paint' );
+ok( array() === snt_leaf_actions( $kit ) && array() === snt_leaf_actions( $classic ) && false === strpos( $kit . $classic, '<form' ), 'configured: the leaf offers no action and no form, on both twins' );
 ok( false === strpos( $kit, 'a-real-token-value' ) && false !== strpos( $kit, '>set</os-badge>' ) && false !== strpos( $kit, 'Settings › Accounts and connections' ), '15.3.1: the token is never on the leaf; a set badge and the door to the keyring are' );
 ok( false !== strpos( $kit, 'Configured' ), 'the embeddings-token status pill reads Configured' );
 ok( false !== strpos( $kit, '<os-badge tone="success">Workers AI token set</os-badge>' ) && 1 === preg_match( '#<os-disclosure heading="Workers AI token" hint="Set" data-snt-fold#', $kit ), 'anatomy, token set: the chip reads set and its Setup fold stays closed' );
@@ -220,9 +209,8 @@ foreach ( $__cases as $__c ) {
 	ok( false !== strpos( $__k, $__c[2] ) && false !== strpos( $__cl, $__c[2] ), "set {$__c[0]}, built {$__c[1]}: both twins state what readers see" );
 }
 unset( $GLOBALS['__settings']['ml.related_source'], $GLOBALS['__options']['snt_ml_corpus_meta'] );
-ok( strpos( $kit, '>Configured</os-badge>' ) > strpos( $kit, 'heading="TF-IDF vs embeddings"' ) && strpos( $kit, '>Configured</os-badge>' ) < strpos( $kit, 'Not run yet' ), '17.4.1: configured, the status notice is the lead of the comparison box' );
 $row2 = substr( $kit, (int) strrpos( $kit, snt_leaf_row() ) );
-ok( 3 === substr_count( $kit, snt_leaf_row() ) && 1 === preg_match( '#<os-card><os-section heading="Jev#', $row2 ) && false !== strpos( $row2, 'heading="TF-IDF vs embeddings"' ), '17.4.1: configured with no result, the short comparison box sits beside the Jev box on row two' );
+ok( 3 === substr_count( $kit, snt_leaf_row() ) && 1 === preg_match( '#<os-card><os-section heading="Jev#', $row2 ) && 1 === preg_match( '#<os-section heading="Semantic embeddings"[^>]*><os-notice tone="success".*?>Configured</os-badge>#', $row2 ) && 1 === substr_count( $kit, 'heading="Semantic embeddings"' ), 'configured: the status sits in its own Semantic embeddings box, beside the Jev box on the last row' );
 
 // ── Embeddings NOT configured, and no Cloudflare account ID: the pill must
 // tell the operator to set the account id, not claim they are "Not configured."
@@ -246,43 +234,6 @@ ok(
 	&& false !== strpos( $classic, 'the Workers AI token is not set' ) && false === strpos( $classic, 'no Cloudflare account ID' ),
 	'account id present, not configured: both twins name the missing token, never a bare "Not configured."'
 );
-$GLOBALS['__embed_configured'] = true;
-$GLOBALS['__embed_account_id'] = '';
-
-// ── Comparison run: failure.
-$GLOBALS['__transients']['snt_ml_embed_compare'] = array( 'ok' => false, 'error' => 'Cloudflare account ID missing.' );
-$kit = snt_leaf_paint( 'ai', 'models-budget' );
-ok( false !== strpos( $kit, 'Cloudflare account ID missing.' ) && false !== strpos( $kit, 'tone="warning"' ), 'a failed comparison shows its error in a warning notice' );
-
-// ── Comparison run: success, with divergence.
-$GLOBALS['__transients']['snt_ml_embed_compare'] = array(
-	'ok'     => true,
-	'result' => array(
-		'recommended' => 'centered',
-		'scope'       => array( 'embedded_total' => 40, 'scored_sources' => 35, 'scheduled_in_centroid' => 5 ),
-		'variants'    => array(
-			'raw'      => array( 'divergence' => 0.2, 'hub' => array( 'hub_share' => 0.1, 'top_count' => 2, 'sources' => 35, 'distinct_targets' => 6 ) ),
-			'centered' => array( 'divergence' => 0.82, 'hub' => array( 'hub_share' => 0.42, 'top_count' => 3, 'sources' => 35, 'distinct_targets' => 9 ) ),
-		),
-		'divergent'   => array(
-			array( 'title' => 'Note A', 'only_embedding' => array( array( 'title' => 'Note B' ) ) ),
-		),
-	),
-);
-$kit = snt_leaf_paint( 'ai', 'models-budget' );
-ok( false !== strpos( $kit, '40 notes embedded' ) && false !== strpos( $kit, 'Centered (recommended)' ), 'a successful comparison shows the scope line and marks the recommended variant' );
-ok( false === strpos( (string) substr( $kit, (int) strpos( $kit, 'heading="TF-IDF vs embeddings"' ) ), '<os-disclosure' ) && false !== strpos( $kit, 'note has a pair TF-IDF does not find' ) && false !== strpos( $kit, 'Found only by embeddings' ) && false === strpos( $kit, 'more, the list is capped' ), '17.4.1: the divergent pairs are a ledger under their count line, no fold, no "+N more" under the cap' );
-// 27 divergent notes: the table holds 25, the line says +2 more.
-$GLOBALS['__transients']['snt_ml_embed_compare']['result']['divergent'] = array_fill( 0, 27, array( 'title' => 'Note A', 'only_embedding' => array( array( 'title' => 'Note B' ) ) ) );
-$kit = snt_leaf_paint( 'ai', 'models-budget' );
-ok( false !== strpos( $kit, '27 notes have pairs' ) && 25 === substr_count( $kit, '&quot;note&quot;:&quot;Note A&quot;' ) && false !== strpos( $kit, '+2 more, the list is capped.' ), '17.4.1: over the cap, 25 rows paint and the "+2 more" line says so' );
-ok( 2 === substr_count( $kit, snt_leaf_row() ) && strpos( $kit, 'heading="TF-IDF vs embeddings"' ) > strrpos( $kit, '</os-card></os-grid>' ) && strpos( $kit, 'heading="TF-IDF vs embeddings"' ) > strpos( $kit, 'heading="Jev' ), '17.4.1: with a result on the leaf the ledger box stands alone at full width under the Jev box' );
-
-// ── Comparison run: success, no divergence.
-$GLOBALS['__transients']['snt_ml_embed_compare']['result']['divergent'] = array();
-$kit = snt_leaf_paint( 'ai', 'models-budget' );
-ok( false !== strpos( $kit, 'No divergence at all' ), 'a successful comparison with nothing divergent says so, and argues against adopting a hosted model' );
-
 // ── 17.3.x: the platform-reported box, under the estimate and before the Jev
 // meter, in the leaf's own right column. Read between its heading and the
 // next section so the estimate's "$0.00" cannot satisfy or spoil a pin.
@@ -292,8 +243,7 @@ function platform_box( $html ) {
 	$end = strpos( $html, '</os-section>', $start );
 	return substr( $html, $start, $end - $start );
 }
-$GLOBALS['__transients'] = array();
-$GLOBALS['__embed_configured'] = false;
+$GLOBALS['__embed_account_id'] = '';
 $GLOBALS['__embed_token']      = '';
 // (a) both keyring rows absent: the box paints, both rows say not set, no figure.
 $kit = snt_leaf_paint( 'ai', 'models-budget' );

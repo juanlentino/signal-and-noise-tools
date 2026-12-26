@@ -1,7 +1,7 @@
 <?php
 /**
  * Standalone tests for near-duplicate cousin detection (v10.16.0):
- * inc/ml-cousins.php + the signal-noise/near-duplicate-scan ability.
+ * inc/ml-cousins.php, the kernel behind sn-scan's near_duplicate.
  *
  * Fixture design notes (per the repo's stub-drift + echo-testing rules):
  *   - get_posts() FILTERS the registry by post_type + post_status and
@@ -169,36 +169,6 @@ ok( 0.3 === $lo_clamp['threshold'], 'threshold 0.1 clamps UP to the 0.3 floor' )
 ok( 2 === $lo_clamp['pair_count'], 'clamped floor still finds exactly the two designed pairs (partitioned vocab: cross-group cosine is 0)' );
 $hi_clamp = snt_ml_cousin_pairs( 5 );
 ok( 0.95 === $hi_clamp['threshold'] && 1 === $hi_clamp['pair_count'], 'threshold 5 clamps DOWN to the 0.95 ceiling' );
-
-// ─── Ability registration + wrapper delegation ───────────────────────
-$GLOBALS['__abilities'] = array();
-function wp_register_ability( $slug, $args ) { $GLOBALS['__abilities'][ $slug ] = $args; }
-foreach ( $GLOBALS['__test_actions']['wp_abilities_api_init'] ?? array() as $cb ) { $cb(); }
-
-$a = $GLOBALS['__abilities']['signal-noise/near-duplicate-scan'] ?? null;
-ok( is_array( $a ), 'signal-noise/near-duplicate-scan is registered' );
-ok( 'snt_ability_perm_read_corpus' === ( $a['permission_callback'] ?? '' ), 'ability gates on edit_others_posts (corpus READ tier)' );
-ok( 'tools' === ( $a['category'] ?? '' ), 'ability sits in the tools category' );
-ok( true === ( $a['meta']['annotations']['readonly'] ?? false )
-	&& false === ( $a['meta']['annotations']['destructive'] ?? true )
-	&& true === ( $a['meta']['annotations']['idempotent'] ?? false ), 'annotated readonly + non-destructive + idempotent' );
-ok( 'object' === ( $a['input_schema']['type'] ?? null ) && array() === ( $a['input_schema']['default'] ?? null ), 'input is an object with a top-level default: the bodyless-GET contract' );
-ok( array( 'threshold' ) === array_keys( $a['input_schema']['properties'] ?? array() ),
-	'threshold is the ONLY input — no post_type param this release' );
-$t = $a['input_schema']['properties']['threshold'] ?? array();
-ok( 'number' === ( $t['type'] ?? '' ) && 0.3 === ( $t['minimum'] ?? 0 ) && 0.95 === ( $t['maximum'] ?? 0 ) && 0.6 === ( $t['default'] ?? 0 ),
-	'threshold schema pins number 0.3..0.95 default 0.6' );
-ok( false === ( $a['input_schema']['additionalProperties'] ?? true ), 'input schema rejects unknown properties' );
-$out_keys = array_keys( $a['output_schema']['properties'] ?? array() );
-ok( array( 'ok', 'pairs', 'pair_count', 'threshold', 'posts_scanned', 'truncated', 'scanned_at' ) === $out_keys,
-	'output schema documents the exact envelope keys' );
-
-// Wrapper delegation: null input (bodyless GET) and an explicit threshold.
-$w = snt_ability_corpus_near_duplicate_scan( null );
-ok( is_array( $w ) && 2 === $w['pair_count'] && 0.6 === $w['threshold'], 'wrapper on null input (bodyless GET) runs the default scan' );
-$w = snt_ability_corpus_near_duplicate_scan( array( 'threshold' => 0.95 ) );
-ok( is_array( $w ) && 1 === $w['pair_count'] && 0.95 === $w['threshold'], 'wrapper threads an explicit threshold' );
-ok( array( 3, 4 ) === pair_ids( $w['pairs'][0] ), 'ability output carries the same pair shape as the impl' );
 
 echo "\nGroup: no PHP notices/warnings anywhere in the suite\n";
 ok( array() === $GLOBALS['__php_errors'], 'zero notices/warnings/deprecations raised: ' . implode( ' | ', $GLOBALS['__php_errors'] ) );

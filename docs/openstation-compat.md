@@ -229,8 +229,6 @@ absent.
 | `desktop_mode_is_enabled()` | `openstation_is_enabled()` | `includes/helpers.php` |
 | `desktop_mode_ai_ability_tool_name()` | `openstation_ai_ability_tool_name()` | `includes/ai-copilot/abilities.php` |
 | *(none — postdates the rename)* | `openstation_register_station_home_card()` | `includes/station-home/cards.php` |
-| *(not consumed pre-rename)* | `openstation_get_os_settings()` | `includes/os-settings.php` |
-| *(not consumed pre-rename)* | `openstation_save_os_settings()` | `includes/os-settings.php` |
 | *(not consumed pre-rename)* | `openstation_content_changes_record()` | `includes/content-changes.php`, documented **Stable** in the upstream hook reference ("Content-change realtime layer", the recorder for a plugin's own mutation paths). Called since #1621 from `inc/ai-alt-text-suggest.php` (attachment/updated after the alt-text meta write) and `inc/ai-orphan-suggest.php` (attachment/deleted after `wp_delete_attachment()`), both behind `function_exists`: the realtime layer has no post-meta publisher and records nothing on `delete_attachment`, so the Media Library window never learned of either write. |
 | *(not consumed pre-rename)* | `openstation_register_desktop_theme()` | `includes/desktop-themes/registry.php`, read at v1.1.13. Called directly, behind `function_exists`, from `inc/openstation-desktop-theme.php` on `init` at 10: after OpenStation registers Legacy at 5 and before `openstation_register_desktop_theme_wallpapers()` turns registered themes' wallpapers into picks on `init` at 20 (`includes/desktop-themes/wallpapers.php`). At 20 that registrar runs first, because `desktop-mode` sorts ahead of this plugin in `active_plugins`, and the theme's wallpapers never reach the picker. The "Signal through noise" theme (owner-approved 2026-10-12): its tokens are only brand constants (meshes, holo, gradients, and the pink and purple literals no setting writes, text colors excepted) and `--os-titlebar-font`, and it ships no `recommendedOsSettings`; `tests/openstation-desktop-theme.php` pins both, and re-derives the constants from an OpenStation tree when `SNT_OPENSTATION_SRC` names one. Activation is per user (`desktopTheme` in the `desktop_mode_os_settings` user meta, synced over REST; localStorage only caches it), keyed by the flattened slug `sn-signal-through-noise`. |
 | *(not consumed pre-rename)* | `openstation_request_needs_admin_modules()` | `desktop-mode.php` at v1.1.13, the gate Legacy registers behind (`includes/desktop-themes/builtin.php` hooks `openstation_register_builtin_desktop_themes()` only when it is true). The theme skips registering when it returns false, so a public page never sanitizes the manifest. |
@@ -242,16 +240,6 @@ signature).
 **The sixth row has no old name.** Station Home shipped in upstream v1.1.2
 (PR #625), *after* the rename, so `openstation_register_station_home_card()`
 never had a `desktop_mode_*` twin.
-
-**Rows seven and eight are called directly, not wrapped.**
-`inc/desktop-mode-nav-ids.php` carries a user's placement preference from the
-auto-imported menu ids (`toplevel_page_sn-theme-options`,
-`toplevel_page_sn-analytics`) to the app ids (`sn-dashboard`, `sn-analytics`)
-once per site, on `admin_init` at priority 20 behind the option
-`snt_os_nav_id_migration`. It reads through the getter (a fully shaped,
-sanitized array) and writes through the saver (sanitize-and-REPLACE, the
-same path a save from OS Settings takes), and does nothing while either
-function is absent. The app entries the carry targets only exist on 1.1.6+.
 
 (A seventh single-name wrapper, `snt_os_register_desktop_theme()`, existed
 v13.7.0–v13.7.5: the "Signal & Noise" desktop-theme arc, dropped whole by
@@ -506,17 +494,14 @@ Cmd+K listed `SN: Purge all caches`, `SN: Clear template overrides` and
 `SN: Force-check updates` twice (measured 2026-09-20 on 1.1.10). The harvested
 copy also fed back through the wp-admin `.notice` strip into the shell body,
 carried no `description` or `aiCallable`, and turned every classic navigation
-command (`navigateTo()` is `window.location.assign`) into a top-frame load
-that rebooted the station. In a block-editor window the iframe bridge made a
-third, eager copy. The hoist, the harvest and their filters
+command the script then had into a top-frame load that rebooted the station.
+In a block-editor window the iframe bridge made a third, eager copy. The hoist,
+the harvest and their filters
 (`openstation_command_palette_contributors_hoisted`,
 `openstation_command_palette_family`,
 `openstation_command_palette_contributor_owns_screen`) are all Experimental;
-the request predicate is the documented gate. The replayed-document guard in
-`assets/command-palette.js` (`executeAbility()`) stays as a harmless guard for
-a site where another plugin's hoist still replays the script; it is no longer
-the mechanism the shell relies on. Pinned in
-`tests/command-palette-localize.php` (Test 4).
+the request predicate is the documented gate. Pinned in
+`tests/command-palette.php` (Test 1).
 
 Keep the two palette surfaces apart:
 
@@ -841,7 +826,7 @@ keeps `method="post"` and keeps its `action` on the classic page URL, with no
 target, so the download is a navigation in the same window: an attachment
 never leaves the desktop, where `target="_blank"` relaunched the installed
 PWA as an empty window behind the save dialog (until 2026-10-25). This
-is the export's counterpart to host one's `sn_force_update_check` door:
+is the export's counterpart to host one's door to `update-core.php`:
 faithful means the destination still happens, not that the mechanism is
 identical.
 

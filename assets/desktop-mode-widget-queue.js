@@ -262,14 +262,12 @@
 
 		// Cadence (phase 2, 2026-10-12): every cluster (notes under 2 days
 		// apart) and every gap (over 7 days), one sentence each from the
-		// server, the word first so the amber is never the only cue. A payload
-		// from before the rule paints its single gap (23.8.0) the same way.
+		// server, the word first so the amber is never the only cue.
 		// Each line links to where the queue is fixed; a gap offers Planned.
 		var scheduledUrl = ( window.snDesktopData && window.snDesktopData.pages && window.snDesktopData.pages.scheduled ) || '';
-		var legacy = data.gap && typeof data.gap.from_label === 'string' ? data.gap : null;
 		var warns = Array.isArray( data.cadence )
 			? data.cadence.filter( function( w ) { return w && typeof w.text === 'string'; } )
-			: legacy ? [ { kind: 'gap', from: legacy.from, to: legacy.to, text: 'Gap: no note ' + legacy.from_label + ( legacy.to_label && legacy.to_label !== legacy.from_label ? ' to ' + legacy.to_label : '' ) } ] : [];
+			: [];
 		warns.slice( 0, CADENCE_LINES ).forEach( function( w ) { wrap.appendChild( warnLine( w, scheduledUrl, wrap ) ); } );
 		if ( warns.length > CADENCE_LINES ) {
 			wrap.appendChild( el( 'p', { style: 'margin:2px 0 0;font-size:11px;color:var(--os-ui-color-text-subtle, rgba(255,255,255,.6));', text: '+' + ( warns.length - CADENCE_LINES ) + ' more in Scheduled' } ) );

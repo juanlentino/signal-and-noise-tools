@@ -7,7 +7,7 @@
  *
  * Why it exists: twelve guards enumerated `inc/*.php`, which is the TOP of inc/
  * and nothing below it. 86 files - 17% of the tree - live in packages
- * (inc/sn-apply/, inc/mcp/, inc/content-migrations/, inc/admin-forms/,
+ * (inc/sn-apply/, inc/mcp/, inc/admin-forms/,
  * inc/admin-post-actions/, inc/ai-bootstrap/) and were invisible to all of
  * them. None of the guards announced the narrowing: fieldset-actions-inline.php
  * printed "PASS: no banned inline styles in inc/*.php" with a live violation
@@ -419,7 +419,7 @@ if ( ! function_exists( 'snt_test_insights_src' ) ) {
 	/**
 	 * The source of inc/insights.php AND its three parts files, for suites that
 	 * pin the module's text. Split 2026-10-14 (house line cap). Named, not
-	 * globbed: insights-admin.php, insights-narration.php and the other
+	 * globbed: insights-admin.php and the other
 	 * insights-*.php files are separate modules. A missing file returns '' so
 	 * every presence pin goes red rather than passing on a partial read.
 	 *

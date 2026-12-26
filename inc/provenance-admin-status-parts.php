@@ -1,7 +1,7 @@
 <?php
 /**
  * Signal & Noise Tools: provenance-admin.php, the status reads, the URLs,
- * the two admin-post handlers and the REST route.
+ * the sweep's admin-post handler and the REST route.
  *
  * Split from inc/provenance-admin.php (house line cap, 2026-10-16); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -173,41 +173,6 @@ function sn_prov_admin_ledger_url() {
 	}
 	return "https://github.com/{$owner}/{$repo}";
 }
-
-/**
- * The admin-post redirect target back to Tools → Provenance, carrying the
- * re-anchor result flag.
- *
- * @param string $result 'ok' or 'fail'.
- * @return string
- */
-function sn_prov_admin_reanchor_url( $result ) {
-	return add_query_arg(
-		array(
-			'page'             => 'sn-theme-options',
-			'tab'              => 'tools',
-			'sub'              => 'provenance',
-			'sn_prov_reanchor' => $result,
-		),
-		admin_url( 'admin.php' )
-	);
-}
-
-/**
- * admin_post_sn_prov_reanchor handler: nonce + manage_options gated. Re-POSTs
- * the persisted genesis root via sn_prov_genesis_reanchor(), then redirects
- * back to the Provenance sub-tab with an ok|fail flag.
- */
-function sn_prov_admin_reanchor_handler() {
-	check_admin_referer( 'sn_prov_reanchor' );
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'Insufficient permissions.', 'signal-and-noise-tools' ), '', array( 'response' => 403 ) );
-	}
-	$ok = sn_prov_genesis_reanchor();
-	wp_safe_redirect( sn_prov_admin_reanchor_url( $ok ? 'ok' : 'fail' ) );
-	exit;
-}
-add_action( 'admin_post_sn_prov_reanchor', 'sn_prov_admin_reanchor_handler' );
 
 /**
  * admin_post_sn_prov_runsweep handler: nonce + manage_options gated. Triggers the

@@ -17,16 +17,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// v13.49.0. schedule_cron_event's delay ceiling, in seconds. Declared HERE
-// rather than reused from WP because this module is deliberately free of
-// WordPress constants — every gate in it loads under the standalone test
-// harness, where HOUR_IN_SECONDS does not exist. snt_cron_schedule_event_impl()
-// clamps to the same ceiling via HOUR_IN_SECONDS, and a test pins the two equal
-// so they cannot drift apart silently.
-const SNT_SN_APPLY_CRON_DELAY_MAX = 3600;
-
 // The rest of the module lives in three parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran, after the delay ceiling above.
+// loaded in the order it always ran.
 require_once __DIR__ . '/validation-fingerprint-parts.php';
 require_once __DIR__ . '/validation-gate2-types-parts.php';
 require_once __DIR__ . '/validation-gate2-parts.php';

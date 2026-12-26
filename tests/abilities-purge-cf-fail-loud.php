@@ -192,8 +192,6 @@ ok( true === ( $out['ok'] ?? null ) && 3 === ( $out['count'] ?? null ) && 1 === 
 require_once __DIR__ . '/lib/inc-population.php'; // the module and its three parts files (split 2026-10-16)
 $sys_src = snt_test_abilities_system_src();
 ok( false === strpos( $sys_src, 'Use after deploys' ) && false !== strpos( $sys_src, 'NOT needed after a deploy or a post save' ), 'S7.7 the description no longer tells an agent to purge after deploys' );
-$post_src = (string) file_get_contents( __DIR__ . '/../inc/admin-post-actions/system.php' ) . (string) file_get_contents( __DIR__ . '/../inc/admin-post-actions/cloudflare.php' );
-ok( 2 === substr_count( $post_src, "'template_overrides' => false, 'object_cache' => false, 'verified' => true" ), 'S7.8 a stale purge form post leaves Redis alone too' );
 
 // ─── S8: theme filter missing → WP_Error (unchanged regression pin) ─────
 $GLOBALS['__has_purge_filter'] = false;

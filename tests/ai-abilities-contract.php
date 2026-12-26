@@ -2,7 +2,7 @@
 /**
  * Contract accuracy of the AI abilities' Abilities-API metadata (v6.40.0 audit
  * fixes). The agent surface must not lie: generative + mutating calls are NOT
- * idempotent, the dead `concise` input is gone, and the insights schema declares
+ * idempotent, no generator takes a `concise` input, and the insights schema declares
  * the signal_summary key the impl returns.
  *
  * Run: php tests/ai-abilities-contract.php
@@ -35,9 +35,10 @@ ok( false === ( ann( 'signal-noise/ai-generate-og-card-title' )['idempotent'] ??
 $ex = ann( 'signal-noise/ai-generate-excerpt' );
 ok( false === ( $ex['idempotent'] ?? null ) && false === ( $ex['readonly'] ?? null ) && false === ( $ex['destructive'] ?? null ), 'excerpt: readonly false (spends AI credit) + idempotent false (generative) + not destructive, so the run route takes POST' );
 
-echo "\nGroup: dead `concise` contract dropped from og-card-title\n";
-ok( ! array_key_exists( 'concise', in_props( 'signal-noise/ai-generate-og-card-title' ) ), 'og-card-title input no longer declares the ignored `concise` field' );
-ok( array_key_exists( 'concise', in_props( 'signal-noise/ai-generate-meta-description' ) ), 'meta-description KEEPS concise (its impl honors it)' );
+echo "\nGroup: the generators take no `concise` input\n";
+foreach ( array( 'og-card-title' => array( 'post_id' ), 'meta-description' => array( 'post_id', 'focus_keyword' ), 'excerpt' => array( 'post_id' ) ) as $a => $takes ) {
+	ok( $takes === array_keys( in_props( 'signal-noise/ai-generate-' . $a ) ), "$a takes " . implode( ' and ', $takes ) );
+}
 
 echo "\nGroup: fingerprint-gated applies are NOT idempotent (409 on replay)\n";
 foreach ( array( 'ai-alt-apply', 'ai-drift-apply', 'ai-orphan-apply', 'ai-link-apply' ) as $a ) {

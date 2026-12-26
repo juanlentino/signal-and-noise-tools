@@ -65,18 +65,14 @@ const SN_ORPHAN_CLASS_BASELINE = array(
 	// (.sn-aw-insight .sn-an-signal-dir in analytics-widget.css); the chip prints it
 	// elsewhere unstyled, as before.
 	'sn-an-signal-dir',
-	'sn-an-tuning-radios', 'sn-availability',
-	'sn-catalog-number', 'sn-cron-dashboard',
+	'sn-an-tuning-radios', 'sn-cron-dashboard',
 	'sn-geo', 'sn-health-contrast-arithmetic', 'sn-health-contrast-conditional',
 	'sn-health-contrast-usage', 'sn-health-elsewhere', 'sn-health-motion-uncovered', 'sn-health-skipped',
 	'sn-machine-maturity-reads', 'sn-mcp-tools',
 	'sn-mr-leaf', 'sn-now-dek',
 	'sn-now-eyebrow', 'sn-now-headline', 'sn-now-hero', 'sn-now-item',
-	'sn-now-item-text', 'sn-now-meta', 'sn-prov-paper-blurb',
-	'sn-prov-paper-card', 'sn-prov-paper-longform', 'sn-prov-paper-meta', 'sn-prov-paper-subtitle',
-	'sn-prov-paper-title', 'sn-prov-papers', 'sn-prov-series', 'sn-prov-series-footer',
-	'sn-prov-series-heading', 'sn-prov-series-intro', 'sn-prov-verify',
-	'sn-prov-worker-ver', 'sn-provenance-byline-divider', 'sn-provenance-byline-reading-time', 'sn-provenance-toc',
+	'sn-now-item-text', 'sn-now-meta', 'sn-prov-verify',
+	'sn-prov-worker-ver',
 	// sn-resume-built, -receipt, -switch: /resume's lanes and receipts (2026-11-01), styled by the theme's resume.css.
 	// -built-grid, -headline: the layout pass (2026-11-01), styled by the theme's resume-switch.css. The hero
 	// split's class is printed through sn_resume_hero_split_blocks()'s $class now, so this scan no longer sees it.

@@ -27,7 +27,7 @@ require_once __DIR__ . '/login-door-mask.php'; // The sign-in address reads as /
 const SN_CF_FW_EVENTS_OPT = 'sn_cf_firewall_events';
 // ponytail: one page; a zone past 10,000 samples a day reads a floor (`truncated`). Page when it happens.
 const SN_CF_FW_EVENTS_LIMIT = 10000;
-const SN_CF_FW_EVENTS_FIELDS = 'datetime action source ruleId description clientIP clientAsn clientCountryName clientRequestPath clientRequestQuery userAgent rayName sampleInterval';
+const SN_CF_FW_EVENTS_FIELDS = 'datetime action source ruleId description clientCountryName clientRequestPath clientRequestQuery sampleInterval';
 // The custom rule that guards the abilities API, by the name it carries in
 // the Security Events log (`description`); see sn_health_cf_waf_abilities_probe().
 const SN_CF_FW_ABILITIES_RULE = 'abilities';
@@ -69,30 +69,20 @@ function sn_cf_firewall_events_from( array $res ) {
 			continue;
 		}
 		$row['weight'] = max( 1, (int) ( $row['sampleInterval'] ?? 1 ) );
-		// The UA is the one field that can run long; the readers only glance at it.
-		$row['userAgent'] = substr( (string) ( $row['userAgent'] ?? '' ), 0, 160 );
-		$out[]            = $row;
+		$out[]         = $row;
 	}
 	return array( 'available' => true, 'needs_permission' => false, 'error' => '', 'rows' => $out, 'truncated' => count( $rows ) >= SN_CF_FW_EVENTS_LIMIT );
 }
 
 /**
- * Fetch the last 24 hours and store the reading (one option, never autoloaded).
+ * Store the monitor's read of the last 24 hours (one option, never autoloaded).
  *
- * @return array<string,mixed> The stored record.
+ * @param array{http:int,body:array<string,mixed>,error:string} $res
+ * @return void
  */
-function sn_cf_firewall_events_refresh() {
-	if ( ! sn_cf_is_configured() ) {
-		$record = array( 'fetched_at' => time(), 'configured' => false, 'available' => false, 'needs_permission' => false, 'error' => '', 'rows' => array(), 'truncated' => false );
-		update_option( SN_CF_FW_EVENTS_OPT, $record, false );
-		return $record;
-	}
-	$res    = sn_cf_graphql( sn_cf_firewall_events_query(), sn_cf_firewall_window() );
-	$record = array( 'fetched_at' => time(), 'configured' => true ) + sn_cf_firewall_events_from( $res );
-	update_option( SN_CF_FW_EVENTS_OPT, $record, false );
-	return $record;
+function sn_cf_firewall_events_store( array $res ) {
+	update_option( SN_CF_FW_EVENTS_OPT, array( 'fetched_at' => time(), 'configured' => true ) + sn_cf_firewall_events_from( $res ), false );
 }
-add_action( SN_CF_MONITOR_HOOK, 'sn_cf_firewall_events_refresh', 20 );
 
 /**
  * The stored reading, or null when never run. Never fetches.

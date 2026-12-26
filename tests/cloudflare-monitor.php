@@ -30,6 +30,7 @@ function wp_date( $f, $ts = null ) { return gmdate( $f, null === $ts ? time() : 
 function human_time_diff( $from, $to ) { $d = abs( $to - $from ); return $d < 3600 ? intdiv( $d, 60 ) . ' mins' : intdiv( $d, 3600 ) . ' hours'; }
 
 require dirname( __DIR__ ) . '/inc/cloudflare-monitor.php';
+require dirname( __DIR__ ) . '/inc/cloudflare-firewall-events.php';
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
@@ -66,10 +67,10 @@ $z = sn_cf_monitor_zone_from( array( 'http' => 200, 'body' => array( 'data' => n
 ok( false === $z['available'] && false === $z['needs_permission'] && 'zone not found' === $z['error'], 'another GraphQL error is an error with the API\'s message, not a permission gap' );
 
 // ── Firewall
-$fw_ok = array( 'data' => array( 'viewer' => array( 'zones' => array( array( 'firewallEventsAdaptiveGroups' => array(
-	array( 'count' => 40, 'dimensions' => array( 'action' => 'block', 'source' => 'waf', 'ruleId' => 'rule-a' ) ),
-	array( 'count' => 5, 'dimensions' => array( 'action' => 'managed_challenge', 'source' => 'bic', 'ruleId' => 'rule-b' ) ),
-	array( 'count' => 2, 'dimensions' => array( 'action' => 'block', 'source' => 'waf', 'ruleId' => 'rule-a' ) ),
+$fw_ok = array( 'data' => array( 'viewer' => array( 'zones' => array( array( 'firewallEventsAdaptive' => array(
+	array( 'action' => 'block', 'source' => 'waf', 'ruleId' => 'rule-a', 'sampleInterval' => 40 ),
+	array( 'action' => 'managed_challenge', 'source' => 'bic', 'ruleId' => 'rule-b', 'sampleInterval' => 5 ),
+	array( 'action' => 'block', 'source' => 'waf', 'ruleId' => 'rule-a', 'sampleInterval' => 2 ),
 ) ) ) ) ) );
 $f = sn_cf_monitor_firewall_from( array( 'http' => 200, 'body' => $fw_ok, 'error' => '' ) );
 ok( true === $f['available'] && 47 === $f['events'] && array( 'block' => 42, 'managed_challenge' => 5 ) === $f['by_action'], 'firewall: 47 events, by action summed across rules' );
@@ -94,11 +95,9 @@ $fw_raw_ok = array( 'data' => array( 'viewer' => array( 'zones' => array( array(
 ) ) ) ) ) );
 $g = sn_cf_monitor_firewall_from( array( 'http' => 200, 'body' => $fw_raw_ok, 'error' => '' ) );
 ok( true === $g['available'] && 'raw' === $g['dataset'] && 6 === $g['events'] && array( 'block' => 5, 'managed_challenge' => 1 ) === $g['by_action'] && 'r1' === $g['top_rules'][0]['rule'] && 5 === $g['top_rules'][0]['count'] && false === $g['truncated'], 'the raw dataset groups to the same shape, each row weighing its sampleInterval (1 + 4 + 1 = 6 events, block 5); a row without one weighs 1; not truncated' );
-$page = array_fill( 0, SN_CF_MONITOR_RAW_LIMIT, array( 'action' => 'block', 'source' => 'waf', 'ruleId' => 'r1' ) );
+$page = array_fill( 0, SN_CF_FW_EVENTS_LIMIT, array( 'action' => 'block', 'source' => 'waf', 'ruleId' => 'r1' ) );
 $g = sn_cf_monitor_firewall_from( array( 'http' => 200, 'body' => array( 'data' => array( 'viewer' => array( 'zones' => array( array( 'firewallEventsAdaptive' => $page ) ) ) ) ), 'error' => '' ) );
-ok( true === $g['truncated'] && SN_CF_MONITOR_RAW_LIMIT === $g['events'], 'a full page of raw events is marked truncated: the counts are a floor' );
-$g = sn_cf_monitor_firewall_from( array( 'http' => 200, 'body' => $fw_ok, 'error' => '' ) );
-ok( 'groups' === $g['dataset'] && false === $g['truncated'], 'the grouped dataset is named and never truncated' );
+ok( true === $g['truncated'] && SN_CF_FW_EVENTS_LIMIT === $g['events'], 'a full page of raw events is marked truncated: the counts are a floor' );
 
 // ── The API row: FIGURE-SIZED (14.9.1). The first cut put the whole sentence
 // in the value; the kit list's value never shrank and the label "Cloudflare
@@ -148,30 +147,23 @@ $GLOBALS['__configured'] = true; $GLOBALS['__calls'] = array();
 $GLOBALS['__http'] = array(
 	SN_CF_API_BASE . '/user/tokens/verify' => $j( 200, array( 'success' => true, 'result' => array( 'status' => 'active' ) ) ),
 	SN_CF_API_BASE . '/graphql#zone'       => $j( 200, $zone_ok ),
-	SN_CF_API_BASE . '/graphql#fw'         => $j( 200, $live_refusal ),
+	SN_CF_API_BASE . '/graphql#fwraw'      => $j( 200, $live_refusal ),
 );
 $r = sn_cf_monitor_refresh();
-// 15.0.1: on a grouped-dataset refusal the refresh reads the RAW dataset
-// (open to every plan) and groups here: four requests, still no purge.
-ok( 4 === count( $GLOBALS['__calls'] ) && 'GET' === $GLOBALS['__calls'][0][0] && 'POST' === $GLOBALS['__calls'][1][0] && false !== strpos( (string) ( json_decode( (string) $GLOBALS['__calls'][3][2]['body'], true )['query'] ?? '' ), 'firewallEventsAdaptive(limit: ' . SN_CF_MONITOR_RAW_LIMIT ) && false !== strpos( (string) ( json_decode( (string) $GLOBALS['__calls'][3][2]['body'], true )['query'] ?? '' ), 'sampleInterval' ), 'a refresh with the grouped dataset refused asks the raw one (four requests, one page of ' . SN_CF_MONITOR_RAW_LIMIT . ', sampleInterval requested)' );
-ok( true === $r['firewall']['needs_permission'] && false !== strpos( $r['firewall']['error_raw'], 'HTTP 404' ), 'with the raw dataset unanswered too, the reading stays a gap and keeps the raw answer beside the grouped one' );
+// One read of the event log serves the counts and the rows.
+$fw_calls = static fn() => array_values( array_filter( $GLOBALS['__calls'], static fn( $c ) => false !== strpos( (string) ( $c[2]['body'] ?? '' ), 'firewallEvents' ) ) );
+ok( 3 === count( $GLOBALS['__calls'] ) && 1 === count( $fw_calls() ) && false !== strpos( (string) $fw_calls()[0][2]['body'], 'firewallEventsAdaptive(limit: ' . SN_CF_FW_EVENTS_LIMIT ), 'a refresh sends three requests, one of them for the firewall' );
+ok( true === $r['firewall']['needs_permission'] && false !== strpos( $r['firewall']['error'], 'does not have access' ) && false === sn_cf_firewall_events_read()['available'], 'refused: the reading and the rows are both a gap, with the answer kept' );
 ok( true === $r['configured'] && 'active' === $r['token']['status'] && 1500 === $r['zone']['totals']['requests'], 'the record carries all three readings, each in its own truth' );
-// The raw dataset answers: the firewall reading is taken from it and says so.
 $GLOBALS['__calls'] = array();
 $GLOBALS['__http'][ SN_CF_API_BASE . '/graphql#fwraw' ] = $j( 200, $fw_raw_ok );
 $r = sn_cf_monitor_refresh();
-ok( true === $r['firewall']['available'] && 6 === $r['firewall']['events'] && 'raw' === $r['firewall']['dataset'] && false !== strpos( $r['firewall']['groups_refused'], 'does not have access' ) && ! isset( $r['firewall']['probe'] ), 'when the raw dataset answers, the firewall reading comes from it, names the dataset and keeps the grouped refusal; no account probe is made' );
-ok( 4 === count( $GLOBALS['__calls'] ) && false === strpos( implode( ' ', array_column( $GLOBALS['__calls'], 1 ) ), '/zones/zone123' ), 'the account-id GET and the account path are gone: four requests, none for the zone record' );
-// The grouped dataset answers: one firewall request, the raw one never asked.
-$GLOBALS['__calls'] = array();
-$GLOBALS['__http'][ SN_CF_API_BASE . '/graphql#fw' ] = $j( 200, $fw_ok );
-$r = sn_cf_monitor_refresh();
-ok( 3 === count( $GLOBALS['__calls'] ) && 'groups' === $r['firewall']['dataset'] && 47 === $r['firewall']['events'], 'when the grouped dataset answers, three requests and the raw one is never asked' );
+ok( true === $r['firewall']['available'] && 6 === $r['firewall']['events'] && 6 === array_sum( array_column( sn_cf_firewall_events_read()['rows'], 'weight' ) ), 'the counts and the stored rows come from the same answer' );
 // 15.2.2: the firewall window is bounded on both ends, a minute under the one-day cap.
 $w = sn_cf_firewall_window( 1789500000 );
 ok( '2026-09-15T19:20:00Z' === $w['until'] && '2026-09-14T19:21:00Z' === $w['since'] && 'zone123' === $w['zone'], 'the window ends at now and starts 23h59m earlier' );
-$fw_sent = json_decode( (string) $GLOBALS['__calls'][2][2]['body'], true );
-ok( false !== strpos( (string) $fw_sent['query'], 'datetime_leq: $until' ) && isset( $fw_sent['variables']['until'], $fw_sent['variables']['since'] ), 'the grouped firewall query sends both bounds' );
+$fw_sent = json_decode( (string) $fw_calls()[0][2]['body'], true );
+ok( false !== strpos( (string) $fw_sent['query'], 'datetime_leq: $until' ) && isset( $fw_sent['variables']['until'], $fw_sent['variables']['since'] ), 'the firewall query sends both bounds' );
 ok( $GLOBALS['__opt'][ SN_CF_MONITOR_OPT ] === $r && $r === sn_cf_monitor_read(), 'stored in one option; the reader returns it unchanged' );
 foreach ( $GLOBALS['__calls'] as $c ) {
 	ok( 0 === (int) $c[2]['redirection'] && false === strpos( $c[1], 'purge' ), 'every request refuses redirects (a Bearer on a fixed host) and none is a purge: ' . $c[1] );
@@ -182,6 +174,7 @@ ok( 'daily' === $GLOBALS['__scheduled'][1] && SN_CF_MONITOR_HOOK === $GLOBALS['_
 $GLOBALS['__configured'] = false; $GLOBALS['__calls'] = array();
 $r = sn_cf_monitor_refresh();
 ok( false === $r['configured'] && array() === $GLOBALS['__calls'], 'unconfigured: no request leaves the box, the record says so' );
+ok( false === sn_cf_firewall_events_read()['available'] && array() === sn_cf_firewall_events_read()['rows'], 'unconfigured: the stored rows are emptied too' );
 
 // ── PR #2025 review: a saved token is read, not painted as a failure. The
 // keyring's flush verifies the new token (one GET, no side effects) and stores

@@ -58,7 +58,7 @@ $GLOBALS['snt_purge_cloudways'] = 'skipped: page-only purge'; // A stale global 
 $GLOBALS['snt_purge_edge'] = true; // sn_cf_purge_everything() dispatched.
 snt_purge_ledger_close();
 $r = snt_purge_ledger_rows()[0];
-ok( 'update' === $r['trigger'] && false === $r['redis'] && true === $r['pages'] && true === $r['edge'] && 'not run' === $r['cloudways'], 'an update row: no Redis flush, pages and edge cleared, and no Cloudways answer (the retired leg cannot write one)' );
+ok( 'update' === $r['trigger'] && false === $r['redis'] && true === $r['pages'] && true === $r['edge'] && 'retired: Varnish is off for this app' === $r['cloudways'], 'an update row: no Redis flush, pages and edge cleared, and the Cloudways word says retired' );
 ok( ! isset( $GLOBALS['snt_purge_current'] ), 'the open row is closed' );
 snt_purge_ledger_open( array( 'trigger' => 'update' ) );
 snt_purge_ledger_close();
@@ -161,7 +161,6 @@ $GLOBALS['opt'][ SNT_PURGE_LEDGER_OPTION ][ SNT_PURGE_LEDGER_CAP - 1 ]['time'] =
 ok( false === snt_purge_ledger_summary()['last_7_days_is_floor'], 'control: the oldest row is older than the week, so the count is exact' );
 
 echo "\nRows the retired Cloudways leg wrote still read (retired 2026-10-14)\n";
-require __DIR__ . '/../inc/cloudways-purge.php';
 $GLOBALS['opt'] = array();
 unset( $GLOBALS['snt_purge_current'] );
 snt_purge_ledger_add( array( 'trigger' => 'manual', 'redis' => 'unknown', 'pages' => true, 'edge' => false, 'cloudways' => 'inconclusive http 0' ) );

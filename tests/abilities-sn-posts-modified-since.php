@@ -59,6 +59,7 @@ function get_posts( $args ) {
 	return $out;
 }
 require __DIR__ . '/lib/wp-query-corpus-stub.php';
+require_once __DIR__ . '/../inc/word-count.php';
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/abilities-sn-posts.php';
 

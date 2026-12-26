@@ -220,7 +220,7 @@ bm_eq( $leading_fp, $candidates[0]['block_fingerprint'] ?? '', 'Test 8.2: candid
 // ─── Test 9: compute()/run_scan() split (v10.29.0, adversarial review) ─
 // compute() must be the pure detection + envelope build, with NO write;
 // run_scan() must stay compute() + the write, byte-identical for every
-// existing caller (the block-migrations-scan ability, the admin tab).
+// existing caller (the admin tab).
 echo "\nTest 9: snt_block_migrations_compute() writes nothing; run_scan() unchanged\n";
 $GLOBALS['__test_posts'] = array();
 $GLOBALS['__test_post_meta'] = array();

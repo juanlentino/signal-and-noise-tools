@@ -1,7 +1,7 @@
 <?php
 /**
  * The Jev meter (16.6.0): the credit cycle, the price, recording (paid,
- * cached, failed), the reading, the one-shot seed, the wrapper's metering
+ * cached, failed), the reading, a new cycle at zero, the wrapper's metering
  * through the connector stub, the ability. Run: php tests/jev-meter.php
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
@@ -60,17 +60,19 @@ $GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ] = $roll;
 sn_jev_meter_record( 'fit', 10 );
 ok( SN_JEV_METER_CYCLES === count( $GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ] ) && isset( $GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ][ sn_jev_cycle()['key'] ] ), 'C1 twelve cycles kept, the current one among them' );
 
-// D: the seed.
-$GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ] = array();
+// D: a new cycle opens at zero; an amount already booked in a cycle stays.
+$old = array( '2025-01-17' => array( 'notes' => array( 'requests' => 1, 'cached' => 0, 'failed' => 0, 'input_tokens' => 81000, 'output_tokens' => 0, 'cost' => 0.003402 ), '_seeded' => 1 ) );
+$GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ] = $old;
 $GLOBALS['__j']['opt']['sn_jev_notes'] = array( 'usage' => array( 'input_tokens' => 81000 ) );
 $GLOBALS['__j']['opt']['sn_jev_lanes'] = array( 'input_tokens' => 484875 );
 $GLOBALS['__j']['opt']['sn_jev_query_fit'] = array( 'usage' => array( 'input_tokens' => 1063 ) );
-ok( 'seeded' === sn_jev_meter_seed(), 'D1 seeds from the three stored passes' );
+foreach ( $GLOBALS['__j']['actions']['init'] ?? array() as $cb ) { $cb(); }
 $r = sn_jev_meter_reading();
-ok( $r['seeded'] && 3 === $r['requests'] && 566938 === $r['input_tokens'] && abs( $r['spent'] - 0.023811 ) < 3e-6, 'D2 seeded reading: 566,938 tokens, $0.0238 (per-feature rounding at six places), marked seeded' );
-ok( 'already' === sn_jev_meter_seed() && 3 === sn_jev_meter_reading()['requests'], 'D3 a second seed is a no-op' );
-$GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ] = array(); unset( $GLOBALS['__j']['opt']['sn_jev_notes'], $GLOBALS['__j']['opt']['sn_jev_lanes'], $GLOBALS['__j']['opt']['sn_jev_query_fit'] );
-ok( 'empty' === sn_jev_meter_seed() && 0 === sn_jev_meter_reading()['requests'], 'D4 nothing stored: seeded empty, still marked so it never runs again' );
+ok( 0.0 === $r['spent'] && $r['credit'] === $r['remaining'] && 0 === $r['requests'] && 0 === $r['input_tokens'] && array() === $r['by_feature'] && ! $r['seeded'], 'D1 a new cycle with stored passes reads $0 spent and no request' );
+ok( $old === $GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ], 'D2 a page load writes nothing to the meter' );
+$GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ] = array( sn_jev_cycle()['key'] => $old['2025-01-17'] );
+$r = sn_jev_meter_reading();
+ok( $r['seeded'] && 0.003402 === $r['spent'] && 1 === $r['requests'] && array( 'notes' ) === array_keys( $r['by_feature'] ), 'D3 a cycle that carries the seeded mark keeps its amount, and the mark is not a feature' );
 
 // E: the wrapper meters every call.
 $GLOBALS['__j']['opt'][ SN_JEV_METER_OPTION ] = array();

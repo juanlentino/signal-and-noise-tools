@@ -14,8 +14,7 @@
  * rather than leaving them to rot, is what keeps this a MINOR: the project's
  * definition of breaking is a settings-schema change *without* a migration.
  *
- * Runs once per SNT_VERSION on admin_init, the same shape as the legacy-deploy
- * janitor in inc/plugin-footprint.php. It is idempotent and cheap: after the
+ * Runs once per SNT_VERSION on admin_init. It is idempotent and cheap: after the
  * first pass wp_next_scheduled() returns false and the option is absent, so
  * every later call does nothing.
  *

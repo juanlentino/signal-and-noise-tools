@@ -3,10 +3,10 @@
  * Signal & Noise — the operations explainer ([sn_ops_maturity]).
  * Fifth maturity sibling: how the site watches itself — scheduled health
  * scans, outside-in uptime probes, plain-language narration of scheduled
- * work, never-silent housekeeping, and gated, versioned change. Drawn by
+ * work, clean updates, and gated, versioned change. Drawn by
  * sn_maturity_page(). The principles here are the codified lessons
- * of real incidents (the healthy-readout trap, zero-vs-unknown, the silent
- * janitor) — that lineage is the page's authority.
+ * of real incidents (the healthy-readout trap, zero-vs-unknown, left-over
+ * files): that lineage is the page's authority.
  *
  * SECURITY CONTRACT (test-enforced in tests/maturity-family.php): model,
  * never levers — no check names, hook names, endpoint paths, hosts, vendor
@@ -24,7 +24,7 @@ function sn_ops_maturity_layers() {
 		'watch'   => array( __( 'Watch', 'signal-and-noise-tools' ), __( 'What checks the site?', 'signal-and-noise-tools' ), __( 'A scheduled health scan runs more than a dozen independent checks across the stack and raises a standing attention flag when anything reads wrong - a flag that stays up until a person clears the cause', 'signal-and-noise-tools' ) ),
 		'probe'   => array( __( 'Probe', 'signal-and-noise-tools' ), __( 'Who watches from outside?', 'signal-and-noise-tools' ), __( 'Uptime is probed from outside the site\'s own infrastructure, because a server reporting itself healthy proves little about whether readers can reach it', 'signal-and-noise-tools' ) ),
 		'narrate' => array( __( 'Narrate', 'signal-and-noise-tools' ), __( 'Can the site explain itself?', 'signal-and-noise-tools' ), __( 'Scheduled work leaves a plain-language narration of what ran and what changed, so "what happened overnight" is a read, not an investigation', 'signal-and-noise-tools' ) ),
-		'clean'   => array( __( 'Clean', 'signal-and-noise-tools' ), __( 'What happens to leftovers?', 'signal-and-noise-tools' ), __( 'Housekeeping never deletes silently: the janitor reports what it removed and why, every time, and an empty report is itself a report', 'signal-and-noise-tools' ) ),
+		'clean'   => array( __( 'Clean', 'signal-and-noise-tools' ), __( 'What happens to leftovers?', 'signal-and-noise-tools' ), __( 'A theme or plugin update replaces the whole folder of the old version, so its files do not stay behind', 'signal-and-noise-tools' ) ),
 		'gate'    => array( __( 'Gate', 'signal-and-noise-tools' ), __( 'How does change arrive?', 'signal-and-noise-tools' ), __( 'Every change ships through automated review gates and lands versioned and tagged, with the changelog public - so what is running is always a fact, never a guess', 'signal-and-noise-tools' ) ),
 	);
 }
@@ -35,7 +35,7 @@ function sn_ops_maturity_scope() {
 		'health'    => array( __( 'Health scans', 'signal-and-noise-tools' ), 'live' ),
 		'uptime'    => array( __( 'Outside-in uptime', 'signal-and-noise-tools' ), 'live' ),
 		'narration' => array( __( 'Overnight narration', 'signal-and-noise-tools' ), 'live' ),
-		'janitor'   => array( __( 'Never-silent housekeeping', 'signal-and-noise-tools' ), 'live' ),
+		'janitor'   => array( __( 'Clean updates', 'signal-and-noise-tools' ), 'live' ),
 		'gates'     => array( __( 'Release gates', 'signal-and-noise-tools' ), 'live' ),
 	);
 	return apply_filters( 'sn_ops_maturity_scope', $scope );
@@ -49,7 +49,7 @@ function sn_ops_maturity_principles() {
 		__( 'Zero and unknown are different answers, and the site never confuses them.', 'signal-and-noise-tools' ),
 		__( 'An unreachable check reads unreachable, never failed and never passed.', 'signal-and-noise-tools' ),
 		__( 'The site is watched from outside itself; self-reporting alone is not evidence.', 'signal-and-noise-tools' ),
-		__( 'Nothing is deleted silently: housekeeping names its work.', 'signal-and-noise-tools' ),
+		__( 'A theme or plugin update replaces the old version whole: files that are no longer part of it do not stay behind.', 'signal-and-noise-tools' ),
 		__( 'Machines review every change before a person ships it, and every release is tagged and reversible.', 'signal-and-noise-tools' ),
 		__( 'Operational history is kept: what ran, when, and what it touched.', 'signal-and-noise-tools' ),
 		// THE NINTH. Graduated off the hub roadmap board (v13.18.0) when the
@@ -82,10 +82,10 @@ function sn_ops_maturity_shortcode( $atts = array() ) {
 		'sn-ops-maturity',
 		array(
 			'title'       => __( 'How this site runs itself', 'signal-and-noise-tools' ),
-			'intro'       => __( 'Five layers of self-operation, each shaped by an incident that taught it something. The site checks itself on a schedule, gets checked from outside, narrates its own overnight work, cleans up out loud, and only changes through gates.', 'signal-and-noise-tools' ),
+			'intro'       => __( 'Five layers of self-operation, each shaped by an incident that taught it something. The site checks itself on a schedule, gets checked from outside, narrates its own overnight work, replaces old versions whole, and only changes through gates.', 'signal-and-noise-tools' ),
 			'rows'        => sn_ops_maturity_layers(),
 			'principles'  => sn_ops_maturity_principles(),
-			'compact'     => __( 'The site checks itself on a schedule, gets checked from outside, narrates its own work, cleans up out loud, and only changes through gates.', 'signal-and-noise-tools' ),
+			'compact'     => __( 'The site checks itself on a schedule, gets checked from outside, narrates its own work, replaces old versions whole, and only changes through gates.', 'signal-and-noise-tools' ),
 			'scope_title' => __( 'Coverage', 'signal-and-noise-tools' ),
 			'scope'       => 'sn_ops_maturity_scope',
 		)

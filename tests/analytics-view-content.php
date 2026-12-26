@@ -90,6 +90,7 @@ function snt_analytics_render_pageroles_table( $rows, $role ) {
 // by tests/seo-description-override.php and tests/analytics-recommendations.php.)
 if ( ! function_exists( 'esc_attr' ) ) { function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); } }
 if ( ! function_exists( 'esc_url' ) ) { function esc_url( $s ) { return (string) $s; } }
+if ( ! function_exists( 'get_the_title' ) ) { function get_the_title( $p = 0 ) { return 'Note ' . $p; } }
 if ( ! function_exists( 'admin_url' ) ) { function admin_url( $p = '' ) { return '/wp-admin/' . $p; } }
 if ( ! function_exists( '_n' ) ) { function _n( $s, $p, $n, $d = null ) { return 1 === (int) $n ? $s : $p; } }
 $GLOBALS['__lifecycle'] = null;
@@ -203,7 +204,7 @@ $grid_at = strpos( $recs_empty, 'sn-an-content-grid' );
 ok( false !== $rec_at && false !== $grid_at && $rec_at < $grid_at, 'the panel sits at the TOP of the view, above the content grid' );
 
 // Tripping signals -> the two live rules (refresh + unlinked) produce cards.
-$GLOBALS['__lifecycle'] = array( 'summary' => array( 'refresh_candidates' => 3 ) );
+$GLOBALS['__lifecycle'] = array( array( 'id' => 7, 'permalink' => '/n/7', 'lifetime' => 20 ), array( 'id' => 8, 'permalink' => '/n/8', 'lifetime' => 20 ) );
 $GLOBALS['__scan']      = array( 'checks' => array( 'unlinked_mentions' => array( 'count' => 4 ) ) );
 sn_analytics_recommendations( true ); // re-prime the request memo for the new fixture
 ob_start();
@@ -212,7 +213,7 @@ $recs_hot = (string) ob_get_clean();
 ok( false !== strpos( $recs_hot, 'sn-an-recs' ), 'populated signals render the cards list' );
 ok( false !== strpos( $recs_hot, 'cooling posts worth a refresh' ), 'the refresh card renders' );
 ok( false !== strpos( $recs_hot, 'unlinked mentions between notes' ), 'the unlinked card renders' );
-ok( false !== strpos( $recs_hot, 'sn_view=posts' ), 'refresh card deep-links to the Posts view' );
+ok( false !== strpos( $recs_hot, 'post=7' ) && false !== strpos( $recs_hot, 'post=8' ), 'the refresh card links each cooling post to its editor' );
 ok( false !== strpos( $recs_hot, 'tab=monitoring&sub=health' ), 'unlinked card deep-links to the CURRENT Health sub-tab (not legacy tab=health)' );
 ok( false === strpos( $recs_hot, 'No action cards right now.' ), 'no empty-state when cards are present' );
 $GLOBALS['__lifecycle'] = null;

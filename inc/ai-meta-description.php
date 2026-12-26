@@ -10,7 +10,7 @@
  *   1. Ability: signal-noise/ai-generate-meta-description (registered in
  *      inc/abilities-ai-post-editor.php; the bespoke REST route was removed
  *      in v5.0.0 — abilities' /wp-json/abilities/v1 run path is the only
- *      transport). Input: { post_id: int, concise?: bool }. Returns
+ *      transport). Input: { post_id: int, focus_keyword?: string }. Returns
  *      { ok, description, length }. Permission: edit_post for the post.
  *
  *   2. Meta-box button: rendered inside the existing per-post SN meta box
@@ -56,36 +56,6 @@ const SNT_AI_META_DESC_SYSTEM = 'Write a meta description for a search results p
 const SNT_AI_META_DESC_MAX_TOKENS = 150;
 const SNT_AI_META_DESC_INPUT_WORDS = 1000;
 
-// v4.8.0 introduced a tighter concise variant for auto-prepopulation;
-// v10.6.1 unifies it with the default (one register spec, one prompt).
-// The constant survives so the concise API contract and the tests pinning
-// which constant each path selects are unchanged. The truncation guard in
-// the impl stays as the char-ceiling backstop, now at 160 to match the
-// prompt's own hard limit.
-const SNT_AI_META_DESC_SYSTEM_CONCISE = SNT_AI_META_DESC_SYSTEM;
-
-const SNT_AI_META_DESC_MAX_TOKENS_CONCISE = 80;
-
-/**
- * Trim a meta description to a word boundary at or below $max chars.
- * Backstop for the concise path — models overshoot character ceilings.
- *
- * @param string $text
- * @param int    $max
- * @return string
- */
-function snt_ai_truncate_meta_description( $text, $max = 155 ) {
-	if ( mb_strlen( $text ) <= $max ) {
-		return $text;
-	}
-	$cut   = mb_substr( $text, 0, $max );
-	$space = mb_strrpos( $cut, ' ' );
-	if ( false !== $space && $space > 0 ) {
-		$cut = mb_substr( $cut, 0, $space );
-	}
-	return rtrim( $cut, " \t\n\r\0\x0B.,;:" );
-}
-
 /**
  * Generate a meta description for a post via the WP AI Client.
  *
@@ -94,7 +64,6 @@ function snt_ai_truncate_meta_description( $text, $max = 155 ) {
  * gone). Single source of truth.
  *
  * @param int    $post_id
- * @param bool   $concise       Concise variant (kept for API compat; same prompt since v10.6.1).
  * @param string $focus_keyword Optional keyword that must appear verbatim (v10.6.1).
  *                              The plugin stores no focus keyword itself, so callers
  *                              that know it (agents, future meta-box field) pass it in;
@@ -102,7 +71,7 @@ function snt_ai_truncate_meta_description( $text, $max = 155 ) {
  * @return array{ok:bool,description:string,length:int}|WP_Error
  * @since v2.5.0
  */
-function snt_ai_meta_desc_impl( $post_id, $concise = false, $focus_keyword = '' ) {
+function snt_ai_meta_desc_impl( $post_id, $focus_keyword = '' ) {
 	// v4.1.1 (D-03): shared AI-gate helper.
 	$gate = snt_ai_require_text_generation();
 	if ( $gate ) { return $gate; }
@@ -144,8 +113,8 @@ function snt_ai_meta_desc_impl( $post_id, $concise = false, $focus_keyword = '' 
 
 	$result = snt_ai_generate_with_constraints(
 		$content,
-		$concise ? SNT_AI_META_DESC_SYSTEM_CONCISE : SNT_AI_META_DESC_SYSTEM,
-		$concise ? SNT_AI_META_DESC_MAX_TOKENS_CONCISE : SNT_AI_META_DESC_MAX_TOKENS,
+		SNT_AI_META_DESC_SYSTEM,
+		SNT_AI_META_DESC_MAX_TOKENS,
 		'meta_desc'
 	);
 
@@ -156,11 +125,6 @@ function snt_ai_meta_desc_impl( $post_id, $concise = false, $focus_keyword = '' 
 	// Defensive trim — some providers add stray newlines or trailing spaces
 	// despite the system prompt's "no preamble" instruction.
 	$description = trim( $result );
-	if ( $concise ) {
-		// v10.6.1: ceiling raised 155 → 160 to match the prompt's own hard
-		// limit — trimming a 158-char finished sentence broke it mid-clause.
-		$description = snt_ai_truncate_meta_description( $description, 160 );
-	}
 
 	// v4.1.6 (D-10): centralized — surrounding-quote strip now happens in
 	// snt_ai_generate_with_constraints() before this caller receives $description.

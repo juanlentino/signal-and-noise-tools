@@ -13,7 +13,6 @@
  */
 require_once __DIR__ . '/lib/os-leaf-harness.php';
 
-if ( ! defined( 'SNT_CW_LAST_PURGE_OPT' ) ) { define( 'SNT_CW_LAST_PURGE_OPT', 'sn_cloudways_last_purge' ); }
 if ( ! function_exists( 'size_format' ) ) { function size_format( $b ) { return $b . ' B'; } }
 
 require SNT_PATH . 'inc/admin-shell.php';
@@ -46,11 +45,12 @@ ok( array( 'cf_monitor_refresh' ) === snt_leaf_actions( $kit ) && snt_leaf_actio
 ok( array() === array_diff( snt_leaf_names( $kit ), array( '_wpnonce', 'sn_action' ) ) && array() === snt_leaf_classic_markers( $kit ), 'no field, no wp-admin markup' );
 ok( false !== strpos( $kit, 'heading="Firewall, 24 hours"' ) && false !== strpos( $kit, 'The monitor has not run yet' ) && false !== strpos( $classic, 'The monitor has not run yet' ), 'never run: says so on both leaves, under the Firewall heading' );
 
-// ── Configured, refused on both datasets: the two sentences.
-fw_opts( $configured + array( SN_CF_MONITOR_OPT => array( 'fetched_at' => time(), 'configured' => true, 'token' => array( 'verified' => true, 'status' => 'active', 'expires_on' => '', 'error' => '', 'kind' => 'user' ), 'zone' => array( 'available' => false, 'needs_permission' => false, 'error' => 'x' ), 'firewall' => array( 'available' => false, 'needs_permission' => true, 'error' => "zone 'z' does not have access to the path", 'error_raw' => 'cannot request a time range wider than 1d', 'events' => 0, 'by_action' => array(), 'top_rules' => array() ) ) ) );
+// ── Configured, refused: the API's sentence.
+fw_opts( $configured + array( SN_CF_MONITOR_OPT => array( 'fetched_at' => time(), 'configured' => true, 'token' => array( 'verified' => true, 'status' => 'active', 'expires_on' => '', 'error' => '', 'kind' => 'user' ), 'zone' => array( 'available' => false, 'needs_permission' => false, 'error' => 'x' ), 'firewall' => array( 'available' => false, 'needs_permission' => true, 'error' => "zone 'z' does not have access to the path", 'events' => 0, 'by_action' => array(), 'top_rules' => array() ) ) ) );
 $classic = snt_leaf_classic_html( 'sn_admin_render_firewall_section' );
 $kit     = snt_leaf_paint( 'security', 'firewall' );
-ok( false !== strpos( $kit, 'does not have access to the path' ) && false !== strpos( $kit, 'The raw dataset said' ) && false !== strpos( $kit, 'wider than 1d' ) && false !== strpos( $classic, 'The raw dataset said: &quot;cannot request a time range wider than 1d&quot;' ), 'refused: both API sentences, grouped and raw, on both leaves' );
+// The hint quotes the same refusal, so the check looks for the stored sentence behind its label.
+ok( false !== strpos( $kit, 'The API said: “zone ' ) && false !== strpos( $classic, 'The API said: &quot;zone ' ), 'refused: the API\'s sentence on both leaves' );
 
 // ── Read: by action, top rules, the log's tops, the raw note, the footer.
 fw_opts( $configured + array(

@@ -840,7 +840,7 @@ if ( function_exists( 'snt_cron_dashboard_register_script' ) ) { snt_cron_dashbo
 // The 25-string sntCronI18n localize object sat beside a
 // wp_set_script_translations() the script never read; now wp-i18n is a
 // declared dep, the translations are set, and no localize object exists.
-ok( array( 'wp-api-fetch', 'wp-data', 'wp-i18n', 'snt-ability-run' ) === ( $GLOBALS['__scripts']['sn-cron-dashboard'][1] ?? array() ),
+ok( array( 'wp-a11y', 'wp-i18n', 'snt-ability-run', 'snt-confirm', 'snt-status' ) === ( $GLOBALS['__scripts']['sn-cron-dashboard'][1] ?? array() ),
 	'the cron script rides from its own registrar with wp-i18n declared: wp.i18n.__() is what Run now, history and Unschedule read' );
 ok( in_array( 'sn-cron-dashboard', $GLOBALS['__i18n'], true ) && ! isset( $GLOBALS['__localized']['sn-cron-dashboard'] ),
 	'   ...with its script translations set and NO localize object: the strings live in the script, not in an inline JSON bag on every admin page' );

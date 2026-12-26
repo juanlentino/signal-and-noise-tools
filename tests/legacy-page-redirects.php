@@ -62,19 +62,6 @@ ok( '' === sn_legacy_page_redirect_decision( '/old-secret/', true ), 'a non-publ
 $GLOBALS['__filters'] = array();
 ok( 12 === count( sn_legacy_page_redirect_map() ), 'default map covers the six family slugs, the three 2026-10 Search Console paths and the three Spanish notes paths' );
 
-echo "\nGroup: the deprecated filter name still works\n";
-$GLOBALS['__filters']['sn_maturity_legacy_redirects'] = function ( $map ) {
-	$map['old-alias'] = 'verify';
-	return $map;
-};
-ok( 'https://example.com/verify/' === sn_legacy_page_redirect_decision( '/old-alias/', true ), 'a callback on the deprecated sn_maturity_legacy_redirects still edits the map' );
-$GLOBALS['__filters']['sn_legacy_page_redirects'] = function ( $map ) {
-	unset( $map['old-alias'] );
-	return $map;
-};
-ok( '' === sn_legacy_page_redirect_decision( '/old-alias/', true ), 'sn_legacy_page_redirects runs after the alias, so it has the last word' );
-$GLOBALS['__filters'] = array();
-
 echo "\nGroup: the 2026-10 Search Console 404s (old page paths)\n";
 ok( 'https://example.com/verify/' === sn_legacy_page_redirect_decision( '/provenance/verify', true ), '/provenance/verify 301s to /verify/' );
 ok( 'https://example.com/verify/' === sn_legacy_page_redirect_decision( '/provenance/verify/', true ), '/provenance/verify/ 301s to /verify/' );

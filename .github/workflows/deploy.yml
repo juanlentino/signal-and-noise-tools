@@ -29,12 +29,8 @@ name: Deploy to Cloudways
 # emergency: the worst possible moment to learn your fallback depends on a
 # directory you deliberately removed.
 #
-# Restoring .git was NOT the fix. inc/plugin-footprint.php's janitor manifest
-# INCLUDES .git as a "legacy deploy leftover", and v9.47.2 hardened that janitor
-# (chmod-before-descend + retry-unlink) — so the plugin would very likely delete
-# its own fallback's foothold on the next sweep. The plugin and its deploy path
-# disagreed about whether .git should exist. This resolves that in favour of the
-# footprint, permanently.
+# Restoring .git was NOT the fix: the payload carries no .git, and the rsync
+# below runs with --delete, which removes whatever is not in the payload.
 #
 # The payload is now built ON THE RUNNER with `git archive`, which applies
 # .gitattributes export-ignore — byte-identical to what WP's native updater
@@ -173,8 +169,7 @@ jobs:
           echo "Before: $(ssh "$SSH_USER@$SSH_HOST" "grep -m1 -E '^[[:space:]]*\*?[[:space:]]*Version:' '$PLUGIN_DIR/signal-and-noise-tools.php' || echo '(unreadable)'")"
 
           # -rlptD, NOT -a: `-a` implies -o/-g (owner/group), which only work as
-          # root, and this runs as Cloudways' restricted app-scoped SSH user —
-          # file ownership is exactly what defeated the footprint janitor.
+          # root, and this runs as Cloudways' restricted app-scoped SSH user.
           rsync -rlptD --delete -e ssh "stage/signal-and-noise-tools/" "$SSH_USER@$SSH_HOST:$PLUGIN_DIR/"
 
           AFTER=$(ssh "$SSH_USER@$SSH_HOST" "grep -m1 -E '^[[:space:]]*\*?[[:space:]]*Version:' '$PLUGIN_DIR/signal-and-noise-tools.php'")

@@ -6,7 +6,7 @@
  *
  * Nine settings moved here as FIELDS; no leaf moved whole, because each of
  * the three leaves they came from keeps readings: AI › Models & Budget (the
- * spend, the platform bill, the Jev meter, the embeddings comparison), AI ›
+ * spend, the platform bill, the Jev meter, the embeddings state), AI ›
  * MCP Clients (the four doors' states, how to connect) and Connections › Cron
  * (the ledger, the last-run tally, Run now). So sn_admin_subtab_moves() has no
  * line for them and each keeps one line saying where its settings went.

@@ -77,7 +77,7 @@ ok( '1999-12-31' === ( sn_now_page_get()['updated'] ?? '' ), 'the stamp is NOT b
 unset( $GLOBALS['__wp_date_override'] );
 ok( true === sn_now_page_save( "$raw\nExtra." ), 'a REAL content change still returns true' );
 
-// empty save clears the option entirely (back to theme-file content).
+// empty save clears the option entirely.
 ok( true === sn_now_page_save( "  \n " ), 'whitespace-only save clears' );
 ok( null === sn_now_page_get(), 'cleared option → get returns null' );
 ok( array() === sn_now_page_sections(), 'cleared option → no sections' );

@@ -88,8 +88,8 @@ ok( false !== strpos( snt_kit_form( 'save_identity', '', array( 'columns' => '1'
 // #8: the leaf bar says how wide its pills need the window to be.
 $connections = array( 'credentials' => 'Credentials', 'cloudflare' => 'Cloudflare', 'cloudways' => 'Cloudways', 'webhooks' => 'Webhooks', 'indexnow' => 'IndexNow', 'zenodo' => 'Zenodo', 'music' => 'Discography', 'cron' => 'Cron', 'scheduled-content' => 'Scheduled' );
 ok( false !== strpos( snt_kit_tabs( 'cron', $connections, 'sub', 'Sections' ), 'data-snt-fit="920"' ), 'the nine pills Connections had until 2026-11 (819px measured, the estimate\'s calibration) ask for the select twin under a 920px window' );
-unset( $connections['credentials'] ); // 2026-11: Credentials moved whole to Settings > Accounts and connections.
-ok( false !== strpos( snt_kit_tabs( 'cron', $connections, 'sub', 'Sections' ), 'data-snt-fit="760"' ), 'Connections\' eight pills today (about 711px estimated) switch under a 760px window' );
+unset( $connections['credentials'], $connections['cloudways'] ); // The two leaves Connections no longer has.
+ok( false !== strpos( snt_kit_tabs( 'cron', $connections, 'sub', 'Sections' ), 'data-snt-fit="760"' ), 'Connections\' seven pills today (about 616px estimated) switch under a 760px window' );
 ok( false === strpos( snt_kit_tabs( 'login', array( 'login' => 'Login URL', 'login-defense' => 'Login defense', 'firewall' => 'Firewall' ), 'sub', 'Sections' ), 'data-snt-fit' ), 'three short pills fit even a 360px window and keep the segmented control' );
 $site = array( 'identity-and-seo' => 'Identity & SEO', 'performance' => 'Performance', 'redirects' => 'Redirects', 'broken-links' => 'Broken links' );
 ok( false !== strpos( snt_kit_tabs( 'performance', $site, 'sub', 'Sections' ), 'data-snt-fit="600"' ), 'the four pills Site had until Identity & SEO left in 2026-11 (about 450px estimated; five and about 545px before Front-End left) switch under a 600px window: a short bar is not exempt (review on #2023)' );

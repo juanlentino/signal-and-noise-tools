@@ -57,11 +57,6 @@ constants `SN_CONTENT_QUEUE_CLUSTER_DAYS` and `SN_CONTENT_QUEUE_GAP_DAYS` in
 `inc/abilities-content-queue-cadence.php`, which builds every sentence; the
 ability carries them as `cadence`.
 
-This replaces the card's single gap line, which showed only the first hole by
-the publishing-cadence flag's statistical threshold. The ability still
-returns that `gap` for other readers; the card paints it only for a payload
-that has no `cadence` (an older site).
-
 Connections › Scheduled shows the same rule and sentences in a **Cadence**
 box, open, on both the native leaf and the classic page, or "No clusters or
 gaps from the latest published note through the scheduled ones." Neither twin writes: Planned lives on the card.

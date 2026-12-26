@@ -47,8 +47,6 @@ require_once __DIR__ . '/cloudflare-monitor-workers.php'; // the account's Worke
 const SN_CF_MONITOR_OPT  = 'sn_cf_monitor';
 const SN_CF_MONITOR_HOOK = 'sn_cf_monitor_daily';
 const SN_CF_MONITOR_DAYS = 7;
-// ponytail: one page of raw events; a zone past 10,000 events a day reads truncated (the record says so). Page when it happens.
-const SN_CF_MONITOR_RAW_LIMIT = 10000;
 
 /**
  * A blocking GET against the v4 API. Same hardening as the purge POST: a
@@ -236,15 +234,9 @@ function sn_cf_monitor_firewall_from( array $res ) {
 		// deserves the sentence the API actually said.
 		return array( 'available' => false, 'needs_permission' => true, 'error' => (string) ( $res['body']['errors'][0]['message'] ?? '' ), 'events' => 0, 'by_action' => array(), 'top_rules' => array() );
 	}
-	// 15.0.1: two shapes. `firewallEventsAdaptiveGroups` arrives pre-grouped
-	// (count + dimensions); the raw `firewallEventsAdaptive`, the one every
-	// plan has, arrives one row per SAMPLE and is grouped here. Adaptive
-	// sampling (Cloudflare's own word for it) means a row stands for
-	// `sampleInterval` events once the volume climbs, so a row weighs that,
-	// which is what the grouped `count` would have summed.
-	$zone    = $res['body']['data']['viewer']['zones'][0] ?? array();
-	$dataset = isset( $zone['firewallEventsAdaptiveGroups'] ) ? 'groups' : ( isset( $zone['firewallEventsAdaptive'] ) ? 'raw' : '' );
-	$groups  = '' !== $dataset ? $zone[ 'groups' === $dataset ? 'firewallEventsAdaptiveGroups' : 'firewallEventsAdaptive' ] : null;
+	// One row per SAMPLE (Cloudflare's adaptive sampling): a row stands for
+	// `sampleInterval` events once the volume climbs, so it weighs that.
+	$groups = $res['body']['data']['viewer']['zones'][0]['firewallEventsAdaptive'] ?? null;
 	if ( ! is_array( $groups ) ) {
 		$msg = (string) ( $res['body']['errors'][0]['message'] ?? ( 'HTTP ' . (int) $res['http'] ) );
 		return array( 'available' => false, 'needs_permission' => false, 'error' => $msg, 'events' => 0, 'by_action' => array(), 'top_rules' => array() );
@@ -253,11 +245,10 @@ function sn_cf_monitor_firewall_from( array $res ) {
 	$rules     = array();
 	$events    = 0;
 	foreach ( $groups as $g ) {
-		$dims   = 'raw' === $dataset ? $g : (array) ( $g['dimensions'] ?? array() );
-		$n      = 'raw' === $dataset ? max( 1, (int) ( $g['sampleInterval'] ?? 1 ) ) : (int) ( $g['count'] ?? 0 );
-		$action = (string) ( $dims['action'] ?? 'unknown' );
-		$rule   = (string) ( $dims['ruleId'] ?? '' );
-		$source = (string) ( $dims['source'] ?? '' );
+		$n      = max( 1, (int) ( $g['sampleInterval'] ?? 1 ) );
+		$action = (string) ( $g['action'] ?? 'unknown' );
+		$rule   = (string) ( $g['ruleId'] ?? '' );
+		$source = (string) ( $g['source'] ?? '' );
 		$events += $n;
 		$by_action[ $action ] = ( $by_action[ $action ] ?? 0 ) + $n;
 		$key = $source . ':' . $rule;
@@ -265,7 +256,7 @@ function sn_cf_monitor_firewall_from( array $res ) {
 	}
 	arsort( $by_action );
 	usort( $rules, static function ( $a, $b ) { return $b['count'] <=> $a['count']; } );
-	return array( 'available' => true, 'needs_permission' => false, 'error' => '', 'events' => $events, 'by_action' => $by_action, 'top_rules' => array_slice( array_values( $rules ), 0, 8 ), 'dataset' => $dataset, 'truncated' => 'raw' === $dataset && count( $groups ) >= SN_CF_MONITOR_RAW_LIMIT );
+	return array( 'available' => true, 'needs_permission' => false, 'error' => '', 'events' => $events, 'by_action' => $by_action, 'top_rules' => array_slice( array_values( $rules ), 0, 8 ), 'dataset' => 'raw', 'truncated' => count( $groups ) >= SN_CF_FW_EVENTS_LIMIT );
 }
 
 /**
@@ -311,42 +302,24 @@ function sn_cf_monitor_refresh() {
 	if ( ! function_exists( 'sn_cf_is_configured' ) || ! sn_cf_is_configured() ) {
 		$record = array( 'fetched_at' => time(), 'configured' => false, 'token' => null, 'zone' => null, 'firewall' => null );
 		update_option( SN_CF_MONITOR_OPT, $record, false );
+		update_option( SN_CF_FW_EVENTS_OPT, array( 'fetched_at' => time(), 'configured' => false, 'available' => false, 'needs_permission' => false, 'error' => '', 'rows' => array(), 'truncated' => false ), false );
 		return $record;
 	}
 	$zone_id = sn_cf_get_zone();
 	$since   = gmdate( 'Y-m-d', time() - SN_CF_MONITOR_DAYS * DAY_IN_SECONDS );
 	$until   = gmdate( 'Y-m-d' );
 	$zone_q  = 'query ($zone: String!, $since: Date!, $until: Date!) { viewer { zones(filter: {zoneTag: $zone}) { httpRequests1dGroups(limit: 31, filter: {date_geq: $since, date_leq: $until}, orderBy: [date_ASC]) { dimensions { date } sum { requests cachedRequests bytes cachedBytes threats responseStatusMap { edgeResponseStatus requests } } } } } }';
-	// 15.2.2: both bounds explicit. With only `datetime_geq`, Cloudflare closed
-	// the window at ITS clock, a second past mine, and the Free plan's limit for
-	// the raw dataset is exactly one day: "your query time range spans
-	// 1d1s620ms" (measured 2026-09-15). A minute under a day, ended at my now.
-	$fw_q    = 'query ($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) { firewallEventsAdaptiveGroups(limit: 200, filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [count_DESC]) { count dimensions { action source ruleId } } } } }';
-	$fw_raw  = 'query ($zone: String!, $since: Time!, $until: Time!) { viewer { zones(filter: {zoneTag: $zone}) { firewallEventsAdaptive(limit: ' . SN_CF_MONITOR_RAW_LIMIT . ', filter: {datetime_geq: $since, datetime_leq: $until}, orderBy: [datetime_DESC]) { action source ruleId sampleInterval } } } }';
-	$fw_args = sn_cf_firewall_window();
+	// One read of the event log serves this reading and the rows (inc/cloudflare-firewall-events.php).
+	$log     = sn_cf_graphql( sn_cf_firewall_events_query(), sn_cf_firewall_window() );
+	sn_cf_firewall_events_store( $log );
 	$record  = array(
 		'fetched_at' => time(),
 		'configured' => true,
 		'token'      => sn_cf_monitor_verify( $zone_id ),
 		'zone'       => sn_cf_monitor_zone_from( sn_cf_graphql( $zone_q, array( 'zone' => $zone_id, 'since' => $since, 'until' => $until ) ) ),
-		'firewall'   => sn_cf_monitor_firewall_from( sn_cf_graphql( $fw_q, $fw_args ) ),
+		'firewall'   => sn_cf_monitor_firewall_from( $log ),
 		'workers'    => sn_cf_monitor_workers_read(),
 	);
-	// 15.0.1: "zone … does not have access to the path" is the PLAN, not a
-	// grant: the grouped dataset is not on Free zones, and every zone read
-	// grant Cloudflare offers (44 of them, 2026-09-15) left it refused. The
-	// raw firewallEventsAdaptive is open to all plans, so read that instead
-	// and group here. The grouped refusal is kept beside the reading.
-	if ( ! empty( $record['firewall']['needs_permission'] ) ) {
-		$refused = (string) $record['firewall']['error'];
-		$raw     = sn_cf_monitor_firewall_from( sn_cf_graphql( $fw_raw, $fw_args ) );
-		if ( ! empty( $raw['available'] ) ) {
-			$raw['groups_refused'] = $refused;
-			$record['firewall']    = $raw;
-		} else {
-			$record['firewall']['error_raw'] = (string) $raw['error'];
-		}
-	}
 	update_option( SN_CF_MONITOR_OPT, $record, false );
 	return $record;
 }

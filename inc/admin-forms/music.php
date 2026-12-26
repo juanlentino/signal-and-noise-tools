@@ -41,7 +41,7 @@ function sn_music_status_copy( $count, $last_error ) {
 	}
 	if ( $count > 0 ) {
 		/* translators: %d: cached releases */
-		return array( 'kind' => 'warn', 'title' => __( 'Showing last-good data', 'signal-and-noise-tools' ), 'pill' => __( 'Stale', 'signal-and-noise-tools' ), 'body' => sprintf( _n( '%d release still cached, but the last sync failed. The page never blanks: check the error, then press Sync now.', '%d releases still cached, but the last sync failed. The page never blanks: check the error, then press Sync now.', $count, 'signal-and-noise-tools' ), $count ) );
+		return array( 'kind' => 'warn', 'title' => __( 'Showing last-good data', 'signal-and-noise-tools' ), 'pill' => __( 'Stale', 'signal-and-noise-tools' ), 'body' => sprintf( _n( '%d release still cached, but the last sync had an error. The page never blanks: check the error, then press Sync now.', '%d releases still cached, but the last sync had an error. The page never blanks: check the error, then press Sync now.', $count, 'signal-and-noise-tools' ), $count ) );
 	}
 	if ( '' !== (string) $last_error ) {
 		return array( 'kind' => 'err', 'title' => __( 'Sync failed: no data yet', 'signal-and-noise-tools' ), 'pill' => __( 'Failed', 'signal-and-noise-tools' ), 'body' => __( 'The first sync hasn’t succeeded. The /music page falls back to its static content.', 'signal-and-noise-tools' ) );

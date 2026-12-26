@@ -32,11 +32,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sn_admin_post_handlers() {
 	return array(
 		'clear_overrides'            => 'sn_handle_clear_overrides',
-		'purge_caches'               => 'sn_handle_purge_caches',
 		'full_reset'                 => 'sn_handle_full_reset',
 		'save_identity'              => 'sn_handle_save_identity',
 		'save_login'                 => 'sn_handle_save_login',
-		'cf_purge_now'               => 'sn_handle_cf_purge_now',
 		'cf_monitor_refresh'         => 'sn_handle_cf_monitor_refresh', // 14.9.0
 		// 15.2.0: cf_save, analytics_save, analytics_use_central_token and
 		// monitoring_save left the map with their forms; the keyring's two
@@ -86,7 +84,6 @@ function sn_admin_post_handlers() {
 		'mcp_rw_notify_save'         => 'sn_handle_mcp_rw_notify_save',  // Settings > Notifications and reports: the write-door email
 		'reading_save'               => 'sn_handle_reading_save', // Notes per page and JSON feed items (the native twin of Settings > Reading)
 		'ai_settings_save'           => 'sn_handle_ai_settings_save',
-		'ml_embed_compare'           => 'sn_handle_ml_embed_compare',        // v10.46.0: split out of save_theme with the AI tab
 		'analytics_collector_save'   => 'sn_handle_analytics_collector_save', // v10.46.0: collector endpoint moved off Content → RSS
 		'music_save'                 => 'sn_handle_music_save',
 		'music_sync'                 => 'sn_handle_music_sync',

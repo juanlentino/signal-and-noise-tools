@@ -164,38 +164,18 @@ function sn_mcp_remote_verdicts() {
 		// three editorial flags: the Posts tab as data. Same posture as
 		// search_coverage: editorial state, not a public metric. Local only.
 		'posts_signals'        => $out( false, 'One row per note with its index verdict, inbound links, kernel neighbours and the three editorial flags — editorial state over the whole corpus, not a public metric. Local only.' ),
-		// v13.88.0. NOT twinned, and the reason is close to funny: this section
-		// exists to decide whether a payload's shape is stable enough to FREEZE
-		// INTO A REMOTE TWIN. That question is asked at a laptop, in the minutes
-		// before cutting a contract bump and a worker release — never from a
-		// phone, where there is nothing to do with the answer. Twinning the gate
-		// would widen the remote surface to serve a decision that can only be
-		// acted on locally.
-		'shape_stability'      => $out( false, 'The gate for freezing a payload shape into a remote twin — a pre-release check, acted on at a laptop. Nothing to do with the answer from a phone. Local only.' ),
 		// Twinned since contract 38 (it was local only from v13.90.0), with the
 		// account-security notes withheld: inc/abilities-remote-set-watches-parts.php.
 		'watches'              => $out( true, 'Owner ruling 2026-12-02 ("do the remote-door change too"), replacing the local-only verdict: an agent away from the owner\'s machine reads which watches are due so it can investigate one. Read-only, and not byte-identical: the notes of the account-security (owner) watches are withheld.', 'signal-noise/remote-watches' ),
-		// v13.92.0. NOT twinned YET, and the reason is the discipline this plugin
-		// built for exactly this: a twin copies its origin output_schema
-		// BYTE-IDENTICALLY, so shipping one freezes the shape that day. This
-		// payload was written today and has never been read in anger. The shape
-		// ledger (v13.84.0) exists to answer "has it held still?", and twinning
-		// before it says `settled` would be the mistake that machinery was built
-		// to prevent — the more so having just registered a watch for precisely
-		// this decision on another payload.
-		//
-		// The question itself is a good remote candidate ("is the site serving
-		// current content?" is worth answering from a phone, and the payload
-		// names no unpublished content). Revisit when the shape settles.
 		'cloudflare'           => $out( false, 'Carries the API token\'s status and expiry and the zone\'s traffic and firewall figures: operational detail about the perimeter, which is the one thing the remote door must not describe. Local only.' ),
 		'edge_errors'          => $out( true, 'Ratified by the owner 2026-09-23 (18.0.0): the 5xx rollup ALONE, split off cloudflare-status so the perimeter stays local. Our own failures by path and responder, counts only. Residual, same as analytics_top_content: paths are REQUESTED paths, so a 5xx on a probed unpublished slug would name that string. Byte-identical twin.', 'signal-noise/remote-edge-errors-summary' ),
 		'keyring'              => $out( false, 'Names every credential the plugin holds and which are unset or refused: a map of the perimeter\'s keys. Operational detail nobody needs from a phone, and a list an attacker would want.' ),
-		// 16.6.0 — the Jev meter: cents per feature per cycle. Harmless, but a new payload whose shape has not settled; a twin freezes it. Local only for now.
-		'live'                 => $out( false, 'The site right now: live counts, the hour, pages, sources and the live-surge signal. A payload shipped this release, and a twin freezes its shape byte-identically: local only until the shape ledger reports it settled, the jev_spend rule.' ),
-		'jev_spend'            => $out( false, 'The site\'s own priced ledger of Jev use this credit cycle. Cents, not secrets, but a payload shipped this release and a twin freezes its shape byte-identically. Local only until the shape ledger reports it settled.' ),
-		'recompute'            => $out( false, 'The owner-run analytics history recompute: an admin operation in progress, read while running it at a desk. A new payload; local only until the shape ledger reports it settled.' ),
+		// 16.6.0 — the Jev meter: cents per feature per cycle. Local only.
+		'live'                 => $out( false, 'The site right now: live counts, the hour, pages, sources and the live-surge signal. No twin: a twin copies this payload\'s schema byte-identically, so a later change to it costs a contract bump and a worker release. Local only.' ),
+		'jev_spend'            => $out( false, 'The site\'s own priced ledger of Jev use this credit cycle. Cents, not secrets. No twin: a twin copies this payload\'s schema byte-identically, so a later change to it costs a contract bump and a worker release. Local only.' ),
+		'recompute'            => $out( false, 'The owner-run analytics history recompute: an admin operation in progress, read while running it at a desk. Local only.' ),
 		'bot_signals'          => $out( true, 'Ratified by the owner 2026-09-29 (contract 14): cohort sizes and signal fire rates, aggregate counts only, no hash, no network, no path. Observe-only; nothing is subtracted. Byte-identical twin.', 'signal-noise/remote-bot-signals' ),
-		'cache'                => $out( false, 'A good remote candidate on the merits, but the payload shipped today and a twin freezes its shape byte-identically. Gated on the shape ledger reporting settled, which is the discipline this plugin built for exactly this decision. Local only for now.' ),
+		'cache'                => $out( false, 'Is the site serving current content? A good remote candidate: the payload names no unpublished content. No twin yet: a twin copies this payload\'s schema byte-identically, so a later change to it costs a contract bump and a worker release. Local only.' ),
 		'search_crossexam'     => $out( true, 'Ratified by the owner 2026-09-01 (v13.67.0): a window-grain agreement verdict — impressions vs search-family fetch counts — with no paths in the payload; the ledger side is counts, not rows. Byte-identical twin.', 'signal-noise/remote-search-crossexam' ),
 		'cron_health'          => $out( true, 'The model the partition asked for (v13.52.0): status + derived summary + overdue evidence, sharing the Site Health overdue rule. Byte-identical twin of a section designed for the phone.', 'signal-noise/remote-cron-health-summary' ),
 		'collector'            => $out( false, 'Analytics collector plumbing state. Operational internals, not a number anyone reads on a phone.' ),
@@ -227,7 +207,7 @@ function sn_mcp_remote_verdicts() {
 		'design_tokens'        => $out( false, 'Design-system internals. Not analytics scope.' ),
 		'block_patterns'       => $out( false, 'Authoring inventory, not a metric.' ),
 		'editorial_conventions' => $out( false, 'Authoring inventory (the house forms with exemplars), not a metric. Local only, like block_patterns.' ), // v14.7.0
-		'template_overrides'   => $out( false, 'Site Editor internals — and the surface v13.49.0 gave a WRITE change type. Read and write stay on the desktop together.' ),
+		'template_overrides'   => $out( false, 'Site Editor internals. Reading them stays on the desktop.' ),
 		'active_template'      => $out( false, 'Rendering internals for a given route. Not analytics scope.' ),
 		'llms_txt'             => $out( false, 'Already public at its own URL; a credentialed path adds nothing but a second way to fetch it.' ),
 		'seo_route_meta'       => $out( false, 'Per-route metadata that can describe unpublished routes.' ),

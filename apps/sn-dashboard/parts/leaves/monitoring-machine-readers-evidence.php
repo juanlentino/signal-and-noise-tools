@@ -52,7 +52,7 @@ function machine_readers_rights_evidence_html() {
 			}
 		}
 	}
-	if ( ! $can && \sn_rights_evidence_held( false ) ) {
+	if ( ! $can && \sn_rights_evidence_held() ) {
 		$out .= '<p class="snt-hint">' . \snt_kit_esc( __( 'Lift appears once the provenance worker is set up and the sensor answers: a month that cannot be composed stays held.', 'signal-and-noise-tools' ) ) . '</p>';
 	}
 	return \snt_kit_section( __( 'Rights evidence', 'signal-and-noise-tools' ), $out . machine_readers_rights_evidence_retract_html() );

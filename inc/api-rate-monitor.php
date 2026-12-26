@@ -3,12 +3,8 @@
  * Signal & Noise Tools — Outgoing API rate-limit monitor.
  *
  * Listens to WP's `http_response` filter on every wp_remote_* call,
- * inspects the response URL host, reads relevant rate-limit headers,
- * and stores the latest snapshot in a per-host site transient.
- *
- * Tracked hosts (auto-detected from response URL):
- *   - api.github.com           (GitHub REST API + GHA Actions API)
- *   - api.cloudflare.com       (CF zone purge + management)
+ * reads the rate-limit headers of api.github.com, and stores the latest
+ * snapshot in a site transient.
  *
  * Why http_response and not a counter we maintain ourselves: the server's
  * rate-limit headers are the source of truth. Our counter would drift if
@@ -42,53 +38,18 @@ const SNT_RATE_WARN_LOCK_PREFIX = 'sn_rate_warned_';
 const SNT_RATE_WARN_LOCK_TTL    = DAY_IN_SECONDS;
 
 /**
- * Map of {host_suffix => header_set} we know how to parse.
- * Host_suffix is matched with str_ends_with — supports subdomain variation.
- * header_set: which header names to read (lowercase per WP's normalization).
- */
-function snt_rate_limit_hosts() {
-	return array(
-		'api.github.com' => array(
-			'remaining' => 'x-ratelimit-remaining',
-			'limit'     => 'x-ratelimit-limit',
-			'reset'     => 'x-ratelimit-reset', // Unix epoch.
-			'label'     => 'GitHub API',
-		),
-		'api.cloudflare.com' => array(
-			'remaining' => 'x-ratelimit-remaining',
-			'limit'     => 'x-ratelimit-limit',
-			'reset'     => 'x-ratelimit-reset',
-			'label'     => 'Cloudflare API',
-		),
-	);
-}
-
-/**
- * http_response filter — record rate-limit snapshot if URL matches a
- * tracked host. Always returns $response unchanged.
+ * http_response filter: record GitHub's rate-limit snapshot. Cloudflare sends
+ * no such headers (inc/cloudflare-monitor.php). Always returns $response unchanged.
  */
 add_filter( 'http_response', function( $response, $parsed_args, $url ) {
-	$host = wp_parse_url( $url, PHP_URL_HOST );
-	if ( ! $host ) {
+	$host = 'api.github.com';
+	if ( wp_parse_url( $url, PHP_URL_HOST ) !== $host ) {
 		return $response;
 	}
 
-	$config = null;
-	$host_key = '';
-	foreach ( snt_rate_limit_hosts() as $suffix => $cfg ) {
-		if ( $host === $suffix || str_ends_with( $host, '.' . $suffix ) ) {
-			$config   = $cfg;
-			$host_key = $suffix;
-			break;
-		}
-	}
-	if ( ! $config ) {
-		return $response;
-	}
-
-	$remaining = wp_remote_retrieve_header( $response, $config['remaining'] );
-	$limit     = wp_remote_retrieve_header( $response, $config['limit'] );
-	$reset     = wp_remote_retrieve_header( $response, $config['reset'] );
+	$remaining = wp_remote_retrieve_header( $response, 'x-ratelimit-remaining' );
+	$limit     = wp_remote_retrieve_header( $response, 'x-ratelimit-limit' );
+	$reset     = wp_remote_retrieve_header( $response, 'x-ratelimit-reset' ); // Unix epoch.
 
 	// Servers that don't return rate-limit headers (or returned 5xx
 	// without them) skip recording — we keep whatever the last good
@@ -102,13 +63,12 @@ add_filter( 'http_response', function( $response, $parsed_args, $url ) {
 		'limit'      => (int) $limit,
 		'reset_at'   => $reset !== '' ? (int) $reset : 0,
 		'fetched_at' => time(),
-		'label'      => $config['label'],
+		'label'      => 'GitHub API',
 	);
 
-	$cache_key = SNT_RATE_CACHE_KEY_PREFIX . sanitize_key( $host_key );
-	set_site_transient( $cache_key, $snapshot, SNT_RATE_CACHE_TTL );
+	set_site_transient( SNT_RATE_CACHE_KEY_PREFIX . sanitize_key( $host ), $snapshot, SNT_RATE_CACHE_TTL );
 
-	snt_rate_limit_maybe_warn( $host_key, $snapshot );
+	snt_rate_limit_maybe_warn( $host, $snapshot );
 
 	return $response;
 }, 10, 3 );
@@ -125,14 +85,14 @@ function snt_rate_limit_status( $host ) {
 }
 
 /**
- * All known tracked hosts with their latest snapshots (null entry if
- * we haven't seen a request yet). Used by the deploy widget.
+ * The rows of the API limits panel with their latest snapshots (null when
+ * there is none; Cloudflare never has one). Used by the deploy widget.
  */
 function snt_rate_limit_all_statuses() {
 	$out = array();
-	foreach ( snt_rate_limit_hosts() as $host => $cfg ) {
+	foreach ( array( 'api.github.com' => 'GitHub API', 'api.cloudflare.com' => 'Cloudflare API' ) as $host => $label ) {
 		$out[ $host ] = array(
-			'label'    => $cfg['label'],
+			'label'    => $label,
 			'snapshot' => snt_rate_limit_status( $host ),
 		);
 	}
@@ -196,9 +156,9 @@ function snt_rate_limit_maybe_warn( $host, $snapshot ) {
 		"Window resets in: %s\n" .
 		"Triggered at: %s UTC\n\n" .
 		"This is the daily-throttled warning. You will not receive another email for this host for 24 hours, even if remaining drops further.\n\n" .
+		"The API limits are on the Signal & Noise dashboard in wp-admin.\n\n" .
 		"Mitigation:\n" .
-		"  - GitHub: define SNT_GITHUB_TOKEN in wp-config.php to raise the unauthenticated limit of 60 requests an hour to 5,000 an hour.\n" .
-		"  - Cloudflare: investigate which caller is spending the budget; the deploy widget's API limits section shows recent activity.\n",
+		"  - GitHub: define SNT_GITHUB_TOKEN in wp-config.php to raise the unauthenticated limit of 60 requests an hour to 5,000 an hour.\n",
 		$snapshot['label'],
 		$host,
 		(int) $snapshot['remaining'],

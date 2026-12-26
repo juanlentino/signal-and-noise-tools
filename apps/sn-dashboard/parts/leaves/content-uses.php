@@ -51,27 +51,6 @@ function uses_data() {
 }
 
 /**
- * A group's items as the textarea shows them — `name | note` per line, blank
- * pairs skipped — the classic card's own collapse (sn_nuf_uses_group_card()).
- *
- * @param array<string,mixed> $group label, items.
- * @return string
- */
-function uses_group_lines( array $group ) {
-	$lines = array();
-	foreach ( (array) ( $group['items'] ?? array() ) as $item ) {
-		$item = is_array( $item ) ? $item : array();
-		$name = trim( (string) ( $item['name'] ?? '' ) );
-		$note = trim( (string) ( $item['note'] ?? '' ) );
-		if ( '' === $name && '' === $note ) {
-			continue;
-		}
-		$lines[] = $name . ( '' !== $note ? ' | ' . $note : '' );
-	}
-	return implode( "\n", $lines );
-}
-
-/**
  * One group card: the label field and the items textarea, under the names the
  * classic card posts. `$index` is the group's position, or the template's
  * `__U__` for the spare card.
@@ -87,7 +66,7 @@ function uses_group_card( $index, array $group ) {
 			'textarea',
 			$prefix . '[items]',
 			__( 'Items: one per line, name | note', 'signal-and-noise-tools' ),
-			uses_group_lines( $group ),
+			\sn_uses_group_lines( $group ),
 			// 2026-10-12 audit: the per-card hint ("The note after | is
 			// optional...") repeated under every card; the leaf's hint says it once.
 			array(
@@ -117,7 +96,7 @@ function uses_intro_html( array $data ) {
 	} else {
 		$intro = sprintf(
 			/* translators: %s: link to the /about/uses page */
-			\snt_kit_esc( __( 'This form is the editor for the %s page, prefilled from the current live list. Save to take over the page content.', 'signal-and-noise-tools' ) ),
+			\snt_kit_esc( __( 'This form is the editor for the %s page. Fill in a card and save to publish it.', 'signal-and-noise-tools' ) ),
 			$link
 		);
 	}
@@ -148,7 +127,7 @@ function paint_content_uses( array $ctx ) {
 	$cards = snt_pair_cards( $card_list );
 
 	$inner = uses_intro_html( $data )
-		. '<p class="snt-hint">' . \snt_kit_esc( __( 'Each card is one gear group: a label plus name | note rows (the note after | is optional). Incomplete cards are refused at save (rows need a label, a label needs at least one row, and a note needs a name). Removing every card clears the override: the page falls back to the theme\'s built-in list (it is never silently blanked).', 'signal-and-noise-tools' ) ) . '</p>'
+		. '<p class="snt-hint">' . \snt_kit_esc( __( 'Each card is one gear group: a label plus name | note rows (the note after | is optional). Incomplete cards are refused at save (rows need a label, a label needs at least one row, and a note needs a name). Removing every card clears the saved list here. The page keeps its current content until the next save.', 'signal-and-noise-tools' ) ) . '</p>'
 		. '<p class="snt-hint">' . \snt_kit_esc( __( 'Each empty card at the end is a spare: fill one in to add a group. To remove a group, clear its label and items; blank cards are dropped at save. To reorder groups, move the text between cards.', 'signal-and-noise-tools' ) ) . '</p>'
 		. \snt_kit_form(
 			'uses_save',

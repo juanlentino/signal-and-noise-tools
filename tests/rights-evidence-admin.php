@@ -12,7 +12,7 @@ require_once __DIR__ . '/lib/os-leaf-harness.php';
 // The module's readers, from fixtures (the module itself is pinned in tests/rights-evidence.php).
 const SN_RIGHTS_EVIDENCE_HOOK = 'sn_rights_evidence_daily';
 $GLOBALS['__re'] = array( 'ready' => true, 'sensor' => array( 'version' => '1.29.0', 'reachable' => true ), 'next' => strtotime( '2026-10-01T21:43:00Z' ), 'dry' => 0 );
-function sn_rights_evidence_held( $seed = true ) { return $GLOBALS['__options']['sn_rights_evidence_hold'] ?? array( '2026-09' ); }
+function sn_rights_evidence_held() { return $GLOBALS['__options']['sn_rights_evidence_hold'] ?? array(); }
 function sn_rights_evidence_backlog() { return $GLOBALS['__options']['sn_rights_evidence_backlog'] ?? array(); }
 function sn_rights_evidence_is_ready() { return $GLOBALS['__re']['ready']; }
 function snt_mr_sensor_info() { return $GLOBALS['__re']['sensor']; }
@@ -81,7 +81,7 @@ $GLOBALS['__re']['sensor'] = null;
 ok( 'rights_evidence_lift_refused' === sn_handle_rights_evidence_lift( array( 'month' => '2026-10' ) ) && array( '2026-10' ) === $GLOBALS['__options']['sn_rights_evidence_hold'], 'C3 the handler re-checks the gate: sensor unreachable, the hold stands' );
 $GLOBALS['__re']['sensor'] = array( 'reachable' => true );
 unset( $GLOBALS['__options']['sn_rights_evidence_hold'] );
-ok( 'rights_evidence_lifted' === sn_handle_rights_evidence_lift( array( 'month' => '2026-09' ) ) && array() === $GLOBALS['__options']['sn_rights_evidence_hold'], 'C4 the seeded default (2026-09, never stored) lifts too, and stays lifted' );
+ok( 'rights_evidence_not_held' === sn_handle_rights_evidence_lift( array( 'month' => '2026-09' ) ) && ! array_key_exists( 'sn_rights_evidence_hold', $GLOBALS['__options'] ), 'C4 with no stored list there is nothing to lift, and nothing is stored' );
 $flash = (string) file_get_contents( SNT_PATH . 'inc/admin-flash-messages.php' );
 ok( str_contains( $flash, "'rights_evidence_lifted'" ) && str_contains( $flash, "'rights_evidence_lift_refused'" ) && str_contains( $flash, "'rights_evidence_not_held'" ), 'C5 every code the handlers return has a flash message' );
 

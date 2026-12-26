@@ -52,10 +52,9 @@ add_action( 'wp_abilities_api_init', function () {
 	) );
 
 	// 2026-11-17 (owner): remote-get-insights and remote-get-narration retired from
-	// the door. Both read 7-day caches that only an admin run fills (the weekly
-	// narration was retired in v9.4.1, the insights cron is opt-in and off), so the
-	// door, which cannot start a run, could only ever answer null. The local
-	// get-insights and get-narration abilities stay.
+	// the door. Both read 7-day caches that only an admin run filled, so the door,
+	// which cannot start a run, could only ever answer null. The local get-insights
+	// ability stays; the weekly narration is gone.
 
 	wp_register_ability( 'signal-noise/remote-uptime-status', array(
 		'label'               => 'Get Better Stack uptime status (remote)',

@@ -274,7 +274,7 @@ $GLOBALS['__k']['post_reply'] = array( 'code' => 502, 'body' => json_encode( arr
 sn_rights_evidence_run( $now );
 $r = sn_rights_evidence_run( $now + $W );
 $d = sn_rights_evidence_data();
-ok( ! $r['ok'] && 0 === $r['composed'] && 0 === $r['posted'] && 2 === $r['failed'] && 'unanchored' === $d['2026-08']['openai']['status'] && '502 calendar unreachable' === $d['2026-08']['openai']['error'] && '' !== $d['2026-08']['openai']['canonical'] && ! in_array( '2026-08', sn_rights_evidence_held( false ), true ), 'E1 a 502 leaves the record unanchored, the bytes kept, the error named, and holds nothing (a transport failure is retried)' );
+ok( ! $r['ok'] && 0 === $r['composed'] && 0 === $r['posted'] && 2 === $r['failed'] && 'unanchored' === $d['2026-08']['openai']['status'] && '502 calendar unreachable' === $d['2026-08']['openai']['error'] && '' !== $d['2026-08']['openai']['canonical'] && ! in_array( '2026-08', sn_rights_evidence_held(), true ), 'E1 a 502 leaves the record unanchored, the bytes kept, the error named, and holds nothing (a transport failure is retried)' );
 $kept = $d['2026-08']['openai']['canonical'];
 $GLOBALS['__k']['posts'] = array(); $GLOBALS['__k']['index'] = null; $GLOBALS['__k']['http'] = array(); // the index unreachable now: the retry must not need it
 $GLOBALS['__k']['post_reply'] = static function ( $url, $args ) { return array( 'code' => 200, 'body' => json_encode( array( 'ok' => true, 'existing' => true, 'ots_status' => 'confirmed', 'ledger_path' => 'p.json' ) ) ); };
@@ -285,7 +285,7 @@ ok( $r['ok'] && 0 === $r['composed'] && 2 === $r['posted'] && $kept === json_dec
 $GLOBALS['__k']['opt'] = array(); $GLOBALS['__k']['posts'] = array(); $GLOBALS['__k']['index'] = null; $GLOBALS['__k']['post_reply'] = array( 'code' => 202, 'body' => '{}' );
 $r = sn_rights_evidence_run( $now );
 ok( ! $r['ok'] && str_contains( $r['error'], 'ledger index' ) && 0 === $r['composed'] && array() === $GLOBALS['__k']['posts'], 'F1 no reservation, no record: nothing composed, nothing posted' );
-ok( in_array( '2026-08', sn_rights_evidence_held( false ), true ) && array( $r['error'] ) === sn_rights_evidence_hold_reasons()['2026-08'] && array( '2026-08' ) === sn_rights_evidence_backlog(), 'F7 auto-hold (a): a ledger-walk error holds the month with the error as its reason, and queues it' );
+ok( in_array( '2026-08', sn_rights_evidence_held(), true ) && array( $r['error'] ) === sn_rights_evidence_hold_reasons()['2026-08'] && array( '2026-08' ) === sn_rights_evidence_backlog(), 'F7 auto-hold (a): a ledger-walk error holds the month with the error as its reason, and queues it' );
 $GLOBALS['__k']['index'] = $index; $GLOBALS['__k']['rows_rights'] = array( 'ok' => false, 'rows' => array(), 'error' => 'http_503' );
 $r = sn_rights_evidence_run( $now );
 ok( ! $r['ok'] && 'sensor rights stream: http_503' === $r['error'] && array() === $GLOBALS['__k']['posts'] && array() === sn_rights_evidence_data(), 'F2 a failed rights read stops the pass before any record' );
@@ -350,12 +350,9 @@ $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array( '2026-09' ) 
 $r = sn_rights_evidence_run( $now );
 ok( $r['ok'] && '2026-08' === $r['month'] && 2 === $r['composed'] && 0 === $r['posted'] && 2 === $r['in_review'], 'H4 (changed: the normal path composes first) an unheld month takes the normal path, into its review window' );
 $GLOBALS['__k']['opt'] = array();
-ok( array( '2026-09' ) === sn_rights_evidence_held() && array( '2026-09' ) === $GLOBALS['__k']['opt']['sn_rights_evidence_hold'], 'H5 absent option: seeded with 2026-09 and stored' );
+ok( array() === sn_rights_evidence_held() && array() === snt_ability_rights_evidence()['hold'] && ! array_key_exists( 'sn_rights_evidence_hold', $GLOBALS['__k']['opt'] ), 'H5 no stored list: no month is held, and reading it stores nothing' );
 $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array() );
-ok( array() === sn_rights_evidence_held() && array() === $GLOBALS['__k']['opt']['sn_rights_evidence_hold'], 'H6 an emptied list stays empty (the seed never overwrites)' );
-$GLOBALS['__k']['opt'] = array(); $GLOBALS['__k']['posts'] = array();
-$r = sn_rights_evidence_run( strtotime( '2026-10-01T21:43:00Z' ) );
-ok( 'held: 2026-09' === $r['error'] && '2026-09' === $r['month'] && array() === $GLOBALS['__k']['posts'], 'H7 the 2026-10-01 run on a fresh install is held by the seed alone' );
+ok( array() === sn_rights_evidence_held() && array() === $GLOBALS['__k']['opt']['sn_rights_evidence_hold'], 'H6 an emptied list stays empty' );
 
 // I: the backlog keeps a held month after the calendar moves on (review, #1806).
 $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array( '2026-08' ) ); $GLOBALS['__k']['posts'] = array(); $GLOBALS['__k']['transients'] = array();
@@ -387,8 +384,6 @@ $GLOBALS['__k']['rows_rights'] = $rights;
 
 $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array( '2026-11' ) );
 ok( array( '2026-11' ) === snt_ability_rights_evidence()['hold'], 'H8 the read echoes the stored hold' );
-$GLOBALS['__k']['opt'] = array();
-ok( array( '2026-09' ) === snt_ability_rights_evidence()['hold'] && ! array_key_exists( 'sn_rights_evidence_hold', $GLOBALS['__k']['opt'] ), 'H9 absent option: the read reports the effective 2026-09 hold without storing it' );
 $GLOBALS['__k']['opt'] = array();
 ok( '{}' === json_encode( snt_ability_rights_evidence()['months'] ), 'G4 no records yet: months encodes as {} at the door, never []' );
 
@@ -483,7 +478,7 @@ $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array(), SN_RIGHTS_
 $r = sn_rights_evidence_run( $now );
 $swing = 'openai credited crawling.train moved from 60 in 2026-07 to 241, more than 3x';
 $rec   = static fn( $family ) => json_decode( (string) ( sn_rights_evidence_data()['2026-08'][ $family ]['canonical'] ?? '{}' ), true );
-ok( 2 === $r['composed'] && '' === $r['error'] && array() === sn_rights_evidence_held( false ) && array() === sn_rights_evidence_hold_reasons() && $swing === ( $rec( 'openai' )['crawling']['train_swing'] ?? null ) && ! isset( $rec( 'anthropic' )['crawling']['train_swing'] ) && recanon( sn_rights_evidence_data()['2026-08']['openai']['canonical'] ) === sn_rights_evidence_data()['2026-08']['openai']['canonical'], 'R2 a swing holds nothing: openai\'s 241 against July\'s 60 is stated in its record (worker-canonical still); anthropic (3, under the floor) states none: ' . json_encode( $r ) );
+ok( 2 === $r['composed'] && '' === $r['error'] && array() === sn_rights_evidence_held() && array() === sn_rights_evidence_hold_reasons() && $swing === ( $rec( 'openai' )['crawling']['train_swing'] ?? null ) && ! isset( $rec( 'anthropic' )['crawling']['train_swing'] ) && recanon( sn_rights_evidence_data()['2026-08']['openai']['canonical'] ) === sn_rights_evidence_data()['2026-08']['openai']['canonical'], 'R2 a swing holds nothing: openai\'s 241 against July\'s 60 is stated in its record (worker-canonical still); anthropic (3, under the floor) states none: ' . json_encode( $r ) );
 // August 2026 is before the sensor recorded verification, so every read is credited: the two counts agree.
 ok( array( 'reads' => 9, 'train' => 7, 'train_verified' => 2 ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7 ), 'identity' => array( 'crawling' => array( 'train' => array( 'verified' => 2, 'unverified' => 5, 'unverifiable' => 0 ) ) ) ) ), 'R2c the kept summary carries the verified part of the train count' );
 ok( array( 'reads' => 9, 'train' => 7 ) === sn_rights_evidence_summary( array( 'crawling' => array( 'reads' => 9, 'train' => 7 ) ) ), 'R2d a record with no identity block keeps none: unknown is not zero' );
@@ -496,7 +491,7 @@ foreach ( array( 'no summary' => array( 'summary' => null ), 'a conflict' => arr
 	$prev = array_filter( $posted_prev( 60, $extra ), static fn( $v ) => null !== $v );
 	$GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array(), SN_RIGHTS_EVIDENCE_OPTION => array( '2026-07' => array( 'openai' => $prev ) ) );
 	sn_rights_evidence_run( $now );
-	ok( array() === sn_rights_evidence_held( false ) && ! isset( $rec( 'openai' )['crawling']['train_swing'] ) && 241 === $rec( 'openai' )['crawling']['train_credited'], "R2c a swing needs last month's POSTED summary: none against $case" );
+	ok( array() === sn_rights_evidence_held() && ! isset( $rec( 'openai' )['crawling']['train_swing'] ) && 241 === $rec( 'openai' )['crawling']['train_credited'], "R2c a swing needs last month's POSTED summary: none against $case" );
 }
 $GLOBALS['__k']['rows_aggregate'] = $aggregate;
 
@@ -514,7 +509,7 @@ $e = sn_rights_evidence_data()['2026-08']['anthropic'];
 ok( array() === $GLOBALS['__k']['posts'] && 1 === $r['composed'] && 'composed' === $e['status'] && '' !== $e['canonical'] && $now + $W + DAY_IN_SECONDS + $W === $e['review_until'], 'R3c the next pass sends nothing (held) and recomposes the refused family into a fresh window: refused bytes are never re-sent' );
 $GLOBALS['__k']['opt']['sn_rights_evidence_hold'] = array(); $GLOBALS['__k']['post_reply'] = array( 'code' => 0, 'body' => '' );
 $r = sn_rights_evidence_run( $now + 3 * $W );
-ok( 2 === $r['failed'] && 'unanchored' === sn_rights_evidence_data()['2026-08']['openai']['status'] && array() === sn_rights_evidence_held( false ), 'R3d a transport failure is not a refusal: unanchored, bytes kept, nothing held' );
+ok( 2 === $r['failed'] && 'unanchored' === sn_rights_evidence_data()['2026-08']['openai']['status'] && array() === sn_rights_evidence_held(), 'R3d a transport failure is not a refusal: unanchored, bytes kept, nothing held' );
 
 // R4: Post now, a composed and unheld month, whatever its window.
 $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array() ); $GLOBALS['__k']['posts'] = array(); $GLOBALS['__k']['post_reply'] = $pending_reply;
@@ -535,7 +530,7 @@ $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array() ); $GLOBALS
 sn_rights_evidence_run( $now );
 $GLOBALS['__k']['post_reply'] = array( 'code' => 422, 'body' => json_encode( array( 'ok' => false, 'error' => 'rights-evidence refused', 'divergences' => array( array( 'crawling', 'by_day does not sum' ) ) ) ) );
 $p = sn_rights_evidence_post_now( '2026-08', $now + 60 );
-ok( 'partial' === $p['result'] && 1 === $p['refused'] && 1 === count( $GLOBALS['__k']['posts'] ) && in_array( '2026-08', sn_rights_evidence_held( false ), true ), 'R4e a refusal during Post now holds the month and stops there' );
+ok( 'partial' === $p['result'] && 1 === $p['refused'] && 1 === count( $GLOBALS['__k']['posts'] ) && in_array( '2026-08', sn_rights_evidence_held(), true ), 'R4e a refusal during Post now holds the month and stops there' );
 $GLOBALS['__k']['post_reply'] = $pending_reply;
 
 // R5: the read reports the window, the reasons and the refusal.
@@ -570,7 +565,7 @@ $GLOBALS['__k']['opt'] = array( 'sn_rights_evidence_hold' => array() ) + $aug_du
 $GLOBALS['__k']['post_reply'] = array( 'code' => 422, 'body' => json_encode( array( 'error' => 'unprocessable entity' ) ) );
 $r = sn_rights_evidence_run( $now );
 $e = sn_rights_evidence_data()['2026-08']['openai'];
-ok( 2 === $r['failed'] && 0 === $r['refused'] && 'unanchored' === $e['status'] && '{"openai":1}' === $e['canonical'] && array() === sn_rights_evidence_held( false ) && array() === sn_rights_evidence_hold_reasons(), 'R8b any other 422 is a transport-class failure: unanchored, bytes kept, nothing held' );
+ok( 2 === $r['failed'] && 0 === $r['refused'] && 'unanchored' === $e['status'] && '{"openai":1}' === $e['canonical'] && array() === sn_rights_evidence_held() && array() === sn_rights_evidence_hold_reasons(), 'R8b any other 422 is a transport-class failure: unanchored, bytes kept, nothing held' );
 $GLOBALS['__k']['post_reply'] = $pending_reply; $GLOBALS['__k']['posts'] = array();
 $r = sn_rights_evidence_run( $now + DAY_IN_SECONDS );
 ok( 2 === $r['posted'] && '{"openai":1}' === json_decode( $GLOBALS['__k']['posts'][1]['args']['body'], true )['canonical'], 'R8c and it is retried byte-identical' );
@@ -605,7 +600,7 @@ $dry = sn_rights_evidence_dry_run( '2026-09', $oct5 );
 $sp  = json_decode( $dry['payloads']['openai'] ?? '{}', true );
 ok( $dry['ok'] && array( 'openai' ) === array_keys( $dry['payloads'] ) && 2 === $sp['schema'] && '2026-09' === $sp['month'] && array( 2, 3 ) === array_column( $sp['reservation']['signals']['tdm-policy'], 'version' ) && recanon( $dry['payloads']['openai'] ) === $dry['payloads']['openai'], 'L1 the dry run composes a held month per family (canonical, schema 2, September\'s versions in force)' );
 ok( 'claimed user agent' === ( $sp['identity']['basis'] ?? '' ) && array( 'verified' => 0, 'unverified' => 0, 'unverifiable' => 7 ) == ( $sp['identity']['crawling']['train'] ?? null ), 'L1b the dry run (what the View download streams) carries the identity block' );
-ok( array() === $GLOBALS['__k']['posts'] && ! array_key_exists( SN_RIGHTS_EVIDENCE_OPTION, $GLOBALS['__k']['opt'] ) && array() === $GLOBALS['__k']['transients'] && array( '2026-09' ) === sn_rights_evidence_held( false ), 'L2 and posts nothing, stores no record, takes no lock, lifts no hold' );
+ok( array() === $GLOBALS['__k']['posts'] && ! array_key_exists( SN_RIGHTS_EVIDENCE_OPTION, $GLOBALS['__k']['opt'] ) && array() === $GLOBALS['__k']['transients'] && array( '2026-09' ) === sn_rights_evidence_held(), 'L2 and posts nothing, stores no record, takes no lock, lifts no hold' );
 $src = file_get_contents( __DIR__ . '/../inc/rights-evidence-dry-run.php' );
 ok( ! preg_match( '/wp_remote_post|wp_safe_remote_post|sn_rights_evidence_post|sn_rights_evidence_send|sn_rights_evidence_run|SN_RIGHTS_EVIDENCE_OPTION/', $src ), 'L3 structurally: the dry-run file names no POST, no send, no pass and no record option' );
 ok( ! sn_rights_evidence_dry_run( '2026-13' )['ok'] && 'month must be YYYY-MM' === sn_rights_evidence_dry_run( '2026-9' )['error'], 'L4 a malformed month is refused' );

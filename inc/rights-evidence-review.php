@@ -129,7 +129,7 @@ function sn_rights_evidence_in_review( $ym, $now ) {
  * @return array<string,int> Oldest month first.
  */
 function sn_rights_evidence_pending() {
-	$held = sn_rights_evidence_held( false );
+	$held = sn_rights_evidence_held();
 	$out  = array();
 	foreach ( sn_rights_evidence_data() as $ym => $families ) {
 		if ( in_array( (string) $ym, $held, true ) ) {

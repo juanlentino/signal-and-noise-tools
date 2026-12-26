@@ -60,15 +60,6 @@ function sn_legacy_page_redirect_map() {
 		'es/notas'            => 'notes',
 	);
 	/**
-	 * Deprecated alias of `sn_legacy_page_redirects`, from when the map held
-	 * only the maturity family's paths. Still applied (first), so an existing
-	 * callback keeps working; new code hooks `sn_legacy_page_redirects`.
-	 *
-	 * @deprecated Use sn_legacy_page_redirects.
-	 * @param array<string,string> $map
-	 */
-	$map = (array) apply_filters( 'sn_maturity_legacy_redirects', $map );
-	/**
 	 * Filter the legacy-redirect map. Keys are whole paths without the outer
 	 * slashes, matched exactly and ONLY on 404 responses; values are page
 	 * slugs (never paths).

@@ -17,7 +17,7 @@
  *   1. Ability: signal-noise/ai-generate-excerpt (registered in
  *      inc/abilities-ai-post-editor.php; the bespoke REST route was removed
  *      in v5.0.0 — abilities' /wp-json/abilities/v1 run path is the only
- *      transport). Input: { post_id: int, concise?: bool }. Returns
+ *      transport). Input: { post_id: int }. Returns
  *      { ok, excerpt, length, words }. Permission: edit_post for the post.
  *
  *   2. Meta-box button: rendered inside the per-post SN meta box at the
@@ -69,16 +69,6 @@ const SNT_AI_EXCERPT_SYSTEM = 'You are writing the excerpt for an essay. ' .
 const SNT_AI_EXCERPT_MAX_TOKENS    = 200;
 const SNT_AI_EXCERPT_INPUT_WORDS   = 1200;
 
-// v4.8.0 introduced a tighter concise variant for auto-prepopulation.
-// v10.6.1 unifies it with the default: the register spec is one design
-// (50-75 words, written from inside the argument) and two prompts drift.
-// The constant stays so the concise API contract (and the tests pinning
-// which constant each path selects) is unchanged.
-const SNT_AI_EXCERPT_SYSTEM_CONCISE = SNT_AI_EXCERPT_SYSTEM;
-
-// 75 words ≈ 110 tokens; the old 120 cap could clip the final sentence.
-const SNT_AI_EXCERPT_MAX_TOKENS_CONCISE = 160;
-
 /**
  * Generate a 2-3 sentence post excerpt via the WP AI Client.
  *
@@ -89,7 +79,7 @@ const SNT_AI_EXCERPT_MAX_TOKENS_CONCISE = 160;
  * @return array{ok:bool,excerpt:string,length:int,words:int}|WP_Error
  * @since v2.5.0
  */
-function snt_ai_excerpt_impl( $post_id, $concise = false ) {
+function snt_ai_excerpt_impl( $post_id ) {
 	// v4.1.1 (D-03): shared AI-gate helper.
 	$gate = snt_ai_require_text_generation();
 	if ( $gate ) { return $gate; }
@@ -109,8 +99,8 @@ function snt_ai_excerpt_impl( $post_id, $concise = false ) {
 
 	$result = snt_ai_generate_with_constraints(
 		$content,
-		$concise ? SNT_AI_EXCERPT_SYSTEM_CONCISE : SNT_AI_EXCERPT_SYSTEM,
-		$concise ? SNT_AI_EXCERPT_MAX_TOKENS_CONCISE : SNT_AI_EXCERPT_MAX_TOKENS,
+		SNT_AI_EXCERPT_SYSTEM,
+		SNT_AI_EXCERPT_MAX_TOKENS,
 		'excerpt'
 	);
 

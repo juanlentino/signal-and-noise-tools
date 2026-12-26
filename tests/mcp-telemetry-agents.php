@@ -242,15 +242,10 @@ sn_test_agents_reset();
 sn_mcp_telemetry_agent_tool_result( array( 'ok' => true ), 'signal-noise/sn-scan', array( 'type' => 'orphan_media' ), 1 );
 $row = $wpdb->insert_calls[0]['data'];
 ok( 'agent' === $row['door'], 'row: door is "agent"' );
-ok( 'server' === $row['layer'], 'row: layer is "server" (inherited from the shared row builder)' );
 ok( 'signal-noise__sn-scan' === $row['tool_name'], 'row: tool_name matches the MCP door\'s own slug→name projection (str_replace / → __)' );
 ok( 0 === $row['latency_ms'], 'row: latency_ms is 0 — no timing seam at this call site, never fabricated' );
 ok( 'type' === $row['args_shape'], 'row: args_shape carries only the key' );
 ok( false === strpos( wp_json_encode( $row ), 'orphan_media' ), 'row: the argument VALUE never reaches the inserted row' );
-
-sn_test_agents_reset();
-sn_mcp_telemetry_agent_tool_result( array( 'a', 'b' ), 'signal-noise/sn-scan', array(), 1 );
-ok( 2 === $wpdb->insert_calls[0]['data']['result_count'], 'row: result_count populated for a list-shaped success output' );
 
 /* ════════════════════════════════════════════════════════════════════════
  * 6. Kill switch — same sn_mcp_telemetry_enabled filter as the MCP door.
@@ -528,14 +523,8 @@ sn_test_agents_reset();
 sn_mcp_telemetry_agent_record_completed_failure( 1, array( 'name' => 'signal-noise/sn-status', 'args' => array( 'sections' => array( 'uptime' ) ) ) );
 ok( 'uptime' === ( $wpdb->insert_calls[0]['data']['change_type'] ?? null ),
 	'a failed agent-door call records its section as well' );
-// POSITIONAL PIN. build_row takes result_count at 10 and change_type at 11, and
-// the first attempt at this change put the extractor in slot 10 — so the section
-// STRING was cast into an int field, silently writing result_count 0 on every
-// failed agent call while change_type stayed null. The dimension assertion above
-// caught the symptom; nothing caught the collateral. This does.
-ok( array_key_exists( 'result_count', $wpdb->insert_calls[0]['data'] )
-	&& null === $wpdb->insert_calls[0]['data']['result_count'],
-	'and result_count stays null — the dimension never lands in the count slot' );
+ok( null === $wpdb->insert_calls[0]['data']['error_code'] && 0 === $wpdb->insert_calls[0]['data']['latency_ms'],
+	'and the section lands in no neighboring column' );
 
 echo "\nGroup: the agent door records EVERY dimension too (v13.46.0)\n";
 // change_type answers "was the sole dimension"; dimensions answers "appeared
@@ -555,8 +544,8 @@ sn_test_agents_reset();
 sn_mcp_telemetry_agent_record_completed_failure( 1, array( 'name' => 'signal-noise/sn-status', 'args' => array( 'sections' => array( 'uptime', 'deploy' ) ) ) );
 $sn_f = $wpdb->insert_calls[0]['data'];
 ok( 'deploy,uptime' === ( $sn_f['dimensions'] ?? null ), 'a failed agent-door call records its dimensions, sorted' );
-ok( array_key_exists( 'result_count', $sn_f ) && null === $sn_f['result_count'],
-	'and result_count is still null — nothing shifted into the count slot' );
+ok( array_key_exists( 'error_code', $sn_f ) && null === $sn_f['error_code'],
+	'and error_code is still null: the dimensions land in their own column' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

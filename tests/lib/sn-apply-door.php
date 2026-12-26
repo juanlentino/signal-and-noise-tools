@@ -125,15 +125,10 @@ function get_post_type_object( $t ) { return (object) array( 'public' => true );
 function wp_revisions_to_keep( $post ) { return -1; }
 function wp_get_post_revisions( $id, $args = null ) { return array(); }
 function sanitize_textarea_field( $s ) { return sanitize_text_field( $s ); }
-function has_action( $hook ) { return isset( $GLOBALS['handlers'][ $hook ] ); }
-function wp_next_scheduled( $hook, $args = array() ) { return $GLOBALS['booked'][ $hook ] ?? false; }
-function wp_schedule_single_event( $when, $hook, $args = array(), $wp_error = false ) { $GLOBALS['booked'][ $hook ] = $when; return true; }
-function get_term_by( $field, $value, $taxonomy = '' ) { return $GLOBALS['terms'][ $value ] ?? false; }
-function get_term( $id, $taxonomy = '' ) { return array_column( $GLOBALS['terms'], null, 'term_id' )[ $id ] ?? null; }
 
 require __DIR__ . '/wp-core-blocks.php';
 require __DIR__ . '/wp-core-kses.php';
-foreach ( array( 'corpus-inspect', 'block-fingerprint-engine', 'block-migrations-apply', 'pattern-adoption-apply', 'ai-drift-phrase-suggest', 'emdash-scan', 'ai-link-suggest', 'sn-validate-checks', 'sn-validate-checks-media', 'abilities-update-post-surfaces', 'ai-alt-text-suggest', 'cron-dashboard', 'abilities-cron', 'corpus-integrity-scan', 'tag-consolidation', 'abilities-dismiss', 'abilities-content', 'provenance-core', 'mcp/mcp-rw-audit', 'abilities-sn-apply' ) as $snt_door_file ) {
+foreach ( array( 'corpus-inspect', 'block-fingerprint-engine', 'block-migrations-apply', 'pattern-adoption-apply', 'ai-drift-phrase-suggest', 'emdash-scan', 'ai-link-suggest', 'sn-validate-checks', 'sn-validate-checks-media', 'abilities-update-post-surfaces', 'ai-alt-text-suggest', 'corpus-integrity-scan', 'abilities-dismiss', 'provenance-core', 'mcp/mcp-rw-audit', 'abilities-sn-apply' ) as $snt_door_file ) {
 	require_once dirname( __DIR__, 2 ) . "/inc/$snt_door_file.php";
 }
 

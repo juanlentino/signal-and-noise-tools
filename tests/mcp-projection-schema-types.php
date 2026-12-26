@@ -223,10 +223,7 @@ foreach ( array( 'provenance_anchors', 'maturity_roadmap', 'provenance_labels' )
 
 /* ── 2026-10-26: a batch target is described with the same scope enum as a
  * single one, and held to it at runtime (snt_sn_apply_batch_scope_error()):
- * target:[{"scope":"tags"}] once reached merge_tags, clear_template_overrides
- * and schedule_cron_event, which the single-target enum shuts out and the
- * description does not advertise. Closed (owner 2026-10-26); opening them is
- * one deliberate edit to snt_sn_apply_target_props(). ── */
+ * tags, cron and template_overrides are scopes no change type takes. ── */
 $item_props  = $apply_schema['properties']['target']['items']['properties'] ?? array();
 ok( ( $apply_schema['properties']['target']['properties'] ?? null ) === $item_props && array() !== $item_props, 'sn-apply: each batch target item declares the same properties as a single target' );
 ok( $scope_enum === ( $item_props['scope']['enum'] ?? null ), 'sn-apply: a batch target item carries the single target\'s scope enum' );
@@ -237,7 +234,7 @@ ok( $scope_enum === ( $item_props['scope']['enum'] ?? null ), 'sn-apply: a batch
 // (tests/abilities-sn-apply-batch-and-rollback.php).
 ok( array( 'object', 'array' ) === ( $apply_schema['properties']['target']['type'] ?? null ), 'sn-apply: target stays ["object", "array"], the order clients already read' );
 foreach ( array( 'tags', 'cron', 'template_overrides' ) as $closed_scope ) {
-	ok( ! in_array( $closed_scope, $scope_enum, true ), "sn-apply: scope \"$closed_scope\" stays closed on every target form" );
+	ok( ! in_array( $closed_scope, $scope_enum, true ), "sn-apply: scope \"$closed_scope\" is on no target form" );
 }
 
 echo "\n$pass passed, $fail failed\n";

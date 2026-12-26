@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: per-post OG/Twitter card generator, the hooks (the save sync and its hook, the delete hook, the one-time backfill, the five-minute folder check, the image URL resolvers and their filter).
+ * Signal & Noise Tools: per-post OG/Twitter card generator, the hooks (the save sync and its hook, the delete hook, the five-minute folder check, the image URL resolvers and their filter).
  *
  * Split from inc/og-card-generator.php (house line cap, 2026-10-15); a pure
  * move, no code changed. The file header there describes the module. Loaded
@@ -73,69 +73,6 @@ add_action( 'wp_after_insert_post', function( $post_id, $post, $update, $post_be
 // The Spanish card waits until the page is gone, from the cache too.
 add_action( 'before_delete_post', 'sn_og_delete_card', 10, 1 );
 add_action( 'after_delete_post', 'sn_og_sync_spanish_card', 10, 1 );
-
-/**
- * Backfill option flag — set to a unix timestamp once the migration
- * has scanned all published posts/pages and generated any missing
- * cards. Pre-existing content (posts that pre-date this module, or
- * posts that have never been re-saved since v6.3.2) gets cards via
- * this migration so the front-end never has to fall back to the site
- * default OG image for known content.
- */
-const SN_OG_BACKFILL_OPT = 'sn_og_backfill_completed_v1';
-
-/**
- * One-time backfill: scan published posts/pages, generate any missing
- * OG cards. Replaces the previous lazy-on-request path that used to
- * sit inside `sn_og_image_url_for_post()` and could block the request
- * if the generator hit a bug.
- *
- * Runs on admin_init at priority 5 (early, before other migrations
- * that might rely on cards). Idempotent: gated by SN_OG_BACKFILL_OPT,
- * runs at most once per install. Sets the flag whether or not any
- * specific generation succeeded — the wp_after_insert_post hook will
- * retry per-post on next save, and we'd rather not re-scan every
- * admin pageload forever.
- *
- * Robustness: each `sn_generate_og_card()` call is independent; a
- * failure on one post (returns false) doesn't abort the rest.
- * `sn_generate_og_card()` itself is best-effort and quiet on failure.
- */
-add_action( 'admin_init', 'sn_migrate_backfill_og_cards', 5 );
-
-function sn_migrate_backfill_og_cards() {
-	if ( get_option( SN_OG_BACKFILL_OPT ) ) {
-		return;
-	}
-
-	$dir = sn_og_upload_dir();
-	if ( ! $dir ) {
-		// Uploads dir unavailable — mark done so we don't loop forever.
-		// If the dir becomes available later, new content gets cards via
-		// wp_after_insert_post anyway.
-		update_option( SN_OG_BACKFILL_OPT, time(), true );
-		return;
-	}
-
-	$post_ids = get_posts( array(
-		'post_type'      => array( 'post', 'page' ),
-		'post_status'    => 'publish',
-		'posts_per_page' => -1,
-		'fields'         => 'ids',
-		'no_found_rows'  => true, // skip SQL_CALC_FOUND_ROWS for speed
-	) );
-
-	foreach ( $post_ids as $post_id ) {
-		$path = $dir['path'] . '/post-' . (int) $post_id . '.png';
-		if ( file_exists( $path ) ) {
-			continue;
-		}
-		// Best-effort. Failures are silent and naturally retry on save.
-		sn_generate_og_card( $post_id );
-	}
-
-	update_option( SN_OG_BACKFILL_OPT, time(), true );
-}
 
 /**
  * Keep the card folder in step with the posts, on every five-minute cron tick:

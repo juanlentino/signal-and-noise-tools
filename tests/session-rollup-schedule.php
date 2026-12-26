@@ -115,9 +115,7 @@ ok( array() === $GLOBALS['ev'], 'a pending one-off with no arguments (a "Run now
 
 echo "\nThe backfill is one ordinary run for its day\n";
 $on = static fn( $cb ) => array_values( array_filter( $GLOBALS['hooks'], static fn( $h ) => SN_SESSION_ROLLUP_HOOK === $h[0] && $cb === $h[1] ) );
-$v  = $on( 'sn_analytics_v2_verify' );
 $r  = $on( 'sn_session_rollup_run' );
-ok( 1 === count( $v ) && 5 === $v[0][2] && 0 === $v[0][3], 'the verdict check rides the hook first and takes no argument' );
 ok( 1 === count( $r ) && 10 === $r[0][2] && 1 === $r[0][3], "the rollup takes the event's one argument: the backfill's day" );
 
 class Stub_wpdb {

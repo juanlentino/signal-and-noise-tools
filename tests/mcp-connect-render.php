@@ -367,7 +367,6 @@ ok( stripos( $html, 'Site Editor' ) !== false, 'clear-template-overrides reason 
 // ── Resources & prompts: one sentence each (v9.50.0) ──
 ok( sn_i18n_seen( 'Resources & prompts' ), 'resources/prompts heading translatable' );
 ok( stripos( $html, 'sn://abilities-catalog' ) !== false, 'resources sentence names sn://abilities-catalog' );
-ok( stripos( $html, 'sn://changelog-latest' ) !== false, 'resources sentence names sn://changelog-latest' );
 ok( stripos( $html, 'sn://design-tokens' ) !== false, 'resources sentence names sn://design-tokens' );
 ok( stripos( $html, 'sn://llms-txt' ) !== false, 'resources sentence names sn://llms-txt' );
 ok( stripos( $html, 'weekly-report' ) !== false, 'prompts sentence names weekly-report' );

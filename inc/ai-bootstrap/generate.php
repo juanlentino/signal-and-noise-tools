@@ -43,7 +43,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *                                    thinking (see $options), so state the length of
  *                                    the answer in the instruction.
  * @param string $feature             Optional feature label for the usage log
- *                                    (e.g. 'insights', 'insights_narration'). Default 'generic'.
+ *                                    (e.g. 'insights', 'og_title'). Default 'generic'.
  *                                    ALSO routes the model: passed to the
  *                                    snt_ai_model_preference filter so a feature
  *                                    can use a different model (e.g. 'alt-text'

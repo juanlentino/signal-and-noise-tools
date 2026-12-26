@@ -37,7 +37,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/bing-search-performance` | Bing Webmaster: the stored window | diagnostics | READ |
 | `signal-noise/bot-signals-flagged` | Bot signals: flagged human visitor-days (via sn-metrics{bot_signals_flagged}; local only) | analytics | — |
 | `signal-noise/block-migrations-apply` | Apply a block migration to a post | tools | — |
-| `signal-noise/block-migrations-scan` | Scan all posts for block-migration candidates | tools | — |
 | `signal-noise/block-migrations-suggest` | Generate a block-migration suggestion preview | tools | — |
 | `signal-noise/cache-freshness` | Edge Cache Freshness | diagnostics | READ |
 | `signal-noise/cadence-flags` | Scan operational rhythms for cadence deviations | tools | — |
@@ -49,7 +48,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/describe-tags` | Draft tag descriptions (AI) | content | RW |
 | `signal-noise/dismiss-candidate` | Dismiss a scan candidate | tools | — |
 | `signal-noise/draft-echoes` | Find the existing notes a draft echoes | tools | READ |
-| `signal-noise/duplicate-body-scan` | Scan the corpus for posts with identical bodies | tools | — |
 | `signal-noise/edge-errors-summary` | Edge 5xx summary | diagnostics | READ |
 | `signal-noise/edge-sampling-probe` | Edge Sampling Probe | diagnostics | READ |
 | `signal-noise/export-audit-log` | Export login-audit log | diagnostics | — |
@@ -74,7 +72,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/get-insights` | Get Last Insights Scan | diagnostics | — |
 | `signal-noise/get-machine-readers-crosstab` | Get Machine Readers Crosstab | analytics | READ |
 | `signal-noise/get-machine-readers-summary` | Get Machine Readers Summary | analytics | — |
-| `signal-noise/get-narration` | Get Weekly Analytics Digest | diagnostics | — |
 | `signal-noise/get-post-content` | Fetch full bodies for a bounded set of posts | tools | — |
 | `signal-noise/get-rights-reads` | Get Rights Reads | analytics | READ |
 | `signal-noise/get-rss-stats` | Get RSS feed activity statistics | diagnostics | — |
@@ -105,7 +102,6 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/live-now` | What the site looks like right now (23.2.0; the `sn-status{live}` source; local only; optional `hours_back` adds the stored 5-minute slots, see below) | diagnostics | READ |
 | `signal-noise/login-defense-ipv6-criterion` | Login defense: IPv6 criterion | analytics | READ |
 | `signal-noise/merge-tags` | Merge duplicate post tags | content | — |
-| `signal-noise/near-duplicate-scan` | Scan the corpus for near-duplicate (cousin) post pairs | tools | — |
 | `signal-noise/north-star` | North star | diagnostics | READ |
 | `signal-noise/note-dossier` | Note dossier | content | — |
 | `signal-noise/pattern-adoption-apply` | Apply a v9.2.0 pattern upgrade to a post | ai-generation | — |
@@ -125,14 +121,12 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/run-cron-event` | Run a scheduled cron event now | maintenance | — |
 | `signal-noise/run-health-scan` | Run a health scan now | maintenance | — |
 | `signal-noise/run-insights-scan` | Run Insights Synthesis Scan | diagnostics | — |
-| `signal-noise/run-narration` | Generate Weekly Analytics Digest | diagnostics | — |
 | `signal-noise/schedule-cron-event` | Schedule a cron event to run soon | maintenance | — |
 | `signal-noise/search-coverage` | Search Console: index coverage per post (stored) | diagnostics | READ |
 | `signal-noise/search-crossexam` | Search Console x crawler ledger: do the instruments agree? | diagnostics | READ |
 | `signal-noise/search-drift` | Search Console: position drift | diagnostics | READ |
 | `signal-noise/search-performance` | Search Console: the stored window | diagnostics | READ |
 | `signal-noise/search-unanswered` | Search Console: searches the corpus does not answer | diagnostics | READ |
-| `signal-noise/shape-stability` | Payload Shape Stability | diagnostics | READ |
 | `signal-noise/sn-apply` | Apply a change to a post (consolidated write tool) | tools | RW |
 | `signal-noise/sn-metrics` | Batch-read readership metrics (consolidated) | analytics | READ |
 | `signal-noise/sn-posts` | List or fetch corpus posts (consolidated) | tools | READ |

@@ -267,7 +267,7 @@ bx_true( $GLOBALS['__ran_ok_hook'], 'A.4b: the registered callback actually fire
 
 // A.4c–e (v6.55.0): run-cron-event now ADDITIVELY surfaces the impl's dashboard
 // fields alongside {ok,message}, so the Cron-tab Run-now caller can move to the
-// run-path without losing its inline last-fired cell update + elapsed toast.
+// run-path without losing the last-fired time and the result it shows in the row.
 bx_true( is_array( $r ) && array_key_exists( 'elapsed_ms', $r ) && is_numeric( $r['elapsed_ms'] ), 'A.4c: success surfaces numeric elapsed_ms' );
 bx_true( is_array( $r ) && array_key_exists( 'last_fired_formatted', $r ), 'A.4d: success surfaces last_fired_formatted key' );
 bx_true( is_array( $r ) && array_key_exists( 'error', $r ) && null === $r['error'], 'A.4e: success surfaces error:null' );

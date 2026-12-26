@@ -3,8 +3,8 @@
  * Suite: apps/sn-dashboard/parts/leaves/connections-cron.php
  *
  * The classic tab is the whole `sn_admin_cron_tab` hook, captured through
- * the real wrapper sn_admin_render_cron_section() (inc/admin-render-sections.php)
- * the way tests/os-leaf-connections-cloudways.php captures: the events table
+ * the real wrapper sn_admin_render_cron_section() (inc/admin-render-sections.php):
+ * the events table
  * (priority 10, no form), the configuration drift box (priority 20, the
  * Acknowledge form on morning_brief_save while drift exists; the brief and
  * alerts switches that shared it moved to Settings > Notifications and reports,

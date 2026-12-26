@@ -41,7 +41,7 @@ require_once __DIR__ . '/../inc/resume-page.php';
 require_once __DIR__ . '/../inc/resume-sync-engine.php';
 require_once __DIR__ . '/../inc/resume-es.php';
 require_once __DIR__ . '/../inc/resume-jsonresume-route.php'; // sn_jsonresume_page(): is /cv/ public?
-require_once __DIR__ . '/../inc/split-hero-migration.php'; // The real SN_RESUME_ENGINE_REV.
+require_once __DIR__ . '/../inc/resume-engine-rev.php'; // The real SN_RESUME_ENGINE_REV.
 
 echo "\nTest: the Spanish file\n";
 $raw = json_decode( (string) file_get_contents( __DIR__ . '/../inc/seed-content/resume-data-es.json' ), true );

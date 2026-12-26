@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Allow this call, or deny it with a 429 WP_Error, for the current user.
  *
  * @param string $key    Stable slug identifying the throttled operation
- *                        (e.g. 'near_duplicate_scan'). Used in the transient key.
+ *                        (e.g. 'draft_echoes'). Used in the transient key.
  * @param int    $max    Calls permitted per window (before this call).
  * @param int    $window Window length in seconds.
  * @return true|WP_Error True when the call may proceed; WP_Error (status 429) when throttled.

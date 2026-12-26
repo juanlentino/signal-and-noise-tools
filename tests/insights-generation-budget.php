@@ -18,9 +18,8 @@
  * WHAT THIS PINS: what snt_ai_generate_with_constraints() hands the client
  * for an Insights scan (model list, system instruction, ceiling, thinking,
  * effort, timeout), that every feature without options of its own gets the same
- * bound with a shorter timeout and the weekly digest with its own, that a list
- * with another model gets none, and that the
- * monthly budget cap and the spend record are where they were.
+ * bound with a shorter timeout, that a list with another model gets none, and
+ * that the monthly budget cap and the spend record are where they were.
  *
  * Standalone, no PHPUnit. Run: php tests/insights-generation-budget.php
  *
@@ -261,30 +260,6 @@ $two = gb_feature( 160, array(), static fn() => array(), array( 'type' => 'objec
 gb( 'refused schema, a callable that answers with none: both requests are plain', 2 === count( $two ) && $plain( $two[0], 160 ) && $plain( $two[1], 160 ) );
 $two = gb_feature( 160, array( 'snt_insights_anthropic_effort' => '' ), array(), array( 'type' => 'object' ) );
 gb( 'refused schema, bound switched off: the retry is plain too', 2 === count( $two ) && $plain( $two[1], 160 ) );
-$GLOBALS['__refuse'] = null;
-
-// ─── 5b. THE WEEKLY DIGEST: the same bound, with its own wait ────────
-define( 'DAY_IN_SECONDS', 86400 );
-require_once __DIR__ . '/../inc/insights-narration.php';
-/** The digest's call: the builders it used, with the model preference given. */
-function gb_digest( array $override = array() ) {
-	$GLOBALS['__builders'] = array();
-	$GLOBALS['__override'] = $override;
-	snt_narration_call_ai( array( 'window' => array( 'days' => 7 ) ) );
-	$GLOBALS['__override'] = array();
-	return $GLOBALS['__builders'];
-}
-$roomy = static function ( $b ) {
-	$wire = gb_wire( $b );
-	return array( 'type' => 'adaptive' ) === ( $wire['thinking'] ?? null ) && array( 'effort' => 'low' ) === ( $wire['output_config'] ?? null ) && 8192 === $wire['max_tokens'] && 120.0 === (float) $b->timeout;
-};
-gb( 'digest: thinking and effort, the 8192 ceiling and 120 seconds, all in one request', $roomy( gb_digest()[0] ) );
-gb( 'digest: the timeout raise does not outlive the call', array() === ( $GLOBALS['__filters']['wp_ai_client_default_request_timeout'] ?? array() ) );
-$b = gb_digest( array( 'snt_ai_model_preference' => 'claude-haiku-4-5' ) )[0];
-gb( 'digest, another model preferred: plain, with its own limit of 1024 and still 120 seconds', null === $b->arg( 'using_model_config' ) && 1024 === $b->arg( 'using_max_tokens' )[0] && 120.0 === (float) $b->timeout );
-$GLOBALS['__refuse'] = new WP_Error( 'prompt_client_error', 'Bad Request (400)', array( 'status' => 400 ) );
-$two                 = gb_digest();
-gb( 'digest, refused schema: the retry keeps all three', 2 === count( $two ) && null === $two[1]->arg( 'as_json_response' ) && $roomy( $two[1] ) );
 $GLOBALS['__refuse'] = null;
 
 // ─── 6. THE MONTHLY BUDGET CAP STILL STOPS THE CALL FIRST ────────────

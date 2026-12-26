@@ -152,7 +152,7 @@ $post->post_author  = 1;
 
 pv_eq( '2026-06-12T09:30:00Z', sn_prov_published_at( $post ), 'published_at is ISO-8601 UTC' );
 
-$payload = sn_prov_build_payload( $post, 1, null, 'Juan Lentino' );
+$payload = sn_prov_build_payload_from_fields( sn_prov_bearing_fields( $post, 'Juan Lentino' ), 1, null );
 pv_eq( 'sn-normalize-v2', $payload['algo'], 'payload.algo (new commits record the v2 generation)' );
 pv_eq( 'Hello world.', $payload['content'], 'payload.content normalized' );
 pv_eq( 1, $payload['version'], 'payload.version' );
@@ -161,7 +161,7 @@ pv_eq( null, $payload['parent'], 'payload.parent null for genesis-less first com
 $hash = sn_prov_content_hash( sn_prov_canonical_json( $payload ) );
 pv_true( 1 === preg_match( '/^[0-9a-f]{64}$/', $hash ), 'content hash is 64-hex sha256' );
 // Deterministic: same payload -> same hash.
-pv_eq( $hash, sn_prov_content_hash( sn_prov_canonical_json( sn_prov_build_payload( $post, 1, null, 'Juan Lentino' ) ) ), 'hash is deterministic' );
+pv_eq( $hash, sn_prov_content_hash( sn_prov_canonical_json( sn_prov_build_payload_from_fields( sn_prov_bearing_fields( $post, 'Juan Lentino' ), 1, null ) ) ), 'hash is deterministic' );
 
 echo "\nTask 6: chain CRUD + bearing hash\n";
 pv_eq( array(), sn_prov_get_chain( 777 ), 'empty chain for unknown post' );

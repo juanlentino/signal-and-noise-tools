@@ -29,7 +29,6 @@ function sn_admin_render_cloudflare_section() {
 	do_action( 'sn_admin_cloudflare_tab' );
 }
 
-/** Connections → Cloudways (v12.17.0): display-only origin-cache status. */
 /** Security → Firewall (15.3.0): the edge's firewall log, classic. */
 function sn_admin_render_firewall_section() {
 	do_action( 'sn_admin_firewall_tab' );
@@ -38,10 +37,6 @@ function sn_admin_render_firewall_section() {
 /** Settings → Accounts and connections (15.2.0): the keyring's classic leaf. */
 function sn_admin_render_credentials_section() {
 	do_action( 'sn_admin_credentials_tab' );
-}
-
-function sn_admin_render_cloudways_section() {
-	do_action( 'sn_admin_cloudways_tab' );
 }
 
 /** Automation → Cron. */

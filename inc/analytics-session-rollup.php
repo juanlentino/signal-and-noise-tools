@@ -265,7 +265,6 @@ function sn_session_rollup_run( $day = '' ) {
 	}
 }
 require_once __DIR__ . '/analytics-generation.php';
-add_action( SN_SESSION_ROLLUP_HOOK, 'sn_analytics_v2_verify', 5, 0 ); // this rollup fires at 06:15 UTC, hours before the analytics one: it must not write from a verdict a day old.
 add_action( SN_SESSION_ROLLUP_HOOK, 'sn_session_rollup_run' );
 
 /**
