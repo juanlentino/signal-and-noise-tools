@@ -62,7 +62,7 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/get-analytics-journeys` | Get entry and exit pages (via sn-metrics{analytics_journeys}) | analytics | — |
 | `signal-noise/get-analytics-series` | Get daily series (via sn-metrics{analytics_series}) | analytics | — |
 | `signal-noise/get-analytics-sources` | Get traffic sources (via sn-metrics{analytics_sources}) | analytics | — |
-| `signal-noise/get-analytics-summary` | Get analytics summary | analytics | READ |
+| `signal-noise/get-analytics-summary` | Get analytics summary (via sn-metrics{analytics_summary}) | analytics | none |
 | `signal-noise/get-analytics-top-content` | Get top content | analytics | — |
 | `signal-noise/get-audit-log` | Get login-audit log (summary, counters, or logins) | diagnostics | — |
 | `signal-noise/get-collector-status` | Analytics collector health | diagnostics | — |

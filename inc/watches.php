@@ -249,7 +249,11 @@ function snt_watches() {
 			// (get-deploy-status 87, get-cron-history 24, list-cron-events 21,
 			// get-analytics-summary 20, get-health-scan 16 in 30 days); the
 			// dashboard widgets call the abilities directly and stay either way.
-			'due'       => '2026-12-26',
+			// 2026-12-26 read: one retired, get-analytics-summary (2 read-door
+			// calls in 30 days). Seven stay: get-deploy-status 69,
+			// get-cron-history 31, list-cron-events 27, anchor-status 5,
+			// provenance-integrity-status 5, uptime-status 5, get-health-scan 4.
+			'due'       => '2027-01-26',
 			'ripe'      => '',
 		),
 	);

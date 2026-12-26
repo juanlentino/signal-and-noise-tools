@@ -185,5 +185,12 @@ ok( $surfaces[0]['url'] === 'https://juanlentino.com' . SN_AGENT_A2A_PATH, 'surf
 ok( false !== strpos( $surfaces[0]['description'], 'MCP' ),
 	'surface description repeats the transport caveat rather than hiding it' );
 
+// 9. The door as pinned: a tool retired from it leaves the public card, though
+//    its ability is still registered with a description.
+$GLOBALS['__read_allow'] = json_decode( (string) file_get_contents( __DIR__ . '/fixtures/mcp-door-manifest.json' ), true )['read'];
+$pinned = array_column( sn_agent_a2a_card()['skills'], 'id' );
+ok( in_array( 'signal-noise/get-health-scan', $pinned, true ), 'the pinned door: get-health-scan is a skill on the card' );
+ok( ! in_array( 'signal-noise/get-analytics-summary', $pinned, true ), 'the pinned door: the retired get-analytics-summary is not on the card' );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -35,6 +35,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - The health scan history stores the number of advisories.
 
 ### Changed
+- **The MCP read door no longer lists `get-analytics-summary`,** and neither does the public agent card. Call `sn-metrics` with section `analytics_summary` for the same figures. The ability itself stays for the dashboard, the AI Copilot and REST.
 - **The seven system pages of the maturity hub share one renderer and one stylesheet.** They read and look the same.
 - **`sn-posts` reads one page from the database instead of up to 2,000 posts,** and paging no longer ends there. `sn-scan` and `sn-posts` share one cursor.
 - **One function stores the eight analytics and edge rollup tables,** and a statement that fails is logged for each of them.

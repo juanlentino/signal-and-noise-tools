@@ -92,18 +92,19 @@ function sn_mcp_allowlist() {
 		// Same contract as waves 1 and 2: door-only removal, nothing deleted.
 		// The 2026-09-27 read (sn-site-facts{tool_telemetry}, 30 days) found
 		// agents still on most singles, so only the four with 0-2 read-door
-		// calls go now; the other eight wait for the re-read (watch
-		// wave4_telemetry). The 2026-10-24 read retired none: sn-status
-		// lacked the singles' inputs until then; re-read due 2026-11-25.
+		// calls went then, and the other eight waited for a re-read (watch
+		// wave4_telemetry). The 2026-10-24 read retired none (sn-status
+		// lacked the singles' inputs until then), nor did 2026-11-25. The
+		// 2026-12-26 read retired one more; seven wait for 2027-01-26.
 		//   ai-cache-probe-status -> sn-status{ai_cache_probe}   (0 calls)
 		//   cadence-flags         -> sn-status{cadence}          (1)
 		//   get-rss-stats         -> sn-metrics{rss_stats}       (1)
 		//   get-analytics-events  -> sn-metrics{analytics_events} (2)
+		//   get-analytics-summary -> sn-metrics{analytics_summary} (2, 2026-12-26 read)
 		// Plugin (signal-noise/) — operational reads.
 		'signal-noise/get-health-scan',
 		'signal-noise/uptime-status',
 		'signal-noise/get-deploy-status',
-		'signal-noise/get-analytics-summary',
 		'signal-noise/get-cron-history',
 		'signal-noise/list-cron-events',
 		// v12.11.0 — the IPv6 criterion gauge, previously wp-admin only. The
