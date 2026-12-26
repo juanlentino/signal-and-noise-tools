@@ -848,6 +848,17 @@ namespace {
 	$os = new \OpenStation\App\Os();
 	paint( $app, array( 'tab' => 'site' ), $os );
 	ok( array( array( 'type' => 'snt-paint', 'anchor' => '', 'refused' => false, 'saved' => false, 'answered' => '' ) ) === $os->effects->all(), 'no anchor, the effect still fires with an empty one: every paint is announced, or the leaf scripts never re-arm' );
+	// The leaf opens the section the anchor names, so its paint still reads it.
+	$seen = array();
+	add_filter( 'snt_os_dashboard_painters', static function ( $painters ) use ( &$seen ) {
+		$painters['settings/general'] = static function ( $ctx ) use ( &$seen ) { $seen[] = (string) $ctx['state']->get( 'anchor' ); return ''; };
+		return $painters;
+	} );
+	$st = new \OpenStation\App\State( $app->state, array( 'sub' => 'general', 'anchor' => 'sn-sec-open-graph' ) );
+	paint( $app, array( 'tab' => 'settings', 'sub' => 'general' ), null, $st );
+	paint( $app, array( 'tab' => 'settings', 'sub' => 'general' ), null, $st );
+	ok( array( 'sn-sec-open-graph', '' ) === $seen, 'a link to a section reaches the leaf it opens, on that one paint' );
+	array_pop( $GLOBALS['__filters']['snt_os_dashboard_painters'] );
 	// 2026-10-12: a paint that carries an error notice says so, so the host
 	// keeps a submitted form's typed text; any other notice lets it go.
 	foreach ( array( array( array( 'error', 'Nothing was saved.' ), true ), array( array( 'success', 'Saved.' ), false ), array( null, false ) ) as list( $notice, $want ) ) {

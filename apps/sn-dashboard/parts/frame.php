@@ -146,10 +146,6 @@ function tab_view( $tab ) {
 		paint_effect( $os, (string) $state->get( 'anchor' ), $refused, ! $refused && (bool) $state->get( 'saved' ), (string) $state->get( 'answered' ) );
 		// Like the anchor, the answer rides one paint only.
 		$state->set( 'saved', false )->set( 'answered', '' );
-		// The anchor rides this one paint and no later one: the runtime echoes
-		// state after render, so clearing it here keeps a Refresh or an inline
-		// post from scrolling to the same section again.
-		$state->set( 'anchor', '' );
 		echo '<div class="snt-app" data-os-app="sn-dashboard" data-snt-tab="' . \snt_kit_esc( $tab ) . '" data-snt-layout="dashboard">';
 		// #1617: the window frame is the kit's <os-app-frame> (Stable at
 		// 1.1.10): the toolbar slot stays put and the default slot scrolls
@@ -167,5 +163,10 @@ function tab_view( $tab ) {
 		echo '<div class="snt-leaf" data-snt-leaf="' . \snt_kit_esc( $sub ) . '">';
 		echo paint_leaf( $tab, $sub, $state, $os );
 		echo '</div></os-app-frame></div>';
+		// The anchor rides this one paint and no later one: the runtime echoes
+		// state after render, so clearing it here keeps a Refresh or an inline
+		// post from scrolling to the same section again. After the leaf, which
+		// opens the section the anchor names.
+		$state->set( 'anchor', '' );
 	};
 }

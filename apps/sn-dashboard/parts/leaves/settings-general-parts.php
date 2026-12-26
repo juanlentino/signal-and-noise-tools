@@ -48,6 +48,8 @@ function identity_seo_field( $type, $name, $label, $value, array $opts = array()
  * client-side via the strip and, on load, via `identity_seo_active_section()`
  * reading the window's `anchor` state) — it is a stable DOM hook carrying the
  * classic `#sn-sec-<slug>` spelling so a future editor can grep for it.
+ * `role` and `tabindex` are what the component sets on connect only; painted,
+ * a repaint keeps them.
  *
  * @param string $slug    Section slug.
  * @param string $heading Section heading.
@@ -58,7 +60,7 @@ function identity_seo_field( $type, $name, $label, $value, array $opts = array()
 function identity_seo_panel( $slug, $heading, $intro, $fields ) {
 	// 2026.10.4 audit: two fields to a row where the window is wide enough;
 	// one narrow column left two thirds of the window empty.
-	return \snt_kit_tag( 'os-tabpanel', array( 'for' => (string) $slug, 'id' => 'sn-sec-' . (string) $slug ), \snt_kit_section( $heading, '<div class="snt-site-fields">' . $fields . '</div>', $intro ) );
+	return \snt_kit_tag( 'os-tabpanel', array( 'for' => (string) $slug, 'id' => 'sn-sec-' . (string) $slug, 'role' => 'tabpanel', 'tabindex' => '0' ), \snt_kit_section( $heading, '<div class="snt-site-fields">' . $fields . '</div>', $intro ) );
 }
 
 /** @return string The Identity section. */

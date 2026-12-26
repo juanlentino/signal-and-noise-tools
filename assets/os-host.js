@@ -498,6 +498,43 @@
 		drafts.set( root, next );
 	}
 
+	// ------------------------------------------------------------ OPEN ENTRY
+	// os-segmented and os-tabs mark the open entry on themselves, their entries
+	// and their panels (aria-checked, tabindex, `hidden`, the thumb) when `value`
+	// changes. The morph takes off every attribute the server did not paint
+	// (openstation morph.ts syncAttributes()), and a repaint on the same value
+	// gives them no reason to mark again. Assigning `value` does: the setter
+	// renders for the same string too, and emits nothing (ui/core/component.ts).
+	// A strip with no `os-bind` is the reader's alone, so its open section is
+	// remembered while its leaf stays on screen; a paint with an anchor names
+	// its own.
+	var STRIPS = 'os-segmented, os-segment, os-tabs, os-tab';
+	var sections = new WeakMap(); // root -> { leaf, value }
+
+	function rememberSection( event ) {
+		var strip = event.target;
+		var root = strip && strip.closest ? strip.closest( ROOT_SELECTOR ) : null;
+		if ( root && ! strip.hasAttribute( 'os-bind' ) ) {
+			sections.set( root, { leaf: leafOf( root ), value: String( ( event.detail && event.detail.value ) || '' ) } );
+		}
+	}
+
+	function restoreOpenEntries( root, anchor ) {
+		var memo = sections.get( root );
+		if ( memo && ( anchor || memo.leaf !== leafOf( root ) ) ) {
+			sections.delete( root );
+			memo = null;
+		}
+		var list = root.querySelectorAll( STRIPS );
+		for ( var i = 0; i < list.length; i++ ) {
+			if ( ! ( 'value' in list[ i ] ) ) {
+				continue; // not loaded yet: it marks itself when it is, and a value set now would hide its setter
+			}
+			var own = memo && 'OS-TABS' === list[ i ].nodeName && ! list[ i ].hasAttribute( 'os-bind' );
+			list[ i ].value = own ? memo.value : list[ i ].getAttribute( 'value' );
+		}
+	}
+
 	/**
 	 * The runtime's own word that a paint landed.
 	 *
@@ -523,6 +560,7 @@
 			return;
 		}
 		restoreFolds( root );
+		restoreOpenEntries( root, String( effect.anchor || '' ) );
 		// A new answer is the one-paint `saved` or `answered`, never `refused`:
 		// a refusal stays in state, so every poll tick repeats it.
 		restoreNotices( root, !! effect.saved || '' !== String( effect.answered || '' ) );
@@ -745,6 +783,7 @@
 		// Capture: the toggle is the reader's, wherever it bubbles or not.
 		document.addEventListener( 'os-disclosure-toggle', rememberFold, true );
 		document.addEventListener( 'os-notice-dismiss', rememberNotice, true );
+		document.addEventListener( 'os-tab-change', rememberSection );
 		// Bubble, not capture: a kit field has set its value by then.
 		document.addEventListener( 'input', rememberDraft );
 		document.addEventListener( 'change', rememberDraft );
