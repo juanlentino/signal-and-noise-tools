@@ -148,14 +148,15 @@ function cloudflare_edge_html( array $d ) {
 			160,
 			10
 		);
-		// 14.9.1: which 5xx. 520/522/524 are Cloudflare failing to reach or
-		// wait for the origin; 503 is the origin's own answer (Varnish).
+		// 14.9.1: which 5xx. The zone counts the status Cloudflare returned, not
+		// who answered (the rollup's list beside it holds that), so a code says
+		// more only when Cloudflare alone returns it: 520 to 527.
 		$code_list = '';
 		if ( array() !== $codes ) {
 			$code_rows = array();
-			$cf_side   = array( 520 => __( 'origin returned an unreadable or empty response', 'signal-and-noise-tools' ), 521 => __( 'origin refused the connection', 'signal-and-noise-tools' ), 522 => __( 'connection to the origin timed out', 'signal-and-noise-tools' ), 523 => __( 'origin unreachable', 'signal-and-noise-tools' ), 524 => __( 'origin took too long to answer', 'signal-and-noise-tools' ), 525 => __( 'TLS handshake with the origin failed', 'signal-and-noise-tools' ), 526 => __( 'origin certificate invalid', 'signal-and-noise-tools' ) );
+			$cf_side   = array( 520 => __( 'origin returned an unreadable or empty response', 'signal-and-noise-tools' ), 521 => __( 'origin refused the connection', 'signal-and-noise-tools' ), 522 => __( 'connection to the origin timed out', 'signal-and-noise-tools' ), 523 => __( 'origin unreachable', 'signal-and-noise-tools' ), 524 => __( 'origin took too long to answer', 'signal-and-noise-tools' ), 525 => __( 'TLS handshake with the origin failed', 'signal-and-noise-tools' ), 526 => __( 'origin certificate invalid', 'signal-and-noise-tools' ), 527 => __( 'connection to the origin was interrupted', 'signal-and-noise-tools' ) );
 			foreach ( $codes as $code => $n ) {
-				$code_rows[] = array( 'label' => (string) $code . ' · ' . ( $cf_side[ (int) $code ] ?? __( 'answered by the origin', 'signal-and-noise-tools' ) ), 'value' => number_format_i18n( (int) $n ), 'tone' => 'warn' );
+				$code_rows[] = array( 'label' => (string) $code . ( isset( $cf_side[ (int) $code ] ) ? ' · ' . $cf_side[ (int) $code ] : '' ), 'value' => number_format_i18n( (int) $n ), 'tone' => 'warn' );
 			}
 			$code_list = cloudflare_edge_errors_list( __( '5xx by status code', 'signal-and-noise-tools' ), $code_rows );
 		}
