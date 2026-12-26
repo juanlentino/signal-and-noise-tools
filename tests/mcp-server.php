@@ -156,7 +156,8 @@ ok( isset( $r['result']['prompts'] ) && count( $r['result']['prompts'] ) === 2, 
 
 $r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 21, 'method' => 'prompts/get', 'params' => array( 'name' => 'weekly-report' ) ) );
 ok( ( $r['result']['messages'][0]['role'] ?? '' ) === 'user', 'prompts/get(weekly-report) end-to-end returns a user message' );
-ok( false !== strpos( $r['result']['messages'][0]['content']['text'] ?? '', 'get-analytics-summary' ), 'prompts/get(weekly-report) end-to-end names get-analytics-summary' );
+$weekly_text = $r['result']['messages'][0]['content']['text'] ?? '';
+ok( false !== strpos( $weekly_text, 'analytics_summary' ) && false === strpos( $weekly_text, 'get-analytics-summary' ), 'prompts/get(weekly-report) end-to-end names the analytics_summary section, not the retired get-analytics-summary' );
 
 // --- R4: unknown prompt name -> -32602 JSON-RPC error ---
 $r = sn_mcp_handle_request( array( 'jsonrpc' => '2.0', 'id' => 22, 'method' => 'prompts/get', 'params' => array( 'name' => 'does-not-exist' ) ) );

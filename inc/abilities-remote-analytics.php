@@ -16,8 +16,8 @@
  * mcp-rw-guard.php.
  *
  * THIS SLUG IS DELIBERATELY OFF sn_mcp_allowlist(). The laptop read door already
- * reaches get-analytics-summary with an application password; it gains nothing
- * here, and a test pins that absence.
+ * reaches the same figures through sn-metrics{analytics_summary} with an
+ * application password; it gains nothing here, and a test pins that absence.
  *
  * The schemas below are duplicated from inc/abilities-analytics.php rather than
  * extracted from it, because extracting would modify the registration this

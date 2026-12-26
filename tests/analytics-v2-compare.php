@@ -29,6 +29,7 @@ ok( array( 'verdict' => $verdict, 'sampled_days' => array( 'onset' => null, 'day
 ok( 0 === $GLOBALS['live'], 'no live read' );
 ok( array_keys( $o ) === array_keys( $a['output_schema']['properties'] ), 'the output schema names exactly those two' );
 ok( array() === $a['input_schema']['properties'] && false === $a['input_schema']['additionalProperties'], 'it takes no input' );
+ok( false !== strpos( $a['description'], 'sn-metrics{analytics_summary}' ) && false === strpos( $a['description'], 'get-analytics-summary' ), 'the description sends an agent to the section the read door has, not to the retired tool' );
 $GLOBALS['opt'] = array();
 $o = call_user_func( $a['execute_callback'], array() );
 ok( '{}' === json_encode( $o['verdict'] ) && 'never_ran' === $o['sampled_days']['last_run']['outcome'], 'nothing stored: an empty verdict object, and a run that never ran' );

@@ -9,7 +9,8 @@
  * human, suspect and bot. Here they are counted beside the classes, never
  * added to one, from the beacon rows the lanes table already stores per
  * site-local complete day. Read by the Quality view (both twins) and the
- * local door's get-analytics-summary; the remote twin does not carry it.
+ * local door, through sn-metrics{analytics_summary}; the remote twin does not
+ * carry it.
  * The hourly ingest canary (inc/analytics-ingest-canary.php) is a SignalNoise-
  * page view too; since 2026-11-22 it is sent on its own path, /_sn/canary,
  * and the lanes read leaves that path out, so it is not in this figure.
