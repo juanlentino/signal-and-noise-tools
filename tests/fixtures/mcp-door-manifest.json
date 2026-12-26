@@ -12,7 +12,6 @@
         "signal-noise/edge-sampling-probe",
         "signal-noise/family-drift",
         "signal-noise/forms-spam-scan",
-        "signal-noise/get-analytics-summary",
         "signal-noise/get-cron-history",
         "signal-noise/get-deploy-status",
         "signal-noise/get-health-scan",

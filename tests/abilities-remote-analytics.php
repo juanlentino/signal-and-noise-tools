@@ -80,7 +80,7 @@ ok( 'sn_ability_get_analytics_summary' === $reg['execute_callback'], 'execute_ca
 echo "Group: THE NEGATIVE ONE — the laptop read door gains nothing\n";
 ok( ! in_array( $REMOTE, sn_mcp_allowlist(), true ), 'the remote slug is ABSENT from the MCP read allowlist' );
 ok( ! in_array( $REMOTE, sn_mcp_rw_allowlist(), true ), 'and absent from the write allowlist' );
-ok( in_array( $ADMIN, sn_mcp_allowlist(), true ), 'while the admin analytics slug is still on the read allowlist (unchanged)' );
+ok( ! in_array( $ADMIN, sn_mcp_allowlist(), true ) && in_array( 'signal-noise/sn-metrics', sn_mcp_allowlist(), true ), 'the admin analytics slug is off the read allowlist, and sn-metrics, which serves it, is on it' );
 
 echo "Group: the per-slug callback honours all three gates\n";
 // This group deliberately does NOT claim to prove the callback passes its own

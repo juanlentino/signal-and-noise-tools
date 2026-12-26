@@ -55,7 +55,7 @@ function sn_mcp_prompt_get( $name, $arguments = array() ) {
 		case 'weekly-report':
 			return sn_mcp_prompt_message(
 				"Owner-voiced weekly digest, synthesized from this site's own read tools.",
-				'Compile this week\'s digest for the site owner. Call get-analytics-summary, sn-metrics with sections analytics_events and rss_stats, and uptime-status, then synthesize the results in the owner\'s own voice: direct, concrete numbers, no filler. Any of them can return sparse or empty data for a quiet week; say so plainly instead of inventing a value. Structure the reply as a one-paragraph headline, a short bulleted list of the week\'s numbers, and a closing line on uptime health.'
+				'Compile this week\'s digest for the site owner. Call sn-metrics with sections analytics_summary, analytics_events and rss_stats, and uptime-status, then synthesize the results in the owner\'s own voice: direct, concrete numbers, no filler. Any of them can return sparse or empty data for a quiet week; say so plainly instead of inventing a value. Structure the reply as a one-paragraph headline, a short bulleted list of the week\'s numbers, and a closing line on uptime health.'
 			);
 
 		case 'content-audit':
