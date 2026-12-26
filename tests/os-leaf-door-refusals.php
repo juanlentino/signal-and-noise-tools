@@ -46,6 +46,14 @@ ok( false !== strpos( $kit, $finding ) && false !== strpos( $classic, $finding )
 ok( false !== strpos( $kit, 'no payload is kept' ) && false !== strpos( $classic, 'no payload is kept' ), 'both say where the counts come from' );
 ok( false === strpos( $kit . $classic, '—' ), 'no em dash in the new copy' );
 
+// The busiest rule's count has its own singular, whatever the total is.
+foreach ( array( array( 2, 1, '2 writes were declined', '1 time.' ), array( 1, 1, '1 write was declined', '1 time.' ), array( 5, 4, '5 writes were declined', '4 times.' ) ) as list( $total, $most, $lead, $end ) ) {
+	$GLOBALS['__read'] = array( 'log_readable' => true, 'rows' => array( array( 'door' => 'rw', 'rule' => 'sn_rw_kill_switch', 'd7' => 0, 'd30' => $most ) ), 'total_7' => 0, 'total_30' => $total );
+	list( $kit, $classic ) = paint_both();
+	$finding = $lead . ' in the last 30 days, 0 in the last 7. The rule that declined most is sn_rw_kill_switch at the write door, ' . $end;
+	ok( false !== strpos( $kit, $finding ) && false !== strpos( $classic, $finding ), "both twins: $total in all, the busiest rule $end" );
+}
+
 // The log could not be read.
 $GLOBALS['__read']['log_readable'] = false;
 list( $kit, $classic ) = paint_both();

@@ -45,8 +45,10 @@ function sn_admin_door_refusals_finding( $read ) {
 		return __( 'No write door declined a call in the last 30 days.', 'signal-and-noise-tools' );
 	}
 	$top = $rows[0];
-	/* translators: 1: refusals in 30 days, 2: refusals in 7 days, 3: busiest rule, 4: its door, 5: its 30-day count. */
-	return sprintf( _n( '%1$s write was declined in the last 30 days, %2$s in the last 7. The rule that declined most is %3$s at the %4$s, %5$s times.', '%1$s writes were declined in the last 30 days, %2$s in the last 7. The rule that declined most is %3$s at the %4$s, %5$s times.', (int) ( $read['total_30'] ?? 0 ), 'signal-and-noise-tools' ), number_format_i18n( (int) ( $read['total_30'] ?? 0 ) ), number_format_i18n( (int) ( $read['total_7'] ?? 0 ) ), (string) $top['rule'], function_exists( 'sn_admin_mcp_door_name' ) ? sn_admin_mcp_door_name( (string) $top['door'] ) : (string) $top['door'], number_format_i18n( (int) $top['d30'] ) );
+	/* translators: %s: how many times the busiest rule declined a write in 30 days. */
+	$times = sprintf( _n( '%s time', '%s times', (int) $top['d30'], 'signal-and-noise-tools' ), number_format_i18n( (int) $top['d30'] ) );
+	/* translators: 1: refusals in 30 days, 2: refusals in 7 days, 3: busiest rule, 4: its door, 5: its 30-day count, "1 time" or "12 times". */
+	return sprintf( _n( '%1$s write was declined in the last 30 days, %2$s in the last 7. The rule that declined most is %3$s at the %4$s, %5$s.', '%1$s writes were declined in the last 30 days, %2$s in the last 7. The rule that declined most is %3$s at the %4$s, %5$s.', (int) ( $read['total_30'] ?? 0 ), 'signal-and-noise-tools' ), number_format_i18n( (int) ( $read['total_30'] ?? 0 ) ), number_format_i18n( (int) ( $read['total_7'] ?? 0 ) ), (string) $top['rule'], function_exists( 'sn_admin_mcp_door_name' ) ? sn_admin_mcp_door_name( (string) $top['door'] ) : (string) $top['door'], $times );
 }
 
 /**

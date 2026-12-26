@@ -17,6 +17,7 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ### Fixed
 - **The daily self-check counts a read as failed only when one of its sections reports an error** (`inc/scheduled-reads.php`).
+- **The refusals line on AI > Agent tools says "1 time" when the busiest rule declined one write,** in the classic page and in the desktop window.
 
 ## [2026.12.21] - 2026-12-26 — Agent edits leave scheduled posts scheduled, and the installed plugin is about 41,000 lines smaller
 
