@@ -77,7 +77,7 @@ const ai = new El( 'div', { class: 'snt-app', 'data-os-app': 'sn-dashboard', 'da
 const panes = { settings: new El( 'div', {}, [ settings ] ), ai: new El( 'div', { hidden: '' }, [ ai ] ) };
 const body = new El( 'div', { class: 'os-window__body' }, Object.values( panes ) );
 const win = new El( 'div', { class: 'os-window' }, [ body ] );
-new El( 'div', { class: 'desk' }, [ win ] );
+const desk = new El( 'div', { class: 'desk' }, [ win ] );
 
 const PAINTED = { 'OS-SEGMENTED': [ 'value', 'os-bind' ], 'OS-TABS': [ 'value', 'class' ], 'OS-SEGMENT': [ 'value' ], 'OS-NOTICE': [ 'tone', 'text', 'not-dismissible' ] };
 /** Repaint Settings: `sub` and `section` as the server paints them, then the runtime's word for it. */
@@ -125,5 +125,16 @@ paint( 'general' );
 out.answerStaysGone = saved.hidden;
 paint( 'general', { saved: true, answered: 'sn_save_identity' } );
 out.nextAnswerShown = ! saved.hidden;
+
+// ── Where a screen starts. The window's body is the one scroller.
+const from = ( y, act ) => { body.scrollTop = y; landed.length = 0; act(); return body.scrollTop; };
+out.repaint = from( 900, () => paint( 'general' ) );
+out.saveInPlace = from( 900, () => paint( 'general', { saved: true, answered: 'sn_save_identity' } ) );
+out.newSubTab = from( 900, () => paint( 'analytics' ) );
+out.linkedSubTab = from( 900, () => paint( 'general', { anchor: 'sn-sec-social' } ) );
+out.linkLands = out.linkedSubTab + ' ' + landed.join();
+out.newTab = from( 900, () => openTab( 'ai' ) );
+out.sameTab = from( 900, () => openTab( 'ai' ) );
+out.outside = from( 0, () => { desk.scrollTop = 40; openTab( 'settings' ); } ) + desk.scrollTop;
 
 process.stdout.write( JSON.stringify( out ) );

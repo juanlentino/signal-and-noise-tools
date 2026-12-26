@@ -341,8 +341,16 @@
 	// ends it when the reader opens another sub-tab (tab_view()); each top tab
 	// is its own session and gets no paint when it is left, so here it is
 	// closed the way the reader would close it, in the panes now hidden.
+	var openTabs = new WeakMap(); // window element -> the tab it shows
+
 	function onTabChange( event ) {
 		var win = event.target;
+		var tab = ( event.detail && event.detail.value ) || '';
+		var root = win && win.querySelector ? win.querySelector( ROOT_SELECTOR ) : null;
+		if ( root && openTabs.get( win ) !== tab ) {
+			openTabs.set( win, tab ); // the shell also says so for the tab already open
+			toTop( root );
+		}
 		var list = win && win.querySelectorAll ? win.querySelectorAll( 'os-app-frame > os-notice' ) : [];
 		for ( var i = 0; i < list.length; i++ ) {
 			if ( list[ i ].closest( ROOT_SELECTOR ) && list[ i ].closest( '[hidden]' ) ) {
@@ -550,6 +558,17 @@
 		}
 	}
 
+	// One scroller, the window's body, serves every tab and sub-tab, so a
+	// screen that opens would start where the last one was left. A link's
+	// anchor scrolls after this (schedule()), so it still lands on its place.
+	function toTop( root ) {
+		for ( var el = root; el && ! el.matches( '.os-window' ); el = el.parentElement ) {
+			if ( el.scrollTop ) {
+				el.scrollTop = 0;
+			}
+		}
+	}
+
 	/**
 	 * The runtime's own word that a paint landed.
 	 *
@@ -573,6 +592,10 @@
 		var root = target.matches( ROOT_SELECTOR ) ? target : target.querySelector( ROOT_SELECTOR );
 		if ( ! root ) {
 			return;
+		}
+		var shown = drafts.get( root ); // the leaf of the paint before
+		if ( shown && shown.leaf !== leafOf( root ) ) {
+			toTop( root );
 		}
 		restoreFolds( root );
 		restoreOpenEntries( root, String( effect.anchor || '' ) );

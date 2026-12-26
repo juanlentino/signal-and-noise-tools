@@ -2,7 +2,7 @@
 /**
  * What the reader has on screen in an S&N window outlives a repaint: the open
  * entry of each strip; and what belongs to a screen ends with it: the answer
- * to a write. Runs assets/os-host.js
+ * to a write, and the scroll position. Runs assets/os-host.js
  * under node (tests/js/os-host-screen.js). CLI-only.
  *
  * Run: php tests/os-host-screen.php
@@ -31,6 +31,12 @@ ok( $is( 'answerStays', true ), 'choosing the tab that is already open does not'
 ok( $is( 'answerStaysGone', true ), 'a later repaint of that tab does not bring it back' );
 ok( $is( 'nextAnswerShown', true ), 'the next write in the same words shows its own' );
 ok( $is( 'leafNoticeStays', true ), 'a notice the leaf itself paints is not touched' );
+
+echo "\nWhere a screen starts\n";
+ok( $is( 'newTab', 0 ) && $is( 'newSubTab', 0 ), 'a newly opened tab or sub-tab starts at the top' );
+ok( $is( 'repaint', 900 ) && $is( 'saveInPlace', 900 ) && $is( 'sameTab', 900 ), 'a repaint, a save, or the tab that is already open does not move the page' );
+ok( $is( 'linkLands', '0 sn-sec-social' ), 'a link to a place on another sub-tab goes to that place' );
+ok( $is( 'outside', 40 ), 'nothing outside the window is scrolled' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail ? 1 : 0 );
