@@ -21,6 +21,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - **"5xx by status code" on Measurement > Analytics gives a code such as 503 without naming who answered,** because that count does not hold it. The codes only Cloudflare returns, 520 to 527, keep their meaning, and the list beside it says who answered.
 - **A save on Settings > General comes back to the section that was open,** in the classic page and in the desktop window.
 - **The open sub-tab and section stay marked in the desktop window** after a save or a refresh, for the eye, the keyboard and screen readers, and a link to one section of Settings > General opens it.
+- **The message after a save in the desktop window leaves with its screen.** Opening another tab or sub-tab ends it, and it does not come back with the screen.
 
 ## [2026.12.21] - 2026-12-26 — Agent edits leave scheduled posts scheduled, and the installed plugin is about 41,000 lines smaller
 

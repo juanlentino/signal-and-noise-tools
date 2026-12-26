@@ -1,7 +1,8 @@
 <?php
 /**
  * What the reader has on screen in an S&N window outlives a repaint: the open
- * entry of each strip. Runs assets/os-host.js
+ * entry of each strip; and what belongs to a screen ends with it: the answer
+ * to a write. Runs assets/os-host.js
  * under node (tests/js/os-host-screen.js). CLI-only.
  *
  * Run: php tests/os-host-screen.php
@@ -23,6 +24,13 @@ ok( $is( 'sectionAfterSave', 'social' ), 'after a save the section the reader ha
 ok( $is( 'sectionAfterRefusal', 'social' ), 'after a refused save too' );
 ok( $is( 'sectionAfterLink', 'identity' ), 'a link that names a section opens that section' );
 ok( $is( 'sectionAfterVisit', 'identity' ), 'coming back from another sub-tab opens the first section' );
+
+echo "\nThe answer to a write\n";
+ok( $is( 'answerShown', true ) && $is( 'answerLeft', true ), 'it shows where the write was made, and opening another tab ends it' );
+ok( $is( 'answerStays', true ), 'choosing the tab that is already open does not' );
+ok( $is( 'answerStaysGone', true ), 'a later repaint of that tab does not bring it back' );
+ok( $is( 'nextAnswerShown', true ), 'the next write in the same words shows its own' );
+ok( $is( 'leafNoticeStays', true ), 'a notice the leaf itself paints is not touched' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail ? 1 : 0 );

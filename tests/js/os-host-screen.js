@@ -74,7 +74,8 @@ const own = new El( 'os-notice', { tone: 'warning', text: 'A line the leaf paint
 const leaf = new El( 'div', { class: 'snt-leaf', 'data-snt-leaf': 'general' }, [ strip, early, own, new El( 'section', { id: 'sn-sec-social' } ) ] );
 const settings = new El( 'div', { class: 'snt-app', 'data-os-app': 'sn-dashboard', 'data-snt-tab': 'settings' }, [ new El( 'os-app-frame', {}, [ bar, saved, leaf ] ) ] );
 const ai = new El( 'div', { class: 'snt-app', 'data-os-app': 'sn-dashboard', 'data-snt-tab': 'ai' }, [ new El( 'os-app-frame', {}, [ new El( 'div', { class: 'snt-leaf', 'data-snt-leaf': 'models-budget' } ) ] ) ] );
-const body = new El( 'div', { class: 'os-window__body' }, [ settings, ai ] );
+const panes = { settings: new El( 'div', {}, [ settings ] ), ai: new El( 'div', { hidden: '' }, [ ai ] ) };
+const body = new El( 'div', { class: 'os-window__body' }, Object.values( panes ) );
 const win = new El( 'div', { class: 'os-window' }, [ body ] );
 new El( 'div', { class: 'desk' }, [ win ] );
 
@@ -86,6 +87,11 @@ function paint( sub, effect = {}, section = 'identity' ) {
 	strip.setAttribute( 'value', section );
 	leaf.setAttribute( 'data-snt-leaf', sub );
 	fire( 'os-app-effect', settings, { effect: { type: 'snt-paint', anchor: '', refused: false, saved: false, answered: '', ...effect } } );
+}
+/** The shell shows one pane, then says so on the window. */
+function openTab( value ) {
+	Object.keys( panes ).forEach( ( k ) => { panes[ k ].hidden = k !== value; } );
+	fire( 'os-window-tab-change', win, { value } );
 }
 const open = ( s ) => s.kids.filter( ( k ) => 'true' === k.attrs[ 'aria-checked' ] && '0' === k.attrs.tabindex ).map( ( k ) => k.attrs.value ).join();
 const out = {};
@@ -105,5 +111,19 @@ out.sectionAfterLink = open( strip );
 strip.value = 'social'; fire( 'os-tab-change', strip, { value: 'social' } );
 paint( 'analytics' ); paint( 'general' );
 out.sectionAfterVisit = open( strip );
+
+// ── The answer to a write, when the reader opens another tab and comes back.
+paint( 'general', { saved: true, answered: 'sn_save_identity' } );
+out.answerShown = ! saved.hidden;
+openTab( 'settings' );
+out.answerStays = ! saved.hidden;
+openTab( 'ai' );
+out.answerLeft = saved.hidden;
+out.leafNoticeStays = ! own.hidden;
+openTab( 'settings' );
+paint( 'general' );
+out.answerStaysGone = saved.hidden;
+paint( 'general', { saved: true, answered: 'sn_save_identity' } );
+out.nextAnswerShown = ! saved.hidden;
 
 process.stdout.write( JSON.stringify( out ) );

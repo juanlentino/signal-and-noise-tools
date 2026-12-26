@@ -337,6 +337,21 @@
 		closedNotices.set( root, next );
 	}
 
+	// The answer to a write belongs to the screen it was made on. The server
+	// ends it when the reader opens another sub-tab (tab_view()); each top tab
+	// is its own session and gets no paint when it is left, so here it is
+	// closed the way the reader would close it, in the panes now hidden.
+	function onTabChange( event ) {
+		var win = event.target;
+		var list = win && win.querySelectorAll ? win.querySelectorAll( 'os-app-frame > os-notice' ) : [];
+		for ( var i = 0; i < list.length; i++ ) {
+			if ( list[ i ].closest( ROOT_SELECTOR ) && list[ i ].closest( '[hidden]' ) ) {
+				list[ i ].hidden = true;
+				rememberNotice( { target: list[ i ] } );
+			}
+		}
+	}
+
 	// ---------------------------------------------------------------- DRAFTS
 	// 2026-10-12 audit. The morph puts every control the reader is not in
 	// back to the value the server painted (openstation morph.ts
@@ -784,6 +799,7 @@
 		document.addEventListener( 'os-disclosure-toggle', rememberFold, true );
 		document.addEventListener( 'os-notice-dismiss', rememberNotice, true );
 		document.addEventListener( 'os-tab-change', rememberSection );
+		document.addEventListener( 'os-window-tab-change', onTabChange );
 		// Bubble, not capture: a kit field has set its value by then.
 		document.addEventListener( 'input', rememberDraft );
 		document.addEventListener( 'change', rememberDraft );

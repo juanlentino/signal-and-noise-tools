@@ -330,9 +330,9 @@ namespace {
 		'the same title and dock placement the manual item had, wearing its own S&N Home icon (assets/icons, not a theme slot)' );
 	ok( array( 'manage_options' ) === $app->caps, 'gated on manage_options, the capability the classic page wp_die()s without' );
 	ok( array( 1180, 820 ) === $app->size && array( 360, 360 ) === $app->min, 'keeps the desktop opening size while allowing narrow and short 360x360 windows' );
-	ok( array( 'sub', 'anchor', 'flash', 'notice', 'params', 'post', 'filter', 'saved', 'answered', 'landed' ) === array_keys( $app->state )
-		&& '' === $app->state['sub'] && null === $app->state['notice'] && array() === $app->state['params'] && array() === $app->state['post'] && '' === $app->state['filter'] && false === $app->state['saved'] && '' === $app->state['answered'] && '' === $app->state['landed'],
-		'state has NO tab: the tab is the session (the framework`s); only the leaf, the anchor, the last write, a leaf`s text filter (#1604), a one-paint "saved" and the params last read (2026-10-12) are state' );
+	ok( array( 'sub', 'anchor', 'flash', 'notice', 'noticed', 'params', 'post', 'filter', 'saved', 'answered', 'landed' ) === array_keys( $app->state )
+		&& '' === $app->state['sub'] && null === $app->state['notice'] && '' === $app->state['noticed'] && array() === $app->state['params'] && array() === $app->state['post'] && '' === $app->state['filter'] && false === $app->state['saved'] && '' === $app->state['answered'] && '' === $app->state['landed'],
+		'state has NO tab: the tab is the session (the framework`s); only the leaf, the anchor, the last write, the leaf that write belongs to, a leaf`s text filter (#1604), a one-paint "saved" and the params last read (2026-10-12) are state' );
 	ok( array( 'go', 'post', 'door', 'refresh', 'reopen', 'poll', 'cron_run', 'cron_unschedule' ) === array_keys( $app->actions ),
 		'eight actions: go, post, door, refresh, the reopen lifecycle, the os-poll tick (#1607) and the Cron leaf`s two controls (#1604)' );
 	ok( isset( $app->buttons['refresh'] ) && 'refresh' === $app->buttons['refresh']['action'], 'a Refresh button in the title bar' );
@@ -859,6 +859,24 @@ namespace {
 	paint( $app, array( 'tab' => 'settings', 'sub' => 'general' ), null, $st );
 	ok( array( 'sn-sec-open-graph', '' ) === $seen, 'a link to a section reaches the leaf it opens, on that one paint' );
 	array_pop( $GLOBALS['__filters']['snt_os_dashboard_painters'] );
+	// The answer to a write belongs to the leaf it was made on: it stays across
+	// repaints there, and the first paint of another leaf ends it. The runtime's
+	// built-in `set`, which the sub-tab bar uses, writes `sub` and nothing else.
+	foreach ( array( 'good-nonce' => 'Identity settings saved.', 'stale' => 'Nothing was saved' ) as $nonce => $words ) {
+		$os       = new \OpenStation\App\Os();
+		$os->view = 'settings';
+		$st       = new \OpenStation\App\State( $app->state, array( 'sub' => 'general' ) );
+		$app->actions['post']( $st, $os, array( 'values' => array( '_wpnonce' => $nonce, 'action' => 'sn_save_identity', 'site_name' => 'Signal' ) ) );
+		$first = paint( $app, array( 'tab' => 'settings' ), $os, $st );
+		$again = paint( $app, array( 'tab' => 'settings' ), $os, $st );
+		ok( false !== strpos( $first, $words ) && false !== strpos( $again, $words ), "\"$words\" stays while its leaf is on screen" );
+		$st->set( 'sub', 'notifications' );
+		$os   = new \OpenStation\App\Os();
+		$away = paint( $app, array( 'tab' => 'settings' ), $os, $st );
+		ok( false === strpos( $away, $words ) && false === ( $os->effects->all()[0]['refused'] ?? null ), '   ...another sub-tab opens without it' );
+		$st->set( 'sub', 'general' );
+		ok( false === strpos( paint( $app, array( 'tab' => 'settings' ), null, $st ), $words ), '   ...and it does not come back' );
+	}
 	// 2026-10-12: a paint that carries an error notice says so, so the host
 	// keeps a submitted form's typed text; any other notice lets it go.
 	foreach ( array( array( array( 'error', 'Nothing was saved.' ), true ), array( array( 'success', 'Saved.' ), false ), array( null, false ) ) as list( $notice, $want ) ) {

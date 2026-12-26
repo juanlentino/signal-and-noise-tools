@@ -141,7 +141,15 @@ function tab_view( $tab ) {
 	return static function ( State $state, Os $os ) use ( $tab ) {
 		$sub    = active_sub( $tab, $state );
 		$leaves = leaves_for( $tab );
-		$notice  = $state->get( 'notice' );
+		// The answer to a write belongs to the leaf that first paints it. The
+		// sub-tab bar writes `sub` and nothing else, so another leaf's paint is
+		// where it ends.
+		$noticed = (string) $state->get( 'noticed' );
+		if ( '' !== $noticed && $noticed !== $sub ) {
+			$state->set( 'notice', null );
+		}
+		$notice = $state->get( 'notice' );
+		$state->set( 'noticed', null === $notice ? '' : $sub );
 		$refused = is_array( $notice ) && 'error' === (string) ( $notice[0] ?? '' );
 		paint_effect( $os, (string) $state->get( 'anchor' ), $refused, ! $refused && (bool) $state->get( 'saved' ), (string) $state->get( 'answered' ) );
 		// Like the anchor, the answer rides one paint only.
@@ -159,7 +167,7 @@ function tab_view( $tab ) {
 		if ( count( $leaves ) > 1 ) {
 			echo \snt_kit_tabs( $sub, $leaves, 'sub', __( 'Sections', 'signal-and-noise-tools' ), array( 'slot' => 'toolbar' ) );
 		}
-		echo notice_html( $state->get( 'notice' ) );
+		echo notice_html( $notice );
 		echo '<div class="snt-leaf" data-snt-leaf="' . \snt_kit_esc( $sub ) . '">';
 		echo paint_leaf( $tab, $sub, $state, $os );
 		echo '</div></os-app-frame></div>';
