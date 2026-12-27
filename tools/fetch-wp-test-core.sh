@@ -41,8 +41,6 @@ if [ -z "$dir" ]; then
 fi
 
 ref="${WP_TEST_CORE_REF:-7.2}"
-src="$dir/wordpress-develop"
-
 files=(
 	src/wp-includes/html-api/class-wp-html-tag-processor.php
 	src/wp-includes/html-api/class-wp-html-attribute-token.php
@@ -89,12 +87,20 @@ files=(
 	src/wp-includes/rest-api/fields/class-wp-rest-post-meta-fields.php
 )
 
-# One git download for all of them, not one web request per file.
-mkdir -p "$dir"
+# Two git requests: the tree of that version, then the files above in one batch.
+# The repository is a new one in the system's temporary folder, so no other
+# checkout is touched, whatever git variables the caller has set.
+unset $(git rev-parse --local-env-vars)
+export GIT_TERMINAL_PROMPT=0
+src="$(mktemp -d)"
 git init -q "$src"
-git -C "$src" config remote.origin.url https://github.com/WordPress/wordpress-develop.git
-git -C "$src" fetch -q --depth 1 --filter=blob:none origin "$ref"
-git -C "$src" checkout -q FETCH_HEAD -- "${files[@]}"
+core() { git -C "$src" -c core.autocrlf=false "$@"; }
+core config remote.origin.url https://github.com/WordPress/wordpress-develop.git
+core fetch -q --depth 1 --filter=blob:none origin "$ref"
+core ls-tree FETCH_HEAD -- "${files[@]}" | awk '{ print $3 }' |
+	core -c fetch.negotiationAlgorithm=noop fetch -q --no-tags --no-write-fetch-head --filter=blob:none --stdin origin
+core checkout -q FETCH_HEAD -- "${files[@]}"
+mkdir -p "$dir"
 cp -R "$src/src/wp-includes" "$dir/"
 
 echo "SNT_WP_HTML_API=$dir/wp-includes/html-api"
