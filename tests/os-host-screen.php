@@ -23,6 +23,7 @@ ok( $is( 'earlyUntouched', true ), 'a strip whose component is not loaded yet is
 ok( $is( 'sectionAfterSave', 'social' ), 'after a save the section the reader had open is open' );
 ok( $is( 'sectionAfterRefusal', 'social' ), 'after a refused save too' );
 ok( $is( 'sectionAfterLink', 'identity' ), 'a link that names a section opens that section' );
+ok( $is( 'linkedSectionAfterSave', 'social' ) && $is( 'linkedSectionAfterRefresh', 'social' ), '   ...and it stays open after a save and after a refresh' );
 ok( $is( 'sectionAfterVisit', 'identity' ), 'coming back from another sub-tab opens the first section' );
 
 echo "\nThe answer to a write\n";

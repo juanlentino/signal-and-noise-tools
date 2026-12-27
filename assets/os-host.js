@@ -530,9 +530,9 @@
 	// renders for the same string too, and emits nothing (ui/core/component.ts).
 	// A strip with no `os-bind` is the reader's alone, so its open section is
 	// remembered while its leaf stays on screen; a paint with an anchor names
-	// its own.
+	// its own, and that one is remembered from then on.
 	var STRIPS = 'os-segmented, os-segment, os-tabs, os-tab';
-	var sections = new WeakMap(); // root -> { leaf, value }
+	var sections = new WeakMap(); // root -> { leaf, value }, or null
 
 	function rememberSection( event ) {
 		var strip = event.target;
@@ -544,9 +544,10 @@
 
 	function restoreOpenEntries( root, anchor ) {
 		var memo = sections.get( root );
-		if ( memo && ( anchor || memo.leaf !== leafOf( root ) ) ) {
-			sections.delete( root );
-			memo = null;
+		if ( anchor || ( memo && memo.leaf !== leafOf( root ) ) ) {
+			var strip = anchor ? root.querySelector( 'os-tabs:not([os-bind])' ) : null;
+			memo = strip ? { leaf: leafOf( root ), value: strip.getAttribute( 'value' ) } : null;
+			sections.set( root, memo );
 		}
 		var list = root.querySelectorAll( STRIPS );
 		for ( var i = 0; i < list.length; i++ ) {
