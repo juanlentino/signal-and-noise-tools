@@ -230,6 +230,13 @@ ok( pvc_ratio( $tok['on-blood'], $tok['blood'] ) >= 4.5, sprintf( '--on-blood on
 ok( 1 === preg_match( '/\[data-level="fail"\]\{background:var\(--blood\);color:var\(--on-blood\)\}/', $css ), 'the fail band reads --on-blood explicitly — inheriting color:var(--void) would have put near-black text on the alarm red in dark' );
 ok( 1 === preg_match( '/\.sn-verify-tab:hover\{color:var\(--accent-on-paper\)/', $css ), 'the tab hover reads --accent-on-paper, not --blood (3.34:1 on the dark ledger ground)' );
 
+// A link under the pointer or the keyboard is still text: on the page ground in both modes.
+$foot = 1 === preg_match( '/\.sn-verify-foot a:hover,\.sn-verify-foot a:focus-visible\{color:var\(--([a-z-]+)\)\}/', $css, $fm ) ? $fm[1] : '';
+foreach ( array( 'light' => $tok, 'dark' => array_merge( $tok, $d ) ) as $side => $set ) {
+	$fr = pvc_ratio( $set[ $foot ] ?? '', $set['void'] );
+	ok( $fr >= 4.5, sprintf( 'a footer link under the pointer, %s: --%s on --void = %.2f:1', $side, $foot, $fr ) );
+}
+
 // The page ground itself. The palette moved to :root precisely so html/body could
 // reach it; hardcoded #fff/#000 here would leave a light page behind a dark panel.
 ok( 1 === preg_match( '/\bhtml\{background:var\(--void\);color:var\(--bone\)\}/', $css ), 'html paints from the tokens' );

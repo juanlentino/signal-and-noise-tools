@@ -566,7 +566,7 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 /* ---- footer ---------------------------------------------------------- */
 .sn-verify-foot{margin:3.2rem 0 0;padding:1rem 0 0;border-top:var(--wp--custom--line--thin,1px) solid var(--asphalt);font-size:max(calc(.68rem * var(--wp--custom--font-size--small-text-scale,1)),min(.68rem,11px));letter-spacing:calc(.18em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--concrete);display:flex;gap:.9em;align-items:baseline}
 .sn-verify-foot a{color:var(--rust);text-decoration:none}
-.sn-verify-foot a:hover,.sn-verify-foot a:focus-visible{color:var(--blood)}
+.sn-verify-foot a:hover,.sn-verify-foot a:focus-visible{color:var(--accent-on-paper)}
 
 /* The noscript message is read by exactly the readers who cannot see the
    checks run — it is the most load-bearing sentence on the page when it
