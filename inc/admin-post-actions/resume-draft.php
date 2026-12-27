@@ -141,6 +141,9 @@ function sn_handle_resume_publish( $post ) { // phpcs:ignore Generic.CodeAnalysi
 	if ( ! function_exists( 'sn_resume_draft_publish' ) ) {
 		return 'resume_failed';
 	}
+	if ( sn_page_schedule_overdue( SN_RESUME_SLUG ) ) {
+		return 'page_schedule_overdue';
+	}
 	$codes = array(
 		'none'                 => 'resume_no_draft',
 		'identical'            => 'resume_nothing_to_publish',
@@ -174,6 +177,9 @@ function sn_handle_resume_discard( $post ) { // phpcs:ignore Generic.CodeAnalysi
 function sn_handle_resume_revert( $post ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- dispatcher signature.
 	if ( ! function_exists( 'sn_resume_revert' ) ) {
 		return 'resume_failed';
+	}
+	if ( sn_page_schedule_overdue( SN_RESUME_SLUG ) ) {
+		return 'page_schedule_overdue';
 	}
 	$codes = array(
 		'none'                => 'resume_no_prev',

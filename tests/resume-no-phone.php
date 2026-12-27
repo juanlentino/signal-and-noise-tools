@@ -23,12 +23,13 @@ function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_url( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 if ( ! defined( 'OBJECT' ) ) { define( 'OBJECT', 'OBJECT' ); }
 // /resume exists (Generate re-saves its body); /cv does not, so the Spanish sync stops there.
-$GLOBALS['resume_page'] = (object) array( 'ID' => 1184, 'post_content' => '' );
+$GLOBALS['resume_page'] = (object) array( 'ID' => 1184, 'post_status' => 'publish', 'post_content' => '' );
 function get_page_by_path( $slug ) { return 'resume' === $slug ? $GLOBALS['resume_page'] : null; }
 function wp_slash( $v ) { return $v; }
 function wp_update_post( $a ) { $GLOBALS['resume_page']->post_content = $a['post_content']; return $a['ID']; }
 
 require_once __DIR__ . '/lib/resume-pdf-harness.php';
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 require_once __DIR__ . '/../inc/resume-sync-engine.php';
 require_once __DIR__ . '/../inc/resume-es.php';
 

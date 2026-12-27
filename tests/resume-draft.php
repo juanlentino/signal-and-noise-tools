@@ -66,6 +66,8 @@ function wp_safe_redirect( $to ) { throw new Redirected( $to ); }
 function wp_get_post_autosave( $id ) { return (object) array( 'ID' => 9000 + $id ); }
 function wp_delete_post_revision( $id ) { bump( 'autosave_delete:' . $id ); }
 
+define( 'SN_RESUME_SLUG', 'resume' );
+function sn_page_schedule_overdue( $path ) { return false; } // tests/scheduled-post-direct-writes.php has the other answer.
 require_once __DIR__ . '/../inc/resume-page.php';
 require_once __DIR__ . '/../inc/resume-draft.php';
 require_once __DIR__ . '/../inc/cloudflare-purge-post-parts.php';

@@ -122,6 +122,10 @@ function snt_resume_es_apply( $input = null ) {
 	if ( $out['dry_run'] ) {
 		return $out;
 	}
+	$overdue = $page ? snt_sn_apply_schedule_overdue_error( $page ) : null;
+	if ( $overdue ) {
+		return $overdue;
+	}
 	update_option( SN_RESUME_ES_DOC_OPT, (string) wp_json_encode( $doc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ), false );
 	$out['pdf']  = sn_resume_es_pdf_generate(); // re-renders /cv too.
 	$out['page'] = sn_resume_es_sync_page();

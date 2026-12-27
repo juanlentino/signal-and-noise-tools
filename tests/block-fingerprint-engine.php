@@ -78,6 +78,7 @@ function is_wp_error( $v ) { return $v instanceof WP_Error; }
 
 function _bfe_post( $id, $blocks_array ) {
 	$post = new stdClass();
+	$post->post_status = 'publish';
 	$post->ID           = $id;
 	$post->post_content = serialize_blocks( $blocks_array );
 	$GLOBALS['__test_posts'][ $id ] = $post;
@@ -88,6 +89,7 @@ $engine = __DIR__ . '/../inc/block-fingerprint-engine.php';
 $engine_exists = file_exists( $engine );
 if ( $engine_exists ) {
 	require_once $engine;
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 	require_once __DIR__ . '/../inc/sn-apply/block-delimiters.php'; // The byte splice the apply writes through.
 	require_once __DIR__ . '/../inc/sn-apply/block-edit-resolve-parts.php';
 }

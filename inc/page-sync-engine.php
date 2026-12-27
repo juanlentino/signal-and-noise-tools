@@ -131,12 +131,25 @@ function sn_now_updated_label() {
 }
 
 /**
+ * Whether the Page at this path is scheduled and must not be written now
+ * (snt_sn_apply_schedule_overdue_error()). A page editor asks before it saves.
+ *
+ * @param string $path Page path.
+ * @return bool
+ */
+function sn_page_schedule_overdue( $path ) {
+	$page = get_page_by_path( $path );
+	return $page && snt_sn_apply_schedule_overdue_error( $page );
+}
+
+/**
  * Create-or-update a dossier Page (/now, /about/uses) with the given body.
  * Creates it (published, bound to its template, with a seeded Excerpt) when
  * absent; otherwise replaces post_content (the text box is the canonical
  * editor, so a regenerate is a full replace) and seeds the Excerpt only when
  * still empty. Returns the Page ID, or 0 on failure, an empty body, a refused
- * body, or a parent Page that does not exist yet (retry-safe).
+ * body, a scheduled Page that is due, or a parent Page that does not exist yet
+ * (retry-safe).
  *
  * @param string $key     'now' or 'uses': the write guard's key and the template's suffix.
  * @param string $path    Page path, with the parent's slug when it has one.
@@ -158,6 +171,9 @@ function sn_dossier_upsert_page( $key, $path, $title, $excerpt, $body ) {
 	$page = get_page_by_path( $path );
 
 	if ( $page ) {
+		if ( snt_sn_apply_schedule_overdue_error( $page ) ) {
+			return 0;
+		}
 		$update = array(
 			'ID'           => $page->ID,
 			'post_content' => $body,

@@ -241,6 +241,9 @@ function sn_handle_now_save( $post ) {
 		// is rendering.
 		return 'now_unparseable';
 	}
+	if ( sn_page_schedule_overdue( SN_NOW_SLUG ) ) {
+		return 'page_schedule_overdue';
+	}
 	if ( sn_now_page_save( $raw ) ) {
 		sn_content_route_purge( '/now' );
 		return 'now_saved';
@@ -318,6 +321,9 @@ function sn_handle_uses_save( $post ) {
 	if ( empty( sn_uses_parse_groups( $raw ) ) ) {
 		return 'uses_unparseable';
 	}
+	if ( sn_page_schedule_overdue( SN_ABOUT_SLUG . '/' . SN_USES_SLUG ) ) {
+		return 'page_schedule_overdue';
+	}
 	if ( sn_uses_page_save( $raw ) ) {
 		sn_content_route_purge( '/about/uses' );
 		return 'uses_saved';
@@ -342,6 +348,9 @@ function sn_handle_uses_save( $post ) {
 function sn_handle_resume_pdf_generate( $post ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- dispatcher signature.
 	if ( ! function_exists( 'sn_resume_pdf_generate' ) ) {
 		return 'resume_pdf_failed';
+	}
+	if ( sn_page_schedule_overdue( SN_RESUME_SLUG ) ) {
+		return 'page_schedule_overdue';
 	}
 	if ( is_wp_error( sn_resume_pdf_generate() ) ) {
 		return 'resume_pdf_failed';

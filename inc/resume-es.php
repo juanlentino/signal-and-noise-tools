@@ -120,6 +120,9 @@ function sn_resume_es_sync_page() {
 	if ( $body === (string) $page->post_content ) {
 		return true;
 	}
+	if ( snt_sn_apply_schedule_overdue_error( $page ) ) {
+		return false;
+	}
 	return ! is_wp_error( wp_update_post( wp_slash( array( 'ID' => (int) $page->ID, 'post_content' => $body ) ), true ) );
 }
 

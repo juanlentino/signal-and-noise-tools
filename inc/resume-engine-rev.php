@@ -24,6 +24,9 @@ function sn_resume_engine_regen() {
 	if ( SN_RESUME_ENGINE_REV === (int) get_option( 'sn_resume_engine_rev' ) ) {
 		return;
 	}
+	if ( sn_page_schedule_overdue( SN_RESUME_SLUG ) ) {
+		return; // the next admin load tries again.
+	}
 	if ( function_exists( 'sn_resume_sync_page' ) ) {
 		sn_resume_sync_page();
 	}

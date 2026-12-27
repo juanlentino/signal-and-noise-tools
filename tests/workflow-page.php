@@ -55,6 +55,8 @@ if ( ! function_exists( 'wp_parse_url' ) ) { function wp_parse_url( $u, $c = -1 
 if ( ! function_exists( 'esc_url' ) ) { function esc_url( $u ) { return htmlspecialchars( (string) $u, ENT_QUOTES ); } } // Core keeps [ and ] in a URL; so does this.
 function sn_cf_purge_urls( $urls ) { $GLOBALS['__purged'][] = $urls; return true; }
 
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
+function sn_page_schedule_overdue( $path ) { return false; } // tests/scheduled-post-direct-writes.php has the other answer.
 require __DIR__ . '/../inc/generated-page-contract.php';
 require __DIR__ . '/../inc/workflow-page.php';
 require __DIR__ . '/../inc/workflow-page-render.php';

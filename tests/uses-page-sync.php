@@ -45,6 +45,7 @@ if ( ! function_exists( 'time' ) ) { function time() { return 1; } }
 if ( ! function_exists( 'sn_uses_page_get' ) ) { function sn_uses_page_get() { return null === $GLOBALS['__uses_raw'] ? null : array( 'raw' => (string) $GLOBALS['__uses_raw'], 'updated' => '2026-07-10' ); } }
 if ( ! function_exists( 'sn_uses_parse_groups' ) ) { function sn_uses_parse_groups( $raw ) { return $GLOBALS['__uses_groups']; } }
 
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 require_once SNT_PATH . 'inc/page-sync-engine.php'; // live Now/Uses sync engine (v9.81.0 split)
 
 $pass = 0; $fail = 0;
@@ -94,7 +95,7 @@ ok( 3 === ( $ins['post_parent'] ?? 0 ) && ( $ins['post_name'] ?? '' ) === 'uses'
 
 // --- upsert: existing child -> update, excerpt never clobbered ---
 $GLOBALS['__ins'] = array(); $GLOBALS['__upd'] = array();
-$GLOBALS['__uses_page'] = (object) array( 'ID' => 8, 'post_content' => 'old', 'post_excerpt' => 'keep' );
+$GLOBALS['__uses_page'] = (object) array( 'ID' => 8, 'post_status' => 'publish', 'post_content' => 'old', 'post_excerpt' => 'keep' );
 sn_uses_upsert_page( 'NEW' );
 ok( 0 === count( $GLOBALS['__ins'] ) && 1 === count( $GLOBALS['__upd'] ) && 'NEW' === ( $GLOBALS['__upd'][0]['post_content'] ?? '' ), 'existing child -> update, not insert' );
 ok( ! isset( $GLOBALS['__upd'][0]['post_excerpt'] ), 'existing non-empty excerpt is never clobbered' );
@@ -102,7 +103,7 @@ ok( ! isset( $GLOBALS['__upd'][0]['post_excerpt'] ), 'existing non-empty excerpt
 // --- write guard: with the page contract loaded, a body without its hero is refused ---
 if ( ! function_exists( 'do_action' ) ) { function do_action() {} }
 require_once SNT_PATH . 'inc/generated-page-contract.php';
-foreach ( array( 'absent' => null, 'existing' => (object) array( 'ID' => 8, 'post_content' => 'old', 'post_excerpt' => '' ) ) as $state => $page ) {
+foreach ( array( 'absent' => null, 'existing' => (object) array( 'ID' => 8, 'post_status' => 'publish', 'post_content' => 'old', 'post_excerpt' => '' ) ) as $state => $page ) {
 	$GLOBALS['__ins'] = array(); $GLOBALS['__upd'] = array(); $GLOBALS['__uses_page'] = $page;
 	ok( 0 === sn_uses_upsert_page( 'NO HERO' ) && array() === $GLOBALS['__ins'] && array() === $GLOBALS['__upd'], "$state page: a body without its hero is refused and nothing is written" );
 }

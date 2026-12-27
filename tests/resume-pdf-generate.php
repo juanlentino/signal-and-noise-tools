@@ -19,6 +19,8 @@ $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m\n"; } else { $fail++; echo "FAIL: $m\n"; } }
 
 require_once __DIR__ . '/lib/resume-pdf-harness.php';
+define( 'SN_RESUME_SLUG', 'resume' );
+function sn_page_schedule_overdue( $path ) { return false; } // tests/scheduled-post-direct-writes.php has the other answer.
 require_once __DIR__ . '/../inc/admin-flash-messages.php';
 require_once __DIR__ . '/../inc/admin-post-actions/resume-draft.php';
 

@@ -68,6 +68,8 @@ function get_edit_post_link( $id, $context = 'display' ) {
 // v4.13.0: real Music-Identity constants (SN_SPOTIFY_*_OPT, SN_MUSO_PROFILE_OPT)
 // + the real sn_spotify_invalidate_token() the save handler calls — bind the
 // handler tests to the ACTUAL constant values, never test-local copies.
+foreach ( array( 'NOW', 'ABOUT', 'USES', 'RESUME' ) as $slug ) { define( "SN_{$slug}_SLUG", strtolower( $slug ) ); }
+function sn_page_schedule_overdue( $path ) { return false; } // tests/scheduled-post-direct-writes.php has the other answer.
 require_once __DIR__ . '/../inc/muso-api.php';
 require_once __DIR__ . '/../inc/spotify-api.php';
 
