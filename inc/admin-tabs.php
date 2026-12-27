@@ -28,8 +28,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * <form> and one Save button. assets/admin.js initSectionTabs() progressively
  * enhances this into a panel switcher (show one section at a time, ARIA
  * tablist, arrow-key nav); without JS the anchors degrade to jump links with
- * every section visible (the pre-v6.19.4 behaviour). The first tab carries
- * is-active to match the JS default-open panel.
+ * every section visible (the pre-v6.19.4 behavior). The tab named by
+ * `sn_section`, else the first, carries is-active: the panel the JS opens.
  *
  * Generates: <nav class="sn-sub-tabs sn-section-tabs" aria-label="...">
  *              <a class="sn-sub-tab is-active" href="#sn-sec-X">…</a>…</nav>
@@ -51,11 +51,13 @@ function sn_admin_render_section_tabs( $tab_slug, $sub_tab_slug ) {
 			return;
 		}
 		echo '<nav class="sn-sub-tabs sn-section-tabs" aria-label="' . esc_attr( $sub_tab['label'] . ' sections' ) . '">';
-		$first = true;
+		// The section a save came back to (sn_handle_admin_post()), else the first.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only: which tab is marked open.
+		$open = isset( $_GET['sn_section'] ) ? sanitize_key( wp_unslash( $_GET['sn_section'] ) ) : '';
+		$open = isset( $sub_tab['sub_sections'][ $open ] ) ? $open : (string) array_key_first( $sub_tab['sub_sections'] );
 		foreach ( $sub_tab['sub_sections'] as $sub_slug => $sub ) {
-			$class = 'sn-sub-tab' . ( $first ? ' is-active' : '' );
+			$class = 'sn-sub-tab' . ( $open === (string) $sub_slug ? ' is-active' : '' );
 			echo '<a class="' . esc_attr( $class ) . '" href="#sn-sec-' . esc_attr( $sub_slug ) . '">' . esc_html( $sub['label'] ) . '</a>';
-			$first = false;
 		}
 		echo '</nav>';
 		return;

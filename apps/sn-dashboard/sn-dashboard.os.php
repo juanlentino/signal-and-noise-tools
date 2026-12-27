@@ -298,6 +298,7 @@ $sn_dashboard = App::define( APP_ID )
 			'anchor' => '',          // The ELEMENT ID to scroll to, painted as data-snt-anchor.
 			'flash'  => '',          // The last flash CODE (the Webhooks leaf reads an id out of it).
 			'notice' => null,        // [ severity, html ] — the classic notice, or null.
+			'noticed' => '',         // The leaf that notice belongs to: tab_view() sets it on the first paint and ends the notice on another leaf.
 			'params' => array(),     // The `sn_*` query params that ARE state on the classic page.
 			'post'   => array(),     // ONE paint's $_POST, for the form its own leaf handles.
 			'filter' => '',          // A leaf's text filter (the Cron leaf's #sn-cron-filter twin, #1604), written by os-bind through the built-in `set`.
@@ -346,7 +347,8 @@ $sn_dashboard = App::define( APP_ID )
 			// A form that names no action still gets an answer (a sentinel), so
 			// the host shows a refusal the reader had closed (review on #2023).
 			$answered = (string) ( $values['action'] ?? $values['sn_action'] ?? '' );
-			$state->set( 'answered', '' !== $answered ? $answered : '(no action)' );
+			$state->set( 'answered', '' !== $answered ? $answered : '(no action)' )
+				->set( 'noticed', '' );
 			$pipeline = isset( $args['pipeline'] ) && is_scalar( $args['pipeline'] ) ? (string) $args['pipeline'] : '';
 			$tab      = current_tab( $os );
 			$params   = $state->get( 'params' );

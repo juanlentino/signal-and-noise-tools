@@ -73,6 +73,26 @@ ok( true === $run['tools']['signal-noise__sn-status']['error'], 'uptime unavaila
 ok( false === $run['tools']['signal-noise__sn-metrics']['error'], 'a clean sn-metrics call still records error=false' );
 $GLOBALS['__fail_section'] = false;
 
+echo "\nTest: a section counts as failed only when its error says something\n";
+// One section of each kind, in the shape its ability returns: health_scan is
+// null before the first scan, uptime always carries `error` ('' when it read,
+// and when no token is set), and a deploy row may name a failed probe of its own.
+$sections_of = static fn( array $sections ) => array( 'content' => array(), 'structuredContent' => (object) array( 'ok' => true, 'sections' => (object) $sections ) );
+$uptime      = array( 'configured' => true, 'fetched_at' => 1, 'rows' => array( array( 'kind' => 'monitor', 'id' => '1', 'status' => 'up' ) ), 'incidents' => null, 'error' => '' );
+$read        = array(
+	'health_scan' => array( 'scanned_at' => 1, 'elapsed_ms' => 9, 'finding_total' => 0, 'advisory_total' => 2, 'flagged' => array(), 'skipped' => array() ),
+	'uptime'      => $uptime,
+	'deploy'      => array( 'plugin' => array( 'state' => 'current' ), 'workers' => array( array( 'name' => 'edge', 'error' => 'timeout' ) ), 'last_deploy' => '2 days ago' ),
+	'anchor'      => array( 'pending' => array(), 'recording' => array(), 'confirmed' => 3, 'total' => 3, 'pages' => array( 'confirmed' => 1, 'total' => 1 ) ),
+);
+ok( false === snt_scheduled_reads_failed( $sections_of( $read ) ), 'sn-status with every section read is not a failed read' );
+ok( false === snt_scheduled_reads_failed( $sections_of( array( 'health_scan' => null, 'uptime' => array( 'configured' => false, 'fetched_at' => 0, 'rows' => array(), 'incidents' => null, 'error' => '' ) ) + $read ) ), 'no scan yet and no uptime token are not failed reads' );
+ok( false === snt_scheduled_reads_failed( $sections_of( array( 'analytics_summary' => array( 'pageviews' => 10, 'visits' => 8, 'class' => 'human' ) ) ) ), 'sn-metrics with its section read is not a failed read' );
+ok( true === snt_scheduled_reads_failed( $sections_of( array( 'uptime' => array( 'fetched_at' => 0, 'rows' => array(), 'error' => 'The service did not answer.' ) + $uptime ) + $read ) ), 'uptime with a message in error is a failed read' );
+foreach ( array( 'health_scan', 'uptime', 'deploy', 'anchor', 'analytics_summary' ) as $name ) {
+	ok( true === snt_scheduled_reads_failed( $sections_of( array( $name => array( 'error' => 'unavailable' ) ) + $read ) ), "$name unavailable is a failed read" );
+}
+
 echo "\nTest: an isError result records as a failed read, run still completes\n";
 $GLOBALS['__fail_anchor'] = true;
 $run = snt_scheduled_reads_run();

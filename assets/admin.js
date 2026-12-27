@@ -68,7 +68,20 @@
 			return; // nothing to switch between
 		}
 
+		// The form posts the open section, so its save comes back to it.
+		var form = panels[ 0 ].closest( 'form' );
+		var openField = form && form.querySelector( 'input[name="sn_section"]' );
+		if ( form && ! openField ) {
+			openField = document.createElement( 'input' );
+			openField.type = 'hidden';
+			openField.name = 'sn_section';
+			form.appendChild( openField );
+		}
+
 		function activate( index, focusTab ) {
+			if ( openField ) {
+				openField.value = panels[ index ].id.replace( /^sn-sec-/, '' );
+			}
 			tabs.forEach( function ( tab, i ) {
 				var isActive = ( i === index );
 				tab.classList.toggle( 'is-active', isActive );
@@ -111,9 +124,13 @@
 			} );
 		} );
 
-		// Open the panel named by location.hash when it matches a tab, else the first.
-		activate( Math.max( 0, tabs.findIndex( function ( tab ) {
+		// Open the panel named by location.hash when it matches a tab, else the
+		// one the server marked, else the first.
+		var named = tabs.findIndex( function ( tab ) {
 			return tab.getAttribute( 'href' ) === window.location.hash;
+		} );
+		activate( Math.max( 0, -1 !== named ? named : tabs.findIndex( function ( tab ) {
+			return tab.classList.contains( 'is-active' );
 		} ) ), false );
 	}
 

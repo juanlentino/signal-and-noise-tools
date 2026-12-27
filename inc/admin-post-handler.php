@@ -297,6 +297,12 @@ function sn_handle_admin_post( $action ) {
 		}
 	}
 
+	// The section the form had open (assets/admin.js), for the page to open again.
+	$section = isset( $_POST['sn_section'] ) ? sanitize_key( wp_unslash( $_POST['sn_section'] ) ) : '';
+	if ( '' !== $section ) {
+		$redirect_args['sn_section'] = $section;
+	}
+
 	// wp_sanitize_redirect() keeps '#', so the fragment survives (WP 7.1
 	// pluggable.php). 302 (transient post-save redirect), not 301.
 	wp_safe_redirect( add_query_arg( $redirect_args, admin_url( 'admin.php' ) ) . $anchor );

@@ -337,6 +337,29 @@
 		closedNotices.set( root, next );
 	}
 
+	// The answer to a write belongs to the screen it was made on. The server
+	// ends it when the reader opens another sub-tab (tab_view()); each top tab
+	// is its own session and gets no paint when it is left, so here it is
+	// closed the way the reader would close it, in the panes now hidden.
+	var openTabs = new WeakMap(); // window element -> the tab it shows
+
+	function onTabChange( event ) {
+		var win = event.target;
+		var tab = ( event.detail && event.detail.value ) || '';
+		var root = win && win.querySelector ? win.querySelector( ROOT_SELECTOR ) : null;
+		if ( root && openTabs.get( win ) !== tab ) {
+			openTabs.set( win, tab ); // the shell also says so for the tab already open
+			toTop( root );
+		}
+		var list = win && win.querySelectorAll ? win.querySelectorAll( 'os-app-frame > os-notice' ) : [];
+		for ( var i = 0; i < list.length; i++ ) {
+			if ( list[ i ].closest( ROOT_SELECTOR ) && list[ i ].closest( '[hidden]' ) ) {
+				list[ i ].hidden = true;
+				rememberNotice( { target: list[ i ] } );
+			}
+		}
+	}
+
 	// ---------------------------------------------------------------- DRAFTS
 	// 2026-10-12 audit. The morph puts every control the reader is not in
 	// back to the value the server painted (openstation morph.ts
@@ -498,6 +521,55 @@
 		drafts.set( root, next );
 	}
 
+	// ------------------------------------------------------------ OPEN ENTRY
+	// os-segmented and os-tabs mark the open entry on themselves, their entries
+	// and their panels (aria-checked, tabindex, `hidden`, the thumb) when `value`
+	// changes. The morph takes off every attribute the server did not paint
+	// (openstation morph.ts syncAttributes()), and a repaint on the same value
+	// gives them no reason to mark again. Assigning `value` does: the setter
+	// renders for the same string too, and emits nothing (ui/core/component.ts).
+	// A strip with no `os-bind` is the reader's alone, so its open section is
+	// remembered while its leaf stays on screen; a paint with an anchor names
+	// its own, and that one is remembered from then on.
+	var STRIPS = 'os-segmented, os-segment, os-tabs, os-tab';
+	var sections = new WeakMap(); // root -> { leaf, value }, or null
+
+	function rememberSection( event ) {
+		var strip = event.target;
+		var root = strip && strip.closest ? strip.closest( ROOT_SELECTOR ) : null;
+		if ( root && ! strip.hasAttribute( 'os-bind' ) ) {
+			sections.set( root, { leaf: leafOf( root ), value: String( ( event.detail && event.detail.value ) || '' ) } );
+		}
+	}
+
+	function restoreOpenEntries( root, anchor ) {
+		var memo = sections.get( root );
+		if ( anchor || ( memo && memo.leaf !== leafOf( root ) ) ) {
+			var strip = anchor ? root.querySelector( 'os-tabs:not([os-bind])' ) : null;
+			memo = strip ? { leaf: leafOf( root ), value: strip.getAttribute( 'value' ) } : null;
+			sections.set( root, memo );
+		}
+		var list = root.querySelectorAll( STRIPS );
+		for ( var i = 0; i < list.length; i++ ) {
+			if ( ! ( 'value' in list[ i ] ) ) {
+				continue; // not loaded yet: it marks itself when it is, and a value set now would hide its setter
+			}
+			var own = memo && 'OS-TABS' === list[ i ].nodeName && ! list[ i ].hasAttribute( 'os-bind' );
+			list[ i ].value = own ? memo.value : list[ i ].getAttribute( 'value' );
+		}
+	}
+
+	// One scroller, the window's body, serves every tab and sub-tab, so a
+	// screen that opens would start where the last one was left. A link's
+	// anchor scrolls after this (schedule()), so it still lands on its place.
+	function toTop( root ) {
+		for ( var el = root; el && ! el.matches( '.os-window' ); el = el.parentElement ) {
+			if ( el.scrollTop ) {
+				el.scrollTop = 0;
+			}
+		}
+	}
+
 	/**
 	 * The runtime's own word that a paint landed.
 	 *
@@ -522,7 +594,12 @@
 		if ( ! root ) {
 			return;
 		}
+		var shown = drafts.get( root ); // the leaf of the paint before
+		if ( shown && shown.leaf !== leafOf( root ) ) {
+			toTop( root );
+		}
 		restoreFolds( root );
+		restoreOpenEntries( root, String( effect.anchor || '' ) );
 		// A new answer is the one-paint `saved` or `answered`, never `refused`:
 		// a refusal stays in state, so every poll tick repeats it.
 		restoreNotices( root, !! effect.saved || '' !== String( effect.answered || '' ) );
@@ -745,6 +822,8 @@
 		// Capture: the toggle is the reader's, wherever it bubbles or not.
 		document.addEventListener( 'os-disclosure-toggle', rememberFold, true );
 		document.addEventListener( 'os-notice-dismiss', rememberNotice, true );
+		document.addEventListener( 'os-tab-change', rememberSection );
+		document.addEventListener( 'os-window-tab-change', onTabChange );
 		// Bubble, not capture: a kit field has set its value by then.
 		document.addEventListener( 'input', rememberDraft );
 		document.addEventListener( 'change', rememberDraft );

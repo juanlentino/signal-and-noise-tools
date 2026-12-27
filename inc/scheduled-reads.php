@@ -71,7 +71,8 @@ function snt_scheduled_reads_run() {
  * Did a read fail? The call itself (isError), or, for the consolidated
  * sn-status / sn-metrics, ONE of its sections: those degrade a failed source
  * to {error:"unavailable"} inside a successful call (19.3.1; the singles they
- * replaced failed the whole call, so 19.3.0 had stopped seeing it). PURE.
+ * replaced failed the whole call, so 19.3.0 had stopped seeing it). An empty
+ * `error` is a section that read: uptime always carries the key. PURE.
  *
  * @param mixed $result The tool result envelope.
  * @return bool
@@ -83,7 +84,7 @@ function snt_scheduled_reads_failed( $result ) {
 	$sc       = json_decode( (string) json_encode( $result['structuredContent'] ?? array() ), true );
 	$sections = is_array( $sc ) && is_array( $sc['sections'] ?? null ) ? $sc['sections'] : array();
 	foreach ( $sections as $section ) {
-		if ( is_array( $section ) && array_key_exists( 'error', $section ) ) {
+		if ( is_array( $section ) && ! empty( $section['error'] ) ) {
 			return true;
 		}
 	}

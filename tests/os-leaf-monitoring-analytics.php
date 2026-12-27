@@ -462,10 +462,27 @@ $kit     = snt_leaf_paint( 'monitoring', 'analytics' );
 ok( an_only_setup_folds( $kit ), 'edge record: the only folds are the earned Setup ones: ' . implode( ',', an_fold_headings( $kit ) ) );
 // 2026-10-12 audit: five tiles in a half column left one orphaned; the box
 // takes a full row of its own under Pipeline, its lists capped.
-ok( false !== strpos( $kit, 'heading="Edge, 7 days"' ) && strpos( $kit, 'heading="Edge, 7 days"' ) > strpos( $kit, 'heading="Pipeline"' ) && strpos( $kit, 'heading="Edge, 7 days"' ) < strpos( $kit, 'heading="Setup"' ) && false !== strpos( $kit, '166,684' ) && false !== strpos( $kit, '8.1%' ) && false !== strpos( $kit, '503 · answered by the origin' ) && false !== strpos( $kit, '4,314' ) && false !== strpos( $kit, '<h4 class="snt-h">5xx by status code</h4>' ), 'Edge, 7 days takes a full row under Pipeline: the five figures and the 5xx split' );
+ok( false !== strpos( $kit, 'heading="Edge, 7 days"' ) && strpos( $kit, 'heading="Edge, 7 days"' ) > strpos( $kit, 'heading="Pipeline"' ) && strpos( $kit, 'heading="Edge, 7 days"' ) < strpos( $kit, 'heading="Setup"' ) && false !== strpos( $kit, '166,684' ) && false !== strpos( $kit, '8.1%' ) && 1 === preg_match( '#>503</span><span class="snt-list__value"[^>]*>4,314<#', $kit ) && false !== strpos( $kit, '4,314' ) && false !== strpos( $kit, '<h4 class="snt-h">5xx by status code</h4>' ), 'Edge, 7 days takes a full row under Pipeline: the five figures and the 5xx split' );
 ok( 1 === preg_match( '#heading="Edge, 7 days"[^>]*>(?:(?!</os-section>).)*?<os-grid min-item-width="160" gap="10" style="--snt-grid-items:5">#s', $kit ) && false === strpos( substr( $kit, (int) strpos( $kit, 'heading="Edge, 7 days"' ) - 200, 200 ), '<os-stack' ), 'the five figures share one grid in a full-width box, not a half column' );
 ok( false !== strpos( $classic, 'Edge, 7 days' ) && false !== strpos( $classic, '166,684' ) && false !== strpos( $classic, '<th scope="row">503</th><td>4,314</td>' ) && strpos( $classic, 'Edge, 7 days' ) > strpos( $classic, '<div class="sn-2up">' ) && strpos( $classic, 'Edge, 7 days' ) < strpos( $classic, 'Credentials' ), 'the classic hub paints the same card at the head of its left column' );
 ok( in_array( 'cf_monitor_refresh', snt_leaf_actions( $kit ), true ) && in_array( 'cf_monitor_refresh', snt_leaf_actions( $classic ), true ) && false === strpos( $kit, 'heading="Firewall, 24 hours"' ), 'the Edge section carries the monitor\'s Refresh on both leaves; no Firewall here' );
+// The zone's count holds the status Cloudflare returned and nothing about who
+// answered: a code alone says no more, on either leaf. 520 to 527 are codes
+// only Cloudflare returns, so each of those keeps its meaning.
+$an_codes = array( 500 => 11, 502 => 12, 503 => 13, 504 => 14, 520 => 20, 521 => 21, 522 => 22, 523 => 23, 524 => 24, 525 => 25, 526 => 26, 527 => 27 );
+foreach ( array_chunk( $an_codes, 4, true ) as $an_some ) {
+	$an_rec = an_edge_record();
+	$an_rec['zone']['totals']['status_5xx_codes'] = $an_some;
+	$GLOBALS['__options'][ SN_CF_MONITOR_OPT ]    = $an_rec;
+	$an_kit = snt_leaf_paint( 'monitoring', 'analytics' );
+	$an_cls = snt_leaf_classic_html( '\snt_analytics_render_settings_section' );
+	foreach ( $an_some as $an_code => $an_n ) {
+		$an_want = $an_code >= 520 ? $an_code . ' · [^<]+' : (string) $an_code;
+		ok( 1 === preg_match( '#>' . $an_want . '</span><span class="snt-list__value"[^>]*>' . $an_n . '<#', $an_kit ) && false !== strpos( $an_cls, '<th scope="row">' . $an_code . '</th><td>' . $an_n . '</td>' ), "5xx by status code: $an_code " . ( $an_code >= 520 ? 'says what Cloudflare means by it' : 'stands alone' ) );
+	}
+	ok( false === strpos( $an_kit . $an_cls, 'answered by the origin' ), '5xx by status code: no row names who answered' );
+}
+$GLOBALS['__options'][ SN_CF_MONITOR_OPT ] = an_edge_record();
 // 2026-10-12 audit: the 5xx lists come from the edge rollup (UTC days through
 // today), not the zone total; they say their window, stop at five with
 // "+N more", and a failed errors query says "not read" instead of vanishing.

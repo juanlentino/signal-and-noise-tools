@@ -161,9 +161,9 @@ ok( false !== strpos( $kit, 'name="action" value="sn_save_identity"' ) && false 
 preg_match_all( '/href="#sn-sec-([a-z-]+)"[^>]*>([^<]+)</', $classic_strip, $cs, PREG_SET_ORDER );
 $strip_ok = 4 === count( $cs );
 foreach ( $cs as $s ) {
-	$strip_ok = $strip_ok && false !== strpos( $kit, '<os-tab value="' . $s[1] . '">' . $s[2] . '</os-tab>' ) && false !== strpos( $kit, '<os-tabpanel for="' . $s[1] . '" id="sn-sec-' . $s[1] . '">' );
+	$strip_ok = $strip_ok && false !== strpos( $kit, '<os-tab value="' . $s[1] . '">' . $s[2] . '</os-tab>' ) && false !== strpos( $kit, '<os-tabpanel for="' . $s[1] . '" id="sn-sec-' . $s[1] . '" role="tabpanel" tabindex="0">' );
 }
-ok( $strip_ok, 'the four classic sections are os-tab + os-tabpanel pairs keyed by the classic #sn-sec-<slug> anchors' );
+ok( $strip_ok, 'the four classic sections are os-tab + os-tabpanel pairs keyed by the classic #sn-sec-<slug> anchors, each panel painted with the role a repaint must not take off' );
 ok( false !== strpos( $kit, '<os-tabs class="snt-subtabs" value="identity" label="General sections">' ) && false !== strpos( $classic_strip, 'aria-label="General sections"' ) && false === strpos( $kit, 'os-bind' ), 'the strip is named from the pane\'s registry label on both surfaces, opens on Identity (the classic is-active) and is not bound to state (client-side swap)' );
 ok( false !== strpos( $kit, '<p slot="footer-leading" class="snt-hint">Saving a change refreshes the site’s cached pages, so the live site shows it the next time a page loads.</p>' ), 'the save-bar hint sits beside the submit button' );
 // 2026.10.4 audit (batch 4): the one button saves all four sections, in the

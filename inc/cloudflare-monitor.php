@@ -163,9 +163,9 @@ function sn_cf_monitor_zone_from( array $res ) {
 	$days   = array();
 	$totals = array( 'requests' => 0, 'cached' => 0, 'bytes' => 0, 'cached_bytes' => 0, 'threats' => 0, 'status_4xx' => 0, 'status_5xx' => 0 );
 	// 14.9.1: the 5xx CODES, not just the class. Cloudflare's own 520/522/524
-	// (it could not reach or wait for the origin) and the origin's 503
-	// (Varnish backend fetch) are different problems that a class count
-	// blends: the first week read 4,139 edge 5xx against 5 origin 503s a day.
+	// (it could not reach or wait for the origin) and a 503 are different
+	// problems that a class count blends. This is the status Cloudflare
+	// returned; who answered is not in this read.
 	$codes = array();
 	foreach ( $groups as $g ) {
 		$sum = is_array( $g['sum'] ?? null ) ? $g['sum'] : array();

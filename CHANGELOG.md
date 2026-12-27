@@ -15,6 +15,15 @@ adds a bullet below. A release is a separate, deliberate act:
 ### Changed
 - **The MCP read door no longer lists `get-analytics-summary`,** and neither does the public agent card. Call `sn-metrics` with section `analytics_summary` for the same figures. The ability itself stays for the dashboard, the AI Copilot and REST.
 
+### Fixed
+- **The daily self-check counts a section whose error is empty as a section that read** (`inc/scheduled-reads.php`).
+- **The refusals line on AI > Agent tools says "1 time" when the busiest rule declined one write,** in the classic page and in the desktop window.
+- **"5xx by status code" on Measurement > Analytics gives a code such as 503 without naming who answered,** because that count does not hold it. The codes only Cloudflare returns, 520 to 527, keep their meaning.
+- **A save on Settings > General comes back to the section that was open,** in the classic page and in the desktop window.
+- **The open sub-tab and section stay marked in the desktop window** after a save or a refresh, for the eye, the keyboard and screen readers, and a link to one section of Settings > General opens it.
+- **The message after a save in the desktop window leaves with its screen.** Opening another tab or sub-tab ends it, and it does not come back with the screen.
+- **A tab or sub-tab opened in the desktop window starts at the top.** A link to one place on a screen still goes to that place.
+
 ## [2026.12.21] - 2026-12-26 — Agent edits leave scheduled posts scheduled, and the installed plugin is about 41,000 lines smaller
 
 ### Fixed
