@@ -93,7 +93,30 @@ foreach ( array( 'group', 'paragraph', 'heading', 'columns', 'column', 'list', '
 	}
 }
 ok( $types_ok, 'every block type opens and closes the same number of times' );
-ok( false !== strpos( $body, 'RESUME' ), 'hero headline present' );
+ok( false !== strpos( $body, '>Resume</h1>' ), 'hero headline present' );
+
+// The design comes from the theme's names, each with the value of the stored page behind it.
+$named = array(
+	'h1 size'      => 'font-size:var(--wp--custom--font-size--page-headline, clamp(3rem, 8vw, 7rem))',
+	'h1 line'      => 'line-height:var(--wp--custom--line-height--headline, 0.95)',
+	'h2 line'      => 'line-height:var(--wp--custom--line-height--title, 1.05)',
+	'summary size' => 'font-size:var(--wp--preset--font-size--prose, 1rem)',
+	'summary line' => 'line-height:var(--wp--custom--line-height--loose, 1.8)',
+);
+foreach ( $named as $what => $rule ) {
+	ok( false !== strpos( $body, $rule ), "$what: $rule" );
+}
+preg_match_all( '/(?:font-size|line-height|letter-spacing|text-transform|font-family|font-weight|color|border[a-z-]*):(?!var\()[^;"]+/', $body, $m_typed );
+ok( array( 'font-size:clamp(2rem, 5vw, 3.5rem)' ) === array_values( array_unique( $m_typed[0] ) ), 'the size of the section heads, which has no name in the theme, is the only typed one (found: ' . implode( ' | ', array_unique( $m_typed[0] ) ) . ')' );
+$off = array(); // the editor compares both: the attributes of a block and its style say the same.
+preg_match_all( '/<!-- wp:(?:heading|paragraph) (\{.*?\}) -->\n<[^>]* style="([^"]*)"/', $body, $m_pair, PREG_SET_ORDER );
+foreach ( $m_pair as $pair ) {
+	$type = json_decode( $pair[1], true )['style']['typography'];
+	if ( 'font-size:' . $type['fontSize'] . ';line-height:' . $type['lineHeight'] !== $pair[2] ) { $off[] = $pair[2]; }
+}
+ok( count( $m_pair ) >= 6 && array() === $off, 'the attributes and the style of all ' . count( $m_pair ) . ' styled blocks agree' );
+preg_match_all( '/<h[12][^>]*>([^<]+)</', $body, $m_heads );
+ok( array( 'Resume', 'Experience', 'Credentials', 'Publications', 'Skills' ) === $m_heads[1], 'the title and the section heads are typed in normal case: the theme sets the capitals' );
 ok( false !== strpos( $body, '15+ years building studios' ), 'hero summary present' );
 ok( 4 === substr_count( $body, 'class="sn-resume-stat-n"' ), 'all four stat numbers rendered' );
 // v10.35.0 hero rearrange: uniform width stays (owner direction, v10.33.3),
@@ -208,14 +231,15 @@ ok( false !== strpos( (string) $GLOBALS['__updates'][0]['post_content'], 'PANACE
 
 // ── delimiters come from core's serializer; the bytes are the ones the hand-built strings gave ──
 // Each sha1 is of what the helper returned while it concatenated the delimiter and its JSON by hand
-// (taken from that code before it moved to get_comment_delimited_block_content()).
+// (taken from that code before it moved to get_comment_delimited_block_content()). The section head's is of its
+// markup since its line height carries the theme's name.
 echo "\nTest: block delimiters from core's serializer, byte for byte\n";
 $same = array(
 	'48f9804fc889690520e1767a8040f5f684a763a4' => sn_resume_band( '1320px', '60', '30', "INNER\n" ),
 	'3bd3773d7cb59a27e49b983bff8588eceb6bb246' => sn_resume_band( '1320px', '20', '20', "INNER\n", 'sn-resume-hunk-band' ),
 	'8a06c761fbc07bb6f4714f0ae135adfbb3909d56' => sn_resume_para( '', 'Plain <strong>text</strong>' ),
 	'3422ea7768894c7ee0746eaec8790f542019d5ff' => sn_resume_para( 'sn-resume-title', 'Señor &amp; co' ),
-	'ccc0d4b2522d654c79a9790b2db5c547eaef26e8' => sn_resume_section_head( 'Eyebrow', 'Title & more' ),
+	'f2f59e18e26cd8b78c73d07e768cce1f731b0ed1' => sn_resume_section_head( 'Eyebrow', 'Title & more' ),
 	'b934c317b13a4e4e2bb21173e9444eb02c886777' => sn_resume_list( 'sn-resume-chips', array( 'One', '<a href="/x/">Two</a>' ) ),
 	'bc74bbbf2d5cbb92071f0bfafc8fd73fe4de957d' => sn_resume_list( '', array( 'One' ) ),
 	'aee4974c8033c56ff63ddba43356f3fe629c1356' => sn_resume_download_blocks( 'https://x.test/wp-content/uploads/resume.pdf?v=3', false ),

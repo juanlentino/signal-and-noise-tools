@@ -107,8 +107,10 @@ function sn_resume_para( $class, $html ) {
 }
 
 /**
- * Eyebrow + clamp-sized section h2. On the English /resume a band also carries
- * its h2's anchor (inc/resume-page-lanes.php).
+ * Eyebrow + section h2. The words are typed in normal case: the theme's
+ * heading case (text-case.heading) sets the capitals. The size is typed here
+ * because the theme has no name for it; the line height is the theme's. On the
+ * English /resume a band also carries its h2's anchor (inc/resume-page-lanes.php).
  *
  * @param string $eyebrow
  * @param string $title
@@ -122,12 +124,12 @@ function sn_resume_section_head( $eyebrow, $title, $band = array() ) {
 		'style' => array(
 			'typography' => array(
 				'fontSize'   => 'clamp(2rem, 5vw, 3.5rem)',
-				'lineHeight' => '1.05',
+				'lineHeight' => 'var(--wp--custom--line-height--title, 1.05)',
 			),
 		),
 	);
 	return sn_resume_para( 'sn-catalog-eyebrow', esc_html( $eyebrow ) )
-		. sn_resume_block( 'heading', $attrs, '<h2 class="wp-block-heading"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' style="font-size:clamp(2rem, 5vw, 3.5rem);line-height:1.05">' . esc_html( $title ) . '</h2>' ) . "\n\n";
+		. sn_resume_block( 'heading', $attrs, '<h2 class="wp-block-heading"' . ( '' !== $id ? ' id="' . esc_attr( $id ) . '"' : '' ) . ' style="font-size:clamp(2rem, 5vw, 3.5rem);line-height:var(--wp--custom--line-height--title, 1.05)">' . esc_html( $title ) . '</h2>' ) . "\n\n";
 }
 
 /**
@@ -173,14 +175,11 @@ function sn_resume_hero_blocks( $hero ) {
 	// v10.37.4: the eyebrow is a band kicker ABOVE the columns, so both
 	// columns start on the same line — title cap left, ledger top rule
 	// right (the in-column eyebrow pushed the ledger above the title).
-	$left  = '<!-- wp:heading {"level":1,"style":{"typography":{"fontSize":"clamp(3rem, 8vw, 7rem)","lineHeight":"0.95"}}} -->' . "\n"
-		. '<h1 class="wp-block-heading" style="font-size:clamp(3rem, 8vw, 7rem);line-height:0.95">' . sn_resume_l( 'RESUME', 'CURRICULUM VITAE' ) . '</h1>' . "\n"
-		. '<!-- /wp:heading -->' . "\n\n";
-
+	//
 	// v10.37.3 (owner direction): the summary reads under the title in the
 	// left column, filling its dead space; the right column opens with the
 	// credential ledger.
-	$left .= sn_resume_summary_blocks( $hero['summary'] );
+	$left  = sn_resume_title_blocks() . sn_resume_summary_blocks( $hero['summary'] );
 	$right = sn_resume_list( 'sn-resume-chips', array_map( 'esc_html', $hero['chips'] ) );
 
 	$right .= sn_resume_hero_rail_blocks( $hero ) . sn_resume_download_blocks( $hero['pdf_url'] );
@@ -241,7 +240,7 @@ function sn_resume_experience_blocks( $experience, $earlier, $n = null, $band = 
 	if ( empty( $experience ) && empty( $earlier['entries'] ) ) {
 		return '';
 	}
-	$inner  = sn_resume_section_head( sn_resume_numbered( sn_resume_l( '01 · Professional Experience', '01 · Experiencia profesional' ), $n ), sn_resume_l( 'EXPERIENCE', 'EXPERIENCIA' ), $band );
+	$inner  = sn_resume_section_head( sn_resume_numbered( sn_resume_l( '01 · Professional Experience', '01 · Experiencia profesional' ), $n ), sn_resume_l( 'Experience', 'Experiencia' ), $band );
 	$blocks = array();
 	foreach ( $experience as $entry ) {
 		$blocks[] = sn_resume_employer_blocks( $entry );
@@ -286,7 +285,7 @@ function sn_resume_credentials_blocks( $education, $affiliations, $n = null, $ba
 	if ( empty( $education ) && empty( $affiliations ) ) {
 		return '';
 	}
-	$inner = sn_resume_section_head( sn_resume_numbered( sn_resume_l( '02 · Education & Credentials', '02 · Formación y credenciales' ), $n ), sn_resume_l( 'CREDENTIALS', 'CREDENCIALES' ), $band )
+	$inner = sn_resume_section_head( sn_resume_numbered( sn_resume_l( '02 · Education & Credentials', '02 · Formación y credenciales' ), $n ), sn_resume_l( 'Credentials', 'Credenciales' ), $band )
 		. '<!-- wp:columns -->' . "\n" . '<div class="wp-block-columns">' . "\n"
 		. sn_resume_titled_lines_blocks( sn_resume_l( 'Education', 'Formación' ), $education )
 		. sn_resume_titled_lines_blocks( sn_resume_l( 'Affiliations & Certifications', 'Afiliaciones y certificaciones' ), $affiliations )
@@ -299,7 +298,7 @@ function sn_resume_publications_blocks( $publications, $n = null, $band = array(
 	if ( empty( $publications ) ) {
 		return '';
 	}
-	$inner = sn_resume_section_head( sn_resume_numbered( sn_resume_l( '03 · Research', '03 · Investigación' ), $n ), sn_resume_l( 'PUBLICATIONS', 'PUBLICACIONES' ), $band );
+	$inner = sn_resume_section_head( sn_resume_numbered( sn_resume_l( '03 · Research', '03 · Investigación' ), $n ), sn_resume_l( 'Publications', 'Publicaciones' ), $band );
 	foreach ( $publications as $pub ) {
 		$title = '' !== $pub['url']
 			? '<a href="' . esc_url( $pub['url'] ) . '" rel="noopener">' . esc_html( $pub['title'] ) . '</a>'
@@ -324,7 +323,7 @@ function sn_resume_skills_blocks( $skills, $n = null, $band = array() ) {
 	foreach ( $skills as $row ) {
 		$rows .= '<tr><td>' . esc_html( $row['category'] ) . '</td><td>' . esc_html( $row['items'] ) . '</td></tr>';
 	}
-	$inner = sn_resume_section_head( sn_resume_numbered( sn_resume_l( '04 · Capabilities', '04 · Capacidades' ), $n ), sn_resume_l( 'SKILLS', 'HABILIDADES' ), $band )
+	$inner = sn_resume_section_head( sn_resume_numbered( sn_resume_l( '04 · Capabilities', '04 · Capacidades' ), $n ), sn_resume_l( 'Skills', 'Habilidades' ), $band )
 		. '<!-- wp:table {"hasFixedLayout":false,"className":"sn-resume-skills"} -->' . "\n"
 		. '<figure class="wp-block-table sn-resume-skills"><table><tbody>' . $rows . '</tbody></table></figure>' . "\n"
 		. '<!-- /wp:table -->' . "\n\n";

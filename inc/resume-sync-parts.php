@@ -2,7 +2,8 @@
 /**
  * Signal & Noise Tools: /resume body parts shared by the single body and the
  * English /resume body (inc/resume-sync-engine.php, inc/resume-page-lanes.php): the
- * contact rail, the Download button, section numbers and receipt marks.
+ * contact rail, the Download button, the title and summary, section numbers and
+ * receipt marks.
  *
  * @package SignalNoiseTools
  */
@@ -127,7 +128,32 @@ function sn_resume_hero_split_blocks( $left, $right, $align = 'top', $class = 's
 }
 
 /**
- * The hero summary paragraph, rust, under the title or headline.
+ * The page title (h1), in the theme's size and line height for a page
+ * headline. Typed in normal case, as the section heads are.
+ *
+ * @return string
+ */
+function sn_resume_title_blocks() {
+	$size = 'var(--wp--custom--font-size--page-headline, clamp(3rem, 8vw, 7rem))';
+	$line = 'var(--wp--custom--line-height--headline, 0.95)';
+	return sn_resume_block(
+		'heading',
+		array(
+			'level' => 1,
+			'style' => array(
+				'typography' => array(
+					'fontSize'   => $size,
+					'lineHeight' => $line,
+				),
+			),
+		),
+		'<h1 class="wp-block-heading" style="font-size:' . $size . ';line-height:' . $line . '">' . sn_resume_l( 'Resume', 'Curriculum vitae' ) . '</h1>'
+	) . "\n\n";
+}
+
+/**
+ * The hero summary paragraph, rust, under the title or headline, in the
+ * theme's prose size.
  *
  * @param string $summary
  * @return string
@@ -136,7 +162,20 @@ function sn_resume_summary_blocks( $summary ) {
 	if ( '' === (string) $summary ) {
 		return '';
 	}
-	return '<!-- wp:paragraph {"style":{"typography":{"fontSize":"1rem","lineHeight":"1.8"}},"textColor":"rust","fontFamily":"body"} -->' . "\n"
-		. '<p class="has-rust-color has-text-color has-body-font-family" style="font-size:1rem;line-height:1.8">' . esc_html( $summary ) . '</p>' . "\n"
-		. '<!-- /wp:paragraph -->' . "\n\n";
+	$size = 'var(--wp--preset--font-size--prose, 1rem)';
+	$line = 'var(--wp--custom--line-height--loose, 1.8)';
+	return sn_resume_block(
+		'paragraph',
+		array(
+			'style'      => array(
+				'typography' => array(
+					'fontSize'   => $size,
+					'lineHeight' => $line,
+				),
+			),
+			'textColor'  => 'rust',
+			'fontFamily' => 'body',
+		),
+		'<p class="has-rust-color has-text-color has-body-font-family" style="font-size:' . $size . ';line-height:' . $line . '">' . esc_html( $summary ) . '</p>'
+	) . "\n\n";
 }
