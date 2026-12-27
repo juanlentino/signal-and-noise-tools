@@ -37,6 +37,7 @@ if ( ! defined( 'MINUTE_IN_SECONDS' ) ) { define( 'MINUTE_IN_SECONDS', 60 ); }
 if ( ! defined( 'SN_RESUME_SLUG' ) ) { define( 'SN_RESUME_SLUG', 'resume' ); }
 if ( ! defined( 'OBJECT' ) ) { define( 'OBJECT', 'OBJECT' ); }
 
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 require_once __DIR__ . '/../inc/resume-page.php';
 require_once __DIR__ . '/../inc/resume-sync-engine.php';
 require_once __DIR__ . '/../inc/resume-es.php';
@@ -59,13 +60,13 @@ ok( count( $es['experience'] ) === 3 && count( $es['publications'] ) === 3 && co
 echo "\nTest: rendering\n";
 $es_body = sn_resume_es_render( static fn() => sn_resume_body_html( $es ) );
 ok( 'en' === sn_resume_lang(), 'the render language is switched back to English afterwards' );
-foreach ( array( 'CURRICULUM VITAE', 'Descargar PDF', '01 · Experiencia profesional', 'CREDENCIALES', 'PUBLICACIONES', 'HABILIDADES', 'Trayectoria anterior' ) as $needle ) {
+foreach ( array( '>Curriculum vitae</h1>', 'Descargar PDF', '01 · Experiencia profesional', '>Credenciales</h2>', '>Publicaciones</h2>', '>Habilidades</h2>', 'Trayectoria anterior' ) as $needle ) {
 	ok( false !== strpos( $es_body, $needle ), "the Spanish body says \"$needle\"" );
 }
 ok( false !== strpos( $es_body, 'JuanLentino_CV.pdf?v=abcd1234' ), 'the Download button points at the Spanish PDF' );
-ok( false === strpos( $es_body, 'Download PDF' ) && false === strpos( $es_body, '>RESUME<' ), 'no English heading leaks into /cv/' );
+ok( false === strpos( $es_body, 'Download PDF' ) && false === strpos( $es_body, '>Resume<' ), 'no English heading leaks into /cv/' );
 $en_body = sn_resume_body_html( $en );
-ok( false !== strpos( $en_body, '>RESUME<' ) && false !== strpos( $en_body, 'Download PDF' ) && false === strpos( $en_body, 'Descargar' ), 'the English body is untouched' );
+ok( false !== strpos( $en_body, '>Resume<' ) && false !== strpos( $en_body, 'Download PDF' ) && false === strpos( $en_body, 'Descargar' ), 'the English body is untouched' );
 
 echo "\nTest: filling /cv/\n";
 $GLOBALS['__page'] = (object) array( 'ID' => 3650, 'post_status' => 'publish', 'post_password' => '', 'post_content' => '' );

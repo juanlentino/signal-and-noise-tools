@@ -36,6 +36,7 @@ if ( ! function_exists( 'esc_attr' ) ) { function esc_attr( $s ) { return htmlsp
 if ( ! function_exists( 'time' ) ) { function time() { return 1; } }
 if ( ! function_exists( 'sn_now_page_sections' ) ) { function sn_now_page_sections() { return $GLOBALS['__now_sections']; } }
 
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 require_once SNT_PATH . 'inc/page-sync-engine.php'; // live Now/Uses sync engine (v9.81.0 split)
 
 $pass = 0; $fail = 0;
@@ -80,7 +81,7 @@ ok( 77 === $id, 'upsert returns the new id' );
 
 // --- upsert: existing Page -> update (regenerate), excerpt only when empty ---
 $GLOBALS['__ins'] = array(); $GLOBALS['__upd'] = array();
-$GLOBALS['__page'] = (object) array( 'ID' => 9, 'post_content' => 'old', 'post_excerpt' => 'keep' );
+$GLOBALS['__page'] = (object) array( 'ID' => 9, 'post_status' => 'publish', 'post_content' => 'old', 'post_excerpt' => 'keep' );
 sn_now_upsert_page( 'NEWBODY' );
 ok( 0 === count( $GLOBALS['__ins'] ) && 1 === count( $GLOBALS['__upd'] ), 'existing Page -> update, no insert' );
 ok( 'NEWBODY' === ( $GLOBALS['__upd'][0]['post_content'] ?? '' ), 'update replaces post_content' );
@@ -88,7 +89,7 @@ ok( ! isset( $GLOBALS['__upd'][0]['post_excerpt'] ), 'a non-empty excerpt is nev
 
 // --- sync: regenerate from the text box ---
 $GLOBALS['__ins'] = array(); $GLOBALS['__upd'] = array();
-$GLOBALS['__page'] = (object) array( 'ID' => 9, 'post_content' => 'old', 'post_excerpt' => '' );
+$GLOBALS['__page'] = (object) array( 'ID' => 9, 'post_status' => 'publish', 'post_content' => 'old', 'post_excerpt' => '' );
 $GLOBALS['__now_sections'] = array( array( 'label' => 'Building', 'items' => array( 'fresh-item' ) ) );
 sn_now_sync_page();
 ok( 1 === count( $GLOBALS['__upd'] ) && false !== strpos( $GLOBALS['__upd'][0]['post_content'] ?? '', '>fresh-item<' ), 'sync regenerates the Page from the box' );
@@ -113,7 +114,7 @@ ok( 1 === preg_match( '/Updated [A-Z][a-z]+ \d{1,2}, \d{4}/', sn_now_build_body(
 // --- write guard: with the page contract loaded, a body without its hero is refused ---
 if ( ! function_exists( 'do_action' ) ) { function do_action() {} }
 require_once SNT_PATH . 'inc/generated-page-contract.php';
-foreach ( array( 'absent' => null, 'existing' => (object) array( 'ID' => 8, 'post_content' => 'old', 'post_excerpt' => '' ) ) as $state => $page ) {
+foreach ( array( 'absent' => null, 'existing' => (object) array( 'ID' => 8, 'post_status' => 'publish', 'post_content' => 'old', 'post_excerpt' => '' ) ) as $state => $page ) {
 	$GLOBALS['__ins'] = array(); $GLOBALS['__upd'] = array(); $GLOBALS['__page'] = $page;
 	ok( 0 === sn_now_upsert_page( 'NO HERO' ) && array() === $GLOBALS['__ins'] && array() === $GLOBALS['__upd'], "$state page: a body without its hero is refused and nothing is written" );
 }

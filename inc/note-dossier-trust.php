@@ -97,14 +97,9 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 				// A copy from before the confirmation names the transaction it waited in, which can be in another block.
 				$txid   = 'pending' === ( $ots['status'] ?? '' ) ? '' : (string) ( $ots['bitcoin_txid'] ?? ( $record['bitcoin_txid'] ?? '' ) );
 				$block  = (int) ( $ots['bitcoin_block'] ?? 0 );
-				$conf   = isset( $ots['confirmations'] ) ? (int) $ots['confirmations'] : null;
 				$same   = '' !== (string) ( $record['content_hash'] ?? '' ) && sn_note_dossier_hash_norm( $record['content_hash'] ) === sn_note_dossier_hash_norm( $commit['content_hash'] ?? '' );
 				if ( $block > 0 ) {
-					$text = sprintf( /* translators: 1: version, 2: block number. */ __( 'v%1$d anchored in Bitcoin block %2$s', 'signal-and-noise-tools' ), $v, number_format_i18n( $block ) );
-					if ( null !== $conf ) {
-						$text .= sprintf( /* translators: %d: confirmations. */ _n( ', %d confirmation', ', %d confirmations', $conf, 'signal-and-noise-tools' ), $conf );
-					}
-					$text .= '.';
+					$text = sprintf( /* translators: 1: version, 2: block number. */ __( 'v%1$d anchored in Bitcoin block %2$s.', 'signal-and-noise-tools' ), $v, number_format_i18n( $block ) );
 				} else {
 					$text = sprintf( /* translators: %d: version. */ __( 'v%d is in the ledger; the record names no block yet.', 'signal-and-noise-tools' ), $v );
 				}

@@ -19,7 +19,8 @@
  * The AI suggest scripts (assets/ai-meta-description.js,
  * assets/ai-og-card-title.js, assets/ai-excerpt.js) push actions onto
  * window.sntPostSettingsActions; the panel paints each one as a Button
- * under its field, or as a standalone row when it names no field.
+ * under its field, or as a standalone row when it names no field. An action
+ * that shows a list brings its own `component` (assets/editor-suggestions.js).
  *
  * No JSX (classic-script IIFE, matching assets/pre-publish-gate.js): every
  * node is built with wp.element.createElement.
@@ -164,7 +165,7 @@
 			} ) );
 		}
 		var buttons = actions().filter( function( a ) { return a.field === f.key; } ).map( function( a ) {
-			return el( ActionButton, { key: a.id, action: a, postId: props.postId, apply: function( v ) { props.set( f.key, v ); } } );
+			return el( a.component || ActionButton, { key: a.id, action: a, postId: props.postId, apply: function( v ) { props.set( f.key, v ); } } );
 		} );
 		return el( 'div', { className: 'snt-post-settings-field', style: { marginBottom: '12px' } }, control, buttons );
 	}
@@ -203,7 +204,7 @@
 			return el( 'div', { key: a.id, className: 'snt-post-settings-field' },
 				el( 'div', { style: { fontWeight: 500, marginBottom: '4px' } }, a.title || a.label ),
 				a.help ? el( 'p', { style: { fontSize: '12px', color: '#646970', margin: '0 0 4px' } }, a.help ) : null,
-				el( ActionButton, { action: a, postId: editor.postId } )
+				el( a.component || ActionButton, { action: a, postId: editor.postId } )
 			);
 		} );
 		return el( PluginDocumentSettingPanel, { name: 'snt-post-settings', title: 'Signal & Noise' },

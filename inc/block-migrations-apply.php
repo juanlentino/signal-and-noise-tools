@@ -27,9 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string        $migration_type     For diagnostic echo + invalid-type gate.
  * @param callable|null $write_callback     (v10.40.0, sn_apply session 6b) Optional
  *                                          write-step override — see
- *                                          snt_block_fp_apply()'s docblock. Default
- *                                          null preserves the original
- *                                          wp_update_post() behavior byte-for-byte.
+ *                                          snt_block_fp_apply()'s docblock.
  * @return array{ok:bool,post_id:int,migration_type:string,old_content:string,new_content:string}|WP_Error
  *
  * WP_Error codes:
@@ -37,6 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   snt_block_migration_invalid_type      (422)
  *   snt_block_migration_post_not_found    (404)
  *   snt_block_migration_conflict          (409)
+ *   snt_sn_apply_schedule_overdue         (409): a scheduled post that is due, which a write would publish
  *   snt_block_migration_invalid_markup    (422)
  *   snt_block_migration_write_failed      (500)
  *

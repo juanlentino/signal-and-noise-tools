@@ -113,6 +113,7 @@ if ( ! function_exists( 'set_transient' ) ) { function set_transient( $transient
 if ( ! function_exists( 'delete_transient' ) ) { function delete_transient( $transient ) { unset( $GLOBALS['__transients'][ $transient ] ); return true; } }
 if ( ! defined( 'HOUR_IN_SECONDS' ) ) { define( 'HOUR_IN_SECONDS', 3600 ); }
 
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 require_once __DIR__ . '/../inc/block-fingerprint-engine.php'; // v7.7.1 shared engine
 require_once __DIR__ . '/../inc/sn-apply/block-delimiters.php'; // The byte splice the apply writes through.
 require_once __DIR__ . '/../inc/sn-apply/block-edit-resolve-parts.php';

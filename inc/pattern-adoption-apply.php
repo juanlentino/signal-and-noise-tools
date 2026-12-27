@@ -36,15 +36,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string        $pattern_type       For diagnostic echo + invalid-type gate.
  * @param callable|null $write_callback     (v10.40.0, sn_apply session 6b) Optional
  *                                          write-step override — see
- *                                          snt_block_fp_apply()'s docblock. Default
- *                                          null preserves the original
- *                                          wp_update_post() behavior byte-for-byte.
+ *                                          snt_block_fp_apply()'s docblock.
  * @return array{ok:bool,post_id:int,replaced_pattern_type:string,old_content:string,new_content:string}|WP_Error
  *
  * WP_Error codes:
  *   snt_pattern_adoption_invalid_pattern_type   (422)
  *   snt_pattern_adoption_post_not_found         (404)
  *   snt_pattern_adoption_conflict               (409)
+ *   snt_sn_apply_schedule_overdue               (409): a scheduled post that is due, which a write would publish
  *   snt_pattern_adoption_capability             (403)
  *   snt_pattern_adoption_write_failed           (500)
  *

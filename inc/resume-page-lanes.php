@@ -152,9 +152,7 @@ function sn_resume_lane_bands( $doc, $hero ) {
  */
 function sn_resume_lanes_head_blocks() {
 	$title = sn_resume_para( 'sn-catalog-eyebrow', sn_resume_l( 'Dossier · Background', 'Dossier · Trayectoria' ) )
-		. '<!-- wp:heading {"level":1,"style":{"typography":{"fontSize":"clamp(3rem, 8vw, 7rem)","lineHeight":"0.95"}}} -->' . "\n"
-		. '<h1 class="wp-block-heading" style="font-size:clamp(3rem, 8vw, 7rem);line-height:0.95">' . sn_resume_l( 'RESUME', 'CURRICULUM VITAE' ) . '</h1>' . "\n"
-		. '<!-- /wp:heading -->' . "\n\n";
+		. sn_resume_title_blocks();
 	return sn_resume_band( '1320px', '60', '10', $title );
 }
 
@@ -199,7 +197,7 @@ function sn_resume_lane_hero_blocks( $doc, $links, $pdf ) {
  * @return string
  */
 function sn_resume_built_blocks( $built, $n, $band = array() ) {
-	$inner = sn_resume_section_head( sprintf( '%02d · ' . sn_resume_l( 'Projects', 'Proyectos' ), $n ), sn_resume_l( "WHAT I'VE BUILT", 'LO QUE CONSTRUÍ' ), $band );
+	$inner = sn_resume_section_head( sprintf( '%02d · ' . sn_resume_l( 'Projects', 'Proyectos' ), $n ), sn_resume_l( "What I've Built", 'Lo que construí' ), $band );
 	if ( '' !== (string) $built['intro'] ) {
 		$inner .= sn_resume_para( 'sn-resume-built-intro', esc_html( $built['intro'] ) );
 	}

@@ -47,20 +47,21 @@ function sn_generate_og_card( $post_id ) {
 		return false;
 	}
 
-	$im    = imagecreatetruecolor( SN_OG_WIDTH, SN_OG_HEIGHT );
-	$white = imagecolorallocate( $im, 255, 255, 255 );
-	$black = imagecolorallocate( $im, 0, 0, 0 );
-	$gray  = imagecolorallocate( $im, 102, 102, 102 ); // matches "rust" #666666
-	$red   = imagecolorallocate( $im, 224, 4, 4 );     // matches "blood" #e00404
-	imagefilledrectangle( $im, 0, 0, SN_OG_WIDTH, SN_OG_HEIGHT, $white );
+	$im     = imagecreatetruecolor( SN_OG_WIDTH, SN_OG_HEIGHT );
+	$rgb    = sn_og_colors(); // The design files name them (inc/og-card-colors.php).
+	$ground = imagecolorallocate( $im, ...$rgb['ground'] );
+	$text   = imagecolorallocate( $im, ...$rgb['text'] );
+	$quiet  = imagecolorallocate( $im, ...$rgb['quiet'] );
+	$accent = imagecolorallocate( $im, ...$rgb['accent'] );
+	imagefilledrectangle( $im, 0, 0, SN_OG_WIDTH, SN_OG_HEIGHT, $ground );
 
 	$pad_x     = 80;
 	$right     = SN_OG_WIDTH - $pad_x;
 	$max_width = $right - $pad_x;
 
-	// Top accent: red bar + site eyebrow.
-	imagefilledrectangle( $im, $pad_x, 80, $pad_x + 60, 84, $red );
-	imagettftext( $im, 18, 0, $pad_x, 130, $gray, $dmmono_path, 'JUANLENTINO.COM' );
+	// Top accent: a bar in the accent color + site eyebrow.
+	imagefilledrectangle( $im, $pad_x, 80, $pad_x + 60, 84, $accent );
+	imagettftext( $im, 18, 0, $pad_x, 130, $quiet, $dmmono_path, 'JUANLENTINO.COM' );
 
 	// Title: Bebas Neue, big, up to 3 lines.
 	//
@@ -86,7 +87,7 @@ function sn_generate_og_card( $post_id ) {
 	);
 	$y = $title_top;
 	foreach ( $fit['lines'] as $line ) {
-		imagettftext( $im, $fit['size'], 0, $pad_x, $y, $black, $bebas_path, $line );
+		imagettftext( $im, $fit['size'], 0, $pad_x, $y, $text, $bebas_path, $line );
 		$y += $fit['lh'];
 	}
 
@@ -95,15 +96,15 @@ function sn_generate_og_card( $post_id ) {
 	$excerpt_lines = sn_og_wrap_lines( $excerpt, 26, $dmmono_path, $max_width, 3 );
 	$y             = SN_OG_HEIGHT - 180;
 	foreach ( $excerpt_lines as $line ) {
-		imagettftext( $im, 26, 0, $pad_x, $y, $gray, $dmmono_path, $line );
+		imagettftext( $im, 26, 0, $pad_x, $y, $quiet, $dmmono_path, $line );
 		$y += 42;
 	}
 
-	// Footer: reading time in red, right-aligned site mark would clutter the
+	// Footer: reading time in the accent color, right-aligned site mark would clutter the
 	// brutalist treatment so we keep it minimal. None on a page.
 	$footer = sn_og_card_footer( $post );
 	if ( '' !== $footer ) {
-		imagettftext( $im, 18, 0, $pad_x, SN_OG_HEIGHT - 60, $red, $dmmono_path, $footer );
+		imagettftext( $im, 18, 0, $pad_x, SN_OG_HEIGHT - 60, $accent, $dmmono_path, $footer );
 	}
 
 	$path = $dir['path'] . '/post-' . (int) $post_id . '.png';

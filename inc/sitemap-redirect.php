@@ -2,22 +2,17 @@
 /**
  * Signal & Noise Tools — Sitemap URL redirect.
  *
- * After Phase 13 TSF cutover, the canonical sitemap moves from TSF's
- * /sitemap.xml route to WP core's /wp-sitemap.xml. Google Search
- * Console may have /sitemap.xml registered; the 301 here preserves
- * crawl continuity by redirecting old requests to the new location.
+ * WordPress core serves the sitemap at /wp-sitemap.xml. Search engines may
+ * still ask for the addresses the site used before; the 301 here sends them
+ * to the new one.
  *
  * Routes covered:
- *   /sitemap.xml          — TSF's main sitemap
- *   /sitemap_index.xml    — TSF's index variant
- *   /sitemap.xsl          — TSF's stylesheet (404s harmlessly without
- *                            redirect, but explicit is cleaner)
+ *   /sitemap.xml          the main sitemap until 2026-05
+ *   /sitemap_index.xml    its index variant
+ *   /sitemap.xsl          its stylesheet
  *   /sitemap/             (2026-10: a Search Console 404, a guessed address)
  *
- * Gated on TSF: while TSF is active, its own routes serve directly and
- * this redirect doesn't fire. The instant TSF deactivates, this kicks in.
- *
- * Added in v2.0.0 (Phase 13 TSF cutover, 2026-05-17).
+ * Added in v2.0.0 (2026-05-17).
  *
  * @package SignalNoiseTools
  */
@@ -50,11 +45,6 @@ function sn_sitemap_legacy_redirect_matches( $uri ) {
 }
 
 add_action( 'init', function() {
-	// While TSF is active, let TSF serve its own sitemap routes.
-	if ( function_exists( 'the_seo_framework' ) ) {
-		return;
-	}
-
 	if ( ! isset( $_SERVER['REQUEST_URI'] ) || ! sn_sitemap_legacy_redirect_matches( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) {
 		return;
 	}

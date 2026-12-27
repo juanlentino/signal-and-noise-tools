@@ -623,6 +623,29 @@ vv_true( '' !== $js && false !== strpos( $js, 'var runSeq = 0;' ), 'the module t
 vv_true( '' !== $js && false !== strpos( $js, 'var seq = ++runSeq;' ), 'each runVerification() call claims the next token' );
 vv_true( '' !== $js && substr_count( $js, 'isCurrent()' ) >= 3, 'multiple async boundaries check the token still holds before touching shared UI: ' . substr_count( $js, 'isCurrent()' ) . ' call sites' );
 
+echo "\nTask 9: the page head carries the theme's design\n";
+if ( vv_require_fn( 'sn_prov_verify_send' ) ) {
+	$_GET = array();
+	$head = static function () {
+		ob_start();
+		sn_prov_verify_send();
+		return (string) strstr( (string) ob_get_clean(), '</head>', true );
+	};
+	$bare = $head();
+	vv_true( '' !== $bare && false === strpos( $bare, '<style' ) && false === strpos( $bare, 'rel="preload"' ), 'without a design from WordPress the head prints no style and no font' );
+	if ( ! function_exists( 'wp_get_global_stylesheet' ) ) {
+		function wp_get_global_stylesheet( $types = array() ) {
+			return ':root{--wp--preset--color--blood: #e00404;}'; }
+		function wp_print_font_faces() {
+			echo "<style class='wp-fonts-local'>\n@font-face{font-family:Georgia2;src:url('https://example.com/f/georgia2.woff2') format('woff2');}\n@font-face{font-family:\"DM Mono\";src:url('https://example.com/f/dm-mono-300-latin.woff2') format('woff2');}\n</style>\n"; }
+	}
+	$full = $head();
+	vv_true( false !== strpos( $full, '<style>:root{--wp--preset--color--blood:#e00404;}</style>' ), 'the names of the theme are in the head' );
+	vv_true( false !== strpos( $full, "url('https://example.com/f/georgia2.woff2')" ), 'and so are the font files of the look, printed by WordPress' );
+	vv_eq( 1, preg_match_all( '/<link rel="preload" href="([^"]+)"/', $full, $m ), 'only a font of the first screen that the look names is loaded early' );
+	vv_eq( 'https://example.com/f/dm-mono-300-latin.woff2', $m[1][0] ?? '', 'by the address in the look' );
+}
+
 $report = ob_get_clean();
 echo $report;
 echo "\nResult: $pass passed, $fail failed.\n";

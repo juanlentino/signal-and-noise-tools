@@ -67,7 +67,7 @@ function sn_colophon_items() {
 		'build'      => array( __( 'Code', 'signal-and-noise-tools' ), __( 'hand-written PHP for the server, plain JavaScript for the browser, and a theme.json file of design settings, with no build step.', 'signal-and-noise-tools' ) ),
 		'hosting'    => array( __( 'Hosting', 'signal-and-noise-tools' ), __( 'a managed server behind Cloudflare, which keeps copies of each page in data centers around the world, so a page can be served from a copy near you.', 'signal-and-noise-tools' ) ),
 		'tooling'    => array( __( 'Companion plugin', 'signal-and-noise-tools' ), __( 'Signal & Noise Tools adds what the theme leaves out, such as search and social previews, cookie-free visitor counts, the signed records described below, and checks for broken links and missing image descriptions.', 'signal-and-noise-tools' ) ),
-		'type'       => array( __( 'Type', 'signal-and-noise-tools' ), __( 'Bebas Neue for headings, buttons and navigation, and DM Mono for body text and captions, both served from this site rather than a font service, so the fonts load from no one else\'s servers.', 'signal-and-noise-tools' ) ),
+		'type'       => array( __( 'Type', 'signal-and-noise-tools' ), sn_colophon_type_text() ),
 		'appearance' => array( __( 'Appearance', 'signal-and-noise-tools' ), __( 'light by default, with a dark version that follows your device\'s setting; the toggle overrides that and remembers your choice on this device.', 'signal-and-noise-tools' ) ),
 		'records'    => array( __( 'Records', 'signal-and-noise-tools' ), __( 'each note I publish gets a fingerprint (SHA-256) of a record holding its text, title, date and version, a digital signature from the site\'s key (Ed25519) and a timestamp written into Bitcoin (OpenTimestamps); when the text changes after a version is signed, a new signed version is added and the earlier ones are kept, so anyone can check that a note is unchanged and when it was published at Verify a Note.', 'signal-and-noise-tools' ) ),
 		'trust'      => array( __( 'Systems', 'signal-and-noise-tools' ), __( 'every system documented at the maturity index, where each system has a page explaining what it does.', 'signal-and-noise-tools' ) ),
@@ -75,6 +75,26 @@ function sn_colophon_items() {
 		'interop'    => array( __( 'Interop', 'signal-and-noise-tools' ), __( 'the site\'s admin runs inside OpenStation, a WordPress plugin that turns it into a desktop; Daniel López Sánchez, one of its maintainers, contributed to the integration.', 'signal-and-noise-tools' ) ),
 	);
 	return apply_filters( 'sn_colophon_items', $items );
+}
+
+/**
+ * The Type row: the names of the theme's heading and body fonts, as the
+ * theme resolves them (sn_theme_served_fonts(): theme.json and the look in
+ * use). Without them, the two names of the site today.
+ * A font with no file of its own comes from the reader's computer, so the
+ * sentence then ends before the part on where the files are served from.
+ *
+ * @return string
+ */
+function sn_colophon_type_text() {
+	$fonts = function_exists( 'sn_theme_served_fonts' ) ? sn_theme_served_fonts() : array();
+	$names = array( $fonts['heading']['name'] ?? 'Bebas Neue', $fonts['body']['name'] ?? 'DM Mono' );
+	if ( isset( $fonts['heading'], $fonts['body'] ) && ( empty( $fonts['heading']['fontFace'] ) || empty( $fonts['body']['fontFace'] ) ) ) {
+		/* translators: 1: name of the heading font, 2: name of the body font. */
+		return vsprintf( __( '%1$s for headings, buttons and navigation, and %2$s for body text and captions.', 'signal-and-noise-tools' ), $names );
+	}
+	/* translators: 1: name of the heading font, 2: name of the body font. */
+	return vsprintf( __( '%1$s for headings, buttons and navigation, and %2$s for body text and captions, both served from this site rather than a font service, so the fonts load from no one else\'s servers.', 'signal-and-noise-tools' ), $names );
 }
 
 /**

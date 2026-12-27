@@ -105,10 +105,6 @@ $GLOBALS['__rows'] = array();
 $b = sn_note_dossier_state( 7 );
 ok( 'status' === by_heading( $b, 'Scheduled fragments' )['kind'] && 'neutral' === by_heading( $b, 'Scheduled fragments' )['tone'], 'no fragments: a neutral line, not an empty table' );
 ok( array() === sn_note_dossier_state( 8 ), 'a draft has no operating state' );
-// The LIVE site runs The SEO Framework. Declared inside a block so it binds only here, after the assertions above.
-if ( true ) { function the_seo_framework() { return true; } }
-$b = sn_note_dossier_state( 7 );
-ok( 'neutral' === by_heading( $b, 'Sitemap' )['tone'] && false !== strpos( by_heading( $b, 'Sitemap' )['meta'], 'does not read its per-post exclusions' ), 'with TSF active (dormant on the live site since v2.0.0) membership is a stated gap' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

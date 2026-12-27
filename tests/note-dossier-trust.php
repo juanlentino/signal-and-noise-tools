@@ -63,7 +63,7 @@ $fetch = fetcher( array( '/notes/u-7/v1.json' => jsonr( array( 'content_hash' =>
 
 $b = sn_note_dossier_trust( 7, $fetch );
 $anchor = by_heading( $b, 'Anchor proof' );
-ok( 'status' === $anchor['kind'] && 'success' === $anchor['tone'] && false !== strpos( $anchor['text'], 'v1' ) && false !== strpos( $anchor['text'], '910,123' ) && false !== strpos( $anchor['text'], '6 confirmations' ), 'the anchor proof reads the ledger record of the newest CONFIRMED version (v1, not the pending head v2)' );
+ok( 'status' === $anchor['kind'] && 'success' === $anchor['tone'] && false !== strpos( $anchor['text'], 'v1' ) && false !== strpos( $anchor['text'], '910,123' ) && false === strpos( $anchor['text'], 'confirmation' ), 'the anchor proof reads the ledger record of the newest CONFIRMED version (v1, not the pending head v2), and says its block without a count' );
 ok( false !== strpos( $anchor['meta'], 'same content hash' ) && false !== strpos( $anchor['meta'], '2026-08-20T10:00:00Z' ), 'the record attests the same hash (sha256: prefix and case ignored); the local block time is named as the worker reported it' );
 ok( 'View the transaction' === $anchor['door']['label'] && false !== strpos( $anchor['door']['url'], 'mempool.space/tx/' . str_repeat( 'ab', 32 ) ), 'the door opens the transaction on the explorer' );
 $signer = by_heading( $b, 'Signer' );

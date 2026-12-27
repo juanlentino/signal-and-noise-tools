@@ -151,9 +151,10 @@ function snt_block_fp_sanitize_node( $node ) {
  *                                      write live and keep the schedule. Must
  *                                      return the post ID after a live write,
  *                                      the revision's ID after a staged one,
- *                                      WP_Error on failure. Default null
- *                                      preserves the original
- *                                      wp_update_post() behavior.
+ *                                      WP_Error on failure. Default null writes
+ *                                      with wp_update_post(), except to a
+ *                                      scheduled post that is due: that gives
+ *                                      snt_sn_apply_schedule_overdue (409).
  * }
  * @return array{ok:bool,post_id:int,old_content:string,new_content:string,live:bool}|WP_Error
  *                                             Success payload's ok/post_id are
@@ -246,6 +247,10 @@ function snt_block_fp_apply( $args ) {
 	if ( is_callable( $write_callback ) ) {
 		$result = call_user_func( $write_callback, $post_id, $new_content );
 	} else {
+		$overdue = snt_sn_apply_schedule_overdue_error( $post );
+		if ( $overdue ) {
+			return $overdue;
+		}
 		$result = wp_update_post( wp_slash( array(
 			'ID'           => $post_id,
 			'post_content' => $new_content,

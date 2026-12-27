@@ -531,9 +531,7 @@ function snt_ai_link_position_inside_anchor( $content, $position ) {
  * @param string        $target_url      Permalink to link to (same-host required).
  * @param callable|null $write_callback  (v10.40.0, sn_apply session 6b) Optional
  *                                       write-step override — same contract as
- *                                       snt_ai_drift_apply_impl()'s. Default null
- *                                       preserves the original wp_update_post()
- *                                       behavior byte-for-byte.
+ *                                       snt_ai_drift_apply_impl()'s.
  * @return array{ok:bool,post_id:int,anchor:string,target_url:string,old_content:string,new_content:string}|WP_Error
  *
  * WP_Error codes:
@@ -542,6 +540,7 @@ function snt_ai_link_position_inside_anchor( $content, $position ) {
  *   snt_ai_capability          (403)
  *   snt_ai_post_not_found      (404)
  *   snt_ai_apply_conflict      (409) — anchor gone OR fingerprint mismatch
+ *   snt_sn_apply_schedule_overdue (409): a scheduled post that is due, which a write would publish
  *   snt_ai_link_already_linked (400) — anchor already inside an <a>
  *   snt_ai_write_failed        (500)
  *
@@ -602,6 +601,10 @@ function snt_ai_link_apply_impl( $post_id, $anchor, $context_snippet, $fingerpri
 	if ( is_callable( $write_callback ) ) {
 		$result = call_user_func( $write_callback, $post_id, $new_content );
 	} else {
+		$overdue = snt_sn_apply_schedule_overdue_error( $post );
+		if ( $overdue ) {
+			return $overdue;
+		}
 		$result = wp_update_post( wp_slash( array(
 			'ID'           => $post_id,
 			'post_content' => $new_content,
