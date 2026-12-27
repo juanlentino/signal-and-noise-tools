@@ -16,7 +16,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - **The MCP read door no longer lists `get-analytics-summary`,** and neither does the public agent card. Call `sn-metrics` with section `analytics_summary` for the same figures. The ability itself stays for the dashboard, the AI Copilot and REST.
 
 ### Fixed
-- **The daily self-check counts a read as failed only when one of its sections reports an error** (`inc/scheduled-reads.php`).
+- **The daily self-check counts a section whose error is empty as a section that read** (`inc/scheduled-reads.php`).
 - **The refusals line on AI > Agent tools says "1 time" when the busiest rule declined one write,** in the classic page and in the desktop window.
 - **"5xx by status code" on Measurement > Analytics gives a code such as 503 without naming who answered,** because that count does not hold it. The codes only Cloudflare returns, 520 to 527, keep their meaning, and the list beside it says who answered.
 - **A save on Settings > General comes back to the section that was open,** in the classic page and in the desktop window.
