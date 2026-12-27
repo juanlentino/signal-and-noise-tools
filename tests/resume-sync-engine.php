@@ -45,6 +45,7 @@ function wp_update_post( $arr ) { $GLOBALS['__updates'][] = $arr; return $arr['I
 function wp_insert_post( $arr, $wp_error = false ) { $GLOBALS['__inserts'][] = $arr; return 777; }
 if ( ! defined( 'SN_RESUME_SLUG' ) ) { define( 'SN_RESUME_SLUG', 'resume' ); }
 
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 require_once __DIR__ . '/../inc/resume-page.php';
 require_once __DIR__ . '/../inc/resume-sync-engine.php';
 
@@ -171,12 +172,12 @@ echo "\nTest: sn_resume_upsert_page\n";
 ok( 0 === sn_resume_upsert_page( '' ), 'empty body → 0, nothing written' );
 ok( array() === $GLOBALS['__updates'] && array() === $GLOBALS['__inserts'], 'empty body touches nothing' );
 
-$GLOBALS['__page'] = (object) array( 'ID' => 1184, 'post_excerpt' => 'Existing excerpt.' );
+$GLOBALS['__page'] = (object) array( 'ID' => 1184, 'post_status' => 'publish', 'post_excerpt' => 'Existing excerpt.' );
 ok( 1184 === sn_resume_upsert_page( $body ), 'existing page → its ID' );
 ok( 1 === count( $GLOBALS['__updates'] ) && $body === $GLOBALS['__updates'][0]['post_content'], 'existing page content replaced' );
 ok( ! isset( $GLOBALS['__updates'][0]['post_excerpt'] ), 'a set excerpt is never overwritten' );
 
-$GLOBALS['__page'] = (object) array( 'ID' => 1184, 'post_excerpt' => '  ' );
+$GLOBALS['__page'] = (object) array( 'ID' => 1184, 'post_status' => 'publish', 'post_excerpt' => '  ' );
 sn_resume_upsert_page( $body );
 ok( ! isset( $GLOBALS['__updates'][1]['post_excerpt'] ), '(changed) a blank excerpt is left blank: the seed said "twenty more" beside a 15+ resume' );
 
@@ -184,10 +185,10 @@ ok( ! isset( $GLOBALS['__updates'][1]['post_excerpt'] ), '(changed) a blank exce
 // that changes only data the body does not render (a credential URL) must
 // not touch post_content, the same check the Spanish sync already makes.
 $GLOBALS['__updates'] = array();
-$GLOBALS['__page']    = (object) array( 'ID' => 1184, 'post_excerpt' => 'x', 'post_content' => $body );
+$GLOBALS['__page']    = (object) array( 'ID' => 1184, 'post_status' => 'publish', 'post_excerpt' => 'x', 'post_content' => $body );
 ok( 1184 === sn_resume_upsert_page( $body ), 'an identical body still answers the page ID' );
 ok( array() === $GLOBALS['__updates'], 'an identical body is never rewritten (no wp_update_post)' );
-$GLOBALS['__page'] = (object) array( 'ID' => 1184, 'post_excerpt' => 'x', 'post_content' => $body . 'changed' );
+$GLOBALS['__page'] = (object) array( 'ID' => 1184, 'post_status' => 'publish', 'post_excerpt' => 'x', 'post_content' => $body . 'changed' );
 sn_resume_upsert_page( $body );
 ok( 1 === count( $GLOBALS['__updates'] ), 'a changed body is still written' );
 
@@ -199,7 +200,7 @@ ok( ! isset( $GLOBALS['__inserts'][0]['post_excerpt'] ), 'a created page gets no
 
 // ── sync ──
 echo "\nTest: sn_resume_sync_page\n";
-$GLOBALS['__page']    = (object) array( 'ID' => 1184, 'post_excerpt' => 'x' );
+$GLOBALS['__page']    = (object) array( 'ID' => 1184, 'post_status' => 'publish', 'post_excerpt' => 'x' );
 $GLOBALS['__updates'] = array();
 $GLOBALS['__options'] = array();
 sn_resume_sync_page(); // no option → seed fallback still renders a body

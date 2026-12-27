@@ -380,6 +380,7 @@ if ( ! function_exists( 'get_theme_mod' ) ) { function get_theme_mod( $n, $d = f
  * Load the SUT
  * ════════════════════════════════════════════════════════════════════════ */
 require_once __DIR__ . '/lib/wp-html-api.php'; // core's real HTML API: the code under test reads markup through it.
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 require __DIR__ . '/../inc/block-fingerprint-engine.php';
 // This suite models post_content as JSON, which has no bytes to splice. The
 // apply's byte splice (inc/sn-apply/block-delimiters.php) is pinned on core's

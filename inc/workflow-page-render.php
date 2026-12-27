@@ -147,6 +147,9 @@ function sn_workflow_upsert_page( $body, array $pub ) {
 	);
 	$page = get_page_by_path( SN_WORKFLOW_SLUG );
 	if ( $page ) {
+		if ( snt_sn_apply_schedule_overdue_error( $page ) ) {
+			return 0;
+		}
 		// Back to publish only if it was published or is still the draft this
 		// module withdrew it to. A status the owner chose by hand (draft,
 		// private, even after a withdrawal) is kept.

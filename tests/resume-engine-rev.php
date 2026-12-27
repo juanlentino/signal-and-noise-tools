@@ -18,6 +18,8 @@ $GLOBALS['__resyncs'] = 0;
 function sn_resume_sync_page() { ++$GLOBALS['__resyncs']; return true; }
 function add_action( $hook, $cb ) {}
 
+define( 'SN_RESUME_SLUG', 'resume' );
+function sn_page_schedule_overdue( $path ) { return false; } // tests/scheduled-post-direct-writes.php has the other answer.
 require_once __DIR__ . '/../inc/resume-engine-rev.php';
 
 // ── version-keyed resume regen ──

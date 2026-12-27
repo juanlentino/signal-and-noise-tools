@@ -24,7 +24,12 @@ function sn_handle_workflow_save( $post ) {
 	if ( ! function_exists( 'sn_workflow_page_save' ) || ! function_exists( 'sn_workflow_sync_page' ) ) {
 		return 'workflow_failed';
 	}
-	$changed = sn_workflow_page_save( sn_workflow_normalize( $post['workflow'] ?? array() ) );
+	$doc = sn_workflow_normalize( $post['workflow'] ?? array() );
+	// With nothing public left the page goes to draft, which cannot publish it.
+	if ( sn_page_schedule_overdue( SN_WORKFLOW_SLUG ) && '' !== sn_workflow_page_html( sn_workflow_public_data( $doc ) ) ) {
+		return 'page_schedule_overdue';
+	}
+	$changed = sn_workflow_page_save( $doc );
 	if ( null === $changed ) {
 		// The document did not store: syncing now would republish the old one.
 		return 'workflow_failed';

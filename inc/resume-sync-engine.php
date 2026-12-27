@@ -388,6 +388,9 @@ function sn_resume_upsert_page( $body ) {
 		if ( isset( $page->post_content ) && (string) $page->post_content === (string) $body ) {
 			return (int) $page->ID;
 		}
+		if ( snt_sn_apply_schedule_overdue_error( $page ) ) {
+			return 0;
+		}
 		wp_update_post( wp_slash( array(
 			'ID'           => $page->ID,
 			'post_content' => $body,

@@ -246,6 +246,10 @@ function snt_block_fp_apply( $args ) {
 	if ( is_callable( $write_callback ) ) {
 		$result = call_user_func( $write_callback, $post_id, $new_content );
 	} else {
+		$overdue = snt_sn_apply_schedule_overdue_error( $post );
+		if ( $overdue ) {
+			return $overdue;
+		}
 		$result = wp_update_post( wp_slash( array(
 			'ID'           => $post_id,
 			'post_content' => $new_content,

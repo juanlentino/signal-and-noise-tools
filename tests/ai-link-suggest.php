@@ -94,6 +94,7 @@ function snt_ai_generate_with_constraints( $prompt, $system, $max_tokens = 256, 
 $GLOBALS['wpdb'] = new stdClass(); // unused by these impls; satisfies file-scope expectations.
 
 require_once __DIR__ . '/lib/wp-core-kses.php'; // The splice check reads the post with core's HTML API and kses.
+require_once dirname( __DIR__ ) . '/inc/sn-apply/plan-changes.php'; // whether a scheduled post may be written now.
 require_once __DIR__ . '/../inc/health-checks.php';          // sn_health_contains_note_link
 require_once __DIR__ . '/../inc/ai-drift-phrase-suggest.php'; // locator + fingerprint (reused)
 require_once __DIR__ . '/../inc/ai-link-suggest.php';

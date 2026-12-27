@@ -456,7 +456,7 @@ function snt_sn_apply_schedule_overdue_error( $post ) {
 		'snt_sn_apply_schedule_overdue',
 		sprintf(
 			/* translators: %s: the post's scheduled datetime (GMT) */
-			__( 'This scheduled post is overdue (post_date_gmt %s has passed or is under a minute away, and WP-Cron has not published it yet). Writing now would trip WordPress core\'s own status resolution and publish it early as a side effect — refused. Wait for cron to publish it (or publish it deliberately), then retry with a fresh fingerprint.', 'signal-and-noise-tools' ),
+			__( 'Nothing was changed. This post is scheduled for %s UTC, and that time has passed or is less than a minute away, so saving it now would publish it. Wait until WordPress publishes it, or give it a later date, then try again.', 'signal-and-noise-tools' ),
 			(string) $post->post_date_gmt
 		),
 		array( 'status' => 409 )
@@ -471,10 +471,7 @@ function snt_sn_apply_schedule_overdue_error( $post ) {
  * disaster rather than an inconsistency: a scheduled note publishing early as
  * a side effect of an edit. The block edits, both batches, sentence_replace,
  * drift_replace, emdash_replace, link_insert, block_migration,
- * pattern_adoption, link_reshape and unlink share this ONE implementation. The
- * refusal and violation strings are kept BYTE-IDENTICAL, because the existing
- * block-edit suite asserts against them and a reworded safety message is a
- * silent test change dressed up as a copy-edit.
+ * pattern_adoption, link_reshape and unlink share this ONE implementation.
  *
  * Three parts, each earned by a real failure:
  *   1. An OVERDUE 'future' post refuses UP FRONT, by

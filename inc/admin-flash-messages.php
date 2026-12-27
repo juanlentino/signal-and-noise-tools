@@ -44,6 +44,7 @@ function sn_admin_flash_messages() {
 		'now_failed'                => array( 'error', 'Now page save failed: the editor module is unavailable.' ),
 		'now_resynced'              => array( 'success', 'No content changes: the live /now page was re-rendered with the current engine anyway.' ),
 		'uses_resynced'             => array( 'success', 'No content changes: the live /about/uses page was re-rendered with the current engine anyway.' ),
+		'page_schedule_overdue'     => array( 'error', 'Nothing was changed. This page is scheduled, and its time has passed or is less than a minute away, so saving it now would publish it. Wait until WordPress publishes it, or give it a later date, then try again.' ),
 		'resume_pdf_generated'      => array( 'success', 'Resume PDF generated: the /resume Download link now points at it, and caches were purged.' ),
 		'resume_pdf_failed'         => array( 'error', 'The résumé PDF was not built, and the /resume Download link is unchanged. The PDF box shows the error.' ),
 		'resume_pdf_stream_failed'  => array( 'error', 'The PDF preview could not be built, so nothing was downloaded. A phone number in the résumé text stops every PDF; if the renderer failed, the PHP error log has its message.' ),
