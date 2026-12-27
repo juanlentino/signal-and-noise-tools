@@ -19,7 +19,7 @@ ok( false === strpos( $html, '<html lang="en">' ) && false !== strpos( $html, 'l
 ok( 1 === preg_match( '/<html <\?php[^>]*?\'lang="en-US"\'/', $html ), 'and falls back to en-US where WordPress is not loaded' );
 ok( 1 === preg_match( '/<body>\s*(?:<\?php.*?\?>\s*)?<a class="sn-verify-skip" href="#sn-verify-main">Skip to content<\/a>/s', $html ), 'the first thing in the body is a skip link to the main region' );
 ok( false !== strpos( $html, '<main id="sn-verify-main" tabindex="-1">' ), 'the main region takes focus when the link is followed' );
-ok( 1 === preg_match( '/\.sn-verify-skip\{[^}]*position:absolute[^}]*top:-100%/', $css ) && 1 === preg_match( '/\.sn-verify-skip:focus\{[^}]*top:\.5rem[^}]*outline:2px solid var\(--blood\)/', $css ), 'styled like the theme\'s: off screen until focused, then a panel at the top with the blood outline' );
+ok( 1 === preg_match( '/\.sn-verify-skip\{[^}]*position:absolute[^}]*top:-100%/', $css ) && 1 === preg_match( '/\.sn-verify-skip:focus\{[^}]*top:\.5rem[^}]*outline:var\(--ring\) solid var\(--accent-on-paper\)/', $css ), 'styled like the theme\'s: off screen until focused, then a panel at the top with the accent outline' );
 ok( false === strpos( $html, '<nav' ), 'no navigation landmark: the tab bar moves between panels of this page, it navigates nowhere' );
 ok( 1 === preg_match( '/<div class="sn-verify-nav">\s*<div class="sn-verify-nav-list" data-role="tablist" role="tablist" aria-label="Verification sections">/', $html ), 'the tablist itself carries the name the nav had; the classes, so the look, are unchanged' );
 

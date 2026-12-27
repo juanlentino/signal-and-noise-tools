@@ -81,6 +81,9 @@
 	   never --blood — is what the tab hover reads, and it inverts with the mode
 	   while the band's ground stays put. */
 	--accent-on-paper:var(--wp--preset--color--blood,#e00404);
+	/* The mark of the keyboard: the theme's ring, never thinner than 3px. It is
+	   --accent-on-paper on the page ground, and --void inside a filled control. */
+	--ring:max(var(--wp--custom--focus--ring,3px),3px);
 }
 
 /* ---- dark ------------------------------------------------------------
@@ -167,11 +170,13 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 /* ---- skip link ------------------------------------------------------- */
 /* The theme's .sn-skip-link, in this file's tokens (no theme CSS loads here):
    the inverted panel, the heading font in caps, off screen until focused, then at the
-   top with the blood outline. --bone/--void swap with the mode, so one rule
+   top with the accent outline. --bone/--void swap with the mode, so one rule
    serves both. The main region it lands on takes focus without a ring. */
 .sn-verify-skip{position:absolute;top:-100%;left:1rem;z-index:999999;background:var(--bone);color:var(--void);padding:.75rem 1.5rem;font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:.85rem;letter-spacing:.1em;text-transform:var(--wp--custom--text-case--heading,uppercase);text-decoration:none}
-.sn-verify-skip:focus{top:.5rem;outline:2px solid var(--blood);outline-offset:2px}
+.sn-verify-skip:focus{top:.5rem;outline:var(--ring) solid var(--accent-on-paper);outline-offset:2px}
 #sn-verify-main:focus{outline:0}
+/* A block of commands wider than the screen is a stop too: the keyboard scrolls it. */
+.sn-verify :is(a,pre):focus-visible{outline:var(--ring) solid var(--accent-on-paper);outline-offset:2px}
 
 /* ---- masthead ------------------------------------------------------- */
 .sn-verify-head{margin:0 0 3rem}
@@ -305,15 +310,15 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 /* .7rem, not smaller: 11px is the type floor sitewide, uppercase micro-labels included. */
 .sn-verify-form label{flex:1 1 100%;font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:var(--wp--custom--font-weight--label,500);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.22em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--rust);padding:.7em 1em .55em;border-bottom:var(--wp--custom--line--thin,1px) solid var(--asphalt)}
 .sn-verify-form input{flex:1 1 220px;min-width:0;font:inherit;font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),min(.85rem,11px));padding:.85em 1em;border:0;border-radius:0;background:var(--void);color:inherit}
-.sn-verify-form input:focus{outline:3px solid var(--blood);outline-offset:-3px}
+.sn-verify-form input:focus,.sn-verify-cmp-field input:focus{outline:var(--ring) solid var(--accent-on-paper);outline-offset:calc(-1 * var(--ring))}
 /* A placeholder is TEXT under SC 1.4.3 — --concrete is the surface grey at
    2.68:1. Same defect as the stamp, three selectors further down the file. */
 .sn-verify-form input::placeholder{color:var(--concrete-ink)}
 .sn-verify-form button{font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:1.15rem;letter-spacing:.09em;padding:.4em 1.6em .3em;border:0;border-left:var(--wp--custom--line--medium,2px) solid var(--bone);background:var(--bone);color:var(--void);cursor:pointer;transition:background var(--wp--custom--motion--plugin,.12s) ease}
 .sn-verify-form button:hover{background:var(--signal-ink);color:var(--void)}
-/* Keyboard focus must be distinguishable from a coincidental hover — same
-   blood outline vocabulary as the input, on top of the hover background. */
-.sn-verify-form button:focus-visible{background:var(--signal-ink);color:var(--void);outline:3px solid var(--blood);outline-offset:-3px}
+/* Keyboard focus must be distinguishable from a coincidental hover: a ring in
+   the color of the label, one ring's width inside the hover background. */
+.sn-verify-form button:focus-visible,.sn-verify-cmp-form button:focus-visible{background:var(--signal-ink);color:var(--void);outline:var(--ring) solid var(--void);outline-offset:calc(-2 * var(--ring))}
 
 /* Demoted once an answer is on screen: the form is the hero of an EMPTY
    page and a "check another one" utility on an answered page. Same element,
@@ -432,9 +437,10 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 }
 .sn-verify-tab:last-child{border-right:0}
 .sn-verify-tab:hover{color:var(--accent-on-paper);background:var(--paper)}
-.sn-verify-tab:focus-visible{outline:3px solid var(--blood);outline-offset:-3px}
+.sn-verify-tab:focus-visible{outline:var(--ring) solid var(--accent-on-paper);outline-offset:calc(-1 * var(--ring))}
 .sn-verify-tab[aria-selected="true"]{background:var(--bone);color:var(--void)}
 .sn-verify-tab[aria-selected="true"]:hover{background:var(--bone);color:var(--void)}
+.sn-verify-tab[aria-selected="true"]:focus-visible{outline-color:var(--void);outline-offset:calc(-2 * var(--ring))}
 /* Progress on a panel you are not looking at. Reads "2/4" while a run is in
    flight and inverts to a filled slab once every check has settled. */
 .sn-verify-tab-badge{
@@ -446,11 +452,11 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 .sn-verify-tab-badge[data-complete="true"]{opacity:1}
 
 .sn-verify-panel[hidden],.sn-verify-docket[hidden]{display:none}
-/* The panel itself takes no focus ring: it is focusable only so that
-   selecting a tab lands assistive focus somewhere sensible. The compare
-   output is the same kind of landing spot: a note's "Updated" link moves
-   focus there (prov-verify-diff.js), and it is not a control. */
+/* The panel is a stop of the Tab key, so the keyboard gets a ring there and a
+   click does not. The compare output takes none: a note's "Updated" link
+   moves focus there (prov-verify-diff.js), and no key stops at it. */
 .sn-verify-panel:focus,.sn-verify-docket:focus,.sn-verify-compare-out:focus{outline:0}
+.sn-verify-panel:focus-visible,.sn-verify-docket:focus-visible{outline:var(--ring) solid var(--accent-on-paper);outline-offset:4px}
 .sn-verify-panel{margin:0 0 2.6rem}
 .sn-verify-panel > .sn-verify-sec-lede,
 .sn-verify-docket > .sn-verify-sec-lede{margin:0 0 1.6rem}
@@ -486,7 +492,7 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 	overflow-wrap:anywhere;word-break:break-all;
 }
 .sn-verify-walk-value a{color:var(--bone);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:var(--wp--custom--line--thin,1px)}
-.sn-verify-walk-value a:hover,.sn-verify-walk-value a:focus-visible{color:var(--blood)}
+.sn-verify-walk-value a:hover,.sn-verify-walk-value a:focus-visible{color:var(--accent-on-paper)}
 /* The witness tag. Boxed, not just small — the SOURCE of a value is the
    claim this section exists to make, so it gets a shape of its own. */
 .sn-verify-walk-source{
@@ -517,7 +523,6 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 	font:inherit;font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));min-width:0;width:100%;flex:1 1 auto;
 	padding:.2em 1em .75em;border:0;border-radius:0;background:var(--void);color:inherit;
 }
-.sn-verify-cmp-field input:focus{outline:3px solid var(--blood);outline-offset:-3px}
 .sn-verify-cmp-field:not(.sn-verify-cmp-field--wide) input{width:6.5rem}
 .sn-verify-cmp-form button{
 	font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:1.15rem;letter-spacing:.09em;
@@ -525,7 +530,6 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 	cursor:pointer;transition:background var(--wp--custom--motion--plugin,.12s) ease;
 }
 .sn-verify-cmp-form button:hover{background:var(--signal-ink)}
-.sn-verify-cmp-form button:focus-visible{background:var(--signal-ink);outline:3px solid var(--blood);outline-offset:-3px}
 
 .sn-verify-compare-out{margin:1.4rem 0 0}
 .sn-verify-compare-note{font-size:max(calc(.76rem * var(--wp--custom--font-size--small-text-scale,1)),min(.76rem,11px));line-height:1.7;color:var(--rust);margin:0}
