@@ -104,12 +104,13 @@ foreach ( array( 'maturity-front', 'maturity-layout-front', 'maturity-index-fron
 	$css = preg_replace( array( '#/\*.*?\*/#s', '/var\(--wp--custom--(line--(thin|medium|thick)|focus--ring|shadow--block(-hover)?|text-case--(label|heading)|font-weight--(label|heading)|motion--plugin),[^()]*\)/', '/max\(NAME,3px\)/' ), array( '', 'NAME', 'NAME' ), (string) file_get_contents( dirname( __DIR__ ) . "/assets/$sheet.css" ) );
 	preg_match_all( '/(?<=[{;\s])(?:(?:border(?!-radius)|outline(?!-offset))[\w-]*:[^;}]*?(?:(?<![\w.#])[\d.]*[1-9][\d.]*(?:px|r?em)|\b(?:thin|medium|thick)\b)|(?:box-shadow|text-transform|font-weight):(?!NAME|none|inherit)|transition[\w-]*:[^;}]*\dm?s\b)[^;}]*/', $css, $m );
 	foreach ( $m[0] as $decl ) { $typed[] = "$sheet $decl"; }
-	preg_match_all( '/font-size:(?!max\()[^;}]*small-text-scale[^;}]*/', $css, $m );
+	$floor = '/font-size:max\(calc\(([\d.]+(?:rem|px)) \* var\(--wp--custom--font-size--small-text-scale,1\)\),(?:min\(\1,11px\)|11px)\)/';
+	preg_match_all( '/font-size:(?:[^;}]*small-text-scale|0?\.\d+rem|(?:\d|1[0-3])(?:\.\d+)?px)[^;}]*/', preg_replace( $floor, 'FLOOR', $css, -1, $count ), $m );
 	foreach ( $m[0] as $decl ) { $low[] = "$sheet $decl"; }
-	$scaled = ( $scaled ?? 0 ) + preg_match_all( '/font-size:max\(calc\([\d.]+(?:rem|px) \* var\(--wp--custom--font-size--small-text-scale,1\)\),11px\)/', $css );
+	$scaled = ( $scaled ?? 0 ) + $count;
 }
 ok( array( 'maturity-front border-width:4px', 'maturity-index-front border:1px solid currentColor', 'maturity-roadmap-front border-width:1px', 'maturity-roadmap-front font-weight:400', 'public-stats-front box-shadow:inset 0 -4px 0 var(--sn-ps-red)', 'public-stats-front font-weight:700', 'ml-paths font-weight:400', 'provenance-front border:1px dashed currentColor' ) === $typed, 'the public pages type no frame line, shadow, letter case, weight or time except the signs of a state and two plain weights: ' . implode( ' | ', $typed ) );
-ok( array() === $low && $scaled > 40, "the small text of the public pages has a floor of 11px in $scaled places" . ( $low ? ', not here: ' . implode( ' | ', $low ) : '' ) );
+ok( array() === $low && $scaled > 40, "small text of the public pages follows the theme's scale in $scaled places, and the scale takes it no lower than 11px or its own size" . ( $low ? ', not here: ' . implode( ' | ', $low ) : '' ) );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

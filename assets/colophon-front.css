@@ -16,11 +16,11 @@ main.is-layout-constrained:has(.sn-colophon)>*,.wp-block-post-content>.sn-coloph
 
 .sn-colophon-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:1rem 3rem;margin-bottom:2.5rem}
 .sn-colophon-head>p{margin:0;max-width:44rem}
-.sn-colophon .sn-colophon-versions{font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),11px);letter-spacing:calc(.12em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);border-top:var(--wp--custom--line--medium,2px) solid currentColor;padding-top:.6rem}
+.sn-colophon .sn-colophon-versions{font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));letter-spacing:calc(.12em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);border-top:var(--wp--custom--line--medium,2px) solid currentColor;padding-top:.6rem}
 
 .sn-colophon-group{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:1rem 3rem;padding:3rem 0;border-top:var(--wp--custom--line--medium,2px) solid currentColor}
 .sn-colophon-group h2{font-size:clamp(2rem,5vw,3.5rem);line-height:.95;letter-spacing:normal;margin:0}
-.sn-colophon-group h2::before{counter-increment:sn-col;content:counter(sn-col,decimal-leading-zero) / "";display:block;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.75rem * var(--wp--custom--font-size--small-text-scale,1)),11px);letter-spacing:var(--wp--custom--letter-spacing--label-wide,.18em);color:var(--sn-col-red);margin-bottom:.4rem}
+.sn-colophon-group h2::before{counter-increment:sn-col;content:counter(sn-col,decimal-leading-zero) / "";display:block;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.75rem * var(--wp--custom--font-size--small-text-scale,1)),min(.75rem,11px));letter-spacing:var(--wp--custom--letter-spacing--label-wide,.18em);color:var(--sn-col-red);margin-bottom:.4rem}
 
 .sn-colophon-items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem 2.5rem}
 .sn-colophon-group--honest .sn-colophon-items{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -49,12 +49,12 @@ main.is-layout-constrained:has(.sn-colophon)>*,.wp-block-post-content>.sn-coloph
 .sn-colophon-group--honest a:not(.sn-colophon-verify):hover,.sn-colophon-group--honest a:not(.sn-colophon-verify):focus-visible{text-decoration-thickness:4px}
 
 .sn-colophon-record{margin:1.5rem 0 0}
-.sn-colophon-record figcaption{font-size:max(calc(.75rem * var(--wp--custom--font-size--small-text-scale,1)),11px);letter-spacing:var(--wp--custom--letter-spacing--label,.14em);text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--sn-col-rule);margin-bottom:.4rem}
+.sn-colophon-record figcaption{font-size:max(calc(.75rem * var(--wp--custom--font-size--small-text-scale,1)),min(.75rem,11px));letter-spacing:var(--wp--custom--letter-spacing--label,.14em);text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--sn-col-rule);margin-bottom:.4rem}
 .sn-colophon-record dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border:var(--wp--custom--line--medium,2px) solid currentColor;border-radius:var(--wp--custom--radius--panel,0)}
 .sn-colophon-record dl>div{padding:1rem 1.2rem}
 .sn-colophon-record dl>div+div{border-left:var(--wp--custom--line--medium,2px) solid currentColor}
-.sn-colophon-record dt{font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),11px);letter-spacing:var(--wp--custom--letter-spacing--label,.14em);text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--sn-col-rule)}
-.sn-colophon-record dd{margin:0;font-size:max(calc(.95rem * var(--wp--custom--font-size--small-text-scale,1)),11px);overflow-wrap:anywhere}
+.sn-colophon-record dt{font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));letter-spacing:var(--wp--custom--letter-spacing--label,.14em);text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--sn-col-rule)}
+.sn-colophon-record dd{margin:0;font-size:max(calc(.95rem * var(--wp--custom--font-size--small-text-scale,1)),min(.95rem,11px));overflow-wrap:anywhere}
 .sn-colophon-record .sn-colophon-big{display:block;font-family:var(--sn-col-head);font-size:2.2rem;line-height:1.1}
 .sn-colophon .sn-colophon-verify{display:inline-flex;align-items:center;min-height:44px;margin-top:1rem;padding:0 1.25rem;background:var(--wp--preset--color--void,#fff);color:var(--wp--preset--color--bone,#000);font-family:var(--sn-col-head);font-size:1.35rem;letter-spacing:calc(.06em * var(--wp--custom--letter-spacing--small-text-scale,1));text-decoration:none;border-radius:var(--wp--custom--radius--control,0)}
 .sn-colophon .sn-colophon-verify:hover,.sn-colophon .sn-colophon-verify:focus-visible{text-decoration:underline;text-decoration-color:var(--wp--preset--color--signal,#ff4c47);text-decoration-thickness:3px;text-underline-offset:4px;outline:var(--wp--custom--focus--ring,2px) solid var(--wp--preset--color--void,#fff);outline-offset:3px}

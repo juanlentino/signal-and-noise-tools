@@ -86,7 +86,7 @@
 /* The board: one hard frame + offset shadow, mono status headers reusing
    the badge idiom (done solid, planned dashed + dimmed, considering
    dotted + dimmer), each header badge carrying its count in signal. */
-.sn-maturity-roadmap-board{width:100%;border-collapse:collapse;border:var(--wp--custom--line--medium,2px) solid currentColor;box-shadow:var(--wp--custom--shadow--block,8px 8px 0 currentColor);background:var(--wp--preset--color--void,#fff);font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),11px)}
+.sn-maturity-roadmap-board{width:100%;border-collapse:collapse;border:var(--wp--custom--line--medium,2px) solid currentColor;box-shadow:var(--wp--custom--shadow--block,8px 8px 0 currentColor);background:var(--wp--preset--color--void,#fff);font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),min(.85rem,11px))}
 .sn-maturity-roadmap-board th{text-align:left;border-bottom:var(--wp--custom--line--medium,2px) solid currentColor;padding:.65em .85em;vertical-align:bottom;background:var(--wp--preset--color--void,#fff)}
 /* v10.63.1: NO sticky thead — measured live, it fought the theme's own
    sticky site header and border-collapse drops a stuck header's borders.
@@ -96,8 +96,8 @@
    hold a floor wide enough for "NN considering" on one line. */
 .sn-maturity-roadmap-board__cell--planned,.sn-maturity-roadmap-board__cell--considering,.sn-maturity-roadmap-board__cell--later{min-width:185px}
 .sn-maturity-roadmap-board th:not(:last-child),.sn-maturity-roadmap-board td:not(:last-child){border-right:var(--wp--custom--line--thin,1px) solid var(--wp--preset--color--concrete,#d9d9d9)}
-.sn-maturity-roadmap-board__family-h{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1))}
-.sn-maturity-roadmap-badge{display:inline-flex;align-items:baseline;gap:.5em;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.72rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.06em * var(--wp--custom--letter-spacing--small-text-scale,1));line-height:1.4;padding:.35em .75em;border:var(--wp--custom--line--medium,2px) solid currentColor;border-radius:var(--wp--custom--radius--control,0)}
+.sn-maturity-roadmap-board__family-h{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1))}
+.sn-maturity-roadmap-badge{display:inline-flex;align-items:baseline;gap:.5em;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.72rem * var(--wp--custom--font-size--small-text-scale,1)),min(.72rem,11px));font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.06em * var(--wp--custom--letter-spacing--small-text-scale,1));line-height:1.4;padding:.35em .75em;border:var(--wp--custom--line--medium,2px) solid currentColor;border-radius:var(--wp--custom--radius--control,0)}
 /* The maturity fade used to be `opacity` on the whole badge, which fades the
    TEXT along with the frame: measured live, the counts ran 3.29 / 2.13 / 1.76 /
    1.45:1 as the badge got more speculative, and the `later` count was
@@ -130,7 +130,7 @@
    served palette outranks the strength of a supplementary hover cue, and the
    row keeps its transition and cursor. */
 .sn-maturity-roadmap-board tbody tr:hover{background:var(--wp--preset--color--asphalt,#f5f5f5)}
-.sn-maturity-roadmap-board__family{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.76rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,600);white-space:nowrap}
+.sn-maturity-roadmap-board__family{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.76rem * var(--wp--custom--font-size--small-text-scale,1)),min(.76rem,11px));font-weight:var(--wp--custom--font-weight--label,600);white-space:nowrap}
 
 /* Cell lists: ruled items, no bullets; the future-tense columns dim as
    commitment weakens, so the left-to-right maturation is visible. */
@@ -147,7 +147,7 @@
    The glyph is a bordered +/− that inverts to signal on hover; the open
    animation rides ::details-content where supported and degrades to
    instant everywhere else. Find-in-page opens matching folds natively. */
-.sn-maturity-roadmap-fold summary{cursor:pointer;list-style:none;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.72rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1));padding:.15em 0;user-select:none;display:flex;align-items:center;gap:.55em;white-space:nowrap;transition:color var(--wp--custom--motion--plugin,.12s) linear}
+.sn-maturity-roadmap-fold summary{cursor:pointer;list-style:none;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.72rem * var(--wp--custom--font-size--small-text-scale,1)),min(.72rem,11px));font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1));padding:.15em 0;user-select:none;display:flex;align-items:center;gap:.55em;white-space:nowrap;transition:color var(--wp--custom--motion--plugin,.12s) linear}
 .sn-maturity-roadmap-fold summary::-webkit-details-marker{display:none}
 .sn-maturity-roadmap-fold__glyph{display:inline-grid;place-items:center;width:1.35em;height:1.35em;border:var(--wp--custom--line--medium,2px) solid currentColor;border-radius:var(--wp--custom--radius--control,0);line-height:1;flex:none;transition:transform var(--wp--custom--motion--plugin,.16s) ease,background var(--wp--custom--motion--plugin,.12s) linear,color var(--wp--custom--motion--plugin,.12s) linear,border-color var(--wp--custom--motion--plugin,.12s) linear}
 .sn-maturity-roadmap-fold__glyph::before{content:"+"}
@@ -186,8 +186,8 @@
 	.sn-maturity-roadmap-board tr{border-bottom:var(--wp--custom--line--medium,2px) solid currentColor}
 	.sn-maturity-roadmap-board tbody tr:last-child{border-bottom:0}
 	.sn-maturity-roadmap-board th:not(:last-child),.sn-maturity-roadmap-board td:not(:last-child){border-right:0}
-	.sn-maturity-roadmap-board__family{white-space:normal;font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),11px);padding-bottom:.2em}
-	.sn-maturity-roadmap-board__cell::before{content:attr(data-label);display:block;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.68rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--wp--preset--color--rust,#666666);margin-bottom:.15em}
+	.sn-maturity-roadmap-board__family{white-space:normal;font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),min(.85rem,11px));padding-bottom:.2em}
+	.sn-maturity-roadmap-board__cell::before{content:attr(data-label);display:block;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.68rem * var(--wp--custom--font-size--small-text-scale,1)),min(.68rem,11px));font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--wp--preset--color--rust,#666666);margin-bottom:.15em}
 	.sn-maturity-roadmap-board__cell{border-bottom:0;padding-top:.35em}
 }
 

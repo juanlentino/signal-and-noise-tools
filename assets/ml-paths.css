@@ -6,7 +6,7 @@
    theme's names (theme.json settings.custom), with the value here as the fallback.
    The plain weight beside the bold title stays typed. */
 .sn-reading-path{margin:3rem 0 0;border-top:var(--wp--custom--line--medium,2px) solid currentColor;padding-top:1.25rem;line-height:1.6}
-.sn-reading-path__meta{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1));margin:0 0 .85rem}
+.sn-reading-path__meta{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1));margin:0 0 .85rem}
 .sn-reading-path__nav{display:flex;flex-wrap:wrap;gap:.55rem}
 .sn-reading-path__link{border:var(--wp--custom--line--medium,2px) solid currentColor;border-radius:var(--wp--custom--radius--control,0);padding:.6rem .85rem;color:inherit;text-decoration:none;flex:1 1 16rem;min-width:0}
 .sn-reading-path__link--next{text-align:right;margin-left:auto}
@@ -15,5 +15,5 @@
    never fades, and an opacity on currentColor is a contrast modifier the
    site's own contrast instruments cannot see: the token checker reads palette pairs,
    and 75% of currentColor is a color no token names. Owner-flagged. */
-.sn-reading-path__dir{display:block;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:400;text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1))}
+.sn-reading-path__dir{display:block;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:400;text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1))}
 .sn-reading-path__title{display:block;font-weight:var(--wp--custom--font-weight--label,700);overflow-wrap:anywhere}

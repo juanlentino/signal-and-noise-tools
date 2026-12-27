@@ -15,9 +15,9 @@
 .sn-maturity-index-card:hover{transform:translate(-3px,-3px);box-shadow:var(--wp--custom--shadow--block-hover,6px 6px 0 currentColor)}
 .sn-maturity-index-card:focus-visible{outline:max(var(--wp--custom--focus--ring,3px),3px) solid var(--sn-signal,#ff4c47);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.sn-maturity-index-card{transition:none}.sn-maturity-index-card:hover{transform:none}}
-.sn-maturity-index-card strong{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--heading,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1))}
-.sn-maturity-index-card em{font-style:italic;font-size:max(calc(.88rem * var(--wp--custom--font-size--small-text-scale,1)),11px);color:var(--wp--preset--color--rust,#666666)}
-.sn-maturity-index-card span{font-size:max(calc(.88rem * var(--wp--custom--font-size--small-text-scale,1)),11px)}
+.sn-maturity-index-card strong{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--heading,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1))}
+.sn-maturity-index-card em{font-style:italic;font-size:max(calc(.88rem * var(--wp--custom--font-size--small-text-scale,1)),min(.88rem,11px));color:var(--wp--preset--color--rust,#666666)}
+.sn-maturity-index-card span{font-size:max(calc(.88rem * var(--wp--custom--font-size--small-text-scale,1)),min(.88rem,11px))}
 .sn-maturity-index-card--unlinked{border-style:dashed;border-color:var(--wp--preset--color--rust,#666666);color:var(--wp--preset--color--rust,#666666)}
 
 /* LED ladder (2026.10): the family's roadmap mix, one segment per item, in the
