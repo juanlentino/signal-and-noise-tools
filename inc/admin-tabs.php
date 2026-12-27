@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * <form> and one Save button. assets/admin.js initSectionTabs() progressively
  * enhances this into a panel switcher (show one section at a time, ARIA
  * tablist, arrow-key nav); without JS the anchors degrade to jump links with
- * every section visible (the pre-v6.19.4 behaviour). The tab named by
+ * every section visible (the pre-v6.19.4 behavior). The tab named by
  * `sn_section`, else the first, carries is-active: the panel the JS opens.
  *
  * Generates: <nav class="sn-sub-tabs sn-section-tabs" aria-label="...">
