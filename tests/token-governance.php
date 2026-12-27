@@ -224,11 +224,9 @@ if ( isset( $BASELINE['__PLACEHOLDER__'] ) ) {
  * Scoped by SURFACE, exactly as the colour ratchet is:
  *   - theme-dependent FRONT-END sheets must reference the font token
  *   - wp-admin sheets may use the system stack, which is correct chrome
- *   - prov-verify.css is EXEMPT and must stay exempt: /verify is a
- *     standalone document that owns its own values on purpose, and the file
- *     says so. Reaching into --wp--preset--* from it broke a pre-existing
- *     guard in provenance-verify-page.php ("every custom property the
- *     stylesheet READS must also be DECLARED in it") the moment it was tried.
+ *   - prov-verify.css keeps ONE stack of its own: the system monospace of its
+ *     block of commands. All its other text reads the theme's fonts, which
+ *     inc/provenance-verify-look.php names in the page head.
  *
  * A fallback must AGREE with the token it guards, or the two disagree
  * exactly when the fallback matters -- two `heading` fallbacks were missing
@@ -253,18 +251,17 @@ ok( array() === sn_tg_fonts( '.x{font-family:var(--wp--preset--font-family--body
 ok( array() === sn_tg_fonts( '/* we dropped ui-monospace, SFMono-Regular here */ .x{color:red}' ), 'a stack named in a COMMENT is not a declaration' );
 ok( array() === sn_tg_fonts( '.x{font-family:inherit}' ), 'inherit is not a stack' );
 
-$FONT_EXEMPT = array( 'assets/css/prov-verify.css' );
+$FONT_OWN = array( 'assets/css/prov-verify.css' => array( 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace' ) );
 $font_bad = array();
 foreach ( $files as $f ) {
 	$base = str_replace( $root . '/', '', $f );
 	if ( false !== strpos( $base, 'admin' ) || false !== strpos( $base, 'audit-log' ) ) { continue; }
-	if ( in_array( $base, $FONT_EXEMPT, true ) ) { continue; }
-	$lit = sn_tg_fonts( (string) file_get_contents( $f ) );
+	$lit = array_diff( sn_tg_fonts( (string) file_get_contents( $f ) ), $FONT_OWN[ $base ] ?? array() );
 	if ( $lit ) { $font_bad[ $base ] = $lit; }
 }
 foreach ( $font_bad as $b => $l ) { echo "  -> $b: " . implode( ' | ', array_slice( array_unique( $l ), 0, 3 ) ) . "\n"; }
 ok( empty( $font_bad ), sprintf( 'every theme-dependent front-end sheet uses the font token (%d sheet(s) with a literal stack)', count( $font_bad ) ) );
-ok( ! empty( sn_tg_fonts( (string) file_get_contents( $root . '/assets/css/prov-verify.css' ) ) ), 'and prov-verify.css STILL owns its own stacks — the exemption is real, not a file that happens to conform' );
+ok( $FONT_OWN['assets/css/prov-verify.css'] === sn_tg_fonts( (string) file_get_contents( $root . '/assets/css/prov-verify.css' ) ), 'and prov-verify.css has exactly its one stack: the exemption names a stack, not a file' );
 
 // A fallback that disagrees with its token is worse than no fallback: the two
 // differ exactly when the fallback is the thing being used.

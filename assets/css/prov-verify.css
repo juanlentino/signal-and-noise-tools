@@ -1,12 +1,20 @@
 /* Signal & Noise — /verify (Notes provenance verifier), v10.49.0 "the verdict".
    Standalone route: no theme stylesheet loads here, so this file carries the
    page baseline — one file, one request, deliberately, on a route whose whole
-   point is to be small and self-contained. The page speaks the site's OWN
-   language: Bebas Neue display + DM Mono body (fonts @font-face'd inline in
-   the page head from the theme's woff2), the site palette only (void/bone/
-   asphalt/concrete/rust/blood/signal — deliberately NO green: a PASS is bone
+   point is to be small and self-contained.
+
+   THE DESIGN IS THE THEME'S (owner decision, 2026-12-27). Colors, fonts, lines,
+   letter case, label weights, small text, corners and times read the names of
+   theme.json and of the saved look; inc/provenance-verify-look.php prints those
+   names in the page head. The value behind each name is today's, for a theme
+   that gives none. Two things stay typed: lines that mark a state (the stamps,
+   the frames of the verdict and of a retraction), and the shades the theme has
+   no name for, which follow through the --sn-look- names.
+
+   Today that is Bebas Neue display + DM Mono body and the site palette only
+   (void/bone/asphalt/concrete/rust/blood — deliberately NO green: a PASS is bone
    ink, failure alone gets blood), verdicts landing as rotated rubber stamps
-   on a numbered docket. Light-only, like the public site.
+   on a numbered docket. Light and dark, like the public site.
 
    v10.49.0 rebuilt the COMPOSITION, not the vocabulary. Before it the page
    was three sections built at three different times, stacked into 2,400px of
@@ -40,60 +48,44 @@
 	/* Honour the platform's own light/dark for form controls, scrollbars and
 	   the canvas, so nothing renders a light widget on the dark page. */
 	color-scheme:light dark;
-	--void:#fff; --bone:#000; --asphalt:#e0e0e0; --concrete:#9e9e9e;
+	--void:var(--wp--preset--color--void,#fff); --bone:var(--wp--preset--color--bone,#000);
+	--asphalt:var(--wp--preset--color--asphalt,#e0e0e0); --concrete:var(--wp--preset--color--concrete,#9e9e9e);
 	/* --concrete is a SURFACE grey (borders, rules, fills). Used as a TEXT
 	   colour it is 2.68:1 on --void — the same defect class the theme fixed in
 	   v11.7.0, and it reads as deliberate right up until you measure it. This
 	   is its text-safe sibling: 4.54:1 on --void, so it clears AA for normal
 	   text and 1.4.11 for a state border, while staying visibly quieter than
 	   --rust. Never use --concrete for text a reader has to read. */
-	--concrete-ink:#767676;
-	/* --signal-ink is THIS FILE'S accent red, deliberately not a copy of the
-	   theme's `signal`. The literal this file used to carry (#ff4c47) was 3.29:1
-	   on --void: fine as an outline or a rule (non-text, 3:1), a failure the
-	   moment it became text or the surface under text. --signal-ink is 7.34:1,
-	   and --void on IT is 7.34:1 too, which is what lets it be a button surface
-	   as well as a link colour. Hover/focus goes DARKER, never lighter — the
-	   move the provenance links settled on.
-	   SCOPE: this is a claim about this file. It turned out to be the site's
-	   rule too — theme v11.7.2 (owner decision) made `signal` an outline colour
-	   everywhere and reverted the token to #ff4c47, rather than darkening it so
-	   it could keep being link-hover text. I had argued the opposite: that
-	   contrast-at-size was the only principle and v11.7.1's darker token was a
-	   real fix. It passed AA and it treated a symptom — the defect was that a
-	   3.29:1 accent was load-bearing as TEXT at all. Recorded because the wrong
-	   call is the useful half. /verify still owns its own --signal-ink: it is a
-	   standalone document that cannot resolve theme tokens at all. */
-	--signal-ink:#b00303;
-	--rust:#333; --blood:#e00404;
-	/* --signal is GONE (was #ff4c47). It was a hand-synced copy of the
-	   theme's token, and after v10.90.1 this file has zero var(--signal)
-	   uses — every one routes through --signal-ink. A stale copy of another
-	   package's palette value is a standing invitation to "sync" it back in,
-	   and /verify is a standalone document that owns its own colours. The
-	   theme moved signal to #bf3935 and then back to #ff4c47 within one
-	   evening; this file did not have to care either time, which is the whole
-	   point. */
+	--concrete-ink:var(--sn-look-concrete-ink,#767676);
+	/* --signal-ink is the accent as TEXT and as a surface under text: 7.34:1 on
+	   --void, and --void on IT is 7.34:1 too. The theme has no name for it. Its
+	   `signal` (#ff4c47) is 3.29:1 on --void: fine as an outline or a rule
+	   (non-text, 3:1), a failure as text, so this file does not use it. It
+	   follows the accent: a new `blood` gives a shade mixed with the text color
+	   (inc/provenance-verify-look.php), so hover stays stronger than rest. */
+	--signal-ink:var(--sn-look-signal-ink,#b00303);
+	--rust:var(--wp--preset--color--rust,#333); --blood:var(--wp--preset--color--blood,#e00404);
 	/* The one surface that is not paper-white: the ledger ground. Warm grey,
 	   not a blue-grey — the page has no cool hues anywhere else. */
-	--paper:#f4f3f1;
+	--paper:var(--sn-look-paper,#f4f3f1);
 	/* Named so the proof walk's rules stop reaching for an undefined var. */
-	--rule:#d4d4d4;
+	--rule:var(--sn-look-rule,#d4d4d4);
 	/* The fail band's ink. NOT --void: --void inverts with the mode and --blood
 	   does not, so on the dark page `color:var(--void)` would have put near-black
 	   text on the alarm red (3.1:1). White on #e00404 is 5.01:1 in BOTH modes,
-	   which is what the band's own comment below already assumed. */
-	--on-blood:#fff;
+	   which is what the band's own comment below already assumed. The theme's
+	   light ground is that ink: its name keeps the light value in both modes. */
+	--on-blood:var(--wp--preset--color--void,#fff);
 	/* Red as TEXT on the ledger ground. Light: --blood clears AA there by 0.02
 	   (4.52:1). Dark: it does not (3.34:1 on the dark paper), so this token —
 	   never --blood — is what the tab hover reads, and it inverts with the mode
 	   while the band's ground stays put. */
-	--accent-on-paper:#e00404;
+	--accent-on-paper:var(--wp--preset--color--blood,#e00404);
 }
 
 /* ---- dark ------------------------------------------------------------
-   /verify is a STANDALONE document: it prints its own <html>, loads only this
-   stylesheet, and cannot resolve the theme's tokens (see --signal-ink above).
+   /verify is a STANDALONE document: it prints its own <html> and loads only
+   this stylesheet, so the theme's own dark rules never reach it.
    It therefore has TWO signals and honours both, in the order a reader expects:
 
      1. the site's own toggle, replayed onto <html data-theme> before paint by
@@ -105,8 +97,11 @@
    THE TWO BLOCKS BELOW MUST DECLARE THE SAME TOKENS AND VALUES. They cannot be
    merged, because each lives inside a different media query, so the
    duplication is structural, and tests/prov-verify-contrast.php asserts the two
-   maps are identical rather than trusting anyone to keep them in step. That is
-   the same reasoning that retired the hand-synced --signal copy above.
+   maps are identical rather than trusting anyone to keep them in step.
+
+   The dark values were drawn for this page and are warmer than the theme's. A
+   dark color of the theme arrives here once it is no longer the one this page
+   was drawn beside (SN_PROV_VERIFY_DRAWN), and then it wins.
    ---------------------------------------------------------------------- */
 @media (prefers-color-scheme: dark){
 	:root:not([data-theme="light"]){
@@ -118,20 +113,21 @@
 		   [4.54], signal-ink/void 8.06 both ways [7.34], rule/paper 1.32 [1.34],
 		   paper/void 1.10 [1.11]. Body text lands SOFTER than light on purpose:
 		   21:1 white-on-black haloes, and the light side is a floor, not a target. */
-		--void:#171412; --bone:#f0ede8; --asphalt:#2e2924; --concrete:#6f6862;
-		--concrete-ink:#9a938c;
-		--rust:#cfc8c0;
+		--void:var(--wp--custom--color--dark--void,#171412); --bone:var(--wp--custom--color--dark--bone,#f0ede8);
+		--asphalt:var(--wp--custom--color--dark--asphalt,#2e2924); --concrete:var(--wp--custom--color--dark--concrete,#6f6862);
+		--concrete-ink:var(--sn-look-dark-concrete-ink,#9a938c);
+		--rust:var(--wp--custom--color--dark--rust,#cfc8c0);
 		/* The accent inverts to a LIGHT red and keeps its dual role exactly: 8.06:1
 		   as link text on the ground, and 8.06:1 for --void text sitting ON it as a
 		   button surface — the same one-number-satisfies-both property #b00303 has
 		   on white, because the pair is the same pair either way round. */
-		--signal-ink:#ff8a85;
+		--signal-ink:var(--wp--custom--color--dark--blood,#ff8a85);
 		/* --blood does NOT invert. It is the fail band's GROUND with --on-blood text
 		   on it, and white-on-#e00404 is 5.01:1 in both modes. Lightening it for the
 		   dark page would break the one place red is the message. */
-		--accent-on-paper:#ff8a85;
-		--paper:#211d1a;
-		--rule:#38322d;
+		--accent-on-paper:var(--wp--custom--color--dark--blood,#ff8a85);
+		--paper:var(--sn-look-dark-paper,#211d1a);
+		--rule:var(--sn-look-dark-rule,#38322d);
 	}
 }
 /* On screen only, so the page prints in light colors. */
@@ -145,43 +141,44 @@
 	   [4.54], signal-ink/void 8.06 both ways [7.34], rule/paper 1.32 [1.34],
 	   paper/void 1.10 [1.11]. Body text lands SOFTER than light on purpose:
 	   21:1 white-on-black haloes, and the light side is a floor, not a target. */
-	--void:#171412; --bone:#f0ede8; --asphalt:#2e2924; --concrete:#6f6862;
-	--concrete-ink:#9a938c;
-	--rust:#cfc8c0;
+	--void:var(--wp--custom--color--dark--void,#171412); --bone:var(--wp--custom--color--dark--bone,#f0ede8);
+	--asphalt:var(--wp--custom--color--dark--asphalt,#2e2924); --concrete:var(--wp--custom--color--dark--concrete,#6f6862);
+	--concrete-ink:var(--sn-look-dark-concrete-ink,#9a938c);
+	--rust:var(--wp--custom--color--dark--rust,#cfc8c0);
 	/* The accent inverts to a LIGHT red and keeps its dual role exactly: 8.06:1
 	   as link text on the ground, and 8.06:1 for --void text sitting ON it as a
 	   button surface — the same one-number-satisfies-both property #b00303 has
 	   on white, because the pair is the same pair either way round. */
-	--signal-ink:#ff8a85;
+	--signal-ink:var(--wp--custom--color--dark--blood,#ff8a85);
 	/* --blood does NOT invert. It is the fail band's GROUND with --on-blood text
 	   on it, and white-on-#e00404 is 5.01:1 in both modes. Lightening it for the
 	   dark page would break the one place red is the message. */
-	--accent-on-paper:#ff8a85;
-	--paper:#211d1a;
-	--rule:#38322d;
+	--accent-on-paper:var(--wp--custom--color--dark--blood,#ff8a85);
+	--paper:var(--sn-look-dark-paper,#211d1a);
+	--rule:var(--sn-look-dark-rule,#38322d);
 }
 }
 
 html{background:var(--void);color:var(--bone)}
-body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font-size:15px;line-height:1.6;color:var(--bone);background:var(--void)}
+body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-weight:300;font-size:15px;line-height:1.6;color:var(--bone);background:var(--void)}
 
 .sn-verify{max-width:780px;margin:0 auto;padding:4rem 1.5rem 5rem}
 
 /* ---- skip link ------------------------------------------------------- */
 /* The theme's .sn-skip-link, in this file's tokens (no theme CSS loads here):
-   the inverted panel, Bebas Neue caps, off screen until focused, then at the
+   the inverted panel, the heading font in caps, off screen until focused, then at the
    top with the blood outline. --bone/--void swap with the mode, so one rule
    serves both. The main region it lands on takes focus without a ring. */
-.sn-verify-skip{position:absolute;top:-100%;left:1rem;z-index:999999;background:var(--bone);color:var(--void);padding:.75rem 1.5rem;font-family:'Bebas Neue',Impact,sans-serif;font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.sn-verify-skip{position:absolute;top:-100%;left:1rem;z-index:999999;background:var(--bone);color:var(--void);padding:.75rem 1.5rem;font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:.85rem;letter-spacing:.1em;text-transform:var(--wp--custom--text-case--heading,uppercase);text-decoration:none}
 .sn-verify-skip:focus{top:.5rem;outline:2px solid var(--blood);outline-offset:2px}
 #sn-verify-main:focus{outline:0}
 
 /* ---- masthead ------------------------------------------------------- */
 .sn-verify-head{margin:0 0 3rem}
-.sn-verify-kicker{font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.28em;color:var(--rust);margin:0 0 1.1rem;padding:0 0 .8rem;border-bottom:3px solid var(--bone)}
-.sn-verify h1{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:clamp(3.4rem,9vw,6rem);line-height:.92;letter-spacing:.01em;text-transform:uppercase;margin:0 0 1.2rem}
+.sn-verify-kicker{font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:var(--wp--custom--font-weight--label,500);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.28em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--rust);margin:0 0 1.1rem;padding:0 0 .8rem;border-bottom:var(--wp--custom--line--thick,3px) solid var(--bone)}
+.sn-verify h1{font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-weight:var(--wp--custom--font-weight--heading,400);font-size:clamp(3.4rem,9vw,6rem);line-height:.92;letter-spacing:.01em;text-transform:var(--wp--custom--text-case--heading,uppercase);margin:0 0 1.2rem}
 .sn-verify h1::after{content:"";display:block;width:5.5rem;height:.45rem;background:var(--blood);margin-top:1rem}
-.sn-verify-lede{font-size:.85rem;line-height:1.75;color:var(--rust);max-width:56ch;margin:0}
+.sn-verify-lede{font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),min(.85rem,11px));line-height:1.75;color:var(--rust);max-width:56ch;margin:0}
 
 /* When a run is on screen the masthead has already done its job — it named
    the page. The ANSWER is what the reader came for, so the title drops to a
@@ -190,10 +187,10 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
    four-line lede. Colour stays --rust: --concrete on white is ~2.5:1 and
    fails AA for body text, quiet or not. */
 .sn-verify[data-mode="result"] .sn-verify-head{margin-bottom:1.6rem}
-.sn-verify[data-mode="result"] .sn-verify-kicker{margin-bottom:.8rem;padding-bottom:.6rem;border-bottom-width:2px}
+.sn-verify[data-mode="result"] .sn-verify-kicker{margin-bottom:.8rem;padding-bottom:.6rem;border-bottom-width:var(--wp--custom--line--medium,2px)}
 .sn-verify[data-mode="result"] h1{font-size:clamp(1.9rem,4.5vw,2.6rem);margin-bottom:.7rem}
 .sn-verify[data-mode="result"] h1::after{width:3rem;height:.3rem;margin-top:.7rem}
-.sn-verify[data-mode="result"] .sn-verify-lede{font-size:.76rem;color:var(--rust);max-width:70ch}
+.sn-verify[data-mode="result"] .sn-verify-lede{font-size:max(calc(.76rem * var(--wp--custom--font-size--small-text-scale,1)),min(.76rem,11px));color:var(--rust);max-width:70ch}
 
 /* ---- the verdict band ----------------------------------------------- */
 /* The page's answer, stated once, before the evidence. Solid ink ground:
@@ -202,7 +199,7 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 .sn-verify-verdict{
 	background:var(--bone);color:var(--void);
 	padding:2rem 1.75rem 1.6rem;margin:0 0 1.5rem;
-	position:relative;overflow:hidden;
+	position:relative;overflow:hidden;border-radius:var(--wp--custom--radius--panel,0);
 }
 .sn-verify-verdict[hidden]{display:none}
 /* Failure inverts to blood — the one place on the page where red is the
@@ -244,39 +241,39 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 /* ── The withdrawal's reasons ──────────────────────────────────────────────
    The band is the alarm; this is the explanation. It sits directly beneath so
    a reader never has to hunt for why. */
-.sn-verify-retraction{border:3px solid var(--blood);padding:1.5rem 1.4rem 1.3rem;margin:0 0 1.5rem}
+.sn-verify-retraction{border:3px solid var(--blood);border-radius:var(--wp--custom--radius--panel,0);padding:1.5rem 1.4rem 1.3rem;margin:0 0 1.5rem}
 .sn-verify-retraction[hidden]{display:none}
 /* Red as TEXT routes through --signal-ink (7.34:1), never --blood (5.01:1):
    this file created that token precisely because an accent red that is fine as
    a rule fails the moment it becomes something a reader has to read. */
-.sn-verify-retraction-kicker{font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.28em;color:var(--signal-ink);margin:0 0 .5rem}
+.sn-verify-retraction-kicker{font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:var(--wp--custom--font-weight--label,500);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.28em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--signal-ink);margin:0 0 .5rem}
 .sn-verify-retraction-word{font-size:1.05rem;line-height:1.45;font-weight:600;margin:0 0 .9rem;max-width:56ch}
 /* The single most important sentence in the panel: this is a retraction, not
    an erasure. Given its own weight so it is not skimmed past. */
-.sn-verify-retraction-kept{font-size:.8rem;line-height:1.7;color:var(--rust);margin:0 0 1.2rem;max-width:64ch;padding:0 0 1.1rem;border-bottom:1px solid var(--asphalt)}
+.sn-verify-retraction-kept{font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));line-height:1.7;color:var(--rust);margin:0 0 1.2rem;max-width:64ch;padding:0 0 1.1rem;border-bottom:var(--wp--custom--line--thin,1px) solid var(--asphalt)}
 .sn-verify-retraction-rows{margin:0;display:grid;grid-template-columns:minmax(9rem,auto) 1fr;gap:.5rem 1.4rem}
-.sn-verify-retraction-rows dt{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.16em;color:var(--rust);padding-top:.15rem}
-.sn-verify-retraction-rows dd{margin:0;font-size:.85rem;line-height:1.65;max-width:60ch}
-.sn-verify-retraction-source{margin:1.3rem 0 0;font-size:.78rem}
+.sn-verify-retraction-rows dt{font-size:max(calc(.68rem * var(--wp--custom--font-size--small-text-scale,1)),min(.68rem,11px));font-weight:var(--wp--custom--font-weight--label,600);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.16em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--rust);padding-top:.15rem}
+.sn-verify-retraction-rows dd{margin:0;font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),min(.85rem,11px));line-height:1.65;max-width:60ch}
+.sn-verify-retraction-source{margin:1.3rem 0 0;font-size:max(calc(.78rem * var(--wp--custom--font-size--small-text-scale,1)),min(.78rem,11px))}
 @media (max-width:34rem){
 	.sn-verify-retraction-rows{grid-template-columns:1fr;gap:.15rem}
 	.sn-verify-retraction-rows dd{margin:0 0 .8rem}
 }
 
 .sn-verify-verdict-kicker{
-	font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.28em;
+	font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:var(--wp--custom--font-weight--label,500);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.28em * var(--wp--custom--letter-spacing--small-text-scale,1));
 	opacity:.65;margin:0 0 .5rem;
 }
 .sn-verify-verdict-word{
-	font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;
+	font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-weight:var(--wp--custom--font-weight--heading,400);
 	font-size:clamp(2.6rem,8vw,4.4rem);line-height:.9;letter-spacing:.015em;
-	text-transform:uppercase;margin:0;
+	text-transform:var(--wp--custom--text-case--heading,uppercase);margin:0;
 }
 .sn-verify-verdict-line{
-	font-size:.82rem;line-height:1.7;max-width:54ch;margin:.9rem 0 0;opacity:.88;
+	font-size:max(calc(.82rem * var(--wp--custom--font-size--small-text-scale,1)),min(.82rem,11px));line-height:1.7;max-width:54ch;margin:.9rem 0 0;opacity:.88;
 }
 .sn-verify-verdict-meta{
-	font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;
+	font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));letter-spacing:calc(.16em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);
 	margin:1.3rem 0 0;opacity:.55;overflow-wrap:anywhere;
 }
 .sn-verify-verdict-meta:empty{display:none}
@@ -291,7 +288,7 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 .sn-verify-tally-seg{
 	flex:1 1 0;height:.5rem;
 	background:currentColor;opacity:.22;
-	transition:opacity .3s ease;
+	transition:opacity var(--wp--custom--motion--plugin,.3s) ease;
 }
 .sn-verify-tally-seg[data-state="PASS"]{opacity:1}
 .sn-verify-tally-seg[data-state="NOTE"]{opacity:.55}
@@ -304,15 +301,15 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 .sn-verify-tally-seg[data-state="FAIL"]{opacity:1;box-shadow:inset 0 0 0 2px currentColor;background:transparent}
 
 /* ---- intake form ---------------------------------------------------- */
-.sn-verify-form{display:flex;gap:0;flex-wrap:wrap;margin:0 0 .9rem;border:2px solid var(--bone)}
+.sn-verify-form{display:flex;gap:0;flex-wrap:wrap;margin:0 0 .9rem;border:var(--wp--custom--line--medium,2px) solid var(--bone)}
 /* .7rem, not smaller: 11px is the type floor sitewide, uppercase micro-labels included. */
-.sn-verify-form label{flex:1 1 100%;font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.22em;color:var(--rust);padding:.7em 1em .55em;border-bottom:1px solid var(--asphalt)}
-.sn-verify-form input{flex:1 1 220px;min-width:0;font:inherit;font-size:.85rem;padding:.85em 1em;border:0;border-radius:0;background:var(--void);color:inherit}
+.sn-verify-form label{flex:1 1 100%;font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:var(--wp--custom--font-weight--label,500);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.22em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--rust);padding:.7em 1em .55em;border-bottom:var(--wp--custom--line--thin,1px) solid var(--asphalt)}
+.sn-verify-form input{flex:1 1 220px;min-width:0;font:inherit;font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),min(.85rem,11px));padding:.85em 1em;border:0;border-radius:0;background:var(--void);color:inherit}
 .sn-verify-form input:focus{outline:3px solid var(--blood);outline-offset:-3px}
 /* A placeholder is TEXT under SC 1.4.3 — --concrete is the surface grey at
    2.68:1. Same defect as the stamp, three selectors further down the file. */
 .sn-verify-form input::placeholder{color:var(--concrete-ink)}
-.sn-verify-form button{font-family:'Bebas Neue',Impact,sans-serif;font-size:1.15rem;letter-spacing:.09em;padding:.4em 1.6em .3em;border:0;border-left:2px solid var(--bone);background:var(--bone);color:var(--void);cursor:pointer;transition:background .12s ease}
+.sn-verify-form button{font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:1.15rem;letter-spacing:.09em;padding:.4em 1.6em .3em;border:0;border-left:var(--wp--custom--line--medium,2px) solid var(--bone);background:var(--bone);color:var(--void);cursor:pointer;transition:background var(--wp--custom--motion--plugin,.12s) ease}
 .sn-verify-form button:hover{background:var(--signal-ink);color:var(--void)}
 /* Keyboard focus must be distinguishable from a coincidental hover — same
    blood outline vocabulary as the input, on top of the hover background. */
@@ -321,12 +318,12 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 /* Demoted once an answer is on screen: the form is the hero of an EMPTY
    page and a "check another one" utility on an answered page. Same element,
    same DOM position, quieter presentation. */
-.sn-verify[data-mode="result"] .sn-verify-form{border-width:1px;border-color:var(--asphalt);margin-bottom:.6rem}
-.sn-verify[data-mode="result"] .sn-verify-form label{color:var(--concrete-ink);border-bottom-color:var(--asphalt);padding:.5em 1em .35em;font-size:.7rem}
-.sn-verify[data-mode="result"] .sn-verify-form input{padding:.6em 1em;font-size:.78rem}
-.sn-verify[data-mode="result"] .sn-verify-form button{font-size:.95rem;padding:.35em 1.2em .25em;border-left-width:1px}
+.sn-verify[data-mode="result"] .sn-verify-form{border-width:var(--wp--custom--line--thin,1px);border-color:var(--asphalt);margin-bottom:.6rem}
+.sn-verify[data-mode="result"] .sn-verify-form label{color:var(--concrete-ink);border-bottom-color:var(--asphalt);padding:.5em 1em .35em;font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px))}
+.sn-verify[data-mode="result"] .sn-verify-form input{padding:.6em 1em;font-size:max(calc(.78rem * var(--wp--custom--font-size--small-text-scale,1)),min(.78rem,11px))}
+.sn-verify[data-mode="result"] .sn-verify-form button{font-size:.95rem;padding:.35em 1.2em .25em;border-left-width:var(--wp--custom--line--thin,1px)}
 
-.sn-verify-status-line{min-height:1.2em;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--concrete-ink);margin:0 0 2.2rem}
+.sn-verify-status-line{min-height:1.2em;font-size:max(calc(.72rem * var(--wp--custom--font-size--small-text-scale,1)),min(.72rem,11px));letter-spacing:calc(.06em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--concrete-ink);margin:0 0 2.2rem}
 .sn-verify-status-line:empty{margin:0 0 1.4rem}
 
 /* ---- panel lede ------------------------------------------------------- */
@@ -334,20 +331,20 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
    repeating it as an h2 inside the panel it labels is the redundancy the
    nav exists to remove. Each panel keeps its one explanatory line. */
 .sn-verify-docket{margin:0 0 2.6rem}
-.sn-verify-sec-lede{font-size:.76rem;line-height:1.7;color:var(--rust);max-width:58ch;margin:0}
+.sn-verify-sec-lede{font-size:max(calc(.76rem * var(--wp--custom--font-size--small-text-scale,1)),min(.76rem,11px));line-height:1.7;color:var(--rust);max-width:58ch;margin:0}
 
 /* ---- the docket ----------------------------------------------------- */
 .sn-verify-checks{list-style:none;margin:0;padding:0}
 .sn-verify-check{
 	display:grid;grid-template-columns:4.4rem 1fr auto;gap:0 1.1rem;align-items:start;
-	padding:1.15rem 0 1.3rem;border-top:3px solid var(--bone);
+	padding:1.15rem 0 1.3rem;border-top:var(--wp--custom--line--thick,3px) solid var(--bone);
 }
-.sn-verify-checks .sn-verify-check:last-child{border-bottom:3px solid var(--bone)}
+.sn-verify-checks .sn-verify-check:last-child{border-bottom:var(--wp--custom--line--thick,3px) solid var(--bone)}
 
 .sn-verify-check-no{
-	font-family:'Bebas Neue',Impact,sans-serif;font-size:3.2rem;line-height:.85;
+	font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:3.2rem;line-height:.85;
 	color:var(--asphalt);grid-row:1 / span 2;user-select:none;
-	transition:color .25s ease;
+	transition:color var(--wp--custom--motion--plugin,.25s) ease;
 }
 .sn-verify-check[data-state="FAIL"] .sn-verify-check-no{color:var(--blood)}
 .sn-verify-check[data-state="PASS"] .sn-verify-check-no{color:var(--bone)}
@@ -358,17 +355,17 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 .sn-verify-check[data-state="UNREACHABLE"] .sn-verify-check-no{color:var(--concrete)}
 
 .sn-verify-check-name{
-	font-family:'Bebas Neue',Impact,sans-serif;font-size:1.55rem;line-height:1;
-	letter-spacing:.03em;text-transform:uppercase;align-self:center;
+	font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:1.55rem;line-height:1;
+	letter-spacing:.03em;text-transform:var(--wp--custom--text-case--heading,uppercase);align-self:center;
 }
-.sn-verify-check-detail{grid-column:2 / span 2;margin:.55em 0 0;font-size:.78rem;line-height:1.7;color:var(--rust);max-width:58ch}
+.sn-verify-check-detail{grid-column:2 / span 2;margin:.55em 0 0;font-size:max(calc(.78rem * var(--wp--custom--font-size--small-text-scale,1)),min(.78rem,11px));line-height:1.7;color:var(--rust);max-width:58ch}
 .sn-verify-check-detail:empty{margin:0}
 
 /* ---- the stamp ------------------------------------------------------ */
 .sn-verify-check-state{
 	justify-self:end;align-self:center;
-	font-size:.72rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;
-	padding:.45em .8em .4em;border:2px solid var(--concrete-ink);color:var(--concrete-ink);
+	font-size:max(calc(.72rem * var(--wp--custom--font-size--small-text-scale,1)),min(.72rem,11px));font-weight:var(--wp--custom--font-weight--label,500);letter-spacing:calc(.14em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);
+	padding:.45em .8em .4em;border:2px solid var(--concrete-ink);border-radius:var(--wp--custom--radius--control,0);color:var(--concrete-ink);
 	transform:rotate(0deg);white-space:nowrap;
 }
 .sn-verify-check[data-state="pending"] .sn-verify-check-state{border-style:dotted;animation:sn-verify-blink 1.6s ease-in-out infinite}
@@ -378,7 +375,7 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 .sn-verify-check[data-state="UNREACHABLE"] .sn-verify-check-state{
 	transform:rotate(-3deg);animation:sn-verify-stamp .28s cubic-bezier(.2,1.4,.4,1) 1;
 }
-.sn-verify-check[data-state="PASS"] .sn-verify-check-state{border-color:var(--bone);color:var(--bone);border-width:3px;font-weight:500}
+.sn-verify-check[data-state="PASS"] .sn-verify-check-state{border-color:var(--bone);color:var(--bone);border-width:3px}
 .sn-verify-check[data-state="FAIL"] .sn-verify-check-state{border-color:var(--blood);color:var(--blood);border-width:3px}
 .sn-verify-check[data-state="NOTE"] .sn-verify-check-state{border-color:var(--rust);color:var(--rust)}
 .sn-verify-check[data-state="UNREACHABLE"] .sn-verify-check-state{border-style:dashed;border-color:var(--concrete-ink);color:var(--concrete-ink)}
@@ -406,7 +403,7 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 /* ---- fallback facts -------------------------------------------------- */
 .sn-verify-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-.sn-verify-facts{border:2px solid var(--bone);padding:1.1rem 1.25rem;font-size:.8rem;line-height:1.7;margin:0 0 2rem}
+.sn-verify-facts{border:var(--wp--custom--line--medium,2px) solid var(--bone);border-radius:var(--wp--custom--radius--panel,0);padding:1.1rem 1.25rem;font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));line-height:1.7;margin:0 0 2rem}
 .sn-verify-facts p{margin:0 0 .55em}
 .sn-verify-facts p:last-child{margin-bottom:0}
 .sn-verify-facts a{color:var(--blood);text-decoration:underline;text-underline-offset:3px}
@@ -418,20 +415,20 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
    names — not as a widget bolted onto it. The selected tab is a filled slab
    (the page's own inverted-surface idiom, shared with the verdict band);
    the rest are ink on paper. */
-.sn-verify-nav{margin:0 0 1.9rem;border-bottom:3px solid var(--bone)}
+.sn-verify-nav{margin:0 0 1.9rem;border-bottom:var(--wp--custom--line--thick,3px) solid var(--bone)}
 .sn-verify-nav-list{display:flex;flex-wrap:wrap;gap:0}
 .sn-verify-tab{
 	display:flex;align-items:baseline;gap:.55rem;
-	font-family:'Bebas Neue',Impact,sans-serif;font-size:1.3rem;line-height:1;
-	letter-spacing:.035em;text-transform:uppercase;
+	font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:1.3rem;line-height:1;
+	letter-spacing:.035em;text-transform:var(--wp--custom--text-case--heading,uppercase);
 	padding:.72em 1.1em .55em;
-	border:0;border-right:1px solid var(--rule);
+	border:0;border-right:var(--wp--custom--line--thin,1px) solid var(--rule);
 	/* --rust, not --concrete: an unselected tab is still an interactive
 	   control, and --concrete on white is ~2.5:1 — under AA. The selection is
 	   carried by the inverted slab, which does not need the others dimmed to
 	   read as chosen. */
 	background:transparent;color:var(--rust);
-	cursor:pointer;transition:color .14s ease,background .14s ease;
+	cursor:pointer;transition:color var(--wp--custom--motion--plugin,.14s) ease,background var(--wp--custom--motion--plugin,.14s) ease;
 }
 .sn-verify-tab:last-child{border-right:0}
 .sn-verify-tab:hover{color:var(--accent-on-paper);background:var(--paper)}
@@ -441,9 +438,9 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 /* Progress on a panel you are not looking at. Reads "2/4" while a run is in
    flight and inverts to a filled slab once every check has settled. */
 .sn-verify-tab-badge{
-	font-family:'DM Mono','Courier New',monospace;font-size:.7rem;font-weight:500;
-	letter-spacing:.08em;padding:.25em .5em .2em;
-	border:1px solid currentColor;opacity:.7;
+	font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:500;
+	letter-spacing:calc(.08em * var(--wp--custom--letter-spacing--small-text-scale,1));padding:.25em .5em .2em;
+	border:var(--wp--custom--line--thin,1px) solid currentColor;border-radius:var(--wp--custom--radius--control,0);opacity:.7;
 }
 .sn-verify-tab-badge:empty{display:none}
 .sn-verify-tab-badge[data-complete="true"]{opacity:1}
@@ -458,7 +455,7 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 .sn-verify-panel > .sn-verify-sec-lede,
 .sn-verify-docket > .sn-verify-sec-lede{margin:0 0 1.6rem}
 .sn-verify-walk[hidden]{display:none}
-.sn-verify-empty{font-size:.8rem;line-height:1.7;color:var(--rust);margin:0;padding:1.4rem 1.35rem;background:var(--paper);border-left:3px solid var(--rule)}
+.sn-verify-empty{font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));line-height:1.7;color:var(--rust);margin:0;padding:1.4rem 1.35rem;background:var(--paper);border-left:var(--wp--custom--line--thick,3px) solid var(--rule)}
 .sn-verify-empty[hidden]{display:none}
 
 /* ---- the proof walk, as a ledger ------------------------------------- */
@@ -468,35 +465,35 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
    they read as a record being quoted rather than as more page copy. */
 .sn-verify-walk-steps{
 	list-style:none;margin:0;padding:1.2rem 1.35rem;
-	background:var(--paper);border-left:3px solid var(--bone);
+	background:var(--paper);border-left:var(--wp--custom--line--thick,3px) solid var(--bone);
 }
 .sn-verify-walk-step{
 	display:grid;grid-template-columns:2.4rem 1fr;gap:.3rem 1rem;
-	padding:.95rem 0;border-top:1px solid var(--rule);
+	padding:.95rem 0;border-top:var(--wp--custom--line--thin,1px) solid var(--rule);
 }
 .sn-verify-walk-step:first-child{border-top:0;padding-top:0}
 .sn-verify-walk-step:last-child{padding-bottom:0}
 .sn-verify-walk-no{
-	font-family:'Bebas Neue',Impact,sans-serif;font-size:1.35rem;line-height:1;
+	font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:1.35rem;line-height:1;
 	color:var(--concrete);grid-row:1 / span 3;user-select:none;
 }
 .sn-verify-walk-label{
-	font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.2em;
+	font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:var(--wp--custom--font-weight--label,500);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.2em * var(--wp--custom--letter-spacing--small-text-scale,1));
 	color:var(--rust);
 }
 .sn-verify-walk-value{
-	grid-column:2;font-size:.8rem;line-height:1.55;
+	grid-column:2;font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));line-height:1.55;
 	overflow-wrap:anywhere;word-break:break-all;
 }
-.sn-verify-walk-value a{color:var(--bone);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.sn-verify-walk-value a{color:var(--bone);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:var(--wp--custom--line--thin,1px)}
 .sn-verify-walk-value a:hover,.sn-verify-walk-value a:focus-visible{color:var(--blood)}
 /* The witness tag. Boxed, not just small — the SOURCE of a value is the
    claim this section exists to make, so it gets a shape of its own. */
 .sn-verify-walk-source{
 	grid-column:2;justify-self:start;
-	font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;
+	font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));letter-spacing:calc(.16em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);
 	color:var(--rust);background:var(--void);
-	border:1px solid var(--rule);padding:.3em .6em .25em;
+	border:var(--wp--custom--line--thin,1px) solid var(--rule);border-radius:var(--wp--custom--radius--control,0);padding:.3em .6em .25em;
 }
 /* A hash disagreement is the single loudest thing the walk can report.
    Core.deriveProofWalk writes "DISAGREEMENT: …" into the source string; the
@@ -509,35 +506,35 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 /* ---- compare two versions -------------------------------------------- */
 .sn-verify-cmp-form{
 	display:grid;grid-template-columns:1fr auto auto auto;gap:0;
-	border:2px solid var(--bone);align-items:stretch;
+	border:var(--wp--custom--line--medium,2px) solid var(--bone);align-items:stretch;
 }
-.sn-verify-cmp-field{margin:0;display:flex;flex-direction:column;border-right:1px solid var(--asphalt)}
+.sn-verify-cmp-field{margin:0;display:flex;flex-direction:column;border-right:var(--wp--custom--line--thin,1px) solid var(--asphalt)}
 .sn-verify-cmp-field label{
-	font-size:.7rem;font-weight:500;text-transform:uppercase;letter-spacing:.2em;
+	font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));font-weight:var(--wp--custom--font-weight--label,500);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.2em * var(--wp--custom--letter-spacing--small-text-scale,1));
 	color:var(--rust);padding:.7em 1em .3em;
 }
 .sn-verify-cmp-field input{
-	font:inherit;font-size:.8rem;min-width:0;width:100%;flex:1 1 auto;
+	font:inherit;font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));min-width:0;width:100%;flex:1 1 auto;
 	padding:.2em 1em .75em;border:0;border-radius:0;background:var(--void);color:inherit;
 }
 .sn-verify-cmp-field input:focus{outline:3px solid var(--blood);outline-offset:-3px}
 .sn-verify-cmp-field:not(.sn-verify-cmp-field--wide) input{width:6.5rem}
 .sn-verify-cmp-form button{
-	font-family:'Bebas Neue',Impact,sans-serif;font-size:1.15rem;letter-spacing:.09em;
+	font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-size:1.15rem;letter-spacing:.09em;
 	padding:.4em 1.6em .3em;border:0;background:var(--bone);color:var(--void);
-	cursor:pointer;transition:background .12s ease;
+	cursor:pointer;transition:background var(--wp--custom--motion--plugin,.12s) ease;
 }
 .sn-verify-cmp-form button:hover{background:var(--signal-ink)}
 .sn-verify-cmp-form button:focus-visible{background:var(--signal-ink);outline:3px solid var(--blood);outline-offset:-3px}
 
 .sn-verify-compare-out{margin:1.4rem 0 0}
-.sn-verify-compare-note{font-size:.76rem;line-height:1.7;color:var(--rust);margin:0}
+.sn-verify-compare-note{font-size:max(calc(.76rem * var(--wp--custom--font-size--small-text-scale,1)),min(.76rem,11px));line-height:1.7;color:var(--rust);margin:0}
 
 /* Which version is on which side, and what each side's anchor state is. */
 .sn-verify-compare-labels{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .9rem}
 .sn-verify-compare-label-del,.sn-verify-compare-label-add{
-	font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;
-	padding:.35em .7em .3em;border:1px solid var(--rule);
+	font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));letter-spacing:calc(.16em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);
+	padding:.35em .7em .3em;border:var(--wp--custom--line--thin,1px) solid var(--rule);border-radius:var(--wp--custom--radius--control,0);
 }
 .sn-verify-compare-label-del{border-color:var(--blood);color:var(--blood)}
 .sn-verify-compare-label-add{border-color:var(--bone);color:var(--bone)}
@@ -551,30 +548,30 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
    the html element names it picks (<del>/<ins>/<span>), so styling -ins/-eq
    here would style nothing at all. */
 .sn-verify-compare-diff{
-	font-size:.82rem;line-height:1.85;margin:0;
-	background:var(--paper);border-left:3px solid var(--bone);
+	font-size:max(calc(.82rem * var(--wp--custom--font-size--small-text-scale,1)),min(.82rem,11px));line-height:1.85;margin:0;
+	background:var(--paper);border-left:var(--wp--custom--line--thick,3px) solid var(--bone);
 	padding:1.1rem 1.35rem;overflow-wrap:anywhere;
 }
 .sn-verify-compare-del{
 	color:var(--blood);text-decoration:line-through;
-	text-decoration-thickness:1px;
+	text-decoration-thickness:var(--wp--custom--line--thin,1px);
 }
 .sn-verify-compare-add{
 	color:var(--bone);text-decoration:none;
-	background:linear-gradient(transparent 58%,rgba(224,4,4,.16) 58%);
+	background:linear-gradient(transparent 58%,var(--sn-look-added,rgba(224,4,4,.16)) 58%);
 	box-shadow:0 1px 0 var(--bone);
 }
 .sn-verify-compare-same{color:var(--rust)}
 
 /* ---- footer ---------------------------------------------------------- */
-.sn-verify-foot{margin:3.2rem 0 0;padding:1rem 0 0;border-top:1px solid var(--asphalt);font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--concrete);display:flex;gap:.9em;align-items:baseline}
+.sn-verify-foot{margin:3.2rem 0 0;padding:1rem 0 0;border-top:var(--wp--custom--line--thin,1px) solid var(--asphalt);font-size:max(calc(.68rem * var(--wp--custom--font-size--small-text-scale,1)),min(.68rem,11px));letter-spacing:calc(.18em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--concrete);display:flex;gap:.9em;align-items:baseline}
 .sn-verify-foot a{color:var(--rust);text-decoration:none}
 .sn-verify-foot a:hover,.sn-verify-foot a:focus-visible{color:var(--blood)}
 
 /* The noscript message is read by exactly the readers who cannot see the
    checks run — it is the most load-bearing sentence on the page when it
    shows at all, and it was 2.68:1. */
-.sn-verify-noscript{font-size:.75rem;color:var(--concrete-ink);margin:1rem 0 0}
+.sn-verify-noscript{font-size:max(calc(.75rem * var(--wp--custom--font-size--small-text-scale,1)),min(.75rem,11px));color:var(--concrete-ink);margin:1rem 0 0}
 
 /* ---- small screens + reduced motion --------------------------------- */
 @media (max-width:560px){
@@ -585,7 +582,7 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 	   selected-slab vocabulary, no horizontal scroll and no 9px type. */
 	.sn-verify-nav-list{flex-direction:column}
 	.sn-verify-tab{
-		border-right:0;border-bottom:1px solid var(--rule);
+		border-right:0;border-bottom:var(--wp--custom--line--thin,1px) solid var(--rule);
 		justify-content:space-between;padding:.7em .8em .55em;
 	}
 	.sn-verify-tab:last-child{border-bottom:0}
@@ -593,12 +590,12 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 	.sn-verify-check-no{font-size:1.9rem;grid-row:auto}
 	.sn-verify-check-state{grid-column:2;justify-self:start;margin-top:.6em}
 	.sn-verify-check-detail{grid-column:2}
-	.sn-verify-form button{width:100%;border-left:0;border-top:2px solid var(--bone)}
+	.sn-verify-form button{width:100%;border-left:0;border-top:var(--wp--custom--line--medium,2px) solid var(--bone)}
 	.sn-verify-walk-steps{padding:1rem 1.1rem}
 	.sn-verify-walk-step{grid-template-columns:2rem 1fr}
 	/* One field per row: three inputs plus a button will not share a phone. */
 	.sn-verify-cmp-form{grid-template-columns:1fr}
-	.sn-verify-cmp-field{border-right:0;border-bottom:1px solid var(--asphalt)}
+	.sn-verify-cmp-field{border-right:0;border-bottom:var(--wp--custom--line--thin,1px) solid var(--asphalt)}
 	.sn-verify-cmp-field:not(.sn-verify-cmp-field--wide) input{width:100%}
 	.sn-verify-cmp-form button{width:100%}
 }
@@ -613,20 +610,20 @@ body{margin:0;font-family:'DM Mono','Courier New',monospace;font-weight:300;font
 /* ── The standalone section (v11.6.0, R5): the escape hatch from trusting
    this page's own JS. Register: hard border frame, Bebas display heading,
    mono command block — the page's existing vocabulary, no new colours. */
-.sn-verify-standalone{margin:3.2rem 0 0;border:2px solid var(--bone);padding:1.4rem 1.6rem 1.6rem}
+.sn-verify-standalone{margin:3.2rem 0 0;border:var(--wp--custom--line--medium,2px) solid var(--bone);border-radius:var(--wp--custom--radius--panel,0);padding:1.4rem 1.6rem 1.6rem}
 .sn-verify-standalone h2{
-	font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;
+	font-family:var(--wp--preset--font-family--heading,'Bebas Neue',Impact,sans-serif);font-weight:var(--wp--custom--font-weight--heading,400);
 	font-size:1.7rem;letter-spacing:.04em;margin:0 0 .6rem;
 }
-.sn-verify-standalone p{font-size:.86rem;line-height:1.75;margin:.7rem 0 0}
+.sn-verify-standalone p{font-size:max(calc(.86rem * var(--wp--custom--font-size--small-text-scale,1)),min(.86rem,11px));line-height:1.75;margin:.7rem 0 0}
 .sn-verify-standalone a{color:inherit}
 .sn-verify-standalone-cmd{
 	margin:1rem 0 0;padding:.9rem 1.1rem;background:var(--paper);
-	border:1px solid var(--asphalt);overflow-x:auto;
+	border:var(--wp--custom--line--thin,1px) solid var(--asphalt);border-radius:var(--wp--custom--radius--panel,0);overflow-x:auto;
 }
 .sn-verify-standalone-cmd code{
 	font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-	font-size:.78rem;line-height:1.8;white-space:pre;
+	font-size:max(calc(.78rem * var(--wp--custom--font-size--small-text-scale,1)),min(.78rem,11px));line-height:1.8;white-space:pre;
 }
 
 /* iOS zooms a focused control under 16px and never zooms back out. This sheet

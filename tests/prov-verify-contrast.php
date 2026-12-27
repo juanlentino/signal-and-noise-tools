@@ -50,7 +50,8 @@ function pvc_ratio( $a, $b ) {
 }
 
 $css_path = __DIR__ . '/../assets/css/prov-verify.css';
-$css      = (string) file_get_contents( $css_path );
+// The value behind a name of the theme is today's value, and the one measured here.
+$css      = (string) preg_replace( '/var\(--(?:wp|sn-look)-[\w-]+,((?:[^()]|\([^()]*\))*)\)/', '$1', (string) file_get_contents( $css_path ) );
 ok( '' !== $css, 'the shipped stylesheet is readable (the file, never a copy of its values)' );
 
 // Resolve the palette from the file itself — a test carrying its own hex copies
