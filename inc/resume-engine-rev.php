@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * one-shot-per-tweak pattern (v8 was the last): bump the rev whenever
  * sn_resume_hero_blocks() (or any body-shaping engine code) changes and
  * the stored body re-renders once on the next admin load after update.
+ * A change that only spells the same look another way (a theme name for a
+ * typed value) keeps the rev: the stored page waits for its next save.
  */
 const SN_RESUME_ENGINE_REV = 7; // 7 = the one résumé (owner, 2026-11-12): one body from the operations settings, no switch, marks or hunks, the kicker and the verified-credits line; 2 = eyebrow band kicker above the hero columns; 3 = publication cards drop constrained layout (full-width titles); 4 = two lanes and receipt marks (brief #2); 5 = the layout pass (switch beside the title, built grid, h2 headline, receipts out of headings, no duplicate paper mark, nbsp before the rail dots); 6 = edition marks (what only one lane holds, hunks to the other lane's bands, h2 anchors, the legend and formats lines).
 

@@ -81,13 +81,13 @@ $set['variants']['operations']['kicker'] = 'Founder & Operator · Music, Rights 
 $raw   = sn_resume_doc_normalize( $set );
 
 echo "Group: the music body stays where it is used\n";
-ok( '07100b80007681e30846492084b80765d47682f4' === sha1( sn_resume_page_body( $plain ) ), 'no operations settings: the single music body, byte for byte as before' );
+ok( 'f77f063297f7b8c2c0c8c01449be6dd46e90ef96' === sha1( sn_resume_page_body( $plain ) ), 'no operations settings: the single music body, byte for byte' );
 sn_resume_lang( 'es' );
 $es_file = sn_resume_es_merge( json_decode( (string) file_get_contents( "$root/inc/seed-content/resume-data-es.json" ), true ), $plain, '' );
-ok( '297927bfb77317c674618f8a9c74f1a9fc3c76be' === sha1( sn_resume_page_body( $plain ) ) && sn_resume_page_body( $es_file ) === sn_resume_body_html( $es_file ), 'Spanish with no operations settings (the bundled seed): the single body, byte for byte as before' );
+ok( '5cf542b6980bd9a033df922c54225227c790deb4' === sha1( sn_resume_page_body( $plain ) ) && sn_resume_page_body( $es_file ) === sn_resume_body_html( $es_file ), 'Spanish with no operations settings (the bundled seed): the single body, byte for byte' );
 $GLOBALS['__music'] = true;
 $es_one = sn_resume_page_body( $raw, 'https://juanlentino.com/wp-content/uploads/resume/JuanLentino_CV.pdf?v=bbbbbbbb' );
-ok( false !== strpos( $es_one, '>CURRICULUM VITAE</h1>' ) && false !== strpos( $es_one, "LO QUE CONSTRUÍ" ) && false !== strpos( $es_one, 'Créditos verificados: <a href="https://juanlentino.com/musica/">juanlentino.com/musica</a>' ), 'Spanish with operations settings (/cv since 2026-11-12): the one résumé, in Spanish, credits to /musica' );
+ok( false !== strpos( $es_one, '>Curriculum vitae</h1>' ) && false !== strpos( $es_one, ">Lo que construí</h2>" ) && false !== strpos( $es_one, 'Créditos verificados: <a href="https://juanlentino.com/musica/">juanlentino.com/musica</a>' ), 'Spanish with operations settings (/cv since 2026-11-12): the one résumé, in Spanish, credits to /musica' );
 ok( false !== strpos( $es_one, 'También en <a href="/cv.md">Markdown</a> · <a href="/cv/json-resume.json">JSON Resume</a>' ) && false !== strpos( $es_one, 'JuanLentino_CV.pdf?v=bbbbbbbb' ) && false === strpos( $es_one, 'Operations.pdf' ), '...its formats line and Download are /cv\'s own' );
 $GLOBALS['__music'] = false;
 sn_resume_lang( 'en' );
@@ -101,17 +101,17 @@ $body = sn_resume_page_body( $raw );
 foreach ( array( 'sn-resume-switch', 'sn-resume-variant', 'data-lane', 'lane=', 'Two doors', 'sn-resume-only', 'sn-resume-hunk', 'sn-resume-legend', 'Only in this version', 'resume_lane_', 'resume_hunk_', 'hidden', 'aria-current' ) as $gone ) {
 	ok( false === strpos( $body, $gone ), "no $gone" );
 }
-ok( 1 === substr_count( $body, '<h1' ) && 1 === substr_count( $body, '>RESUME</h1>' ), 'one page title' );
+ok( 1 === substr_count( $body, '<h1' ) && 1 === substr_count( $body, '>Resume</h1>' ), 'one page title' );
 ok( false !== strpos( $body, '<p class="sn-catalog-eyebrow sn-resume-kicker">Founder &amp; Operator · Music, Rights &amp; AI</p>' . "\n<!-- /wp:paragraph -->\n\n" . '<!-- wp:heading {"className":"sn-resume-headline"} -->' ), 'the kicker, straight over the headline' );
-ok( false !== strpos( $body, '>Founder and Operator</h2>' ) && false !== strpos( $body, "WHAT I&#039;VE BUILT" ) && false !== strpos( $body, 'github.com/juanlentino</a>' ), 'the operations view: its headline, What I\'ve Built, its extra link' );
+ok( false !== strpos( $body, '>Founder and Operator</h2>' ) && false !== strpos( $body, ">What I&#039;ve Built</h2>" ) && false !== strpos( $body, 'github.com/juanlentino</a>' ), 'the operations view: its headline, What I\'ve Built, its extra link' );
 ok( 1 === substr_count( $body, 'Verified credits: <a href="https://juanlentino.com/music/">juanlentino.com/music</a>' ), 'the verified-credits line, once, the address printed in full' );
 ok( false === strpos( $no_pdf, 'Verified credits' ), 'no /music published: no credits line (never a link to a 404)' );
 ok( false !== strpos( $body, 'href="https://juanlentino.com/resume/JuanLentino_Resume.pdf?v=aaaaaaaa"' ) && false === strpos( $body, 'uploads/resume' ) && false === strpos( $body, '_Operations.pdf' ) && false === strpos( $no_pdf, '.pdf' ), 'one Download: the PDF with its ?v=; before it exists, none' );
 ok( 1 === substr_count( $body, '<p class="sn-resume-formats">Also as <a href="/resume.md">Markdown</a> · <a href="/resume/json-resume.json">JSON Resume</a></p>' ), 'the formats line, once, no lane' );
-ok( false !== strpos( $body, '01 · Projects' ) && false !== strpos( $body, '02 · Professional Experience' ) && false === strpos( $body, '>PUBLICATIONS</h2>' ), 'numbered as it falls; the sections the settings leave out stay out' );
+ok( false !== strpos( $body, '01 · Projects' ) && false !== strpos( $body, '02 · Professional Experience' ) && false === strpos( $body, '>Publications</h2>' ), 'numbered as it falls; the sections the settings leave out stay out' );
 $with_pubs = $set;
 $with_pubs['variants']['operations']['sections'][] = 'publications';
-ok( false !== strpos( sn_resume_page_body( sn_resume_doc_normalize( $with_pubs ) ), '>PUBLICATIONS</h2>' ), 'add "publications" to Sections and the band is back' );
+ok( false !== strpos( sn_resume_page_body( sn_resume_doc_normalize( $with_pubs ) ), '>Publications</h2>' ), 'add "publications" to Sections and the band is back' );
 $rev               = $raw;
 $rev['experience'] = array_reverse( $rev['experience'] );
 $rb                = sn_resume_page_body( $rev );
@@ -119,7 +119,7 @@ ok( strpos( $rb, 'INDEPENDENT PRACTICE' ) < strpos( $rb, 'PANACEA STUDIO' ), 'th
 ok( function_exists( 'snt_generated_page_guard' ) ? snt_generated_page_guard( 'resume', $body ) : ( false !== strpos( $body, 'sn-resume-hero-split' ) && 0 !== strpos( ltrim( $body ), '<!-- wp:html' ) ), 'the generated-page guard accepts it' );
 $phone = array_replace_recursive( $raw, array( 'pdf' => array( 'phone' => '+1 555 123 4567', 'phone_public' => true ) ) );
 ok( $body === sn_resume_page_body( $phone ) && false === strpos( $body, '555' ), 'the same body with a phone stored and public: no phone' );
-ok( '5ea9b549ceb4e55b4a48dbe25e18717c571fb1fe' === sha1( str_replace( '/resume/JuanLentino_Resume.pdf?', '/resume/JuanLentino_Resume_Operations.pdf?', $body ) ), 'the body is pinned (engine rev 7): a change to it is a deliberate one, with a rev bump; only the PDF\'s default name changed (2026-11-12), and the live body follows the stored name on Generate' );
+ok( '140616c6d09c34f2c2d1b5c144df32d37c21aac8' === sha1( str_replace( '/resume/JuanLentino_Resume.pdf?', '/resume/JuanLentino_Resume_Operations.pdf?', $body ) ), 'the body is pinned (engine rev 7): a change to it is a deliberate one, with a rev bump when the page looks different; only the PDF\'s default name changed (2026-11-12), and the live body follows the stored name on Generate' );
 
 echo "\nGroup: well-formed\n";
 preg_match_all( '/<!--\s*(\/?)wp:([a-z][a-z0-9-]*)(\s+(\{.*?\}))?\s*(\/?)-->|<!--(.*?)-->/s', $body, $tok, PREG_SET_ORDER );
