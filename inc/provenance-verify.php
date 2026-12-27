@@ -416,7 +416,7 @@ if ( '' !== $look ) {
 		<h2 id="sn-verify-standalone-h">Don&#8217;t trust this page either</h2>
 		<p>Every check above was run by JavaScript this site served — so the page can vouch for the ledger, but not for itself. The same checks exist as a small standalone program inside the public ledger repository. It needs Node 22 and nothing else: no packages, no this-site, no trust in the page you are reading.</p>
 		<pre class="sn-verify-standalone-cmd"><code>git clone https://github.com/<?php echo esc_html( $owner . '/' . $repo ); ?>.git
-cd <?php echo esc_html( $repo ); ?>
+cd <?php echo esc_html( $repo ) . "\n"; // PHP drops the line break after a closing tag. ?>
 node verify.mjs<?php echo '' !== $uid ? ' ' . esc_html( $uid ) : ' &lt;note_uid&gt;'; ?></code></pre>
 		<p>What you are trusting then: the code in your clone, which you can read first &#8212; it is a few small files &#8212; and one public block-explorer lookup for the Bitcoin header. <a href="<?php echo esc_url( 'https://github.com/' . $owner . '/' . $repo . '/blob/main/VERIFY.md' ); ?>" rel="noopener">VERIFY.md</a> in the repository walks through every check it runs and every byte it recomputes.</p>
 		<?php // v11.6.1 (R5): the software-provenance half. Wording still

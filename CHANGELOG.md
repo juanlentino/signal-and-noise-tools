@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Fixed
+- **The commands on `/verify/` can be copied and run.** The last two stood on one line; each now has its own.
+
 ## [2026.12.23] - 2026-12-27 — /verify/ follows the theme's design, and link and keyword suggestions are back in the post editor
 
 ### Added
