@@ -362,7 +362,9 @@ ok( false !== strpos( $h, '<dt>Average depth reached</dt><dd>48%</dd>' ) && fals
 ok( false !== strpos( $h, '<dt>One page only</dt>' ), 'one page only, from the session rollup' );
 // 2026-10-11: the theme's phone rule (.wp-block-group h3 { 1.3rem !important })
 // made the column labels 20.8px on phones; the label size holds at every width.
-ok( 1 === preg_match( '/\.sn-public-stats h3\{[^}]*font-size:max\(\.72rem,11px\) !important/', (string) file_get_contents( __DIR__ . '/../assets/public-stats-front.css' ) ), 'the column labels keep their size against the theme\'s phone h3 rule' );
+// $flat is the sheet with every theme name replaced by its fallback.
+$flat = (string) preg_replace( array( '/var\(--wp--custom--[\w-]+,([^()]*)\)/', '/calc\(([^()]*) \* 1\)/' ), '$1', (string) file_get_contents( __DIR__ . '/../assets/public-stats-front.css' ) );
+ok( 1 === preg_match( '/\.sn-public-stats h3\{[^}]*font-size:max\(\.72rem,11px\) !important/', $flat ), 'the column labels keep their size against the theme\'s phone h3 rule' );
 // 2026-10-11: How they read keeps the desktop's rows by key; an English label
 // reworded on the desktop would otherwise drop the row here without a sound.
 $__secsrc = (string) file_get_contents( __DIR__ . '/../inc/public-stats-sections.php' );
@@ -501,7 +503,7 @@ ok( false !== strpos( sn_public_stats_bars_html( array( array( 'label' => 'Human
 ok( false !== strpos( sn_public_stats_bars_html( array( array( 'label' => 'x', 'text' => '3', 'pct' => 100 * 3 / 100000 ) ) ), 'style="width:0.003%"' ), 'Codex on e04225d: 3 of 100,000 keeps a nonzero width (two decimals printed 0.00%)' );
 ok( false !== strpos( sn_public_stats_bars_html( array( array( 'label' => 'x', 'text' => '0', 'pct' => 0 ) ) ), 'style="width:0%"' ) && false !== strpos( sn_public_stats_bars_html( array( array( 'label' => 'x', 'text' => '', 'pct' => 100 ) ) ), 'style="width:100%"' ), 'zero and full widths print plainly' );
 ok( false !== strpos( $h, 'style="width:21.428571%"' ) && false !== strpos( $h, 'style="width:100%"' ), 'human views against machine reads at their exact proportion (900 / 4,200)' );
-ok( false !== strpos( $css, 'border:2px solid currentColor;padding:1px' ), 'a 1px gap keeps a hairline fill apart from the outline' );
+ok( false !== strpos( $flat, 'border:2px solid currentColor;padding:1px' ), 'a 1px gap keeps a hairline fill apart from the outline' );
 // Wide: machines is the third column; the page takes the shared page track.
 ok( 1 === preg_match( '/<div class="sn-public-stats__cols">.*<section class="sn-public-stats__col sn-public-stats__machines">/s', $h ), 'Humans and machines is a column of the section row' );
 ok( false !== strpos( $css, 'var(--wp--custom--page-track,1320px)' ) && false !== strpos( $css, 'repeat(auto-fit,minmax(18rem,1fr))' ), 'the page takes the theme\'s page track; the columns fit three, two or one' );

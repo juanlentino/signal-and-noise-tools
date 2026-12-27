@@ -405,19 +405,14 @@ if ( is_dir( $theme_root ) ) {
 			ok( $live === $palettes[ $id ], "pinned `$id` palette matches $rel" );
 		}
 	}
-	$crit = (string) @file_get_contents( $theme_root . '/assets/css/critical.css' );
-	if ( '' !== $crit && preg_match( '/:root\[data-theme="dark"\][^{]*\{(.*?)\}/s', $crit, $m ) ) {
-		$live = array();
-		foreach ( sn_fecc_decls( $m[1] ) as $prop => $val ) {
-			if ( 0 === strpos( $prop, '--wp--preset--color--' ) ) {
-				$live[ substr( $prop, 21 ) ] = strtolower( $val );
-			}
-		}
-		if ( $live ) {
-			++$checked;
-			ok( $live === $palettes['dark'], 'pinned `dark` palette matches the theme critical.css override' );
-		}
+	// The dark colors stand in theme.json, or in critical.css when theme.json has none.
+	$json = json_decode( (string) @file_get_contents( $theme_root . '/theme.json' ), true );
+	$live = (array) ( $json['settings']['custom']['color']['dark'] ?? array() );
+	if ( ! $live && preg_match( '/:root\[data-theme="dark"\]\s*\{(.*?)\}/s', (string) @file_get_contents( $theme_root . '/assets/css/critical.css' ), $m ) ) {
+		foreach ( sn_fecc_decls( $m[1] ) as $prop => $val ) { $live[ str_replace( '--wp--preset--color--', '', $prop ) ] = $val; }
 	}
+	$live = array_map( 'strtolower', array_intersect_key( $live, $palettes['dark'] ) );
+	ok( $live == $palettes['dark'], 'pinned `dark` palette matches the theme (' . count( $live ) . ' dark colors read)' );
 }
 if ( 0 === $checked ) {
 	echo "SKIP: no sibling theme checkout at $theme_root — the pinned palettes were NOT reconciled this run.\n";
