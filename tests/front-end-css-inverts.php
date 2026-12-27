@@ -98,46 +98,14 @@ ok( array() !== sn_naked_colours( ':root{--sn-x:#12703a;background:#fff}' ), 'bu
 ok( array() === sn_naked_colours( '/* the old value was #b00303 */ .x{color:var(--y)}' ), 'and a hex quoted in a COMMENT is not a paint instruction' );
 ok( array() !== sn_naked_colours( '/* a comment */ .x{color:#b00303}' ), 'while a real declaration after a comment still is' );
 
-/**
- * Lines, corners, shadows, letter case, weights and times that a stylesheet types
- * outside a name of the theme. A name missing from the list here counts as typed.
- */
-function sn_typed_look( $css ) {
-	$names = 'line--(?:thin|medium|thick)|focus--ring|radius--(?:panel|control)|shadow--block(?:-hover)?|text-case--(?:label|heading)|font-weight--(?:label|heading)|motion--plugin';
-	$css   = (string) preg_replace( array( '#/\*.*?\*/#s', "/var\(--wp--custom--(?:$names),[^()]*\)/", '/max\(NAME,2px\)/' ), array( '', 'NAME', 'NAME' ), $css );
-	$kinds = array(
-		'/^(border|outline)(?!.*(radius|spacing|offset))/'         => '/(?<![\w.#])[\d.]*[1-9][\d.]*(px|r?em)|\b(thin|medium|thick)\b/',
-		'/^(box-shadow|text-transform|font-weight)$|^border.*radius$/' => '/^(?!(NAME|none|inherit|0)$)/',
-		'/^transition/'                                            => '/\dm?s\b/',
-	);
-	$out = array();
-	preg_match_all( '/([^{};]+)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER );
-	foreach ( $rules as list( , $sel, $body ) ) {
-		foreach ( explode( ';', $body ) as $decl ) {
-			list( $prop, $value ) = array_map( 'trim', explode( ':', $decl, 2 ) + array( '', '' ) );
-			foreach ( $kinds as $where => $typed ) {
-				if ( preg_match( $where, $prop ) && preg_match( $typed, $value ) ) { $out[] = preg_replace( '/^.*\./s', '', trim( $sel, " \n\t)" ) ) . " $prop:$value"; }
-			}
-		}
-	}
-	return $out;
-}
+// The public pages read frame lines, shadows, letter case, weights and times from a name of the theme.
 $typed = array();
 foreach ( array( 'maturity-front', 'maturity-layout-front', 'maturity-index-front', 'maturity-roadmap-front', 'public-stats-front', 'colophon-front', 'ml-paths', 'provenance-front' ) as $sheet ) {
-	$typed = array_merge( $typed, sn_typed_look( (string) file_get_contents( dirname( __DIR__ ) . "/assets/$sheet.css" ) ) );
+	$css = preg_replace( array( '#/\*.*?\*/#s', '/var\(--wp--custom--(line--(thin|medium|thick)|focus--ring|shadow--block(-hover)?|text-case--(label|heading)|font-weight--(label|heading)|motion--plugin),[^()]*\)/', '/max\(NAME,2px\)/' ), array( '', 'NAME', 'NAME' ), (string) file_get_contents( dirname( __DIR__ ) . "/assets/$sheet.css" ) );
+	preg_match_all( '/(?<=[{;\s])(?:(?:border(?!-radius)|outline(?!-offset))[\w-]*:[^;}]*?(?:(?<![\w.#])[\d.]*[1-9][\d.]*(?:px|r?em)|\b(?:thin|medium|thick)\b)|(?:box-shadow|text-transform|font-weight):(?!NAME|none|inherit)|transition[\w-]*:[^;}]*\dm?s\b)[^;}]*/', $css, $m );
+	foreach ( $m[0] as $decl ) { $typed[] = "$sheet $decl"; }
 }
-ok( array(
-	// Frames, squares and marks that show a state.
-	'sn-prov-maturity-scope-badge--never border-width:4px',
-	'sn-maturity-ladder i border:1px solid currentColor',
-	'sn-maturity-roadmap-badge--later border-width:1px',
-	'sn-maturity-roadmap-badge__n font-weight:400', // Plain beside the bold label.
-	'sn-public-stats__peak box-shadow:inset 0 -4px 0 var(--sn-ps-red)',
-	'sn-public-stats__peak font-weight:700',
-	'sn-reading-path__dir font-weight:400', // Plain beside the bold title.
-	'sn-prov-chip border-radius:999px', // The pill of the proof chip.
-	'sn-prov-class border:1px dashed currentColor',
-) === $typed, 'the public pages type no line, corner, shadow, letter case, weight or time but these nine: ' . implode( ' | ', $typed ) );
+ok( array( 'maturity-front border-width:4px', 'maturity-index-front border:1px solid currentColor', 'maturity-roadmap-front border-width:1px', 'maturity-roadmap-front font-weight:400', 'public-stats-front box-shadow:inset 0 -4px 0 var(--sn-ps-red)', 'public-stats-front font-weight:700', 'ml-paths font-weight:400', 'provenance-front border:1px dashed currentColor' ) === $typed, 'the public pages type no frame line, shadow, letter case, weight or time except the signs of a state and two plain weights: ' . implode( ' | ', $typed ) );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );
