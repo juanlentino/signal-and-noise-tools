@@ -45,11 +45,23 @@ base="https://raw.githubusercontent.com/WordPress/wordpress-develop/$ref/src/wp-
 dest="$dir/wp-includes"
 mkdir -p "$dest/html-api" "$dest/blocks" "$dest/abilities-api" "$dest/rest-api/fields"
 
+# Five tries, so one 503 of the file server does not end a run. A loop and not
+# curl --retry, which returns 0 for a 404 in some curl versions.
+fetch() {
+	local try
+	for try in 1 2 3 4 5; do
+		curl -sSfL "$1" -o "$2" && return 0
+		[ "$try" = 5 ] || sleep $((try * 2))
+	done
+	echo "could not fetch $1" >&2
+	return 1
+}
+
 for f in class-wp-html-tag-processor.php class-wp-html-attribute-token.php class-wp-html-span.php class-wp-html-text-replacement.php class-wp-html-decoder.php html5-named-character-references.php class-wp-html-doctype-info.php class-wp-html-unsupported-exception.php class-wp-html-active-formatting-elements.php class-wp-html-open-elements.php class-wp-html-token.php class-wp-html-stack-event.php class-wp-html-processor-state.php class-wp-html-processor.php; do
-	curl -sSfL "$base/html-api/$f" -o "$dest/html-api/$f"
+	fetch "$base/html-api/$f" "$dest/html-api/$f"
 done
 for f in class-wp-token-map.php kses.php formatting.php robots-template.php link-template.php class-wp.php post.php class-wp-block-processor.php class-wp-block-parser.php class-wp-block-parser-block.php class-wp-block-parser-frame.php blocks.php shortcodes.php plugin.php class-wp-hook.php class-wp-filter-sentinel.php blocks/post-content.php class-wp-error.php rest-api.php json-schema.php abilities-api/class-wp-ability.php class-wp-http-response.php rest-api/class-wp-rest-response.php rest-api/class-wp-rest-request.php rest-api/class-wp-rest-server.php meta.php class-wp-metadata-lazyloader.php rest-api/fields/class-wp-rest-meta-fields.php rest-api/fields/class-wp-rest-post-meta-fields.php; do
-	curl -sSfL "$base/$f" -o "$dest/$f"
+	fetch "$base/$f" "$dest/$f"
 done
 
 echo "SNT_WP_HTML_API=$dest/html-api"
