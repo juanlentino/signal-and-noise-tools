@@ -41,27 +41,60 @@ if [ -z "$dir" ]; then
 fi
 
 ref="${WP_TEST_CORE_REF:-7.2}"
-base="https://raw.githubusercontent.com/WordPress/wordpress-develop/$ref/src/wp-includes"
-dest="$dir/wp-includes"
-mkdir -p "$dest/html-api" "$dest/blocks" "$dest/abilities-api" "$dest/rest-api/fields"
+src="$dir/wordpress-develop"
 
-# Five tries, so one 503 of the file server does not end a run. A loop and not
-# curl --retry, which returns 0 for a 404 in some curl versions.
-fetch() {
-	local try
-	for try in 1 2 3 4 5; do
-		curl -sSfL "$1" -o "$2" && return 0
-		[ "$try" = 5 ] || sleep $((try * 2))
-	done
-	echo "could not fetch $1" >&2
-	return 1
-}
+files=(
+	src/wp-includes/html-api/class-wp-html-tag-processor.php
+	src/wp-includes/html-api/class-wp-html-attribute-token.php
+	src/wp-includes/html-api/class-wp-html-span.php
+	src/wp-includes/html-api/class-wp-html-text-replacement.php
+	src/wp-includes/html-api/class-wp-html-decoder.php
+	src/wp-includes/html-api/html5-named-character-references.php
+	src/wp-includes/html-api/class-wp-html-doctype-info.php
+	src/wp-includes/html-api/class-wp-html-unsupported-exception.php
+	src/wp-includes/html-api/class-wp-html-active-formatting-elements.php
+	src/wp-includes/html-api/class-wp-html-open-elements.php
+	src/wp-includes/html-api/class-wp-html-token.php
+	src/wp-includes/html-api/class-wp-html-stack-event.php
+	src/wp-includes/html-api/class-wp-html-processor-state.php
+	src/wp-includes/html-api/class-wp-html-processor.php
+	src/wp-includes/class-wp-token-map.php
+	src/wp-includes/kses.php
+	src/wp-includes/formatting.php
+	src/wp-includes/robots-template.php
+	src/wp-includes/link-template.php
+	src/wp-includes/class-wp.php
+	src/wp-includes/post.php
+	src/wp-includes/class-wp-block-processor.php
+	src/wp-includes/class-wp-block-parser.php
+	src/wp-includes/class-wp-block-parser-block.php
+	src/wp-includes/class-wp-block-parser-frame.php
+	src/wp-includes/blocks.php
+	src/wp-includes/shortcodes.php
+	src/wp-includes/plugin.php
+	src/wp-includes/class-wp-hook.php
+	src/wp-includes/class-wp-filter-sentinel.php
+	src/wp-includes/blocks/post-content.php
+	src/wp-includes/class-wp-error.php
+	src/wp-includes/rest-api.php
+	src/wp-includes/json-schema.php
+	src/wp-includes/abilities-api/class-wp-ability.php
+	src/wp-includes/class-wp-http-response.php
+	src/wp-includes/rest-api/class-wp-rest-response.php
+	src/wp-includes/rest-api/class-wp-rest-request.php
+	src/wp-includes/rest-api/class-wp-rest-server.php
+	src/wp-includes/meta.php
+	src/wp-includes/class-wp-metadata-lazyloader.php
+	src/wp-includes/rest-api/fields/class-wp-rest-meta-fields.php
+	src/wp-includes/rest-api/fields/class-wp-rest-post-meta-fields.php
+)
 
-for f in class-wp-html-tag-processor.php class-wp-html-attribute-token.php class-wp-html-span.php class-wp-html-text-replacement.php class-wp-html-decoder.php html5-named-character-references.php class-wp-html-doctype-info.php class-wp-html-unsupported-exception.php class-wp-html-active-formatting-elements.php class-wp-html-open-elements.php class-wp-html-token.php class-wp-html-stack-event.php class-wp-html-processor-state.php class-wp-html-processor.php; do
-	fetch "$base/html-api/$f" "$dest/html-api/$f"
-done
-for f in class-wp-token-map.php kses.php formatting.php robots-template.php link-template.php class-wp.php post.php class-wp-block-processor.php class-wp-block-parser.php class-wp-block-parser-block.php class-wp-block-parser-frame.php blocks.php shortcodes.php plugin.php class-wp-hook.php class-wp-filter-sentinel.php blocks/post-content.php class-wp-error.php rest-api.php json-schema.php abilities-api/class-wp-ability.php class-wp-http-response.php rest-api/class-wp-rest-response.php rest-api/class-wp-rest-request.php rest-api/class-wp-rest-server.php meta.php class-wp-metadata-lazyloader.php rest-api/fields/class-wp-rest-meta-fields.php rest-api/fields/class-wp-rest-post-meta-fields.php; do
-	fetch "$base/$f" "$dest/$f"
-done
+# One git download for all of them, not one web request per file.
+mkdir -p "$dir"
+git init -q "$src"
+git -C "$src" config remote.origin.url https://github.com/WordPress/wordpress-develop.git
+git -C "$src" fetch -q --depth 1 --filter=blob:none origin "$ref"
+git -C "$src" checkout -q FETCH_HEAD -- "${files[@]}"
+cp -R "$src/src/wp-includes" "$dir/"
 
-echo "SNT_WP_HTML_API=$dest/html-api"
+echo "SNT_WP_HTML_API=$dir/wp-includes/html-api"
