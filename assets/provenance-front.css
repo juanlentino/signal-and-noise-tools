@@ -69,7 +69,7 @@
    same day while looking straight past the chip beside them.
    Pinning the surface makes the ratios below true wherever the chip is used —
    a byline, a page brow, or anywhere added later. Same move the panel made. */
-.sn-prov-chip{display:inline-flex;align-items:center;gap:.35em;font-size:calc(.72rem * var(--wp--custom--font-size--small-text-scale,1));font-weight:var(--wp--custom--font-weight--label,600);padding:.15em .6em;border-radius:999px;border:var(--wp--custom--line--thin,1px) solid;line-height:1.6;background:var(--wp--preset--color--void,#fff)}
+.sn-prov-chip{display:inline-flex;align-items:center;gap:.35em;font-size:max(calc(.72rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,600);padding:.15em .6em;border-radius:999px;border:var(--wp--custom--line--thin,1px) solid;line-height:1.6;background:var(--wp--preset--color--void,#fff)}
 .sn-prov-confirmed{color:var(--sn-prov-verified,#12703a);border-color:var(--sn-prov-verified-edge,rgba(18,112,58,.72))}
 .sn-prov-pending{color:var(--sn-prov-asserted,#7a5200);border-color:var(--sn-prov-asserted-edge,rgba(122,82,0,.72))}
 .sn-prov-genesis{color:var(--sn-prov-unattributed,#5b6270);border-color:var(--sn-prov-unattributed-edge,rgba(91,98,112,.72))}
@@ -87,7 +87,7 @@
    Lines, corners, shadows, letter case, weights and times read the
    theme's names (theme.json settings.custom), with the value here as the fallback.
    The round chip, the dashed tag and the underlines of links stay typed. */
-.sn-prov-panel{border:var(--wp--custom--line--medium,2px) solid currentColor;border-radius:var(--wp--custom--radius--panel,0);box-shadow:var(--wp--custom--shadow--block,4px 4px 0 currentColor);background:var(--wp--preset--color--void,#fff);padding:1.15rem 1.35rem;margin:2.25rem 0 6px;font-size:calc(.82rem * var(--wp--custom--font-size--small-text-scale,1));line-height:1.6}
+.sn-prov-panel{border:var(--wp--custom--line--medium,2px) solid currentColor;border-radius:var(--wp--custom--radius--panel,0);box-shadow:var(--wp--custom--shadow--block,4px 4px 0 currentColor);background:var(--wp--preset--color--void,#fff);padding:1.15rem 1.35rem;margin:2.25rem 0 6px;font-size:max(calc(.82rem * var(--wp--custom--font-size--small-text-scale,1)),11px);line-height:1.6}
 .sn-prov-chain{list-style:none;margin:0 0 .7rem;padding:0}
 .sn-prov-ver{display:flex;flex-wrap:wrap;gap:.3em .6em;align-items:baseline;padding:.4em 0;border-bottom:var(--wp--custom--line--thin,1px) solid var(--wp--preset--color--concrete,#d9d9d9)}
 /* Edit list (2026-10-17): event, version, recorded time, block, hash in fixed
@@ -107,7 +107,7 @@
 /* Change class (2026-10-17): the author's label for the edit, on its own line
    under the row and drawn as a dashed tag, apart from the signed columns: a
    description of the edit, not something the signature proves. */
-.sn-prov-class{border:1px dashed currentColor;padding:0 .45em;font-size:calc(.72rem * var(--wp--custom--font-size--small-text-scale,1));letter-spacing:calc(.04em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--wp--preset--color--rust,#666)}
+.sn-prov-class{border:1px dashed currentColor;padding:0 .45em;font-size:max(calc(.72rem * var(--wp--custom--font-size--small-text-scale,1)),11px);letter-spacing:calc(.04em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--wp--preset--color--rust,#666)}
 .sn-prov-meta{color:var(--wp--preset--color--rust,#666)} /* dimmed by the token, not opacity: at .6 the block link ran 2.5:1 (WCAG 1.4.3, sitewide audit 2026-10-06) */
 /* The block number links to that block on a public explorer — underlined so it
    reads as clickable within the dimmed meta; inherits the meta's rust. */
@@ -129,14 +129,14 @@
    never heard of a block explorer. Regular weight, red, underlined: it reads
    like the panel's sibling action links (Download proof / Git ledger / Verify),
    not as a shout — just a clearly-worded way in. */
-.sn-prov-onchain{margin:0 0 .7rem;font-size:calc(.8rem * var(--wp--custom--font-size--small-text-scale,1));line-height:1.5}
+.sn-prov-onchain{margin:0 0 .7rem;font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),11px);line-height:1.5}
 .sn-prov-onchain-cta{text-decoration:underline;text-underline-offset:2px}
 .sn-prov-onchain-host{color:var(--wp--preset--color--rust,#666)}
-.sn-prov-caveat{font-size:calc(.75rem * var(--wp--custom--font-size--small-text-scale,1));color:var(--wp--preset--color--rust,#666);font-style:italic}
+.sn-prov-caveat{font-size:max(calc(.75rem * var(--wp--custom--font-size--small-text-scale,1)),11px);color:var(--wp--preset--color--rust,#666);font-style:italic}
 /* The action row, in the established mono-action vocabulary (the same voice
    as .sn-prov-chip-verify): quiet uppercase red links with real hit areas,
    separated by a rule from the record above — actions, not chain rows. */
-.sn-prov-links{display:flex;flex-wrap:wrap;gap:1em 1.4em;font-size:calc(.7rem * var(--wp--custom--font-size--small-text-scale,1));font-weight:var(--wp--custom--font-weight--label,600);letter-spacing:calc(.08em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);margin:.9rem 0 0;padding-top:.8rem;border-top:var(--wp--custom--line--thin,1px) solid var(--wp--preset--color--concrete,#d9d9d9)}
+.sn-prov-links{display:flex;flex-wrap:wrap;gap:1em 1.4em;font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,600);letter-spacing:calc(.08em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);margin:.9rem 0 0;padding-top:.8rem;border-top:var(--wp--custom--line--thin,1px) solid var(--wp--preset--color--concrete,#d9d9d9)}
 .sn-prov-links a{color:var(--wp--preset--color--blood,#e00404);text-decoration:underline;text-underline-offset:3px;padding:.45em 0;margin:-.45em 0}
 /* Hover/focus gains emphasis: DARKER on a light ground, LIGHTER on a dark one (--sn-signal-ink, defined at the top of this file). The site's signal red (var(--wp--preset--color--signal,#ff4c47)) is
    established — but everywhere else it is a border, an outline, or a tabular
@@ -160,7 +160,7 @@
 /* .7rem, not .68: keeps the quiet mono look while clearing the 11px type
    floor. The padding/negative-margin pair expands the ~15px-tall link to a
    ≥24px hit target without shifting the byline's layout. */
-.sn-prov-chip-verify{font-size:calc(.7rem * var(--wp--custom--font-size--small-text-scale,1));font-weight:var(--wp--custom--font-weight--label,600);letter-spacing:calc(.08em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--wp--preset--color--blood,#e00404);text-decoration:underline;text-underline-offset:3px;margin-left:.15em;white-space:nowrap;padding:.55em .2em;margin-top:-.55em;margin-bottom:-.55em}
+.sn-prov-chip-verify{font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),11px);font-weight:var(--wp--custom--font-weight--label,600);letter-spacing:calc(.08em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);color:var(--wp--preset--color--blood,#e00404);text-decoration:underline;text-underline-offset:3px;margin-left:.15em;white-space:nowrap;padding:.55em .2em;margin-top:-.55em;margin-bottom:-.55em}
 /* Same correction as the panel's action row, applied to the link this idiom
    came from. .7rem uppercase is smaller than normal text, so 3.29:1 fails AA
    with no large-text allowance to fall back on — and it is the :focus-visible

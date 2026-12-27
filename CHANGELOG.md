@@ -14,7 +14,7 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ### Changed
 - **The MCP read door no longer lists `get-analytics-summary`,** and neither does the public agent card. Call `sn-metrics` with section `analytics_summary` for the same figures. The ability itself stays for the dashboard, the AI Copilot and REST.
-- **The stats, colophon, maturity and roadmap pages, the proof panel and the reading path read the theme's design names** for lines, corners, shadows, letter case, small text, label weights and transition times, with today's values as the fallback, so the pages look the same. Frames and marks that show a state keep their own values.
+- **The stats, colophon, maturity and roadmap pages, the proof panel and the reading path read the theme's design names** for lines, corners, shadows, letter case, small text, label weights and transition times, with today's values as the fallback, so the pages look the same. Frames and marks that show a state keep their own values. Small text there has a floor of 11px for readers whose browser is set to a small text size.
 
 ### Fixed
 - **The daily self-check counts a section whose error is empty as a section that read** (`inc/scheduled-reads.php`).
