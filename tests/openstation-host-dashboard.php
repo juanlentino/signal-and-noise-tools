@@ -877,6 +877,20 @@ namespace {
 		$st->set( 'sub', 'general' );
 		ok( false === strpos( paint( $app, array( 'tab' => 'settings' ), null, $st ), $words ), '   ...and it does not come back' );
 	}
+	// A handler's own redirect can name another leaf while an earlier answer is
+	// still up: the new answer is shown on the leaf it lands on.
+	$GLOBALS['__actions']['admin_post_sn_fixture_elsewhere'][] = static function () {
+		wp_safe_redirect( 'https://example.test/wp-admin/admin.php?page=sn-theme-options&tab=settings&sub=general&sn_flash=identity_saved' );
+		exit; // Never reached: the interceptor throws from the wp_redirect filter.
+	};
+	$os       = new \OpenStation\App\Os();
+	$os->view = 'settings';
+	$st       = new \OpenStation\App\State( $app->state, array( 'sub' => 'notifications', 'notice' => array( 'success', 'An earlier answer.' ) ) );
+	$earlier  = paint( $app, array( 'tab' => 'settings' ), $os, $st );
+	$app->actions['post']( $st, $os, array( 'values' => array( 'action' => 'sn_fixture_elsewhere' ) ) );
+	$landed = paint( $app, array( 'tab' => 'settings' ), $os, $st );
+	ok( false !== strpos( $earlier, 'An earlier answer.' ) && 'general' === $st->get( 'sub' ) && false !== strpos( $landed, 'Identity settings saved.' ),
+		'a write that lands on another sub-tab shows its answer there, whatever was up before' );
 	// 2026-10-12: a paint that carries an error notice says so, so the host
 	// keeps a submitted form's typed text; any other notice lets it go.
 	foreach ( array( array( array( 'error', 'Nothing was saved.' ), true ), array( array( 'success', 'Saved.' ), false ), array( null, false ) ) as list( $notice, $want ) ) {
