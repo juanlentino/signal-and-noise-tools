@@ -12,6 +12,8 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+## [2026.12.23] - 2026-12-27 — /verify/ follows the theme's design, and link and keyword suggestions are back in the post editor
+
 ### Added
 - **"Suggest keywords" and "Suggest links" are back in the post editor,** in the Signal & Noise panel. "Suggest keywords" lists words from the saved text. Choosing one fills the Focus keyword field, and it is stored when you save the post. "Suggest links" lists related notes that a published note does not link to yet, with the tags they share, a score and a button that copies the link. Both run only when pressed, and a press makes no AI call.
 - **The `link-candidates` ability also returns the tags** that two notes share.
@@ -31,20 +33,4 @@ adds a bullet below. A release is a separate, deliberate act:
 - **Red text on `/verify/` is easier to read in dark mode:** the stamp of a failed check, the link in the facts box, the tag of a source that disagrees, and the removed words and their version label in Compare versions. The frames of the stamp, the tag and the label follow. The footer links and the hash links in the proof walk are easier to read under the pointer, and the link in the facts box turns to the text color there.
 - **Keyboard focus on `/verify/` is easy to see, light and dark.** Every stop of the Tab key has a clear ring, including the open panel, which had none.
 - **A confirmed note no longer shows an old number of Bitcoin confirmations.** Its anchor proof in the S&N app, and in the `note-dossier` answer for agents, names the block alone. Notes still waiting keep their count.
-
-## [2026.12.22] - 2026-12-27 — The public pages follow the theme's design, and small fixes on the admin screens
-
-### Changed
-- **The MCP read door no longer lists `get-analytics-summary`,** and neither does the public agent card. Call `sn-metrics` with section `analytics_summary` for the same figures. The ability itself stays for the dashboard, the AI Copilot and REST.
-- **The stats, colophon, maturity and roadmap pages, the proof panel and the reading path read the theme's design names** for lines, corners, shadows, letter case, small text, label weights and transition times, with today's values as the fallback, so the pages look the same. Frames and marks that show a state keep their own values.
-
-### Fixed
-- **The daily self-check counts a section whose error is empty as a section that read** (`inc/scheduled-reads.php`).
-- **The refusals line on AI > Agent tools says "1 time" when the busiest rule declined one write,** in the classic page and in the desktop window.
-- **"5xx by status code" on Measurement > Analytics gives a code such as 503 without naming who answered,** because that count does not hold it. The codes only Cloudflare returns, 520 to 527, keep their meaning.
-- **A save on Settings > General comes back to the section that was open,** in the classic page and in the desktop window.
-- **The open sub-tab and section stay marked in the desktop window** after a save or a refresh, for the eye, the keyboard and screen readers, and a link to one section of Settings > General opens it.
-- **The message after a save in the desktop window leaves with its screen.** Opening another tab or sub-tab ends it, and it does not come back with the screen.
-- **A tab or sub-tab opened in the desktop window starts at the top.** A link to one place on a screen still goes to that place.
-- **The test run fetches the WordPress files it needs with two git requests** (`tools/fetch-wp-test-core.sh`), and stops when one of them does not exist.
 
