@@ -14,9 +14,6 @@
  * `/notes/?s=` (theme v9.8.0 Notes-scoped search) so Google can surface a
  * sitelinks search box. (Pre-v4.8.1 this was skipped — there was no search route.)
  *
- * Skipped vs The SEO Framework's emission:
- *   - WebPage on non-post singulars — marginal value, omit.
- *
  * NOTE: BreadcrumbList JSON-LD IS emitted from here (sn_schema_breadcrumb_list
  * below). The earlier v2.0.0 docblock claimed WP 7.0's native Breadcrumbs
  * block would emit its own structured data so we could drop this — that

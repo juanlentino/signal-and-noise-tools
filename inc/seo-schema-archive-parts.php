@@ -238,30 +238,24 @@ add_action( 'wp_head', function() {
 		$graph[] = $article;
 	}
 
-	// v2.0.0 (Phase 13 TSF cutover): with TSF inactive, which is the live
-	// state, this branch also emits WebPage/CollectionPage and
-	// BreadcrumbList. The gate is a rollback guard: if TSF is activated
-	// again it holds them back, so the page carries no duplicate JSON-LD.
-	if ( ! function_exists( 'the_seo_framework' ) ) {
-		$webpage = sn_schema_webpage();
-		if ( $webpage ) {
-			$graph[] = $webpage;
-		}
+	$webpage = sn_schema_webpage();
+	if ( $webpage ) {
+		$graph[] = $webpage;
+	}
 
-		$collection = sn_schema_collection_page();
-		if ( $collection ) {
-			$graph[] = $collection;
-		}
+	$collection = sn_schema_collection_page();
+	if ( $collection ) {
+		$graph[] = $collection;
+	}
 
-		$service = sn_schema_professional_service();
-		if ( $service ) {
-			$graph[] = $service;
-		}
+	$service = sn_schema_professional_service();
+	if ( $service ) {
+		$graph[] = $service;
+	}
 
-		$breadcrumb = sn_schema_breadcrumb_list();
-		if ( $breadcrumb ) {
-			$graph[] = $breadcrumb;
-		}
+	$breadcrumb = sn_schema_breadcrumb_list();
+	if ( $breadcrumb ) {
+		$graph[] = $breadcrumb;
 	}
 
 	$payload = array(

@@ -174,8 +174,5 @@ function sn_og_image_url_for_current_view( $default ) {
 
 add_filter( 'sn_og_image_url', 'sn_og_image_url_for_current_view' );
 
-// Note: Phase 10 (plugin v1.6.0) removed three dead `wpseo_*` filter hooks
-// that targeted Yoast SEO's filter namespace. The active site runs The SEO
-// Framework (`the_seo_framework_*` namespace), so those hooks never fired.
 // The OG card URL surfaces through our own `sn_og_image_url` filter, which
 // `inc/seo.php` reads when emitting `<meta property="og:image">` directly.

@@ -14,12 +14,8 @@
  * come from sn_post_is_indexable() (inc/indexable.php), applied as
  * post__not_in on the `wp_sitemaps_posts_query_args` filter.
  *
- * The SEO Framework (TSF) has been inactive on the live site since the
- * v2.0.0 (Phase 13) cutover, so core's sitemap is the one served and these
- * filters are live. While TSF was active it served its own sitemap at
- * `/sitemap.xml` and these filters lay dormant. They are registered
- * unconditionally: that costs nothing when the hook never fires and needs
- * no coordination with TSF.
+ * Core's sitemap is the one served since v2.0.0, when The SEO Framework and
+ * its own sitemap left the site.
  *
  * Added in v1.11.0 (2026-05-16).
  *
