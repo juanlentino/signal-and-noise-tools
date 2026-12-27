@@ -77,6 +77,8 @@ $n = $look( array( '--wp--custom--color--dark--void' => '#001122' ) );
 ok( array( '--sn-look-dark-concrete-ink', '--sn-look-dark-paper', '--sn-look-dark-rule' ) === $shade( $n ), 'and so does a new dark ground, on the dark side only' );
 $n = $look( array( '--wp--custom--color--dark--void' => '#0A0A0A' ) );
 ok( array() === $dark( $n ), 'the same color in capitals is no change' );
+$n = $look( array( '--wp--preset--color--void' => '#FFF', '--wp--preset--color--bone' => '#000' ) );
+ok( array() === $shade( $n ), 'nor is the same color in its short form' );
 $n = $look( array( '--wp--custom--line--thick' => 'var(--wp--custom--line--wide)', '--wp--custom--line--wide' => '6px' ) );
 ok( '6px' === ( $n['--wp--custom--line--wide'] ?? '' ), 'a name that a value points at comes along' );
 $n = $look( array( '--wp--custom--line--thin' => 'var(--wp--custom--line--thin)' ) );

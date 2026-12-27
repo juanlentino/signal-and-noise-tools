@@ -14,6 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/health-check-color-drift.php'; // sn_health_normalize_hex().
+
 /**
  * The theme's colors that the page was drawn beside. A dark color goes to the
  * page once it differs from this, because the page has a warmer dark side of
@@ -59,7 +61,7 @@ function sn_prov_verify_look() {
 	$given = array_combine( $m[1], array_map( 'trim', $m[2] ) );
 
 	$changed = static function ( $name ) use ( $given ) {
-		return isset( $given[ $name ] ) && strtolower( $given[ $name ] ) !== SN_PROV_VERIFY_DRAWN[ $name ];
+		return isset( $given[ $name ] ) && sn_health_normalize_hex( $given[ $name ] ) !== SN_PROV_VERIFY_DRAWN[ $name ];
 	};
 
 	preg_match_all( '/var\((--(?:wp|sn-look)-[\w-]+)/', (string) file_get_contents( SNT_PATH . 'assets/css/prov-verify.css' ), $m ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- the plugin's own file.
