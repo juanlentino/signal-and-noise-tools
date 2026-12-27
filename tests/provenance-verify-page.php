@@ -132,7 +132,11 @@ vp_true( false === strpos( $sn_v_css, 'var(--sn-verify-rule' ), 'nothing still r
 $sn_v_css_rules = (string) preg_replace( '~/\*.*?\*/~s', '', $sn_v_css );
 preg_match_all( '/var\(\s*(--[a-z0-9-]+)/i', $sn_v_css_rules, $sn_v_reads );
 foreach ( array_unique( $sn_v_reads[1] ) as $sn_v_prop ) {
-	vp_true( false !== strpos( $sn_v_css, $sn_v_prop . ':' ), "custom property $sn_v_prop is declared, not only read" );
+	// The page head gives the theme's names when there are any; each read of one
+	// carries its own value (tests/prov-verify-look.php).
+	if ( 1 !== preg_match( '/^--(?:wp|sn-look)-/', $sn_v_prop ) ) {
+		vp_true( false !== strpos( $sn_v_css, $sn_v_prop . ':' ), "custom property $sn_v_prop is declared, not only read" );
+	}
 }
 // The disagreement styling reads an attribute the walk renderer must write.
 vp_true( false !== strpos( $sn_walk_js, "setAttribute( 'data-source'" ), 'walk renderer mirrors the witness source onto data-source' );

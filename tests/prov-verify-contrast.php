@@ -50,7 +50,8 @@ function pvc_ratio( $a, $b ) {
 }
 
 $css_path = __DIR__ . '/../assets/css/prov-verify.css';
-$css      = (string) file_get_contents( $css_path );
+// The value behind a name of the theme is today's value, and the one measured here.
+$css      = (string) preg_replace( '/var\(--(?:wp|sn-look)-[\w-]+,((?:[^()]|\([^()]*\))*)\)/', '$1', (string) file_get_contents( $css_path ) );
 ok( '' !== $css, 'the shipped stylesheet is readable (the file, never a copy of its values)' );
 
 // Resolve the palette from the file itself — a test carrying its own hex copies
@@ -228,6 +229,41 @@ ok( isset( $tok['on-blood'] ), '--on-blood is defined (the fail band\'s ink, nev
 ok( pvc_ratio( $tok['on-blood'], $tok['blood'] ) >= 4.5, sprintf( '--on-blood on --blood = %.2f:1, and it is the SAME pair in both modes', pvc_ratio( $tok['on-blood'], $tok['blood'] ) ) );
 ok( 1 === preg_match( '/\[data-level="fail"\]\{background:var\(--blood\);color:var\(--on-blood\)\}/', $css ), 'the fail band reads --on-blood explicitly — inheriting color:var(--void) would have put near-black text on the alarm red in dark' );
 ok( 1 === preg_match( '/\.sn-verify-tab:hover\{color:var\(--accent-on-paper\)/', $css ), 'the tab hover reads --accent-on-paper, not --blood (3.34:1 on the dark ledger ground)' );
+
+// A link under the pointer or the keyboard is still text: on the page ground in both modes.
+$foot = 1 === preg_match( '/\.sn-verify-foot a:hover,\.sn-verify-foot a:focus-visible\{color:var\(--([a-z-]+)\)\}/', $css, $fm ) ? $fm[1] : '';
+foreach ( array( 'light' => $tok, 'dark' => array_merge( $tok, $d ) ) as $side => $set ) {
+	$fr = pvc_ratio( $set[ $foot ] ?? '', $set['void'] );
+	ok( $fr >= 4.5, sprintf( 'a footer link under the pointer, %s: --%s on --void = %.2f:1', $side, $foot, $fr ) );
+}
+
+echo "\nGroup: the mark of the keyboard is seen on its ground, in both modes\n";
+// Selector => the grounds its ring touches. An inset ring lies on the control itself.
+$marks = array(
+	'.sn-verify-skip:focus'                               => array( 'void' ),
+	'.sn-verify :is(a,pre):focus-visible'                 => array( 'void', 'paper' ),
+	'.sn-verify-panel:focus-visible,.sn-verify-docket:focus-visible' => array( 'void' ),
+	'.sn-verify-form input:focus,.sn-verify-cmp-field input:focus' => array( 'void' ),
+	'.sn-verify-tab:focus-visible'                        => array( 'void' ),
+	'.sn-verify-tab[aria-selected="true"]:focus-visible'  => array( 'bone' ),
+	'.sn-verify-form button:focus-visible,.sn-verify-cmp-form button:focus-visible' => array( 'signal-ink' ),
+);
+$last = array();
+foreach ( $marks as $sel => $grounds ) {
+	$at   = strpos( $css_nc, "\n" . $sel . '{' );
+	$body = false === $at ? '' : (string) strstr( substr( $css_nc, $at + strlen( $sel ) + 2 ), '}', true );
+	$ink  = preg_match( '/outline(?:-color)?:(?:var\(--ring\) solid )?var\(--([a-z-]+)\)/', $body, $om ) ? $om[1] : '';
+	foreach ( array( 'light' => $tok, 'dark' => array_merge( $tok, $d ) ) as $side => $set ) {
+		foreach ( $grounds as $ground ) {
+			$mr = pvc_ratio( $set[ $ink ] ?? '', $set[ $ground ] );
+			ok( $mr >= 4.5, sprintf( '%s, %s: --%s on --%s = %.2f:1', $sel, $side, $ink, $ground, $mr ) );
+		}
+	}
+}
+ok( 1 === preg_match( '/--ring:max\(3px,3px\);/', $css_nc ), 'the ring is the theme\'s, and never thinner than 3px' );
+ok( 0 === preg_match( '/outline:[^;}]*var\(--blood\)/', $css_nc ), 'no ring has the color that stays dark in dark' );
+$walk = 1 === preg_match( '/\.sn-verify-walk-value a:hover,\.sn-verify-walk-value a:focus-visible\{color:var\(--([a-z-]+)\)\}/', $css, $wm ) ? $wm[1] : '';
+ok( pvc_ratio( $d[ $walk ] ?? $tok[ $walk ] ?? '', $d['paper'] ) >= 4.5, "and the hash link it is on stays readable (--$walk on the dark --paper)" );
 
 // The page ground itself. The palette moved to :root precisely so html/body could
 // reach it; hardcoded #fff/#000 here would leave a light page behind a dark panel.

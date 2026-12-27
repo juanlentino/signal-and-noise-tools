@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
 
 require_once __DIR__ . '/theme-init-script.php';
+require_once __DIR__ . '/provenance-verify-look.php'; // The theme's design names for this page.
 require_once __DIR__ . '/indexable.php'; // SN_PROV_VERIFY_PATH: this route and the indexable predicate read one path.
 
 /**
@@ -158,11 +159,16 @@ function sn_prov_verify_send() {
 	$diff_url = sn_prov_verify_asset_url( 'assets/js/prov-verify-diff.js' );
 	$tabs_url = sn_prov_verify_asset_url( 'assets/js/prov-verify-tabs.js' );
 
-	// The page speaks the site's own type: Bebas Neue + DM Mono, served from
-	// the THEME's font files (same origin; the OG card generator already leans
-	// on these exact woff2 files). If a different theme were ever active the
-	// fallbacks (Impact / Courier New) carry the same intent.
-	$fonts_base = function_exists( 'get_template_directory_uri' ) ? get_template_directory_uri() . '/assets/fonts' : '';
+	// The site's own design: the theme's names, and the font files its look
+	// names. A theme that gives none leaves the stylesheet's own values and the
+	// fallback fonts (Impact, Courier New).
+	$look  = sn_prov_verify_look();
+	$faces = '';
+	if ( function_exists( 'wp_print_font_faces' ) ) {
+		ob_start();
+		wp_print_font_faces();
+		$faces = (string) ob_get_clean();
+	}
 
 	if ( function_exists( 'status_header' ) ) {
 		status_header( 200 );
@@ -205,16 +211,17 @@ function sn_prov_verify_send() {
 // so the strict CSP's existing hash covers this page too.
 echo sn_theme_init_script() . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static script, key slug-filtered. ?>
 <link rel="stylesheet" href="<?php echo esc_url( $css_url ); ?>">
-<?php if ( '' !== $fonts_base ) : ?>
-<link rel="preload" href="<?php echo esc_url( $fonts_base . '/bebas-neue-latin.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="<?php echo esc_url( $fonts_base . '/dm-mono-300-latin.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
-<style>
-@font-face{font-family:'Bebas Neue';font-weight:400;font-style:normal;font-display:swap;src:url('<?php echo esc_url( $fonts_base . '/bebas-neue-latin.woff2' ); ?>') format('woff2')}
-@font-face{font-family:'DM Mono';font-weight:300;font-style:normal;font-display:swap;src:url('<?php echo esc_url( $fonts_base . '/dm-mono-300-latin.woff2' ); ?>') format('woff2')}
-@font-face{font-family:'DM Mono';font-weight:400;font-style:normal;font-display:swap;src:url('<?php echo esc_url( $fonts_base . '/dm-mono-400-latin.woff2' ); ?>') format('woff2')}
-@font-face{font-family:'DM Mono';font-weight:500;font-style:normal;font-display:swap;src:url('<?php echo esc_url( $fonts_base . '/dm-mono-500-latin.woff2' ); ?>') format('woff2')}
-</style>
-<?php endif; ?>
+<?php
+// The two files the first screen needs, when the look still names them.
+preg_match_all( "~url\('([^']+/(?:bebas-neue|dm-mono-300)-latin\.woff2)'\)~", $faces, $first );
+foreach ( $first[1] as $font_url ) {
+	echo '<link rel="preload" href="' . esc_url( $font_url ) . '" as="font" type="font/woff2" crossorigin>' . "\n";
+}
+echo $faces; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- printed by core's wp_print_font_faces().
+if ( '' !== $look ) {
+	echo '<style>' . $look . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS names and values without angle brackets, see sn_prov_verify_look().
+}
+?>
 </head>
 <body>
 <?php // A standalone document gets none of the theme's chrome, so it carries the
