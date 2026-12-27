@@ -173,14 +173,13 @@
 	.sn-maturity-roadmap *{transition:none !important}
 }
 
-/* Mobile: the grid stacks into per-family blocks; each cell announces its
-   status via data-label, the family cell becomes the block heading; the
-   folds carry over untouched. */
-@media (max-width:820px){
-	.sn-maturity-roadmap--wide{width:auto;left:auto;transform:none;margin-left:0;margin-right:0}
-	.sn-maturity-roadmap-legend{grid-template-columns:1fr;box-shadow:var(--wp--custom--shadow--block,5px 5px 0 currentColor)}
-	.sn-maturity-roadmap-legend__cell+.sn-maturity-roadmap-legend__cell{border-left:0;border-top:var(--wp--custom--line--medium,2px) solid currentColor}
-	.sn-maturity-roadmap-board{box-shadow:var(--wp--custom--shadow--block,5px 5px 0 currentColor);border-radius:var(--wp--custom--radius--panel,0)}
+/* Narrow windows: the grid stacks into per-family blocks; each cell announces
+   its status via data-label, the family cell becomes the block heading; the
+   folds carry over untouched. The columns need 978px at 16px text and 24.25px
+   more for each px of text (the width where board and shadow just fit). A
+   browser that reads no calc() here stacks at 820px. */
+@media (max-width:820px),(max-width:calc(590px + 24.25rem)){
+	.sn-maturity-roadmap-board{border-radius:var(--wp--custom--radius--panel,0)}
 	.sn-maturity-roadmap-board,.sn-maturity-roadmap-board tbody,.sn-maturity-roadmap-board tr,.sn-maturity-roadmap-board td{display:block;width:100%;box-sizing:border-box}
 	.sn-maturity-roadmap-board thead{display:none}
 	.sn-maturity-roadmap-board tr{border-bottom:var(--wp--custom--line--medium,2px) solid currentColor}
@@ -189,6 +188,14 @@
 	.sn-maturity-roadmap-board__family{white-space:normal;font-size:max(calc(.85rem * var(--wp--custom--font-size--small-text-scale,1)),min(.85rem,11px));padding-bottom:.2em}
 	.sn-maturity-roadmap-board__cell::before{content:attr(data-label);display:block;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.68rem * var(--wp--custom--font-size--small-text-scale,1)),min(.68rem,11px));font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--label,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--wp--preset--color--rust,#666666);margin-bottom:.15em}
 	.sn-maturity-roadmap-board__cell{border-bottom:0;padding-top:.35em}
+}
+/* Mobile: the wide breakout ends, the legend's counts stack too, and both
+   shadows are smaller. */
+@media (max-width:820px){
+	.sn-maturity-roadmap-board{box-shadow:var(--wp--custom--shadow--block,5px 5px 0 currentColor)}
+	.sn-maturity-roadmap--wide{width:auto;left:auto;transform:none;margin-left:0;margin-right:0}
+	.sn-maturity-roadmap-legend{grid-template-columns:1fr;box-shadow:var(--wp--custom--shadow--block,5px 5px 0 currentColor)}
+	.sn-maturity-roadmap-legend__cell+.sn-maturity-roadmap-legend__cell{border-left:0;border-top:var(--wp--custom--line--medium,2px) solid currentColor}
 }
 
 /* Print: every fold forced open, dimming lifted, shadows dropped — the

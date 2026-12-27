@@ -120,9 +120,6 @@ if ( ! function_exists( 'apply_filters' ) ) {
 if ( ! function_exists( 'is_feed' ) ) {
 	function is_feed() { return false; }
 }
-if ( ! function_exists( 'the_seo_framework' ) ) {
-	// Intentionally NOT defined so seo.php's TSF-dormant branches are live.
-}
 
 // ─── Article-meta stubs (sn_seo_article_meta) ─────────────────────────
 $GLOBALS['__art'] = array(
@@ -304,6 +301,16 @@ og_eq( false, sn_seo_singular_not_modified( 0, $content, 0 ), 'an unparseable da
 require_once __DIR__ . '/lib/inc-population.php';
 $seo_src = snt_test_seo_src();
 og_eq( true, false !== strpos( $seo_src, 'if ( sn_seo_singular_not_modified( (int) $client_since, $modified_gmt, sn_seo_render_changed_gmt() ) ) {' ) && false === strpos( $seo_src, 'if ( $client_since && $client_since >= $modified_gmt ) {' ), 'the handler decides through that rule, not the content date alone' );
+
+// The plugin prints the head, the structured data and the sitemap rules itself, whatever else is installed.
+$asks = array();
+foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( __DIR__ . '/../inc', FilesystemIterator::SKIP_DOTS ) ) as $file ) {
+	if ( 'php' === $file->getExtension() && false !== strpos( (string) file_get_contents( $file->getPathname() ), 'the_seo_framework' ) ) {
+		$asks[] = $file->getFilename();
+	}
+}
+sort( $asks );
+og_eq( array(), $asks, 'no file of the plugin asks for another SEO plugin' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

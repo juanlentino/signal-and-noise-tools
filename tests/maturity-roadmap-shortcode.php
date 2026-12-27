@@ -161,6 +161,13 @@ $css = (string) file_get_contents( __DIR__ . '/../assets/maturity-roadmap-front.
 ok( false !== strpos( $css, 'grid-template-columns:repeat(' . count( SN_MATURITY_ROADMAP_STATUSES ) . ',1fr)' ),
 	'the legend grid declares one track per status (' . count( SN_MATURITY_ROADMAP_STATUSES ) . ')' );
 ok( false === strpos( $css, 'grid-template-columns:repeat(3,1fr)' ), 'no stale three-track legend grid survives' );
+// The four columns, their edge and the shadow need 978px of window at 16px text and 1075px at 20px
+// (measured with the static board). Below that the rows stack; above it the columns stay.
+$board_rows = strpos( $css, '.sn-maturity-roadmap-board thead{display:none}' );
+$stack_at   = substr( $css, 0, (int) $board_rows );
+$stack_at   = substr( $stack_at, (int) strrpos( $stack_at, '@media' ) );
+ok( 1 === preg_match( '/^@media \(max-width:820px\),\(max-width:calc\((\d+)px \+ ([\d.]+)rem\)\)\{/', $stack_at, $stack ), 'the board stacks by the size of the text, and at 820px where calc() is not read' );
+ok( 978 === (int) round( (float) ( $stack[1] ?? 0 ) + 16 * (float) ( $stack[2] ?? 0 ) ) && 1075 === (int) round( (float) ( $stack[1] ?? 0 ) + 20 * (float) ( $stack[2] ?? 0 ) ), 'the board stacks up to 978px at 16px text and up to 1075px at 20px' );
 ok( false !== strpos( $html, '3 considering</summary>' ), "a fold summary carries its item count" );
 ok( substr_count( $html, 'sn-maturity-roadmap-fold__glyph' ) === substr_count( $html, '<details class="sn-maturity-roadmap-fold">' ), 'every fold has its glyph, aria-hidden decoration only' );
 
