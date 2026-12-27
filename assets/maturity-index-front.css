@@ -4,17 +4,20 @@
    roadmap redesign's depth idiom down to the hub: cards lift onto a hard
    offset shadow on hover, and the signal accent marks the interaction —
    the same two moves the board and the family tables now make. Scoped to
-   .sn-maturity-index; enqueued only when the shortcode renders. */
+   .sn-maturity-index; enqueued only when the shortcode renders.
+   Lines, corners, shadows, letter case, weights and times read the
+   theme's names (theme.json settings.custom), with the value here as the fallback.
+   The dashed card and the ladder squares mark a state and stay typed. */
 .sn-maturity-index{--sn-signal:var(--wp--preset--color--signal,#ff4c47);margin:2rem 0;line-height:1.6}
 .sn-maturity-index p.sn-maturity-index-intro{margin:0 0 1.5rem}
 .sn-maturity-index-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
-.sn-maturity-index-card{display:flex;flex-direction:column;gap:.35em;border:2px solid currentColor;padding:1rem 1.1rem;text-decoration:none;color:inherit;background:var(--wp--preset--color--void,#fff);transition:transform .14s ease,box-shadow .14s ease}
-.sn-maturity-index-card:hover{transform:translate(-3px,-3px);box-shadow:6px 6px 0 currentColor}
-.sn-maturity-index-card:focus-visible{outline:3px solid var(--sn-signal,#ff4c47);outline-offset:2px}
+.sn-maturity-index-card{display:flex;flex-direction:column;gap:.35em;border:var(--wp--custom--line--medium,2px) solid currentColor;border-radius:var(--wp--custom--radius--panel,0);padding:1rem 1.1rem;text-decoration:none;color:inherit;background:var(--wp--preset--color--void,#fff);transition:transform var(--wp--custom--motion--plugin,.14s) ease,box-shadow var(--wp--custom--motion--plugin,.14s) ease}
+.sn-maturity-index-card:hover{transform:translate(-3px,-3px);box-shadow:var(--wp--custom--shadow--block-hover,6px 6px 0 currentColor)}
+.sn-maturity-index-card:focus-visible{outline:max(var(--wp--custom--line--thick,3px),2px) solid var(--sn-signal,#ff4c47);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.sn-maturity-index-card{transition:none}.sn-maturity-index-card:hover{transform:none}}
-.sn-maturity-index-card strong{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em}
-.sn-maturity-index-card em{font-style:italic;font-size:.88rem;color:var(--wp--preset--color--rust,#666666)}
-.sn-maturity-index-card span{font-size:.88rem}
+.sn-maturity-index-card strong{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:calc(.8rem * var(--wp--custom--font-size--small-text-scale,1));font-weight:var(--wp--custom--font-weight--label,700);text-transform:var(--wp--custom--text-case--heading,uppercase);letter-spacing:calc(.07em * var(--wp--custom--letter-spacing--small-text-scale,1))}
+.sn-maturity-index-card em{font-style:italic;font-size:calc(.88rem * var(--wp--custom--font-size--small-text-scale,1));color:var(--wp--preset--color--rust,#666666)}
+.sn-maturity-index-card span{font-size:calc(.88rem * var(--wp--custom--font-size--small-text-scale,1))}
 .sn-maturity-index-card--unlinked{border-style:dashed;border-color:var(--wp--preset--color--rust,#666666);color:var(--wp--preset--color--rust,#666666)}
 
 /* LED ladder (2026.10): the family's roadmap mix, one segment per item, in the
@@ -26,7 +29,7 @@
 .sn-maturity-ladder i.is-planned{border-style:dashed}
 .sn-maturity-ladder i.is-considering{border-style:dotted}
 .sn-maturity-ladder i.is-later{border-color:var(--wp--preset--color--concrete,#d9d9d9)}
-.sn-maturity-ladder-n{display:block;margin-top:.5em;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:11px;letter-spacing:.08em;color:var(--wp--preset--color--rust,#666)}
+.sn-maturity-ladder-n{display:block;margin-top:.5em;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(11px * var(--wp--custom--font-size--small-text-scale,1)),11px);letter-spacing:calc(.08em * var(--wp--custom--letter-spacing--small-text-scale,1));color:var(--wp--preset--color--rust,#666)}
 @media (forced-colors:active){
 .sn-maturity-ladder i.is-done{forced-color-adjust:none;background:CanvasText}
 .sn-maturity-ladder i{border-color:CanvasText}

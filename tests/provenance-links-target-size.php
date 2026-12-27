@@ -35,7 +35,7 @@ ok( $pad > 0 && (float) ( $p[2] ?? 0 ) === $pad, 'the padding is cancelled by an
 ok( $row_gap >= 2 * $pad, sprintf( 'row gap %.2fem >= 2 x padding %.2fem: stacked hit areas do not overlap', $row_gap, $pad ) );
 
 // At the row's font size (.7rem = 11.2px) the gap must also clear the 8px floor.
-preg_match( '/\.sn-prov-links\{[^}]*font-size:([\d.]+)rem/', $css, $f );
+preg_match( '/\.sn-prov-links\{[^}]*font-size:([\d.]+)rem/', (string) preg_replace( array( '/var\(--wp--custom--[\w-]+,([^()]*)\)/', '/calc\(([^()]*) \* 1\)/' ), '$1', $css ), $f );
 $px = (float) ( $f[1] ?? 0 ) * 16;
 ok( $px > 0 && $row_gap * $px >= 8, sprintf( 'row gap is %.1fpx at the row\'s %.1fpx type (>= 8px)', $row_gap * $px, $px ) );
 

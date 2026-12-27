@@ -154,7 +154,7 @@ ok( 1 === preg_match( '/\.sn-maturity-roadmap-fold summary:hover\{color:var\(--s
 ok( false === strpos( $rm, 'background:var(--sn-signal,#ff4c47);border-color:var(--sn-signal,#ff4c47);color:#fff' ), 'the fold glyph no longer puts white text on the 3.29:1 red' );
 // The token itself must SURVIVE where it is legitimate — a sweep that removed
 // every occurrence would "pass" while deleting the focus rings.
-ok( 2 <= preg_match_all( '/outline:3px solid var\(--sn-signal,#ff4c47\)/', $rm ), '--signal is still the focus-ring colour (non-text, 3:1 — it was never the bug)' );
+ok( 2 <= preg_match_all( '/outline:max\(3px,2px\) solid var\(--sn-signal,#ff4c47\)/', (string) preg_replace( array( '/var\(--wp--custom--[\w-]+,([^()]*)\)/', '/calc\(([^()]*) \* 1\)/' ), '$1', $rm ) ), '--signal is still the focus-ring colour (non-text, 3:1 — it was never the bug)' );
 foreach ( array( 'planned' => 0.55, 'considering' => 0.45, 'later' => 0.45 ) as $variant => $alpha ) {
 	$r = pvc_ratio( sprintf( '#%02x%02x%02x', (int) round( 255 * ( 1 - $alpha ) ), (int) round( 255 * ( 1 - $alpha ) ), (int) round( 255 * ( 1 - $alpha ) ) ), '#ffffff' );
 	ok( $r >= 3.0, sprintf( 'the %s badge border composites to %.2f:1 — clears 1.4.11', $variant, $r ) );

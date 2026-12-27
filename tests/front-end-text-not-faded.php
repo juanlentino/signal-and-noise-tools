@@ -19,7 +19,7 @@ foreach ( array( '.sn-prov-meta', '.sn-prov-onchain-host', '.sn-prov-caveat' ) a
 	ok( null !== $body && false === strpos( $body, 'opacity' ) && false !== strpos( $body, 'color--rust' ), "$sel is dimmed by rust, not opacity" );
 }
 $sub = $rule( $road, '.sn-maturity-roadmap-legend__sub' );
-ok( null !== $sub && false === strpos( $sub, 'opacity' ) && false !== strpos( $sub, 'max(.68rem,11px)' ), 'the legend sub carries no opacity and holds the 11px floor' );
+ok( null !== $sub && false === strpos( $sub, 'opacity' ) && false !== strpos( (string) preg_replace( array( '/var\(--wp--custom--[\w-]+,([^()]*)\)/', '/calc\(([^()]*) \* 1\)/' ), '$1', $sub ), 'max(.68rem,11px)' ), 'the legend sub carries no opacity and holds the 11px floor' );
 ok( 0 === preg_match( '/\.sn-maturity-roadmap-legend__cell(--[a-z]+)?(:hover)?\{[^}]*opacity/', $road ), 'no legend cell fades as a whole (it faded every word in it)' );
 // 2026-10-06: the whole maturity family. Every sheet faded a column, a
 // dash, a planned badge or a board cell with opacity; all now use rust.
