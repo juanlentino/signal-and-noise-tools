@@ -137,7 +137,7 @@ add_action( 'wp_abilities_api_init', function() {
 	// Same plain-'object' input type as 1c: post_id is required.
 	wp_register_ability( 'signal-noise/link-candidates', array(
 		'label'               => 'Suggest related notes the post does not link to yet',
-		'description'         => 'Deterministic candidate generator, no AI: reads the prebuilt ML related index (_snt_ml_related) for the post and subtracts every target the body ALREADY links to (internal /notes/ hrefs, the same extractor the artifact build uses) and every non-published target. Returns {post_id, title, slug, url, score} rows (url = resolved permalink), score-descending, for a human to turn into internal links; nothing auto-writes. Returns a 503 while the ML artifacts are unbuilt; an empty result after exclusions is a real answer, not an error.',
+		'description'         => 'Deterministic candidate generator, no AI: reads the prebuilt ML related index (_snt_ml_related) for the post and subtracts every target the body ALREADY links to (internal /notes/ hrefs, the same extractor the artifact build uses) and every non-published target. Returns {post_id, title, slug, url, score, shared_tags} rows (url = resolved permalink), score-descending, for a human to turn into internal links; nothing auto-writes. Returns a 503 while the ML artifacts are unbuilt; an empty result after exclusions is a real answer, not an error.',
 		'category'            => 'tools',
 		'permission_callback' => 'snt_ability_perm_read_corpus',
 		'execute_callback'    => 'snt_ability_corpus_link_candidates',
@@ -404,7 +404,9 @@ function snt_ability_corpus_keyword_candidates( $input ) {
 }
 
 /**
- * Ability wrapper: delegates to snt_ml_link_candidates() (inc/ml-candidates.php).
+ * Ability wrapper: delegates to snt_ml_link_candidates() (inc/ml-candidates.php)
+ * and adds the tags each candidate shares with the note. Here and not there:
+ * sn-scan asks for every post at once and does not show them.
  *
  * @param array|null $input Validated against input_schema above.
  * @return array|WP_Error
@@ -412,7 +414,15 @@ function snt_ability_corpus_keyword_candidates( $input ) {
  * @since 10.17.0
  */
 function snt_ability_corpus_link_candidates( $input ) {
-	return snt_ml_link_candidates( $input['post_id'], $input['limit'] ?? SNT_ML_LINK_LIMIT_DEFAULT ); // Clamp 1..10 lives in the impl.
+	$result = snt_ml_link_candidates( $input['post_id'], $input['limit'] ?? SNT_ML_LINK_LIMIT_DEFAULT ); // Clamp 1..10 lives in the impl.
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	$mine = snt_corpus_term_names( $result['post_id'], 'post_tag' );
+	foreach ( $result['candidates'] as $i => $candidate ) {
+		$result['candidates'][ $i ]['shared_tags'] = array_values( array_intersect( $mine, snt_corpus_term_names( $candidate['post_id'], 'post_tag' ) ) );
+	}
+	return $result;
 }
 
 /**

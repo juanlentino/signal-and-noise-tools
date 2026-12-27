@@ -132,7 +132,7 @@ if ( ! function_exists( 'wp_schedule_single_event' ) ) { function wp_schedule_si
 if ( ! function_exists( 'wp_schedule_event' ) ) { function wp_schedule_event( $ts, $r, $hook ) { return true; } }
 if ( ! function_exists( 'wp_is_post_revision' ) ) { function wp_is_post_revision( $id ) { return false; } }
 if ( ! function_exists( 'wp_is_post_autosave' ) ) { function wp_is_post_autosave( $id ) { return false; } }
-if ( ! function_exists( 'wp_get_post_terms' ) ) { function wp_get_post_terms( $id, $tax, $args = array() ) { return array(); } }
+if ( ! function_exists( 'wp_get_post_terms' ) ) { function wp_get_post_terms( $id, $tax, $args = array() ) { return $GLOBALS['__terms'][ $id ] ?? array(); } }
 
 // ─── Phase 1 registry: the KEYWORD corpus ────────────────────────────
 //
@@ -358,6 +358,13 @@ $w = snt_ability_corpus_link_candidates( array( 'post_id' => 201, 'limit' => 1 )
 ok( is_array( $w ) && 1 === $w['count'] && 204 === $w['candidates'][0]['post_id'], 'link ability wrapper threads post_id + limit' );
 $w = snt_ability_corpus_link_candidates( array( 'post_id' => 201 ) );
 ok( is_array( $w ) && 2 === $w['count'] && 5 === $w['limit'], 'link ability wrapper without a limit uses the default 5' );
+
+// The ability adds the reason a person reads: the tags the two notes share.
+$GLOBALS['__terms'] = array( 201 => array( 'food', 'ledger' ), 204 => array( 'ledger', 'music' ), 205 => array( 'music' ) );
+$w = snt_ability_corpus_link_candidates( array( 'post_id' => 201 ) );
+ok( array( 'ledger' ) === ( $w['candidates'][0]['shared_tags'] ?? null ) && array() === ( $w['candidates'][1]['shared_tags'] ?? null ), 'each candidate of the ability names the tags it shares with the note, or none' );
+$e = snt_ability_corpus_link_candidates( array( 'post_id' => 999 ) );
+ok( is_wp_error( $e ) && 'snt_ml_no_post' === $e->get_error_code(), 'link ability wrapper surfaces the 404 verbatim' );
 
 echo "\nGroup: no PHP notices/warnings anywhere in the suite\n";
 ok( array() === $GLOBALS['__php_errors'], 'zero notices/warnings/deprecations raised: ' . implode( ' | ', $GLOBALS['__php_errors'] ) );

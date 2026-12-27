@@ -31,9 +31,9 @@ $GLOBALS['__cleared']    = array();
 function add_action( $h, $c, $p = 10, $a = 1 ) { $GLOBALS['__hooks'][ $h ][] = $c; }
 function add_meta_box() { $GLOBALS['__meta_box_calls'] = ( $GLOBALS['__meta_box_calls'] ?? 0 ) + 1; }
 function register_post_meta( $type, $key, $args ) { $GLOBALS['__registered'][ $type ][ $key ] = $args; }
-function current_user_can( $cap, $id = null ) { return true; }
+function current_user_can( $cap, $id = null ) { return ! in_array( $cap, $GLOBALS['__denied'] ?? array(), true ); }
 function wp_register_script( $h, $src, $deps, $ver, $footer ) { $GLOBALS['__scripts'][ $h ] = compact( 'src', 'deps', 'ver', 'footer' ); }
-function wp_enqueue_script( $h ) { $GLOBALS['__enqueued'][] = $h; }
+function wp_enqueue_script( $h, $src = '', $deps = array(), $ver = '', $footer = false ) { if ( $src ) { $GLOBALS['__scripts'][ $h ] = compact( 'src', 'deps', 'ver', 'footer' ); } $GLOBALS['__enqueued'][] = $h; }
 function wp_add_inline_script( $h, $code, $pos ) { $GLOBALS['__inline'][ $h ] = array( $code, $pos ); }
 function wp_set_script_translations( $h, $d ) {}
 function plugins_url( $path, $file ) { return 'https://example.test/plugins/' . $path; }
@@ -87,6 +87,23 @@ foreach ( array( 'wp-plugins', 'wp-editor', 'wp-core-data', 'wp-components', 'wp
 ok( in_array( 'snt-post-settings-panel', $GLOBALS['__enqueued'], true ), 'and enqueues it' );
 ok( ! isset( $GLOBALS['__inline']['snt-post-settings-panel'] ), 'no inline config: the panel needs none since the notice left' );
 ok( ! isset( $GLOBALS['__hooks']['rest_after_insert_post'] ) && ! isset( $GLOBALS['__hooks']['rest_after_insert_page'] ), 'no REST-save hook: there is no notice to acknowledge' );
+
+echo "\nGroup: the suggestions load for posts, for who may run them\n";
+// What the two abilities need is edit_others_posts; the corpus they read is posts.
+$GLOBALS['__scripts'] = array(); $GLOBALS['__enqueued'] = array();
+sn_post_settings_enqueue_panel();
+ok( ! in_array( 'snt-editor-suggestions', $GLOBALS['__enqueued'], true ), 'a page gets no suggestions' );
+$GLOBALS['__screen'] = (object) array( 'base' => 'post', 'post_type' => 'post' );
+$GLOBALS['__denied'] = array( 'edit_others_posts' );
+sn_post_settings_enqueue_panel();
+ok( in_array( 'snt-post-settings-panel', $GLOBALS['__enqueued'], true ) && ! in_array( 'snt-editor-suggestions', $GLOBALS['__enqueued'], true ), 'an author who may not run the abilities gets the panel without the buttons' );
+$GLOBALS['__denied'] = array();
+sn_post_settings_enqueue_panel();
+$sug = $GLOBALS['__scripts']['snt-editor-suggestions'] ?? array();
+ok( in_array( 'snt-editor-suggestions', $GLOBALS['__enqueued'], true ) && false !== strpos( $sug['src'] ?? '', 'assets/editor-suggestions.js' ), 'a post gets assets/editor-suggestions.js, with no AI client loaded here' );
+foreach ( array( 'wp-components', 'wp-data', 'wp-element', 'wp-html-entities', 'wp-i18n', 'snt-ability-run' ) as $dep ) {
+	ok( in_array( $dep, $sug['deps'] ?? array(), true ), "the suggestions depend on $dep" );
+}
 
 echo "\nGroup: the script is the native panel\n";
 $js_path = __DIR__ . '/../assets/post-settings-panel.js';

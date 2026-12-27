@@ -173,6 +173,21 @@ function sn_post_settings_enqueue_panel() {
 	if ( function_exists( 'wp_set_script_translations' ) ) {
 		wp_set_script_translations( 'snt-post-settings-panel', 'signal-noise-tools' );
 	}
+	// "Suggest keywords" and "Suggest links": the abilities behind them read
+	// posts, and need edit_others_posts. No AI, so no AI gate.
+	if ( 'post' !== $screen->post_type || ! current_user_can( 'edit_others_posts' ) ) {
+		return;
+	}
+	wp_enqueue_script(
+		'snt-editor-suggestions',
+		plugins_url( 'assets/editor-suggestions.js', SNT_PATH . 'signal-and-noise-tools.php' ),
+		array( 'wp-components', 'wp-data', 'wp-element', 'wp-html-entities', 'wp-i18n', 'snt-ability-run' ),
+		SNT_VERSION,
+		true
+	);
+	if ( function_exists( 'wp_set_script_translations' ) ) {
+		wp_set_script_translations( 'snt-editor-suggestions', 'signal-and-noise-tools' );
+	}
 }
 add_action( 'enqueue_block_editor_assets', 'sn_post_settings_enqueue_panel' );
 
