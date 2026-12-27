@@ -24,6 +24,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - **The open sub-tab and section stay marked in the desktop window** after a save or a refresh, for the eye, the keyboard and screen readers, and a link to one section of Settings > General opens it.
 - **The message after a save in the desktop window leaves with its screen.** Opening another tab or sub-tab ends it, and it does not come back with the screen.
 - **A tab or sub-tab opened in the desktop window starts at the top.** A link to one place on a screen still goes to that place.
+- **The test run fetches the WordPress files it needs with two git requests** (`tools/fetch-wp-test-core.sh`), and stops when one of them does not exist.
 
 ## [2026.12.21] - 2026-12-26 — Agent edits leave scheduled posts scheduled, and the installed plugin is about 41,000 lines smaller
 
