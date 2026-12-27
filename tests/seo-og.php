@@ -302,7 +302,7 @@ require_once __DIR__ . '/lib/inc-population.php';
 $seo_src = snt_test_seo_src();
 og_eq( true, false !== strpos( $seo_src, 'if ( sn_seo_singular_not_modified( (int) $client_since, $modified_gmt, sn_seo_render_changed_gmt() ) ) {' ) && false === strpos( $seo_src, 'if ( $client_since && $client_since >= $modified_gmt ) {' ), 'the handler decides through that rule, not the content date alone' );
 
-// The plugin prints the head, the structured data and the sitemap rules itself, whatever else is installed.
+// The head, the structured data and the sitemap rules are printed without a look at The SEO Framework.
 $asks = array();
 foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( __DIR__ . '/../inc', FilesystemIterator::SKIP_DOTS ) ) as $file ) {
 	if ( 'php' === $file->getExtension() && false !== strpos( (string) file_get_contents( $file->getPathname() ), 'the_seo_framework' ) ) {
@@ -310,7 +310,7 @@ foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( __DIR__
 	}
 }
 sort( $asks );
-og_eq( array(), $asks, 'no file of the plugin asks for another SEO plugin' );
+og_eq( array(), $asks, 'no file in inc/ asks for The SEO Framework' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

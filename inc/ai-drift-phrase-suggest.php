@@ -306,13 +306,15 @@ function snt_ai_drift_suggest_impl( $post_id, $phrase, $position, $context_snipp
  *                                        touching the live post. Must return the
  *                                        post ID (or any non-WP_Error truthy
  *                                        value) on success, WP_Error on failure.
- *                                        Default null preserves the original
- *                                        wp_update_post() behavior byte-for-byte.
+ *                                        Default null writes with
+ *                                        wp_update_post(), except to a scheduled
+ *                                        post that is due (see the codes below).
  * @return array{ok:bool,post_id:int,replaced:string,with:string,old_content:string,new_content:string}|WP_Error Apply result on success; WP_Error on fingerprint mismatch or write failure.
  *
  * WP_Error codes:
  *   snt_ai_post_not_found      (404)
  *   snt_ai_apply_conflict      (409) — fingerprint mismatch (post changed) OR phrase gone
+ *   snt_sn_apply_schedule_overdue (409): a scheduled post that is due, which a write would publish
  *   snt_ai_replacement_invalid (422) — empty / too-long / contains HTML
  *   snt_ai_capability          (403)
  *   snt_ai_write_failed        (500)

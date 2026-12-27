@@ -76,11 +76,15 @@
 	   which is what the band's own comment below already assumed. The theme's
 	   light ground is that ink: its name keeps the light value in both modes. */
 	--on-blood:var(--wp--preset--color--void,#fff);
-	/* Red as TEXT on the ledger ground. Light: --blood clears AA there by 0.02
-	   (4.52:1). Dark: it does not (3.34:1 on the dark paper), so this token —
-	   never --blood — is what the tab hover reads, and it inverts with the mode
+	/* Red as TEXT, on the page and on the ledger ground, with the frame of a
+	   stamp or tag that is red. Light: --blood clears AA on the ledger by 0.02
+	   (4.52:1). Dark: it does not (3.66:1 on the page, 3.34:1 on the ledger), so
+	   red text reads this token, never --blood, and it inverts with the mode
 	   while the band's ground stays put. */
 	--accent-on-paper:var(--wp--preset--color--blood,#e00404);
+	/* That text under the pointer. In dark --signal-ink is the same light red,
+	   so there it turns to the text color. */
+	--accent-hover:var(--signal-ink);
 	/* The mark of the keyboard: the theme's ring, never thinner than 3px. It is
 	   --accent-on-paper on the page ground, and --void inside a filled control. */
 	--ring:max(var(--wp--custom--focus--ring,3px),3px);
@@ -129,6 +133,7 @@
 		   on it, and white-on-#e00404 is 5.01:1 in both modes. Lightening it for the
 		   dark page would break the one place red is the message. */
 		--accent-on-paper:var(--wp--custom--color--dark--blood,#ff8a85);
+		--accent-hover:var(--bone);
 		--paper:var(--sn-look-dark-paper,#211d1a);
 		--rule:var(--sn-look-dark-rule,#38322d);
 	}
@@ -157,6 +162,7 @@
 	   on it, and white-on-#e00404 is 5.01:1 in both modes. Lightening it for the
 	   dark page would break the one place red is the message. */
 	--accent-on-paper:var(--wp--custom--color--dark--blood,#ff8a85);
+	--accent-hover:var(--bone);
 	--paper:var(--sn-look-dark-paper,#211d1a);
 	--rule:var(--sn-look-dark-rule,#38322d);
 }
@@ -381,11 +387,11 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 	transform:rotate(-3deg);animation:sn-verify-stamp .28s cubic-bezier(.2,1.4,.4,1) 1;
 }
 .sn-verify-check[data-state="PASS"] .sn-verify-check-state{border-color:var(--bone);color:var(--bone);border-width:3px}
-.sn-verify-check[data-state="FAIL"] .sn-verify-check-state{border-color:var(--blood);color:var(--blood);border-width:3px}
+.sn-verify-check[data-state="FAIL"] .sn-verify-check-state{border-color:var(--accent-on-paper);color:var(--accent-on-paper);border-width:3px}
 .sn-verify-check[data-state="NOTE"] .sn-verify-check-state{border-color:var(--rust);color:var(--rust)}
 .sn-verify-check[data-state="UNREACHABLE"] .sn-verify-check-state{border-style:dashed;border-color:var(--concrete-ink);color:var(--concrete-ink)}
 /* The lamp (2026.10): shape, not color alone, says the state. Solid for PASS,
-   solid blood for FAIL, a dashed ring for UNREACHABLE (a network failure must
+   solid red for FAIL, a dashed ring for UNREACHABLE (a network failure must
    never read as a failed check), half for NOTE, a dotted ring while pending. */
 .sn-verify-check-state::before{content:"";display:inline-block;width:.75em;height:.75em;margin-right:.6em;vertical-align:-.08em;box-sizing:border-box;border-radius:50%;border:1.5px solid currentColor}
 .sn-verify-check[data-state="pending"] .sn-verify-check-state::before{border-style:dotted}
@@ -411,8 +417,8 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 .sn-verify-facts{border:var(--wp--custom--line--medium,2px) solid var(--bone);border-radius:var(--wp--custom--radius--panel,0);padding:1.1rem 1.25rem;font-size:max(calc(.8rem * var(--wp--custom--font-size--small-text-scale,1)),min(.8rem,11px));line-height:1.7;margin:0 0 2rem}
 .sn-verify-facts p{margin:0 0 .55em}
 .sn-verify-facts p:last-child{margin-bottom:0}
-.sn-verify-facts a{color:var(--blood);text-decoration:underline;text-underline-offset:3px}
-.sn-verify-facts a:hover{color:var(--signal-ink)}
+.sn-verify-facts a{color:var(--accent-on-paper);text-decoration:underline;text-underline-offset:3px}
+.sn-verify-facts a:hover{color:var(--accent-hover)}
 
 /* ---- the section nav -------------------------------------------------- */
 /* One bar, three destinations. Tabs are set in the display face at docket
@@ -506,7 +512,7 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
    attribute selector catches it without the JS needing a second channel. */
 .sn-verify-walk-source[data-source*="DISAGREEMENT"],
 .sn-verify-walk-source[data-source*="mismatch"]{
-	border-color:var(--blood);color:var(--blood);font-weight:500;
+	border-color:var(--accent-on-paper);color:var(--accent-on-paper);font-weight:500;
 }
 
 /* ---- compare two versions -------------------------------------------- */
@@ -540,10 +546,10 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 	font-size:max(calc(.7rem * var(--wp--custom--font-size--small-text-scale,1)),min(.7rem,11px));letter-spacing:calc(.16em * var(--wp--custom--letter-spacing--small-text-scale,1));text-transform:var(--wp--custom--text-case--label,uppercase);
 	padding:.35em .7em .3em;border:var(--wp--custom--line--thin,1px) solid var(--rule);border-radius:var(--wp--custom--radius--control,0);
 }
-.sn-verify-compare-label-del{border-color:var(--blood);color:var(--blood)}
+.sn-verify-compare-label-del{border-color:var(--accent-on-paper);color:var(--accent-on-paper)}
 .sn-verify-compare-label-add{border-color:var(--bone);color:var(--bone)}
 
-/* The diff itself. Removals get blood + strike; additions get ink on a
+/* The diff itself. Removals get the accent + strike; additions get ink on a
    highlight ground. Never colour alone: <del> keeps its line-through and
    <ins> keeps a ground, so the two read apart in monochrome too.
 
@@ -557,7 +563,7 @@ body{margin:0;font-family:var(--wp--preset--font-family--body,'DM Mono','Courier
 	padding:1.1rem 1.35rem;overflow-wrap:anywhere;
 }
 .sn-verify-compare-del{
-	color:var(--blood);text-decoration:line-through;
+	color:var(--accent-on-paper);text-decoration:line-through;
 	text-decoration-thickness:var(--wp--custom--line--thin,1px);
 }
 .sn-verify-compare-add{

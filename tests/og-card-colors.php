@@ -2,8 +2,8 @@
 /**
  * The colors of a share card: the theme names them in its design files, under
  * settings.custom.share-image, and a card is drawn with them. The saved look
- * wins over the theme's palette. A theme without the names, or with a value that
- * is no color, gets the plugin's own four.
+ * stands in the place of the theme's palette. A theme without the names, or with
+ * a value that is no color, gets the plugin's own four.
  *
  * Run: php tests/og-card-colors.php
  */
@@ -21,12 +21,12 @@ function wp_get_global_settings( $path = array() ) {
 }
 require __DIR__ . '/lib/og-card-fixture.php';
 
-/** The settings of a site: the names for share images, the palette of the theme and the colors of a saved look. */
+/** The settings of a site: the names for share images and the palette. Core gives a saved look in the rows of the theme, with its colors in them. */
 function site( $names, array $saved = array() ) {
 	$rows  = static fn( $colors ) => array_map( static fn( $slug, $color ) => compact( 'slug', 'color' ), array_keys( $colors ), $colors );
 	$theme = array( 'void' => '#ffffff', 'rust' => '#666666', 'bone' => '#000000', 'blood' => '#e00404' );
 	$GLOBALS['__settings'] = array(
-		'color'  => array( 'palette' => array( 'theme' => $rows( $theme ) ) + ( $saved ? array( 'custom' => $rows( $saved ) ) : array() ) ),
+		'color'  => array( 'palette' => array( 'theme' => $rows( $saved + $theme ) ) ),
 		'custom' => array( 'line' => array( 'thin' => '1px' ) ) + ( null === $names ? array() : array( 'share-image' => $names ) ),
 	);
 }
@@ -46,7 +46,7 @@ site( $names, array( 'void' => '#102030', 'bone' => '#FED', 'blood' => '#40a0ff'
 $other = array( 'ground' => array( 16, 32, 48 ), 'text' => array( 255, 238, 221 ), 'quiet' => array( 102, 102, 102 ), 'accent' => array( 64, 160, 255 ) );
 ok( $other === sn_og_colors(), 'a saved look with another palette: its colors, short and in capitals too, and the quiet text as written' );
 site( array( 'quiet' => 'var(--wp--preset--color--rust)' ) + $names, array( 'rust' => '#333333' ) );
-ok( array( 51, 51, 51 ) === sn_og_colors()['quiet'], 'a palette color is the one of the saved look, before the one of the theme' );
+ok( array( 51, 51, 51 ) === sn_og_colors()['quiet'], 'a palette color is the one of the saved look' );
 foreach ( array( 'rgb(1,2,3)', 'red', '#12345', '#11223344', 'var(--wp--preset--color--nope)', 'var(--wp--custom--color--accent-fill)', 'var:preset|color|bone', '', 5, null, array( '#112233' ) ) as $bad ) {
 	site( array( 'text' => $bad ) + $names, array( 'void' => '#102030' ) );
 	ok( $own === sn_og_colors(), json_encode( $bad ) . ' is no color to draw with: all four stay the ones of today, so text and ground still go together' );

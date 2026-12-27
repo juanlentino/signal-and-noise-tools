@@ -122,7 +122,7 @@
 		// an empty answer that says nothing about its links.
 		empty: function( editor ) {
 			return 'publish' === editor.getCurrentPostAttribute( 'status' ) && ! editor.getCurrentPostAttribute( 'password' )
-				? __( 'No links to add. The related notes are already linked, or this note is not in the list of related notes yet.', 'signal-and-noise-tools' )
+				? __( 'No links to add. The related notes are already linked, no other note is close to this one, or this note is not in the list of related notes yet.', 'signal-and-noise-tools' )
 				: __( 'Links are suggested only for published notes without a password.', 'signal-and-noise-tools' );
 		},
 		draw: function( list, say ) {

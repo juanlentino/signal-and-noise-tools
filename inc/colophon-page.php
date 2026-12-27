@@ -79,8 +79,8 @@ function sn_colophon_items() {
 
 /**
  * The Type row: the names of the theme's heading and body fonts, as the
- * theme resolves them (sn_theme_served_fonts(): theme.json, the look in use, a
- * choice in the Styles screen). Without them, the two names of the site today.
+ * theme resolves them (sn_theme_served_fonts(): theme.json and the look in
+ * use). Without them, the two names of the site today.
  * A font with no file of its own comes from the reader's computer, so the
  * sentence then ends before the part on where the files are served from.
  *

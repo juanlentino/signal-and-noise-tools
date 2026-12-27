@@ -100,7 +100,7 @@ const give = ( candidates ) => () => Promise.resolve( { ok: true, candidates } )
 	ok( /did not allow the copy/.test( status( 'links' ) ) && 2 === tree().filter( ( n ) => 'ExternalLink' === n.type ).length, 'a refused copy is said, and the links stay' );
 
 	await press( 'Suggest links', give( [] ) );
-	ok( /already linked/.test( status( 'links' ) ), 'published, nothing to add: said in words' );
+	ok( /already linked/.test( status( 'links' ) ) && /no other note is close to this one/.test( status( 'links' ) ), 'published, nothing to add: said in words, a note without any related note too' );
 	box.status = 'draft';
 	await press( 'Suggest links', give( [] ) );
 	ok( /only for published notes/.test( status( 'links' ) ), 'a draft is told links come after publishing, not that all are linked' );

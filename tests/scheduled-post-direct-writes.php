@@ -64,6 +64,12 @@ function route( $name, callable $go, callable $refused ) {
 	}
 }
 
+echo "\nGroup: the limit is one minute\n";
+dated( 58, 'future' );
+ok( is_wp_error( snt_sn_apply_schedule_overdue_error( get_post( 7 ) ) ), 'less than a minute away: refused' );
+dated( 62, 'future' );
+ok( null === snt_sn_apply_schedule_overdue_error( get_post( 7 ) ), 'a little more than a minute away: taken' );
+
 $by_name = static fn( $r ) => is_wp_error( $r ) && 'snt_sn_apply_schedule_overdue' === $r->get_error_code() && 409 === $r->get_error_data()['status'];
 route( 'ai-drift-apply', static fn() => snt_ability_ai_drift_apply( array( 'phrase' => 'found', 'replacement' => 'seen' ) + $at( 'found' ) ), $by_name );
 route( 'ai-link-apply', static fn() => snt_ability_ai_link_apply( array( 'anchor' => 'first sentence', 'target_url' => 'https://site.example/n8/' ) + $at( 'first sentence' ) ), $by_name );

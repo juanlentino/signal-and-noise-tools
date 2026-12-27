@@ -151,9 +151,10 @@ function snt_block_fp_sanitize_node( $node ) {
  *                                      write live and keep the schedule. Must
  *                                      return the post ID after a live write,
  *                                      the revision's ID after a staged one,
- *                                      WP_Error on failure. Default null
- *                                      preserves the original
- *                                      wp_update_post() behavior.
+ *                                      WP_Error on failure. Default null writes
+ *                                      with wp_update_post(), except to a
+ *                                      scheduled post that is due: that gives
+ *                                      snt_sn_apply_schedule_overdue (409).
  * }
  * @return array{ok:bool,post_id:int,old_content:string,new_content:string,live:bool}|WP_Error
  *                                             Success payload's ok/post_id are

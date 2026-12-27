@@ -91,6 +91,10 @@ $css = (string) preg_replace( '#/\*.*?\*/#s', '', (string) file_get_contents( SN
 preg_match_all( '/var\(\s*(--(?:wp|sn-look)-[\w-]+)\s*([,)])/', $css, $reads, PREG_SET_ORDER );
 ok( count( $reads ) > 100, 'it reads the theme\'s names (' . count( $reads ) . ' places)' );
 ok( array() === array_filter( $reads, static function ( $r ) { return ',' !== $r[2]; } ), 'every such read carries today\'s value as the fallback' );
+$light = (string) strstr( (string) strstr( $css, ':root{' ), '}', true );
+foreach ( array( 'void' => 'void', 'asphalt' => 'asphalt', 'concrete' => 'concrete', 'rust' => 'rust', 'bone' => 'bone', 'blood' => 'blood', 'on-blood' => 'void', 'accent-on-paper' => 'blood' ) as $own => $name ) {
+	ok( false !== strpos( $light, "--$own:var(--wp--preset--color--$name," ), "in light, --$own is the theme's $name" );
+}
 $dark_reads = array_unique( preg_grep( '/^--wp--custom--color--dark--/', array_column( $reads, 1 ) ) );
 ok( 6 === count( $dark_reads ) && array() === array_diff( $dark_reads, array_keys( SN_PROV_VERIFY_DRAWN ) ), 'each dark name it reads has the color of today in SN_PROV_VERIFY_DRAWN' );
 $typed = array();

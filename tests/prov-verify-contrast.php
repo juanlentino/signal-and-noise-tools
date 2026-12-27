@@ -57,8 +57,8 @@ ok( '' !== $css, 'the shipped stylesheet is readable (the file, never a copy of 
 // Resolve the palette from the file itself — a test carrying its own hex copies
 // would keep passing after someone edited the real token.
 $tok = array();
-foreach ( array( 'void', 'bone', 'asphalt', 'concrete', 'concrete-ink', 'rust', 'blood', 'signal', 'signal-ink', 'on-blood', 'accent-on-paper', 'paper' ) as $name ) {
-	if ( preg_match( '/--' . preg_quote( $name, '/' ) . '\s*:\s*(#[0-9a-fA-F]{3,6})/', $css, $m ) ) {
+foreach ( array( 'void', 'bone', 'asphalt', 'concrete', 'concrete-ink', 'rust', 'blood', 'signal', 'signal-ink', 'on-blood', 'accent-on-paper', 'accent-hover', 'paper' ) as $name ) {
+	if ( preg_match( '/--' . preg_quote( $name, '/' ) . '\s*:\s*(#[0-9a-fA-F]{3,6}|var\(--[a-z-]+\))/', $css, $m ) ) {
 		$tok[ $name ] = $m[1];
 	}
 }
@@ -82,7 +82,7 @@ ok( false === strpos( $css, 'border:2px solid var(--concrete);' ), '--concrete i
 ok( 1 === preg_match( '/\[data-state="UNREACHABLE"\]\s*\.sn-verify-check-state\{[^}]*color:\s*var\(--concrete-ink\)/', $css ), 'the UNREACHABLE stamp clears AA as well as the pending one' );
 
 echo "\nGroup: the settled state colours still pass on their own terms\n";
-foreach ( array( 'bone' => 'PASS', 'blood' => 'FAIL', 'rust' => 'NOTE' ) as $t => $state ) {
+foreach ( array( 'bone' => 'PASS', 'accent-on-paper' => 'FAIL', 'rust' => 'NOTE' ) as $t => $state ) {
 	$rr = pvc_ratio( $tok[ $t ], $tok['void'] );
 	ok( $rr >= 4.5, sprintf( '%s stamp (--%s %s) = %.2f:1', $state, $t, $tok[ $t ], $rr ) );
 }
@@ -137,7 +137,6 @@ $css_nc = (string) preg_replace( '~/\*.*?\*/~s', '', $css );
 ok( false === strpos( $css_nc, 'var(--signal)' ), 'no bare --signal survives in any RULE (comments explaining its retirement do not count)' );
 foreach ( array(
 	'.sn-verify-form button:hover'     => 'the primary button label on hover',
-	'.sn-verify-facts a:hover'         => 'a fact link on hover — DARKER than its --blood rest, never lighter',
 	'.sn-verify-cmp-form button:hover' => 'the compare button on hover',
 ) as $sel => $what ) {
 	ok( 1 === preg_match( '/' . preg_quote( $sel, '/' ) . '\{[^}]*var\(--signal-ink\)/', $css ), $what );
@@ -186,7 +185,7 @@ ok( '' !== $dark_media, 'a prefers-color-scheme dark block exists (the reader wh
 ok( '' !== $dark_attr, 'a [data-theme="dark"] block exists (the reader who chose dark on the site)' );
 $pvc_toks = static function ( $block ) {
 	$out = array();
-	if ( preg_match_all( '/--([a-z-]+)\s*:\s*(#[0-9a-fA-F]{3,6})\s*;/', $block, $mm, PREG_SET_ORDER ) ) {
+	if ( preg_match_all( '/--([a-z-]+)\s*:\s*(#[0-9a-fA-F]{3,6}|var\(--[a-z-]+\))\s*;/', $block, $mm, PREG_SET_ORDER ) ) {
 		foreach ( $mm as $one ) { $out[ $one[1] ] = strtolower( $one[2] ); }
 	}
 	ksort( $out );
@@ -237,6 +236,38 @@ foreach ( array( 'light' => $tok, 'dark' => array_merge( $tok, $d ) ) as $side =
 	ok( $fr >= 4.5, sprintf( 'a footer link under the pointer, %s: --%s on --void = %.2f:1', $side, $foot, $fr ) );
 }
 
+echo "\nGroup: red text is read on its ground, in both modes\n";
+// Selector => the ground under it. The tag in the proof walk brings its own.
+$reds = array(
+	'.sn-verify-check[data-state="FAIL"] .sn-verify-check-state' => 'void',
+	'.sn-verify-facts a'                                         => 'void',
+	'.sn-verify-facts a:hover'                                   => 'void',
+	'.sn-verify-walk-source[data-source*="DISAGREEMENT"],
+.sn-verify-walk-source[data-source*="mismatch"]'               => 'void',
+	'.sn-verify-compare-label-del'                               => 'void',
+	'.sn-verify-compare-del'                                     => 'paper',
+);
+$body_of = static function ( $sel ) use ( $css_nc ) {
+	$at = strpos( $css_nc, "\n" . $sel . '{' );
+	return false === $at ? '' : (string) strstr( substr( $css_nc, $at + strlen( $sel ) + 2 ), '}', true );
+};
+$ink_of  = static function ( $sel ) use ( $body_of ) {
+	return preg_match( '/(?:^|[;\s])color:var\(--([a-z-]+)\)/', $body_of( $sel ), $m ) ? $m[1] : '';
+};
+foreach ( array( 'light' => $tok, 'dark' => array_merge( $tok, $d ) ) as $side => $set ) {
+	$hex = static function ( $sel ) use ( $set, $ink_of ) { // A token may name another one.
+		$value = $set[ $ink_of( $sel ) ] ?? '';
+		return preg_match( '/^var\(--([a-z-]+)\)$/', $value, $m ) ? ( $set[ $m[1] ] ?? '' ) : $value;
+	};
+	foreach ( $reds as $sel => $ground ) {
+		$rr = pvc_ratio( $hex( $sel ), $set[ $ground ] );
+		ok( $rr >= 4.5, sprintf( '%s, %s: --%s on --%s = %.2f:1', $sel, $side, $ink_of( $sel ), $ground, $rr ) );
+	}
+	ok( $hex( '.sn-verify-facts a' ) !== $hex( '.sn-verify-facts a:hover' ), "a link in the facts box changes its color under the pointer, $side" );
+}
+preg_match_all( '/([^{}]*)\{[^{}]*(?<![\w-])color:var\(--blood\)/', $css_nc, $dark_red );
+ok( array( '.sn-verify-check[data-state="FAIL"] .sn-verify-check-no' ) === array_map( 'trim', $dark_red[1] ), 'only the aria-hidden numeral is written in the red that stays dark in dark' );
+
 echo "\nGroup: the mark of the keyboard is seen on its ground, in both modes\n";
 // Selector => the grounds its ring touches. An inset ring lies on the control itself.
 $marks = array(
@@ -250,9 +281,7 @@ $marks = array(
 );
 $last = array();
 foreach ( $marks as $sel => $grounds ) {
-	$at   = strpos( $css_nc, "\n" . $sel . '{' );
-	$body = false === $at ? '' : (string) strstr( substr( $css_nc, $at + strlen( $sel ) + 2 ), '}', true );
-	$ink  = preg_match( '/outline(?:-color)?:(?:var\(--ring\) solid )?var\(--([a-z-]+)\)/', $body, $om ) ? $om[1] : '';
+	$ink = preg_match( '/outline(?:-color)?:(?:var\(--ring\) solid )?var\(--([a-z-]+)\)/', $body_of( $sel ), $om ) ? $om[1] : '';
 	foreach ( array( 'light' => $tok, 'dark' => array_merge( $tok, $d ) ) as $side => $set ) {
 		foreach ( $grounds as $ground ) {
 			$mr = pvc_ratio( $set[ $ink ] ?? '', $set[ $ground ] );

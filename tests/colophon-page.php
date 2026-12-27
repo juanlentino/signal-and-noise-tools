@@ -96,6 +96,8 @@ $GLOBALS['__fonts']['heading']['name'] = 'Space & Grotesk';
 ok( str_replace( 'Bebas Neue', 'Space & Grotesk', $type_today ) === sn_colophon_items()['type'][1] && false !== strpos( sn_colophon_shortcode(), '<strong>Type:</strong> Space &amp; Grotesk for headings' ), 'another heading font: the sentence names it, escaped on the page' );
 $GLOBALS['__fonts']['body'] = array( 'slug' => 'body', 'name' => 'Georgia' );
 ok( 'Space & Grotesk for headings, buttons and navigation, and Georgia for body text and captions.' === sn_colophon_items()['type'][1], 'a font of the reader\'s computer has no file here: the sentence does not say it is served from this site' );
+$GLOBALS['__fonts'] = array( 'heading' => array( 'slug' => 'heading', 'name' => 'Impact' ), 'body' => array( 'slug' => 'body', 'name' => 'DM Mono', 'fontFace' => $file ) );
+ok( 'Impact for headings, buttons and navigation, and DM Mono for body text and captions.' === sn_colophon_items()['type'][1], 'the same when only the heading font has no file' );
 $GLOBALS['__fonts'] = array();
 ok( $type_today === sn_colophon_items()['type'][1], 'a theme without these two families leaves the sentence as it is' );
 ok( false !== strpos( $html, 'follows your device' ) && false !== strpos( $html, 'toggle' ), 'appearance: dark follows the system, the toggle overrides' );
