@@ -12,6 +12,8 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+## [2026.12.25] - 2026-12-28 — Old webmention claims leave by themselves, top pages count viewed visits, and the code is about 1,750 lines shorter
+
 ### Added
 - **Old webmention claims that never verified leave by themselves.** A claim leaves when it came in more than 30 days ago, at least three checks of it have started and none verified it, and its page was not read at the last one. The job that checks the claims removes it; its source can send it again. A claim that was verified or unattributed once stays, and so does every claim stored before this version. Integrity › Citations says so.
 
@@ -32,23 +34,4 @@ adds a bullet below. A release is a separate, deliberate act:
 - **The 5xx lists an agent reads keep the status and the cache answer of a request for `*`.** The path itself reads as `/{text}`.
 - **AI calls that end at the same moment wait their turn to be added.** The month's total, the total by feature, the Copilot, Agents and Other figures, the call log and the Jev meter each wait up to five seconds for the database's named lock, read what is stored then, and add to it. A cost is added without the lock too. When the database does not answer, the Copilot, Agents and Other figures, the call log and the Jev meter keep what they hold.
 - **A dated model id in the public price list is compared with the built-in price of the same model without the date.** More than four times away from it, the built-in price stays in use and the settings screen names the id. Such an id used to be compared only with its own earlier price.
-
-## [2026.12.24] - 2026-12-28 — Credentials carry the publish date their record signed, and the commands on /verify/ can be copied
-
-### Changed
-- **Settings › Analytics: the explanations use the full width of their card,** as on Measurement › Analytics.
-- **The Cron tab keeps the row of an unscheduled event for five seconds,** so its result can be read before the row leaves.
-- **Two notes beside the firewall readings say only what the plugin reads today.**
-- **The analytics keep reading the current dataset when the option that records the dataset check is missing.** The check's final answer is now in the code and is used only then; a stored answer, good or bad, still wins. The watch still comes due while the option is missing and says what the reads follow, and so does the "Cutover check" line of the SN Systems card.
-- **The credential of a note or page carries the publish date its record signed.** `validFrom` and `datePublished` are now the signed `published_at`, letter for letter, in UTC. They used to be written in the site's current time zone. The proof, the signed bytes and every other field are unchanged.
-- **Measurement › Analytics says when a visitor viewed more than 200 paths in a day.** The analytics worker (2.5.0) sends only the 200 most viewed paths of such a visitor-day and says how many there were, today and yesterday together. The line under "Views today" names that number when it is above zero. An older worker does not send it, and then nothing is said.
-- **The résumé's machine-readable files give their last change in UTC.** `lastModified` in the JSON Resume, `updated` in the Markdown file and `REV` in the vCard are now the page's stored GMT time.
-- **Health reads more of the login guard's status:** whether its per-account limit refuses or only counts, whether its outcome channel is configured, and whether a list it downloads is old by its own date. A version of the worker that does not report them is unknown, never a finding.
-
-### Fixed
-- **The commands on `/verify/` can be copied and run.** The last two stood on one line; each now has its own.
-- **The small labels on `/stats/` stay small on a phone.** "Being read now", "Sources", "Countries" and "Who the machines are" showed there at almost twice their size.
-- **Analytics, Posts: the column header the keyboard is on has an outline.**
-- **The stored reads survive an answer with no rows.** When Analytics Engine answers the nightly or hourly read with no rows at all and days of that window already hold reads, nothing from that answer is stored and the log names those days; a day not stored yet stays not measured. A quiet day beside a day with rows, or with no reads stored in the window, is still recorded as measured with none.
-- **The "Cutover check" line of the SN Systems card asks for a look whenever the stored verdict is not ok or holds no proven events,** the same rule as its watch.
 
