@@ -67,7 +67,7 @@ The toggle is the `signal-noise/lang-toggle` block in the theme's header. It ren
 
 ## Links on a Spanish page
 
-`inc/bilingual-links.php` reads the finished Spanish page once, through core's `wp_template_enhancement_output_buffer`, and settles every link inside the site, wherever it was typed: the menu, the body, a button, the footer, the form. The stored text does not change, and an English page is not read.
+`inc/bilingual-links.php` reads the finished Spanish page once, through core's `wp_template_enhancement_output_buffer`, and settles every link inside the site, wherever it was typed: the menu, the body, a button, the footer, the form. A link typed with a post's number (`/?p=12`) or without a leading slash is left as it is. The stored text does not change, and an English page is not read.
 
 - **The page has a Spanish version:** the link goes there, with its query and fragment (`/contact/?topic=Consulting` becomes `/contacto/?topic=Consulting`).
 - **The page is only in English:** the link gets `hreflang="en"` and a small visible "(en inglés)" (`.sn-en-tag`, styled by the theme). It is not added when the text says it already, in the link or right after it, or when the link is an icon: an icon says it in its name.

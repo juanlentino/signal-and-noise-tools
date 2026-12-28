@@ -83,6 +83,11 @@ foreach ( array( 'another English text' => array( 'availability' => 'Booked unti
 	$run = site(); $GLOBALS['options']['sn_settings']['identity'] = $identity; $run();
 	ok( $identity === $GLOBALS['options']['sn_settings']['identity'], "$what is left alone" );
 }
+$run = site(); $run();
+$GLOBALS['options']['sn_settings']['identity']['availability_es'] = '';
+unset( $GLOBALS['options'][ SN_LANG_SEED_OPT ]['created']['contacto/personal'], $GLOBALS['pages']['contacto/personal'] );
+$run();
+ok( 3 === count( $GLOBALS['rows'] ) && '' === $GLOBALS['options']['sn_settings']['identity']['availability_es'], 'once: a line the owner emptied stays empty when a later page is made' );
 
 echo "\nGroup: a page without a written text\n";
 $row = sn_lang_seed_row( 'inicio', sn_lang_seed_map()['inicio'], 1 );

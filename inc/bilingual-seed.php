@@ -161,7 +161,7 @@ function sn_lang_seed_pages() {
 		}
 		$result['created'][ $slug ] = (int) $id;
 	}
-	if ( array_intersect( $todo, array_keys( $result['created'] ) ) && isset( $result['created']['contacto'] ) ) {
+	if ( in_array( 'contacto', $todo, true ) && isset( $result['created']['contacto'] ) ) {
 		sn_lang_seed_availability();
 	}
 	update_option( SN_LANG_SEED_OPT, $result + array( 'at' => time() ), false );
