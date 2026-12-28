@@ -420,11 +420,9 @@ function sn_cf_monitor_permission_hint( $dataset = 'zone' ) {
 		return sprintf( __( 'Worker analytics needs %s on the token. Edit the token in the Cloudflare dashboard and add it; until then the reading is a gap, never zero.', 'signal-and-noise-tools' ), SN_CF_WORKERS_SCOPE );
 	}
 	if ( 'firewall' === $dataset ) {
-		// 15.0.1: the refusal names the ZONE, and that is a plan limit. The
-		// grouped dataset is not on Free zones; measured refused under every
-		// zone read grant Cloudflare offers (2026-09-15). The raw dataset is
-		// open to all plans and the monitor reads it instead.
-		return __( 'Cloudflare answers "does not have access to the path" for a dataset the zone\'s plan lacks, whatever the token holds; the grouped firewall dataset is not on this plan and the raw one, open to every plan, also refused. No grant changes that.', 'signal-and-noise-tools' );
+		// The monitor asks for the raw event log only. The token reads it with
+		// the permission of the zone reading, so that reading tells the two causes apart.
+		return __( 'Cloudflare refused the zone\'s firewall event log. The token reads it with Zone › Analytics › Read, the permission Zone analytics uses too: if that reading is refused as well, check that the token is active and has it; if that reading works, the permission is there and the refusal has another cause.', 'signal-and-noise-tools' );
 	}
 	return sprintf(
 		/* translators: %s: the permission to add. */

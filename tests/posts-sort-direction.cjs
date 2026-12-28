@@ -31,4 +31,5 @@ for (const [word, order] of [['ascending', ['3', '20', '']], ['descending', ['20
   assert.deepEqual(rows.map((row) => row.cells[0].getAttribute('data-v')), order, word + ': the rows follow, a gap last');
   assert.ok(css.includes('th[aria-sort="' + word + '"] .sn-posts-sort::after'), word + ': the stylesheet draws its arrow');
 }
+assert.ok(/\.sn-posts-table \.sn-posts-sort:focus-visible \{[^}]*outline: 2px solid/.test(css), 'the header the keyboard is on has an outline');
 console.log('PASS: the Posts table says its sort direction');

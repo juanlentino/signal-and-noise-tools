@@ -315,6 +315,7 @@ if ( vv_require_fn( 'sn_prov_verify_send' ) ) {
 	ob_start();
 	sn_prov_verify_send();
 	$html_empty = ob_get_clean();
+	vv_true( 1 === preg_match( '#<code>git clone \S+\.git\ncd \S+\nnode verify\.mjs#', $html_empty ), 'the three commands of the standalone check stand on three lines, so a copy of them runs' );
 	vv_eq( 200, $GLOBALS['__vv_status'], 'send() with no query params still emits 200' );
 	vv_true( false !== strpos( $html_empty, 'data-note=""' ), 'no ?note= -> blank data-note' );
 	vv_true( false !== strpos( $html_empty, 'data-version="0"' ), 'no ?v= -> data-version="0"' );

@@ -362,9 +362,11 @@ ok( false !== strpos( $h, '<dt>Average depth reached</dt><dd>48%</dd>' ) && fals
 ok( false !== strpos( $h, '<dt>One page only</dt>' ), 'one page only, from the session rollup' );
 // 2026-10-11: the theme's phone rule (.wp-block-group h3 { 1.3rem !important })
 // made the column labels 20.8px on phones; the label size holds at every width.
+// Both rules are !important and the theme's sheet prints later, so an equal
+// selector loses: this one carries the div and wins in any order (2026-12-28).
 // $flat is the sheet with every theme name replaced by its fallback.
 $flat = (string) preg_replace( array( '/var\(--wp--custom--[\w-]+,([^()]*)\)/', '/calc\(([^()]*) \* 1\)/' ), '$1', (string) file_get_contents( __DIR__ . '/../assets/public-stats-front.css' ) );
-ok( 1 === preg_match( '/\.sn-public-stats h3\{[^}]*font-size:max\(\.72rem,11px\) !important/', $flat ), 'the column labels keep their size against the theme\'s phone h3 rule' );
+ok( 1 === preg_match( '/^div\.sn-public-stats h3\{font-size:max\(\.72rem,11px\) !important\}/m', $flat ), 'the column labels keep their size against the theme\'s phone h3 rule' );
 // 2026-10-11: How they read keeps the desktop's rows by key; an English label
 // reworded on the desktop would otherwise drop the row here without a sound.
 $__secsrc = (string) file_get_contents( __DIR__ . '/../inc/public-stats-sections.php' );

@@ -82,10 +82,11 @@ ok( true === $f['needs_permission'] && 0 === $f['events'] && array() === $f['by_
 $live_refusal = array( 'data' => null, 'errors' => array( array( 'message' => "zone '319c5233e47cb32fdb6de197eff034cc' does not have access to the path. Refer to this page for more details about access controls: https://developers.cloudflare.com/analytics/graphql-api/errors/", 'path' => array( 'viewer', 'zones', '0', 'firewallEventsAdaptiveGroups' ), 'extensions' => array( 'code' => 'authz', 'timestamp' => '2026-09-15T13:59:00Z' ) ) ) );
 $f = sn_cf_monitor_firewall_from( array( 'http' => 200, 'body' => $live_refusal, 'error' => '' ) );
 ok( true === $f['needs_permission'] && false === $f['available'], '"does not have access to the path" is a permission gap, not an error (the live refusal, 2026-09-15)' );
-// 14.9.2: two grants later the refusal read the same, and Cloudflare documents
-// none. The hint says exactly that, keeps the API's sentence, and the monitor
-// probes the account path rather than naming a fourth guess.
-ok( false !== strpos( sn_cf_monitor_permission_hint( 'firewall' ), 'plan' ) && false !== strpos( sn_cf_monitor_permission_hint( 'firewall' ), 'No grant' ) && false === strpos( sn_cf_monitor_permission_hint( 'firewall' ), 'Logs Read' ) && false !== strpos( sn_cf_monitor_permission_hint( 'zone' ), 'Zone › Analytics › Read' ), 'the firewall hint names the plan and says no grant changes it, naming no grant; the zone hint still names Analytics Read' );
+// 2026-12-28: the hint speaks of the one dataset the monitor asks for, the raw
+// event log, which the token reads with the permission of the zone reading.
+$fw_hint = sn_cf_monitor_permission_hint( 'firewall' );
+ok( false === strpos( (string) file_get_contents( __DIR__ . '/../inc/abilities-cloudflare-status.php' ), 'no grant changes' ), 'and the ability that carries the reading says the same' );
+ok( false !== strpos( $fw_hint, 'event log' ) && false !== strpos( $fw_hint, 'token is active' ) && false !== strpos( $fw_hint, 'Zone › Analytics › Read' ) && false === strpos( $fw_hint, 'grouped' ) && false === strpos( $fw_hint, 'Logs Read' ) && false !== strpos( sn_cf_monitor_permission_hint( 'zone' ), 'Zone › Analytics › Read' ), 'the firewall hint names the log the monitor asks for and the zone reading\'s permission, and no dataset it no longer asks for' );
 ok( false !== strpos( $f['error'], 'does not have access to the path' ), 'a refused firewall read keeps the API\'s own sentence' );
 // 15.0.1: the raw dataset, one row per event, groups here to the same shape.
 $fw_raw_ok = array( 'data' => array( 'viewer' => array( 'zones' => array( array( 'firewallEventsAdaptive' => array(

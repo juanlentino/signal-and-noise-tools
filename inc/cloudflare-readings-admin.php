@@ -134,7 +134,7 @@ function sn_admin_firewall_render() {
 			}
 		}
 		if ( 'raw' === (string) ( $f['dataset'] ?? '' ) ) {
-			echo '<p class="sn-field-helper">Read from the raw firewallEventsAdaptive dataset and grouped here; the grouped dataset is not on this zone\'s plan.</p>';
+			echo '<p class="sn-field-helper">Counted here from the raw Cloudflare event log (firewallEventsAdaptive).</p>';
 		}
 		echo '</div>';
 	} elseif ( ! empty( $f['needs_permission'] ) ) {

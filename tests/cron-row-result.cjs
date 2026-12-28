@@ -52,7 +52,7 @@ const el = (tag, cls, attrs, kids) => new Element(tag, cls, attrs, kids);
 const source = (name) => fs.readFileSync(path.join(__dirname, '..', 'assets', name), 'utf8');
 
 /** One row: `fired` is the cell's own text, `ago` its second line when a time is recorded. */
-async function press(cls, fired, ago, answer) {
+async function press(cls, fired, ago, answer, also) {
   const history = el('button', 'button-link sn-cron-history-toggle', { 'aria-expanded': 'true' }, [new Text('hide')]);
   const panel = el('div', 'sn-cron-history-panel', {}, [el('small', '', {}, [new Text('Loading history')])]);
   const lead = ago ? [new Text(fired), el('br'), el('small', '', {}, [new Text(ago)]), new Text(' ')] : [new Text(fired + ' ')];
@@ -62,6 +62,7 @@ async function press(cls, fired, ago, answer) {
   const document = el('html', '', {}, [el('table', '', { id: 'sn-cron-table' }, [el('tbody', '', {}, [row])])]);
   Object.assign(document, { readyState: 'complete', createElement: (tag) => el(tag), createTextNode: (text) => new Text(text) });
   const spoken = [];
+  const timers = [];
   const window = {
     document,
     wp: {
@@ -73,12 +74,13 @@ async function press(cls, fired, ago, answer) {
     sntConfirm: () => Promise.resolve(true),
     sntAbilityRun: () => answer(),
   };
-  const context = vm.createContext({ window, document, Promise, JSON, Math, Array, setTimeout: () => {}, console: { log: () => {} } });
+  const context = vm.createContext({ window, document, Promise, JSON, Math, Array, setTimeout: (fn, ms) => timers.push({ fn, ms }), console: { log: () => {} } });
   vm.runInContext(source('snt-status.js'), context);
   vm.runInContext(source('cron-dashboard.js'), context);
   row.querySelector(cls).on.click({ preventDefault: () => {} });
+  if (also) { await also(row); }
   await new Promise((done) => setImmediate(done));
-  return { cell, history, panel, actions, spoken, run: row.querySelector('.sn-cron-run-now') };
+  return { row, timers, unschedule: row.querySelector('.sn-cron-unschedule'), cell, history, panel, actions, spoken, run: row.querySelector('.sn-cron-run-now') };
 }
 
 (async () => {
@@ -99,5 +101,28 @@ async function press(cls, fired, ago, answer) {
   assert.ok(failed.actions.textContent.endsWith('Unschedule failed: offline'), 'a failed Unschedule says why in the row');
   const gone = await press('.sn-cron-unschedule', 'not recorded yet', '', () => Promise.resolve({ success: true, cleared: 1 }));
   assert.deepEqual(gone.spoken, ['a_hook unscheduled (1 event(s) cleared)'], 'an unscheduled event is spoken, since its row leaves');
+  assert.ok(gone.actions.textContent.endsWith('a_hook unscheduled (1 event(s) cleared)'), 'and is written in the row');
+  assert.ok(gone.unschedule.disabled && gone.run.disabled && gone.unschedule.textContent === 'Unschedule', 'neither button can be pressed again');
+  assert.equal(gone.timers.length, 1, 'one wait before the row leaves');
+  assert.ok(gone.timers[0].ms >= 4000 && gone.row.style.opacity !== '0', 'the row stays in full view for a few seconds, long enough to read');
+  gone.timers[0].fn();
+  assert.equal(gone.row.style.opacity, '0', 'then it fades');
+  gone.timers[1].fn();
+  assert.equal(gone.row.parentNode.childNodes.length, 0, 'and is removed');
+  // Run now, then Unschedule while the run is still on its way; either answer may come first.
+  const wait = () => new Promise((done) => setImmediate(done));
+  const ends = [{ ok: true, last_fired_formatted: '2026-12-24 12:00:00', elapsed_ms: 7.2 }, { success: true, cleared: 1 }];
+  for (const [first, second] of [[0, 1], [1, 0]]) {
+    const answers = [];
+    const both = await press('.sn-cron-run-now', 'not recorded yet', '', () => new Promise((done) => answers.push(done)), async (row) => {
+      await wait();
+      row.querySelector('.sn-cron-unschedule').on.click({ preventDefault: () => {} });
+      await wait();
+      answers[first](ends[first]);
+      await wait();
+      answers[second](ends[second]);
+    });
+    assert.ok(both.run.disabled && both.unschedule.disabled, (first ? 'the unschedule' : 'the run') + ' answers first: both buttons stay off while the row leaves');
+  }
   console.log('PASS: a cron row keeps its history and shows its result');
 })().catch((error) => { console.log('FAIL: ' + error.message); process.exit(1); });
