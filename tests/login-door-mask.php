@@ -100,6 +100,11 @@ foreach ( array(
 	ok( array( $out ) === $shown( array( $in ) ), "$in reads as $out" );
 }
 
+$GLOBALS['__rows'] = array( 'err_path' => array( $row( '*' ) ), 'err_path_status' => array( $row( '520 dynamic *', 3 ), $row( '503 - *', 2 ) ) );
+$star = snt_ability_edge_errors_summary();
+ok( array( $row( '520 dynamic /{text}', 3 ), $row( '503 - /{text}', 2 ) ) === $star['paths_by_status'], 'a request for "*" keeps its status and its cache answer, and reads as text' );
+ok( array( $row( '/{text}' ) ) === $star['paths'], 'as it does in the list of paths' );
+
 $today = array( 'day' => gmdate( 'Y-m-d' ) ); // the probes are counted per day.
 $GLOBALS['__rows'] = array(
 	'err_path'        => array( $row( '/notes/a/', 5, 50 ), $row( '/some words', 4, 40 ), $row( '/other words', 3, 30 ), $row( '/wp-includes/a b.php', 2 ) + $today, $row( '/wp-includes/c d.php' ) + $today ),

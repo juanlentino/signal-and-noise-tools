@@ -1,8 +1,9 @@
 <?php
 /**
- * WP 7.1 ability-execution lifecycle guard (forward-compat, v10.38.0).
+ * Ability-execution lifecycle guard (v10.38.0).
  *
- * WordPress 7.1 standardizes the ability execution pipeline with core hooks.
+ * Since 7.1, WordPress runs the ability execution pipeline with core hooks. The
+ * plugin needs a later version, so they are always there.
  * The lifecycle this file cares about is SIX hooks, not four — verified
  * directly against wp-includes/abilities-api/class-wp-ability.php's
  * execute(): three ACTIONS bracketing the call plus three FILTERS inside it
@@ -25,13 +26,12 @@
  * written against pre-release information and registered an
  * `add_action( 'wp_ability_invoked', …, 10, 3 )` as its timing start point.
  * That hook did not exist in the pre-release shape the v10.38.0 pass was
- * written against — final 7.1 does ship `wp_ability_invoked` (see the
- * inventory above), but this file never registered a handler on it, so the
- * registration was dead from the start regardless. It was inert pre-7.1
- * like everything else here, so nothing failed; and a handler on a hook
- * whose shape moved out from under it is just as silent as one on a hook
- * that never shipped. The visible symptom would have been a
- * `direct`-door telemetry row whose
+ * written against; final 7.1 does ship `wp_ability_invoked` (see the
+ * inventory above), and this file has no handler on it today. No released
+ * WordPress of that time fired the hooks this file had handlers on, so nothing
+ * failed; and a handler on a hook whose shape moved out from under it is just
+ * as silent as one on a hook that never shipped. The visible symptom would have
+ * been a `direct`-door telemetry row whose
  * latency_ms was a permanent, plausible-looking 0 (see the note on
  * sn_ability_guard_filter_execute_result). tests/abilities-lifecycle-guard.php
  * asserted the registration and passed — it could only ever confirm OUR side of

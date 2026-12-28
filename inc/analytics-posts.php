@@ -217,7 +217,8 @@ function sn_analytics_path_lifetime( $path ) {
  * become the positive statement "no analytics in this window".
  *
  * `visits` sums per-day distinct visitor-days -- visitor-days, not unique
- * visitors, the same unit sn_analytics_top_paths() reports.
+ * visitors -- with or without a page view (sn_analytics_top_paths() counts
+ * only those with one).
  *
  * @param string $path Site-relative path (either spelling).
  * @param string $from 'YYYY-MM-DD' inclusive.

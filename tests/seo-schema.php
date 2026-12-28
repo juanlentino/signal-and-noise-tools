@@ -165,7 +165,9 @@ if ( ! function_exists( 'sn_get_reading_time' ) ) {
 }
 if ( ! function_exists( 'get_posts' ) ) {
 	function get_posts( $args = array() ) {
-		return $GLOBALS['__ss']['recent_posts'];
+		$posts = $GLOBALS['__ss']['recent_posts'];
+		// As core: has_password false keeps only the posts without one.
+		return false === ( $args['has_password'] ?? null ) ? array_values( array_filter( $posts, static fn( $p ) => '' === (string) ( $p->post_password ?? '' ) ) ) : $posts;
 	}
 }
 if ( ! function_exists( 'get_site_icon_url' ) ) {
@@ -363,6 +365,12 @@ ss_true( false !== strpos( (string) ( $item0['@id'] ?? '' ), '#article' ), 'item
 ss_true( ! empty( $item0['url'] ) && ! empty( $item0['headline'] ), 'item has url + headline' );
 ss_eq( 'First', $item0['headline'] ?? null, 'first headline === stripped title' );
 ss_true( ! empty( $item0['datePublished'] ), 'item carries datePublished' );
+
+// The list names the notes without a password, numbered without a gap.
+$locked = new stdClass(); $locked->ID = 14; $locked->post_title = 'With a password'; $locked->post_password = 'x';
+$GLOBALS['__ss']['recent_posts'] = array( $p1, $locked, $p2 );
+$listed = sn_schema_collection_page()['mainEntity']['itemListElement'] ?? array();
+ss_eq( array( array( 1, 'First' ), array( 2, 'Second' ) ), array_map( static fn( $e ) => array( $e['position'], $e['item']['headline'] ), $listed ), 'the ItemList names only notes without a password' );
 
 // empty get_posts → mainEntity absent.
 $GLOBALS['__ss']['recent_posts'] = array();

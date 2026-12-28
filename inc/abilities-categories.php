@@ -8,7 +8,7 @@
  * registrations (in the per-feature inc/abilities-*.php files) can
  * cite a registered category. (5 since v4.1.3; `tools` added v4.6.0;
  * `analytics` added to stop the WP 6.9.0 _doing_it_wrong for
- * inc/abilities-analytics.php's 2 abilities — see below.)
+ * inc/abilities-analytics.php's abilities — see below.)
  *
  * WP_Abilities_Registry::register() checks `wp_has_ability_category()`. If
  * the category is not registered it calls _doing_it_wrong() and returns null,

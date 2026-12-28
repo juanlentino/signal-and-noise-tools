@@ -4,14 +4,13 @@
  * WRITE BOUNDARY.
  *
  * WHY NOT A HEALTH CHECK (this started as one, and that was the wrong shape):
- * the other 18 checks watch AMBIENT drift — external links rot, edge headers
+ * the health checks watch AMBIENT drift: external links rot, edge headers
  * change, the ledger's CI goes red. The world changes those underneath us, so
  * polling is the only way to see it. Generated page bodies are not ambient:
  * they change for exactly one reason, a write, which is an event we can
  * observe at the moment it happens. Polling up to 24h later for something
- * observable at source is strictly weaker, and a 19th entry on a list where
- * "18/18 passed" is already read as one glance costs attention that the
- * remaining checks need. So the contract is enforced where the write happens:
+ * observable at source is strictly weaker, and one more entry on a list that
+ * is already read as one glance costs attention that the other checks need. So the contract is enforced where the write happens:
  * a structurally broken body is REFUSED rather than stored and reported later.
  *
  * THE GAP THIS CLOSES: /resume, /now and /uses are built by sync engines and

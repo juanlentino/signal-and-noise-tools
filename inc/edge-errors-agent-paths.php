@@ -7,8 +7,8 @@
  * cloudflare-status) pass the reading through here: a page, a coded link and a
  * file in WordPress's own folders keep their name, every other path is printed
  * by snt_unmatched_clean_path(), which leaves plain words, and rows that come to
- * one path are added together. The admin screens and the alert mail read the
- * stored rows.
+ * one path are added together. The alerts watch prints the path of an alert the
+ * same way. The admin screens and the alert mail read the stored rows.
  *
  * @package SignalNoiseTools
  */
@@ -22,6 +22,7 @@ require_once __DIR__ . '/unmatched-paths-clean.php';
 
 /**
  * A stored path, or a stored value that ends in one ("<edge> <cache> <path>").
+ * The path is "*" when the request asked about the server and not about a page.
  *
  * As stored: the site's content, by the rule of the path rows, and a file that
  * exists in one of WordPress's own folders. The site's other routes (the REST
@@ -34,7 +35,7 @@ require_once __DIR__ . '/unmatched-paths-clean.php';
  */
 function snt_edge_agent_path( $value ) {
 	$value = (string) $value;
-	$head  = preg_match( '#^\d+ \S+ (?=/)#', $value, $m ) ? $m[0] : '';
+	$head  = preg_match( '#^\d+ \S+ (?=/|\*\z)#', $value, $m ) ? $m[0] : '';
 	$path  = substr( $value, strlen( $head ) );
 	if ( sn_path_is_served( sn_analytics_canonical_path( $path ), snt_arows_real_paths() )
 		|| ( preg_match( '#^/wp-(content|includes|admin)/#', $path ) && ! str_contains( $path, '..' ) && is_file( ABSPATH . $path ) ) ) {

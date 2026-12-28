@@ -131,6 +131,7 @@ ok( false !== strpos( $native, 'sn_edge_errors_reading(' ) && false !== strpos( 
 ok( false !== strpos( $classic, 'sn_edge_errors_range( $from, $to )' ), 'the classic Edge panel paints it, over its own range' );
 ok( false !== strpos( $ability, "'errors_5xx' => \$errors" ) && 2 === substr_count( $ability, "'errors_5xx' => \$errors" ), 'cloudflare-status carries it on BOTH returns, never_run included (the rollup does not depend on the monitor)' );
 ok( false !== strpos( $ability, "'errors_5xx' => array( 'type'" ), 'and declares it in the output schema' );
+ok( str_contains( $ability, 'blank when no such day is stored' ) && ! str_contains( $ability, 'one-shot' ), 'an empty honest_from is explained by what is stored' );
 
 echo "\nGroup 4: Early Hints lookups are not errors (17.9.3)\n";
 $ana_src = (string) file_get_contents( $root . '/inc/edge-analytics.php' );

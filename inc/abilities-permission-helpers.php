@@ -12,7 +12,7 @@
  * one of the named functions below as a string callable, so a single
  * permission-rule audit reads from one place.
  *
- * All 4 helpers preserve byte-identical semantics to the closures they
+ * The helpers preserve byte-identical semantics to the closures they
  * replaced. The `isset()` checks on `$input` are intentional: the
  * input_schema fires *before* the permission_callback (verified against
  * WordPress/abilities-api `includes/abilities-api.php` trunk 2026-05-17).

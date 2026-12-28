@@ -12,6 +12,7 @@ if ( ! function_exists( 'wp_parse_url' ) ) { function wp_parse_url( $u, $c = -1 
 if ( ! function_exists( '__' ) ) { function __( $t, $d = '' ) { return $t; } }
 if ( ! function_exists( 'home_url' ) ) { function home_url( $p = '' ) { return 'https://juanlentino.com' . $p; } }
 if ( ! function_exists( 'add_action' ) ) { function add_action() { return true; } }
+function remove_action() { return true; }
 if ( ! function_exists( 'wp_strip_all_tags' ) ) { function wp_strip_all_tags( $s ) { return strip_tags( (string) $s ); } }
 if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false ) { return $GLOBALS['__options'][ $k ] ?? $d; } }
 if ( ! function_exists( 'update_option' ) ) { function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; } }
@@ -52,7 +53,7 @@ class Test_WPDB {
 	public $query_result = 0; // rows a write statement reports as changed.
 	public function query( $s ) { $this->queries[] = $s; return $this->query_result; }
 	public $count = null; // what SELECT COUNT(*) answers; null falls back to $var.
-	public function get_var( $s ) { $this->queries[] = $s; return ( null !== $this->count && false !== stripos( $s, 'COUNT(*)' ) ) ? $this->count : $this->var; }
+	public function get_var( $s ) { $this->queries[] = $s; return false !== stripos( $s, 'COUNT(*)' ) ? ( $this->count ?? $this->var ?? 0 ) : $this->var; }
 	public function get_results( $s, $o = 'OBJECT' ) { $this->queries[] = $s; return $this->rows; }
 	public function get_charset_collate() { return ''; }
 	public $cols = array(); // what SHOW COLUMNS answers.
@@ -252,8 +253,9 @@ ok( 'citation_forget_none' === sn_handle_citation_forget( array( 'claim' => '3' 
 echo "\nowner approval\n";
 $has = function_exists( 'sn_cit_set_approved' );
 $src = (string) file_get_contents( __DIR__ . '/../inc/citations-store.php' );
-ok( 1 === preg_match( "/const SN_CIT_DB_VERSION\s+= '3';/", $src ), 'the schema version is 3, so the live table runs dbDelta and gains the columns' );
+ok( 1 === preg_match( "/const SN_CIT_DB_VERSION\s+= '4';/", $src ), 'the schema version is 4, so the live table runs dbDelta and gains the columns' );
 ok( false !== strpos( $src, "approved_tier VARCHAR(20) NOT NULL DEFAULT ''," ), 'the table has an approved_tier column, empty until the owner approves: it holds the tier the owner approved' );
+ok( false !== strpos( $src, 'failed_checks SMALLINT UNSIGNED NULL DEFAULT NULL,' ), 'the table has a failed_checks column that is NULL for a row stored before it: not known, so the claim stays' );
 ok( false !== strpos( $src, 'approved TINYINT(1) NOT NULL DEFAULT 0,' ), 'the table has an approved column that defaults to 0: a new row and an existing row both start hidden' );
 reset_db();
 sn_cit_record( 'https://example.com/new', 'https://juanlentino.com/notes/x/', 42 );
@@ -294,7 +296,10 @@ if ( $guarded ) { sn_cit_maybe_install(); }
 ok( $guarded && 2 === $GLOBALS['__dbdelta'], '...so the next request runs the install again' );
 $GLOBALS['wpdb']->cols = array( 'id', 'tier', 'approved', 'approved_tier' );
 if ( $guarded ) { sn_cit_maybe_install(); }
-ok( $guarded && SN_CIT_DB_VERSION === $GLOBALS['__options'][ SN_CIT_DB_VERSION_OPT ] && false !== strpos( end( $GLOBALS['wpdb']->queries ), 'SHOW COLUMNS FROM ' . sn_cit_table() ), 'both columns present: the version is recorded, read from SHOW COLUMNS' );
+ok( $guarded && 3 === $GLOBALS['__dbdelta'] && '1' === $GLOBALS['__options'][ SN_CIT_DB_VERSION_OPT ], '...and the same while failed_checks is absent' );
+$GLOBALS['wpdb']->cols[] = 'failed_checks';
+if ( $guarded ) { sn_cit_maybe_install(); }
+ok( $guarded && SN_CIT_DB_VERSION === $GLOBALS['__options'][ SN_CIT_DB_VERSION_OPT ] && false !== strpos( end( $GLOBALS['wpdb']->queries ), 'SHOW COLUMNS FROM ' . sn_cit_table() ), 'every column present: the version is recorded, read from SHOW COLUMNS' );
 $n = $GLOBALS['__dbdelta']; $q = count( $GLOBALS['wpdb']->queries );
 if ( $guarded ) { sn_cit_maybe_install(); }
 ok( $guarded && $n === $GLOBALS['__dbdelta'] && $q === count( $GLOBALS['wpdb']->queries ), 'a current version costs init no query at all' );

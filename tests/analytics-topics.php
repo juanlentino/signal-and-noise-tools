@@ -87,6 +87,7 @@ $GLOBALS['wpdb']->queries = array();
 $rows = sn_analytics_topic_totals( '2026-07-01', '2026-07-30' );
 ok( 1 === count( $GLOBALS['wpdb']->queries ), 'ONE bounded query covers every member path' );
 $q = $GLOBALS['wpdb']->queries[0];
+ok( str_contains( $q, 'SUM(COALESCE(pageview_visits, visits)) AS visits' ), 'visits are counted as in the Top pages list: with a page view, or all of a day stored without that figure' );
 ok( false !== strpos( $q, "'2026-07-01'" ) && false !== strpos( $q, "'2026-07-30'" ) && false !== strpos( $q, "'human'" ), 'query is window-bounded and human-classed' );
 ok( is_array( $rows ) && 2 === count( $rows ), 'two topics return' );
 ok( 'metadata · royalties' === $rows[0]['label'] && 90 === $rows[0]['views'] && 40 === $rows[0]['visits'], 'views-descending: the 90-view topic leads' );

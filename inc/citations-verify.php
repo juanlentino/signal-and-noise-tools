@@ -31,6 +31,20 @@ const SN_CIT_CRON_HOOK  = 'sn_citations_verify_batch';
 const SN_CIT_MAX_BYTES  = 512000; // a citing page is prose; half a megabyte is generous.
 
 /**
+ * Rename the Content-Encoding header of a raw response, so core does not decode the
+ * page: it is taken as cURL hands it over, at most SN_CIT_MAX_BYTES of it. Only the
+ * header block is changed. Pure.
+ *
+ * @param string $response Headers and body, by reference.
+ * @return void
+ */
+function sn_cit_mark_decoded( &$response ) {
+	$parts    = explode( "\r\n\r\n", (string) $response, 2 );
+	$parts[0] = preg_replace( '/^content-encoding:/mi', 'X-Decoded-Encoding:', $parts[0] );
+	$response = implode( "\r\n\r\n", $parts );
+}
+
+/**
  * Fetch a URL with the guard applied on every hop, within the site it names.
  *
  * @param string $url
@@ -54,6 +68,7 @@ function sn_cit_fetch( $url ) {
 		if ( ! $host || sn_ssrf_host_blocked( $host ) ) {
 			return $out; // fails closed: unresolvable or internal is not fetched.
 		}
+		add_action( 'requests-requests.before_parse', 'sn_cit_mark_decoded' );
 		$res = wp_safe_remote_get(
 			$next,
 			array(
@@ -63,6 +78,7 @@ function sn_cit_fetch( $url ) {
 				'user-agent'  => 'signal-and-noise-citation-verifier (+' . home_url( '/' ) . ')',
 			)
 		);
+		remove_action( 'requests-requests.before_parse', 'sn_cit_mark_decoded' );
 		if ( is_wp_error( $res ) ) {
 			return $out;
 		}
@@ -164,7 +180,8 @@ function sn_cit_verify_row( $row ) {
 /**
  * Cron batch. Bounded so a burst of claims cannot turn one cron tick into a
  * crawl of the open web. Anyone may name a source, so sources are read only over
- * a connection the guard can pin; without one the claims wait, unchecked.
+ * a connection the guard can pin; without one the claims wait, unchecked. The old
+ * claims that never verified leave first, so that does not wait for the checks.
  *
  * @param int $limit
  * @return int Rows adjudicated.
@@ -173,6 +190,7 @@ function sn_cit_verify_batch( $limit = 10 ) {
 	if ( ! sn_ssrf_pinning_available() ) {
 		return 0;
 	}
+	sn_cit_remove_old();
 	$rows = sn_cit_due_for_check( (int) $limit );
 	foreach ( $rows as $row ) {
 		sn_cit_verify_row( $row );

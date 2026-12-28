@@ -1,7 +1,7 @@
 <?php
 /**
  * Tests: a citing page is credited to the site it is on, and pages are fetched
- * over a pinned connection.
+ * over a pinned connection and decoded once.
  *
  * Run: php tests/citations-credit.php
  */
@@ -33,6 +33,26 @@ $GLOBALS['pin'] = false;
 ok( 0 === sn_cit_verify_batch() && array() === $GLOBALS['asked'] && null === row( 'any' )->last_checked_gmt, 'where the pin cannot be set, the run asks for no page and marks no claim as checked' );
 $GLOBALS['pin'] = true;
 ok( 1 === sn_cit_verify_batch() && 'verified' === row( 'any' )->tier, 'where it can, the same claim is checked' );
+
+echo "\nGroup: a page is decoded once\n";
+const PARSE = 'requests-requests.before_parse';
+fresh();
+claim( 'packed', 1, null );
+$GLOBALS['web'] = array( 'https://packed.example/p' => static function () { $GLOBALS['during'][] = $GLOBALS['hooks'][ PARSE ] ?? null; return array( 301, '', 'https://www.packed.example/p' ); }, 'https://www.packed.example/p' => static function () { $GLOBALS['during'][] = $GLOBALS['hooks'][ PARSE ] ?? null; return new No_Answer(); } );
+sn_cit_verify_batch();
+$once = $GLOBALS['during'][0];
+ok( is_callable( $once ) && array( $once, $once ) === $GLOBALS['during'] && ! isset( $GLOBALS['hooks'][ PARSE ] ), 'each request for a page has the step before core reads the answer, and it is off again after it' );
+foreach ( array(
+	'a coded page'                    => array( "HTTP/1.1 200 OK\r\ncontent-ENCODING: gzip\r\nContent-Type: text/html\r\n\r\n", false ),
+	'one whose value is on two lines' => array( "HTTP/1.1 200 OK\r\nContent-Encoding:\r\n gzip\r\nContent-Type: text/html\r\n\r\n", false ),
+	'one that is not coded'           => array( "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nVary: Content-Encoding\r\n\r\n", true ),
+) as $name => list( $head, $same ) ) {
+	$body   = "one\r\n\r\nContent-Encoding: two";
+	$answer = $head . $body;
+	if ( $once ) { $once( $answer ); }
+	list( $read, $rest ) = explode( "\r\n\r\n", $answer, 2 );
+	ok( 0 === preg_match( '/^content-encoding:/mi', $read ) && false !== strpos( $read, "\r\nContent-Type: text/html" ) && $rest === $body && ( ! $same || $answer === $head . $body ), "$name: core is given no encoding, and the rest as it came" );
+}
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -19,10 +19,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/citations-expiry.php'; // sn_cit_count_check(), sn_cit_remove_old().
+require_once __DIR__ . '/mcp/mcp-rw-lock.php';  // sn_mcp_rw_alone(): one new claim at a time.
+
 const SN_CIT_TABLE          = 'sn_citations';
-const SN_CIT_DB_VERSION     = '3'; // 2: the approved column. 3: approved_tier.
+const SN_CIT_DB_VERSION     = '4'; // 2: the approved column. 3: approved_tier. 4: failed_checks.
 const SN_CIT_DB_VERSION_OPT = 'sn_citations_db_version';
-const SN_CIT_UNVERIFIED_CAP = 2000; // the most unverified claims the public inbox may hold at once.
+const SN_CIT_UNVERIFIED_CAP = 2000; // at this many unverified claims that can still leave by themselves, a new claim is refused.
+const SN_CIT_RECHECK_DAYS   = 7;    // days after a check until the claim is due again.
 
 /** @return string The prefixed table name. */
 function sn_cit_table() {
@@ -56,6 +60,8 @@ function sn_cit_install() {
 	// approved is the owner's choice to show a citation on its note; 0 until made.
 	// approved_tier is the tier the row had when the owner approved it: a row is
 	// public only while its tier is still that one.
+	// failed_checks counts the checks of a claim that has not verified yet. NULL,
+	// as for every row stored before it: verified once, or not known.
 	$sql = "CREATE TABLE {$table} (
 		id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 		pair_hash CHAR(40) NOT NULL,
@@ -69,6 +75,7 @@ function sn_cit_install() {
 		last_status SMALLINT UNSIGNED NOT NULL DEFAULT 0,
 		approved TINYINT(1) NOT NULL DEFAULT 0,
 		approved_tier VARCHAR(20) NOT NULL DEFAULT '',
+		failed_checks SMALLINT UNSIGNED NULL DEFAULT NULL,
 		PRIMARY KEY (id),
 		UNIQUE KEY pair_hash (pair_hash),
 		KEY target_post_id (target_post_id),
@@ -79,10 +86,10 @@ function sn_cit_install() {
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 	}
 	dbDelta( $sql );
-	// The version is recorded only once the approval columns are really there,
+	// The version is recorded only once the added columns are really there,
 	// so a column add that did not land is tried again on the next request.
 	$columns = (array) $wpdb->get_col( "SHOW COLUMNS FROM {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-	if ( array() === array_diff( array( 'approved', 'approved_tier' ), $columns ) ) {
+	if ( array() === array_diff( array( 'approved', 'approved_tier', 'failed_checks' ), $columns ) ) {
 		update_option( SN_CIT_DB_VERSION_OPT, SN_CIT_DB_VERSION );
 	}
 }
@@ -114,11 +121,33 @@ function sn_cit_record( $source, $target, $post_id = 0 ) {
 	if ( $existing ) {
 		return 'exists';
 	}
-	// The public inbox can only add `unverified` rows, so their count is what a
-	// flood grows. Past the cap a NEW claim is refused (the endpoint answers 429);
-	// a re-ping of a known pair above still answers 'exists'.
-	$unverified = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE tier = 'unverified'" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-	if ( $unverified >= SN_CIT_UNVERIFIED_CAP ) {
+	// Counted and written under one lock, so claims that overlap stay within the cap.
+	return sn_mcp_rw_alone( SN_CIT_TABLE, 'sn_cit', static fn( $held, $answered ) => $answered ? sn_cit_insert_claim( $hash, $source, $target, $post_id ) : 'capped' );
+}
+
+/**
+ * Store a new claim when the inbox has a place for it. For sn_cit_record(), which
+ * holds the lock.
+ *
+ * @param string $hash    The pair's identity.
+ * @param string $source
+ * @param string $target
+ * @param int    $post_id
+ * @return string 'created' | 'exists' | 'capped'
+ */
+function sn_cit_insert_claim( $hash, $source, $target, $post_id ) {
+	global $wpdb;
+	$table = sn_cit_table();
+	// The public inbox adds claims that have not verified yet, so their count is
+	// what a flood grows. Past the cap, or when they cannot be counted, a NEW claim
+	// is refused (the endpoint answers 429); a re-ping of a known pair still
+	// answers 'exists'. A claim that stays for good (sn_cit_remove_old()) is not
+	// counted, so every place in the count can come free again.
+	$unverified = $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE tier = 'unverified' AND failed_checks IS NOT NULL" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( null === $unverified ) {
+		return 'capped';
+	}
+	if ( (int) $unverified >= SN_CIT_UNVERIFIED_CAP ) {
 		error_log( '[sn-cit] unverified cap reached (' . $unverified . ' rows); refusing a new claim from ' . (string) wp_parse_url( $source, PHP_URL_HOST ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		return 'capped';
 	}
@@ -135,6 +164,7 @@ function sn_cit_record( $source, $target, $post_id = 0 ) {
 			'target_post_id' => (int) $post_id,
 			'tier'           => 'unverified',
 			'first_seen_gmt' => gmdate( 'Y-m-d H:i:s' ),
+			'failed_checks'  => 0,
 		)
 	);
 	if ( false === $inserted ) {
@@ -144,8 +174,8 @@ function sn_cit_record( $source, $target, $post_id = 0 ) {
 }
 
 /**
- * Store that a claim has had its turn, before its page is asked for: whatever
- * happens to the rest of the check, the queue moves on.
+ * Store that a claim has had its turn, and count the check, before its page is
+ * asked for: whatever happens to the rest of the check, the queue moves on.
  *
  * @param int $id Row id.
  * @return void
@@ -153,12 +183,15 @@ function sn_cit_record( $source, $target, $post_id = 0 ) {
 function sn_cit_mark_checked( $id ) {
 	global $wpdb;
 	$wpdb->update( sn_cit_table(), array( 'last_checked_gmt' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+	sn_cit_count_check( $id );
 }
 
 /**
  * Write a verdict. The ONLY place tier is persisted. It writes nothing else of
  * the owner's: whether a citation is shown is sn_cit_set_approved()'s alone.
- * A title the column cannot hold is left out, and the verdict is stored.
+ * A title the column cannot hold is left out, and the verdict is stored. A
+ * verdict that verifies the claim marks it to stay, in the same write
+ * (inc/citations-expiry.php).
  *
  * @param int         $id
  * @param string      $tier   One of SN_CIT_TIERS.
@@ -178,6 +211,9 @@ function sn_cit_update_verdict( $id, $tier, $status = 0, $title = null ) {
 		'last_checked_gmt' => gmdate( 'Y-m-d H:i:s' ),
 	);
 	$where = array( 'id' => (int) $id );
+	if ( sn_cit_tier_is_public( $tier ) ) {
+		$set['failed_checks'] = null;
+	}
 	if ( null !== $title && false !== $wpdb->update( sn_cit_table(), $set, $where ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		return true;
 	}
@@ -312,7 +348,7 @@ function sn_cit_forgettable_all() {
  * @param int $stale_days
  * @return array<int,object>
  */
-function sn_cit_due_for_check( $limit = 10, $stale_days = 7 ) {
+function sn_cit_due_for_check( $limit = 10, $stale_days = SN_CIT_RECHECK_DAYS ) {
 	global $wpdb;
 	$table = sn_cit_table();
 	// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $table is a

@@ -172,7 +172,7 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 			return array( 'result' => sn_mcp_error_result( 'Permission denied for ' . $slug ) );
 		}
 
-		// v10.38.0 (WP 7.1 prep): bracket execute() with the MCP-dispatch depth
+		// v10.38.0: bracket execute() with the MCP-dispatch depth
 		// flag so the wp_ability_* lifecycle observers in
 		// inc/abilities-lifecycle-guard.php stand down: this wrapper already
 		// records telemetry + rw audit for the call; without the flag every MCP

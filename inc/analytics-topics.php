@@ -71,7 +71,7 @@ function sn_analytics_topic_totals( $from, $to ) {
 	global $wpdb;
 	$paths        = array_keys( $all_paths );
 	$placeholders = implode( ',', array_fill( 0, count( $paths ), '%s' ) );
-	$sql          = "SELECT path, SUM(views) AS views, SUM(visits) AS visits FROM {$wpdb->prefix}sn_analytics_daily WHERE day BETWEEN %s AND %s AND class = %s AND path IN ($placeholders) GROUP BY path"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders only; values ride prepare below.
+	$sql          = "SELECT path, SUM(views) AS views, SUM(COALESCE(pageview_visits, visits)) AS visits FROM {$wpdb->prefix}sn_analytics_daily WHERE day BETWEEN %s AND %s AND class = %s AND path IN ($placeholders) GROUP BY path"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- placeholders only; values ride prepare below.
 	$results      = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( (string) $from, (string) $to, 'human' ), $paths ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- prepared one line up.
 	if ( ! is_array( $results ) || '' !== (string) $wpdb->last_error ) {
 		return null; // A failed read is UNKNOWN — never dressed as an empty window.

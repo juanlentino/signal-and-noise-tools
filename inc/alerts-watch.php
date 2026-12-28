@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/unmatched-paths-clean.php'; // snt_unmatched_clean_path().
+require_once __DIR__ . '/edge-errors-agent-paths.php'; // snt_edge_agent_path().
 
 /**
  * Watch: ripe while an alert was mailed in the last 24 hours, or the last
@@ -35,10 +35,10 @@ function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 		return implode( ',', $ids );
 	};
 	// The note's form of a key (kind|path|day). A path can come from outside the
-	// site, so it prints as the unmatched-paths report prints one; cache holds
-	// this plugin's own words there and prints as stored.
+	// site, so one of the site's own addresses prints as stored and any other path
+	// cleaned; cache holds this plugin's own words there and prints as stored.
 	$said = static function ( array $ids ) {
-		$path = static fn( $m ) => $m[1] . rtrim( snt_unmatched_clean_path( $m[2] ), '/' ) . ( str_ends_with( $m[2], '/' ) ? '/' : '' ) . $m[3];
+		$path = static fn( $m ) => $m[1] . rtrim( snt_edge_agent_path( $m[2] ), '/' ) . ( str_ends_with( $m[2], '/' ) ? '/' : '' ) . $m[3];
 		return implode( ', ', array_map( static fn( $id ) => snt_alerts_clean( preg_replace_callback( '~^(?!cache\|)([^|]*\|)(.+)(\|[^|]*)$~Ds', $path, (string) $id ) ), $ids ) );
 	};
 	if ( 'read_failed' === ( $last['state'] ?? '' ) ) {

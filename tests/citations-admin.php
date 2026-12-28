@@ -24,6 +24,7 @@ $zero['never_checked'] = 0;
 $s = sn_cit_summary_sentence( $zero );
 ok( false !== stripos( $s, 'No citations recorded' ), 'an empty graph says so plainly' );
 ok( false !== stripos( $s, 'measured zero' ), 'and states it is a MEASURED zero, not an unread inbox' );
+ok( false === stripos( $s, 'sent' ), '...and nothing about claims that came in before: they can leave by themselves' );
 
 // ── the tally names every bucket, always ────────────────────────────────────
 $c = array( 'verified' => 2, 'unattributed' => 1, 'asserted' => 1, 'unverified' => 3, 'never_checked' => 3 );
@@ -159,7 +160,7 @@ $wpdb->rows = array();
 ob_start();
 sn_admin_render_citations_section();
 $empty = ob_get_clean();
-ok( false !== strpos( $empty, 'Nothing to list yet.' ) && false === strpos( $empty, '<table' ), 'an empty graph says so inside the fieldset and prints no table' );
+ok( false !== strpos( $empty, 'Nothing to list.' ) && false === strpos( $empty, '<table' ), 'an empty graph says so inside the fieldset and prints no table' );
 ok( 4 === substr_count( $empty, '<div class="sn-glance-card"' ), 'the four cards still paint at zero' );
 
 echo "\nthe pure helpers\n";

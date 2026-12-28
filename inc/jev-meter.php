@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/mcp/mcp-rw-lock.php'; // sn_mcp_rw_alone(), sn_mcp_rw_stored_log().
+
 const SN_JEV_METER_OPTION       = 'sn_jev_meter';
 const SN_JEV_METER_CYCLES       = 12;
 const SN_JEV_PRICE_PER_M_INPUT  = 0.042; // USD per million input tokens; output is free (docs.typesafe.ai, read 2026-09-18)
@@ -67,12 +69,28 @@ function sn_jev_price( $input_tokens ) {
 /**
  * Record one request. Called by sn_jev_ask() for every call that reached
  * the connector: a paid answer, a cache hit (cached, free), or a failure
- * (counted, no tokens).
+ * (counted, no tokens). One request at a time, on the meter as it is stored now.
  */
 function sn_jev_meter_record( $feature, $input_tokens, $output_tokens = 0, $cached = false, $failed = false ) {
+	sn_mcp_rw_alone(
+		SN_JEV_METER_OPTION,
+		'options',
+		static function () use ( $feature, $input_tokens, $output_tokens, $cached, $failed ) {
+			$roll = sn_mcp_rw_stored_log( SN_JEV_METER_OPTION );
+			if ( null !== $roll ) { // Without an answer from the database the stored meter stays as it is.
+				update_option( SN_JEV_METER_OPTION, sn_jev_meter_add( $roll, $feature, $input_tokens, $output_tokens, $cached, $failed ), false );
+			}
+		}
+	);
+}
+
+/**
+ * The meter with one request more. PURE given the cycle.
+ *
+ * @return array
+ */
+function sn_jev_meter_add( array $roll, $feature, $input_tokens, $output_tokens, $cached, $failed ) {
 	$feature = in_array( (string) $feature, SN_JEV_FEATURES, true ) ? (string) $feature : 'other';
-	$roll    = get_option( SN_JEV_METER_OPTION, array() );
-	$roll    = is_array( $roll ) ? $roll : array();
 	$key     = sn_jev_cycle()['key'];
 	$row     = isset( $roll[ $key ][ $feature ] ) && is_array( $roll[ $key ][ $feature ] ) ? $roll[ $key ][ $feature ] : array( 'requests' => 0, 'cached' => 0, 'failed' => 0, 'input_tokens' => 0, 'output_tokens' => 0, 'cost' => 0.0 );
 	$row['requests']++;
@@ -90,7 +108,7 @@ function sn_jev_meter_record( $feature, $input_tokens, $output_tokens = 0, $cach
 		ksort( $roll );
 		$roll = array_slice( $roll, -SN_JEV_METER_CYCLES, null, true );
 	}
-	update_option( SN_JEV_METER_OPTION, $roll, false );
+	return $roll;
 }
 
 /**

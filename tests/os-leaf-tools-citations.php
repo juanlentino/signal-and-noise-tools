@@ -101,7 +101,7 @@ ok( snt_leaf_names( $classic ) === snt_leaf_names( $kit ) && array() === snt_lea
 ok( snt_leaf_actions( $classic ) === snt_leaf_actions( $kit ) && array() === snt_leaf_actions( $kit ), 'no sn_action in either' );
 ok( array() === snt_leaf_classic_markers( $kit ), 'no wp-admin markup: ' . implode( ',', snt_leaf_classic_markers( $kit ) ) );
 ok( false !== strpos( $classic, 'No citations recorded' ) && false !== strpos( $kit, 'No citations recorded' ), 'empty state: both say "No citations recorded"' );
-ok( false !== strpos( $kit, 'Nothing to list yet' ), 'empty state: the no-rows sentence is printed' );
+ok( false !== strpos( $kit, 'Nothing to list.' ), 'empty state: the no-rows sentence is printed' );
 foreach ( SN_CIT_TIERS as $tier ) {
 	ok( false !== strpos( $kit, '<os-stat value="0" label="' . $tier . '"' ), "empty state: the $tier glance card reads 0" );
 }

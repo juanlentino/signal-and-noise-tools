@@ -251,7 +251,7 @@ function sn_health_skipped_checks( $scan ) {
  * way, through here.
  *
  * The scan itself is never mutated: callers get a copy, and the full envelope
- * stays available for anything that genuinely wants all 21 checks.
+ * stays available for anything that genuinely wants every check.
  *
  * @param array|null $scan
  * @param string     $surface
@@ -282,7 +282,7 @@ function sn_health_scan_for_surface( $scan, $surface = 'health' ) {
  * "health findings" wherever it is asked, and a new consumer is correct
  * without having to know this history. Anything that genuinely wants the whole
  * envelope reads $scan['checks'] directly — sn_health_run_scan() still returns
- * all 21 checks and the MCP envelope is unchanged.
+ * every check and the MCP envelope is unchanged.
  *
  * Narrowing is idempotent, so a caller that already scoped (the Health tab)
  * loses nothing by passing a scoped scan in.

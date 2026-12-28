@@ -80,6 +80,7 @@ function snt_ability_get_analytics_top_content( $input ) {
 		'to'            => $to,
 		'class'         => $class,
 		'search_window' => null !== $gsc && isset( $gsc['window'] ) ? $gsc['window'] : null,
+		'viewless_visits' => sn_analytics_range_totals( $from, $to, $class )['viewless_visits'] ?? null, // the summary's own figure.
 		'pages'         => $pages,
 	);
 }

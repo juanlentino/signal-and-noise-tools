@@ -29,6 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_has_password().
 require_once __DIR__ . '/sn-apply/active-content.php'; // snt_sn_apply_splice_active_error(), used by the apply below.
 
 // v4.2.0 PROMPT DESIGN (D-09): paired with inc/health-checks.php's
@@ -216,7 +217,7 @@ function snt_ai_drift_suggest_impl( $post_id, $phrase, $position, $context_snipp
 	$phrase   = (string) $phrase;
 
 	$post = get_post( $post_id );
-	if ( ! $post || '' !== (string) ( $post->post_password ?? '' ) ) {
+	if ( ! $post || sn_post_has_password( $post ) ) {
 		return new WP_Error( 'snt_ai_post_not_found', __( 'Post not found, or it has a password: that text is not sent to the AI.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 	}
 

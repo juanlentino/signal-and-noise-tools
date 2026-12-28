@@ -85,6 +85,24 @@
 		}
 	}
 
+	// Why a worker's row has no version or no tag beside it, as a sentence. The
+	// keys are the reasons inc/deploy-workers-*-parts.php sends; one that is not
+	// here is shown as it came.
+	var WORKER_REASONS = {
+		'no-endpoint':   'This worker has no address to read its version from.',
+		'blocked':       'The plugin does not read a version from this worker\'s address.',
+		'network':       'No answer came from this worker\'s address.',
+		'bad-response':  'The answer from this worker\'s address could not be read.',
+		'wrong-worker':  'Another worker answered at this worker\'s address.',
+		'no-version':    'The answer from this worker\'s address has no version in it.',
+		'no GitHub tag': 'No version tag of this worker is known from GitHub.',
+		'warming':       'This worker\'s version has not been read yet.',
+	};
+	function workerReason( reason ) {
+		var http = /^http-(\d+)$/.exec( reason || '' );
+		return http ? 'This worker\'s address answered HTTP ' + http[ 1 ] + ', so no version was read.' : ( WORKER_REASONS[ reason ] || reason || '' );
+	}
+
 	function clearChildren( node ) {
 		while ( node.firstChild ) { node.removeChild( node.firstChild ); }
 	}
@@ -240,9 +258,9 @@
 					skews.push( ( w.label || w.id || 'worker' ) + ' contract ' + ( w.contract_live || '?' ) + '; this plugin expects ' + ( w.contract_expected || '?' ) + '.' );
 				}
 				versionRow( fleet.grid, w.label || w.id || 'worker',
-					( w.live && w.live !== 'unprobeable' ) ? w.live : 'not read',
+					w.live || 'not read',
 					stateGlyph( stale ? 'unknown' : ( mismatch ? 'behind' : ( w.state || 'unknown' ) ) ),
-					w.reason || ( mismatch ? 'The worker and this plugin disagree on the remote contract; deploy the side that is behind.' : '' ) || ( hasContract ? 'contract ' + w.contract_live + ' matches this plugin' : '' ) || ( w.live === 'unprobeable' ? 'no version route to probe' : '' ) );
+					workerReason( w.reason ) || ( mismatch ? 'The worker and this plugin disagree on the remote contract; deploy the side that is behind.' : '' ) || ( hasContract ? 'contract ' + w.contract_live + ' matches this plugin' : '' ) );
 			} );
 			skews.forEach( function( text ) {
 				fleet.box.appendChild( el( 'p', { style: 'margin:6px 0 0;font-size:11px;line-height:1.4;color:#d29922;', text: text } ) );

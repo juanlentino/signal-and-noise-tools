@@ -286,7 +286,7 @@ ok( 202 === sn_status_of( burst( 'https://SPAM2.example/p', '192.0.2.200' ) ), '
 $GLOBALS['__transients'] = array();
 $GLOBALS['__record_result'] = 'capped';
 $r = post( 'https://example.com/p', $good_target );
-ok( 429 === sn_status_of( $r ) && 'sn_cit_inbox_full' === $r->get_error_code(), 'a store at the unverified cap answers a named 429, not a 400 and not a false 202' );
+ok( 429 === sn_status_of( $r ) && 'sn_cit_inbox_full' === $r->get_error_code() && 'the citation inbox takes no new claim right now; try again later' === $r->get_error_message(), 'a store at the unverified cap answers a named 429, not a 400 and not a false 202' );
 $GLOBALS['__record_result'] = 'created';
 $GLOBALS['__transients'] = array( 'sn_cit_rl_' . md5( 'ip|198.51.100.9' ) => array( 'n' => 10, 'until' => time() - 1 ) );
 ok( 202 === sn_status_of( burst( 'https://late.example/p', '198.51.100.9' ) ), 'an expired window lets the sender back in' );

@@ -22,6 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/../mcp/mcp-rw-lock.php'; // sn_mcp_rw_alone(), sn_mcp_rw_stored_log().
+
 /**
  * Record one AI call's token usage to the capped FIFO log option.
  *
@@ -82,11 +84,7 @@ function snt_ai_record_usage( $feature, $model, $result ) {
 		? snt_ai_cache_obs_take( $prompt_t, $completion_t )
 		: null;
 
-	$log = get_option( SN_AI_USAGE_LOG_OPT, array() );
-	if ( ! is_array( $log ) ) {
-		$log = array();
-	}
-	$log[] = array(
+	$entry = array(
 		'ts'           => time(),
 		'feature'      => (string) $feature,
 		'model'        => (string) $model,
@@ -100,10 +98,19 @@ function snt_ai_record_usage( $feature, $model, $result ) {
 		'cache_write'  => is_array( $split ) ? (int) $split['cache_write'] : null,
 		'cache_read'   => is_array( $split ) ? (int) $split['cache_read'] : null,
 	);
-	if ( count( $log ) > SN_AI_USAGE_LOG_CAP ) {
-		$log = array_slice( $log, -SN_AI_USAGE_LOG_CAP );
-	}
-	update_option( SN_AI_USAGE_LOG_OPT, $log, false );
+	// One call at a time, on the log as it is stored now. Without an answer from
+	// the database the stored log stays as it is.
+	sn_mcp_rw_alone(
+		SN_AI_USAGE_LOG_OPT,
+		'options',
+		static function () use ( $entry ) {
+			$log = sn_mcp_rw_stored_log( SN_AI_USAGE_LOG_OPT );
+			if ( null !== $log ) {
+				$log[] = $entry;
+				update_option( SN_AI_USAGE_LOG_OPT, array_slice( $log, -SN_AI_USAGE_LOG_CAP ), false );
+			}
+		}
+	);
 
 	// v9.26.0: also fold this call's cost into the durable monthly rollup, which
 	// (unlike the capped FIFO log above) never evicts — so the budget cap and the

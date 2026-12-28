@@ -12,8 +12,9 @@
  * It is a third party's file, so nothing in it is trusted on sight: an id
  * must be well-formed, a price must be a positive number under a ceiling, a
  * read with too few rows is discarded, and a price more than four times away
- * from the one in the table in code (for a model the table lacks, from the
- * stored one) is HELD (that price stays and the held id is named on the
+ * from the one in the table in code (for a dated id the table lacks, from the
+ * one of the same id without the date; for a model it lacks altogether, from
+ * the stored one) is HELD (that price stays and the held id is named on the
  * settings screen) because the monthly budget cap pauses AI features on this
  * estimate. The table in inc/ai-bootstrap/pricing.php is the reference and
  * the fallback.
@@ -91,7 +92,7 @@ function sn_ai_prices_merge( array $known, array $read ) {
  * The daily read. A failed or implausible read changes nothing but the error.
  *
  * @param int|null   $now  Unix time; null reads the clock.
- * @param array|null $seed The code table (inc/ai-bootstrap/pricing.php): each read is compared with it where it has the model.
+ * @param array|null $seed The code table (inc/ai-bootstrap/pricing.php): each read is compared with it where it has the model, with or without the date.
  * @return array The stored state.
  */
 function sn_ai_prices_refresh( $now = null, $seed = null ) {
@@ -103,7 +104,11 @@ function sn_ai_prices_refresh( $now = null, $seed = null ) {
 	if ( count( $read ) < SN_AI_PRICES_MIN ) {
 		$state['error'] = 'the price file could not be read, or held too few usable rows';
 	} else {
-		$merged           = sn_ai_prices_merge( (array) $seed + $state['prices'], $read );
+		$table = array();
+		foreach ( array_keys( $read ) as $id ) {
+			$table[ $id ] = snt_ai_model_rate( (string) $id, (array) $seed ); // a dated id has the table's price of the id without the date.
+		}
+		$merged           = sn_ai_prices_merge( array_filter( $table ) + $state['prices'], $read );
 		$state['prices']  = array_intersect_key( $merged['prices'], $read ); // only what the file prices; the code table stays in code.
 		$state['held']    = $merged['held'];
 		$state['fetched'] = $now;
@@ -149,7 +154,7 @@ function sn_ai_prices_status_line( $now = null ) {
 
 /**
  * The cron callback: a new read is compared with the table in code and, for a
- * model the table lacks, with the earlier reads.
+ * model the table has no price for, with the earlier reads.
  *
  * @return void
  */

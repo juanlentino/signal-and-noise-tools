@@ -12,6 +12,7 @@ if ( ( $argv[1] ?? '' ) === 'home' ) {
 		}
 	}
 	require SNT_PATH . 'apps/sn-dashboard/parts/leaves/dashboard.php';
+	require SNT_PATH . 'apps/sn-dashboard/parts/leaves/dashboard-north-star.php';
 	echo '<div class="snt-app" data-os-app="sn-dashboard" data-snt-tab="dashboard" data-snt-layout="dashboard"><os-app-frame contained><div class="snt-leaf">';
 	echo \SignalNoise\OpenStationHost\Dashboard\Leaves\paint_dashboard( array() );
 	echo '</div></os-app-frame></div>';

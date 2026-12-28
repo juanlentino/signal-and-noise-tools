@@ -15,7 +15,7 @@
  * absence of the fields each of them reads.
  *
  * It registers ALWAYS, unlike Discography. A citation table with nothing in it
- * is a measured zero — nobody has cited the site yet — and that is a reading
+ * is a measured zero (the table was read and holds none), and that is a reading
  * worth a folder, not an empty shelf to hide.
  *
  * @package SignalNoiseTools

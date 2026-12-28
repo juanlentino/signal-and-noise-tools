@@ -93,6 +93,8 @@ ok( 'claude-opus-6' === $GLOBALS['set']['theme.ai_model'] && 'gemini-4.0-flash' 
 sn_handle_ai_settings_save( array( 'theme_ai_model' => 'not-on-the-list', 'theme_ai_alt_model' => 'gemini-4.0-flash' ) );
 ok( 'claude-opus-6' === $GLOBALS['set']['theme.ai_model'], 'an id on neither list keeps the current model' );
 
+require __DIR__ . '/../inc/ai-bootstrap/pricing.php';
+
 echo "\nPrices read from the public list\n";
 $GLOBALS['http_body'] = null;
 function wp_remote_get( $u, $a = array() ) { $GLOBALS['http_url'] = $u; return null === $GLOBALS['http_body'] ? array( 'code' => 500, 'body' => '' ) : array( 'code' => 200, 'body' => $GLOBALS['http_body'] ); }
@@ -133,7 +135,6 @@ foreach ( array( 'inc/admin-forms/ai-settings.php' ) as $f ) {
 }
 ok( false === strpos( $src( 'inc/admin-forms/ai-models-form.php' ), '_model_other' ), 'inc/admin-forms/ai-models-form.php, the classic form on Settings > AI, carries no typed-id field either' );
 function apply_filters( $h, $v ) { return $v; }
-require __DIR__ . '/../inc/ai-bootstrap/pricing.php';
 $GLOBALS['opt'] = array();
 $rates = snt_ai_model_pricing();
 $unpriced = array_diff( array_merge( array_keys( sn_ai_models_builtin( 'prose' ) ), array_keys( sn_ai_models_builtin( 'vision' ) ) ), array_keys( $rates ) );
@@ -173,6 +174,22 @@ $doc['claude-haiku-4-5'] = $row( 'anthropic', 1e-6, 5e-6 );
 $GLOBALS['http_body']    = json_encode( $doc );
 sn_ai_prices_cron();
 ok( 1.0 === (float) snt_ai_model_pricing()['claude-haiku-4-5']['in'] && ! in_array( 'claude-haiku-4-5', $GLOBALS['opt'][ SN_AI_PRICES_OPT ]['held'], true ), 'a stored price far from the table is replaced by the next read that is near it' );
+
+echo "\nA dated model id\n";
+// The table has Haiku 4.5 without a date; the file prices the dated id of it.
+$dated = 'claude-haiku-4-5-20251001';
+$read  = static function ( $in, $out ) use ( &$doc, $row, $dated ) {
+	$doc[ $dated ]        = $row( 'anthropic', $in, $out );
+	$GLOBALS['http_body'] = json_encode( $doc );
+	sn_ai_prices_cron();
+	return array( (float) snt_ai_model_pricing()[ $dated ]['in'], in_array( $dated, $GLOBALS['opt'][ SN_AI_PRICES_OPT ]['held'], true ) );
+};
+$GLOBALS['opt'] = array();
+ok( array( 2.0, false ) === $read( 2e-6, 10e-6 ), 'its price is applied while it is within four times of the table\'s price for the id without the date' );
+ok( array( 1.0, true ) === $read( 6e-6, 30e-6 ), 'beyond that the table\'s price is used and the id is named' );
+$GLOBALS['opt'][ SN_AI_PRICES_OPT ]['prices'][ $dated ] = array( 'in' => 60.0, 'out' => 300.0 ); // Stored by an earlier read.
+ok( array( 1.0, true ) === $read( 60e-6, 300e-6 ), 'also when an earlier read stored the same price' );
+ok( array( 1.0, false ) === $read( 1e-6, 5e-6 ), 'and the next read near the table is applied' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail ? 1 : 0 );

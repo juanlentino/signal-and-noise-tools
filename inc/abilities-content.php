@@ -2,7 +2,7 @@
 /**
  * Signal & Noise Tools — Abilities API: content-facing artifacts.
  *
- * Two abilities for per-post content artifacts and feed-level activity:
+ * Abilities for per-post content artifacts and feed-level activity:
  *   - signal-noise/regenerate-og-card  (category: content)
  *   - signal-noise/get-rss-stats        (category: diagnostics)
  *

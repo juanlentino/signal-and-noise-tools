@@ -12,6 +12,12 @@
  * Both read what is stored, never the reader: the edge keeps one copy of a page
  * for everybody, so an answer cannot depend on one visitor's password cookie.
  *
+ * The AI text reader, snt_ai_extract_post_text(), and several suggestions ask a
+ * third one before a post's text goes in a prompt:
+ *
+ *   sn_post_has_password()           has this post a password, or the post that
+ *                                    this revision belongs to?
+ *
  * A title is another matter. WordPress shows the title of a post with a
  * password, so ask is_post_publicly_viewable() before printing one.
  *
@@ -34,6 +40,21 @@ function sn_post_text_is_public( $post ) {
 	return is_object( $post )
 		&& 'publish' === (string) ( $post->post_status ?? '' )
 		&& '' === (string) ( $post->post_password ?? '' );
+}
+
+/**
+ * Whether a post has a password. A revision or an autosave has an empty
+ * password field of its own, so the post it belongs to decides; when that post
+ * is gone, the answer is yes. Asked before a post's text goes in a prompt.
+ *
+ * @param WP_Post|object $post
+ * @return bool
+ */
+function sn_post_has_password( $post ) {
+	if ( 'revision' === ( $post->post_type ?? '' ) ) {
+		$post = $post->post_parent ? get_post( (int) $post->post_parent ) : null; // get_post( 0 ) is the page's own post.
+	}
+	return ! $post || '' !== (string) ( $post->post_password ?? '' );
 }
 
 /**
