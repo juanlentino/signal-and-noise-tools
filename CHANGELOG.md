@@ -2,18 +2,17 @@
 
 All notable changes to Signal & Noise Tools are documented here.
 
-This file holds two things only: **`## [Unreleased]`**, the working log that
-accumulates across pull requests, and the **current release**. Everything older
-lives in [docs/changelog/](docs/changelog/).
+This file holds two things only: **`## [Unreleased]
 
-A pull request does not bump `Version` and does not tag — it closes an issue and
-adds a bullet below. A release is a separate, deliberate act:
-`tools/cut-release.sh`.
-
-## [Unreleased]
+### Changed
+- **Settings › Analytics: the explanations use the full width of their card,** as on Measurement › Analytics.
+- **The Cron tab keeps the row of an unscheduled event for five seconds,** so its result can be read before the row leaves.
+- **Two notes beside the firewall readings say only what the plugin reads today.**
 
 ### Fixed
 - **The commands on `/verify/` can be copied and run.** The last two stood on one line; each now has its own.
+- **The small labels on `/stats/` stay small on a phone.** "Being read now", "Sources", "Countries" and "Who the machines are" showed there at almost twice their size.
+- **Analytics, Posts: the column header the keyboard is on has an outline.**
 
 ## [2026.12.23] - 2026-12-27 — /verify/ follows the theme's design, and link and keyword suggestions are back in the post editor
 

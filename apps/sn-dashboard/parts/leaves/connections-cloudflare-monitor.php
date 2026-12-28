@@ -294,7 +294,7 @@ function cloudflare_firewall_parts( array $d ) {
 			}
 		}
 		if ( 'raw' === (string) ( $f['dataset'] ?? '' ) ) {
-			$parts['notes'] = '<p class="snt-hint">' . \snt_kit_esc( __( 'Read from the raw firewallEventsAdaptive dataset and grouped here; the grouped dataset is not on this zone\'s plan.', 'signal-and-noise-tools' ) . ( ! empty( $f['truncated'] ) ? ' ' . __( 'The day had more events than one page holds; the counts are a floor.', 'signal-and-noise-tools' ) : '' ) ) . '</p>';
+			$parts['notes'] = '<p class="snt-hint">' . \snt_kit_esc( __( 'Counted here from the raw Cloudflare event log (firewallEventsAdaptive).', 'signal-and-noise-tools' ) . ( ! empty( $f['truncated'] ) ? ' ' . __( 'The day had more events than one page holds; the counts are a floor.', 'signal-and-noise-tools' ) : '' ) ) . '</p>';
 		}
 	} elseif ( ! empty( $f['needs_permission'] ) ) {
 		// 15.0.1: the API's own sentence beside the plan hint.

@@ -31,6 +31,9 @@
 		return window.wp.i18n.sprintf.apply( null, arguments );
 	}
 
+	// How long the row of an unscheduled event stays, so its result can be read.
+	var RESULT_READ_MS = 5000;
+
 	// The result stands in the row, where the owner pressed, and is spoken.
 	function report( tr, text, kind ) {
 		var line = tr.querySelector( '.sn-cron-result' );
@@ -296,15 +299,18 @@
 						} else {
 							report( tr, __( 'No matching scheduled event found: likely already gone.' ), 'info' );
 						}
-						// Remove the row from the table. Wrapped in a
-						// short fade so the change isn't jarring.
-						tr.style.transition = 'opacity 0.25s ease';
-						tr.style.opacity = '0';
+						// The row stays long enough to read the result, with both
+						// buttons off, then fades and leaves the table.
+						btn.textContent = __( 'Unschedule' );
 						setTimeout( function() {
-							if ( tr.parentNode ) {
-								tr.parentNode.removeChild( tr );
-							}
-						}, 260 );
+							tr.style.transition = 'opacity 0.25s ease';
+							tr.style.opacity = '0';
+							setTimeout( function() {
+								if ( tr.parentNode ) {
+									tr.parentNode.removeChild( tr );
+								}
+							}, 260 );
+						}, RESULT_READ_MS );
 					} else {
 						/* translators: %s is the error message returned by the ability */
 						report( tr, sprintf( __( 'Unschedule failed: %s' ), ( res && res.error ) || __( 'unknown error' ) ), 'err' );
