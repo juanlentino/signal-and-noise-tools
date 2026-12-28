@@ -297,7 +297,7 @@ function cloudflare_firewall_parts( array $d ) {
 			$parts['notes'] = '<p class="snt-hint">' . \snt_kit_esc( __( 'Counted here from the raw Cloudflare event log (firewallEventsAdaptive).', 'signal-and-noise-tools' ) . ( ! empty( $f['truncated'] ) ? ' ' . __( 'The day had more events than one page holds; the counts are a floor.', 'signal-and-noise-tools' ) : '' ) ) . '</p>';
 		}
 	} elseif ( ! empty( $f['needs_permission'] ) ) {
-		// 15.0.1: the API's own sentence beside the plan hint.
+		// 15.0.1: the API's own sentence beside the hint.
 		$detail = '' !== (string) ( $f['error'] ?? '' ) ? ' ' . sprintf( /* translators: %s: the API's message. */ __( 'The API said: “%s”', 'signal-and-noise-tools' ), (string) $f['error'] ) : '';
 		$parts['actions'] = \snt_kit_notice( 'warning', \snt_kit_esc( __( 'Firewall events: ', 'signal-and-noise-tools' ) . sn_cf_monitor_permission_hint( 'firewall' ) . $detail ) );
 	} else {

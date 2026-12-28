@@ -52,7 +52,7 @@ const el = (tag, cls, attrs, kids) => new Element(tag, cls, attrs, kids);
 const source = (name) => fs.readFileSync(path.join(__dirname, '..', 'assets', name), 'utf8');
 
 /** One row: `fired` is the cell's own text, `ago` its second line when a time is recorded. */
-async function press(cls, fired, ago, answer) {
+async function press(cls, fired, ago, answer, also) {
   const history = el('button', 'button-link sn-cron-history-toggle', { 'aria-expanded': 'true' }, [new Text('hide')]);
   const panel = el('div', 'sn-cron-history-panel', {}, [el('small', '', {}, [new Text('Loading history')])]);
   const lead = ago ? [new Text(fired), el('br'), el('small', '', {}, [new Text(ago)]), new Text(' ')] : [new Text(fired + ' ')];
@@ -78,6 +78,7 @@ async function press(cls, fired, ago, answer) {
   vm.runInContext(source('snt-status.js'), context);
   vm.runInContext(source('cron-dashboard.js'), context);
   row.querySelector(cls).on.click({ preventDefault: () => {} });
+  if (also) { await also(row); }
   await new Promise((done) => setImmediate(done));
   return { row, timers, unschedule: row.querySelector('.sn-cron-unschedule'), cell, history, panel, actions, spoken, run: row.querySelector('.sn-cron-run-now') };
 }
@@ -108,5 +109,17 @@ async function press(cls, fired, ago, answer) {
   assert.equal(gone.row.style.opacity, '0', 'then it fades');
   gone.timers[1].fn();
   assert.equal(gone.row.parentNode.childNodes.length, 0, 'and is removed');
+  // Run now, then Unschedule while the run is still on its way.
+  const answers = [];
+  const wait = () => new Promise((done) => setImmediate(done));
+  const both = await press('.sn-cron-run-now', 'not recorded yet', '', () => new Promise((done) => answers.push(done)), async (row) => {
+    await wait();
+    row.querySelector('.sn-cron-unschedule').on.click({ preventDefault: () => {} });
+    await wait();
+    answers[1]({ success: true, cleared: 1 });
+    await wait();
+    answers[0]({ ok: true, last_fired_formatted: '2026-12-24 12:00:00', elapsed_ms: 7.2 });
+  });
+  assert.ok(both.run.disabled, 'a run that ends after the event is gone does not open Run now again');
   console.log('PASS: a cron row keeps its history and shows its result');
 })().catch((error) => { console.log('FAIL: ' + error.message); process.exit(1); });

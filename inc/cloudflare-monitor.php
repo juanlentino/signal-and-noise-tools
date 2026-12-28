@@ -422,7 +422,7 @@ function sn_cf_monitor_permission_hint( $dataset = 'zone' ) {
 	if ( 'firewall' === $dataset ) {
 		// The monitor asks for the raw event log only. The token reads it with
 		// the permission of the zone reading, so that reading tells the two causes apart.
-		return __( 'Cloudflare refused the zone\'s firewall event log. The token reads it with Zone › Analytics › Read, the permission Zone analytics uses too: if that reading is refused as well, add it to the token; if that reading works, the permission is there and the refusal has another cause.', 'signal-and-noise-tools' );
+		return __( 'Cloudflare refused the zone\'s firewall event log. The token reads it with Zone › Analytics › Read, the permission Zone analytics uses too: if that reading is refused as well, check that the token is active and has it; if that reading works, the permission is there and the refusal has another cause.', 'signal-and-noise-tools' );
 	}
 	return sprintf(
 		/* translators: %s: the permission to add. */

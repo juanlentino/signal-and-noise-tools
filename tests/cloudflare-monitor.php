@@ -85,6 +85,7 @@ ok( true === $f['needs_permission'] && false === $f['available'], '"does not hav
 // 2026-12-28: the hint speaks of the one dataset the monitor asks for, the raw
 // event log, which the token reads with the permission of the zone reading.
 $fw_hint = sn_cf_monitor_permission_hint( 'firewall' );
+ok( false === strpos( (string) file_get_contents( __DIR__ . '/../inc/abilities-cloudflare-status.php' ), 'no grant changes' ), 'and the ability that carries the reading says the same' );
 ok( false !== strpos( $fw_hint, 'event log' ) && false !== strpos( $fw_hint, 'Zone › Analytics › Read' ) && false === strpos( $fw_hint, 'grouped' ) && false === strpos( $fw_hint, 'Logs Read' ) && false !== strpos( sn_cf_monitor_permission_hint( 'zone' ), 'Zone › Analytics › Read' ), 'the firewall hint names the log the monitor asks for and the zone reading\'s permission, and no dataset it no longer asks for' );
 ok( false !== strpos( $f['error'], 'does not have access to the path' ), 'a refused firewall read keeps the API\'s own sentence' );
 // 15.0.1: the raw dataset, one row per event, groups here to the same shape.

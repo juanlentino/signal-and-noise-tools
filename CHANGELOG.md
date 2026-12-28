@@ -2,7 +2,15 @@
 
 All notable changes to Signal & Noise Tools are documented here.
 
-This file holds two things only: **`## [Unreleased]
+This file holds two things only: **`## [Unreleased]`**, the working log that
+accumulates across pull requests, and the **current release**. Everything older
+lives in [docs/changelog/](docs/changelog/).
+
+A pull request does not bump `Version` and does not tag — it closes an issue and
+adds a bullet below. A release is a separate, deliberate act:
+`tools/cut-release.sh`.
+
+## [Unreleased]
 
 ### Changed
 - **Settings › Analytics: the explanations use the full width of their card,** as on Measurement › Analytics.

@@ -116,7 +116,8 @@
 					} ).catch( function( err ) {
 						report( tr, sprintf( __( 'Run failed: %s' ), err.message || err ), 'err' );
 					} ).finally( function() {
-						btn.disabled = false;
+						// Off for good when the event was unscheduled meanwhile.
+						btn.disabled = null !== tr.getAttribute( 'data-unscheduled' );
 						btn.textContent = __( 'Run now' );
 					} );
 				} );
@@ -301,6 +302,7 @@
 						}
 						// The row stays long enough to read the result, with both
 						// buttons off, then fades and leaves the table.
+						tr.setAttribute( 'data-unscheduled', '' );
 						btn.textContent = __( 'Unschedule' );
 						setTimeout( function() {
 							tr.style.transition = 'opacity 0.25s ease';
