@@ -159,6 +159,7 @@ ok( false === snt_desktop_analytics2_shape( array( 'ok' => true, 'day' => '2026-
 $bi = snt_desktop_analytics2_shape( null );
 ok( true === ( $bi['builtin'] ?? null ) && true === $bi['ok'] && 'Oct 17' === $bi['since'] && true === $bi['frozen'] && false === $bi['bad'] && '' === $bi['last'], 'no verdict stored: the one in the code, marked as such, and no day it did not measure' );
 ok( false === $a2['builtin'] && false === $fb['builtin'], 'a stored verdict, good or bad, is not marked' );
+ok( true === ( snt_desktop_analytics2_shape( array( 'ok' => true, 'clean_from' => '2026-10-17', 'events_ok' => true ) )['ok'] ?? null ), 'a good stored verdict reads good on the card whatever else it holds, as it does for the reads' );
 ok( null === snt_desktop_analytics2_shape( array() ) && null === snt_desktop_analytics2_shape( 'x' ), 'something stored that is not a verdict: null, the card says so' );
 
 echo "\nWatches due\n";

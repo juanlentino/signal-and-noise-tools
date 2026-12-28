@@ -49,9 +49,9 @@ function snt_desktop_zenodo() {
 function snt_desktop_analytics2_shape( $v ) {
 	$builtin = null === $v;
 	if ( $builtin ) {
-		$v = SN_ANALYTICS_V2_FINAL + array( 'at' => 0 );
+		$v = SN_ANALYTICS_V2_FINAL;
 	}
-	if ( ! is_array( $v ) || ! isset( $v['at'] ) ) {
+	if ( ! is_array( $v ) || array() === $v ) {
 		return null;
 	}
 	$from  = defined( 'SN_ANALYTICS_V2_FROM' ) ? SN_ANALYTICS_V2_FROM : '2026-10-05';
