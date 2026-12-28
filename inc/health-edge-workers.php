@@ -402,6 +402,20 @@ function sn_health_edge_worker_findings( $analytics_ok, $analytics_url, $lg, $no
 			$findings[] = $mk( 'sn-login-guard', '', $note );
 		}
 	}
+	// The date each list gives itself, apart from when the worker fetched it. The
+	// worker decides what is old for each list; null or absent is unknown.
+	foreach ( array(
+		'IPv4' => array( 'listOld', 'listDate' ),
+		'IPv6' => array( 'list6Old', 'list6Date' ),
+	) as $family => $keys ) {
+		if ( true !== ( $lg[ $keys[0] ] ?? null ) ) {
+			continue;
+		}
+		$date = $lg[ $keys[1] ] ?? null;
+		$at   = is_string( $date ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2}T[\d:.]{8,16}Z$/D', $date ) ? strtotime( $date ) : false;
+		$said = false === $at ? '' : sprintf( ': it is dated %1$s (%2$d days ago)', $date, (int) floor( ( $now - $at ) / DAY_IN_SECONDS ) );
+		$findings[] = $mk( 'sn-login-guard', '', "Login-guard {$family} denylist is OLD at its source{$said}. A refresh can succeed and still fetch the same file." );
+	}
 	$lg_config = is_array( $lg['config'] ?? null ) ? $lg['config'] : array();
 	if ( false === ( $lg_config['rate_limit_global'] ?? null ) ) {
 		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard throttle is NOT GLOBAL: the Durable Object binding is missing, so login attempts are only counted per data center.' );

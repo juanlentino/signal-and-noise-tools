@@ -512,6 +512,19 @@ $f = $one( array( 'config' => array( 'rate_limit_global' => false ) ) );
 ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], 'NOT GLOBAL' ), 'lost Durable Object binding (rate_limit_global false) is flagged' );
 $f = $one( array( 'config' => array( 'rate_limit_escalates' => false ) ) );
 ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], 'NOT ESCALATE' ), 'rate_limit_escalates false is flagged' );
+$listed = gmdate( 'Y-m-d\TH:i:s.000\Z', $NOW - 9 * DAY_IN_SECONDS );
+foreach ( array( 'IPv4' => array( 'listOld', 'listDate' ), 'IPv6' => array( 'list6Old', 'list6Date' ) ) as $family => list( $old_key, $date_key ) ) {
+	$f = $one( array( $old_key => true, $date_key => $listed ) );
+	ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], "{$family} denylist is OLD at its source" ) && false !== strpos( $f[0]['note'], $listed . ' (9 days ago)' ), "{$old_key} true is flagged for {$family}, with the list's own date" );
+	foreach ( array( false, null, 0, 'true' ) as $state ) {
+		ok( 0 === count( $one( array( $old_key => $state, $date_key => $listed ) ) ), "{$old_key} " . json_encode( $state ) . ' is not a finding: only exactly true is' );
+	}
+	foreach ( array( null, '', '<script>', 7, array( 'x' ), '2026-99-99T00:00:00.000Z' ) as $state ) {
+		$f = $one( array( $old_key => true, $date_key => $state ) );
+		ok( 1 === count( $f ) && false === strpos( $f[0]['note'], '<script' ) && false !== strpos( $f[0]['note'], 'at its source. ' ), "{$date_key} " . json_encode( $state ) . ' is no date: the finding stands without one' );
+	}
+}
+ok( 0 === count( $one( array( 'listDate' => $listed ) ) ), 'a date alone is not a finding: the worker decides what is old' );
 foreach ( array( 'observe' => 'only OBSERVES', 'off' => 'is OFF' ) as $state => $needle ) {
 	$f = $one( array( 'config' => array( 'account_limit' => $state ) ) );
 	ok( 1 === count( $f ) && 'sn-login-guard' === $f[0]['subject_label'] && false !== strpos( $f[0]['note'], "per-account limit {$needle}" ), "account_limit '{$state}' is flagged" );
