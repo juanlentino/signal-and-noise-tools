@@ -14,12 +14,16 @@ $GLOBALS['opt'] = array(); $GLOBALS["qlog"] = array(); $GLOBALS['answers'] = arr
 function get_option( $k, $d = false ) { return $GLOBALS['opt'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['opt'][ $k ] = $v; return true; }
 function wp_timezone() { return new DateTimeZone( 'America/New_York' ); }
+function __( $s, $d = null ) { return $s; }
+function _n( $one, $many, $n, $d = null ) { return 1 === $n ? $one : $many; }
+function number_format_i18n( $n ) { return number_format( (float) $n ); }
 function sn_analytics_local_day( $now = null ) { return ( new DateTimeImmutable( '@' . ( $now ?? time() ) ) )->setTimezone( wp_timezone() )->format( 'Y-m-d' ); }
 function sn_analytics_source( $day ) { return 'sn_pageviews_v2'; }
 function sn_analytics_counted_class_select( array $h ) { return "if(blob7 = 'bot', 'bot', 'human')"; }
 function sn_analytics_overcap_vdays() { return $GLOBALS['cap'] ?? array( 'hashes' => array(), 'ok' => true, 'truncated' => false ); }
 function sn_analytics_query( $sql ) { $GLOBALS["qlog"][] = $sql; return array_shift( $GLOBALS['answers'] ); }
 require __DIR__ . '/../inc/analytics-exact.php';
+require __DIR__ . '/../inc/analytics-view-overview-panels-parts.php'; // the Right now panel's sub-line.
 
 $A = 'aaaaaaaaaaaaaaaa'; $B = 'bbbbbbbbbbbbbbbb'; $C = 'cccccccccccccccc';
 
@@ -84,6 +88,34 @@ sn_analytics_exact_pending( sn_analytics_exact_validate( array( 'read_at' => $no
 $GLOBALS['answers'] = array( $cls );
 sn_analytics_exact_ingest();
 ok( null === sn_analytics_exact_today( $now ) && false !== strpos( get_option( SN_ANALYTICS_EXACT_OPT )['days'][ $today ]['why'], 'cut short' ), 'a truncated push is never exact' );
+
+echo "\nVisitor-days past the worker's path cap (worker 2.5.0)\n";
+$push = static function ( array $with ) use ( $good, $now, $today, $counts, $cls ) {
+	$v = sn_analytics_exact_validate( $with + array( 'read_at' => $now, 'days' => array( $today => $counts ) ) + $good );
+	sn_analytics_exact_pending( $v );
+	$GLOBALS['answers'] = array( $cls );
+	sn_analytics_exact_ingest();
+	return $v;
+};
+$plain = 'human pageviews · site-local day · exact count';
+$push( array() );
+ok( null === ( sn_analytics_exact_validate( $good )['capped_visitors'] ?? null ) && ! array_key_exists( 'capped_visitors', get_option( SN_ANALYTICS_EXACT_OPT ) ) && $plain === snt_analytics_today_sub(), 'an older worker does not send it: nothing is stored, nothing is said' );
+$v = $push( array( 'capped_visitors' => 0 ) );
+ok( 0 === ( $v['capped_visitors'] ?? null ) && 0 === ( get_option( SN_ANALYTICS_EXACT_OPT )['capped_visitors'] ?? null ) && $plain === snt_analytics_today_sub(), 'zero is stored as zero, and nothing is said' );
+$push( array( 'capped_visitors' => 2 ) );
+$sub = snt_analytics_today_sub();
+ok( 2 === ( get_option( SN_ANALYTICS_EXACT_OPT )['capped_visitors'] ?? null ) && 0 === strpos( $sub, $plain . ' · ' ) && false !== strpos( $sub, 'today and yesterday, 2 visitor-days viewed more than 200 paths' ), 'above zero: stored beside the days and said on the private panel, for the two pushed days' );
+ok( array( 'views' => 6, 'read_at' => $now ) === sn_analytics_exact_today( $now ), 'the figure the public page reads carries no trace of it' );
+$GLOBALS['answers'] = array( array_slice( $cls, 0, 2 ) );
+sn_analytics_exact_ingest();
+ok( null === sn_analytics_exact_today( $now ) && false !== strpos( snt_analytics_today_sub(), '2 visitor-days' ), 'said too when the day is not exact, which it can be the reason for' );
+ok( 0 === sn_analytics_exact_capped( $now + SN_ANALYTICS_EXACT_FRESH + 1 ), 'a stale push says nothing' );
+$push( array( 'capped_visitors' => 1 ) );
+ok( false !== strpos( snt_analytics_today_sub(), '1 visitor-day viewed' ), 'one is singular' );
+foreach ( array( '-1' => -1, '"3"' => '3', '1.5' => 1.5, 'true' => true, 'a list' => array( 1 ), 'null' => null ) as $name => $bad ) {
+	$v = $push( array( 'capped_visitors' => $bad ) );
+	ok( is_array( $v ) && null === ( $v['capped_visitors'] ?? null ) && ! array_key_exists( 'capped_visitors', get_option( SN_ANALYTICS_EXACT_OPT ) ) && 6 === ( sn_analytics_exact_today( $now )['views'] ?? null ), "malformed ({$name}) reads as absent: the block is kept and the last value is not" );
+}
 
 echo "\nThe refresh route\n";
 $rest = (string) file_get_contents( __DIR__ . '/../inc/analytics-refresh-rest.php' );
