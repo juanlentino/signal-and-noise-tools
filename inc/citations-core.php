@@ -98,7 +98,7 @@ function sn_cit_origin( $url ) {
 }
 
 /**
- * Does this HTML contain a link to the target? Compares NORMALISED hrefs so a
+ * Does this HTML contain a link to the target? Compares NORMALIZED hrefs so a
  * trailing slash or a mixed-case host is not a missing citation.
  *
  * Deliberately looks at the href of real <a> elements only, read by core's

@@ -2,8 +2,7 @@
 /**
  * Signal & Noise — Analytics cross-tab drill-down panel: "Top pages · <Dim> =
  * <value>" with a Clear link, populated by sn_analytics_drilldown(). Native
- * wp-admin markup via the panel primitive. Extracted from
- * analytics-admin-render.php (v8.9.x split).
+ * wp-admin markup via the panel primitive.
  *
  * @package SignalNoiseTools
  * @since 5.0.1

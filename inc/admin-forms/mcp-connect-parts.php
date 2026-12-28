@@ -1,11 +1,11 @@
 <?php
 /**
- * Signal & Noise: AI › MCP Clients and Agent tools, the classic helpers split
- * from mcp-connect.php and mcp-connect-status.php (house line cap, review on
- * #2022): the write door's off reason and credential picker, the binding form
- * with its confirmed Unbind, the remote door and the per-tool list both doors
- * share, and the adapter in two sentences. The native leaves read the same
- * helpers, so the twins cannot drift.
+ * Signal & Noise: AI › MCP Clients and Agent tools, the classic helpers of
+ * mcp-connect.php and mcp-connect-status.php: the write door's off reason and
+ * credential picker, the binding form with its confirmed Unbind, the remote
+ * door and the per-tool list both doors share, and the adapter in two
+ * sentences. The native leaves read the same helpers, so the twins cannot
+ * drift.
  *
  * @package SignalNoiseTools
  */

@@ -37,7 +37,7 @@ function citation_tiers() {
 }
 
 /**
- * A tier as a pill reads it: the ladder's own word, capitalised. One helper so
+ * A tier as a pill reads it: the ladder's own word, capitalized. One helper so
  * the descriptor's pills and an item's statusLabel can never disagree.
  *
  * @param string $tier One of SN_CIT_TIERS.

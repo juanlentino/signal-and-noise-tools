@@ -2,12 +2,10 @@
 /**
  * S&N Dashboard: Connections > Webhooks, one webhook's delivery log.
  *
- * Split out of connections-webhooks-parts.php (2026-10-11, no folds). The log
- * was a closed disclosure while editing and a section while watching; it is
- * the same open section on both paints now: the store cap as context, one
- * finding sentence that says how many deliveries failed and when the last
- * one did, the newest WEBHOOKS_LOG_ROWS rows with a failed row toned, and
- * "+N more" for the rest.
+ * The log is the same open section while editing and while watching: the
+ * store cap as context, one finding sentence that says how many deliveries
+ * failed and when the last one did, the newest WEBHOOKS_LOG_ROWS rows with a
+ * failed row toned, and "+N more" for the rest.
  *
  * The classic table carries `data-webhook-id` and assets/admin-heartbeat.js
  * re-renders it on every Heartbeat tick (T5, v4.9.0). Here the live refresh

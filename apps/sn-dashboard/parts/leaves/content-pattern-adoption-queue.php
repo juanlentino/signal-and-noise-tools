@@ -2,13 +2,12 @@
 /**
  * S&N Dashboard: Content > Pattern Adoption, the review queue.
  *
- * Split out of content-pattern-adoption.php (2026-10-11, no folds). The queue
- * was a closed disclosure ("Review N candidates") over one card per
- * candidate; it is an open ledger now, the Block Migrations shape: one
- * finding sentence, an `<os-table>` of Post, Pattern and Action whose cells
- * are slot cells (OpenStation 1.1.11) so the Suggest + Dismiss pair stays a
- * light-DOM child the shared assets/health-suggest-actions.js reaches
- * (`.snt-cell` is in its CELL_SEL and ROW_SEL), capped with "+N more".
+ * Loaded by content-pattern-adoption.php. The queue is an open ledger, the
+ * Block Migrations shape: one finding sentence, an `<os-table>` of Post,
+ * Pattern and Action whose cells are slot cells (OpenStation 1.1.11) so the
+ * Suggest + Dismiss pair stays a light-DOM child the shared
+ * assets/health-suggest-actions.js reaches (`.snt-cell` is in its CELL_SEL
+ * and ROW_SEL), capped with "+N more".
  *
  * @package SignalNoiseTools
  */

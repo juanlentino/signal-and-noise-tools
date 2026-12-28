@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * One labelled textarea. The newline right after the opening tag is eaten by
+ * One labeled textarea. The newline right after the opening tag is eaten by
  * the browser, so a value that starts with a newline survives a re-edit.
  *
  * @param string $name  Field name.

@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: provenance integrity sweep, the fetch helpers and the rotation (the twin and ledger URLs, the HTTP and JSON fetchers, the outage and reconfirm classes, the batch selector, the keys probe).
  *
- * Split from inc/provenance-integrity.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/provenance-integrity.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

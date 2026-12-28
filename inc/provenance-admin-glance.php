@@ -2,8 +2,6 @@
 /**
  * Signal & Noise Tools: the Provenance tiles, shared by the classic Tools >
  * Provenance page and the S&N Home leaf, and the one date format both use.
- * Split out of inc/provenance-admin.php (line cap) on 2026-10-12, when the
- * tiles learned to say what they count.
  *
  * @package SignalNoiseTools
  */

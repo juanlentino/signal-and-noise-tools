@@ -13,7 +13,7 @@
  *                 every redirect handler exits before this runs, so a path that was
  *                 about to 30x can never be mis-logged as a phantom 404. (Same-
  *                 priority hooks fire in registration order, which is why capture
- *                 sits at 99 rather than the redirect handler's neighbour, 9.)
+ *                 sits at 99 rather than the redirect handler's neighbor, 9.)
  *
  * @package SignalNoiseTools
  * @since 8.10.0

@@ -196,8 +196,8 @@ require_once __DIR__ . '/../inc/abilities-pattern-adoption.php';
 require_once __DIR__ . '/../inc/abilities-dismiss.php';
 
 // ─── Override snt_pattern_adoption_run_scan with a fixture envelope ───
-// abilities-pattern-adoption.php references it via function_exists(); we
-// define it here BEFORE first call so the scan ability routes to it.
+// abilities-pattern-adoption.php calls it directly, and this suite does not load
+// pattern-adoption-detect.php; it is defined here BEFORE the first call.
 $GLOBALS['__scan_candidate_count'] = 0;
 if ( ! function_exists( 'snt_pattern_adoption_run_scan' ) ) {
 	function snt_pattern_adoption_run_scan() {

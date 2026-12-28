@@ -85,7 +85,7 @@ function snt_openstation_pwa_icons() {
 /**
  * Swap the manifest's icon array for ours.
  *
- * Only `icons` is touched: name, scope, start_url and the colours are
+ * Only `icons` is touched: name, scope, start_url and the colors are
  * OpenStation's to decide, and a filter that rewrites more than it fixes is a
  * filter that silently reverts an upstream improvement.
  *
@@ -114,7 +114,7 @@ add_filter( 'openstation_pwa_manifest', 'snt_openstation_pwa_manifest_icons' );
  * priority 1).
  *
  * That href comes from `openstation_pwa_apple_touch_icon_url()`, which returns
- * `get_site_icon_url( 180 )` whenever a Site Icon is set. Ours is PNG colour
+ * `get_site_icon_url( 180 )` whenever a Site Icon is set. Ours is PNG color
  * type 6 with 61.6% fully transparent pixels, and iOS composites home-screen
  * transparency to BLACK behind a mark measuring luminance 23/255 — the black
  * tile. That function has no `apply_filters()`, so it cannot be overridden

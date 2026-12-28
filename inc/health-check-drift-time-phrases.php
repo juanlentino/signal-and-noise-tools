@@ -4,9 +4,7 @@
  *
  * Check 5: drifting time-relative phrases whose meaning decays. AI verdict via SNT_AI_DRIFT_SYSTEM; Suggest+Apply via inc/ai-drift-phrase-suggest.php.
  *
- * Split VERBATIM out of inc/health-checks.php in v9.81.0 (mirroring the
- * analytics-render-*.php split); every function name is unchanged. Loaded
- * by the inc/health-checks.php orchestrator, which owns the shared
+ * Loaded by the inc/health-checks.php orchestrator, which owns the shared
  * constants and sn_health_pack_check().
  *
  * @package SignalNoiseTools

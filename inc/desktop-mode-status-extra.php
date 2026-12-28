@@ -122,8 +122,8 @@ function snt_desktop_edge_yesterday() {
 	return null;
 }
 
-// The rest of the module lives in three parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran; every constant is defined before any read runs.
+// The rest of the module lives in three parts files, loaded in this order;
+// every constant is defined before any read runs.
 require_once __DIR__ . '/desktop-mode-status-extra-edge-parts.php';
 require_once __DIR__ . '/desktop-mode-status-extra-reads-parts.php';
 require_once __DIR__ . '/desktop-mode-status-extra-rows-parts.php';

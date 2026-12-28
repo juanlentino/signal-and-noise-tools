@@ -70,8 +70,8 @@ const SN_MATURITY_ROADMAP_MAX_LABEL_LEN = 80;
  */
 const SN_MATURITY_ROADMAP_MAX_DONE = 5;
 
-// The rest of the module lives in three parts files (house line cap, 2026-10-15),
-// loaded in the order it always ran so the shortcode registration keeps its place.
+// The rest of the module lives in three parts files, loaded in this order so
+// the shortcode registration keeps its place.
 require_once __DIR__ . '/maturity-roadmap-shortcode-board-parts.php';
 require_once __DIR__ . '/maturity-roadmap-shortcode-gate-parts.php';
 require_once __DIR__ . '/maturity-roadmap-shortcode-render-parts.php';

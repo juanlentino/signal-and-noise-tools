@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Analytics Rollup, the table and the main query (the schema SQL, the installer and its init hook, the rollup SQL).
  *
- * Split from inc/analytics-rollup.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-rollup.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -58,7 +57,7 @@ function sn_analytics_daily_schema_sql() {
 /**
  * Create the table, or add the columns and indexes it lacks. The
  * function_exists('dbDelta') guard keeps install unit-testable (a stubbed
- * dbDelta skips the upgrade.php require) and is correct production behaviour:
+ * dbDelta skips the upgrade.php require) and is correct production behavior:
  * don't re-require a file core may already have loaded. The table holds the
  * site's history, so nothing here drops it or changes a row.
  */
@@ -85,7 +84,7 @@ add_action( 'init', 'sn_analytics_daily_maybe_install' );
  * Build the AE SQL that aggregates the trailing $days into per-day-per-path
  * rows. $days is integer-cast and floored at 1 — it interpolates into the
  * query, so it must never carry attacker/string input (it doesn't; callers
- * pass a constant, but the cast is defence in depth).
+ * pass a constant, but the cast is defense in depth).
  *
  * @param int    $days Trailing window in days (floored to >= 1).
  * @param string $tz   Optional IANA zone ('' = UTC days).

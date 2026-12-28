@@ -65,7 +65,7 @@ function snt_ai_official_seo_plugins( $plugins ) {
 }
 /**
  * Whether the official button can actually do the job for this post, so
- * S&N's own may stand down. The official buttons are greyed under a content
+ * S&N's own may stand down. The official buttons are grayed under a content
  * floor (250 characters) and cannot write for an empty body; S&N's generators
  * have no floor and handle contentless template pages. Below the floor S&N's
  * button stays, so the author is never left with none. One case is left

@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: provenance integrity sweep, the reads and the reports (the stored state, the failure sentences, the findings, the Health check, the status ability and its hook).
  *
- * Split from inc/provenance-integrity.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/provenance-integrity.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

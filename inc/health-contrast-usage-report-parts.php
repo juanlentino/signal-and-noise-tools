@@ -2,9 +2,8 @@
 /**
  * Signal & Noise: contrast usage scan, the report (one 123-line function, moved whole).
  *
- * Split from inc/health-contrast-usage.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/health-contrast-usage.php. The file header there describes
+ * the module.
  *
  * @package SignalNoiseTools
  */

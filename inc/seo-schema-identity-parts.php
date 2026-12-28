@@ -3,9 +3,7 @@
  * Signal & Noise Tools: seo-schema.php, the Person, credentials and WebSite
  * nodes, plus the article description, pillar and dateModified helpers.
  *
- * Split from inc/seo-schema.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/seo-schema.php. The file header there describes the module.
  *
  * @package SignalNoiseTools
  */

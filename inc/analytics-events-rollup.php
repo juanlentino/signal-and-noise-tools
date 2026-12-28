@@ -44,7 +44,7 @@ const SN_ANALYTICS_EVENTS_ROLLUP_PROP_CAP = 200; // top (property,value) per day
 
 /**
  * AE SQL: roll the trailing $days of ce rows into per-day-per-name event totals.
- * Human-only. $days is integer-cast + floored (defence in depth; callers pass a
+ * Human-only. $days is integer-cast + floored (defense in depth; callers pass a
  * constant). Returns a string in the proven AE dialect — NO LIMIT (PHP slices).
  *
  * @param int    $days Trailing window in days.

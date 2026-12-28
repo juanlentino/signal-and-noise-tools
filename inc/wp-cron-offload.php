@@ -78,7 +78,7 @@ function snt_should_offload_wp_cron() {
 	/**
 	 * Filters whether the plugin removes WP-Cron from the request path.
 	 *
-	 * Returning false leaves WordPress's default behaviour intact: cron spawns
+	 * Returning false leaves WordPress's default behavior intact: cron spawns
 	 * from a visitor's pageview. Only do that if no external cron is driving
 	 * wp-cron.php, or the site's scheduled work stops.
 	 *

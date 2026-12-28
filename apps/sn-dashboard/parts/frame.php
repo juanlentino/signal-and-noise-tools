@@ -114,7 +114,7 @@ function notice_html( $notice ) {
  * `refused` and `saved` (2026-10-12) answer a submit: `refused` when the
  * paint carries an error notice (the host keeps the form's typed text),
  * `saved` on the ONE paint after a save that took (the host lets it go). A
- * paint carrying neither (a watch tick, a cancelled confirm, a request that
+ * paint carrying neither (a watch tick, a canceled confirm, a request that
  * never answered) leaves a pending submit pending. `answered` names the
  * action the answer is about, so it ends only that form's pending submit.
  *

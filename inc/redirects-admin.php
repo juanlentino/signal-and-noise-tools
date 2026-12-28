@@ -132,7 +132,7 @@ function sn_redirects_render_broken_links_tab() {
 	// card. On a live audit that meant 200 cards — /server.key, /id_rsa,
 	// /actuator/heapdump — each politely offering to create a redirect, under an
 	// "Attention" pill. The owner's word for it was "unhinged", and it was the
-	// right word: the screen was asking for 200 editorial judgements about traffic
+	// right word: the screen was asking for 200 editorial judgments about traffic
 	// no human generated.
 	//
 	// The split is sn_404_log_partition(): a path earns a card when it resembles

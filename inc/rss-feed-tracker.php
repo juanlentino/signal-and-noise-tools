@@ -9,23 +9,10 @@
  * rest of the first-party analytics. Renders a 30-day count widget on the WP
  * admin dashboard and a full settings/stats tab in the plugin's admin pages.
  *
- * v6.20.0: repointed from Plausible (`/api/event`) to the first-party
- * collector, finishing the Plausible retirement begun in v6.0.0. The event
- * keeps the name "RSS Feed Request" so it continues the series imported from
- * Plausible. v6.20.1: file renamed `rss-plausible-tracker.php` →
- * `rss-feed-tracker.php` and the dead v1.1.0 MU-twin migration guard removed
- * (the migration completed at theme v8.2.1). Function names, option keys, the
- * `rss_feed_log` table, and the cron hook are unchanged.
+ * The event keeps the name "RSS Feed Request" so it continues the series
+ * imported from Plausible.
  *
- * Migration history: originally shipped as `mu-plugins/rss-plausible-tracker.php`
- * in the Signal & Noise theme repo (v1.2.0 of the MU plugin). Moved to the
- * companion plugin in signal-and-noise-tools v1.1.0; the theme dropped the MU
- * file at v8.2.1. Same DB table, same option keys, same cron hook — only the
- * file location changed (now part of the plugin's `require_once` chain instead
- * of being auto-loaded by WordPress as an MU plugin).
- *
- * "Survives theme switches" property is preserved as long as this plugin
- * stays active.
+ * The tracker survives theme switches as long as this plugin stays active.
  *
  * @package SignalNoiseTools
  */
@@ -46,8 +33,8 @@ const SN_RSS_TRACKER_ACTION_PURGE   = 'purge_log';
 const SN_RSS_TRACKER_ACTION_RESET   = 'reset_defaults';
 const SN_RSS_TRACKER_304_SINCE_OPT  = 'sn_rss_tracker_304_since'; // UTC day the count began to include 304s.
 
-// The rest of the module lives in 3 parts files (house line cap, 2026-10-16),
-// loaded in the order it always ran so every hook keeps its place.
+// The rest of the module lives in 3 parts files, loaded in this order so
+// every hook keeps its place.
 require_once __DIR__ . '/rss-feed-tracker-setting.php'; // The option, declared to core with its sanitizer.
 require_once __DIR__ . '/rss-feed-tracker-ceiling.php'; // How many requests one day keeps, and the line that says a day was full.
 require_once __DIR__ . '/rss-feed-tracker-capture-parts.php';

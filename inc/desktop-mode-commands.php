@@ -10,9 +10,8 @@
  * otherwise. A command with no run() renders a real, clickable palette entry
  * that silently does nothing (the v9.52.3 lesson).
  *
- * Split out of inc/desktop-mode-integration.php in v10.87.2; the code is
- * unchanged. That file is now the loader and still carries the architectural
- * notes covering all seven modules — read it first.
+ * Loaded by inc/desktop-mode-integration.php, which carries the architectural
+ * notes that span the modules: read it first.
  *
  * @package SignalNoiseTools
  * @since 1.15.0
@@ -95,9 +94,9 @@ add_action( 'init', function() {
 		// — now works there.
 		//
 		// The 5 ai-* abilities are write-path and excluded from the Copilot's
-		// readonly auto-enrol (a search turn can be driven by attacker-controlled
+		// readonly auto-enroll (a search turn can be driven by attacker-controlled
 		// content), but remain available over the MCP write door — and since
-		// OpenStation 0.9.8 the agents Tools picker enrols EVERY registered
+		// OpenStation 0.9.8 the agents Tools picker enrolls EVERY registered
 		// ability, so the enforced gate is each ability's permission_callback +
 		// annotations, never non-exposure.
 		//

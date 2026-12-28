@@ -47,7 +47,7 @@ const SN_ANALYTICS_BUCKETS_DB_VERSION     = '1';
 const SN_ANALYTICS_BUCKETS_DB_VERSION_OPT = 'sn_analytics_buckets_db_version';
 
 /**
- * The distribution metrics: their source event + double column + display-labelled
+ * The distribution metrics: their source event + double column + display-labeled
  * bands. Single source of truth shared by the SQL builder (band edges), the
  * run_rollup melt (band count), the read accessor (key → label), and the
  * renderer. A band with `hi => null` is open-ended (>= lo, no upper bound).
@@ -201,7 +201,7 @@ add_action( 'init', 'sn_analytics_buckets_maybe_install' );
  * AE SQL: pageviews per (day, hour-of-day, class) over the trailing window.
  * Hour comes from formatDateTime(timestamp,'%H') — the same proven function the
  * dims/path rollups use for the day bucket — never the unvalidated toHour().
- * $days is integer-cast + floored (defence in depth; callers pass a constant).
+ * $days is integer-cast + floored (defense in depth; callers pass a constant).
  *
  * @param int $days Trailing window in days.
  * @return string AE SQL.
@@ -224,7 +224,7 @@ function sn_analytics_buckets_hour_sql( $days ) {
  * AE SQL: a wide per-(day,class) row with one sum(if()) column per distribution
  * band. sum(if(col >= lo AND col < hi, _sample_interval, 0)) — the documented
  * sumIf lineage, NOT quantile*(). A band whose `hi` is null is open-ended
- * (>= lo only). $event/$col are sanitised defensively (callers pass constants
+ * (>= lo only). $event/$col are sanitized defensively (callers pass constants
  * from sn_analytics_buckets_metrics()); $days is integer-cast.
  *
  * @param string $event   Event-type filter ('sc' | 'tm').

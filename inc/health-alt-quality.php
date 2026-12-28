@@ -7,8 +7,7 @@
  * directly. The tags and attributes are read by core's HTML API
  * (WP_HTML_Processor, WP_HTML_Tag_Processor), the one piece of WordPress this
  * file stands on; the quality predicates below it are plain string functions.
- * Split out of inc/health-check-missing-alt.php in v10.77.0 when the check
- * grew inline-SVG coverage and alt QUALITY on top of alt PRESENCE.
+ * The check itself is inc/health-check-missing-alt.php.
  *
  * THE CENTRAL FACT, because it is the thing everyone gets wrong: an inline
  * <svg> HAS NO alt ATTRIBUTE. Its accessible name comes from a direct-child
@@ -154,7 +153,7 @@ function sn_health_svg_accessible_name_status( $tag ) {
 }
 
 /**
- * A short, human-recognisable hint for an SVG that has no src to point at.
+ * A short, human-recognizable hint for an SVG that has no src to point at.
  *
  * @param int                   $ordinal 1-based position within the post body.
  * @param WP_HTML_Tag_Processor $tag     A processor paused on the <svg> opening tag.

@@ -305,7 +305,7 @@ function snt_sn_validate_check_note_summary( $value, $post_id ) {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
- * tags — tag_vocabulary. Inverts suggest-tags (existing-vocabulary-only).
+ * tags: tag_vocabulary. A proposed tag has to exist already.
  * ════════════════════════════════════════════════════════════════════════ */
 
 /**

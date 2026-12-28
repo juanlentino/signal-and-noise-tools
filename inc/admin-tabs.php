@@ -5,7 +5,7 @@
  * Derived accessors over sn_admin_top_tabs() (valid tabs, labels, subtitle,
  * sub-tab resolution) plus the nav/section renderers (top-tab TOC, sub-tab
  * nav, section wrapper). No data tables here — those live in
- * inc/admin-tabs-data.php. Extracted from inc/admin-page.php in v4.5.4.
+ * inc/admin-tabs-data.php.
  *
  * @package SignalNoiseTools
  */
@@ -145,11 +145,10 @@ function sn_admin_resolve_active_sub( $tab_slug ) {
  * Render a sub-section wrapper with anchor target. The callback emits
  * the section's actual content (form fields, hook invocation, etc.).
  *
- * DEFAULT-SAFE wrapper (Phase 1 "open and wide" redesign): by default this
- * emits the capped .sn-fieldset card — byte-identical to the pre-redesign
- * behaviour for EVERY leaf — because most leaves render bare content (a form,
- * a status box, prose) and rely on this wrapper for their card. Stripping the
- * card unconditionally would leave those leaves floating with no panel.
+ * DEFAULT-SAFE wrapper: by default this emits the capped .sn-fieldset card,
+ * because most leaves render bare content (a form, a status box, prose) and
+ * rely on this wrapper for their card. Stripping the card unconditionally would
+ * leave those leaves floating with no panel.
  *
  * Leaves that lay themselves out with the full-width two-column shell
  * (sn_admin_shell — insights, health, music, indexnow) OPT IN to a bare,
@@ -199,10 +198,8 @@ function sn_admin_render_section( $section_slug, $callback, $wide = false, $wide
 /**
  * Look up the subtitle for the active tab. Used by the page header.
  *
- * v3.8.0+: reads from sn_admin_top_tabs() (the new 6-tab structure).
- * The legacy sn_admin_pages() still drives the WP submenu sidebar
- * (preserves all 12 deep-link shortcuts) but the page header reflects
- * the new top-tab IA the user is actually navigating.
+ * Reads from sn_admin_top_tabs(), the tabs the user navigates. The legacy
+ * sn_admin_pages() list holds the old slugs, for links that still use them.
  */
 function sn_admin_page_subtitle_for_tab( $tab ) {
 	foreach ( sn_admin_top_tabs() as $page ) {
@@ -214,20 +211,16 @@ function sn_admin_page_subtitle_for_tab( $tab ) {
 }
 
 /**
- * Single source of truth: every tab slug registered in sn_admin_pages().
+ * Single source of truth: every tab slug registered in sn_admin_top_tabs().
  *
- * Derived (not duplicated) so adding a new tab is a one-line edit in
- * sn_admin_pages(). v3.0.0 shipped a regression where Task 10 added the
- * page entry + dispatch case but missed two inline whitelists 200 lines
- * away (CHANGELOG v3.0.2). Encoding this as a derived helper makes the
- * coordination constraint impossible to violate.
+ * Derived, not duplicated, so a new tab is accepted everywhere the slugs are
+ * checked without a second list to edit.
  *
  * @since 3.0.2
  */
 function sn_admin_page_valid_tabs() {
-	// v3.8.0+: derive from the 6 NEW top tabs. Legacy tab slugs are
-	// handled by sn_admin_maybe_redirect_legacy() (301-redirected before
-	// dispatch ever reaches the valid-tabs check).
+	// Legacy tab slugs are not here: sn_admin_maybe_redirect_legacy() answers
+	// them with a 301 before the check of the tab.
 	return array_column( sn_admin_top_tabs(), 'tab' );
 }
 
@@ -237,8 +230,7 @@ function sn_admin_page_valid_tabs() {
  * @since 3.0.2
  */
 function sn_admin_page_tab_labels() {
-	// v3.8.0+: derive from the 6 NEW top tabs (drives the in-page
-	// .nav-tab-wrapper). The WP submenu sidebar still uses
-	// sn_admin_pages() for its 12 entries.
+	// Labels of the in-page .nav-tab-wrapper. The WordPress submenu is built from
+	// the same list.
 	return array_column( sn_admin_top_tabs(), 'label', 'tab' );
 }

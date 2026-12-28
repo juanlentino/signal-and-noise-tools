@@ -276,7 +276,7 @@ function snt_sn_apply_canonical_target( $raw_target, array $change = array() ) {
  * The first cut hashed only the key ('sn_apply|'.$key), so a routine
  * reusing 'batch-item-1' across post 812 then post 907 got 812's stored
  * response (applied:true, 812's revision_id/rollback) replayed for the 907
- * call, with 907 never touched and nothing signalling the mismatch.
+ * call, with 907 never touched and nothing signaling the mismatch.
  * Hashed (never the raw caller strings as the array key) so an arbitrarily
  * long/malformed key can't bloat the option's key-space.
  *

@@ -1,9 +1,8 @@
 <?php
 /**
- * Signal & Noise Tools: the content queue's planned gaps (split from
- * inc/abilities-content-queue.php, 2026-10-12): the gaps the owner marked
- * planned (option sn_content_queue_planned_gaps, written by
- * POST signal-noise/v1/desktop/queue-gap-planned).
+ * Signal & Noise Tools: the content queue's planned gaps: the gaps the owner
+ * marked planned (option sn_content_queue_planned_gaps, written by POST
+ * signal-noise/v1/desktop/queue-gap-planned).
  *
  * @package SignalNoiseTools
  */

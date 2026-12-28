@@ -12,7 +12,7 @@
  * THE COVERAGE HONESTY (a rule's presence is not its application): this is the
  * ARITHMETIC tier. It answers "which token pairs would fail if rendered
  * together", not "which failing pairs a reader actually sees" — block
- * templates inline their own colours, so the rendered-pair tier needs
+ * templates inline their own colors, so the rendered-pair tier needs
  * computed styles from a real render (the headless harness), which this
  * check does not run. The report SAYS SO in its own `coverage` field, so a
  * clean arithmetic sweep can never be mistaken for a clean site, and a

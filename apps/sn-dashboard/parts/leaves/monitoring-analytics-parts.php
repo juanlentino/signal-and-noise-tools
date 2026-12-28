@@ -2,10 +2,9 @@
 /**
  * S&N Dashboard — Monitoring → Analytics, helper painters.
  *
- * Split out of monitoring-analytics.php to keep that file under the leaf size
- * guideline: this leaf is the composite settings hub (inc/analytics-admin.php
- * `snt_analytics_render_settings_section()` + inc/analytics-render-settings.php),
- * six forms and four read-only cards. One function per classic card/form;
+ * Loaded by monitoring-analytics.php. The classic twin is
+ * `snt_analytics_render_settings_section()` (inc/analytics-admin.php) with
+ * inc/analytics-render-settings.php. One function per classic card/form;
  * every reader is the SAME function the classic renderer calls
  * (`snt_an_*_snapshot()`, `snt_analytics_pipeline_pills()`,
  * `sn_analytics_pipeline_complete()` are pure and reused verbatim). Where the

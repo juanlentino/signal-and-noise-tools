@@ -1,9 +1,7 @@
 <?php
 /**
- * Signal & Noise Tools: AI › Models & Budget, the words both twins print,
- * split from inc/admin-forms/ai-settings.php (house line cap, review on
- * #2022): the semantic-embeddings sentence and the Copilot, Agents and
- * Other AI rows.
+ * Signal & Noise Tools: AI › Models & Budget, the words both twins print: the
+ * semantic-embeddings sentence and the Copilot, Agents and Other AI rows.
  *
  * @package SignalNoiseTools
  */

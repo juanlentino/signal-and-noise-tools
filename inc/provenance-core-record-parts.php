@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Notes provenance commit-chain core, the commit (sn_prov_record, the Note test).
  *
- * Split from inc/provenance-core.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/provenance-core.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

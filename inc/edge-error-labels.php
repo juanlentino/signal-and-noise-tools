@@ -1,10 +1,10 @@
 <?php
 /**
  * The 5xx responder rows in words: who asked (the request source) and who
- * answered (edge and origin status). Split out of inc/edge-rollup.php
- * (2026-10-12 re-measure) so the Measurement leaf can read the short labels
- * and their legend; the full labels, parentheticals included, are unchanged
- * for the abilities and the S&N Analytics edge view.
+ * answered (edge and origin status). In a file of their own so the
+ * Measurement leaf can read the short labels and their legend; the abilities
+ * and the S&N Analytics edge view read the full labels, parentheticals
+ * included.
  *
  * @package SignalNoiseTools
  */

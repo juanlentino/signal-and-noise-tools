@@ -83,7 +83,7 @@ function sn_analytics_summary_num( $summary, $key ) {
 
 /**
  * The four honest-vocabulary counts (spec §4) from a summary, with the legacy
- * ungated `visits` honoured for what it always WAS: unique visitor-DAYS.
+ * ungated `visits` honored for what it always WAS: unique visitor-DAYS.
  *
  * @param mixed $summary Range-totals summary.
  * @return array{views:?int, gated:?int, days:?int, viewless:?int, violation:bool}

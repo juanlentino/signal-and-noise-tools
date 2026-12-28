@@ -2,9 +2,8 @@
 /**
  * S&N Dashboard — Monitoring → Health: painting helpers.
  *
- * Split out of monitoring-health.php to keep that file under the house line
- * cap. Every function here is prefixed `health_` (unique across leaves, per
- * the port brief).
+ * Every function here is prefixed `health_` (unique across leaves, per the
+ * port brief).
  *
  * @package SignalNoiseTools
  * @since 13.106.0

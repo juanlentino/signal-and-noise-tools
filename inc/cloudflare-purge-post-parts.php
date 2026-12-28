@@ -2,9 +2,8 @@
 /**
  * Signal & Noise: Cloudflare cache purge, the purge on save (the post's URL list, the archive pages, the machine URLs, the sitemaps, the wp_after_insert_post hook).
  *
- * Split from inc/cloudflare-purge.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/cloudflare-purge.php. The file header there describes the
+ * module.
  *
  * @package SignalNoise
  */

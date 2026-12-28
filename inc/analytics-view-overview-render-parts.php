@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Analytics Overview, the Overview view body, snt_analytics_render_view_overview(), one function that cannot split without editing it.
  *
- * Split from inc/analytics-view-overview.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-view-overview.php. The file header there describes
+ * the module.
  *
  * @package SignalNoiseTools
  */
@@ -21,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * Every read below is a durable local table or a cron-warmed transient/option
  * — see the file header's load-cost contract. function_exists guards are
- * defence in depth for partial harnesses; production loads every module.
+ * defense in depth for partial harnesses; production loads every module.
  *
  * v9.68.0 part 4: $range + $compare arrive from the dispatcher so the body can
  * (a) build doorway links that carry the window exactly as the tab strip does,

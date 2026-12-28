@@ -3,9 +3,8 @@
  * Signal & Noise Tools: analytics-signals.php, the trajectories, the signals
  * bundle and the forecast point, Holt, quantile, backtest and confidence.
  *
- * Split from inc/analytics-signals.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-signals.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -15,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 /**
  * Render a trajectory magnitude in a unit that is TRUE of it.
  *
- * $rel is `slope * n / median` — total modelled change as a MULTIPLE of the
+ * $rel is `slope * n / median`: total modeled change as a MULTIPLE of the
  * typical level, not a share of it. As a percentage that reads correctly below
  * 100% and becomes nonsense above: the live `openai` reader printed "decaying
  * (-231%)" on 2026-09-02, and a positive quantity cannot fall by more than 100%

@@ -2,11 +2,10 @@
 /**
  * S&N Dashboard: Connections > Scheduled, the two open lists.
  *
- * Split out of connections-scheduled-content.php (2026-10-11, no folds). The
- * fragments list sat in an always-open disclosure headed by its count; both
- * lists are open sections now, each under a short heading with one finding
- * sentence built from the rows, and the soonest-first cap (IA SCHED1) is
- * still said out loud by the "+N more" line under them.
+ * Loaded by connections-scheduled-content.php. Both lists are open sections,
+ * each under a short heading with one finding sentence built from the rows,
+ * and the soonest-first cap (IA SCHED1) is said out loud by the "+N more"
+ * line under them.
  *
  * @package SignalNoiseTools
  */

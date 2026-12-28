@@ -174,7 +174,7 @@ function snt_kit_notice( $kind, $inner, $dismissible = false ) {
  * summary as a hint line when the status is `good`, else as a notice, danger
  * for `critical` and warning for anything else. The 17.4.0 box shape
  * (Breached passwords, Action Scheduler backlog), shared since #1599 by the
- * drift, reader-behaviour and pinning boxes.
+ * drift, reader-behavior and pinning boxes.
  *
  * @param array<string,mixed> $verdict status + summary, as the health functions return it.
  * @return string
@@ -285,7 +285,7 @@ function snt_kit_empty( $heading, $description = '', $icon = '' ) {
  *
  * 17.4.3: this was `<os-tabs class="os-app-list__tabs">`, whose active tab
  * wears the station's accent underline while the window chrome's active tab
- * is bold white; the two navigation rows never shared a colour. Pages, Posts,
+ * is bold white; the two navigation rows never shared a color. Pages, Posts,
  * Users and Plugins paint this level as `statusControl()` does
  * (app-runtime `list-ui.ts`): `<os-segmented class="os-app-list__status">`
  * on a desk, `<os-select class="os-app-list__status">` on a phone, where nine

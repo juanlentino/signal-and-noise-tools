@@ -1,9 +1,9 @@
 <?php
 /**
  * The forms spam sweep: read what the rules would catch among entries
- * already in the inbox, and each form's own defences; then, on a separate
+ * already in the inbox, and each form's own defenses; then, on a separate
  * write, mark the listed entries spam (through Forms' own status setter, so
- * "Not spam" undoes it) and switch on the free defences a form has off.
+ * "Not spam" undoes it) and switch on the free defenses a form has off.
  *
  * @package SignalNoiseTools
  */
@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** The defences switched on when asked: honeypot, a 3 s time trap, 5 an hour. */
+/** The defenses switched on when asked: honeypot, a 3 s time trap, 5 an hour. */
 const SNT_FS_DEFAULTS = array( 'honeypot' => true, 'timeTrap' => 3, 'rateLimit' => 5 );
 
 /**

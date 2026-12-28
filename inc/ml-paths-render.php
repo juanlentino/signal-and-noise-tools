@@ -11,7 +11,7 @@
  * honest to show — paths not built, the note on no path, or not a single
  * post context. A theme that places the slot early never shows a broken box.
  *
- * Each neighbour link is gated on is_post_publicly_viewable(): the artifact
+ * Each neighbor link is gated on is_post_publicly_viewable(): the artifact
  * rebuild coalesces ~30s behind a publish transition, so a chain can briefly
  * name a retracted note — a dead link beats leaking a title, and the gap
  * self-heals on rebuild ([[reading-time-shortcode-oracle-pattern]]).
@@ -29,9 +29,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
 
 /**
- * One neighbour link ('' when the neighbour is not publicly viewable).
+ * One neighbor link ('' when the neighbor is not publicly viewable).
  *
- * @param int|null $id    Neighbour post id (null at a chain end).
+ * @param int|null $id    Neighbor post id (null at a chain end).
  * @param string   $label Direction label (already translated).
  * @param string   $class Modifier class.
  * @return string Escaped HTML or ''.
@@ -70,7 +70,7 @@ function snt_ml_reading_path_shortcode() {
 	$prev = snt_ml_reading_path_neighbour_html( $row['prev'], __( '← Earlier in this path', 'signal-and-noise-tools' ), 'sn-reading-path__link--prev' );
 	$next = snt_ml_reading_path_neighbour_html( $row['next'], __( 'Next in this path →', 'signal-and-noise-tools' ), 'sn-reading-path__link--next' );
 	if ( '' === $prev && '' === $next ) {
-		return ''; // Both neighbours ungated away: a nav with no links is noise.
+		return ''; // Both neighbors ungated away: a nav with no links is noise.
 	}
 
 	wp_enqueue_style(

@@ -34,7 +34,7 @@ function sn_tf_related_count( $d ) {
 
 /**
  * @param string $d Theme-supplied default alias.
- * @return string One of SN_TF_NOTE_REPLY_ALIASES.
+ * @return string One of sn_note_reply_aliases(), or $d.
  */
 function sn_tf_note_reply_alias( $d ) {
 	$alias = strtolower( trim( (string) sn_setting( 'theme.note_reply_alias', $d ) ) );

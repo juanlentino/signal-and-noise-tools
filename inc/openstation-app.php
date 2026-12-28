@@ -137,7 +137,7 @@ function snt_os_app_section( $id ) {
 }
 
 /**
- * A provenance subject's chain, summarised for a tile badge and a dossier.
+ * A provenance subject's chain, summarized for a tile badge and a dossier.
  *
  * The chain is inc/provenance-core.php's: ordered commits with `version`,
  * `status` (confirmed | pending | unanchored | genesis), `committed_at`,

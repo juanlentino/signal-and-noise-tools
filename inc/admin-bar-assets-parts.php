@@ -3,9 +3,7 @@
  * Signal & Noise Tools: admin-bar.php, the inline script and style, and
  * their hooks.
  *
- * Split from inc/admin-bar.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/admin-bar.php. The file header there describes the module.
  *
  * @package SignalNoise
  */

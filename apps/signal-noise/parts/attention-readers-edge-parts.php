@@ -2,7 +2,7 @@
 /**
  * Signal & Noise app, the Attention queue's readers: the edge reader, its purge check, and the citations reader.
  *
- * A pure move from parts/attention-readers.php (house line cap, 2026-10-14), required at its end in source order.
+ * Loaded by parts/attention-readers.php.
  *
  * @package SignalNoiseTools
  */

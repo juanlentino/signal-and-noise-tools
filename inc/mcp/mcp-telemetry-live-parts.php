@@ -2,9 +2,8 @@
 /**
  * Signal & Noise: MCP Layer B telemetry, the live wrappers (actor, timestamp, the insert, the read rollup, the opportunistic prune, the record entry point).
  *
- * Split from inc/mcp/mcp-telemetry.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/mcp/mcp-telemetry.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -112,7 +111,7 @@ function sn_mcp_telemetry_insert_row( $row ) {
  * query failed, the fail-open insert path has been eating rows, and NO number
  * here is a measurement. Zero and null are different answers.
  *
- * `by_change_type` is the half that services the consolidation programme —
+ * `by_change_type` is the half that services the consolidation program:
  * rows where change_type IS NOT NULL, which today is sn-apply only.
  * `by_error_code` keeps each plugin-authored failure identifier attributable
  * to its tool and outcome instead of collapsing distinct causes into a bucket.

@@ -57,7 +57,7 @@ function sn_prov_webfinger_aliases() {
 }
 
 /**
- * Normalise a resource URI for comparison: scheme and host are case-insensitive
+ * Normalize a resource URI for comparison: scheme and host are case-insensitive
  * per RFC 3986, and a trailing slash on an https identity is not a difference.
  * Pure.
  *

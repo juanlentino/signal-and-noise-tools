@@ -4,9 +4,7 @@
  *
  * Check 7 (v7.4.0): unlinked mentions -- a note mentions another note title without linking it. Zero-AI at scan time; AI Suggest+Apply via inc/ai-link-suggest.php.
  *
- * Split VERBATIM out of inc/health-checks.php in v9.81.0 (mirroring the
- * analytics-render-*.php split); every function name is unchanged. Loaded
- * by the inc/health-checks.php orchestrator, which owns the shared
+ * Loaded by the inc/health-checks.php orchestrator, which owns the shared
  * constants and sn_health_pack_check().
  *
  * @package SignalNoiseTools

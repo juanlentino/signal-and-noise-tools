@@ -2,9 +2,8 @@
 /**
  * Signal & Noise: contrast usage scan, the stylesheets it reads (the admin-only denylist, the plugin sheets, the source list).
  *
- * Split from inc/health-contrast-usage.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/health-contrast-usage.php. The file header there describes
+ * the module.
  *
  * @package SignalNoiseTools
  */
@@ -19,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The property that matters is which hook enqueues a sheet, and a FILENAME is
  * only a proxy for it. The proxy leaked, and the live report is what caught it:
  * `uptime-status.css` is admin-only and is not named "admin", so two of the
- * three pairings the contrast report flagged were wp-admin status colours
+ * three pairings the contrast report flagged were wp-admin status colors
  * (#00a32a at 3.35:1, #dba617 at 2.22:1) scored against a public page they
  * never appear on. Same shape as the `@media print` case — a context the reader
  * never meets, measured as if they did.

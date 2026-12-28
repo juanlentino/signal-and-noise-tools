@@ -59,8 +59,8 @@ const SN_GH_PLUGIN_ERROR_KEY      = 'sn_gh_latest_plugin_error';
 const SN_GH_FAIL_TTL_TRANSIENT    = 5 * MINUTE_IN_SECONDS;
 const SN_GH_FAIL_TTL_DURABLE      = HOUR_IN_SECONDS;
 
-// The rest of the module lives in three parts files (house line cap, 2026-10-15),
-// loaded in the order it always ran so every hook registration keeps its place.
+// The rest of the module lives in three parts files, loaded in this order so
+// every hook registration keeps its place.
 require_once __DIR__ . '/wp-update-integration-fetch-parts.php';
 require_once __DIR__ . '/wp-update-integration-offer-parts.php';
 require_once __DIR__ . '/wp-update-integration-install-parts.php';

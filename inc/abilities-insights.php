@@ -9,8 +9,7 @@
  *   - signal-noise/run-insights-scan  (triggers a fresh scan; cached 7d)
  *   - signal-noise/get-insights        (returns the cached result)
  *
- * Both wrap impl helpers in inc/insights.php. Extracted from
- * inc/abilities-registration.php by the v4.1.3 split (B-11).
+ * Both wrap impl helpers in inc/insights.php.
  *
  * @package SignalNoiseTools
  * @since 4.1.3 (registrations from 3.6.0)

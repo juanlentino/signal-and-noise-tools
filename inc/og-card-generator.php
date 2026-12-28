@@ -19,11 +19,8 @@
  *      never generated inside the request.
  *   4. The site default.
  *
- * Moved from theme inc/og-image.php in Phase 3 (theme v8.4.0 /
- * plugin v1.3.0, 2026-05-16). The only structural change vs the
- * theme version: get_theme_file_path() font lookups replaced with
- * apply_filters('sn_og_font_paths', []) so the rendering pipeline
- * is theme-independent.
+ * The font paths come from the `sn_og_font_paths` filter, never from
+ * get_theme_file_path(), so the rendering pipeline is theme-independent.
  *
  * @package SignalNoiseTools
  */
@@ -36,8 +33,8 @@ const SN_OG_DIRNAME = 'sn-og';
 const SN_OG_WIDTH   = 1200;
 const SN_OG_HEIGHT  = 630;
 
-// The rest of the module: the colors, then three parts files (house line cap, 2026-10-15),
-// loaded in the order they always ran so every hook registration keeps its place.
+// The rest of the module: the colors, then three parts files, loaded in this
+// order so every hook registration keeps its place.
 require_once __DIR__ . '/og-card-colors.php';
 require_once __DIR__ . '/og-card-generator-resolve-parts.php';
 require_once __DIR__ . '/og-card-generator-render-parts.php';

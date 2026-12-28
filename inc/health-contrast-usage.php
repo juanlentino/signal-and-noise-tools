@@ -38,11 +38,11 @@
  *   - Declarations inside AT-RULES (`@media`, `@supports`, `@layer`), scored
  *     with their context carried rather than discarded. Two consequences:
  *     `@media print` blocks are dropped entirely, because this tier measures
- *     what a reader meets on SCREEN and a print colour over a screen surface is
- *     a failure nobody can encounter; and a colour is never anchored to a
+ *     what a reader meets on SCREEN and a print color over a screen surface is
+ *     a failure nobody can encounter; and a color is never anchored to a
  *     surface declared under a DIFFERENT at-rule, because
  *     `@media (max-width:600px)` and `@media (min-width:601px)` never hold at
- *     once. An unconditional surface still anchors a conditional colour — it
+ *     once. An unconditional surface still anchors a conditional color: it
  *     applies at every width.
  * WHAT IT DOES NOT COVER:
  *   - WHETHER TWO AT-RULE CONDITIONS ACTUALLY OVERLAP. Context matching is
@@ -59,8 +59,8 @@
  *     wrong. Resolving it means following the cascade, which is the render
  *     tier's job. A non-preset var is never guessed from its fallback: when the
  *     property IS defined, the fallback is not what renders, and inventing a
- *     colour is the failure mode this whole module exists to avoid.
- *   - Colours inlined in BLOCK MARKUP (`has-blood-color` on a paragraph).
+ *     color is the failure mode this whole module exists to avoid.
+ *   - Colors inlined in BLOCK MARKUP (`has-blood-color` on a paragraph).
  *     Those live in templates, not stylesheets. Still the render tier's job.
  *   - The computed cascade: specificity, overrides, inherited `color`.
  *   - Non-resting states. See the note on sn_health_contrast_usage_surfaces().
@@ -79,8 +79,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 const SN_HEALTH_CONTRAST_USAGE_MAX_ROWS = 25;
 
-// The rest of the module lives in four parts files (house line cap, 2026-10-15),
-// loaded in the order it always ran.
+// The rest of the module lives in four parts files, loaded in this order.
 require_once __DIR__ . '/health-contrast-usage-sources-parts.php';
 require_once __DIR__ . '/health-contrast-usage-rules-parts.php';
 require_once __DIR__ . '/health-contrast-usage-pairings-parts.php';

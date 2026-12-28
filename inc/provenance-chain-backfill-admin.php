@@ -1,10 +1,9 @@
 <?php
 /**
  * Signal & Noise Tools: the Ledger backfill box on the classic Tools >
- * Provenance page, its admin-post handler, and the box's words, which the
- * S&N Home leaf (apps/sn-dashboard/parts/leaves/tools-provenance.php) reads
- * too. Split out of inc/provenance-chain-backfill.php (line cap) on
- * 2026-10-12; the import itself stays there.
+ * Provenance page, its admin-post handler, and the box's words, which the S&N
+ * Home leaf (apps/sn-dashboard/parts/leaves/tools-provenance.php) reads too.
+ * The import itself is in inc/provenance-chain-backfill.php.
  *
  * @package SignalNoiseTools
  */

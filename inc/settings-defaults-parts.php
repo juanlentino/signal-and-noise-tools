@@ -2,9 +2,7 @@
 /**
  * Signal & Noise Tools: settings storage + accessors, the schema (the credential mask, sn_settings_defaults).
  *
- * Split from inc/settings.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/settings.php. The file header there describes the module.
  *
  * @package SignalNoiseTools
  */
@@ -111,7 +109,7 @@ function sn_settings_defaults() {
 			// v13.17.0: which /contact alias the note Reply row writes to. The
 			// default matches the theme's own constant, so an unset value leaves
 			// the row exactly as it shipped. Constrained to
-			// SN_TF_NOTE_REPLY_ALIASES above — never free text.
+			// sn_note_reply_aliases(), never free text.
 			'note_reply_alias'       => 'research',
 			'ai_model'               => 'claude-sonnet-5-5', // equals sn_ai_default_model() (pinned in tests/ai-model-catalog.php)
 			'ai_monthly_budget'      => 0,

@@ -17,9 +17,9 @@ if ( ! function_exists( 'esc_html__' ) ) { function esc_html__( $s, $d = null ) 
 if ( ! function_exists( 'number_format_i18n' ) ) { function number_format_i18n( $n ) { return (string) $n; } }
 if ( ! function_exists( '__' ) ) { function __( $s, $d = null ) { return $s; } }
 
-// The ML + accessor seams, controllable per phase. Both are function_exists-
-// guarded in the renderer, so they must exist BEFORE the require (top-level
-// declarations here are hoisted — which is fine: we WANT them present).
+// The ML + accessor seams, controllable per phase. The renderer paints nothing
+// when snt_ml_topics_get() does not exist and calls sn_analytics_topic_totals()
+// directly, and this suite loads neither module, so both are declared here.
 $GLOBALS['__topics_art'] = null;
 function snt_ml_topics_get() { return $GLOBALS['__topics_art']; }
 $GLOBALS['__topic_rows'] = null;

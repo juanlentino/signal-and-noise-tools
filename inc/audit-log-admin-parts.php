@@ -2,12 +2,11 @@
 /**
  * Signal & Noise Tools: Security › Audit log, the words both twins print.
  *
- * Split from inc/audit-log-admin.php (house line cap) on the 2026-10-12
- * audit, which rewrote them: the lead sentence and the prune notice in plain
- * words (no "(s)"), and the question Prune now asks first. Since 2026-10-18
- * the lockout facts are the login guard's own 7-day decisions. The
- * native leaf (apps/sn-dashboard/parts/leaves/security-audit-log.php) reads
- * the same helpers.
+ * The lead sentence and the prune notice in plain words (no "(s)"), and the
+ * question Prune asks first. The lockout facts are the login guard's own
+ * 7-day decisions. The native leaf
+ * (apps/sn-dashboard/parts/leaves/security-audit-log.php) reads the same
+ * helpers.
  *
  * @package SignalNoiseTools
  */

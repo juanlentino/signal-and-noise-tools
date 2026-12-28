@@ -1,7 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: the content-queue ability's registration and schema
- * (split from inc/abilities-content-queue.php, 2026-10-12).
+ * Signal & Noise Tools: the content-queue ability's registration and schema.
  *
  * @package SignalNoiseTools
  */

@@ -2,9 +2,7 @@
 /**
  * Signal & Noise: ML kernel, the corpus drift and the cluster path.
  *
- * Split from inc/ml-kernel.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/ml-kernel.php. The file header there describes the module.
  *
  * @package SignalNoiseTools
  */
@@ -141,7 +139,7 @@ function snt_ml_corpus_drift( array $before, array $after, $min_docs = 5, $top =
  * The stored partition holds membership and a label — no geometry. This is
  * the ordering: start at the most CENTRAL member (highest summed cosine to
  * the rest — the note a reader can enter cold), then repeatedly step to the
- * most similar unvisited member (greedy nearest-neighbour — consecutive
+ * most similar unvisited member (greedy nearest-neighbor: consecutive
  * notes should share the most vocabulary). An outlier therefore lands at
  * the chain's end, never mid-flow.
  *
@@ -152,7 +150,7 @@ function snt_ml_corpus_drift( array $before, array $after, $min_docs = 5, $top =
  * so an unchanged corpus can never flap its chains between rebuilds.
  *
  * A chain of one is NO chain: fewer than two members with vectors returns
- * array() — the singleton exclusion travelling with the geometry.
+ * array(), the singleton exclusion traveling with the geometry.
  *
  * @param array<int,array<string,float>> $vectors Sparse vectors keyed by doc id.
  * @param array<int,int>                 $members Cluster member ids.

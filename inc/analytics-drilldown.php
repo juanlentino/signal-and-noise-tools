@@ -55,7 +55,7 @@ function sn_analytics_drilldown_parse( $raw ) {
  * count(DISTINCT index1), `IN (...)` set membership (the same shape proven by
  * sn_analytics_pageroles_rollup_sql), GROUP BY, ORDER BY. NO LIMIT (unproven vs AE
  * — the accessor PHP-sorts+slices). Each value is single-quote/backslash-escaped
- * for the AE string literal (defence-in-depth; the accessor also whitelists them).
+ * for the AE string literal (defense-in-depth; the accessor also whitelists them).
  *
  * Most dims pass a single value; the referrer dim passes the member hosts of a
  * brand-folded source (so "Google" drills google.com + news.google.com + …).

@@ -20,17 +20,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The aliases the note Reply row may use — the five /contact aliases the
- * mailbox actually filters.
+ * The aliases the note Reply row may use: the five /contact aliases the
+ * mailbox filters.
  *
- * A FUNCTION, not a constant, and deliberately: three files need this list
- * (the settings form, the save handler, the theme filter) and they load in
- * three different orders — inc/theme-filters.php comes AFTER
- * inc/admin-post-actions.php, and the standalone suites each load a different
- * subset. A constant in any one of them is absent for the others, which is a
- * FATAL rather than a wrong answer. Every caller guards with function_exists
- * and falls back to research-only: fail CLOSED, because the failure being
- * guarded is minting an address the mailbox does not filter.
+ * A function, not a constant: the settings form, its native twin, the save
+ * handler and the theme filter all read this list, they load in different
+ * orders, and the standalone suites each load a different subset. The settings
+ * form and the save handler offer research alone when this file is not loaded:
+ * fail closed, because an alias the mailbox does not filter must never be
+ * offered or stored.
  *
  * @since 13.17.0
  * @return string[] Allowed local parts.
@@ -42,8 +40,8 @@ function sn_note_reply_aliases() {
 
 const SN_SETTINGS_OPTION = 'sn_settings';
 
-// The rest of the module lives in three parts files (house line cap, 2026-10-15),
-// loaded in the order it always ran so the init hook keeps its place.
+// The rest of the module lives in three parts files, loaded in this order so
+// the init hook keeps its place.
 require_once __DIR__ . '/settings-defaults-parts.php';
 require_once __DIR__ . '/settings-accessors-parts.php';
 require_once __DIR__ . '/settings-save-parts.php';

@@ -4,9 +4,7 @@
  *
  * Check 6: palette color drift -- inline hex/rgb colors in post_content outside the theme.json allowed palette.
  *
- * Split VERBATIM out of inc/health-checks.php in v9.81.0 (mirroring the
- * analytics-render-*.php split); every function name is unchanged. Loaded
- * by the inc/health-checks.php orchestrator, which owns the shared
+ * Loaded by the inc/health-checks.php orchestrator, which owns the shared
  * constants and sn_health_pack_check().
  *
  * @package SignalNoiseTools
@@ -44,7 +42,7 @@ function sn_health_normalize_hex( $color ) {
 function sn_health_allowed_palette_hexes() {
 	// UNION across every palette the theme serves — the opposite treatment from
 	// the contrast panel, and for the opposite reason. A dark-palette hex IS a
-	// theme colour, so flagging it as drift is a false positive; here the seven
+	// theme color, so flagging it as drift is a false positive; here the seven
 	// shared slugs are irrelevant because this is a membership SET keyed by hex,
 	// not by slug, so nothing can overwrite anything. (The contrast panel must
 	// NOT do this: scoring needs the palettes kept apart.)

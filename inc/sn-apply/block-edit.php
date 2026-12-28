@@ -277,7 +277,7 @@ function snt_sn_apply_block_edit_anchor_min_error() {
 	);
 }
 
-// The rest of the module lives in two parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran, after the span scan and payload checks above.
+// The rest of the module lives in two parts files, loaded in this order,
+// after the span scan and payload checks above.
 require_once __DIR__ . '/block-edit-resolve-parts.php';
 require_once __DIR__ . '/block-edit-compute-parts.php';

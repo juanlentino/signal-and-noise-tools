@@ -1,22 +1,14 @@
 <?php
 /**
- * Signal & Noise Tools — watches: the things that come due later.
+ * Signal & Noise Tools: watches, the things that come due later.
  *
- * WHY THIS IS NOT A ROUTINE. Owner, 2026-09-04: *"Can we make the future dated
- * things durable like a routine or something?"* A routine fires on a clock
- * whether or not it has anything to say, and a daily message that usually says
- * "nothing yet" trains its reader to stop opening it. That is the same failure
- * as a diagnostic that moves when you press a button: the signal stops being
- * about the subject.
+ * A watch is SILENT until it is ripe. A daily message that usually says "nothing
+ * yet" trains its reader to stop opening it.
  *
- * So a watch is SILENT until it is ripe, and it ripens on a STATE wherever a
- * state exists — a date only where nothing can be measured. The difference
- * matters: a date is a reminder someone has to honor, while a state is a fact
- * the site can notice on its own.
- *
- * A DATE ALONE IS THE WEAK FORM, kept only where there is nothing to test: a
- * re-read of a number that will not announce itself. Those carry `date_only`
- * so a reader can see which kind it is looking at.
+ * It ripens on a STATE wherever a state exists: a date is a reminder someone has
+ * to honor, while a state is a fact the site can notice on its own. A date alone
+ * is kept only where there is nothing to test, such as a re-read of a number
+ * that will not announce itself. Those rows carry `date_only`.
  *
  * @package SignalNoiseTools
  * @since   13.90.0
@@ -33,18 +25,14 @@ const SNT_MCP_ADAPTER_TESTED = '0.7.4';
  * Every registered watch.
  *
  * Each row: id, label, why (what acting on it means), read (where to look),
- * date_only (bool), due (Y-m-d or ''), and `ripe` — a callable ( $watch, $now )
+ * date_only (bool), due (Y-m-d or ''), and `ripe`: a callable ( $watch, $now )
  * returning array{ripe:bool,note:string}. A callable that cannot answer returns
- * ripe:false with a note saying so; an unreadable watch is never ripe, on the
- * same rule the rest of this codebase keeps — absence of evidence is not a
- * finding.
+ * ripe:false with a note saying so: absence of evidence is not a finding.
  *
  * @return array<int,array<string,mixed>>
  */
 function snt_watches() {
 	return array(
-		// notes_drift_reread retired 2026-10-11: search_drift measured /notes with no
-		// drift a month past its re-read date. It was sample noise; that is the answer.
 		array(
 			'id'        => 'ipv6_build_ranges',
 			'label'     => 'login-guard IPv6 ranges',
@@ -54,10 +42,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_ipv6_criterion',
 		),
-		// search_coverage_reread (due 2026-09-14) retired 2026-09-14: answered by
-		// the second coverage reading (6 not indexed, all queued for a GSC
-		// request) and carried daily by the Search Attention reader since 14.7.0.
-		// 16.6.1 — two watches from the WordPress 7.2 roadmap read (2026-09-18).
 		array(
 			'id'        => 'connector_key_wipe_65551',
 			'label'     => 'Core connector wipes a key it cannot validate (Trac #65551)',
@@ -76,7 +60,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_mcp_adapter',
 		),
-		// #1625: the keyring's storage half moves to Core's Secrets API when it exists.
 		array(
 			'id'        => 'secrets_api_keyring_storage',
 			'label'     => 'keyring storage onto the Secrets API (#1625)',
@@ -86,7 +69,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_secrets_api',
 		),
-		// Beacon bot signals: two weeks observe-only before any signal may subtract.
 		array(
 			'id'        => 'bot_signals_validation',
 			'label'     => 'beacon bot signals: validate, then decide',
@@ -96,7 +78,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_bot_signals',
 		),
-		// 20.3.0: monthly rights evidence posts itself once its review window passes.
 		array(
 			'id'        => 'rights_evidence_review',
 			'label'     => 'rights evidence: a month waits to post, or a rule held one',
@@ -106,7 +87,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_rights_evidence',
 		),
-		// 20.6.0: the vendored Dompdf carries our Cpdf patch until upstream ships it.
 		array(
 			'id'        => 'dompdf_bump',
 			'label'     => 'Dompdf release newer than the vendored one',
@@ -116,7 +96,7 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_dompdf',
 		),
-		// 20.8.0: the agent-readable twin of the alert email.
+		// The agent-readable twin of the alert email.
 		array(
 			'id'        => 'alerts_fired',
 			'label'     => 'an alert fired: a page spiked or broke',
@@ -126,7 +106,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_alerts',
 		),
-		// 20.8.0: a first publish is pushed to the Internet Archive.
 		array(
 			'id'        => 'archive_push_failed',
 			'label'     => 'Internet Archive push failed',
@@ -136,7 +115,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_archive_push',
 		),
-		// 22.3.0: every analytics read follows one stored verdict; this watches it.
 		array(
 			'id'        => 'analytics_v2_frozen_bad',
 			'label'     => 'analytics 2.0: the stored verdict is lost or not ok',
@@ -146,7 +124,7 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_analytics_v2_freeze',
 		),
-		// 2026-10-18: three security watches; they observe; the login guard, Two Factor and Cloudflare enforce.
+		// The next three observe; they enforce nothing.
 		array(
 			'id'        => 'app_passwords',
 			'label'     => 'an application password is new or stale',
@@ -174,7 +152,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_guard_routes',
 		),
-		// 2026-10-18: the login address gets out only if the owner hands it out.
 		array(
 			'id'        => 'login_door_leak',
 			'label'     => 'the login address is published somewhere',
@@ -184,7 +161,7 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_login_door_leak',
 		),
-		// 2026-10-18: the theme's strict script-src pins inline-script hashes; core updates change them.
+		// The theme's strict script-src pins inline-script hashes, and a core update can change them.
 		array(
 			'id'        => 'csp_hashes',
 			'label'     => 'the strict CSP lacks an inline script hash',
@@ -194,7 +171,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_csp_hashes',
 		),
-		// 2026-10-18: an administrator's public slug and login username, compared.
 		array(
 			'id'        => 'public_username',
 			'label'     => 'an administrator\'s login username is public',
@@ -204,7 +180,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_public_username',
 		),
-		// 2026-10-18: installed files against wordpress.org's checksums, read-only.
 		array(
 			'id'        => 'file_integrity',
 			'label'     => 'a core or plugin file differs from wordpress.org',
@@ -214,7 +189,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_file_integrity',
 		),
-		// 22.1.0: /stats reads machine figures from an hourly snapshot.
 		array(
 			'id'        => 'public_stats_machines',
 			'label'     => '/stats machine figures not refreshing',
@@ -224,7 +198,6 @@ function snt_watches() {
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_public_stats_machines',
 		),
-		// 2026-10-19: a published note or page Google has not indexed past 14 days.
 		array(
 			'id'        => 'index_gap',
 			'label'     => 'a published note or page is not indexed after 14 days',
@@ -240,19 +213,12 @@ function snt_watches() {
 			'why'       => 'Retire the absorbed single-purpose tools only on a collapsed read — usage evidence, never a date. The date is only when the window is wide enough to look.',
 			'read'      => 'sn-site-facts{tool_telemetry}',
 			'date_only' => true,
-			// 2026-09-27 read: four retired (19.3.0), eight still in use.
-			// 2026-10-24 read: none collapsed, and sn-status lacked the
-			// singles' inputs (force_refresh, detail, sn_only, limit, a
-			// cron_scheduled hook), so callers fell back to them. Those
-			// inputs ride sn-status now; re-read a month on.
-			// 2026-11-25 read: none collapsed. The callers are agent sessions
-			// (get-deploy-status 87, get-cron-history 24, list-cron-events 21,
-			// get-analytics-summary 20, get-health-scan 16 in 30 days); the
-			// dashboard widgets call the abilities directly and stay either way.
-			// 2026-12-26 read: one retired, get-analytics-summary (2 read-door
-			// calls in 30 days). Seven stay: get-deploy-status 69,
+			// The 2026-12-26 read, 30 days of read-door calls: get-deploy-status 69,
 			// get-cron-history 31, list-cron-events 27, anchor-status 5,
-			// provenance-integrity-status 5, uptime-status 5, get-health-scan 4.
+			// provenance-integrity-status 5, uptime-status 5, get-health-scan 4. None
+			// of the seven collapsed; the next read is a month on. The callers are
+			// agent sessions: the dashboard widgets call the abilities directly and
+			// stay either way.
 			'due'       => '2027-01-26',
 			'ripe'      => '',
 		),
@@ -260,10 +226,8 @@ function snt_watches() {
 }
 
 /**
- * Ripe when the stored bot-signals reading covers 14 days and the relay
- * cohort has SNT_BOT_SIGNAL_MIN_N visitor-days (2026-10-24: intent, about one
- * a fortnight, could not reach it inside Analytics Engine's ~90 days, so it is
- * reported, not gated). Reads the nightly record, never AE.
+ * Ripe when the stored bot-signals reading covers 14 days and the relay cohort
+ * has SNT_BOT_SIGNAL_MIN_N visitor-days. Reads the nightly record, never AE.
  *
  * @param array    $watch  The watch row.
  * @param int      $now    Unix time (unused).
@@ -279,7 +243,8 @@ function snt_watch_ripe_bot_signals( $watch, $now, $stored = false ) {
 	$min  = defined( 'SNT_BOT_SIGNAL_MIN_N' ) ? SNT_BOT_SIGNAL_MIN_N : 20;
 	$days = (int) ( $r['days_present'] ?? 0 );
 	// Only relay gates: over-cap ran 2 visitor-days in 92 and intent about one a
-	// fortnight, so a floor on either would never ripen. The rest are reported.
+	// fortnight, and Analytics Engine keeps about 90 days, so a floor on either
+	// would never ripen. The rest are reported.
 	$c    = (array) ( $r['cohorts'] ?? array() );
 	$thin = array();
 	foreach ( array( 'relay' ) as $k ) {
@@ -301,10 +266,9 @@ function snt_watch_ripe_bot_signals( $watch, $now, $stored = false ) {
 /**
  * Ripe when the pre-committed IPv6 criterion says to build.
  *
- * The gauge already names its own decision, which is the whole reason this is a
- * state watch and not a date: `build_ranges` is the only value that means act.
- * Every `withhold_*` is a live, correct answer — an unfinished window is not a
- * failure and must never surface as one.
+ * The gauge names its own decision: `build_ranges` is the only value that means
+ * act. Every `withhold_*` is a correct answer (an unfinished window is not a
+ * failure) and must never surface as one.
  *
  * @param array $watch The watch row.
  * @param int   $now   Unix time (unused; the gauge carries its own window).
@@ -317,16 +281,16 @@ function snt_watch_ripe_ipv6_criterion( $watch, $now ) {
 	// sn-status{watches}, which must stay cheap. inc/ipv6-criterion-store.php.
 	$v = snt_ipv6_criterion_stored();
 	if ( ! is_array( $v ) ) {
-		// Nothing stored is NOT "the criterion says no" — it means nothing has
-		// measured it yet, and this stays quiet rather than claiming either way.
+		// Nothing stored is NOT "the criterion says no": nothing has measured it
+		// yet, so this stays quiet.
 		return array( 'ripe' => false, 'note' => 'not measured yet' );
 	}
 	$decision = (string) ( $v['decision'] ?? '' );
 	if ( 'build_ranges' !== $decision ) {
 		return array( 'ripe' => false, 'note' => (string) ( $v['reason'] ?? $decision ) );
 	}
-	// Carry the gauge's OWN reason, not a restatement: it names the share, the
-	// window and the observations that crossed, which is what the build needs.
+	// Carry the gauge's OWN reason: it names the share, the window and the
+	// observations that crossed, which is what the build needs.
 	// The key is the decision, so a share that moves by a point is the same state.
 	return array( 'ripe' => true, 'note' => (string) ( $v['reason'] ?? 'criterion met' ), 'key' => 'build_ranges' );
 }
@@ -358,9 +322,7 @@ function snt_watches_ripe( $now = null, $rows = null ) {
 	$ripe = array();
 
 	// $rows is injectable so the malformed-row guards below are REACHABLE in a
-	// fixture. Against the real registry they are unreachable by construction —
-	// every row is well-formed — which would leave them untested and free to
-	// rot into passing everything.
+	// fixture: every row of the real registry is well-formed.
 	$rows = ( null === $rows ) ? snt_watches() : (array) $rows;
 
 	foreach ( $rows as $watch ) {
@@ -371,7 +333,7 @@ function snt_watches_ripe( $now = null, $rows = null ) {
 		// acts and removes the row.
 		if ( ! empty( $watch['date_only'] ) ) {
 			// The site's midnight, not UTC's: a UTC midnight is 7 or 8 PM the
-			// evening before in New York (2026-10-25).
+			// evening before in New York.
 			if ( '' === $due || $now < snt_watch_due_ts( $due ) ) {
 				continue;
 			}
@@ -383,8 +345,7 @@ function snt_watches_ripe( $now = null, $rows = null ) {
 		if ( '' === $cb || ! function_exists( $cb ) ) {
 			continue; // An untestable watch is never ripe, never a finding.
 		}
-		// $now is THREADED, never re-read from time() inside a callback: a
-		// callback reaching for the clock ignores the injected value and the
+		// $now is THREADED, never re-read from time() inside a callback, or a
 		// fixture silently tests today instead of the date under test.
 		$verdict = call_user_func( $cb, $watch, $now );
 		if ( ! is_array( $verdict ) || empty( $verdict['ripe'] ) ) {
@@ -399,17 +360,11 @@ function snt_watches_ripe( $now = null, $rows = null ) {
 }
 
 /**
- * #1625: ripe once Core's Secrets API exists on this site AND WordPress is a
- * 7.2 release candidate or later (2026-10-25: build against the RC, not a
- * proposal). On 2026-10-31 wp_set_secret existed on a 7.1.4 site, from
- * something other than core, and the function alone read ripe. Takes every
- * answer as a parameter for tests; never reads the clock.
- *
- * 2026-12-08: the version was a proxy for "core's", and it ran out. The
- * Secrets API was pulled from 7.2 at RC1 (r65538) and 7.2.0 shipped without
- * it, but the feature plugin kept wp_set_secret defined, so the live 7.2.0
- * site read ripe. The watch now asks where the function is defined: only a
- * definition inside core's wp-includes counts.
+ * #1625: ripe once Core's own Secrets API exists on this site AND WordPress is a
+ * 7.2 release candidate or later. A plugin can define wp_set_secret (the feature
+ * plugin does), so neither the function nor the version is enough: only a
+ * definition inside core's wp-includes counts. Takes every answer as a parameter
+ * for tests; never reads the clock.
  *
  * @param array       $watch   The watch row (unused).
  * @param int         $now     Unix time (unused: a state, not a date).
@@ -452,9 +407,9 @@ function snt_watch_ripe_secrets_api( $watch, $now, $exists = null, $version = nu
 /**
  * #65551: ripe once Core's connectors settings save no longer blanks a key on
  * a validation answer that is not strictly true. Read from the source of
- * _wp_connectors_rest_settings_dispatch(), not the version: 7.2.0 (final) still has
- * the line (RC1 2026-11-17, final 2026-12-08). Ripe means that exact line is gone, not that the bug
- * is fixed: a reshaped wipe also ripens it, so the note says verify. PURE given the source.
+ * _wp_connectors_rest_settings_dispatch(), not the version: 7.2.0 still has the
+ * line. Ripe means that exact line is gone, not that the bug is fixed: a reshaped
+ * wipe also ripens it, so the note says verify. PURE given the source.
  *
  * @param array       $watch  The watch row (unused).
  * @param int         $now    Unix time (unused: a state, not a date).
@@ -572,9 +527,8 @@ function snt_watch_ripe_mcp_adapter( $watch, $now, $version = null ) {
 			: '';
 	}
 	if ( '' === (string) $version ) {
-		// Quiet on purpose: the adapter is on WordPress.org, so the port waits
-		// only on the owner's call to turn MCP Access on. A watch ripe on that
-		// would stay ripe until the call is made.
+		// Quiet on purpose: the port waits on the owner's call to turn MCP Access
+		// on, and a watch ripe on that would stay ripe until the call is made.
 		return array( 'ripe' => false, 'note' => 'no adapter on this site; it is on WordPress.org, and the port waits on the owner turning MCP Access on' );
 	}
 	if ( version_compare( (string) $version, SNT_MCP_ADAPTER_TESTED, '<=' ) ) {

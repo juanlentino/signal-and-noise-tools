@@ -100,13 +100,13 @@ function sn_analytics_dims_maybe_install() {
 		sn_analytics_dims_install();
 	}
 }
-// NOTE: wired into the plugin loader (signal-and-noise-tools.php) in a later task; until then this module is loaded only by its CLI test.
 add_action( 'init', 'sn_analytics_dims_maybe_install' );
 
 /**
  * AE SQL aggregating the trailing $days into per-day-per-value-per-class rows
  * for ONE dimension. Returns '' for an unknown dim (caller issues no query).
- * $days is integer-cast + floored (defence in depth — callers pass a constant).
+ * $days is integer-cast + floored (defense in depth: the rollup passes the
+ * length sn_analytics_rollup_window() computed).
  *
  * @param string $dim  One of array_keys( SN_ANALYTICS_DIM_COLUMNS ).
  * @param int    $days Trailing window in days.
@@ -120,7 +120,7 @@ function sn_analytics_dims_rollup_sql( $dim, $days, $tz = '' ) {
 	$col    = sn_analytics_col( SN_ANALYTICS_DIM_COLUMNS[ $dim ], $source ); // the timezone column moved in the second generation.
 	// 20.8.0: the worker stores an internal click with a blank referrer,
 	// which read "(direct)". From worker 1.23.0 on it is stored as its own
-	// value (the one shared rule, inc/analytics-referrer-kind.php). Relabelled,
+	// value (the one shared rule, inc/analytics-referrer-kind.php). Relabeled,
 	// not dropped: every dim still totals the same pageviews.
 	if ( 'referrer' === $dim ) {
 		$col = sn_analytics_referrer_value_sql( $col );

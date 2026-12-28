@@ -44,8 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// The rest of the module lives in 3 parts files (house line cap, 2026-10-16),
-// loaded in the order the code always ran.
+// The rest of the module lives in 3 parts files, loaded in this order.
 require_once __DIR__ . '/mcp-tools-schema-parts.php';
 require_once __DIR__ . '/mcp-tools-project-parts.php';
 require_once __DIR__ . '/mcp-tools-call-parts.php';

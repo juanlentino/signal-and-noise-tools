@@ -186,7 +186,7 @@ function sn_prov_verify_send() {
 // site scanners (Bing's, 2026-09-18) audit whatever they crawl and listed
 // every ?note= variant as a page without a description, one row per note,
 // a row more for every note the queue publishes. The canonical folds the
-// variants into one URL for any reader that honours it; the description
+// variants into one URL for any reader that honors it; the description
 // says what the page is. Neither changes the noindex. ?>
 <meta name="description" content="Verify a note from juanlentino.com: recompute its content hash, check the Ed25519 signature under the published key, and confirm the OpenTimestamps proof against the Bitcoin block. Client-side, no account.">
 <?php // 2026-10-22: with the trailing slash. The bare /verify 301s to /verify/, so the canonical named a redirect. ?>
@@ -382,7 +382,7 @@ if ( '' !== $look ) {
 	<div class="sn-verify-panel sn-verify-compare" id="sn-panel-compare" data-role="compare" role="tabpanel" aria-labelledby="sn-tab-compare" data-panel="compare" tabindex="0" hidden>
 		<p class="sn-verify-sec-lede">Every signed version stays on the chain. Pick two version numbers to see, word by word, what changed between them. Each side is labeled by its own anchor state.</p>
 		<?php // Its OWN form class: .sn-verify-form is a one-label/one-input/
-		// one-button bar, and pushing three labelled fields through that flex
+		// one-button bar, and pushing three labeled fields through that flex
 		// row is what made this block wrap into orphaned labels. ?>
 		<form class="sn-verify-cmp-form" data-role="compare-form">
 			<p class="sn-verify-cmp-field sn-verify-cmp-field--wide">

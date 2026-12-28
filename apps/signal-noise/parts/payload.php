@@ -66,7 +66,7 @@ function payload( State $state, Os $os ) {
 		'verdict'  => (array) $state->get( 'verdict', array() ),
 		// App-wide rights, asked once per paint: the two operations that are
 		// not per-post. A missing half of the plugin is a refusal, never an
-		// assumption -- the menu greys the row and the action refuses again.
+		// assumption -- the menu grays the row and the action refuses again.
 		'can'      => array(
 			'purge'  => current_user_can( 'manage_options' ) && function_exists( 'sn_cf_is_configured' ) && \sn_cf_is_configured(),
 			'anchor' => current_user_can( 'manage_options' ) && function_exists( 'sn_prov_reconcile_post' ) && anchor_worker_configured(),

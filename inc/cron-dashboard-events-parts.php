@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Cron Dashboard, the event reads and writes (list, run now, unschedule, schedule).
  *
- * Split from inc/cron-dashboard.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/cron-dashboard.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

@@ -2,8 +2,8 @@
 /**
  * Site Health surface for reader-anomalies.
  *
- * Split from the pipeline so the pipeline stays pure-ish and testable without WP
- * shims, and so a harness can load one without the other.
+ * Separate from the pipeline so the pipeline stays pure-ish and testable
+ * without WP shims, and so a harness can load one without the other.
  *
  * @package Signal_And_Noise_Tools
  * @since   13.76.0

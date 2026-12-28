@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: WP-native update integration, the install check and the GitHub fetch (the basename mismatch and its notice, the header compat trio, the failure reason, the secret redaction, the failure record and its lifetimes).
  *
- * Split from inc/wp-update-integration.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/wp-update-integration.php. The file header there describes
+ * the module.
  *
  * @package SignalNoiseTools
  */
@@ -101,7 +100,7 @@ add_action( 'admin_notices', 'sn_plugin_basename_mismatch_notice' );
  * A 401 (dead/expired SNT_GITHUB_TOKEN), a 403 (rate limit), a 404 (repo gone)
  * and a network timeout all collapsed into the same `return null`. Diagnosing it
  * meant reading this source, timing the endpoint from a laptop, and probing
- * GitHub's 401 header behaviour — to recover a fact this function had in its
+ * GitHub's 401 header behavior, to recover a fact this function had in its
  * hand and dropped.
  *
  * It was worse than uninformative. The Dashboard's "GitHub API: 4,971/5,000"

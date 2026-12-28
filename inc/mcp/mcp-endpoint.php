@@ -205,7 +205,7 @@ function sn_mcp_dispatch_body( $body, $door = SN_MCP_DOOR_READ, $headers = array
 
 /**
  * The three mirrored headers the modern era reads, lowercase-keyed, absent
- * keys omitted. WP_REST_Request::get_header() already canonicalises the
+ * keys omitted. WP_REST_Request::get_header() already canonicalizes the
  * name; nothing else from the request reaches the router.
  *
  * @param WP_REST_Request $request

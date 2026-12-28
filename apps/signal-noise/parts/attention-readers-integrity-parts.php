@@ -2,7 +2,7 @@
 /**
  * Signal & Noise app, the Attention queue's readers: the integrity and anchors readers.
  *
- * A pure move from parts/attention-readers.php (house line cap, 2026-10-14), required at its end in source order.
+ * Loaded by parts/attention-readers.php.
  *
  * @package SignalNoiseTools
  */
@@ -40,10 +40,10 @@ function attention_integrity() {
 		$rows  = array();
 		$notes = isset( $state['notes'] ) && is_array( $state['notes'] ) ? $state['notes'] : array();
 		// A GAP IS NOT A FAILURE. An outage code (the sweep's own
-		// sn_prov_integrity_is_outage()) and the two named gaps are a hole in today's evidence, not a claim about the
-		// note -- which is why the sweep counts a note whose codes are all
-		// outages in its own `unreachable` bucket rather than as failed
-		// (sn_prov_integrity_run_sweep()), and why
+		// sn_prov_integrity_is_outage()) and the two named gaps are a hole in
+		// today's evidence, not a claim about the note. That is why the sweep
+		// counts a note whose codes are all outages in its own `unreachable`
+		// bucket rather than as failed (sn_prov_integrity_run_sweep()), and why
 		// sn_note_dossier_verify() tones exactly this partition warning. The
 		// estate's rule is that an unreachable check reads unreachable, never
 		// failed; one real code and the row is danger again.

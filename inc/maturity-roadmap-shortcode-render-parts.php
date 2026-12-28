@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: [sn_maturity_roadmap], the hub-wide roadmap board, the render (the column counts, the board HTML, the front stylesheet, the shortcode and its registration).
  *
- * Split from inc/maturity-roadmap-shortcode.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/maturity-roadmap-shortcode.php. The file header there
+ * describes the module.
  *
  * @package SignalNoiseTools
  */

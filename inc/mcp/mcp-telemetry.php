@@ -142,8 +142,8 @@ function sn_mcp_telemetry_maybe_install() {
 }
 add_action( 'init', 'sn_mcp_telemetry_maybe_install' );
 
-// The rest of the module lives in three parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran so every hook registration keeps its place.
+// The rest of the module lives in three parts files, loaded in this order so
+// every hook registration keeps its place.
 require_once __DIR__ . '/mcp-telemetry-shape-parts.php';
 require_once __DIR__ . '/mcp-telemetry-classify-parts.php';
 require_once __DIR__ . '/mcp-telemetry-ai-log.php';

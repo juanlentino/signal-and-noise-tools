@@ -1,11 +1,10 @@
 <?php
 /**
- * Signal & Noise Tools — Machine Readers: sensor read + row normalization.
+ * Signal & Noise Tools: Machine Readers, sensor read + row normalization.
  *
- * Session 3 lane 1 (plan: docs/superpowers/specs/2026-07-28-session-3-machine-readers-plan.md).
- *
- * Contract (sensor v1.4.0): GET /_sn/rights-signals/machine-readers?days=N,
- * Bearer SN_MR_READ_TOKEN; 200 { worker, days, data: [{family,surface,day,hits}] }.
+ * Contract: GET /_sn/rights-signals/machine-readers?days=N, Bearer
+ * SN_MR_READ_TOKEN; 200 { worker, days, data: [{family,surface,day,hits,…}] },
+ * the other fields in inc/machine-readers-taxonomy.php.
  * Every worker value is UNTRUSTED input: rows normalize through the fixed enum
  * allowlists below (unknown family → 'other-bot', unknown surface → 'html'),
  * fetches ride inc/ssrf-guard.php, token handling mirrors inc/analytics-api.php
@@ -29,7 +28,7 @@ const SN_MR_DEFAULT_ENDPOINT = 'https://juanlentino.com/_sn/rights-signals/machi
 
 /**
  * The sensor's fixed family enum (mirror of src/machine-readers.mjs in the
- * worker repo — extend BOTH or neither).
+ * worker repo: extend BOTH or neither).
  *
  * @return string[]
  */
@@ -38,10 +37,9 @@ function snt_mr_valid_families() {
 		'openai', 'anthropic', 'google-ai', 'perplexity', 'commoncrawl',
 		'bytedance', 'amazon-ai', 'apple-ai', 'meta-ai', 'mistral', 'cohere',
 		'allen-ai', 'diffbot', 'search', 'seo', 'feed', 'uptime', 'other-bot',
-		// v10.79.0, ADDITIVE ONLY. Carries rows the Worker's frozen classifier
-		// would have dropped entirely (facebookexternalhit, meta-webindexer,
-		// Slackbot, WhatsApp, ia_archiver — all previously indistinguishable
-		// from humans). No value above changes meaning or population.
+		// Additive: rows the Worker's frozen classifier names no family for
+		// (facebookexternalhit, meta-webindexer, Slackbot, WhatsApp, ia_archiver).
+		// No value above changes meaning or population.
 		'unclassified-machine',
 	);
 }
@@ -52,14 +50,12 @@ function snt_mr_valid_families() {
  * @return string[]
  */
 function snt_mr_valid_surfaces() {
-	// v12.15.0 ADDITIVE: 'agent-discovery' — the Worker (v1.17.0) split the
-	// standard agent-discovery documents (MCP server card, RFC 9727 api-catalog,
-	// ARD ai-catalog) out of the generic 'well-known' class. Mirror rule: this
-	// list must match src/machine-readers.mjs classifySurface() exactly.
-	// ADDITIVE: 'resume' — the Worker (rights-signals #100) split the résumé's
-	// format files (/resume.md, the JSON Resume, the vCard, the résumé PDF, the
-	// /resume.json and /cv.json twins) out of 'html' and 'asset'. Not a rights
-	// surface. Its format rides blob17, resume_format.
+	// Mirror rule: this list must match src/machine-readers.mjs classifySurface()
+	// exactly. 'agent-discovery' is the standard agent-discovery documents (MCP
+	// server card, RFC 9727 api-catalog, ARD ai-catalog), apart from the generic
+	// 'well-known'. 'resume' is the résumé's format files (/resume.md, the JSON
+	// Resume, the vCard, the résumé PDF, the /resume.json and /cv.json twins). It
+	// is not a rights surface; its format is the row field resume_format.
 	return array( 'robots', 'rights', 'llms', 'agents-manifest', 'agent-discovery', 'well-known', 'feed', 'wp-json', 'sitemap', 'resume', 'asset', 'html' );
 }
 
@@ -77,17 +73,16 @@ function snt_mr_config() {
 	$token = ( defined( 'SN_MR_READ_TOKEN' ) && '' !== (string) SN_MR_READ_TOKEN )
 		? (string) SN_MR_READ_TOKEN
 		: ( function_exists( 'sn_setting' ) ? (string) sn_setting( 'machine_readers.read_token', '' ) : '' );
-	// 15.2.0: the keyring fills an empty value (the site secret, when switched).
+	// The keyring fills an empty value (the site secret, when switched).
 	$token = (string) apply_filters( 'sn_mr_read_token', $token );
 
 	$url = ( defined( 'SN_MR_WORKER_URL' ) && '' !== (string) SN_MR_WORKER_URL )
 		? (string) SN_MR_WORKER_URL
 		: ( function_exists( 'sn_setting' ) ? (string) sn_setting( 'machine_readers.worker_url', SN_MR_DEFAULT_ENDPOINT ) : SN_MR_DEFAULT_ENDPOINT );
 
-	// v9.85.1: the settings form promises "blank uses the built-in live
-	// endpoint" and the save handler stores '' for a blank field — so a
-	// stored-empty URL means the default, not unconfigured. Only a missing
-	// token makes config null (the v9.85.0 yellow-banner bug).
+	// The settings form promises "blank uses the built-in live endpoint" and the
+	// save handler stores '' for a blank field, so a stored-empty URL means the
+	// default, not unconfigured. Only a missing token makes config null.
 	if ( '' === $url ) {
 		$url = SN_MR_DEFAULT_ENDPOINT;
 	}
@@ -131,9 +126,8 @@ function snt_mr_normalize_rows( $data ) {
 				'day'     => 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) ? $day : '',
 				'hits'    => is_numeric( $row['hits'] ?? null ) ? max( 0, (int) $row['hits'] ) : 0,
 			),
-			// v10.79.0: additive. An older Worker sends none of these and every
-			// field lands on its empty/unknown value, so the tab degrades to
-			// exactly its v10.0.0 behaviour rather than erroring.
+			// Additive. An older Worker sends none of these and every field lands on
+			// its empty/unknown value, so the tab degrades rather than erroring.
 			snt_mr_normalize_taxonomy_fields( $row )
 		);
 	}
@@ -141,43 +135,28 @@ function snt_mr_normalize_rows( $data ) {
 }
 
 /**
- * Fetch + normalize the sensor aggregates.
- *
- * Missing token is LOUD (ok=false, error=not_configured), never a silent empty
- * result. The request rides the shared outbound gate (https-only, core URL
- * validation, the resolve-then-range-check SSRF guard) with redirection=0 so a
- * validated host cannot redirect the Bearer token to an internal one. Non-200
- * and schema-invalid responses fail closed. Success is held in a short display
- * transient (volatile-OK under the Redis object cache; nothing durable lives here).
- *
- * @param int    $days Window, clamped 1..90.
- * @param string $view v10.79.0. 'aggregate' (default, the historic shape),
- *                     'unknown' (RULE 2 review leaderboard), or 'rights'
- *                     (RULE 3 full-fidelity stream). Anything else is coerced
- *                     to 'aggregate' — the view never reaches the URL unvetted.
- * @return array{ok:bool,rows:array,error:?string}
+ * The views snt_mr_fetch() accepts; anything else is coerced to 'aggregate'.
+ * `unknown-network` is the unknown view with `detail=network` (rights-signals
+ * 1.30.0): rows split by verified_bot and network, for the crosstab's unnamed
+ * fold. The admin review list reads `unknown`, the top-50 default. `echoes`
+ * (rights-signals 1.39.0): share echoes, one row per link-preview fetch
+ * (family, path, observed_at), returned raw and validated by inc/share-echoes.php.
  */
-/** The views snt_mr_fetch() accepts; anything else is coerced to 'aggregate'. */
-// `unknown-network` is the unknown view with `detail=network` (rights-signals
-// 1.30.0): rows split by verified_bot and network, for the crosstab's unnamed
-// fold. The admin review list keeps reading `unknown`, the top-50 default.
-// `echoes` (rights-signals 1.39.0): share echoes, one row per link-preview
-// fetch (family, path, observed_at), returned raw and validated by inc/share-echoes.php.
 const SNT_MR_VIEWS = array( 'aggregate', 'unknown', 'rights', 'totals', 'unknown-network', 'echoes' );
 
 /**
  * The display-transient key for one (window, view, filter): the ONE builder.
- * Every key ends in the generation that snt_mr_cache_flush() bumps (#1206).
+ * Every key ends in the generation that snt_mr_cache_flush() bumps.
  *
  * @param int    $days   Window (already clamped by the caller).
  * @param string $view   One of SNT_MR_VIEWS.
- * @param array  $filter 20.0.0: a snt_mr_rights_filter() result, or empty.
+ * @param array  $filter A snt_mr_rights_filter() result, or empty.
  * @return string
  */
 function snt_mr_cache_key( $days, $view, array $filter = array() ) {
 	$key = 'sn_mr_rows_' . (int) $days . '_' . $view;
-	// 20.0.0: a filtered rights read is another result; its key names the
-	// filter. Callers pass the output of snt_mr_rights_filter() only.
+	// A filtered rights read is another result; its key names the filter.
+	// Callers pass the output of snt_mr_rights_filter() only.
 	if ( '' !== (string) ( $filter['family'] ?? '' ) ) {
 		$key .= '_f' . $filter['family'];
 	}
@@ -223,7 +202,7 @@ function snt_mr_rights_filter( array $filter ) {
 
 /**
  * Make every snt_mr_fetch() go out again. Called when the worker URL or token
- * changes, so the previous result is not served for up to 15 minutes (#1206).
+ * changes, so the previous result is not served for up to 15 minutes.
  * A new generation gives every window, view and filter a new key; the old
  * entries expire on their own.
  *
@@ -236,12 +215,12 @@ function snt_mr_cache_flush() {
 
 /**
  * The per-request memo behind snt_mr_fetch(): one outbound call per
- * (window, view) per request, whatever the outcome (#1635 review).
+ * (window, view, filter) per request, whatever the outcome.
  *
  * The transient keeps successes only, on purpose: a dead sensor must not be
  * remembered for 15 minutes. But a paint of the Machine Readers leaf reads the
  * same 30-day window from the hero, the anomalies pipeline and the abilities,
- * and each of those waited the 6 s timeout in turn when the sensor was down.
+ * and each would wait the 6 s timeout in turn when the sensor is down.
  * A failure is memoized here for the rest of the request and nowhere else;
  * snt_mr_cache_flush() (the settings save, a key rotation) empties it.
  *
@@ -261,12 +240,31 @@ function snt_mr_memo( $key, $value = null ) {
 	return $memo[ $key ] ?? null;
 }
 
+/**
+ * Fetch + normalize the sensor aggregates.
+ *
+ * Missing token is LOUD (ok=false, error=not_configured), never a silent empty
+ * result. The request rides the shared outbound gate (https-only, core URL
+ * validation, the resolve-then-range-check SSRF guard) with redirection=0 so a
+ * validated host cannot redirect the Bearer token to an internal one. Non-200
+ * and schema-invalid responses fail closed. Success is held in a short display
+ * transient (volatile-OK under the Redis object cache; nothing durable lives here).
+ *
+ * @param int    $days   Window, clamped 1..90.
+ * @param string $view   One of SNT_MR_VIEWS: 'aggregate' (default), 'unknown'
+ *                       (RULE 2 review leaderboard), 'rights' (RULE 3
+ *                       full-fidelity stream), and so on. Anything else is
+ *                       coerced to 'aggregate': the view never reaches the URL
+ *                       unvetted.
+ * @param array  $filter Rights view only; see snt_mr_rights_filter().
+ * @return array{ok:bool,rows:array,error:?string,webmcp?:array,detail?:string,truncated?:bool,row_count?:int,taxonomy_version?:string}
+ */
 function snt_mr_fetch( $days = 30, $view = 'aggregate', array $filter = array() ) {
 	$days = max( 1, min( 90, (int) $days ) );
 	$view = in_array( $view, SNT_MR_VIEWS, true ) ? $view : 'aggregate';
-	// 20.0.0: filters exist on the rights view only (worker 1.29.0) and pass
-	// the allowlists or refuse the read; a refused filter never falls back to
-	// an unfiltered read, which would be a different population.
+	// Filters exist on the rights view only (worker 1.29.0) and pass the
+	// allowlists or refuse the read; a refused filter never falls back to an
+	// unfiltered read, which would be a different population.
 	$filter = 'rights' === $view ? snt_mr_rights_filter( $filter ) : array();
 	if ( null === $filter ) {
 		return array( 'ok' => false, 'rows' => array(), 'error' => 'bad_filter' );
@@ -349,14 +347,13 @@ function snt_mr_fetch( $days = 30, $view = 'aggregate', array $filter = array() 
 		}
 	}
 
-	// 15.5.0: the WebMCP bridge's tool calls ride the same dataset as family
-	// `webmcp` (one row per tool; `surface` is the tool). A call is not a page
-	// read: the page that made it was already counted. Split once, here, so
-	// every reader's rows are page reads only and the calls have their own
-	// figure (the worker's totals view excludes the family too).
-	// The split runs on the RAW rows: the normalizer folds an unknown family
-	// into `other-bot` and an unknown surface into `html`, which would turn a
-	// tool call into a bot read of an HTML page.
+	// The WebMCP bridge's tool calls ride the same dataset as family `webmcp`
+	// (one row per tool; `surface` is the tool). A call is not a page read: the
+	// page that made it was already counted. Split once, here, so every reader's
+	// rows are page reads only and the calls have their own figure (the worker's
+	// totals view excludes the family too). The split runs on the RAW rows: the
+	// normalizer folds an unknown family into `other-bot` and an unknown surface
+	// into `html`, which would turn a tool call into a bot read of an HTML page.
 	$split  = 'rights' === $view || 'totals' === $view || 'echoes' === $view
 		? array( 'rows' => $decoded['data'], 'webmcp' => array( 'calls' => 0, 'by_tool' => array(), 'outcomes' => array() ) )
 		: snt_mr_split_webmcp( (array) $decoded['data'] );
@@ -374,18 +371,18 @@ function snt_mr_fetch( $days = 30, $view = 'aggregate', array $filter = array() 
 				? snt_mr_normalize_totals_rows( $decoded['data'] )
 				: snt_mr_normalize_rows( $split['rows'] ) ) ),
 		'webmcp'    => $split['webmcp'],
-		// 2026.10.1: the detail the edge applied ('network' from rights-signals
-		// 1.30.0 on a detail=network read, '' otherwise). The normalizer writes
-		// '' for an absent verified_bot, so this, not the rows, says whether
-		// verification was measured at all.
+		// The detail the edge applied ('network' from rights-signals 1.30.0 on a
+		// detail=network read, '' otherwise). The normalizer writes '' for an
+		// absent verified_bot, so this, not the rows, says whether verification
+		// was measured at all.
 		'detail'    => is_string( $decoded['detail'] ?? null ) ? preg_replace( '/[^a-z]/', '', $decoded['detail'] ) : '',
-		// Worker v1.23.0. UNTRUSTED like every other field: cast, never trusted
-		// as shape. A read that says it is truncated must not be summed into a
-		// headline, which is the whole reason the worker now reports it.
+		// Worker v1.23.0 and later. UNTRUSTED like every other field: cast, never
+		// trusted as shape. A read that says it is truncated must not be summed
+		// into a headline.
 		'truncated' => ! empty( $decoded['truncated'] ),
 		'row_count' => isset( $decoded['rows'] ) ? max( 0, (int) $decoded['rows'] ) : count( (array) $decoded['data'] ),
-		// 20.0.0: the envelope's taxonomy (the definition the worker writes
-		// today), same shape rule as the row field; '' when absent.
+		// The envelope's taxonomy (the definition the worker writes today), same
+		// shape rule as the row field; '' when absent.
 		'taxonomy_version' => substr( preg_replace( '/[^0-9.]/', '', is_string( $decoded['taxonomy_version'] ?? null ) ? $decoded['taxonomy_version'] : '' ), 0, 12 ),
 		'error'     => null,
 	);
@@ -428,15 +425,6 @@ function snt_mr_normalize_totals_rows( $rows ) {
 const SN_MR_CRAWLER_STATUS_URL = 'https://juanlentino.com/_sn/rights-signals/crawler-list-status';
 
 /**
- * Fetch the public crawler-list-status document through the same outbound gate
- * as snt_mr_fetch. Untrusted worker JSON: only scalar top-level members
- * survive, capped and stringified here, escaped AGAIN at the render sink. Any
- * failure returns null so the admin card degrades to a quiet dash, never a
- * fatal. Success caches in a short display transient (volatile-OK).
- *
- * @return array<string,string>|null Flat scalar map, or null on any failure.
- */
-/**
  * The sensor contract minimum this plugin's panels are built against. Bumps
  * with the read-path contract, beside the enum mirrors (extend BOTH repos).
  */
@@ -446,23 +434,16 @@ const SN_MR_SENSOR_MIN = '1.12.0';
 const SN_MR_VERSION_ENDPOINT = 'https://juanlentino.com/_sn/rights-signals/version';
 
 /**
- * Deployed sensor version + deploy date (owner ask: "know the version and all
- * that" from inside wp-admin). Same outbound gate as every other read here;
- * version allowlisted to a SemVer-ish charset. A 200 with a null, absent, or
- * hostile version is still reachable: version becomes '', never the raw
+ * Deployed sensor version + deploy date. Same outbound gate as every other read
+ * here; version allowlisted to a SemVer-ish charset. A 200 with a null, absent,
+ * or hostile version is still reachable: version becomes '', never the raw
  * string, so no worker string reaches the page. Null only on transport or
  * parse failure; 15-minute display transient.
  *
- * v10.70.2: the result carries `fetched_at`, because the card was describing
- * this as a live read and it is not — it is up to fifteen minutes old. That
- * cost real time on the v1.9.0 deploy: the worker was already reporting the
- * new version while the panel still showed the previous one, and the gap read
- * as a failed deploy rather than as a warm cache. The value was always stale;
- * only the label was wrong. A reader must be able to tell WHEN this was true.
- *
- * `fetched_at` is absent, never zero, on entries cached before this release —
- * the renderer omits the age line rather than printing an invented time.
- * Absent and "just now" are different answers.
+ * The result can be up to fifteen minutes old, so it carries `fetched_at` and
+ * the card can say WHEN it was true: right after a deploy a warm cache still
+ * names the previous version. Without `fetched_at` the renderer omits the age
+ * line; absent and "just now" are different answers.
  *
  * @return array{version:string,reachable:bool,deployed_at:string,fetched_at?:int,sensor?:array}|null
  */
@@ -503,10 +484,10 @@ function snt_mr_sensor_info() {
 		'deployed_at' => $deployed,
 		'fetched_at'  => time(),
 	);
-	// v10.62.0: worker v1.6.0+ self-reports its AE sensor state — carry the
-	// three known keys only (booleans/nulls + a clamped timestamp string),
-	// never arbitrary worker JSON. Absent block (older worker) = no key, and
-	// the health check treats that as an absent measurement, never a finding.
+	// Worker v1.6.0+ reports its own sensor state. Carry the three known keys
+	// only (booleans/nulls + a clamped timestamp string), never arbitrary worker
+	// JSON. Absent block (older worker) = no key, and the health check treats
+	// that as an absent measurement, never a finding.
 	if ( isset( $decoded['sensor'] ) && is_array( $decoded['sensor'] ) ) {
 		$sensor = $decoded['sensor'];
 		$info['sensor'] = array(
@@ -519,6 +500,15 @@ function snt_mr_sensor_info() {
 	return $info;
 }
 
+/**
+ * Fetch the public crawler-list-status document through the same outbound gate
+ * as snt_mr_fetch. Untrusted worker JSON: only scalar top-level members
+ * survive, capped and stringified here, escaped AGAIN at the render sink. Any
+ * failure returns null so the admin card degrades to a quiet dash, never a
+ * fatal. Success caches in a short display transient (volatile-OK).
+ *
+ * @return array<string,string>|null Flat scalar map, or null on any failure.
+ */
 function snt_mr_crawler_list_status() {
 	$cached = get_transient( 'sn_mr_crawler_status' );
 	if ( is_array( $cached ) ) {
@@ -549,9 +539,8 @@ function snt_mr_crawler_list_status() {
 		return null;
 	}
 	$flat = array();
-	// v9.86.0: the status endpoint nests its payload under last_check — flatten
-	// its scalar members (bools stringified) so the card can actually show the
-	// drift verdict instead of dropping the whole object at the scalar cap.
+	// The status endpoint nests its payload under last_check: flatten its scalar
+	// members (bools stringified) so the card can show the drift verdict.
 	if ( isset( $decoded['last_check'] ) && is_array( $decoded['last_check'] ) ) {
 		foreach ( $decoded['last_check'] as $lk => $lv ) {
 			if ( is_scalar( $lv ) || null === $lv ) {
@@ -566,15 +555,13 @@ function snt_mr_crawler_list_status() {
 		}
 	}
 
-	// v10.2.7: the last-known-good pattern (SN_WORKER_VERSION_LASTGOOD
-	// precedent). The edge stores its verdict in isolate memory + the colo
-	// cache, and BOTH are wiped by deploys and this site's own zone purges
-	// (every plugin update auto-purges) — so a null verdict here is usually
-	// "the edge just lost its copy", not "never checked". A completed verdict
-	// is remembered durably (autoload no); a null-verdict response serves it,
-	// with its own checked_at, instead of flickering the pill to "unchecked".
-	// A site that has never seen a verdict still reports honestly unchecked,
-	// and every NEWER verdict (including a drift flip) replaces the store.
+	// Last known good (as SN_WORKER_VERSION_LASTGOOD). The edge keeps its verdict
+	// in isolate memory + the colo cache, and a deploy or a zone purge (every
+	// plugin update purges) wipes both, so a null verdict here usually means "the
+	// edge just lost its copy", not "never checked". A completed verdict is
+	// remembered durably (autoload no); a null-verdict response serves it, with
+	// its own checked_at. A site that has never seen a verdict still reports
+	// unchecked, and every NEWER verdict (a drift flip too) replaces the store.
 	if ( isset( $flat['last_check_ok'] ) ) {
 		update_option( 'sn_mr_crawler_lastgood', $flat, false );
 	} else {

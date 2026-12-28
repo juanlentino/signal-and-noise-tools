@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: WP-native update integration, the install (the stale-offer guard, the folder rename, the version watchdog, the View Details filter).
  *
- * Split from inc/wp-update-integration.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/wp-update-integration.php. The file header there describes
+ * the module.
  *
  * @package SignalNoiseTools
  */

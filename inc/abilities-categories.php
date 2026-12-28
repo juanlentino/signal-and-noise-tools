@@ -2,12 +2,11 @@
 /**
  * Signal & Noise Tools — Abilities API category registrations.
  *
- * Extracted from inc/abilities-registration.php by the v4.1.3 split
- * (audit B-11). Registers the SN-owned ability categories on the
+ * Registers the SN-owned ability categories on the
  * `wp_abilities_api_categories_init` action so subsequent ability
- * registrations (in the per-feature inc/abilities-*.php files) can
- * cite a registered category. (5 since v4.1.3; `tools` added v4.6.0;
- * `analytics` added to stop the WP 6.9.0 _doing_it_wrong for
+ * registrations (in the per-feature inc/abilities-*.php files) can cite a
+ * registered category. (5 since v4.1.3; `tools` added v4.6.0; `analytics`
+ * added to stop the WP 6.9.0 _doing_it_wrong for
  * inc/abilities-analytics.php's abilities — see below.)
  *
  * WP_Abilities_Registry::register() checks `wp_has_ability_category()`. If

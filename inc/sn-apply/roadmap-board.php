@@ -2,9 +2,7 @@
 /**
  * Signal & Noise Tools — sn_apply change.type "roadmap_board": the
  * board-as-data write path for the hub-wide maturity roadmap
- * (inc/maturity-roadmap-shortcode.php). Split into its own file per the
- * per-type convention sessions 6c/7 established (sn-apply-create-draft.php,
- * sn-apply-restore-revision.php).
+ * (inc/maturity-roadmap-shortcode.php).
  *
  * WHY THIS EXISTS: the owner's standing rule is that roadmap COPY is
  * content, not code — it should ship without a version bump or a deploy.

@@ -1,7 +1,6 @@
 <?php
 /**
- * S&N Dashboard: Content > Tags, the duplicate clusters. Split from
- * content-tags-parts.php (2026-10-12) so each file stays near the house size.
+ * S&N Dashboard: Content > Tags, the duplicate clusters.
  *
  * 2026-10-12 audit: N clusters were N "Possible duplicates" boxes handed to
  * snt_kit_grid() as ONE item, so the pair grid got N + 1 children on two

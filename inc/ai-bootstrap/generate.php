@@ -2,15 +2,12 @@
 /**
  * Signal & Noise — AI bootstrap: the constrained generation call and its error shaping.
  *
- * Split out of inc/ai-bootstrap.php in v12.21.4, which had grown to 1,054
- * lines. Nothing about behaviour changed.
- *
- * This layer has no registry and no dispatch map — other modules call these
+ * This layer has no registry and no dispatch map: other modules call these
  * functions DIRECTLY, so the public surface is the contract.
  * tests/ai-bootstrap-surface-coverage.php pins the layer's declaration count,
  * the SN_AI_* constants, the two load-time route registrations, and the single
- * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
- * rather than a silent behaviour change.
+ * admin_enqueue_scripts hook, so a lost symbol is a build failure rather than
+ * a silent change.
  *
  * Provides: snt_ai_generate_with_constraints(), snt_ai_error_with_message()
  *
@@ -28,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Wraps wp_ai_client_prompt() with:
  *   - A system instruction (caller-provided)
  *   - A max-tokens cap (caller-provided; defaults to 256)
- *   - Provider-agnostic call (no temperature/top_p/top_k — see file docblock)
+ *   - Provider-agnostic call (no temperature/top_p/top_k: see inc/ai-meta-description.php)
  *   - WP_Error-on-everything error handling (wp_ai_client_prompt already
  *     wraps SDK exceptions as WP_Error; we add a guard if the client
  *     isn't available)
@@ -51,8 +48,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string $image_path          Optional ABSOLUTE local path to an image to
  *                                    attach for vision (multimodal input). When
  *                                    readable, base64-inlined via ->with_file().
- *                                    Pass a LOCAL PATH, never a URL (CF-safe).
- *                                    Empty = text-only (byte-identical to before).
+ *                                    Pass a LOCAL PATH, never a URL (see the body).
+ *                                    Empty = text-only.
  *                                    @since 6.48.0.
  * @param string $image_mime          MIME type of $image_path (e.g. 'image/jpeg').
  *                                    Required alongside $image_path. @since 6.48.0.
@@ -98,10 +95,9 @@ function snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_to
 		);
 	}
 
-	// v9.26.0: monthly spend cap. When the owner sets a budget (> 0) and this
-	// month's accumulated spend has already reached it, stop before spending
-	// more. Centralized here so EVERY AI feature is gated uniformly and
-	// predictably. Default 0 = off, so nothing changes until a budget is set.
+	// Monthly spend cap. When the owner sets a budget (> 0) and this month's
+	// accumulated spend has reached it, stop before spending more. It sits here
+	// so EVERY AI feature is gated the same way. Default 0 = off.
 	$sn_ai_budget = function_exists( 'sn_setting' ) ? (float) sn_setting( 'theme.ai_monthly_budget', 0 ) : 0.0;
 	if ( $sn_ai_budget > 0 ) {
 		$sn_ai_spent = snt_ai_spend_this_month();
@@ -126,48 +122,39 @@ function snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_to
 	 *
 	 * Why pin rather than let the AI Client pick:
 	 * - The Anthropic provider plugin defaults to the most-capable available
-	 *   model (the Fable/Opus tier), several times the cost of Sonnet.
-	 * - The v3.6.0 Insights plan budgeted ~$0.01/scan based on Sonnet pricing.
-	 *   Unpinned, the most-capable model was being used → ~$0.10/scan in
-	 *   production (verified via AI Request Logs 2026-05-21: a single Insights
-	 *   call at the Opus tier was 4.9K tokens = ~$0.10).
+	 *   model (the Fable/Opus tier), several times the cost of Sonnet. One
+	 *   Insights call at the Opus tier was 4.9K tokens, about $0.10, against
+	 *   about $0.01 planned at Sonnet pricing (measured 2026-05-21).
 	 * - Pinning by string model ID (per usingModelPreference signature) lets
 	 *   the call still route through any provider that exposes the same model
 	 *   ID, so the pin is portable across provider changes.
 	 *
-	 * Filter `snt_ai_model_preference` lets callers override per feature; the
-	 * Settings > AI pane feeds the owner's dropdown choice through it (see
-	 * sn_tf_ai_model in inc/theme-filters.php) and the alt-text route overrides
-	 * to a vision model below. The default is SN_AI_DEFAULT_MODEL.
+	 * Filter `snt_ai_model_preference` lets callers override per feature (it gets
+	 * $feature as its 4th argument); the Settings > AI pane feeds the owner's
+	 * dropdown choice through it (see sn_tf_ai_model in inc/theme-filters.php)
+	 * and the alt-text route picks a vision model (inc/ai-bootstrap/model-routes.php).
+	 * The default is SN_AI_DEFAULT_MODEL.
 	 *
 	 * Per php-ai-client/src/Builders/PromptBuilder.php:
-	 * `usingModelPreference(...$preferredModels)` accepts a LIST — the provider
-	 * picks the first id it actually exposes — so we pass [resolved, fallback].
+	 * `usingModelPreference(...$preferredModels)` accepts a LIST and the provider
+	 * picks the first id it actually exposes, so we pass [resolved, fallback].
 	 *
 	 * @since 3.7.2
 	 */
-	// v6.48.0: $feature is now passed to the filter (4th arg) so callers can route
-	// per feature, e.g. alt-text → a vision-capable Gemini model (see the default
-	// route registered below in snt_ai_register_alt_text_model_route). Existing
-	// single-arg filters keep working — the extra arg is ignored by them.
 	$model_preference = apply_filters( 'snt_ai_model_preference', SN_AI_DEFAULT_MODEL, $prompt, $system_instruction, $feature );
 
-	// v6.52.0: build the variadic preference LIST — the resolved model first, then
-	// SN_AI_FALLBACK_MODEL as a known-good Sonnet safety net (deduped so a pin that
-	// already equals the fallback stays a single id). using_model_preference()
-	// picks the first id the configured provider exposes, so a just-released id not
-	// yet in the provider's cached /v1/models list degrades to Sonnet 5 instead
-	// of falling through to the provider's most-capable (expensive) default.
+	// The preference LIST: the resolved model first, then SN_AI_FALLBACK_MODEL as
+	// a known-good Sonnet safety net (deduped, so a pin that already equals the
+	// fallback stays a single id). A just-released id not yet in the provider's
+	// cached /v1/models list then degrades to the fallback instead of falling
+	// through to the provider's most-capable (expensive) default.
 	$model_list = array_values( array_unique( array_filter( array( (string) $model_preference, SN_AI_FALLBACK_MODEL ) ) ) );
 
-	// v6.48.0: optional image input (vision). When a readable local image path +
-	// mime are supplied, attach it via the wp-ai-client builder's ->with_file()
-	// (snake_case, __call-routed to PromptBuilder::withFile(), which base64-inlines
-	// a local file). Pass the LOCAL PATH, never a URL: this site is behind
-	// Cloudflare with Cache-Everything HTML + possible challenge pages, so a
-	// provider-side URL fetch could land on a challenge/interstitial and corrupt
-	// the image (memory reference_cf_challenge_cache_poisoning_static_assets). The
-	// text-only path stays byte-identical to pre-v6.48.0 when no image is passed.
+	// Optional image input (vision). When a readable local image path + mime are
+	// supplied, attach it via the wp-ai-client builder's ->with_file() (snake_case,
+	// __call-routed to PromptBuilder::withFile(), which base64-inlines a local
+	// file). Pass the LOCAL PATH, never a URL: a fetch from the provider's side can
+	// get a challenge or interstitial page instead of the image.
 	$has_image = ( '' !== (string) $image_path && '' !== (string) $image_mime && is_readable( (string) $image_path ) );
 
 	// Per-call request options, passed through the AI Client and never
@@ -264,30 +251,21 @@ function snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_to
 			// As a callable, so options resolved to none stay none on the way back in.
 			return snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_tokens, $feature, $image_path, $image_mime, static fn() => $options );
 		}
-		// v8.1.1: the WP wrapper's converted SDK errors can carry an EMPTY
-		// message (seen live 2026-07-02 as an undiagnosable "Unknown error."
-		// in the Health-tab JS). Guarantee a code-labeled message.
+		// The WP wrapper's converted SDK errors can carry an EMPTY message.
+		// Guarantee a code-labeled one.
 		return snt_ai_error_with_message( $result );
 	}
 
-	// v6.29.0: capture token usage BEFORE extracting the body. The prior
-	// ->generate_text() returned a bare string and the SDK discarded
-	// TokenUsage internally; ->generate_text_result() preserves it. Record
-	// here — even an empty body still consumed prompt tokens, so spend is
-	// logged regardless of whether the body validates below.
+	// Capture token usage BEFORE extracting the body: even an empty body consumed
+	// prompt tokens, so spend is logged whether or not the body validates below.
+	// ->generate_text_result() keeps the TokenUsage; ->generate_text() drops it.
 	snt_ai_record_usage( $feature, (string) $model_preference, $result );
 
-	// v7.1.2 CRITICAL: the wp-ai-client's toText() THROWS
-	// (WordPress\AiClient\Common\Exception\RuntimeException "No text content found
-	// in first candidate", GenerativeAiResult.php:197) when the model returns a
-	// result whose first candidate has no text part — an empty / stopped / refused
-	// / non-text completion — instead of returning ''. Called bare, that uncaught
-	// exception fataled the WHOLE request live (a critical-error page on the
-	// Insights scan + Weekly digest, confirmed via the Cloudways PHP error log).
-	// Catch it and fall through to the graceful empty-response WP_Error below, so
-	// a no-text result degrades to a normal error notice, never a site crash.
-	// Every SN AI feature (scan, digest, alt-text, meta, titles…) routes through
-	// this one helper, so the guard protects all of them.
+	// The wp-ai-client's toText() THROWS when the first candidate has no text part
+	// (an empty, stopped, refused or non-text completion) instead of returning ''.
+	// Uncaught, that is a fatal for the WHOLE request. Catch it and fall through to
+	// the empty-response WP_Error below. Every SN AI feature routes through this
+	// one helper, so the guard protects all of them.
 	try {
 		$body = ( is_object( $result ) && is_callable( array( $result, 'toText' ) ) ) ? (string) $result->toText() : '';
 	} catch ( \Throwable $e ) {
@@ -302,16 +280,10 @@ function snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_to
 		);
 	}
 
-	// v4.1.6 (D-10): centralized post-AI quote-strip. Sonnet 4.6 + competing
-	// models occasionally wrap single-line outputs in surrounding double or
-	// single quotes despite explicit "no quotes" system instructions. Pre-v4.1.6
-	// the trim was duplicated in 4 caller sites (ai-alt-text-suggest:138,
-	// ai-alt-inline-suggest:174, ai-drift-phrase-suggest:235, ai-meta-description:120).
-	// Centralizing here means callers receive a clean string; any future caller
-	// gets the same defense automatically. JSON-shaped outputs (where the model
-	// returns `{"foo":"bar"}`) are unaffected because the outermost characters
-	// are braces, not quotes — trim() with this charset only strips MATCHING
-	// outer quote characters at the very start/end of the string.
+	// Models occasionally wrap a single-line output in quotes despite an explicit
+	// "no quotes" instruction. Stripping them here gives every caller a clean
+	// string. trim() takes any quotes at either end, matched or not; a JSON reply
+	// is unaffected because its outermost characters are braces.
 	$text = trim( $text, "\"'" );
 
 	// Structured only when the reply IS a JSON object (both schema roots are):
@@ -323,12 +295,10 @@ function snt_ai_generate_with_constraints( $prompt, $system_instruction, $max_to
 /**
  * Guarantee a transport WP_Error carries a human-readable message.
  *
- * v8.1.1: wp-ai-client converts SDK exceptions to WP_Error using the
- * exception's message, which can be EMPTY (e.g. provider overload/rate-limit
- * shapes). An empty message rides the REST error response to the admin JS,
- * whose fallback rendered the undiagnosable "Unknown error." (live
- * 2026-07-02, Suggest-All burst). Errors with text pass through untouched;
- * empty ones get a code-labeled message and an error_log line for forensics.
+ * wp-ai-client converts SDK exceptions to WP_Error using the exception's
+ * message, which can be EMPTY (e.g. provider overload/rate-limit shapes), and
+ * the admin JS can then only say "Unknown error." Errors with text pass through
+ * untouched; empty ones get a code-labeled message and an error_log line.
  *
  * @param WP_Error $error The transport error.
  * @return WP_Error Same instance, or a re-messaged copy (code + data kept).

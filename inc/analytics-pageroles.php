@@ -237,7 +237,7 @@ function sn_analytics_top_exit_pages( $from, $to, $limit = 25 ) {
  * day-grouped trailing window, lower bound FLOORED to a day boundary so re-rolls
  * are idempotent (the oldest in-window bucket is a complete calendar day).
  *
- * $days is integer-cast + floored at 1 (defence in depth; the caller passes a
+ * $days is integer-cast + floored at 1 (defense in depth; the caller passes a
  * constant). The own-host value is server-derived from home_url(), lowercased,
  * and backslash/quote-escaped — there is NO user input in this query.
  *

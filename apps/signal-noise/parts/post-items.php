@@ -387,7 +387,7 @@ function post_item( $post, array $cfg ) {
 		'date'        => (string) get_post_time( 'c', true, $post ),
 		'dateLabel'   => get_the_date( '', $post ),
 		'badge'       => $badge,
-		// The rights ride the ITEM, the way WP Explorer's do: the menu greys a
+		// The rights ride the ITEM, the way WP Explorer's do: the menu grays a
 		// row it may not run, and the server re-checks every one of them.
 		'canEdit'     => current_user_can( 'edit_post', $id ),
 		'canDelete'   => current_user_can( 'delete_post', $id ),

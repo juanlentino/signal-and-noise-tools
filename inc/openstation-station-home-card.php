@@ -10,7 +10,7 @@
  * personal launch surface, and metrics that are not on it are not at hand.
  *
  * Cards are STRUCTURED DATA, never plugin HTML: Station Home owns the layout,
- * escaping and responsive behaviour, and takes a value/detail/url/tone from us.
+ * escaping and responsive behavior, and takes a value/detail/url/tone from us.
  * That is why this file emits no markup at all.
  *
  * IT MUST NEVER MATTER WHETHER OPENSTATION IS INSTALLED. Registration goes

@@ -3,9 +3,8 @@
  * Signal & Noise Tools: openstation-host.php, rel tokens, the window params,
  * the notice and toast text, the sub-tab resolver.
  *
- * Split from inc/openstation-host.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/openstation-host.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -104,7 +103,7 @@ function snt_os_host_notice( $flash ) {
  * The same notice as one line of plain text, for `$os->toast()`.
  *
  * A toast has no tone and no markup (Effects::toast's own docblock), so the
- * colour and the `<a>` stay in the in-window notice; the toast is the part a
+ * color and the `<a>` stay in the in-window notice; the toast is the part a
  * reader sees without looking at the body.
  *
  * @param array{0:string,1:string}|null $notice From `snt_os_host_notice()`.

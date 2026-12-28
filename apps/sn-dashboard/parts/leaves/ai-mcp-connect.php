@@ -13,7 +13,7 @@
  * weird. You need to do better."): one line on what the doors are, the four
  * doors as tiles, then how to connect a client with both addresses, then the
  * one footnote. Helpers live in ai-mcp-connect-parts.php and
- * ai-mcp-connect-steps.php (house line cap).
+ * ai-mcp-connect-steps.php.
  *
  * @package SignalNoiseTools
  * @since 13.107.0

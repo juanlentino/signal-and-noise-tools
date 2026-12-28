@@ -1,10 +1,9 @@
 <?php
 /**
- * Signal & Noise — Analytics distribution/spread panels: referrer-category bars,
- * scroll/time distribution bands, the hour×day activity heatmap (with its
- * accessible companion table), and the p50/p75/p90 percentile chips. Native
- * wp-admin markup via the panel primitive. Extracted from
- * analytics-admin-render.php (v8.9.x split).
+ * Signal & Noise, Analytics distribution/spread panels: referrer-category
+ * bars, scroll/time distribution bands, the hour×day activity heatmap (with
+ * its accessible companion table), and the p50/p75/p90 percentile chips.
+ * Native wp-admin markup via the panel primitive.
  *
  * @package SignalNoiseTools
  * @since 5.0.1
@@ -18,7 +17,7 @@ require_once __DIR__ . '/analytics-panels.php';        // panel chrome + empty-f
 require_once __DIR__ . '/analytics-render-helpers.php'; // snt_analytics_fmt_time (percentiles 'time' format)
 
 /**
- * Referrer-source category panel: Search / Social / Direct / Other as labelled
+ * Referrer-source category panel: Search / Social / Direct / Other as labeled
  * percentage bars (folded from the referrer dimension in inc/analytics-derived.php).
  *
  * @param array $cats [{category,label,views,visits}]

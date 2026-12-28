@@ -1,9 +1,9 @@
 <?php
 /**
- * Signal & Noise — Analytics custom-event panels: the events leaderboard and the
- * event-property breakdown (with its Lane-A ?sn_event_prop drill-down). Durable
- * reads (no AE, no traffic-class dimension). Native wp-admin markup via the panel
- * primitive. Extracted from analytics-admin-render.php (v8.9.x split).
+ * Signal & Noise, Analytics custom-event panels: the events leaderboard and
+ * the event-property breakdown (with its Lane-A ?sn_event_prop drill-down).
+ * Durable reads (no AE, no traffic-class dimension). Native wp-admin markup
+ * via the panel primitive.
  *
  * @package SignalNoiseTools
  * @since 5.0.1

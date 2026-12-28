@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise — Cloudflare GraphQL zone-analytics client (edge analytics).
+ * Signal & Noise: Cloudflare GraphQL zone-analytics client (edge analytics).
  *
  * The complement to the Analytics Engine beacon stack: where AE captures what the
  * JS beacon saw (human pageviews + engagement), this reads the GraphQL Analytics
@@ -15,8 +15,8 @@
  *                              dimensions, with a SHORT per-node retention. Cloudflare
  *                              publishes no fixed Free-tier number for it; the real
  *                              window is discovered at runtime from the settings node
- *                              (sn_edge_adaptive_retention). Every count MUST be
- *                              multiplied by avg.sampleInterval (sn_edge_corrected).
+ *                              (sn_edge_adaptive_retention). A grouped count comes
+ *                              already scaled to an estimate (sn_edge_corrected).
  *
  * Reuses the SN_CF_ANALYTICS_TOKEN (owner adds "Zone Analytics:Read") + the zone id
  * already stored for cache purge. Dormant (sn_edge_config() → null) until both are
@@ -53,16 +53,14 @@ const SN_EDGE_RETENTION_TTL_FAIL  = 21600;  // 6 hours — re-probe sooner after
  * @return array{token:string, zone:string}|null
  */
 function sn_edge_config() {
-	// 14.10.0: the central token unless the analytics override is set.
+	// The central token unless the analytics override is set.
 	$token = function_exists( 'sn_cf_analytics_token' )
 		? sn_cf_analytics_token()
 		: ( ( defined( 'SN_CF_ANALYTICS_TOKEN' ) && '' !== (string) SN_CF_ANALYTICS_TOKEN )
 			? (string) SN_CF_ANALYTICS_TOKEN
 			: (string) get_option( SN_CF_ANALYTICS_TOKEN_OPT, '' ) );
-	// sn_cf_get_zone() (inc/cloudflare-purge.php — the loader requires it before
-	// this file): SN_CLOUDFLARE_ZONE_ID constant > option. Pre-v9.43.x this read
-	// a dead SN_CF_ZONE constant no code defines, so a constant-configured site
-	// silently kept the whole edge subsystem dormant.
+	// sn_cf_get_zone() (inc/cloudflare-purge-api-parts.php, loaded before this
+	// file): SN_CLOUDFLARE_ZONE_ID constant > option.
 	$zone = sn_cf_get_zone();
 
 	if ( '' === $token || '' === $zone ) {
@@ -74,13 +72,11 @@ function sn_edge_config() {
 /**
  * The site's own hostnames, for the `$hosts` filter of the sampled readings.
  *
- * The zone also carries other services (on 2026-11-08: a Railway app on app.,
- * the analytics and MCP workers, scanner hits on ports 2096 and 8443), and the
- * stored path drops the host, so an app.juanlentino.com/ 522 read as the home
- * page failing. Owner rule 2026-11-08: anything that is not the site itself is
- * left out. A host with a port (juanlentino.com:2096) is a different value and
- * stays out too. The exact daily totals (httpRequests1dGroups) have no host
- * field and stay whole-zone.
+ * The zone also carries services that are not the site, and the stored path drops
+ * the host, so another host's error on `/` would read as the home page failing.
+ * Owner rule: anything that is not the site itself is left out. A host with a
+ * port is a different value and stays out too. The exact daily totals
+ * (httpRequests1dGroups) have no host field and stay whole-zone.
  *
  * @return string[] Bare host and its www twin.
  */
@@ -100,7 +96,7 @@ function sn_edge_site_hosts() {
  *
  * @param string $query     GraphQL document using a $zone variable.
  * @param array  $variables Query variables (zone added automatically).
- * @param string $error     Out: why a null came back ('' on success). 17.9.2, for diagnostics.
+ * @param string $error     Out: why a null came back ('' on success), for diagnostics.
  * @return array|null
  */
 function sn_edge_query( $query, $variables = array(), &$error = null ) {
@@ -122,8 +118,8 @@ function sn_edge_query( $query, $variables = array(), &$error = null ) {
 		'timeout' => 6,
 		// Do not follow redirects: a 3xx from the (fixed) CF GraphQL host would
 		// otherwise re-send the Authorization: Bearer token to the redirect target.
-		// Matches the v8.8.5 credential-carrying-fetch hardening (spotify/muso/github/
-		// wp-update) and this subsystem's own sibling sn_analytics_api_query().
+		// Same rule as this subsystem's sibling sn_analytics_query()
+		// (inc/analytics-api.php).
 		'redirection' => 0,
 	) );
 
@@ -137,8 +133,8 @@ function sn_edge_query( $query, $variables = array(), &$error = null ) {
 	}
 	$json = json_decode( wp_remote_retrieve_body( $res ), true );
 	if ( ! is_array( $json ) || ! empty( $json['errors'] ) ) {
-		// 17.9.2: the message is kept for a caller that asks (a diagnostic);
-		// the null return every other caller reads is unchanged.
+		// The message is kept for a caller that asks (a diagnostic); every other
+		// caller reads the null.
 		$error = is_array( $json ) ? (string) ( $json['errors'][0]['message'] ?? 'GraphQL error' ) : 'unreadable response';
 		return null; // GraphQL returns HTTP 200 even on failure — errors[] is the real signal.
 	}
@@ -177,12 +173,10 @@ const SN_EDGE_FIREWALL_LIMIT = 10000;
 /**
  * WAF / threats over the trailing window, one raw event per row, grouped by
  * action in the rollup. RAW, not firewallEventsAdaptiveGroups: the grouped
- * dataset is not on this zone's plan, so the read was refused every day and
- * the Threats card never filled (read live 2026-11-08; the security monitor
- * moved to raw for the same reason in 15.0.1). Each row stands for
- * sampleInterval events. The site's own hosts only (sn_edge_site_hosts()).
- * Not a threat, so left out: skip (the static-asset rule lets a file past
- * security; 1,869 of 3,051 events on 2026-11-07), allow and log.
+ * dataset is not on this zone's plan and the read is refused (read live
+ * 2026-11-08). Each row stands for sampleInterval events. The site's own hosts
+ * only (sn_edge_site_hosts()). Not a threat, so left out: skip (a rule let the
+ * request pass; 1,869 of 3,051 events on 2026-11-07), allow and log.
  *
  * @return string GraphQL document.
  */
@@ -198,11 +192,11 @@ function sn_edge_firewall_query() {
  * daily snapshot (its width is clamped to the node's discovered retention, not an
  * assumed 24h) → a current snapshot, not a long trend.
  *
- * Visitor requests only (`requestSource:"eyeball"`, 2026-11-09). Unfiltered, a
- * request a Worker forwards is counted twice (the visitor's, then the Worker's
- * own to the server), and Cloudflare's Early Hints cache lookups count as
- * requests too: read live for 2026-11-08, 18,511 of the 39,697 rows were
- * visitors. Same filter on the doors and probes below.
+ * Visitor requests only (`requestSource:"eyeball"`). Unfiltered, a request a
+ * Worker forwards is counted twice (the visitor's, then the Worker's own to the
+ * server), and Cloudflare's Early Hints cache lookups count as requests too:
+ * for 2026-11-08, 18,511 of the 39,697 rows were visitors. Same filter on the
+ * doors and probes below.
  *
  * @return string GraphQL document.
  */
@@ -221,12 +215,10 @@ function sn_edge_colo_query() {
  *
  * ponytail: no network (clientAsn, clientASNDescription). This zone's plan
  * refuses both on httpRequestsAdaptiveGroups, and GraphQL fails the whole
- * document on one refused field, so asking for them kept doors AND probes empty
+ * document on one refused field, so asking for them would empty doors AND probes
  * (read live 2026-11-08). Add them back if the plan changes.
  *
- * Visitor requests only, as the colo query above: on 2026-11-08 the doors read
- * 28 for 17 real requests, the rest Early Hints lookups (the five 504s) and the
- * login guard Worker's own copy of each request it forwarded.
+ * Visitor requests only, as the colo query above.
  *
  * @return string GraphQL document.
  */
@@ -244,44 +236,32 @@ function sn_edge_attack_query() {
 /**
  * Server-error pressure (5xx) over the trailing window.
  *
- * WHY THIS IS ITS OWN DOCUMENT (#1002). `sn_edge_attack_query()`'s `probes`
- * selection filters `edgeResponseStatus_geq:400 … _leq:499` — 4xx only. That is
- * correct for what it measures (the generic scan surface someone else is
- * driving) and it means our own instrument is STRUCTURALLY BLIND to a 5xx. When
- * fourteen assets failed with HTTP 503 on 2026-09-04, nothing here recorded it,
- * and every attempt to reproduce it from outside the authenticated session
- * returned 200.
+ * ITS OWN DOCUMENT. The attack query's `probes` selection reads 4xx only, the
+ * generic scan surface someone else is driving. A 5xx is OUR failure, not an
+ * attacker's, so it does not belong in the attack-pressure aggregate.
  *
- * A 5xx is OUR failure, not an attacker's, so it does not belong in the
- * attack-pressure aggregate — folding it in would corrupt the reading that
- * selection exists to give.
- *
- * SEPARATE DOCUMENT, deliberately: GraphQL fails the WHOLE query on a single
- * unknown field, and this one asks for `originResponseStatus` and `cacheStatus`,
- * which the attack query does not use. Adding them there would put the doors and
- * probes collection at risk of a schema change that has nothing to do with them.
- * Same blast-radius reasoning as the settings-node probe below.
+ * Separate also because GraphQL fails the WHOLE query on a single unknown field,
+ * and this one asks for `originResponseStatus` and `cacheStatus`, which the
+ * attack query does not use. A schema change to them must not cost the doors and
+ * probes. Same blast-radius reasoning as the settings-node probe below.
  *
  * THE POINT OF `originResponseStatus`: it names the responder. Edge 503 with
- * origin 503 is the origin (or Varnish in front of it) failing; edge 503 with no
- * origin status is Cloudflare or a Worker answering by itself. That distinction
- * is the one datum eight external reproduction attempts could not produce.
+ * origin 503 is the origin failing; edge 503 with no origin status is Cloudflare
+ * or a Worker answering by itself.
  *
  * @since 13.96.3
  * @return string GraphQL document.
  */
 function sn_edge_errors_query() {
 	return 'query($zone:string!,$hosts:[string!]!,$from:Time!,$to:Time!){viewer{zones(filter:{zoneTag:$zone}){'
-		// 17.9.3: requestSource earlyHintsCache is Cloudflare's own lookup for a
-		// cached 103 Early Hints; a miss is logged as a 504 that never reaches
-		// the origin and no visitor sees. It was ~98% of every stored 5xx
-		// (edge-sampling-probe, 2026-09-23: 7,593 of 7,743 in 24h). Excluded,
-		// and the source kept as a dimension so what remains says who asked.
-		// 18.7.0: requestSource edgeWorkerCacheAPI is the same kind of row: a
-		// Worker's caches.default.match() on a zone URL, logged as a 504 on a
-		// miss though no request left the edge. On 2026-09-23 it was 31 of the
-		// 93 "worker" 5xx, all the rights-signals worker's crawler-verdict
-		// lookup. Both are excluded with AND over the neq already proven here.
+		// requestSource earlyHintsCache is Cloudflare's own lookup for a cached 103
+		// Early Hints; a miss is logged as a 504 that never reaches the origin and
+		// no visitor sees (7,593 of 7,743 stored 5xx in 24h on 2026-09-23).
+		// edgeWorkerCacheAPI is the same kind of row: a Worker's
+		// caches.default.match() on a zone URL, logged as a 504 on a miss though no
+		// request left the edge (31 of the 93 "worker" 5xx that day). Both are
+		// excluded, and the source is kept as a dimension so what remains says who
+		// asked.
 		. 'errors:httpRequestsAdaptiveGroups(limit:50,filter:{clientRequestHTTPHost_in:$hosts,datetime_geq:$from,datetime_lt:$to,edgeResponseStatus_geq:500,AND:[{requestSource_neq:"earlyHintsCache"},{requestSource_neq:"edgeWorkerCacheAPI"}]},orderBy:[count_DESC]){'
 		. 'count avg{sampleInterval}'
 		. 'dimensions{clientRequestPath edgeResponseStatus originResponseStatus cacheStatus requestSource}}'
@@ -308,16 +288,15 @@ function sn_edge_settings_query() {
 /**
  * The count of an adaptive GROUP row: Cloudflare's own estimate, used as is.
  *
- * 17.9.1: this used to return count × avg.sampleInterval, which counted every
- * sampled row twice over. Cloudflare scales a grouped `count` (and every `sum`)
- * to the estimate before returning it: "suppose that during an attack the
- * sampling rate is 10% and 5,000 events are sampled. Cloudflare will estimate
- * 50,000 total events (5,000 × 10) and report this value"
- * (developers.cloudflare.com/analytics/graphql-api/sampling/). Measured: the
- * week's 5xx rows read about seven times the zone's exact httpRequests1dGroups
- * total. A RAW (ungrouped) adaptive row is different, it stands for
- * `sampleInterval` events, and inc/cloudflare-firewall-events.php weighs those
- * by it, correctly. The name is kept for its callers.
+ * Cloudflare scales a grouped `count` (and every `sum`) to the estimate before
+ * returning it: "suppose that during an attack the sampling rate is 10% and
+ * 5,000 events are sampled. Cloudflare will estimate 50,000 total events
+ * (5,000 × 10) and report this value"
+ * (developers.cloudflare.com/analytics/graphql-api/sampling/). Multiplying it by
+ * avg.sampleInterval would count every sampled row twice over. A RAW (ungrouped)
+ * adaptive row is different: it stands for `sampleInterval` events, and
+ * inc/cloudflare-firewall-events.php weighs those by it. The name is kept for
+ * its callers.
  *
  * @param array $row An adaptive group row with count.
  * @return int
@@ -328,8 +307,8 @@ function sn_edge_corrected( $row ) {
 
 /**
  * Discover the REAL retention window (seconds) for the sampled adaptive datasets by
- * reading httpRequestsAdaptiveGroups.notOlderThan off the GraphQL settings node —
- * there is no documented fixed Free-tier number, so the only honest source is the
+ * reading httpRequestsAdaptiveGroups.notOlderThan off the GraphQL settings node:
+ * there is no documented fixed Free-tier number, so the only source is the
  * runtime value. SWR-cached exactly like sn_worker_version_get(): a transient guards
  * the network (a SHORT TTL after a miss so we retry sooner), and a separate last-good
  * option survives transient eviction so a momentary blip never blanks the figure.

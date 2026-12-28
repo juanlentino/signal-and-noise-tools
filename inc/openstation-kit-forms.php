@@ -107,7 +107,7 @@ function snt_kit_static( $label, $value_html, $hint_html = '' ) {
 }
 
 /**
- * One labelled field: `<os-field-row>` around the kit control for `$type`
+ * One labeled field: `<os-field-row>` around the kit control for `$type`
  * (text|email|url|password|number|textarea|select|switch|checkbox|hidden).
  *
  * @param string              $type  Control type.

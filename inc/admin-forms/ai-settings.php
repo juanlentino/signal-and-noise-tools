@@ -4,25 +4,20 @@
  *
  * 2026-11: the leaf is readings only. Its five settings (the two models, the
  * monthly budget, the Jev credit and its renewal day) are painted by
- * sn_admin_render_ai_models_form() (ai-models-form.php) on Settings > AI; what
- * stays here is the spend against the cap, the by-feature itemization, the
- * Copilot row and the Workers AI token's state. The history below is how the
- * settings got here.
+ * sn_admin_render_ai_models_form() (ai-models-form.php) on Settings > AI;
+ * what stays here is the spend against the cap, the by-feature itemization,
+ * the Copilot row and the Workers AI token's state.
  *
- * Extracted from inc/admin-forms/front-end.php in v10.46.0. Until then these
- * three settings were fields 8-10 of the Front-End render-knobs form, whose own
- * intro described its contents as "render knobs the companion theme reads via
- * filters". Two of them are not render knobs and the third is a hard cap on real
- * money — a monthly ceiling that pauses every AI feature in the plugin when it
- * is reached. Burying that in a form about reading speed and pagination was the
- * single clearest finding of the v10.45.0 admin IA audit.
+ * These settings do not belong in the Front-End form
+ * (inc/admin-forms/front-end.php): that form holds the render knobs the
+ * companion theme reads via filters, and the monthly budget is a hard cap on
+ * real money that pauses every AI feature in the plugin when it is reached.
  *
- * WHAT DID NOT MOVE: the `theme.` key namespace. `theme.ai_model`,
- * `theme.ai_alt_model` and `theme.ai_monthly_budget` keep their stored names —
- * renaming them would need a settings migration and would break the readers in
- * inc/analytics-render-settings.php and inc/ai-bootstrap/. The keys describe
- * where they were born, not where they are edited; only the editing surface
- * moved.
+ * THE `theme.` KEY NAMESPACE: `theme.ai_model`, `theme.ai_alt_model` and
+ * `theme.ai_monthly_budget` keep their stored names: renaming them would
+ * need a settings migration and would break the readers in
+ * inc/analytics-render-settings.php and inc/ai-bootstrap/. The namespace does
+ * not say where they are edited.
  *
  * SAVE PATH (of the form, wherever it is painted): sn_action=ai_settings_save →
  * sn_handle_ai_settings_save() (inc/admin-post-actions/theme-ai.php). Splitting
@@ -31,10 +26,9 @@
  * subtree write, so the two handlers cannot overwrite each other's keys. See
  * the note on sn_handle_ai_settings_save().
  *
- * Wide leaf (v10.47.0): sn_admin_render_section() emits a bare .sn-section, so
- * this leaf owns its own .sn-fieldset, the same contract as the Front-End form
- * it was extracted from, and the reason its rows can lay out across the full
- * content width.
+ * Wide leaf (v10.47.0): sn_admin_render_section() emits a bare .sn-section,
+ * so this leaf owns its own .sn-fieldset, the same contract as the Front-End
+ * form, and the reason its rows can lay out across the full content width.
  *
  * @package SignalNoiseTools
  * @since 10.46.0

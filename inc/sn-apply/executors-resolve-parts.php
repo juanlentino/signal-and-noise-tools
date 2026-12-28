@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: sn_apply executors, the mode-support matrix, the target resolver and the revision write callback.
  *
- * Split from inc/sn-apply/executors.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/sn-apply/executors.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

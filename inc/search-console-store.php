@@ -10,7 +10,7 @@
  * THE JOIN KEY IS THE PATH. Google returns absolute URLs; the analytics rollups
  * are path-keyed. Storing Google's URL verbatim would mean every read does
  * string surgery, and the two would silently fail to match on the trailing
- * slash. Normalisation happens ONCE, here, on write.
+ * slash. Normalization happens ONCE, here, on write.
  *
  * @package SignalNoiseTools
  */
@@ -104,7 +104,7 @@ function snt_gsc_sync( $force = false ) {
 		if ( '' === $path ) {
 			continue;
 		}
-		// Two Google URLs can normalise to one path (http/https, trailing slash,
+		// Two Google URLs can normalize to one path (http/https, trailing slash,
 		// a URL-prefix property overlapping a domain one). SUM the counts and
 		// take the impression-weighted position — averaging two averages
 		// unweighted would let a 3-impression page drag a 3000-impression one.
@@ -291,7 +291,7 @@ function snt_gsc_window_totals() {
 	// at most 250 pages. Past that the total undercounts, in a known direction,
 	// while presenting as exact — and the docblock saying so was no help to a
 	// caller, because the RETURN VALUE never mentioned it. A figure that is
-	// wrong in a knowable direction should be labelled, not annotated.
+	// wrong in a knowable direction should be labeled, not annotated.
 	// #1228: prefer the RAW-fetch flag recorded at sync time; a stored
 	// payload from before that flag existed falls back to the (imprecise)
 	// merged-count comparison.

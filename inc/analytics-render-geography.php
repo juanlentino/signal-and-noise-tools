@@ -1,10 +1,9 @@
 <?php
 /**
- * Signal & Noise — Analytics geography panel: the world-map choropleth, the pure
- * SVG-recolor transform behind it, and the static-cached vendored-SVG loader.
- * Native wp-admin markup via the panel primitive; the recolored SVG is
- * pre-escaped by the transform. Extracted from analytics-admin-render.php
- * (v8.9.x split).
+ * Signal & Noise, Analytics geography panel: the world-map choropleth, the
+ * pure SVG-recolor transform behind it, and the static-cached vendored-SVG
+ * loader. Native wp-admin markup via the panel primitive; the recolored SVG
+ * is pre-escaped by the transform.
  *
  * @package SignalNoiseTools
  * @since 5.0.1

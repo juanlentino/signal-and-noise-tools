@@ -35,7 +35,7 @@ if ( ! defined( 'SN_AGENT_ARD_PATH' ) ) {
 
 if ( ! defined( 'SN_AGENT_ARD_TYPE' ) ) {
 	// ARD is plain application/json — unlike the API catalog, which RFC 9727
-	// requires be typed as a linkset. Do not "harmonise" these two.
+	// requires be typed as a linkset. Do not "harmonize" these two.
 	define( 'SN_AGENT_ARD_TYPE', 'application/json; charset=utf-8' );
 }
 

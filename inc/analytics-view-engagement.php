@@ -1,10 +1,9 @@
 <?php
 /**
- * Signal & Noise Tools — Analytics view: Engagement (v8.5.0 extraction).
+ * Signal & Noise Tools: the Engagement analytics view.
  *
- * Hour/day heatmap, scroll/time/RTT distributions, percentiles, and the
- * field Core Web Vitals bands. Moved verbatim from the dispatcher's switch
- * (inc/analytics-admin.php).
+ * Hour/day heatmap, scroll/time/RTT distributions, percentiles, and the field
+ * Core Web Vitals bands.
  *
  * @package SignalNoiseTools
  * @since 8.5.0

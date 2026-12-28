@@ -157,7 +157,7 @@ function sn_prov_rotate_to( $revealed_public_key_b64, $new_key_id, $rotated_at )
 	update_option( 'sn_prov_key_introduced_at', $when );
 
 	// 3. Consume the commitment. It described THIS handover; leaving it standing
-	//    would let the same promise authorise a second, different rotation.
+	//    would let the same promise authorize a second, different rotation.
 	delete_option( 'sn_prov_next_key_commitment' );
 
 	return array( 'ok' => true, 'code' => '' );
@@ -239,7 +239,7 @@ function sn_prov_fetch_next_key() {
  * is recomputed here from the KEY BYTES, because a commitment is a promise this
  * site makes: taking the digest on trust would mean publishing, permanently, a
  * promise about bytes we never checked — and a corrupted or dishonest response
- * would commit us to something nothing can fulfil. Their hash is corroboration,
+ * would commit us to something nothing can fulfill. Their hash is corroboration,
  * reported as such, never the source.
  *
  * @param string $when ISO date.

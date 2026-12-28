@@ -64,13 +64,13 @@ const ATTENTION_TTL = 60;
 const ATTENTION_LAST_OPT = 'snt_os_attention_last';
 
 /**
- * Acknowledged rows: `row key => stamp at acknowledgement`. A row is hidden
+ * Acknowledged rows: `row key => stamp at acknowledgment`. A row is hidden
  * while its stamp equals the stored one, and reappears when the fact moves.
  */
 const ATTENTION_ACK_OPT = 'snt_os_attention_acks';
 
-// The rest of the composition lives in four parts files (house line cap,
-// 2026-10-14), loaded in the order it always ran, after these four constants.
+// The rest of the composition lives in four parts files, loaded in this
+// order, after these four constants.
 require_once __DIR__ . '/attention-vocab-parts.php';
 require_once __DIR__ . '/attention-shape-parts.php';
 require_once __DIR__ . '/attention-compose-parts.php';

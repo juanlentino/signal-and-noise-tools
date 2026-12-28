@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Read the IPv6 criterion: the measured share, the measured window, and the
- * decision those two jointly authorise.
+ * decision those two jointly authorize.
  *
  * Zero-vs-null honesty is inherited from the gauge and must survive the port:
  * `sn_analytics_query()` returns an array (measured, possibly zero) or null
@@ -103,7 +103,7 @@ function sn_ability_login_defense_ipv6_criterion( $input = null ) {
 
 	if ( true !== $s['window_complete'] ) {
 		// The load-bearing branch. A crossed line on an unfinished window is a
-		// real share and a decision nobody is authorised to make.
+		// real share and a decision nobody is authorized to make.
 		$out['decision'] = 'withhold_unfinished_window';
 		// v13.16.1: this sentence reported days_covered — the ALL-FAMILY count —
 		// while the floor above it reads v6_days_covered. Live, that printed

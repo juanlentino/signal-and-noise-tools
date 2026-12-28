@@ -44,8 +44,8 @@ const SNT_DEPLOY_REPOS = array(
 	'plugin' => 'juanlentino/signal-and-noise-tools',
 );
 
-// The rest of the module lives in 3 parts files (house line cap, 2026-10-16),
-// loaded in the order it always ran so every hook keeps its place.
+// The rest of the module lives in 3 parts files, loaded in this order so
+// every hook keeps its place.
 require_once __DIR__ . '/admin-tab-dashboard-data-parts.php';
 require_once __DIR__ . '/admin-tab-dashboard-cards-parts.php';
 require_once __DIR__ . '/admin-tab-dashboard-actions-parts.php';

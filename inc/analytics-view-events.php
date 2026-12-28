@@ -1,10 +1,9 @@
 <?php
 /**
- * Signal & Noise Tools — Analytics view: Events (v8.5.0 extraction).
+ * Signal & Noise Tools: the Events analytics view.
  *
  * Custom-events leaderboard + the property breakdown with its Lane-A
- * ?sn_event_prop drill (a read-only GET filter — the param read moved here
- * verbatim from the dispatcher's switch, phpcs rationale included).
+ * ?sn_event_prop drill (a read-only GET filter).
  *
  * @package SignalNoiseTools
  * @since 8.5.0

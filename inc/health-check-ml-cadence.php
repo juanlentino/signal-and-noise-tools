@@ -76,7 +76,7 @@ function sn_health_check_ml_cadence_for( $env ) {
 
 	// The module computes cron_skipped / views_skipped for exactly this reason
 	// and the adapter used to read only `flags`. A section that could not be
-	// read is named; the tally only honours it when there are no findings.
+	// read is named; the tally only honors it when there are no findings.
 	$unread = array();
 	if ( ! empty( $env['cron_skipped'] ) ) {
 		$unread[] = 'cron history';

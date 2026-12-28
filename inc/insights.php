@@ -81,8 +81,8 @@ define( 'SN_INSIGHTS_EXCERPT_CAP',         25 );    // attach to at most the top
 define( 'SN_INSIGHTS_EXCERPT_WORDS',       120 );   // per-excerpt word cap
 define( 'SN_INSIGHTS_EXCERPT_TOTAL_CHARS', 60000 ); // hard backstop on the combined excerpt payload
 
-// The rest of the module lives in three parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran so every hook registration keeps its place.
+// The rest of the module lives in three parts files, loaded in this order so
+// every hook registration keeps its place.
 require_once __DIR__ . '/insights-signals-parts.php';
 require_once __DIR__ . '/insights-ai-parts.php';
 require_once __DIR__ . '/insights-state-parts.php';

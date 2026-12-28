@@ -7,7 +7,7 @@
  * stays invisible; that is the reader's app, not the site.
  *
  * Only the item LINK is tagged. The GUID (get_the_guid) is untouched, so feed
- * readers keep recognising items they have already seen; the comments feed
+ * readers keep recognizing items they have already seen; the comments feed
  * is left alone.
  *
  * @package SignalNoiseTools

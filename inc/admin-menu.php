@@ -4,11 +4,11 @@
  *
  * Registers the top-level "Signal & Noise" menu and one submenu entry per
  * sn_admin_top_tabs() tab — the count is derived, never hardcoded, because
- * desktop-mode renders these entries as a horizontal top nav that must
- * mirror the in-page tab strip 1:1 (the v3.8.0 duplicate-nav lesson).
- * Caches the resulting hook suffixes (sn_admin_page_hooks), and
- * enqueues admin.css/admin.js + the per-tab Suggest+Apply scripts
- * (admin_enqueue_scripts). Extracted from inc/admin-page.php in v4.5.4.
+ * desktop-mode renders these entries as a horizontal top nav that must mirror
+ * the in-page tab strip 1:1. Caches the
+ * resulting hook suffixes (sn_admin_page_hooks), and enqueues
+ * admin.css/admin.js + the per-tab Suggest+Apply scripts
+ * (admin_enqueue_scripts).
  *
  * @package SignalNoiseTools
  */
@@ -26,9 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * add_menu_page() is cached so the stylesheet enqueue can guard on
  * it without re-deriving it from the slug.
  *
- * The auto-generated first submenu would otherwise duplicate the
- * parent label ("Signal & Noise / Signal & Noise"); add_submenu_page
- * with the same slug overrides the auto entry's label to "Dashboard".
+ * The first submenu registered has the parent's own slug, so WordPress does
+ * not add a row that repeats the parent label ("Signal & Noise / Signal &
+ * Noise") and the row reads "Dashboard".
  */
 
 /**
@@ -61,11 +61,10 @@ add_action( 'admin_menu', function() {
 		81
 	);
 
-	// v3.8.1+: register 6 submenu entries (matching the new top-tab IA) instead
-	// of the 12 legacy entries from sn_admin_pages(). Legacy entries' URLs still
-	// resolve via the redirect map in sn_admin_maybe_redirect_legacy(). The 12-
-	// entry sidebar was creating a duplicate-nav appearance in desktop-mode
-	// (where the WP submenu renders as horizontal top nav instead of left sidebar).
+	// One submenu entry per top tab, not one per legacy page of sn_admin_pages():
+	// the desktop shows the WordPress submenu as a horizontal top nav, so it has
+	// to match the tab strip in the page. Old ?tab=<slug> links resolve through
+	// the redirect map in sn_admin_maybe_redirect_legacy().
 	foreach ( sn_admin_top_tabs() as $page ) {
 		$hooks[] = add_submenu_page(
 			'sn-theme-options',
@@ -86,7 +85,7 @@ add_action( 'admin_menu', function() {
 } );
 
 /**
- * Enqueue the SN admin stylesheet on any of our 8 pages.
+ * Enqueue the SN admin stylesheet on the plugin's own admin pages.
  *
  * Guards via in_array() against the collected hook list so a slug
  * rename in sn_admin_pages() won't silently break the guard. Cache-

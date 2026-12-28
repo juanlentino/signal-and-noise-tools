@@ -374,7 +374,7 @@ function anchor_worker_configured() {
  * ripe watch, an integrity leg, a citation to look at. The row's key and its
  * STAMP are stored; attention_visible_rows() hides the row while the stamp
  * is unchanged and shows it again the moment the fact moves. An
- * acknowledgement can therefore never bury a recurring fault: a new probe,
+ * acknowledgment can therefore never bury a recurring fault: a new probe,
  * a new sweep, a new commit is a new stamp.
  *
  * Site-wide, like the queue itself (one composition for every admin), and

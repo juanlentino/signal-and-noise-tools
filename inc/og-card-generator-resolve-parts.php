@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: per-post OG/Twitter card generator, the card's inputs (the upload folder, the eligibility test, by the copy at hand and by the stored row, the sentence for a card that was not made, the card delete, the image URL for a post, the dek source, the footer, the title fit).
  *
- * Split from inc/og-card-generator.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/og-card-generator.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

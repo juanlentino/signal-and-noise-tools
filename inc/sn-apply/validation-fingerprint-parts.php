@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: sn_apply gates 1 and 2, gate 1, the fingerprint.
  *
- * Split from inc/sn-apply/validation.php (house line cap, 2026-10-14).
- * The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/sn-apply/validation.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: sn_apply block_edit, the compute and the write (the replace and move computes, the prose delta, the impl).
  *
- * Split from inc/sn-apply/block-edit.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/sn-apply/block-edit.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -264,11 +263,10 @@ function snt_sn_apply_block_edit_impl( $post_id, $type, array $payload, $fingerp
 		return $active;
 	}
 
-	// v13.94.0: the scheduled-post guarantee now lives in ONE place
+	// The scheduled-post guarantee lives in ONE place
 	// (snt_sn_apply_write_preserving_schedule, inc/sn-apply/plan-changes.php)
-	// so the batch path cannot drift from this one. Behaviour is unchanged —
-	// the overdue refusal, the explicit status/date write, and the
-	// re-read-and-verify assertion moved verbatim, error strings included.
+	// so the batch path cannot drift from this one: the overdue refusal, the
+	// explicit status/date write, and the re-read-and-verify assertion.
 	$written = snt_sn_apply_write_preserving_schedule( $post, $new_content, $write_callback );
 	if ( is_wp_error( $written ) ) {
 		return $written;

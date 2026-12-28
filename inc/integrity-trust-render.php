@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Integrity > Trust checks, the classic leaf's renderer.
  *
- * Moved out of inc/integrity-trust-admin.php on 2026-10-11 (that file was over
- * the house line cap); the data it reads (the four keys, the readings, the
- * findings split) stays there and is shared with the S&N Home leaf
+ * The data it reads (the four keys, the readings, the findings split) is in
+ * inc/integrity-trust-admin.php and is shared with the S&N Home leaf
  * (apps/sn-dashboard/parts/leaves/tools-trust.php). Every reading comes from
  * snt_trust_reading(), so a check that ran and skipped reads "not measured"
  * with its reason here exactly as it does on S&N Home.

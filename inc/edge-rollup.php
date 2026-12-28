@@ -41,8 +41,8 @@ const SN_EDGE_HONEST_FROM_OPT  = 'sn_edge_honest_from';      // First day the sa
 const SN_EDGE_ERRORS_QUERY_OPT = 'sn_edge_errors_query_last'; // 17.9.3: the errors query's last outcome.
 const SN_EDGE_ERRORS_READ_OPT  = 'sn_edge_errors_read_days';  // 18.3.0: day => '' (read) or the refusal, per rollup run.
 
-// The rest of the module lives in four parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran so every hook registration keeps its place.
+// The rest of the module lives in four parts files, loaded in this order so
+// every hook registration keeps its place.
 require_once __DIR__ . '/edge-rollup-schema-parts.php';
 require_once __DIR__ . '/edge-rollup-upsert-parts.php';
 require_once __DIR__ . '/edge-rollup-run-parts.php';

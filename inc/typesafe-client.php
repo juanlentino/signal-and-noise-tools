@@ -76,7 +76,7 @@ add_action( 'plugins_loaded', 'sn_jev_migrate_legacy_key', 20 );
 /**
  * One request, through Tribar Connector for TypeSafe Jev (16.5.3). Returns
  * {ok, code, answers, usage, error} and never throws. The connector owns the
- * transport (three attempts, Retry-After honoured, a one-hour cache keyed on
+ * transport (three attempts, Retry-After honored, a one-hour cache keyed on
  * the payload, per-status messages); this plugin owns the questions and the
  * parser. Without the connector nothing is sent.
  *
@@ -128,7 +128,7 @@ function sn_jev_ask( $state, array $questions, $feature = 'other' ) {
 }
 
 /**
- * The documented response, normalised. PURE. Null when the body is not an
+ * The documented response, normalized. PURE. Null when the body is not an
  * answer (a missing `answers` map, an answer without its type's value). Every
  * figure is a float or int, never a string; a score answer carries its
  * confidence (0 when absent, which then never clears the floor).

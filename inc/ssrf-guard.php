@@ -1,36 +1,36 @@
 <?php
 /**
- * Signal & Noise Tools — shared outbound-request SSRF host-guard.
+ * Signal & Noise Tools: shared outbound-request SSRF host-guard.
  *
  * Outbound modules (webhooks, the external link-rot health check, and any
  * future probe) accept a host from config / option / post content and must
- * NEVER let a request reach an internal address. The naive guard — a literal
- * `^169\.254\.` string match — is BYPASSABLE by alternate IPv4 encodings of the
- * cloud-metadata IP 169.254.169.254:
+ * NEVER let a request reach an internal address. A literal `^169\.254\.` string
+ * match does not see the alternate IPv4 encodings of the cloud-metadata IP
+ * 169.254.169.254:
  *   - decimal  http://2852039166/
  *   - hex      http://0xA9.0xFE.0xA9.0xFE/   (and the flat http://0xA9FEA9FE/)
  *   - octal    http://0251.0376.0251.0376/   (and the flat http://025177524776/)
- * Each fails the literal string match — the parsed host is not "169.254.…" —
- * yet gethostbyname() resolves every one to 169.254.169.254. As of core
- * 7.1.4 wp_http_validate_url() does cover this: it resolves a non-dotted host
- * with gethostbyname() and rejects 169.254.0.0/16 and CGNAT 100.64.0.0/10. It
- * checks one A record, though, exempts the home host, is filterable
- * (http_request_host_is_external), and runs at send time only when the
- * request sets reject_unsafe_urls (wp_safe_remote_*). What this guard adds:
- * every A record (gethostbynamel()) and a cURL pin to the validated addresses.
+ * The parsed host of each is not "169.254.…", yet gethostbyname() resolves every
+ * one to 169.254.169.254. As of core 7.1.4 wp_http_validate_url() resolves a
+ * non-dotted host with gethostbyname() and rejects 169.254.0.0/16 and CGNAT
+ * 100.64.0.0/10. Core checks one address, and only on a wp_safe_remote_*()
+ * request; sn_ssrf_public_only() lists the conditions. What this guard adds: a
+ * host check a caller runs itself (sn_ssrf_host_blocked()) over every A record
+ * the host publishes (gethostbynamel()), and a cURL pin to the validated
+ * addresses.
  *
- * The fix (lifted out of inc/health-external-links.php's D1 implementation,
- * v6.13.0, so webhooks + link-rot + future callers share ONE audited guard):
- * RESOLVE the host first — gethostbyname() collapses every encoded form to a
- * dotted-quad — THEN range-check the resolved IP with PHP's reserved/private
- * filter flags plus an explicit CGNAT (100.64.0.0/10) check PHP's flags omit, and
- * FAIL CLOSED on an unresolvable host.
+ * Webhooks, link-rot and every other caller share this ONE guard: RESOLVE the
+ * host first (gethostbyname() collapses every encoded form to a dotted-quad),
+ * THEN range-check the resolved IP with PHP's reserved/private filter flags plus
+ * an explicit CGNAT (100.64.0.0/10) check PHP's flags omit, and FAIL CLOSED on
+ * an unresolvable host.
  *
- * Pure functions, no hooks, the only I/O is the resolver — safe to load anywhere
- * in the require chain and trivial to unit-test (tests/ssrf-guard.php). This is
- * a configuration/probe-time guard; it does NOT replace `redirection => 0` on
- * the actual request, which is what stops a validated host from redirecting to
- * an internal one (the host filter only ever sees the first hop).
+ * Loading this file registers the connect-time pin and its Site Health test, and
+ * records once, at load, when there is no cURL transport to carry the pin. The
+ * host check's only I/O is the resolver, so it is unit-testable
+ * (tests/ssrf-guard.php). It does NOT replace `redirection => 0` on the actual
+ * request, which is what stops a validated host from redirecting to an internal
+ * one (the host filter only ever sees the first hop).
  *
  * @package SignalNoiseTools
  * @since 6.13.1
@@ -45,14 +45,14 @@ require_once __DIR__ . '/host-name.php'; // sn_host_name().
 /**
  * Resolve a host to an IP address for range-checking.
  *
- * gethostbyname() normalises NUMERIC-encoded hosts (decimal / hex / octal) —
- * the bypass a literal "169.254." string match misses — and resolves real
+ * gethostbyname() normalizes NUMERIC-encoded hosts (decimal / hex / octal),
+ * which a literal "169.254." string match does not see, and resolves real
  * hostnames; a literal IP passes straight through. Returns '' when the host
  * cannot be resolved to a valid IP, so the caller fails closed.
  *
  * Guarded with function_exists() so tests can inject a deterministic resolver
  * seam (the hostname-lookup path needs DNS; the seam keeps integration tests
- * offline). sn_ssrf_host_blocked() is intentionally NOT guarded — it is the
+ * offline). sn_ssrf_host_blocked() is intentionally NOT guarded: it is the
  * logic under test and must not be stubbable.
  *
  * @since 6.13.1
@@ -72,30 +72,20 @@ if ( ! function_exists( 'sn_ssrf_resolve_host' ) ) {
 /**
  * Resolve a host to EVERY address it publishes.
  *
- * v13.51.0 — WHY THIS EXISTS ALONGSIDE sn_ssrf_resolve_host().
- *
- * gethostbyname() returns ONE address from a multi-address rrset, and which one
- * is not stable. Measured 2026-08-31: gethostbyname('dns.google') = 8.8.4.4
- * while gethostbynamel('dns.google') = 8.8.4.4, 8.8.8.8. The guard therefore
- * validated a single address out of a set it never enumerated, while cURL
- * resolved independently when the request went out — so a host publishing
- * [public, 169.254.169.254] could be validated against the public record and
- * fetched from the internal one. No attacker timing required; ordinary rrset
- * rotation suffices.
+ * WHY THIS EXISTS ALONGSIDE sn_ssrf_resolve_host(). gethostbyname() returns ONE
+ * address from a multi-address rrset, and which one is not stable. Measured
+ * 2026-08-31: gethostbyname('dns.google') = 8.8.4.4 while
+ * gethostbynamel('dns.google') = 8.8.4.4, 8.8.8.8. cURL resolves independently
+ * when the request goes out, so every address a host publishes has to pass, not
+ * the one a single lookup happened to return.
  *
  * THE SINGLE-ADDRESS SEAM IS DELIBERATELY PRESERVED, AND A FALLBACK IS NOT
- * ENOUGH. Eight test suites (webhooks, provenance-webhook, ssrf-url-validation,
- * health-external-links, analytics-salt-window, worker-version,
- * provenance-admin, provenance-genesis) define sn_ssrf_resolve_host() before
- * requiring this file and rely on its function_exists guard.
- *
- * The first cut of this function fell back to that seam only when the plural
- * lookup returned nothing — which fails for any stub whose host is REALLY
- * resolvable. provenance-genesis.php stubs raw.githubusercontent.com to
- * 10.0.0.9; gethostbynamel() resolves that host for real, so the stub was never
- * consulted, the suite went red, and it silently hit the network. Caught by the
- * sweep, 2026-08-31. sn_ssrf_host_blocked() therefore takes the UNION of both
- * lookups rather than preferring either — see there.
+ * ENOUGH. Test suites define sn_ssrf_resolve_host() before requiring this file
+ * and rely on its function_exists guard. A fallback to that seam only when the
+ * plural lookup returns nothing would skip a stub whose host is REALLY
+ * resolvable, and the suite would hit the network. sn_ssrf_host_blocked()
+ * therefore takes the UNION of both lookups rather than preferring either; see
+ * there.
  *
  * gethostbynamel() reads A records, so a host that publishes only AAAA records
  * is refused. The pin below binds the connection to the addresses read here.
@@ -113,8 +103,8 @@ if ( ! function_exists( 'sn_ssrf_resolve_host_all' ) ) {
 		if ( is_array( $ips ) && array() !== $ips ) {
 			return array_values( $ips );
 		}
-		// Plural lookup found nothing — fall back to the single-address seam so
-		// an overriding stub still governs. Real failure yields '' either way.
+		// Plural lookup found nothing: fall back to the single-address seam so an
+		// overriding stub still governs. Real failure yields '' either way.
 		$one = sn_ssrf_resolve_host( $host );
 		return '' === $one ? array() : array( $one );
 	}
@@ -123,8 +113,8 @@ if ( ! function_exists( 'sn_ssrf_resolve_host_all' ) ) {
 /**
  * Is this single resolved IP in a range we must never reach?
  *
- * Extracted from sn_ssrf_host_blocked() in v13.51.0 so the range check can be
- * applied to every address in an rrset, and pinned directly by tests.
+ * A function of its own so the range check applies to every address in an
+ * rrset and tests can pin it directly.
  *
  * @since 13.51.0
  * @param string $ip A resolved IP address.
@@ -141,9 +131,9 @@ if ( ! function_exists( 'sn_ssrf_ip_blocked' ) ) {
 		if ( ! filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
 			return true;
 		}
-		// CGNAT 100.64.0.0/10 — NOT covered by PHP's reserved-range filter, so
-		// this line is load-bearing rather than belt-and-braces. Verified
-		// 2026-08-31: filter_var() passes 100.64.0.1 as public.
+		// CGNAT 100.64.0.0/10 is not in PHP's reserved-range filter, so this line is
+		// load-bearing rather than belt-and-braces. Verified 2026-08-31:
+		// filter_var() passes 100.64.0.1 as public.
 		if ( 1 === preg_match( '#^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.#', $ip ) ) {
 			return true;
 		}
@@ -154,10 +144,9 @@ if ( ! function_exists( 'sn_ssrf_ip_blocked' ) ) {
 /**
  * Is this host in a range we must never reach (SSRF)?
  *
- * Resolves the host to EVERY address it publishes (catching both the encoded-IP
- * bypasses above and the multi-address rrset gap), then blocks if ANY of them is
- * internal. FAILS CLOSED: an empty, unresolvable, or partially-internal host is
- * blocked.
+ * Resolves the host to EVERY address it publishes (which also reads the encoded
+ * IPs above), then blocks if ANY of them is internal. FAILS CLOSED: an empty,
+ * unresolvable, or partially-internal host is blocked.
  *
  * A host is read in one spelling: lower case, no final dot, ASCII. WordPress
  * sends an international name in its xn-- form, so that is the form to ask about.
@@ -167,7 +156,7 @@ if ( ! function_exists( 'sn_ssrf_ip_blocked' ) ) {
  * answer from the name server.
  *
  * This does NOT replace `redirection => 0` on the actual request, which is
- * what stops a validated host redirecting to an internal one — the host filter
+ * what stops a validated host redirecting to an internal one: the host filter
  * only ever sees the first hop.
  *
  * @since 6.13.1
@@ -181,10 +170,10 @@ function sn_ssrf_host_blocked( $host ) {
 		return true;
 	}
 	// UNION of both lookups, never one or the other. The plural lookup is the
-	// production answer (every A record); the singular seam is what eight test
-	// suites override, and some of their hosts resolve for real — so preferring
-	// the plural silently bypasses those stubs. Union is also the strictly safer
-	// composition: more addresses checked can only ever block more, never less.
+	// production answer (every A record); the singular seam is what test suites
+	// override, and some of their hosts resolve for real, so preferring the plural
+	// would skip those stubs. Union is also the strictly safer composition: more
+	// addresses checked can only ever block more, never less.
 	$ips = sn_ssrf_resolve_host_all( $host );
 	$one = sn_ssrf_resolve_host( $host );
 	if ( '' !== $one && ! in_array( $one, $ips, true ) ) {
@@ -219,7 +208,7 @@ function sn_ssrf_accepted( $host, $ips = null ) {
 }
 
 /* ════════════════════════════════════════════════════════════════════════
- * Connect-time pinning (v13.53.0): cURL connects to the addresses the guard
+ * Connect-time pinning: cURL connects to the addresses the guard
  * accepted. For a host the guard was not asked about, the pin looks the name up
  * and binds the connection to the allowed addresses of that answer.
  *
@@ -249,7 +238,7 @@ function sn_ssrf_pinning_available() {
 
 /**
  * Build the CURLOPT_RESOLVE entries that bind a host to already-validated
- * addresses. PURE — no cURL handle, no network — so the mapping is testable
+ * addresses. PURE (no cURL handle, no network), so the mapping is testable
  * without a transport.
  *
  * Returns array() when there is nothing safe to pin, and array() must be read
@@ -310,7 +299,7 @@ function sn_ssrf_url_port( $url ) {
  * line: a silent gap is the failure mode this whole guard exists to prevent,
  * and Site Health reads this to say so out loud.
  *
- * Stores the last occurrence only — this is a posture flag, not an audit trail,
+ * Stores the last occurrence only: this is a posture flag, not an audit trail,
  * and an unbounded list would be a write amplifier on every outbound call.
  *
  * @since 13.53.0
@@ -388,11 +377,7 @@ function sn_ssrf_pin_curl_handle( &$handle, $args = array(), $url = '' ) {
 }
 
 /**
- * Register the pin, and record the gap when the transport cannot carry it.
- *
- * The `http_api_debug` companion is what makes the fsockopen case VISIBLE: it
- * fires on every transport, so a request that completed without the cURL hook
- * having run is exactly a request that went out unpinned.
+ * Register the pin, and record once at load when the transport cannot carry it.
  *
  * @since 13.53.0
  * @return void
@@ -412,9 +397,9 @@ if ( function_exists( 'add_action' ) ) {
 /**
  * Site Health: is outbound pinning actually in force?
  *
- * PURE, so both branches are testable without a WP bootstrap. The gap is
- * reported as `recommended`, never `critical`: an unpinned request is the
- * status quo this release improves on, not a regression it introduces.
+ * PURE, so both branches are testable without a WP bootstrap. An unpinned
+ * request is reported as `recommended`, never `critical`: the guard has still
+ * range-checked the hosts it was asked about.
  *
  * @since 13.53.0
  * @param bool       $available sn_ssrf_pinning_available().
@@ -447,11 +432,11 @@ function sn_ssrf_pinning_health( $available, $last = null ) {
  * Core Site Health registration.
  *
  * DELIBERATELY NOT on the plugin's own `health` surface. That tab answers one
- * question — "what is broken that I should fix" — and admits a check only if
- * its finding is a defect, can reach zero, and is unowned. On a host with cURL
- * and no drift this reads `good` permanently, so it would be a row that never
- * fires: noise on a curated tab. Core Site Health is where an environment
- * posture belongs, beside the cron pipeline check.
+ * question ("what is broken that I should fix") and admits a check only if its
+ * finding is a defect, can reach zero, and is unowned. On a host with cURL this
+ * reads `good` permanently, so it would be a row that never fires: noise on a
+ * curated tab. Core Site Health is where an environment posture belongs, beside
+ * the cron pipeline check.
  *
  * @since 13.53.0
  * @param array $tests
@@ -470,7 +455,7 @@ if ( function_exists( 'add_filter' ) ) {
 
 /**
  * The Site Health row. A DIRECT test (no REST round trip) because the verdict
- * is a local capability check plus one option read — there is nothing to poll.
+ * is a local capability check plus one option read: there is nothing to poll.
  *
  * @since 13.53.0
  * @return array

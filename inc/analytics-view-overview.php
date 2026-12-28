@@ -90,8 +90,7 @@ const SN_OVERVIEW_TREND_WEEKS = 8;
 // windows at 50 and diffs in memory); durable-table reads, so depth is cheap.
 const SN_OVERVIEW_PRIOR_LIMIT = 50;
 
-// The rest of the view lives in three parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran.
+// The rest of the view lives in three parts files, loaded in this order.
 require_once __DIR__ . '/analytics-view-overview-model-parts.php';
 require_once __DIR__ . '/analytics-view-overview-panels-parts.php';
 require_once __DIR__ . '/analytics-view-overview-render-parts.php';

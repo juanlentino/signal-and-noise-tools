@@ -148,7 +148,7 @@ function sn_tag_keys_are_typos( $a, $b ) {
 
 /**
  * Optimal String Alignment distance (Damerau-Levenshtein restricted to adjacent
- * transpositions). Like edit distance but a swap of two neighbouring chars costs 1.
+ * transpositions). Like edit distance but a swap of two neighboring chars costs 1.
  *
  * @param string $a First string.
  * @param string $b Second string.

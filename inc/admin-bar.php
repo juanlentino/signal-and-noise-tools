@@ -42,8 +42,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// The rest of the module lives in 3 parts files (house line cap, 2026-10-16),
-// loaded in the order it always ran so every hook keeps its place.
+// The rest of the module lives in 3 parts files, loaded in this order so
+// every hook keeps its place.
 require_once __DIR__ . '/admin-bar-items-parts.php';
 require_once __DIR__ . '/admin-bar-menu-parts.php';
 require_once __DIR__ . '/admin-bar-assets-parts.php';

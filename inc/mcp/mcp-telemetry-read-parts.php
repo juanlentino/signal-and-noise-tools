@@ -1,10 +1,10 @@
 <?php
 /**
- * Signal & Noise: MCP telemetry READ, the helpers split from
- * mcp-telemetry-read.php (house line cap): whether the table exists, the
- * one name every door's spelling folds onto, the table's first row, which
- * dates the window, and the closed-door gate, which keeps a zero nobody
- * could have produced from reading as a retirement candidate.
+ * Signal & Noise: MCP telemetry READ, the helpers of mcp-telemetry-read.php:
+ * whether the table exists, the one name every door's spelling folds onto,
+ * the table's first row, which dates the window, and the closed-door gate,
+ * which keeps a zero nobody could have produced from reading as a retirement
+ * candidate.
  *
  * @package Signal_And_Noise_Tools
  */

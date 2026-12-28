@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: admin-tab-dashboard.php, the override names.
  *
- * Split from inc/admin-tab-dashboard.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/admin-tab-dashboard.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

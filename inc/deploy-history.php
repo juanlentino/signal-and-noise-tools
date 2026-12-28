@@ -1,33 +1,16 @@
 <?php
 /**
- * Signal & Noise Tools — Local deploy history.
+ * Signal & Noise Tools: local deploy history.
  *
- * Records WP-admin Updates installs of the SN theme + plugin into a custom
- * option, then merges those records with the GitHub Actions workflow runs
- * cache so the Dashboard "Recent deploys" panel reflects what *actually*
- * landed — not just what CI recorded.
+ * Records installs of the SN theme and plugin on this site, then merges those
+ * records with the GitHub Actions workflow runs so "Recent deploys" shows what
+ * landed here, not just what CI ran: an update through wp-admin fires no
+ * workflow. Merged rows are newest first, deduped by (repo, ref).
  *
- * Background: pre-v1.10.1 the plugin auto-deployed on tag push, so every
- * release fired a GHA workflow run and the Dashboard's "Recent deploys"
- * list (sourced from the workflow-runs API) was accurate. v1.10.1 made
- * plugin deploys manual-dispatch only (security: bound the SSH key's
- * blast radius). Theme followed in v8.5.1. Since then, every release that
- * lands via wp-admin → Dashboard → Updates → "Update plugin/theme" is
- * INVISIBLE to the GHA-only "Recent deploys" panel. The user's dashboard
- * froze at the last auto-on-tag-push deploy (plugin v3.8.6) while real
- * usage continued through v3.9.x → v4.1.x.
- *
- * Fix (v4.1.4, audit follow-up): hook `upgrader_process_complete`, filter
- * to just SN packages, persist a compact record per install. The renderer
- * (inc/admin-tab-dashboard.php) merges these with GHA runs, sorted by
- * timestamp newest-first, deduped by (repo, ref). The `html_url` field is
- * empty for wp-admin installs — the dashboard renderer already handles
- * that branch (renders an empty `<span>` instead of the GitHub link).
- *
- * Schema: option `sn_deploy_history` (autoloaded=no — read only on the
- * SN admin page) holds at most 20 records, FIFO. Each record matches the
- * `$runs` shape from snt_gh_recent_runs_merged() exactly so the renderer
- * needs no per-source branching.
+ * Storage: option `sn_deploy_history` (autoload=no) holds at most
+ * SNT_DEPLOY_HISTORY_MAX_ROWS records, newest first. Each record has the row
+ * shape of snt_gh_recent_runs_merged(), so the renderer needs no per-source
+ * branching; `html_url` is empty because there is no run to link.
  *
  * @package SignalNoiseTools
  * @since 4.1.4
@@ -40,31 +23,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 const SNT_DEPLOY_HISTORY_OPTION   = 'sn_deploy_history';
 const SNT_DEPLOY_HISTORY_MAX_ROWS = 20;
 
-// v4.1.5: tiny autoloaded sentinel for the admin_init version-check fast
-// path. Stores { plugin: 'X.Y.Z', theme: 'X.Y.Z' } so the version-check
-// can short-circuit on every admin page load via in-memory comparison
-// against the autoloaded alloptions cache — no DB read on the hot path.
-// The history option itself stays autoload=no.
+// { plugin: version, theme: version }, as last seen. Autoloaded, so the admin_init
+// version check compares in memory with no DB read; the history option itself
+// stays autoload=no.
 const SNT_DEPLOY_HISTORY_SENTINEL_OPTION = 'sn_deploy_history_current_versions';
 
-// (render hardening FIX 2): the version-change page-cache rollover used to
-// fire the full CDN/Varnish purge chain synchronously on admin_init — blocking
-// the first admin view after every update on the whole chain. It now schedules
-// this single event (deduped via wp_next_scheduled) so the purge runs in cron
-// context instead; see snt_deploy_history_purge_rollover_run() below.
+// The page-cache purge after a version change runs in this single cron event, so
+// the first admin view after an update does not wait for the whole purge chain.
 const SNT_DEPLOY_HISTORY_PURGE_HOOK = 'sn_deploy_history_purge_rollover';
 
 /**
- * Map of SN package handles to their (repo, package-key) tuples.
- * Mirrors SNT_DEPLOY_REPOS from inc/admin-tab-dashboard.php so the
- * dashboard renderer's `snt_dashboard_short_repo()` logic works on
- * records from this module (the renderer strips the `-tools` suffix
- * for the "plugin" label).
+ * Map of SN package handles to their (repo, upgrader id) pairs. The repos match
+ * SNT_DEPLOY_REPOS in inc/admin-tab-dashboard.php, which is what the merge and
+ * the renderer key on.
  *
- * Intentionally theme + plugin ONLY. The five Cloudflare workers on
- * Deploy Status (inc/deploy-workers.php / snt_deploy_workers_registry)
- * never install via the WP upgrader, so they have no history rows here
- * and must not be added to this map just to "keep the mirror complete".
+ * Theme + plugin ONLY. The Cloudflare workers on Deploy Status
+ * (snt_deploy_workers_registry()) never install via the WP upgrader, so they
+ * have no history rows here.
  *
  * Keys here are the wp-admin upgrader's identifier — plugin uses
  * the `{folder}/{file}.php` basename, theme uses the stylesheet slug.
@@ -83,9 +58,7 @@ const SNT_DEPLOY_HISTORY_PACKAGES = array(
 /**
  * Record a single SN package install in the deploy history.
  *
- * Called from the `upgrader_process_complete` hook handler below;
- * exposed as a named function so future surfaces (e.g., REST install
- * endpoint, CLI command) can also write records.
+ * Called from the two updater hooks and the admin_init version check below.
  *
  * @param string $package_key 'plugin' or 'theme'
  * @param string $version     Resolved post-install version (e.g., '4.1.4')
@@ -102,13 +75,11 @@ function snt_deploy_history_record( $package_key, $version ) {
 
 	$repo = SNT_DEPLOY_HISTORY_PACKAGES[ $package_key ]['repo'];
 
-	// Match the snt_gh_recent_runs_merged() record shape so the
-	// dashboard renderer doesn't need to know which source emitted
-	// the row. Differences from a real GHA run:
+	// The snt_gh_recent_runs_merged() row shape. What differs from a GHA run:
 	//   - `id` is a synthetic timestamp+rand (positive int; no collision with GHA run IDs in practice)
-	//   - `html_url` is empty (renderer falls back to empty <span>)
+	//   - `html_url` is empty (no run to link)
 	//   - `trigger` = 'wp_admin' (vs 'workflow_dispatch' / 'push' for GHA runs)
-	//   - `duration_s` = null (instant from user perspective; not measured)
+	//   - `duration_s` = null (not measured)
 	$record = array(
 		'id'         => (int) ( time() * 1000 + wp_rand( 0, 999 ) ),
 		'status'     => 'completed',
@@ -284,33 +255,18 @@ function snt_deploy_history_on_update_undone( $results ) {
 add_action( 'automatic_updates_complete', 'snt_deploy_history_on_update_undone' );
 
 /**
- * Admin-init version-check — self-heals the self-observation gap.
+ * Admin-init version check: records an install the updater's hook did not see.
  *
- * The problem (v4.1.4): `upgrader_process_complete` fires in the SAME
- * PHP request as the install. When v4.1.3 was the on-disk version, its
- * code (which had no handler for this hook) is what's in memory during
- * the v4.1.4 install. So the v4.1.4 install can't be recorded by the
- * hook that v4.1.4 added — the handler doesn't exist in v4.1.3's
- * memory image. The install slips through.
+ * That hook runs in the request that installs, with the code of the version
+ * being replaced, and records only what WordPress's updater names. An upload, a
+ * copy or a rollback is not recorded there. So every admin page load compares
+ * the running plugin and theme versions with the sentinel, and a changed version
+ * that is not the package's newest row (snt_deploy_history_is_newest()) is
+ * recorded here.
  *
- * The fix (v4.1.5): on every admin page load, compare the in-memory
- * plugin + theme versions against a tiny autoloaded sentinel option.
- * If they differ (or sentinel is missing), check if the version is
- * already recorded — if not, record it now.
- *
- * Performance:
- *   - Sentinel option is autoload=true → loaded once per request into
- *     wp_load_alloptions cache. No DB read on the fast path.
- *   - Version compare is in-memory string equality.
- *   - DB write only on actual version change.
- *
- * Dedupe: the upgrader_process_complete hook records an install while it
- * happens, so a version that is the package's newest row already
- * (snt_deploy_history_is_newest()) gets no second one here.
- *
- * Capability check: only fires for users with `manage_options` — those
- * are the only users who see the dashboard anyway, so we don't burn
- * cycles on every subscriber visiting wp-admin.
+ * Cost: the sentinel is autoloaded and the compare is string equality, so the
+ * database is written only on an actual version change. Users without
+ * `manage_options` are skipped.
  *
  * @since 4.1.5
  */
@@ -329,9 +285,8 @@ function snt_deploy_history_version_check() {
 
 	$current_theme = '';
 	$theme = wp_get_theme();
-	// Only treat the active theme as the SN theme if it actually IS
-	// 'signal-and-noise' — protects against attributing a different
-	// theme's version to the SN repo if the user has switched themes.
+	// The active theme's version counts only when it IS 'signal-and-noise';
+	// another theme's version must not be attributed to the SN repo.
 	if ( $theme && method_exists( $theme, 'get_stylesheet' ) && 'signal-and-noise' === $theme->get_stylesheet() ) {
 		$current_theme = (string) $theme->get( 'Version' );
 	}
@@ -346,10 +301,9 @@ function snt_deploy_history_version_check() {
 	}
 
 	$dirty = false;
-	// 20.7.0: whether every change seen here came through WordPress's updater
-	// (its own hook recorded the version during the install, beside the
-	// theme's update purge). A version found only now is a deploy that
-	// bypassed the updater, and its rollover must run.
+	// Whether every change seen here came through WordPress's updater (its own
+	// hook recorded the version during the install). A version found only now is a
+	// deploy that bypassed the updater, and its rollover must run.
 	$via_updater   = true;
 	$theme_changed = false;
 	$prior_plugin  = '';
@@ -386,26 +340,19 @@ function snt_deploy_history_version_check() {
 		// autoload=true → small footprint, accessed per admin request.
 		update_option( SNT_DEPLOY_HISTORY_SENTINEL_OPTION, $sentinel, true );
 
-		// v4.8.1: on a real version change, roll over the HTML page caches
-		// (they hold inlined critical CSS), theme gotcha #28. Breeze's cache was
-		// one until 2026-10-13; now it is the Cloudflare edge. Listener lives in the
-		// theme (template-maintenance.php); template_overrides=false preserves
-		// Site Editor DB overrides (matches the dashboard "Purge All Caches").
+		// On a version change, roll over the HTML page caches: they hold inlined
+		// critical CSS. The listener is the theme's (template-maintenance.php).
+		// The purge itself runs in cron, not here: see
+		// SNT_DEPLOY_HISTORY_PURGE_HOOK.
 		//
-		// (render hardening FIX 2): that purge chain used to fire
-		// SYNCHRONOUSLY, right here, on admin_init — the first admin view after
-		// an update paid for the full CDN/Varnish purge inline. This admin_init
-		// path now does only the cheap option write above; the purge itself
-		// moves to snt_deploy_history_purge_rollover_run(), scheduled as a
-		// single deduped event so it runs in cron context instead.
-		// 20.7.0: an update through WordPress already purged (the theme's
-		// update purge, inside the update request), so this second purge only
-		// emptied caches again. It stays for deploys that bypass the updater.
+		// An update through WordPress already purged (the theme's update purge,
+		// inside the update request), so a second purge would only empty the
+		// caches again. The rollover is for deploys that bypass the updater.
 		$update_purged = $via_updater && snt_deploy_history_update_purged();
-		// Owner 2026-10-05 (option B): a plugin-only change whose release says
-		// it changes nothing public needs no rollover either (the theme's update
-		// purge skips it for the same reason). A theme change always rolls over,
-		// and so does a jump past a public release or a rollback (Codex P1).
+		// A plugin-only change whose release says it changes nothing public needs
+		// no rollover either (the theme's update purge skips it for the same
+		// reason). A theme change always rolls over, and so does a jump past a
+		// public release or a rollback.
 		if ( ! $theme_changed && snt_release_skips_purge( $prior_plugin, $current_plugin ) ) {
 			$update_purged = true;
 		}
@@ -469,23 +416,21 @@ function snt_release_skips_purge( $from, $to, $file = null ) {
 }
 
 /**
- * Out-of-band handler for the version-change rollover purge — hooked to
- * SNT_DEPLOY_HISTORY_PURGE_HOOK (render hardening FIX 2). Runs the
- * SAME filter chain snt_deploy_history_version_check() used to fire inline;
- * template_overrides stays false to preserve Site Editor DB overrides
- * (matches the dashboard "Purge All Caches" semantics).
+ * The version-change rollover purge, on SNT_DEPLOY_HISTORY_PURGE_HOOK.
+ * template_overrides stays false to preserve Site Editor DB overrides (as the
+ * dashboard "Purge All Caches" does).
  */
 function snt_deploy_history_purge_rollover_run() {
-	// 20.7.0: checked again here, not only when queued: a delayed cron can
-	// run this after the update purge it was meant to stand in for. A deploy
-	// that bypassed the updater always runs: no update purge saw its files.
+	// Checked again here, not only when queued: a delayed cron can run this after
+	// the update purge it was meant to stand in for. A deploy that bypassed the
+	// updater always runs: no update purge saw its files.
 	$bypassed = (bool) get_option( 'snt_rollover_bypassed_updater', false );
 	delete_option( 'snt_rollover_bypassed_updater' );
 	if ( ! $bypassed && snt_deploy_history_update_purged() ) {
 		return;
 	}
 	if ( has_filter( 'sn_purge_all_caches_result' ) ) {
-		// 20.7.0: page caches only, like the update purge; never all of Redis.
+		// Page caches only, like the update purge; never the object cache.
 		(int) apply_filters( 'sn_purge_all_caches_result', 0, array( 'template_overrides' => false, 'object_cache' => false, 'trigger' => 'rollover' ) );
 	}
 }

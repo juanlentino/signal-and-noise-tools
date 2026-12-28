@@ -1,14 +1,13 @@
 <?php
 /**
  * Signal & Noise: the identity and SEO form, Settings > General (the Settings
- * tab's first pane). It was Site > Identity & SEO until 2026-11 and moved
- * whole; only its address changed.
+ * tab's first pane).
  *
- * Renders the bundled 4-section form (Identity / Social / Open Graph / SEO Copy)
- * saved by a single "Save Identity Settings" button (sn_action=save_identity →
- * sn_handle_save_identity → sn_settings_save). The 4 sections are emitted via
- * sn_admin_render_section() so the #sn-sec-<slug> anchor wrappers the section
- * tabs target keep working. Extracted verbatim from inc/admin-page.php in v4.5.4.
+ * Renders the bundled 4-section form (Identity / Social / Open Graph / SEO
+ * Copy) saved by a single "Save Identity Settings" button
+ * (sn_action=save_identity → sn_handle_save_identity → sn_settings_save). The
+ * 4 sections are emitted via sn_admin_render_section() so the #sn-sec-<slug>
+ * anchor wrappers the section tabs target keep working.
  *
  * @package SignalNoiseTools
  */

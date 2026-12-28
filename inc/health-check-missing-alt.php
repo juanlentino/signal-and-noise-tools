@@ -4,9 +4,7 @@
  *
  * Check 1: missing alt text -- attachments without alt meta plus inline img tags without an alt attribute. AI Suggest+Apply via inc/ai-alt-text-suggest.php.
  *
- * Split VERBATIM out of inc/health-checks.php in v9.81.0 (mirroring the
- * analytics-render-*.php split); every function name is unchanged. Loaded
- * by the inc/health-checks.php orchestrator, which owns the shared
+ * Loaded by the inc/health-checks.php orchestrator, which owns the shared
  * constants and sn_health_pack_check().
  *
  * v10.77.0 widened the check from alt PRESENCE on <img> to accessible-name
@@ -191,7 +189,7 @@ function sn_health_check_missing_alt() {
 	// v13.97.5 (#1042): through the shared envelope, like every other check.
 	// This one built its array by hand and so had no `skipped` field at all --
 	// three failed queries reported 'no missing alt'. A pass whose query
-	// failed is named; the tally honours it only when nothing was found. The
+	// failed is named; the tally honors it only when nothing was found. The
 	// same goes for a body core's HTML parser could not read to the end: its
 	// inline SVG were checked up to that point and no further.
 	$skipped = array();

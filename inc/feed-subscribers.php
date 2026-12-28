@@ -169,7 +169,7 @@ function snt_feed_subs_capture( $ua, $ua_hash, $feed_path ) {
 }
 
 /**
- * Feed reach as three labelled numbers, never summed.
+ * Feed reach as three labeled numbers, never summed.
  *
  * @return array<int,array{label:string,value:int|null}>
  */

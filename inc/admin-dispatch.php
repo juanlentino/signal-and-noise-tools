@@ -1,13 +1,12 @@
 <?php
 /**
- * Signal & Noise — registry-driven admin render dispatcher (admin refactor Phase 1).
+ * Signal & Noise: registry-driven admin render dispatcher.
  *
- * Replaces the hand-written switch that used to live in sn_theme_options_page().
  * Each tab/sub-tab declares its render fn in sn_admin_top_tabs() (data) +
- * inc/admin-render-sections.php (the named wrappers); this file reads the active
- * (tab, sub) and invokes the right render — rendering the sub-tab nav and the
- * in-page TOC exactly as before. Kept in its own file (not admin-tabs.php) so
- * the contract test can stub the render helpers without a redeclare collision.
+ * inc/admin-render-sections.php (the named wrappers); this file reads the
+ * active (tab, sub) and invokes the right render, with the sub-tab nav
+ * and the in-page TOC. Kept in its own file (not admin-tabs.php) so the
+ * contract test can stub the render helpers without a redeclare collision.
  *
  * @package SignalNoiseTools
  */
@@ -35,7 +34,7 @@ function sn_admin_tab_entry( $tab_slug ) {
  * in-form section tabs when the active sub-tab has sub_sections, and the active
  * leaf's declared render fn — wrapping function/do_action leaves in
  * sn_admin_render_section(), but NOT the composite settings/general leaf (which
- * owns its section tabs + form, matching pre-refactor behaviour). A landing tab with no
+ * owns its section tabs + form, matching pre-refactor behavior). A landing tab with no
  * sub_tabs (Dashboard) calls its tab-level render directly. An unknown sub-tab
  * falls back to the first leaf (parity with the old switch defaults).
  *

@@ -111,7 +111,7 @@ function snt_edge_render_view( $from, $to ) {
 	// Attack-surface pressure — the loud doors (/wp-login.php, /xmlrpc.php) + the
 	// generic 4xx probe surface, from the edge GraphQL (the masked-login worker never
 	// sees these). All atk_* rows store bytes=0, so render with $with_bytes=false.
-	// Full-width labelled divider (matches the other sections in this view, e.g. the
+	// Full-width labeled divider (matches the other sections in this view, e.g. the
 	// engagement CWV intro) instead of wrapping the dim grid in an extra .postbox. The
 	// nested postbox header rendered oversized next to the un-nested dim-card headers.
 	echo '<p class="sn-an-sep sn-an-sep--full"><strong>' . esc_html__( 'Attack-surface pressure', 'signal-and-noise-tools' ) . '</strong> ' . esc_html__( 'Door-knock pressure against the WordPress attack surface (the sampled estimate Cloudflare reports, last ~24h per daily sync). These hit /wp-login.php directly: the masked-login worker never sees them.', 'signal-and-noise-tools' ) . '</p>';

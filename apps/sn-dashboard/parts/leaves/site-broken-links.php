@@ -2,8 +2,7 @@
 /**
  * S&N Dashboard — Site → Broken links, painted from the kit.
  *
- * Split out of `site-redirects.php` in v13.109.7. The classic leaf is
- * `sn_redirects_render_broken_links_tab()` behind
+ * The classic leaf is `sn_redirects_render_broken_links_tab()` behind
  * `sn_admin_render_broken_links_section()`.
  *
  * WHY THIS IS ITS OWN LEAF. It used to be the RAIL of Site → Redirects, and a

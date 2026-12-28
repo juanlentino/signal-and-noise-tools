@@ -65,7 +65,7 @@ function sn_hibp_set_disabled() {
  * FAIL-CLOSED lives here: UNAVAILABLE is an error, not an allow. Only an
  * explicit NOT_BREACHED lets the password through — an unknown verdict
  * string (a future client change, a typo) is refused too, because the safe
- * default for a value this function does not recognise is "not set".
+ * default for a value this function does not recognize is "not set".
  *
  * @param array{verdict:string,count:int} $result From sn_hibp_check_password().
  * @return array{code:string,message:string}|null
@@ -131,7 +131,7 @@ function sn_hibp_set_stats() {
 /**
  * The submitted new password, or '' when the form did not set one. Read
  * raw and unslashed: a password is a secret compared byte-for-byte, and
- * sanitising it would check a different string from the one WordPress will
+ * sanitizing it would check a different string from the one WordPress will
  * hash. It is consumed in memory and never assigned anywhere else.
  *
  * @return string
@@ -187,7 +187,7 @@ function sn_hibp_on_validate_password_reset( $errors, $user = null ) {
  * controller hands the request's plaintext `password` to wp_update_user()
  * without the profile-form hooks. This filter runs after the route's
  * permission callback (an unauthenticated request never reaches the breach
- * client) and after core sanitised the params, and a non-null return is the
+ * client) and after core sanitized the params, and a non-null return is the
  * response core sends, so the refusal is a 400 with `params.password`
  * naming the field and the same message the classic screen shows.
  *

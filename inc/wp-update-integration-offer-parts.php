@@ -2,11 +2,10 @@
 /**
  * Signal & Noise Tools: WP-native update integration, the update offer (the latest tag, the Check Again test, the update_plugins_github.com filter).
  *
- * Split from inc/wp-update-integration.php (house line cap, 2026-10-15). The
- * file header there describes the module. Loaded by require_once at the end of
- * that file, in the order the code always ran. 2026-11-10: the offer moved from
- * the raw pre_set_site_transient_update_plugins filter to the hook core runs
- * for the plugin's Update URI (tests/wp-update-hostname-offer.php).
+ * Loaded by inc/wp-update-integration.php. The file header there describes
+ * the module. The offer uses the hook core runs for the plugin's Update URI
+ * (tests/wp-update-hostname-offer.php), not the raw
+ * pre_set_site_transient_update_plugins filter.
  *
  * @package SignalNoiseTools
  */

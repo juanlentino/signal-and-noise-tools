@@ -2,8 +2,7 @@
 /**
  * S&N Dashboard — AI → MCP Clients, helpers for ai-mcp-connect.php.
  *
- * Split out to keep the leaf file under the house line cap. Every reader
- * here is the SAME one inc/admin-forms/mcp-connect.php and
+ * Every reader here is the SAME one inc/admin-forms/mcp-connect.php and
  * inc/admin-forms/mcp-connect-status.php call.
  *
  * @package SignalNoiseTools

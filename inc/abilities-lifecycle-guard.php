@@ -357,7 +357,7 @@ function sn_ability_guard_filter_execute_result( $result, $ability_name, $input 
 // Registration: plain hook attachment at include time.
 //
 // Every name below must be in the list in tests/abilities-lifecycle-guard.php. That is
-// not a stylistic constraint: an unrecognised name here is a handler that never
+// not a stylistic constraint: an unrecognized name here is a handler that never
 // runs on any WordPress version, forever, silently. The test asserts the
 // membership in both directions.
 add_filter( 'wp_pre_execute_ability', 'sn_ability_guard_filter_pre_execute', 10, 4 );

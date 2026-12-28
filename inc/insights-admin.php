@@ -228,7 +228,7 @@ function snt_insights_render_cache_probe_section() {
 	$best    = $v['best'];
 
 	// One sentence per state, each naming WHICH condition decided it. The pill
-	// is the same judgement in a word.
+	// is the same judgment in a word.
 	$states = array(
 		'no_data'        => array( 'warn', 'Nothing measured yet', 'No Anthropic call has passed through the probe since it was installed. This is <strong>not a verdict</strong>: it is an empty window. Run an AI feature, or a couple of Ask&nbsp;AI turns, then reload.' ),
 		'below_floor'    => array( 'ok', 'Caching cannot pay here', 'Every prefix measured is below its model&rsquo;s minimum cacheable size, so Anthropic would cache nothing even if a breakpoint were sent, silently, with zeros in the response. Repeats do not change that.' ),

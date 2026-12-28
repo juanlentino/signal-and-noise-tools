@@ -1,9 +1,8 @@
 <?php
 /**
- * Signal & Noise Tools — Analytics view: Quality (v8.5.0 extraction).
+ * Signal & Noise Tools: the Quality analytics view.
  *
  * Bot-share trend, traffic-quality breakdown, bot-confidence distribution.
- * Moved verbatim from the dispatcher's switch (inc/analytics-admin.php).
  *
  * @package SignalNoiseTools
  * @since 8.5.0

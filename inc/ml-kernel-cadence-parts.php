@@ -2,9 +2,7 @@
 /**
  * Signal & Noise: ML kernel, the cadence and share math (the robust and plain cadence deviations, the document share).
  *
- * Split from inc/ml-kernel.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/ml-kernel.php. The file header there describes the module.
  *
  * @package SignalNoiseTools
  */
@@ -161,7 +159,7 @@ function snt_ml_cadence_deviation( $events, $now, $alpha = 0.3 ) {
  * computed with N = the documents in that same call (snt_ml_corpus_stats),
  * so a term's tf-idf weight is relative to its OWN bucket. Comparing one
  * period's weights against another's would compare two different scales and
- * report movement that is an artefact of how many notes each period held.
+ * report movement that is an artifact of how many notes each period held.
  * Document share is on one scale across every bucket. It is also robust to a
  * single verbose note repeating a word — the noise that dominates at small N.
  *

@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: per-post OG/Twitter card generator, the render (sn_generate_og_card, the imagettfbbox seam, the word wrap).
  *
- * Split from inc/og-card-generator.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/og-card-generator.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

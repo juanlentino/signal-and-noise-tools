@@ -82,7 +82,7 @@ function sn_dash_render_signals( array $signals ) {
  *   yet" is a finding, and dimming it to "—" would delete it.
  *
  *   NEVER INVENT A BASELINE. Where no prior period exists the comparison is the
- *   empty string and the direction is empty, so nothing gets coloured on
+ *   empty string and the direction is empty, so nothing gets colored on
  *   evidence that does not exist. The renderer prints "no prior period" — which
  *   is a fact about the instrument, not a gap to be tidied away.
  *
@@ -93,7 +93,7 @@ function sn_dash_render_signals( array $signals ) {
 function sn_dash_signals_from_measurement( array $data ) {
 	// The Search Console window is whatever the last sync used — 28 days by
 	// default, ending a few days back because Google has not finished counting
-	// the most recent ones. Labelling that "7d" would overstate a week by a
+	// the most recent ones. Labeling that "7d" would overstate a week by a
 	// month's worth and read as entirely plausible, so the label is DERIVED.
 	$days         = isset( $data['search_clicks_days'] ) ? (int) $data['search_clicks_days'] : 0;
 	$clicks_label = $days > 0

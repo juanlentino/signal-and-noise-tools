@@ -22,8 +22,7 @@ require_once __DIR__ . '/analytics-admin-error.php';
 
 const SN_ANALYTICS_RANGES = array( 7, 14, 30, 90, 365 );
 
-// The rest of the module lives in 3 parts files (house line cap, 2026-10-16),
-// loaded in the order the code always ran.
+// The rest of the module lives in 3 parts files, loaded in this order.
 require_once __DIR__ . '/analytics-admin-resolve-parts.php';
 require_once __DIR__ . '/analytics-admin-dashboard-parts.php';
 require_once __DIR__ . '/analytics-admin-settings-parts.php';

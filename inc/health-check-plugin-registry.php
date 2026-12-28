@@ -11,7 +11,7 @@
  * such message appeared. So `GET /wp/v2/plugins` had returned **zero plugins
  * with a 200** — a healthy-looking answer that was simply untrue.
  *
- * `WP_REST_Plugins_Controller` reads `get_plugins()`, which is memoised through
+ * `WP_REST_Plugins_Controller` reads `get_plugins()`, which is memoized through
  * the object cache. A stale or evicted entry therefore reports "no plugins
  * installed" in exactly the same shape as a site with none, and every consumer
  * downstream — REST, the shell's window, our own admin — believes it.

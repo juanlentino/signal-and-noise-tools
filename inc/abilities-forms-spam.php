@@ -1,8 +1,8 @@
 <?php
 /**
  * Abilities for the forms spam sweep: a read (what the rules would catch,
- * and each form's own defences) and a write (mark those, switch the free
- * defences on). The write re-scans and refuses any id the rules do not flag.
+ * and each form's own defenses) and a write (mark those, switch the free
+ * defenses on). The write re-scans and refuses any id the rules do not flag.
  *
  * @package SignalNoiseTools
  */

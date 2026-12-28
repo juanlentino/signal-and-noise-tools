@@ -27,11 +27,11 @@ require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_sched
 const SNT_SEARCH_RANK_CAP = 500;
 
 /**
- * Rank the notes corpus against a search term. Memoised per request (one
+ * Rank the notes corpus against a search term. Memoized per request (one
  * search page = one term = several callers: the clauses hook and every row's
  * snippet).
  *
- * @param string $term  The search term as the theme sanitised it.
+ * @param string $term  The search term as the theme sanitized it.
  * @param bool   $reset Tests only: clear the memo.
  * @return int[] Note ids, best first; empty when nothing can be ranked.
  */
@@ -141,7 +141,7 @@ add_filter( 'posts_clauses', 'snt_search_posts_clauses', 10, 2 );
  * page, an unknown post, no matching sentence — returns the excerpt it was
  * given, so the theme's default stands.
  *
- * Prose comes from sn_prov_normalize_v2(), the normaliser the ledger
+ * Prose comes from sn_prov_normalize_v2(), the normalizer the ledger
  * signs: no block markup reaches a snippet by construction.
  *
  * @param string $excerpt The theme's excerpt (the fallback).

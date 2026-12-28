@@ -1,10 +1,9 @@
 <?php
 /**
- * Signal & Noise — Analytics engagement-anomalies panel: cross-metric divergence
- * (deep-scroll/fast-leave, long-dwell/low-scroll) + per-metric statistical
- * outliers, from sn_analytics_engagement_anomalies() (v8.9.0 anomaly arc).
- * Native wp-admin markup via the panel primitive. Extracted from
- * analytics-admin-render.php (v8.9.x split).
+ * Signal & Noise, Analytics engagement-anomalies panel: cross-metric
+ * divergence (deep-scroll/fast-leave, long-dwell/low-scroll) + per-metric
+ * statistical outliers, from sn_analytics_engagement_anomalies() (v8.9.0
+ * anomaly arc). Native wp-admin markup via the panel primitive.
  *
  * @package SignalNoiseTools
  * @since 8.9.0

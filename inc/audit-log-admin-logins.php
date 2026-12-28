@@ -2,11 +2,10 @@
 /**
  * Signal & Noise Tools: the Audit log's recent successful logins.
  *
- * Split out of inc/audit-log-admin.php (2026-10-11, no folds): the log used
- * to sit in a closed `<details>` whose summary carried the count. It is open
- * now, led by one finding sentence built from the rows. The sentence is
- * shared with the S&N Home leaf (apps/sn-dashboard/parts/leaves/
- * security-audit-log-logins.php), so the two surfaces cannot word it apart.
+ * The log is open, led by one finding sentence built from the rows. The
+ * sentence is shared with the S&N Home leaf
+ * (apps/sn-dashboard/parts/leaves/security-audit-log-logins.php), so the two
+ * surfaces cannot word it apart.
  *
  * @package SignalNoiseTools
  */

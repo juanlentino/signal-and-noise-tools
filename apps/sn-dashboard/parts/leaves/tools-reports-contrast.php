@@ -3,14 +3,12 @@
  * S&N Dashboard, Integrity > Reports: the contrast report, mirroring the
  * classic `sn_health_render_contrast_report()` (inc/health-render-contrast.php).
  *
- * In a file of its own (line cap) since 2026-10-11, when its
- * three folds came out (owner rule: no collapsible sections). The card leads
- * with one tile per tier and the rendered-tier line; the usage tier, the
- * placement-dependent pairings and the hedged arithmetic tier follow as open
- * sections, in the classic order. Only the usage failing count may warn: the
- * arithmetic count misled as a headline three times (owner, 2026-08-11), so
- * it says "would", never "fails". Verdict pills are words per column and the
- * swatches are slug + hex chips (no inline style).
+ * The card leads with one tile per tier and the rendered-tier line; the usage
+ * tier, the placement-dependent pairings and the hedged arithmetic tier
+ * follow as open sections, in the classic order. Only the usage failing count
+ * may warn: the arithmetic count misled as a headline three times (owner,
+ * 2026-08-11), so it says "would", never "fails". Verdict pills are words per
+ * column and the swatches are slug + hex chips (no inline style).
  *
  * @package SignalNoiseTools
  */

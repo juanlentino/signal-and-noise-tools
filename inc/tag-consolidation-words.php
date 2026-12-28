@@ -6,7 +6,7 @@
  * things in copies that drifted ("1 notes", "1 carry", "1 posts"), a
  * hard-coded "About seventy requests" that ages as the site grows, "3 notes,
  * read 2 hours ago" counting only the flagged notes, a theme version stamp, a
- * "301-redirect", and every cluster checkbox labelled only "Merge?". One
+ * "301-redirect", and every cluster checkbox labeled only "Merge?". One
  * builder per sentence here, painted by inc/tag-consolidation-admin.php and
  * apps/sn-dashboard/parts/leaves/content-tags*.php. Pure: no writes.
  *

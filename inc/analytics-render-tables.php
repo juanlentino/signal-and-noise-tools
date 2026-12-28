@@ -1,10 +1,9 @@
 <?php
 /**
  * Signal & Noise — Analytics tabular panels: top pages, dimension breakdowns
- * (with optional inline sparklines), the low-engagement table, entry/exit page
- * roles, and the inline micro-sparkline the dimension table embeds. Native
- * wp-admin markup via the panel primitive. Extracted from
- * analytics-admin-render.php (v8.9.x split).
+ * (with optional inline sparklines), the low-engagement table, entry/exit
+ * page roles, and the inline micro-sparkline the dimension table embeds.
+ * Native wp-admin markup via the panel primitive.
  *
  * @package SignalNoiseTools
  * @since 5.0.1

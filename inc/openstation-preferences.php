@@ -33,7 +33,7 @@ function snt_os_native_window_defaults() {
 		// this plugin's windows. All three are per-user and live in the same
 		// OS Settings tab; the shell's own master switch (Features → MIO) still
 		// sits above them. `mio_look` is opt-in because it changes the mascot's
-		// colours site-wide for the user until they pick their own.
+		// colors site-wide for the user until they pick their own.
 		'mio_tips'     => true,  // plain-text callouts beside a control; never invoke AI
 		'mio_help'     => true,  // register help documents, a prompt and read-only tools for Ask MIO
 		'mio_look'     => false, // dress the mascot in the site's palette

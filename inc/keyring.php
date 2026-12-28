@@ -233,7 +233,7 @@ function sn_keyring_generate_options() {
 }
 
 // The handshake accessors that were constant-only now fall back to the
-// keyring, so a row switched to the site secret (or saved here) is honoured
+// keyring, so a row switched to the site secret (or saved here) is honored
 // without each module learning the keyring. Constants still win inside
 // sn_credential(); an empty filter input is the only case the fallback fills.
 add_filter( 'sn_server_token', static function ( $token ) { return '' !== (string) $token ? $token : sn_credential( 'srv_token' ); } );

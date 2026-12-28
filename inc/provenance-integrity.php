@@ -70,8 +70,8 @@ const SN_PROV_INTEGRITY_FETCH_TIMEOUT = 5;
  *  mid-deploy window; three consecutive sweeps saying "absent" is absence. */
 const SN_PROV_INTEGRITY_404_STREAK = 3;
 
-// The rest of the module lives in three parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran so the ability hook keeps its place.
+// The rest of the module lives in three parts files, loaded in this order so
+// the ability hook keeps its place.
 require_once __DIR__ . '/provenance-integrity-fetch-parts.php';
 require_once __DIR__ . '/provenance-integrity-sweep-parts.php';
 require_once __DIR__ . '/provenance-integrity-report-parts.php';

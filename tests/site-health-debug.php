@@ -236,7 +236,7 @@ $hist_val = sh_field_value( $fields, 'cron_history_table' );
 sh_true( null !== $hist_val, 'cron_history_table field present' );
 
 // ─── Test 8: Action Scheduler backlog row (v9.48.0) ──────────────────
-// The panel row is guarded on function_exists('snt_asb_snapshot'); the
+// The panel row calls snt_asb_summary_line( snt_asb_snapshot() ) directly; the
 // stubs above stand in for the module so the row's delegation is pinned
 // without loading its wpdb dependencies.
 echo "\nTest 8: Action Scheduler backlog row\n";

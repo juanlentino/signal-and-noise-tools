@@ -167,12 +167,12 @@ fm_eq( 'error', $note[0], 'bare code (no line suffix) -> error severity' );
 fm_eq( 'Funnels not saved: nothing changed.', $note[1], 'bare code -> the general message, no line list' );
 
 echo "\nTest 8b: analytics_funnels_invalid pair-format codes ('<line>k<kindIndex>') degrade to the generic message when the shared kind-message source is not loaded on this page\n";
-// This test file intentionally does NOT require inc/analytics-sessions.php up
-// top — unlike the real bootstrap (signal-and-noise-tools.php), where it always
-// loads before inc/admin-flash-messages.php. The function_exists guard at the
-// render site exists for exactly this isolated-page scenario: never fatal,
-// never partially render a reason it can't actually look up — just fall back
-// to the same generic copy the bare code renders.
+// This suite does not load inc/analytics-sessions.php up top. The plugin
+// (signal-and-noise-tools.php) always loads it before
+// inc/admin-flash-messages.php. sn_analytics_funnels_decode_pairs() asks whether
+// that file's SN_ANALYTICS_FUNNELS_ERR_KINDS is defined: without it, never
+// fatal and never a reason it cannot look up, just the same generic copy the
+// bare code renders.
 fm_eq( false, function_exists( 'sn_analytics_funnels_kind_message' ), 'sanity: the kind-message source is genuinely NOT loaded yet in this suite' );
 $note = sn_admin_flash_to_notice( 'analytics_funnels_invalid_2k4' );
 fm_eq( 'error', $note[0] ?? null, 'pair-format code without the kind-message source -> still an error notice, not null/fatal' );

@@ -56,8 +56,8 @@ function sn_analytics_percentiles_metrics() {
 /**
  * AE SQL: p50/p75/p90 for one metric over the explicit [from,to] window, weighted
  * by _sample_interval. quantileExactWeighted(q)(value, weight) is parametric —
- * one scalar per call, so three SELECT columns. $event/$col are regex-sanitised,
- * $class is allowlisted, $from/$to are re-validated as YYYY-MM-DD (defence in depth;
+ * one scalar per call, so three SELECT columns. $event/$col are regex-sanitized,
+ * $class is allowlisted, $from/$to are re-validated as YYYY-MM-DD (defense in depth;
  * the accessor validates too) — all interpolated into SQL string literals.
  *
  * @param string $event Event filter ('sc'|'tm').

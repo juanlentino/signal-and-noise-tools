@@ -2,7 +2,7 @@
 /**
  * Signal & Noise Tools — the OpenStation host's URL helpers.
  *
- * Split out of inc/openstation-host.php in 14.7.5 so the kit's link helper
+ * Separate from inc/openstation-host.php so the kit's link helper
  * (snt_kit_link) can decide "door or tab" without loading the host: the
  * decision is the same-origin test below, and a same-origin `target="_blank"`
  * relaunches the installed PWA. Pure functions over admin_url(); no hooks.

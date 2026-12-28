@@ -2,9 +2,8 @@
 /**
  * Signal & Noise: MCP Layer B telemetry, the pure call-shape helpers (elapsed, args shape, change type, dimensions, error code, detail and status).
  *
- * Split from inc/mcp/mcp-telemetry.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/mcp/mcp-telemetry.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -51,7 +50,7 @@ function sn_mcp_telemetry_args_shape( $args ) {
  * sn-apply call recorded the identical shape `change,dry_run,idempotency_key,
  * mode,target` regardless of what it actually did. link_reshape, unlink,
  * create_draft, og_card and the rest were indistinguishable in telemetry, which
- * meant the consolidation programme's aggregate sn-apply count could never
+ * meant the consolidation program's aggregate sn-apply count could never
  * justify retiring or keeping any individual change type — and the most
  * destructive surface in the system was the least observable.
  *
@@ -279,7 +278,7 @@ function sn_mcp_telemetry_error_detail( $error ) {
  * cut keeps `{"target":{...},"change_type":"dismiss","mode":"publish",…` and
  * discards the sentence naming what was refused.
  *
- * That is not a hypothetical loss. The consolidation programme decides which
+ * That is not a hypothetical loss. The consolidation program decides which
  * `sn-apply` change types to retire from telemetry, `sn-apply` is its most
  * measured surface, and v13.47.0's `dismiss` refuses BY NAME for six of nine
  * scan types precisely so a caller learns why. Storing the envelope head would
@@ -292,7 +291,7 @@ function sn_mcp_telemetry_error_detail( $error ) {
  *
  * @since 13.48.0
  * @param string $message Raw WP_Error message.
- * @return string The inner message when the input is a recognised envelope,
+ * @return string The inner message when the input is a recognized envelope,
  *                else the input unchanged.
  */
 function sn_mcp_telemetry_unwrap_envelope_message( $message ) {

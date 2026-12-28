@@ -19,7 +19,7 @@
  *                 KIND to none for that selector (exact selector, a member of
  *                 a selector list, or the universal `*`), in the same sheet or
  *                 ANY scanned sheet — a global reset in one sheet honestly
- *                 covers the fleet, and modelling it per-sheet would flag
+ *                 covers the fleet, and modeling it per-sheet would flag
  *                 motion a reduced-motion visitor never sees.
  *
  * The kinds are SEPARATE claims: `transition: none` silences no keyframe

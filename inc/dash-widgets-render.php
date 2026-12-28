@@ -8,7 +8,7 @@
  * assets/dash-widgets.js fills values, list rows and action results from the
  * readonly abilities named in the markup. That ordering is what keeps the
  * index.php zero-cost invariant true while the boxes still carry live numbers,
- * and it means a box degrades to labelled em dashes with working links rather
+ * and it means a box degrades to labeled em dashes with working links rather
  * than to a blank card if the hydrator never runs.
  *
  * @package SignalNoiseTools
@@ -128,7 +128,7 @@ function snt_dwx_render( array $box ) {
 	if ( ! empty( $box['actions'] ) ) {
 		echo '<p class="sn-dwx__actions">';
 		foreach ( (array) $box['actions'] as $action ) {
-			// Always emitted, escaped inline. An absent input serialises to {} and
+			// Always emitted, escaped inline. An absent input serializes to {} and
 			// the hydrator already defaults to {}, so this needs no suppression:
 			// a phpcs:ignore only covers the NEXT line, and a pre-built attribute
 			// string lands on a continuation line where the ignore does not reach.
@@ -171,7 +171,7 @@ function snt_dwx_render( array $box ) {
  * @param string              $label   Cell label.
  * @param string              $value   Value, or '' for an ability-backed cell.
  * @param string              $compare Sub-line, or ''.
- * @param string              $dir     'up'|'down'|'' for the comparison colour.
+ * @param string              $dir     'up'|'down'|'' for the comparison color.
  * @param array<string,mixed> $hydrate Hydration contract, or array() when server-rendered.
  * @return void
  */

@@ -2,9 +2,7 @@
 /**
  * Signal & Noise Tools: SEO, delivery (the singular Last-Modified and 304).
  *
- * Split from inc/seo.php (house line cap, 2026-10-14). The file header there
- * describes the module. Loaded by require_once at the end of that file, in the
- * order the code always ran.
+ * Loaded by inc/seo.php. The file header there describes the module.
  *
  * A feed's conditional GET is core's: WP::send_headers() sends its
  * Last-Modified and ETag and answers its 304. Wave 2 (2026-10-24) deleted the

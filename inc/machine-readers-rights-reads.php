@@ -12,7 +12,7 @@
  * call on this path, by construction: the only input is an array.
  *
  * A RIGHTS read is a read of the surfaces that carry the terms — the crawler
- * manifest, the reservation, the licence, the agent manifest, the well-known
+ * manifest, the reservation, the license, the agent manifest, the well-known
  * documents. Reading an article is not reading the terms, so 'html' is
  * deliberately excluded: folding it in would let a busy month of ordinary
  * crawling masquerade as machines actually consulting the reservation, which is

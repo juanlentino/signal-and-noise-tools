@@ -154,7 +154,7 @@ function snt_os_host_window_args( $window_args, $id ) {
 		return $window_args;
 	}
 	snt_os_host_register_assets();
-	// The first tab is labelled with the window title unless told otherwise;
+	// The first tab is labeled with the window title unless told otherwise;
 	// on these windows it is the landing tab's own name.
 	$window_args['main_tab_label'] = 'sn-analytics' === (string) $id
 		? __( 'Overview', 'signal-and-noise-tools' )

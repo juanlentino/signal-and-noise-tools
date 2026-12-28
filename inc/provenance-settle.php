@@ -20,8 +20,8 @@
  * THE HARD CONSTRAINT: once the Worker has signed a commit and written it to
  * the public ledger, it is immutable. That is the property the whole system
  * exists to provide, and nothing here may touch it. So superseding can only
- * ever happen BEFORE dispatch, and every uncertainty resolves to "append" —
- * the current behaviour — never to "rewrite".
+ * ever happen BEFORE dispatch, and every uncertainty resolves to "append",
+ * never to "rewrite".
  *
  * @package SignalNoiseTools
  */

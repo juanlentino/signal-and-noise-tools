@@ -1,11 +1,10 @@
 <?php
 /**
- * Signal & Noise — Analytics toolbar partials: the ONE range control (rolling +
- * calendar + custom, v9.39.0 D3), the class/compare pills, the window-preserving
- * link args, and the separation meta (automated-traffic disclosure folded into
- * the toolbar row, v9.37.0 D1). Native wp-admin markup; every dynamic value is
- * escaped at the point of output. Extracted from analytics-admin-render.php
- * (v8.9.x split).
+ * Signal & Noise, Analytics toolbar partials: the ONE range control (rolling
+ * + calendar + custom, v9.39.0 D3), the class/compare pills, the
+ * window-preserving link args, and the separation meta (automated-traffic
+ * disclosure folded into the toolbar row, v9.37.0 D1). Native wp-admin
+ * markup; every dynamic value is escaped at the point of output.
  *
  * @package SignalNoiseTools
  * @since 5.0.1
