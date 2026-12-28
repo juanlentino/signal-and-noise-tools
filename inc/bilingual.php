@@ -10,8 +10,9 @@
  * it by the helpers here. No rewrite rules, no cookies, no plugin.
  *
  * The parts files: bilingual-head.php (hreflang, lang, locale), bilingual-
- * render.php (template + English fallback), bilingual-seed.php (the four
- * draft pages, once). docs/BILINGUAL.md is the owner-facing write-up.
+ * render.php (template + English fallback), bilingual-links.php (links stay in
+ * Spanish), bilingual-form.php (the contact form in Spanish), bilingual-seed.php
+ * (the pages, once). docs/BILINGUAL.md is the owner-facing write-up.
  *
  * @package SignalNoiseTools
  */
@@ -96,15 +97,37 @@ function sn_lang_es_counterpart( $en_id ) {
 }
 
 /**
- * The language of the page being viewed: 'es' on a Spanish page, else 'en'.
+ * The language of the page being viewed: 'es' on a Spanish page and on a "not
+ * found" under one, else 'en'.
  *
  * @return string
  */
 function sn_lang_current() {
+	if ( is_404() ) {
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only its first part is read, and only compared.
+		return sn_lang_path_is_spanish( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '' ) ? 'es' : 'en';
+	}
 	if ( ! is_singular( 'page' ) ) {
 		return 'en';
 	}
 	return sn_lang_en_counterpart( get_queried_object_id() ) ? 'es' : 'en';
+}
+
+/**
+ * Does an address without a page sit in the Spanish part of the site? Its
+ * first part decides: "es", or a published Spanish page (/servicios/nada/).
+ * The address alone, never the browser, so every reader gets the same answer.
+ *
+ * @param string $uri The request's address.
+ * @return bool
+ */
+function sn_lang_path_is_spanish( $uri ) {
+	$first = explode( '/', ltrim( (string) wp_parse_url( (string) $uri, PHP_URL_PATH ), '/' ) )[0];
+	if ( 'es' === $first ) {
+		return true;
+	}
+	$page = '' === $first ? null : get_page_by_path( sanitize_title( $first ) );
+	return $page && 'publish' === get_post_status( $page->ID ) && sn_lang_en_counterpart( $page->ID ) > 0;
 }
 
 /**
@@ -152,4 +175,6 @@ function sn_lang_pair_urls() {
 
 require_once __DIR__ . '/bilingual-head.php';
 require_once __DIR__ . '/bilingual-render.php';
+require_once __DIR__ . '/bilingual-links.php';
+require_once __DIR__ . '/bilingual-form.php';
 require_once __DIR__ . '/bilingual-seed.php';

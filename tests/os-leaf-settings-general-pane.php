@@ -78,18 +78,18 @@ ok( '' === snt_leaf_classic_html( static function () { sn_admin_render_section_t
 // ── 4) One whole form: sn_settings_save() writes every field on a plain save.
 foreach ( array( 'form' => array( $classic, 'social_same_as[]' ), 'os-form' => array( $kit, 'social_same_as[0]' ) ) as $tag => $twin ) {
 	$fields = array_merge( SNT_IDENTITY_SAVE_FIELDS, array( $twin[1] ) );
-	ok( 1 === snt_whole_forms( $twin[0], $tag, 'save_identity', $fields ) && 16 === count( $fields ), "<$tag>: one form posts save_identity and it carries all sixteen fields the handler writes" );
+	ok( 1 === snt_whole_forms( $twin[0], $tag, 'save_identity', $fields ) && 17 === count( $fields ), "<$tag>: one form posts save_identity and it carries all seventeen fields the handler writes" );
 }
 ok( -1 === snt_whole_forms( '<form><input name="action" value="sn_save_identity"><input name="identity_person_name"></form>', 'form', 'save_identity', SNT_IDENTITY_SAVE_FIELDS ), 'CONTROL: a form posting save_identity with one field is refused' );
 $GLOBALS['__options']['sn_settings'] = array(
-	'identity' => array( 'site_name' => 'Override', 'person_name' => 'Juan Example', 'job_title' => 'Mixing Engineer', 'availability' => 'Booking', 'knows_about' => array( 'Mixing' ), 'locale' => 'es_AR' ),
+	'identity' => array( 'site_name' => 'Override', 'person_name' => 'Juan Example', 'job_title' => 'Mixing Engineer', 'availability' => 'Booking', 'availability_es' => 'Agenda', 'knows_about' => array( 'Mixing' ), 'locale' => 'es_AR' ),
 	'social'   => array( 'twitter_handle' => '@juan', 'same_as' => array( 'https://a.example/juan' ) ),
 	'og'       => array( 'default_image_url' => 'https://cdn.example/og.png' ),
 	'seo_copy' => array( 'home_title' => 'Home T' ),
 );
 sn_settings_save( array( 'identity_person_name' => 'Juan Example' ) );
 $after = (array) $GLOBALS['__options']['sn_settings'];
-ok( array( 'person_name' => 'Juan Example', 'availability' => '' ) === $after['identity'] && array( 'twitter_handle' => '', 'same_as' => array() ) === $after['social'] && array( 'default_image_url' => '' ) === $after['og'] && '' === $after['seo_copy']['home_title'], 'why: a save carrying one field clears or resets the other fifteen (overrides, job title, topics, handle, profiles, OG image, SEO copy)' );
+ok( array( 'person_name' => 'Juan Example', 'availability' => '', 'availability_es' => 'Agenda' ) === $after['identity'] && array( 'twitter_handle' => '', 'same_as' => array() ) === $after['social'] && array( 'default_image_url' => '' ) === $after['og'] && '' === $after['seo_copy']['home_title'], 'why: a save carrying one field clears or resets the other fifteen (overrides, job title, topics, handle, profiles, OG image, SEO copy); only the Spanish availability line is kept, for a window opened before it existed' );
 sn_setting_reset_cache();
 
 // ── 5) The person name: what an empty field means, on both twins.

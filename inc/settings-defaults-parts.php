@@ -87,6 +87,8 @@ function sn_settings_defaults() {
 			// = hidden. Lives in the identity subtree (written by the Identity
 			// form).
 			'availability'     => '',
+			// The same line on the Spanish pages. Empty shows the English one there.
+			'availability_es'  => '',
 		),
 		'social' => array(
 			'twitter_handle' => '',

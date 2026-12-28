@@ -32,7 +32,7 @@ const SN_ANALYTICS_CONTACT_MAX       = 500; // entries read per window; a full r
  * @return bool
  */
 function sn_analytics_contact_direct_candidate( array $views, $source, $entry_ms = null ) {
-	$is = static fn( $p ) => 1 === preg_match( '#^/contact(?:/|$)#', (string) $p );
+	$is = static fn( $p ) => 1 === preg_match( '#^/contacto?(?:/|$)#', (string) $p );
 	if ( '(direct)' !== (string) $source || array() === $views ) {
 		return false;
 	}
