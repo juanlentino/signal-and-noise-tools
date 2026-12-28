@@ -303,6 +303,7 @@
 						// The row stays long enough to read the result, with both
 						// buttons off, then fades and leaves the table.
 						tr.setAttribute( 'data-unscheduled', '' );
+						if ( runBtn ) { runBtn.disabled = true; }
 						btn.textContent = __( 'Unschedule' );
 						setTimeout( function() {
 							tr.style.transition = 'opacity 0.25s ease';

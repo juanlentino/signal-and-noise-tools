@@ -109,17 +109,20 @@ async function press(cls, fired, ago, answer, also) {
   assert.equal(gone.row.style.opacity, '0', 'then it fades');
   gone.timers[1].fn();
   assert.equal(gone.row.parentNode.childNodes.length, 0, 'and is removed');
-  // Run now, then Unschedule while the run is still on its way.
-  const answers = [];
+  // Run now, then Unschedule while the run is still on its way; either answer may come first.
   const wait = () => new Promise((done) => setImmediate(done));
-  const both = await press('.sn-cron-run-now', 'not recorded yet', '', () => new Promise((done) => answers.push(done)), async (row) => {
-    await wait();
-    row.querySelector('.sn-cron-unschedule').on.click({ preventDefault: () => {} });
-    await wait();
-    answers[1]({ success: true, cleared: 1 });
-    await wait();
-    answers[0]({ ok: true, last_fired_formatted: '2026-12-24 12:00:00', elapsed_ms: 7.2 });
-  });
-  assert.ok(both.run.disabled, 'a run that ends after the event is gone does not open Run now again');
+  const ends = [{ ok: true, last_fired_formatted: '2026-12-24 12:00:00', elapsed_ms: 7.2 }, { success: true, cleared: 1 }];
+  for (const [first, second] of [[0, 1], [1, 0]]) {
+    const answers = [];
+    const both = await press('.sn-cron-run-now', 'not recorded yet', '', () => new Promise((done) => answers.push(done)), async (row) => {
+      await wait();
+      row.querySelector('.sn-cron-unschedule').on.click({ preventDefault: () => {} });
+      await wait();
+      answers[first](ends[first]);
+      await wait();
+      answers[second](ends[second]);
+    });
+    assert.ok(both.run.disabled && both.unschedule.disabled, (first ? 'the unschedule' : 'the run') + ' answers first: both buttons stay off while the row leaves');
+  }
   console.log('PASS: a cron row keeps its history and shows its result');
 })().catch((error) => { console.log('FAIL: ' + error.message); process.exit(1); });
