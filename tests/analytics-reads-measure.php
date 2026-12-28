@@ -1,9 +1,9 @@
 <?php
 /**
  * The nightly reads store against the dataset that answers it: with no stored
- * verdict the second generation is read, an answer with no rows at all keeps
- * the stored days that hold reads, and a quiet new day still stores as
- * measured with none.
+ * verdict the second generation is read, an answer with no rows at all stores
+ * nothing when stored days of its window hold reads, and a quiet new day
+ * beside a day with rows, or with no reads stored, is measured with none.
  * Run: php tests/analytics-reads-measure.php
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
@@ -46,11 +46,13 @@ list( $done, $store ) = $run( $held, array( $row( '2026-12-20', '/notes/a/' ), $
 ok( 1 === count( $GLOBALS['__q'] ) && false !== strpos( $GLOBALS['__q'][0], 'FROM sn_pageviews_v2 ' ), 'the window is read from the second generation' );
 ok( true === $done && 1 === ( $store['2026-12-20']['/notes/a/']['human'] ?? null ) && 1 === ( $store['2026-12-22']['/notes/c/']['human'] ?? null ), 'its reads are stored, not "measured with none"' );
 ok( array() === $store['2026-12-21'], 'a covered day with no row beside days that have some is measured with none, as before' );
+list( $done, $store ) = $run( array( '2026-12-20' => $held['2026-12-20'] ), array( $row( '2026-12-20', '/notes/a/' ) ) );
+ok( true === $done && array() === ( $store['2026-12-21'] ?? null ) && array() === ( $store['2026-12-22'] ?? null ), 'a quiet new day beside a day with rows is measured with none' );
 
 echo "\nGroup: an answer with no rows at all\n";
 list( $done, $store ) = $run( $held, array() );
 ok( $held['2026-12-20'] === $store['2026-12-20'] && $held['2026-12-21'] === $store['2026-12-21'], 'the stored days that hold reads stay as they were' );
-ok( array() === ( $store['2026-12-22'] ?? null ), 'a day not stored yet is stored as measured with none' );
+ok( false === $done && $held === $store, 'and a day not stored yet stays not measured' );
 $said = (string) file_get_contents( $log );
 ok( false !== strpos( $said, '2026-12-20, 2026-12-21' ) && false === strpos( $said, '2026-12-22' ), 'and the log names the days it kept' );
 file_put_contents( $log, '' );
