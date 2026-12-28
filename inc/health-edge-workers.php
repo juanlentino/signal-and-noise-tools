@@ -425,7 +425,7 @@ function sn_health_edge_worker_findings( $analytics_ok, $analytics_url, $lg, $no
 	}
 	$account_limit = $lg_config['account_limit'] ?? null;
 	if ( 'observe' === $account_limit ) {
-		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard per-account limit only OBSERVES: the worker counts login attempts per account and refuses none. Check the worker\'s secrets.' );
+		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard per-account limit only OBSERVES: the worker counts login attempts per account and does not act on the count. Check the worker\'s secrets.' );
 	} elseif ( 'off' === $account_limit ) {
 		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard per-account limit is OFF: the worker does not count login attempts per account. Check the worker\'s bindings.' );
 	}
