@@ -21,7 +21,7 @@ function update_option( $k, $v, $a = null ) { $GLOBALS['options'][ $k ] = $v; }
 function add_option( $k, $v ) { if ( isset( $GLOBALS['options'][ $k ] ) ) { return false; } $GLOBALS['options'][ $k ] = $v; return true; }
 function delete_option( $k ) { unset( $GLOBALS['options'][ $k ] ); }
 function get_page_by_path( $p, $o = '', $t = 'page' ) { return isset( $GLOBALS['pages'][ $p ] ) ? (object) array( 'ID' => $GLOBALS['pages'][ $p ] ) : null; }
-function get_post_meta( $id, $k, $s ) { return $GLOBALS['rows'][ $id ]['meta_input'][ $k ] ?? ''; }
+function get_post_meta( $id, $k, $s ) { return $GLOBALS['rows'][ $id ]['meta_input'][ $k ] ?? ( 8 === $id && '_wp_page_template' === $k ? 'page-contact' : '' ); }
 function get_post_field( $f, $id ) { return $GLOBALS['body'][ $id ] ?? ''; }
 function sn_redirect_target( $u ) { return in_array( $u, $GLOBALS['redirects'], true ) ? '/x' : ''; }
 function wp_slash( $v ) { return $v; }
@@ -58,6 +58,7 @@ ok( 'personal' === $b['post_name'] && 100 === $b['post_parent'] && 9 === $b['met
 ok( 1 === substr_count( $a['post_content'], '[allterrain_form id="41"]' ) && false === strpos( $a['post_content'], '[contact_form]' ), 'it shows the form the English page shows, whichever that is' );
 ok( 1 === substr_count( $a['post_content'], '[sn_availability]' ), 'and the availability line' );
 ok( $a['meta_input']['_sn_meta_description'] && $a['meta_input']['_sn_meta_description'] !== $b['meta_input']['_sn_meta_description'], 'each has a description of its own' );
+ok( 'page-contact' === $a['meta_input']['_wp_page_template'] && ! isset( $b['meta_input']['_wp_page_template'] ), 'each has the template its English page was given, if any' );
 ok( 'closed' === $a['comment_status'] && 'closed' === $b['ping_status'], 'comments and pings closed' );
 ok( 'Disponible para todo tipo de trabajo' === $GLOBALS['options']['sn_settings']['identity']['availability_es'] && 'X' === $GLOBALS['options']['sn_settings']['identity']['person_name'], 'the Spanish availability line is filled, the other settings kept' );
 ok( ! isset( $GLOBALS['options'][ SN_LANG_SEED_LOCK ] ), 'the lock is released' );

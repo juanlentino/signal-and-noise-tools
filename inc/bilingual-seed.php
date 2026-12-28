@@ -81,6 +81,10 @@ function sn_lang_seed_row( $path, $spec, $en ) {
 	$row['post_content'] = $body;
 	$row['post_excerpt'] = $spec[3];
 	$row['meta_input']['_sn_meta_description'] = $spec[3];
+	$template = (string) get_post_meta( $en, '_wp_page_template', true );
+	if ( '' !== $template ) {
+		$row['meta_input']['_wp_page_template'] = $template;
+	}
 	return $row + array( 'comment_status' => 'closed', 'ping_status' => 'closed' );
 }
 
