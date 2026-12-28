@@ -75,11 +75,11 @@ function sn_resume_lanes_model( $rows, array $events ) {
  * @return array|string|null
  */
 function sn_resume_lanes_read( $from, $to ) {
-	if ( ! current_user_can( 'manage_options' ) || ! function_exists( 'snt_ability_analytics_rows' ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
 		return null;
 	}
 	$rows   = snt_ability_analytics_rows( array( 'dimensions' => array( 'resume_lane' ), 'from' => (string) $from, 'to' => (string) $to, 'limit' => 10 ) );
-	$events = function_exists( 'sn_analytics_top_events' ) ? sn_analytics_top_events( $from, $to, 500 ) : array();
+	$events = sn_analytics_top_events( $from, $to, 500 );
 	return sn_resume_lanes_model( $rows, $events );
 }
 

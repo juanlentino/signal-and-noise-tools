@@ -23,12 +23,12 @@ require_once __DIR__ . '/analytics-visitor-text.php';
  */
 function sn_ability_get_analytics_events( $input ) {
 	$input = is_array( $input ) ? $input : array();
-	if ( isset( $input['range'] ) && function_exists( 'snt_analytics_range_is_valid' ) && ! snt_analytics_range_is_valid( $input['range'] ) ) {
+	if ( isset( $input['range'] ) && ! snt_analytics_range_is_valid( $input['range'] ) ) {
 		return new WP_Error( 'ability_invalid_input', 'range must be one of 7, 14, 30, 90, 365 or "all".', array( 'status' => 400 ) ); // #1239
 	}
 	$range = snt_analytics_resolve_range( $input['range'] ?? 30 );
 	list( $from, $to ) = snt_analytics_range_dates( $range );
-	return function_exists( 'sn_analytics_top_events' ) ? sn_analytics_relabel_rows( sn_analytics_top_events( $from, $to, SN_ANALYTICS_LABEL_READ ), 'name', 'sn_analytics_label_event', 100 ) : array();
+	return sn_analytics_relabel_rows( sn_analytics_top_events( $from, $to, SN_ANALYTICS_LABEL_READ ), 'name', 'sn_analytics_label_event', 100 );
 }
 
 /**
@@ -57,7 +57,7 @@ function snt_ability_get_analytics_top_content( $input ) {
 		list( $from, $to ) = snt_analytics_range_dates( $days );
 	}
 
-	$gsc   = function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null;
+	$gsc   = snt_gsc_data();
 	$pages = array();
 	foreach ( (array) sn_analytics_relabel_rows( sn_analytics_top_paths( $from, $to, $class, SN_ANALYTICS_LABEL_READ ), 'path', 'sn_analytics_label_path', $limit ) as $row ) {
 		$path    = (string) ( $row['path'] ?? '' );

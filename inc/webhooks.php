@@ -255,7 +255,7 @@ function sn_webhooks_migrate_autoload() {
 	if ( get_option( 'sn_webhooks_autoload_migrated' ) ) {
 		return;
 	}
-	if ( false !== get_option( SN_WEBHOOKS_OPTION, false ) && function_exists( 'wp_set_option_autoload' ) ) {
+	if ( false !== get_option( SN_WEBHOOKS_OPTION, false ) ) {
 		wp_set_option_autoload( SN_WEBHOOKS_OPTION, false );
 	}
 	update_option( 'sn_webhooks_autoload_migrated', 1, false );

@@ -94,9 +94,6 @@ function sn_edge_rollup_next_run( $now ) {
  * until tomorrow's run, one run now stores it.
  */
 function sn_edge_maybe_schedule() {
-	if ( ! function_exists( 'wp_get_scheduled_event' ) ) {
-		return;
-	}
 	$event = wp_get_scheduled_event( SN_EDGE_ROLLUP_HOOK );
 	$next  = $event ? (int) $event->timestamp : 0;
 	// The soonest event is a one-off catch-up queued by the move below: leave it
@@ -110,7 +107,7 @@ function sn_edge_maybe_schedule() {
 	}
 	if ( $next ) {
 		wp_clear_scheduled_hook( SN_EDGE_ROLLUP_HOOK );
-		$read = function_exists( 'get_option' ) ? (array) get_option( SN_EDGE_ERRORS_READ_OPT, array() ) : array();
+		$read = (array) get_option( SN_EDGE_ERRORS_READ_OPT, array() );
 		if ( ! array_key_exists( gmdate( 'Y-m-d', time() - DAY_IN_SECONDS ), $read ) ) {
 			wp_schedule_single_event( time() + 60, SN_EDGE_ROLLUP_HOOK );
 		}

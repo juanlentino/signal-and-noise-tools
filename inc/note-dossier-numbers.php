@@ -53,16 +53,16 @@ function sn_note_dossier_numbers( $post_id, $days ) {
 	}
 
 	// ── Search Console: the sync's own window ────────────────────────────
-	$gsc = function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null;
+	$gsc = snt_gsc_data();
 	if ( ! is_array( $gsc ) ) {
 		$tiles[] = array( 'label' => __( 'Impressions', 'signal-and-noise-tools' ), 'value' => $dash, 'window' => __( 'Search Console', 'signal-and-noise-tools' ), 'note' => __( 'never synced', 'signal-and-noise-tools' ) );
 		$tiles[] = array( 'label' => __( 'Clicks', 'signal-and-noise-tools' ), 'value' => $dash, 'window' => __( 'Search Console', 'signal-and-noise-tools' ), 'note' => '' );
 	} else {
 		$gw  = is_array( $gsc['window'] ?? null ) ? $gsc['window'] : array();
 		$gwl = sprintf( /* translators: 1: start date, 2: end date. */ __( '%1$s to %2$s', 'signal-and-noise-tools' ), (string) ( $gw['start'] ?? '?' ), (string) ( $gw['end'] ?? '?' ) );
-		$key = function_exists( 'sn_path_join_key' ) ? (string) sn_path_join_key( (string) get_permalink( $post ) ) : '';
-		$row = ( '' !== $key && function_exists( 'snt_gsc_metrics_for_path' ) ) ? snt_gsc_metrics_for_path( $key ) : null;
-		$tot = function_exists( 'snt_gsc_window_totals' ) ? snt_gsc_window_totals() : null;
+		$key = (string) sn_path_join_key( (string) get_permalink( $post ) );
+		$row = ( '' !== $key ) ? snt_gsc_metrics_for_path( $key ) : null;
+		$tot = snt_gsc_window_totals();
 		if ( ! is_array( $row ) ) {
 			$capped  = is_array( $tot ) && ! empty( $tot['capped'] );
 			$why     = $capped ? __( 'not among the top 250 rows the sync keeps', 'signal-and-noise-tools' ) : __( 'not shown by Google in this window', 'signal-and-noise-tools' );
@@ -84,14 +84,14 @@ function sn_note_dossier_numbers( $post_id, $days ) {
 		__( 'Numbers', 'signal-and-noise-tools' ),
 		$tiles,
 		__( 'analytics table; Search Console sync', 'signal-and-noise-tools' ),
-		function_exists( 'snt_analytics_page_url' ) ? sn_note_dossier_door( __( 'Open S&N Analytics', 'signal-and-noise-tools' ), snt_analytics_page_url( array( 'sn_view' => 'content', 'sn_range' => $days ) ) ) : null
+		sn_note_dossier_door( __( 'Open S&N Analytics', 'signal-and-noise-tools' ), snt_analytics_page_url( array( 'sn_view' => 'content', 'sn_range' => $days ) ) )
 	);
 
 	// ── Machine reads: not counted per note, by design ───────────────────
-	$snap  = function_exists( 'snt_mr_snapshot' ) ? snt_mr_snapshot() : null;
-	$total = function_exists( 'snt_mr_snapshot_total' ) ? snt_mr_snapshot_total( $snap ) : null;
-	$age   = function_exists( 'snt_mr_snapshot_age' ) ? snt_mr_snapshot_age( $snap ) : null;
-	$stale = function_exists( 'snt_mr_snapshot_is_stale' ) ? snt_mr_snapshot_is_stale( $snap ) : null;
+	$snap  = snt_mr_snapshot();
+	$total = snt_mr_snapshot_total( $snap );
+	$age   = snt_mr_snapshot_age( $snap );
+	$stale = snt_mr_snapshot_is_stale( $snap );
 	$mdays = is_array( $snap ) && ! empty( $snap['days'] ) ? (int) $snap['days'] : 30;
 	$tone  = 'neutral';
 	$meta  = __( 'The sensor keeps no document paths, by its privacy contract.', 'signal-and-noise-tools' );
@@ -113,7 +113,7 @@ function sn_note_dossier_numbers( $post_id, $days ) {
 		__( 'Not counted per note.', 'signal-and-noise-tools' ),
 		$meta,
 		__( 'hourly snapshot', 'signal-and-noise-tools' ), // #1228: the refresh is hourly (see the stale-snapshot copy above), not daily.
-		function_exists( 'snt_analytics_page_url' ) ? sn_note_dossier_door( __( 'Open Machine readers in S&N Analytics', 'signal-and-noise-tools' ), snt_analytics_page_url( array( 'sn_view' => 'machine-readers' ) ) ) : null
+		sn_note_dossier_door( __( 'Open Machine readers in S&N Analytics', 'signal-and-noise-tools' ), snt_analytics_page_url( array( 'sn_view' => 'machine-readers' ) ) )
 	);
 	return $blocks;
 }

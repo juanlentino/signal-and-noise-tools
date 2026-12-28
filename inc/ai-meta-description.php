@@ -104,10 +104,8 @@ function snt_ai_meta_desc_impl( $post_id, $focus_keyword = '' ) {
 		$context .= 'FOCUS KEYWORD (must appear verbatim): ' . $focus_keyword . "\n\n";
 	}
 	$existing_excerpt = '';
-	if ( function_exists( 'get_post' ) ) {
-		$post             = get_post( $post_id );
-		$existing_excerpt = $post && ! sn_post_has_password( $post ) ? trim( (string) $post->post_excerpt ) : '';
-	}
+	$post             = get_post( $post_id );
+	$existing_excerpt = $post && ! sn_post_has_password( $post ) ? trim( (string) $post->post_excerpt ) : '';
 	if ( '' !== $existing_excerpt ) {
 		$context .= 'EXISTING EXCERPT (do not open with the same words): ' . $existing_excerpt . "\n\n";
 	}
@@ -153,7 +151,7 @@ function snt_ai_meta_desc_impl( $post_id, $focus_keyword = '' ) {
 
 add_action( 'admin_enqueue_scripts', function( $hook_suffix ) {
 	// The official generator writes this field when it is on and the post is long enough for it (inc/ai-official-generators.php); one button, never none.
-	if ( function_exists( 'snt_ai_official_generator_takes' ) && snt_ai_official_generator_takes( 'meta-description', (string) ( get_post()->post_content ?? '' ) ) ) {
+	if ( snt_ai_official_generator_takes( 'meta-description', (string) ( get_post()->post_content ?? '' ) ) ) {
 		return;
 	}
 	// v9.81.0: shared helper (ai-bootstrap/editor-assets.php) replaces the drifted local copy.

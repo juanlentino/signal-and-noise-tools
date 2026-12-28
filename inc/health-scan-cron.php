@@ -74,9 +74,7 @@ function sn_health_cron_next_slot( $now = null ) {
  * @return void
  */
 function sn_health_cron_run() {
-	if ( function_exists( 'sn_health_run_scan' ) ) {
-		sn_health_run_scan();
-	}
+	sn_health_run_scan();
 }
 
 add_action( SN_HEALTH_CRON_HOOK, 'sn_health_cron_run' );

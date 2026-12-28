@@ -58,16 +58,14 @@ function snt_cron_summary_for_localize() {
 	// test's facts, minus the HTML) and the soonest SN-owned event, so the card
 	// can say the pipeline is alive and not merely registered.
 	$health = array();
-	if ( function_exists( 'snt_cron_health_summary_impl' ) ) {
-		$h      = snt_cron_health_summary_impl();
-		$health = array(
-			'ok'      => (bool) ( $h['ok'] ?? false ),
-			'status'  => (string) ( $h['status'] ?? '' ),
-			'summary' => (string) ( $h['summary'] ?? '' ),
-			'missing' => array_values( (array) ( $h['missing'] ?? array() ) ),
-			'overdue' => count( (array) ( $h['overdue'] ?? array() ) ),
-		);
-	}
+	$h      = snt_cron_health_summary_impl();
+	$health = array(
+		'ok'      => (bool) ( $h['ok'] ?? false ),
+		'status'  => (string) ( $h['status'] ?? '' ),
+		'summary' => (string) ( $h['summary'] ?? '' ),
+		'missing' => array_values( (array) ( $h['missing'] ?? array() ) ),
+		'overdue' => count( (array) ( $h['overdue'] ?? array() ) ),
+	);
 	$next = null;
 	$now  = time();
 	foreach ( $rows as $row ) {
@@ -134,9 +132,6 @@ function snt_cron_next_run_label( $now, $next_run_ts ) {
  * Returns 0 when the schedule is unknown.
  */
 function snt_cron_interval_seconds( $hook ) {
-	if ( ! function_exists( 'wp_get_schedule' ) || ! function_exists( 'wp_get_schedules' ) ) {
-		return 0;
-	}
 	$slug = wp_get_schedule( $hook );
 	if ( ! $slug ) {
 		return 0;

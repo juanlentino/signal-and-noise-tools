@@ -163,9 +163,6 @@ function sn_hibp_check_password( $password, $timeout = 4 ) {
 	if ( '' === $halves['prefix'] ) {
 		return array( 'verdict' => SN_HIBP_UNAVAILABLE, 'count' => 0 );
 	}
-	if ( ! function_exists( 'wp_remote_get' ) ) {
-		return array( 'verdict' => SN_HIBP_UNAVAILABLE, 'count' => 0 );
-	}
 
 	$res = wp_remote_get(
 		SN_HIBP_RANGE_URL . $halves['prefix'],
@@ -179,14 +176,14 @@ function sn_hibp_check_password( $password, $timeout = 4 ) {
 		)
 	);
 
-	if ( function_exists( 'is_wp_error' ) && is_wp_error( $res ) ) {
+	if ( is_wp_error( $res ) ) {
 		return array( 'verdict' => SN_HIBP_UNAVAILABLE, 'count' => 0 );
 	}
-	$status = function_exists( 'wp_remote_retrieve_response_code' ) ? wp_remote_retrieve_response_code( $res ) : null;
+	$status = wp_remote_retrieve_response_code( $res );
 	if ( '' !== sn_hibp_status_blocks( $status ) ) {
 		return array( 'verdict' => SN_HIBP_UNAVAILABLE, 'count' => 0 );
 	}
-	$body = function_exists( 'wp_remote_retrieve_body' ) ? wp_remote_retrieve_body( $res ) : '';
+	$body = wp_remote_retrieve_body( $res );
 
 	return sn_hibp_parse_range( $body, $halves['suffix'] );
 }

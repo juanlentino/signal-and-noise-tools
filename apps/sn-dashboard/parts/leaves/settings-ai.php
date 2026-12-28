@@ -67,20 +67,14 @@ function settings_ai_reads_html() {
 
 /**
  * The pane: models and budget beside scheduled reads, then the three doors'
- * controls in door order. A box paints only when its module is loaded.
+ * controls in door order.
  *
  * @param array<string,mixed> $ctx tab, sub, state, os.
  * @return string
  */
 function paint_settings_ai( array $ctx ) {
 	unset( $ctx );
-	$boxes = array();
-	if ( function_exists( 'sn_theme_ai_models' ) && function_exists( 'sn_theme_ai_vision_models' ) ) {
-		$boxes[] = settings_ai_models_html();
-	}
-	if ( function_exists( 'snt_scheduled_reads_enabled' ) && function_exists( 'snt_scheduled_reads_about' ) ) {
-		$boxes[] = settings_ai_reads_html();
-	}
+	$boxes = array( settings_ai_models_html(), settings_ai_reads_html() );
 	return \snt_kit_grid( $boxes, 320 ) . mcp_connect_controls_html( mcp_connect_status() );
 }
 

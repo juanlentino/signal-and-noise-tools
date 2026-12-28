@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array<string,mixed>|WP_Error
  */
 function snt_ability_note_dossier( $input ) {
-	if ( ! function_exists( 'sn_note_dossier_compose' ) || ! function_exists( 'sn_note_dossier_days' ) ) {
+	if ( ! function_exists( 'sn_note_dossier_compose' ) ) {
 		return new WP_Error( 'snt_note_dossier_unavailable', __( 'The dossier builders are not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
 	}
 	$post_id = is_array( $input ) ? (int) ( $input['post_id'] ?? 0 ) : 0;
@@ -42,9 +42,6 @@ function snt_ability_note_dossier( $input ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/note-dossier', array(
 		'label'               => 'Note dossier',
 		'description'         => 'Everything the estate knows about ONE note, as blocks the Signal & Noise desktop app paints beside its list: trust (the anchor proof read from the public ledger record of the newest confirmed version, the signer against the keys the ledger publishes, the citations received), numbers (views and visits over the requested window from the durable analytics table; impressions and clicks from the Search Console sync in ITS window; machine reads, which the sensor does not count per document, said so), operating state (the last edge-freshness verdict for the URL, coverage, sitemap membership, scheduled fragments) and editorial (tags, reading time, word count, the excerpt agents receive, related notes from the kernel). Each block names its source and window; a source that could not be read is a warning block naming it, never a zero; an unreachable ledger is a gap, never "not anchored". An unpublished note gets trust and editorial only. Read-only: GET with input[post_id] and input[days] in {7, 30, 90}.',

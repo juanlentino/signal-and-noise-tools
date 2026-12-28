@@ -131,7 +131,7 @@ function snt_change_label_style_read( array $added ) {
 		'hedge_cluster'  => __( 'Hedge cluster', 'signal-and-noise-tools' ),
 		'uniform_rhythm' => __( 'Three sentences of the same length in a row', 'signal-and-noise-tools' ),
 	);
-	foreach ( function_exists( 'sn_jev_tells_deterministic' ) ? sn_jev_tells_deterministic( $added ) : array() as $row ) {
+	foreach ( sn_jev_tells_deterministic( $added ) as $row ) {
 		if ( isset( $labels[ $row['tell'] ] ) ) {
 			$marks[] = array( 'mark' => $row['tell'], 'label' => $labels[ $row['tell'] ], 'count' => (int) $row['count'], 'detail' => '' );
 		}

@@ -91,8 +91,7 @@
  * Fail-open + kill switch: identical to the MCP layer, for BOTH seams. The
  * same `sn_mcp_telemetry_enabled` filter gates this file too — one switch
  * for every door's telemetry. Desktop Mode absent means neither hook ever
- * fires, which means zero cost; the require below is guarded so plugin load
- * order can never fatal if this file somehow loads before mcp-telemetry.php.
+ * fires, which means zero cost.
  *
  * Every firing records a row. The tool-result filter carries no call id, so two
  * identical calls in one run look the same here and are two real calls.
@@ -138,17 +137,13 @@ function sn_mcp_telemetry_agent_is_ours( $slug ) {
  * Ability slug → tool_name column value. Reuses the MCP door's exact
  * projection (inc/mcp/mcp-tools.php's sn_mcp_tool_name_from_slug()) so the
  * same ability reads as the same tool_name whether it was called through the
- * MCP door or an agent — a fallback mirrors the same '/' → '__' mapping in
- * case load order ever puts this file ahead of mcp-tools.php.
+ * MCP door or an agent.
  *
  * @param string $slug
  * @return string
  */
 function sn_mcp_telemetry_agent_tool_name( $slug ) {
-	if ( function_exists( 'sn_mcp_tool_name_from_slug' ) ) {
-		return sn_mcp_tool_name_from_slug( $slug );
-	}
-	return str_replace( '/', '__', (string) $slug );
+	return sn_mcp_tool_name_from_slug( $slug );
 }
 
 /**
@@ -182,7 +177,7 @@ function sn_mcp_telemetry_agent_actor( $agent_user_id ) {
  * @return array{outcome:string,refusal_gate:string|null}
  */
 function sn_mcp_telemetry_agent_classify_output( $output ) {
-	if ( function_exists( 'is_wp_error' ) && is_wp_error( $output ) && function_exists( 'sn_mcp_telemetry_classify_wp_error' ) ) {
+	if ( is_wp_error( $output ) ) {
 		return sn_mcp_telemetry_classify_wp_error( $output );
 	}
 	return array(
@@ -206,13 +201,10 @@ function sn_mcp_telemetry_agent_classify_output( $output ) {
  * @return void
  */
 function sn_mcp_telemetry_agent_record( $output, $slug, $args, $agent_user_id ) {
-	if ( ! function_exists( 'sn_mcp_telemetry_enabled' ) || ! sn_mcp_telemetry_enabled() ) {
+	if ( ! sn_mcp_telemetry_enabled() ) {
 		return;
 	}
 	if ( ! sn_mcp_telemetry_agent_is_ours( $slug ) ) {
-		return;
-	}
-	if ( ! function_exists( 'sn_mcp_telemetry_build_row' ) || ! function_exists( 'sn_mcp_telemetry_insert_row' ) ) {
 		return;
 	}
 
@@ -220,11 +212,11 @@ function sn_mcp_telemetry_agent_record( $output, $slug, $args, $agent_user_id ) 
 	$classified = sn_mcp_telemetry_agent_classify_output( $output );
 
 	$row = sn_mcp_telemetry_build_row(
-		function_exists( 'sn_mcp_telemetry_now_ts' ) ? sn_mcp_telemetry_now_ts() : gmdate( 'Y-m-d H:i:s' ) . '.000',
+		sn_mcp_telemetry_now_ts(),
 		'agent',
 		sn_mcp_telemetry_agent_actor( $agent_user_id ),
 		sn_mcp_telemetry_agent_tool_name( $slug ),
-		function_exists( 'sn_mcp_telemetry_args_shape' ) ? sn_mcp_telemetry_args_shape( $args_arr ) : '',
+		sn_mcp_telemetry_args_shape( $args_arr ),
 		$classified['outcome'],
 		$classified['refusal_gate'],
 		0, // No timing seam at this call site — see file docblock.
@@ -234,21 +226,15 @@ function sn_mcp_telemetry_agent_record( $output, $slug, $args, $agent_user_id ) 
 		// needs — a per-section zero meant "we never looked", not "nobody
 		// called". The extractor keys BOTH name formats, and this door passes
 		// the RAW slug, so no projection is needed here.
-		function_exists( 'sn_mcp_telemetry_change_type' )
-			? sn_mcp_telemetry_change_type( $args_arr, (string) $slug )
-			: null,
+		sn_mcp_telemetry_change_type( $args_arr, (string) $slug ),
 		$classified['error_code'] ?? null,
-		function_exists( 'sn_mcp_telemetry_dimensions' )
-			? sn_mcp_telemetry_dimensions( $args_arr, (string) $slug )
-			: null,
+		sn_mcp_telemetry_dimensions( $args_arr, (string) $slug ),
 		$classified['error_detail'] ?? null,
 		$classified['error_status'] ?? null
 	);
 
 	sn_mcp_telemetry_insert_row( $row );
-	if ( function_exists( 'sn_mcp_telemetry_maybe_prune' ) ) {
-		sn_mcp_telemetry_maybe_prune();
-	}
+	sn_mcp_telemetry_maybe_prune();
 }
 
 /**
@@ -306,36 +292,27 @@ function sn_mcp_telemetry_agent_record_completed_failure( $agent_user_id, array 
 	if ( ! sn_mcp_telemetry_agent_is_ours( $slug ) ) {
 		return;
 	}
-	if ( ! function_exists( 'sn_mcp_telemetry_build_row' ) || ! function_exists( 'sn_mcp_telemetry_insert_row' ) ) {
-		return;
-	}
 	$args_arr = isset( $call['args'] ) && is_array( $call['args'] ) ? $call['args'] : array();
 
 	$row = sn_mcp_telemetry_build_row(
-		function_exists( 'sn_mcp_telemetry_now_ts' ) ? sn_mcp_telemetry_now_ts() : gmdate( 'Y-m-d H:i:s' ) . '.000',
+		sn_mcp_telemetry_now_ts(),
 		'agent',
 		sn_mcp_telemetry_agent_actor( $agent_user_id ),
 		sn_mcp_telemetry_agent_tool_name( $slug ),
-		function_exists( 'sn_mcp_telemetry_args_shape' ) ? sn_mcp_telemetry_args_shape( $args_arr ) : '',
+		sn_mcp_telemetry_args_shape( $args_arr ),
 		'server_error', // Coarse-by-design — the WP_Error status/code doesn't survive into toolCalls. See file docblock.
 		null,
 		0, // No timing seam here either — see file docblock.
 		// v13.44.0. The FAILURE path labels its dimension too: a door that only
 		// labels its successes cannot answer "which section is failing?", which
 		// is exactly the question a retirement read asks when a number looks bad.
-		function_exists( 'sn_mcp_telemetry_change_type' )
-			? sn_mcp_telemetry_change_type( $args_arr, (string) $slug )
-			: null,
+		sn_mcp_telemetry_change_type( $args_arr, (string) $slug ),
 		null, // error_code — coarse-by-design on this path, see above.
-		function_exists( 'sn_mcp_telemetry_dimensions' )
-			? sn_mcp_telemetry_dimensions( $args_arr, (string) $slug )
-			: null,
+		sn_mcp_telemetry_dimensions( $args_arr, (string) $slug ),
 	);
 
 	sn_mcp_telemetry_insert_row( $row );
-	if ( function_exists( 'sn_mcp_telemetry_maybe_prune' ) ) {
-		sn_mcp_telemetry_maybe_prune();
-	}
+	sn_mcp_telemetry_maybe_prune();
 }
 
 /**
@@ -350,7 +327,7 @@ function sn_mcp_telemetry_agent_record_completed_failure( $agent_user_id, array 
  * @return void
  */
 function sn_mcp_telemetry_agent_record_completed( $agent_user_id, $result ) {
-	if ( ! function_exists( 'sn_mcp_telemetry_enabled' ) || ! sn_mcp_telemetry_enabled() ) {
+	if ( ! sn_mcp_telemetry_enabled() ) {
 		return;
 	}
 	if ( ! is_array( $result ) || ! isset( $result['toolCalls'] ) || ! is_array( $result['toolCalls'] ) ) {
@@ -393,16 +370,12 @@ function sn_mcp_telemetry_agent_completed( $agent_user_id, $message, $result, $c
  * running last just keeps us out of the way of anything that DOES mutate
  * $output on seam 1.
  *
- * Desktop Mode absent means neither hook ever fires — zero cost, and the
- * guard means this file can safely load in any order relative to Desktop
- * Mode itself.
+ * Desktop Mode absent means neither hook ever fires: zero cost, and this
+ * file can load in any order relative to Desktop Mode itself.
  *
  * @return void
  */
 function sn_mcp_telemetry_agents_bootstrap() {
-	if ( ! function_exists( 'add_filter' ) ) {
-		return;
-	}
 	add_filter( 'openstation_agent_tool_result', 'sn_mcp_telemetry_agent_tool_result', PHP_INT_MAX, 4 );
 	add_action( 'openstation_agent_completed', 'sn_mcp_telemetry_agent_completed', PHP_INT_MAX, 4 );
 }

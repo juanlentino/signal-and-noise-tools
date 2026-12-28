@@ -34,34 +34,32 @@ const SNT_ML_DRIFT_MIN_DOCS = 5;
 /** Rows per movement list (risen/fallen/entered/silenced). */
 const SNT_ML_DRIFT_TOP = 12;
 
-if ( ! function_exists( 'snt_ml_drift_year_buckets' ) ) {
-	/**
-	 * The published corpus bucketed by UTC calendar year: year => doc map.
-	 *
-	 * Published only — drafts are not part of the site's public vocabulary,
-	 * and including them would let an unpublished pile skew the mirror.
-	 * Bodies that tokenize to nothing are skipped (markup-only: zero lexical
-	 * signal), matching the cousins walk.
-	 *
-	 * @return array<int,array<int,string[]>> Ascending by year; may be empty.
-	 */
-	function snt_ml_drift_year_buckets() {
-		$buckets = array();
-		foreach ( snt_corpus_fetch_posts( 'publish', 'post' ) as $post ) {
-			$date = (string) ( $post->post_date_gmt ?? '' );
-			$year = (int) substr( $date, 0, 4 );
-			if ( $year <= 0 ) {
-				continue; // A zeroed/absent GMT date names no year; skip, never guess.
-			}
-			$tokens = snt_ml_tokenize( (string) ( $post->post_content ?? '' ) );
-			if ( array() === $tokens ) {
-				continue;
-			}
-			$buckets[ $year ][ (int) $post->ID ] = $tokens;
+/**
+ * The published corpus bucketed by UTC calendar year: year => doc map.
+ *
+ * Published only — drafts are not part of the site's public vocabulary,
+ * and including them would let an unpublished pile skew the mirror.
+ * Bodies that tokenize to nothing are skipped (markup-only: zero lexical
+ * signal), matching the cousins walk.
+ *
+ * @return array<int,array<int,string[]>> Ascending by year; may be empty.
+ */
+function snt_ml_drift_year_buckets() {
+	$buckets = array();
+	foreach ( snt_corpus_fetch_posts( 'publish', 'post' ) as $post ) {
+		$date = (string) ( $post->post_date_gmt ?? '' );
+		$year = (int) substr( $date, 0, 4 );
+		if ( $year <= 0 ) {
+			continue; // A zeroed/absent GMT date names no year; skip, never guess.
 		}
-		ksort( $buckets );
-		return $buckets;
+		$tokens = snt_ml_tokenize( (string) ( $post->post_content ?? '' ) );
+		if ( array() === $tokens ) {
+			continue;
+		}
+		$buckets[ $year ][ (int) $post->ID ] = $tokens;
 	}
+	ksort( $buckets );
+	return $buckets;
 }
 
 if ( ! function_exists( 'snt_ml_drift_report' ) ) {

@@ -49,7 +49,7 @@ function sn_publish_window_burst( array $lanes ) {
  */
 function sn_note_dossier_publish_window( $post_id ) {
 	$post = sn_note_dossier_post( $post_id );
-	if ( ! $post || 'post' !== $post->post_type || ! sn_note_dossier_is_public( $post ) || ! function_exists( 'sn_publish_window_report' ) ) {
+	if ( ! $post || 'post' !== $post->post_type || ! sn_note_dossier_is_public( $post ) ) {
 		return array();
 	}
 	$r       = sn_publish_window_report( $post->ID );

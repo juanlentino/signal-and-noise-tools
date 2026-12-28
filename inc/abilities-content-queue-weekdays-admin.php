@@ -101,7 +101,7 @@ function sn_admin_render_queue_weekdays( array $rules ) {
 		echo '</ul>';
 	}
 	$f   = sn_content_queue_weekday_form_rule( $rules );
-	$url = function_exists( 'sn_admin_post_url' ) ? sn_admin_post_url() : admin_url( 'admin-post.php?page=sn-connections' );
+	$url = sn_admin_post_url();
 	echo '<form method="post" action="' . esc_url( $url ) . '">';
 	wp_nonce_field( 'sn_queue_weekday_save' );
 	echo '<input type="hidden" name="action" value="sn_queue_weekday_save">';

@@ -91,16 +91,16 @@ function snt_purge_trigger( array $args = array() ) {
 	if ( ! empty( $args['trigger'] ) ) {
 		return (string) $args['trigger'];
 	}
-	if ( function_exists( 'doing_action' ) && doing_action( 'upgrader_process_complete' ) ) {
+	if ( doing_action( 'upgrader_process_complete' ) ) {
 		return 'update';
 	}
 	// A post save or first publish (Codex: these were counted as manual).
 	foreach ( array( 'wp_after_insert_post', 'transition_post_status', 'save_post' ) as $hook ) {
-		if ( function_exists( 'doing_action' ) && doing_action( $hook ) ) {
+		if ( doing_action( $hook ) ) {
 			return 'publish';
 		}
 	}
-	if ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) {
+	if ( wp_doing_cron() ) {
 		return 'cron:' . (string) current_action();
 	}
 	return 'manual';
@@ -223,7 +223,7 @@ function snt_purge_unhook_by_class( $hook, $class, $method ) {
 function snt_purge_disable_breeze_nightly() {
 	$n = snt_purge_unhook_by_class( 'breeze_purge_cache', 'Breeze_PurgeCacheTime', 'schedule_varnish' )
 		+ snt_purge_unhook_by_class( 'init', 'Breeze_PurgeCacheTime', 'schedule_events' );
-	if ( function_exists( 'wp_next_scheduled' ) && wp_next_scheduled( 'breeze_purge_cache' ) ) {
+	if ( wp_next_scheduled( 'breeze_purge_cache' ) ) {
 		wp_clear_scheduled_hook( 'breeze_purge_cache' );
 		$n++;
 	}
@@ -240,9 +240,6 @@ add_action( 'plugins_loaded', 'snt_purge_disable_breeze_nightly', 20 );
  */
 function snt_purge_theme_replaces_breeze( $template = null, $version = null ) {
 	if ( null === $template || null === $version ) {
-		if ( ! function_exists( 'wp_get_theme' ) || ! function_exists( 'get_template' ) ) {
-			return false;
-		}
 		$template = get_template();
 		$version  = (string) wp_get_theme( $template )->get( 'Version' );
 	}
@@ -302,7 +299,7 @@ function snt_purge_ledger_summary( $now = null ) {
 		// 'unknown' (a Cloudways timeout) counts: undercounting is the worse error.
 		'redis_flushes_7d'    => count( array_filter( $week, static fn( $r ) => ! empty( $r['redis'] ) ) ),
 		'breeze_update_purge' => snt_purge_breeze_update_purge_hooked() ? 'hooked' : 'removed',
-		'breeze_nightly'      => function_exists( 'wp_next_scheduled' ) && wp_next_scheduled( 'breeze_purge_cache' ) ? 'scheduled' : 'off',
+		'breeze_nightly'      => wp_next_scheduled( 'breeze_purge_cache' ) ? 'scheduled' : 'off',
 		'rows'                => array_slice( $rows, 0, 20 ),
 	);
 }

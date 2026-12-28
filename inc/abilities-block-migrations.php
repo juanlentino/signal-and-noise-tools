@@ -28,10 +28,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	// ─── 1. Suggest ─────────────────────────────────────────────────
 	wp_register_ability( 'signal-noise/block-migrations-suggest', array(
 		'label'               => 'Generate a block-migration suggestion preview',
@@ -120,9 +116,6 @@ add_action( 'wp_abilities_api_init', function() {
  * @since 4.5.0
  */
 function snt_ability_block_migrations_suggest( $input ) {
-	if ( ! function_exists( 'snt_block_migrations_suggest_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Block migrations suggest helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	return snt_block_migrations_suggest_impl(
 		(int)    ( $input['post_id'] ?? 0 ),
 		(string) ( $input['block_fingerprint'] ?? '' ),
@@ -139,9 +132,6 @@ function snt_ability_block_migrations_suggest( $input ) {
  * @since 4.5.0
  */
 function snt_ability_block_migrations_apply( $input ) {
-	if ( ! function_exists( 'snt_block_migrations_apply_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Block migrations apply helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	return snt_block_migrations_apply_impl(
 		(int)    ( $input['post_id'] ?? 0 ),
 		(string) ( $input['block_fingerprint'] ?? '' ),

@@ -60,9 +60,6 @@ define( 'SN_HEALTH_PAIRS_MAX_PER_SOURCE', 3 );
  * @since 8.1.2
  */
 function sn_health_pair_judged_noise( $src, $tgt ) {
-	if ( ! function_exists( 'snt_ai_verdict_lookup_pair' ) ) {
-		return false;
-	}
 	// v8.4.5: ID-keyed lookup with the stamps compared in the payload (the
 	// lookup also reads + migrates pre-v8.4.5 stamp-keyed rows). Apply
 	// restamps its post's rows, so judged siblings survive our own splice;
@@ -78,9 +75,6 @@ function sn_health_pair_judged_noise( $src, $tgt ) {
 	}
 	if ( 'link' !== (string) $cached['verdict'] ) {
 		return true; // Judged skip/unsure: nothing to apply.
-	}
-	if ( ! function_exists( 'snt_ai_pair_nomination_contract' ) ) {
-		return false;
 	}
 	$raw      = (string) $src['post_content'];
 	$stripped = wp_strip_all_tags( strip_shortcodes( $raw ) );
@@ -122,9 +116,6 @@ function sn_health_check_link_opportunities() {
 	// One prep pass: stripped prose (the mention partition reads it) and an
 	// ID index into the fetched rows. The scoring brain is the kernel's
 	// stored artifact now — no tf/df/tags recomputation at scan time.
-	if ( ! function_exists( 'snt_ml_related_for_post' ) ) {
-		return sn_health_pack_check( $label, array(), $fix_hint, 'The ML kernel module is not loaded, so nothing was scanned.' ); // Defensive; the ML module loads with the plugin.
-	}
 	$prep     = array();
 	$by_id    = array();
 	foreach ( $rows as $i => $row ) {

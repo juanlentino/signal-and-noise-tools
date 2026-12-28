@@ -22,9 +22,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string The body of the pane's Collector endpoint box.
  */
 function analytics_collector_html() {
-	$rss       = function_exists( '\sn_rss_tracker_settings' ) ? (array) \sn_rss_tracker_settings() : array();
+	$rss       = (array) \sn_rss_tracker_settings();
 	$collector = (string) ( $rss['collector_url'] ?? '' );
-	$default   = function_exists( '\home_url' ) ? \home_url( '/_sn/px' ) : '';
+	$default   = \home_url( '/_sn/px' );
 
 	$fields = \snt_kit_field(
 		'url',
@@ -63,8 +63,8 @@ function analytics_collector_html() {
  * @return string The body of the pane's Roles kept out box.
  */
 function analytics_exclusion_html() {
-	$roles    = function_exists( '\sn_beacon_excludable_roles' ) ? \sn_beacon_excludable_roles() : array();
-	$excluded = (array) ( function_exists( '\sn_setting' ) ? \sn_setting( 'analytics.exclude_roles', array() ) : array() );
+	$roles    = \sn_beacon_excludable_roles();
+	$excluded = (array) \sn_setting( 'analytics.exclude_roles', array() );
 
 	$intro = '<p class="snt-prose">' . \snt_kit_esc( __( 'Logged-in visits never count as readers, whatever the role: the collector keeps them out at the edge. The roles you select here get one more thing: when they log in, their browser is marked as the owner’s, so their visits after logging out are kept out too. Forward-only: visits already recorded are unaffected.', 'signal-and-noise-tools' ) ) . '</p>';
 
@@ -88,7 +88,7 @@ function analytics_exclusion_html() {
 			)
 		);
 	}
-	$status = ( function_exists( '\sn_beacon_owner_current_user_excluded' ) && \sn_beacon_owner_current_user_excluded() )
+	$status = \sn_beacon_owner_current_user_excluded()
 		? '<p class="snt-hint" full-width><b>' . \snt_kit_esc( __( 'Your role is selected: your logged-in visits are kept out, and this browser is marked as yours when you log in.', 'signal-and-noise-tools' ) ) . '</b></p>'
 		: '<p class="snt-hint" full-width>' . \snt_kit_esc( __( 'Your role is not selected: your logged-in visits are still kept out, but this browser is not marked for your logged-out visits.', 'signal-and-noise-tools' ) ) . '</p>';
 	$footnote = '<p class="snt-hint" full-width>' . \snt_kit_esc( __( 'Your logged-in views never count as readers: the collector recognizes the WordPress login cookie, even on a page served from cache. To prove a device when you are logged out, enroll it under Your devices, on Measurement › Analytics.', 'signal-and-noise-tools' ) ) . '</p>';
@@ -109,7 +109,7 @@ function analytics_exclusion_html() {
  * @return string
  */
 function analytics_device_html() {
-	if ( ! function_exists( '\sn_beacon_owner_current_user_excluded' ) || ! \sn_beacon_owner_current_user_excluded() || ! function_exists( '\sn_owner_device_flagged' ) ) {
+	if ( ! \sn_beacon_owner_current_user_excluded() ) {
 		return '';
 	}
 	$flagged = \sn_owner_device_flagged();

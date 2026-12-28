@@ -118,7 +118,7 @@ function snt_contrast_rendered_evaluate( $runs, $annotations ) {
  * @return mixed
  */
 function snt_contrast_rendered_get( $url ) {
-	if ( 0 !== strpos( $url, 'https://api.github.com/' ) || ! function_exists( 'wp_remote_get' ) ) {
+	if ( 0 !== strpos( $url, 'https://api.github.com/' ) ) {
 		return null;
 	}
 	$resp = wp_remote_get( $url, array(
@@ -180,7 +180,7 @@ function snt_contrast_rendered_html( array $v, $class ) {
 	// site zone would move it a day at UTC+12 and later (or behind UTC from
 	// midnight). Noon only keeps a zone-blind wp_date() on the same day.
 	$ts = '' !== $v['at'] ? strtotime( $v['at'] . ' 12:00:00 UTC' ) : false;
-	if ( false !== $ts && function_exists( 'wp_date' ) ) {
+	if ( false !== $ts ) {
 		$v['at'] = (string) wp_date( (string) get_option( 'date_format', 'F j, Y' ), $ts, new DateTimeZone( 'UTC' ) );
 	}
 	$link = static function ( $text ) use ( $v ) {

@@ -56,9 +56,6 @@
  *     'read'/'rw' doors), and write-class direct executions land in the rw
  *     audit log. sn_mcp_call_tool() brackets its execute() call with
  *     sn_ability_guard_mcp_depth(±1) so nothing is double-recorded.
- *
- * All MCP-module calls are function_exists-guarded: the guard degrades to
- * pass-through if the MCP module is absent, never fatals.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -152,7 +149,7 @@ function sn_ability_guard_held_out_writes() {
  */
 function sn_ability_guard_is_write_class( $ability_name, $ability = null ) {
 	$name = (string) $ability_name;
-	if ( function_exists( 'sn_mcp_is_allowed' ) && defined( 'SN_MCP_DOOR_RW' )
+	if ( defined( 'SN_MCP_DOOR_RW' )
 		&& sn_mcp_is_allowed( $name, SN_MCP_DOOR_RW ) ) {
 		return true;
 	}
@@ -209,7 +206,7 @@ function sn_ability_guard_permission_decision( $permission, $is_ours, $is_write_
  * @return bool|WP_Error
  */
 function sn_ability_guard_filter_permission( $permission, $ability_name, $input = null, $ability = null ) {
-	$engaged = function_exists( 'sn_mcp_rw_kill_switch_engaged' ) && sn_mcp_rw_kill_switch_engaged();
+	$engaged = sn_mcp_rw_kill_switch_engaged();
 	$result  = sn_ability_guard_permission_decision(
 		$permission,
 		sn_ability_guard_is_ours( $ability_name ),
@@ -338,7 +335,7 @@ function sn_ability_guard_filter_execute_result( $result, $ability_name, $input 
 	$latency_ms = null === $t0 ? 0 : (int) round( ( microtime( true ) - $t0 ) * 1000 );
 
 	if ( function_exists( 'sn_mcp_telemetry_record' ) ) {
-		if ( $is_error && function_exists( 'sn_mcp_telemetry_classify_wp_error' ) ) {
+		if ( $is_error ) {
 			$class = sn_mcp_telemetry_classify_wp_error( $result );
 			sn_mcp_telemetry_record( (string) $ability_name, $args, sn_ability_guard_door(), $class['outcome'], $class['refusal_gate'], $latency_ms, $class['error_code'] ?? null, $class['error_detail'] ?? null, $class['error_status'] ?? null );
 		} elseif ( ! $is_error ) {
@@ -346,7 +343,7 @@ function sn_ability_guard_filter_execute_result( $result, $ability_name, $input 
 		}
 	}
 
-	if ( sn_ability_guard_is_write_class( $ability_name, $ability ) && function_exists( 'sn_mcp_rw_audit_record' ) ) {
+	if ( sn_ability_guard_is_write_class( $ability_name, $ability ) ) {
 		if ( $is_error ) {
 			sn_mcp_rw_audit_record( (string) $ability_name, $args, 'error', $result );
 		} else {

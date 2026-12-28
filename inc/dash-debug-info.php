@@ -32,13 +32,11 @@ function snt_dashboard_debug_information( $info ) {
 	);
 
 	// Plugin update state (public).
-	if ( function_exists( 'snt_deploy_status_for' ) ) {
-		$plugin = snt_deploy_status_for( 'plugin' );
-		$fields['plugin_update_state'] = array(
-			'label' => __( 'Plugin update state', 'signal-and-noise-tools' ),
-			'value' => isset( $plugin['state'] ) ? (string) $plugin['state'] : 'unknown',
-		);
-	}
+	$plugin = snt_deploy_status_for( 'plugin' );
+	$fields['plugin_update_state'] = array(
+		'label' => __( 'Plugin update state', 'signal-and-noise-tools' ),
+		'value' => isset( $plugin['state'] ) ? (string) $plugin['state'] : 'unknown',
+	);
 
 	// Which build serves WordPress's own JS packages (public — v12.25.0).
 	// A plugin re-registering the wp-* handles is invisible in wp-admin until a
@@ -59,10 +57,10 @@ function snt_dashboard_debug_information( $info ) {
 
 	// Cron pipeline summary (private — internal hook names).
 	$cron_lines = array();
-	$hooks      = function_exists( 'snt_cron_sn_owned_hooks' ) ? snt_cron_sn_owned_hooks() : array();
+	$hooks      = snt_cron_sn_owned_hooks();
 	foreach ( $hooks as $hook ) {
-		$next       = function_exists( 'wp_next_scheduled' ) ? wp_next_scheduled( $hook ) : false;
-		$last_fired = function_exists( 'snt_cron_last_fired_for' ) ? snt_cron_last_fired_for( $hook ) : null;
+		$next       = wp_next_scheduled( $hook );
+		$last_fired = snt_cron_last_fired_for( $hook );
 		$sched      = ( false !== $next && is_numeric( $next ) ) ? __( 'scheduled', 'signal-and-noise-tools' ) : __( 'NOT scheduled', 'signal-and-noise-tools' );
 		$fired      = ( null !== $last_fired )
 			? sprintf( /* translators: %s: human time diff. */ __( 'fired %s ago', 'signal-and-noise-tools' ), human_time_diff( (int) $last_fired, time() ) )
@@ -85,56 +83,48 @@ function snt_dashboard_debug_information( $info ) {
 	);
 
 	// External-API rate state (private — integration-adjacent).
-	if ( function_exists( 'snt_rate_limit_all_statuses' ) ) {
-		$rate_lines = array();
-		foreach ( snt_rate_limit_all_statuses() as $host => $row ) {
-			$snapshot  = isset( $row['snapshot'] ) ? $row['snapshot'] : array();
-			$state     = function_exists( 'snt_rate_limit_state' ) ? snt_rate_limit_state( $snapshot ) : 'unknown';
-			$label     = isset( $row['label'] ) ? (string) $row['label'] : (string) $host;
-			$rate_lines[] = $label . ': ' . $state;
-		}
-		$fields['api_rate_state'] = array(
-			'label'   => __( 'External API rate state', 'signal-and-noise-tools' ),
-			'value'   => $rate_lines ? implode( ', ', $rate_lines ) : __( 'none', 'signal-and-noise-tools' ),
-			'private' => true,
-		);
+	$rate_lines = array();
+	foreach ( snt_rate_limit_all_statuses() as $host => $row ) {
+		$snapshot  = isset( $row['snapshot'] ) ? $row['snapshot'] : array();
+		$state     = function_exists( 'snt_rate_limit_state' ) ? snt_rate_limit_state( $snapshot ) : 'unknown';
+		$label     = isset( $row['label'] ) ? (string) $row['label'] : (string) $host;
+		$rate_lines[] = $label . ': ' . $state;
 	}
+	$fields['api_rate_state'] = array(
+		'label'   => __( 'External API rate state', 'signal-and-noise-tools' ),
+		'value'   => $rate_lines ? implode( ', ', $rate_lines ) : __( 'none', 'signal-and-noise-tools' ),
+		'private' => true,
+	);
 
 	// AI availability (private).
-	if ( function_exists( 'snt_ai_is_available' ) ) {
-		$fields['ai_available'] = array(
-			'label'   => __( 'AI provider available', 'signal-and-noise-tools' ),
-			'value'   => snt_ai_is_available() ? __( 'yes', 'signal-and-noise-tools' ) : __( 'no', 'signal-and-noise-tools' ),
-			'private' => true,
-		);
-	}
+	$fields['ai_available'] = array(
+		'label'   => __( 'AI provider available', 'signal-and-noise-tools' ),
+		'value'   => snt_ai_is_available() ? __( 'yes', 'signal-and-noise-tools' ) : __( 'no', 'signal-and-noise-tools' ),
+		'private' => true,
+	);
 
 	// Webhooks count (public — counts only, no URLs/secrets).
-	if ( function_exists( 'sn_webhooks_all' ) ) {
-		$all     = sn_webhooks_all();
-		$total   = is_array( $all ) ? count( $all ) : 0;
-		$enabled = 0;
-		if ( is_array( $all ) ) {
-			foreach ( $all as $wh ) {
-				if ( ! empty( $wh['enabled'] ) ) { $enabled++; }
-			}
+	$all     = sn_webhooks_all();
+	$total   = is_array( $all ) ? count( $all ) : 0;
+	$enabled = 0;
+	if ( is_array( $all ) ) {
+		foreach ( $all as $wh ) {
+			if ( ! empty( $wh['enabled'] ) ) { $enabled++; }
 		}
-		$fields['webhooks'] = array(
-			'label' => __( 'Webhooks (total / enabled)', 'signal-and-noise-tools' ),
-			'value' => sprintf( '%d / %d', $total, $enabled ),
-		);
 	}
+	$fields['webhooks'] = array(
+		'label' => __( 'Webhooks (total / enabled)', 'signal-and-noise-tools' ),
+		'value' => sprintf( '%d / %d', $total, $enabled ),
+	);
 
 	// Action Scheduler backlog (private — v9.48.0). Another plugin's queue,
 	// but its dispatch-gate COUNT runs on every page load, so its size is an
-	// ops concern for this site. Absent module or table degrades gracefully.
-	if ( function_exists( 'snt_asb_snapshot' ) ) {
-		$fields['as_backlog'] = array(
-			'label'   => __( 'Scheduled Actions backlog', 'signal-and-noise-tools' ),
-			'value'   => snt_asb_summary_line( snt_asb_snapshot() ),
-			'private' => true,
-		);
-	}
+	// ops concern for this site. An absent table degrades gracefully.
+	$fields['as_backlog'] = array(
+		'label'   => __( 'Scheduled Actions backlog', 'signal-and-noise-tools' ),
+		'value'   => snt_asb_summary_line( snt_asb_snapshot() ),
+		'private' => true,
+	);
 
 	// Cache state — health-scan presence/age (private).
 	$cache_bits = array();

@@ -50,9 +50,7 @@ function snt_scheduled_reads_render_cron_box() {
 	}
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '"><input type="hidden" name="action" value="sn_scheduled_reads_save" /><input type="hidden" name="snt_scheduled_reads_now" value="1" />'; wp_nonce_field( 'sn_scheduled_reads_save' );
 	echo '<div class="sn-fieldset-actions"><button type="submit" class="button">' . esc_html__( 'Run now', 'signal-and-noise-tools' ) . '</button></div></form>';
-	if ( function_exists( 'snt_settings_ai_moved_line' ) ) {
-		snt_settings_ai_moved_line( 'reads' );
-	}
+	snt_settings_ai_moved_line( 'reads' );
 	echo '</div>';
 }
 add_action( 'sn_admin_cron_tab', 'snt_scheduled_reads_render_cron_box', 30 );

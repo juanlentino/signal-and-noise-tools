@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function snt_insights_call_ai( $signals, &$structured = null ) {
 	$structured = false;
-	if ( ! function_exists( 'snt_ai_is_available' ) || ! snt_ai_is_available() ) {
+	if ( ! snt_ai_is_available() ) {
 		return new WP_Error(
 			'snt_insights_ai_unavailable',
 			'AI client not available. Configure a provider in Settings → Connectors.',

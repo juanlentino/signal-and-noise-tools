@@ -22,9 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string Flash code.
  */
 function sn_handle_keyring_save( $post ) {
-	if ( ! function_exists( 'sn_keyring' ) ) {
-		return 'keyring_unavailable';
-	}
 	// 15.2.1: one row per save: `key_id` names it, `key_value` is the verb.
 	$id    = isset( $post['key_id'] ) ? sanitize_key( (string) $post['key_id'] ) : '';
 	$value = isset( $post['key_value'] ) ? sanitize_text_field( wp_unslash( (string) $post['key_value'] ) ) : '';
@@ -135,9 +132,7 @@ function sn_handle_keyring_generate( $post ) {
  */
 function sn_keyring_write( array $row, $value ) {
 	if ( isset( $row['setting'] ) ) {
-		if ( function_exists( 'sn_setting_update' ) ) {
-			sn_setting_update( (string) $row['setting'], (string) $value );
-		}
+		sn_setting_update( (string) $row['setting'], (string) $value );
 		return;
 	}
 	if ( ! isset( $row['option'] ) ) {
@@ -156,9 +151,6 @@ function sn_keyring_write( array $row, $value ) {
  */
 function sn_handle_keyring_verify( $post ) {
 	unset( $post );
-	if ( ! function_exists( 'sn_keyring_verify_all' ) ) {
-		return 'keyring_unavailable';
-	}
 	$verdicts = sn_keyring_verify_all();
 	$refused  = 0;
 	foreach ( $verdicts as $v ) {
@@ -179,9 +171,7 @@ function sn_handle_keyring_verify( $post ) {
  */
 function sn_keyring_flush( array $row ) {
 	foreach ( (array) ( $row['flush'] ?? array() ) as $key ) {
-		if ( function_exists( 'delete_transient' ) ) {
-			delete_transient( (string) $key );
-		}
+		delete_transient( (string) $key );
 	}
 	$fn = (string) ( $row['flush_fn'] ?? '' );
 	if ( '' !== $fn && function_exists( $fn ) ) {

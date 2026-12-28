@@ -52,10 +52,6 @@ function snt_ability_perm_remote_analytics_summary() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/remote-get-analytics-summary', array(
 		'label'               => 'Get analytics summary (remote)',
 		'description'         => 'Remote-scoped twin of signal-noise/get-analytics-summary. '

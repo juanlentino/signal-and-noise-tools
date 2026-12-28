@@ -92,7 +92,7 @@ function snt_related_source_apply( $source ) {
 	}
 	$before = (string) sn_setting( 'ml.related_source', 'embeddings' );
 	sn_setting_update( 'ml.related_source', $source );
-	if ( $before !== $source && function_exists( 'snt_ml_schedule_rebuild' ) ) {
+	if ( $before !== $source ) {
 		snt_ml_schedule_rebuild();
 	}
 }

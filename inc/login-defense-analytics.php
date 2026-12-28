@@ -116,7 +116,7 @@ function sn_login_defense_resolve_days() {
  * queries, so nothing is double-fetched.
  */
 function sn_login_defense_render_header() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
+	if ( ! sn_analytics_config() ) {
 		// D5 §2: routes through the shared snt_an_gate() primitive. The old gate
 		// was a bare, titleless postbox (no header at all) — it now carries the
 		// view's natural title 'Login defense', matching every other view's gate
@@ -221,7 +221,7 @@ function sn_login_defense_render_header() {
  * config gate returns earlier).
  */
 function sn_login_defense_render_body() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
+	if ( ! sn_analytics_config() ) {
 		return;
 	}
 
@@ -259,7 +259,7 @@ function sn_login_defense_render_body() {
 	// masked-login worker never sees. Independently edge-gated; reached only when AE
 	// config is present (the view precondition above). Glance only — the full
 	// breakdown lives in Analytics → Traffic & edge.
-	if ( function_exists( 'sn_edge_config' ) && sn_edge_config() && function_exists( 'sn_edge_top_dim' ) ) {
+	if ( sn_edge_config() ) {
 		$to_d   = gmdate( 'Y-m-d' );
 		$from_d = gmdate( 'Y-m-d', time() - ( $days - 1 ) * DAY_IN_SECONDS );
 		$total  = 0;

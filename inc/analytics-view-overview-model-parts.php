@@ -27,8 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 9.68.0
  * @param string     $slug  Target view slug.
- * @param string     $label Fallback label (partial harnesses only — production
- *                          always resolves the registry label).
+ * @param string     $label Fallback label, for a slug the registry does not name.
  * @param int|string $range Active range token.
  * @param string     $class Active traffic class.
  * @param string     $from  Window start (Y-m-d).
@@ -37,22 +36,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  *                seam (kses'd there; href esc_url'd + label esc_html'd here).
  */
 function snt_analytics_overview_tab_doorway( $slug, $label, $range, $class, $from, $to ) {
-	if ( function_exists( 'snt_analytics_views' ) ) {
-		$views = snt_analytics_views();
-		if ( isset( $views[ $slug ] ) ) {
-			$label = (string) $views[ $slug ];
-		}
+	$views = snt_analytics_views();
+	if ( isset( $views[ $slug ] ) ) {
+		$label = (string) $views[ $slug ];
 	}
-	$base = function_exists( 'snt_analytics_view_reset_params' )
-		? remove_query_arg( snt_analytics_view_reset_params(), add_query_arg( array() ) )
-		: ''; // partial harness without analytics-admin.php — fall through to the canonical route.
+	$base = remove_query_arg( snt_analytics_view_reset_params(), add_query_arg( array() ) );
 	if ( '' === (string) $base ) {
 		$base = snt_analytics_page_url();
 	}
 	$args = array( 'sn_view' => (string) $slug );
-	if ( function_exists( 'snt_analytics_window_args' ) ) {
-		$args += snt_analytics_window_args( $range, $class, $from, $to );
-	}
+	$args += snt_analytics_window_args( $range, $class, $from, $to );
 	return '<a class="sn-an-head-link" href="' . esc_url( add_query_arg( $args, $base ) ) . '">' . esc_html( $label ) . ' &rarr;</a>';
 }
 

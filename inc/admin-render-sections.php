@@ -99,7 +99,7 @@ function sn_admin_render_health_reports_section() {
 	if ( function_exists( 'snt_fs_tally_render' ) ) {
 		snt_fs_tally_render();
 	}
-	$scan = function_exists( 'sn_health_last_scan' ) ? sn_health_last_scan() : null;
+	$scan = sn_health_last_scan();
 	if ( ! is_array( $scan ) ) {
 		// The words Trust checks uses, the leaf name a link (2026-10-12).
 		echo '<div class="sn-fieldset"><p class="sn-fieldset-intro">' . sprintf(
@@ -129,9 +129,7 @@ function sn_admin_render_health_reports_section() {
  * inc/analytics-lanes-render.php; its native twin is tools/lanes.
  */
 function sn_admin_render_lanes_section() {
-	if ( function_exists( 'sn_lanes_render_section' ) ) {
-		sn_lanes_render_section();
-	}
+	sn_lanes_render_section();
 }
 
 /**

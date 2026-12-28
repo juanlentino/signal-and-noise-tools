@@ -34,11 +34,11 @@ require_once __DIR__ . '/connections-scheduled-content-weekdays.php';
  */
 function scheduled_content_data( array $ctx ) {
 	unset( $ctx );
-	$fragments = function_exists( 'sn_schedule_all' ) ? (array) \sn_schedule_all() : array();
-	$posts     = function_exists( 'sn_schedule_future_posts' ) ? (array) \sn_schedule_future_posts() : array();
+	$fragments = (array) \sn_schedule_all();
+	$posts     = (array) \sn_schedule_future_posts();
 	$total     = count( $fragments ) + count( $posts );
-	$pairs     = function_exists( 'sn_schedule_swap_pairs' ) ? (array) \sn_schedule_swap_pairs( $fragments ) : array();
-	$ordered   = function_exists( 'sn_admin_schedule_ordered_rows' ) ? \sn_admin_schedule_ordered_rows( $fragments, $posts ) : array();
+	$pairs     = (array) \sn_schedule_swap_pairs( $fragments );
+	$ordered   = \sn_admin_schedule_ordered_rows( $fragments, $posts );
 	$cap       = defined( 'SN_SCHEDULE_DISPLAY_CAP' ) ? (int) \SN_SCHEDULE_DISPLAY_CAP : 25;
 	$shown     = array_slice( $ordered, 0, $cap );
 	return array(
@@ -61,7 +61,7 @@ function paint_connections_scheduled_content( array $ctx ) {
 	$d = scheduled_content_data( $ctx );
 
 	$out = '';
-	if ( $d['total'] > 0 && function_exists( 'snt_schedule_glance_cards' ) ) {
+	if ( $d['total'] > 0 ) {
 		$out .= \snt_kit_tag( 'section', array( 'aria-label' => __( 'Scheduled content at a glance', 'signal-and-noise-tools' ) ), \snt_kit_glance( \snt_schedule_glance_cards( $d['fragments'], $d['posts'] ) ) );
 	}
 

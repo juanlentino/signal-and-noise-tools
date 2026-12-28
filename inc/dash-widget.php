@@ -85,38 +85,34 @@ function sn_dash_widget_cards() {
 
 	// The cached scan only. sn_health_run_scan() walks every post and makes
 	// remote probes; calling it here would put that on every admin login.
-	if ( function_exists( 'sn_health_last_scan' ) && function_exists( 'sn_health_finding_total' ) ) {
-		$scan = sn_health_last_scan();
-		if ( is_array( $scan ) ) {
-			$scan  = function_exists( 'sn_health_scan_for_surface' ) ? sn_health_scan_for_surface( $scan ) : $scan;
-			$total = (int) sn_health_finding_total( $scan );
-			$cards[] = array(
-				'label' => __( 'Health', 'signal-and-noise-tools' ),
-				/* translators: %d health findings */
-				'value' => sprintf( _n( '%d finding', '%d findings', $total, 'signal-and-noise-tools' ), $total ),
-				'pill'  => array( 'kind' => $total > 0 ? 'warn' : 'ok', 'text' => $total > 0 ? 'findings' : 'clear' ),
-			);
-		}
+	$scan = sn_health_last_scan();
+	if ( is_array( $scan ) ) {
+		$scan  = function_exists( 'sn_health_scan_for_surface' ) ? sn_health_scan_for_surface( $scan ) : $scan;
+		$total = (int) sn_health_finding_total( $scan );
+		$cards[] = array(
+			'label' => __( 'Health', 'signal-and-noise-tools' ),
+			/* translators: %d health findings */
+			'value' => sprintf( _n( '%d finding', '%d findings', $total, 'signal-and-noise-tools' ), $total ),
+			'pill'  => array( 'kind' => $total > 0 ? 'warn' : 'ok', 'text' => $total > 0 ? 'findings' : 'clear' ),
+		);
 	}
 
 	// _get_cron_array() is an option read; the summary is a walk over it.
-	if ( function_exists( 'snt_cron_summary_for_localize' ) ) {
-		$cron    = snt_cron_summary_for_localize();
-		$state   = (string) ( $cron['state'] ?? 'ok' );
-		$cards[] = array(
-			'label' => __( 'Cron', 'signal-and-noise-tools' ),
-			'value' => '' !== (string) ( $cron['note'] ?? '' )
-				? (string) $cron['note']
-				/* translators: %d scheduled events */
-				: sprintf( _n( '%d event', '%d events', (int) ( $cron['total'] ?? 0 ), 'signal-and-noise-tools' ), (int) ( $cron['total'] ?? 0 ) ),
-			'pill'  => array( 'kind' => $state, 'text' => $state ),
-		);
-	}
+	$cron    = snt_cron_summary_for_localize();
+	$state   = (string) ( $cron['state'] ?? 'ok' );
+	$cards[] = array(
+		'label' => __( 'Cron', 'signal-and-noise-tools' ),
+		'value' => '' !== (string) ( $cron['note'] ?? '' )
+			? (string) $cron['note']
+			/* translators: %d scheduled events */
+			: sprintf( _n( '%d event', '%d events', (int) ( $cron['total'] ?? 0 ), 'signal-and-noise-tools' ), (int) ( $cron['total'] ?? 0 ) ),
+		'pill'  => array( 'kind' => $state, 'text' => $state ),
+	);
 
 	// The SAME freshness the full screen uses. Two get_option reads, and it is
 	// what stops this widget reporting a calm green while the Dashboard tab is
 	// amber about a reading neither of them can vouch for.
-	if ( function_exists( 'sn_dash_freshness' ) && function_exists( 'sn_dash_freshness_cards' ) ) {
+	if ( function_exists( 'sn_dash_freshness' ) ) {
 		$cards = array_merge( $cards, sn_dash_freshness_cards( sn_dash_freshness( sn_dash_freshness_readings() ) ) );
 	}
 
@@ -134,9 +130,6 @@ function sn_dash_widget_cards() {
  * @return array<int,array<string,mixed>>
  */
 function sn_dash_widget_signals( array $m ) {
-	if ( ! function_exists( 'sn_dash_signals_from_measurement' ) ) {
-		return array();
-	}
 	$wanted = array( 'Views', 'Clicks', 'Anchored', 'Citations' );
 	$out    = array();
 	foreach ( sn_dash_signals_from_measurement( $m ) as $sig ) {
@@ -173,7 +166,7 @@ function sn_dash_widget_render() {
 	// DB-local reads only: no remote call and no scan, which is the invariant
 	// index.php imposes (it renders on every admin login). This is still a net
 	// reduction — the four boxes this replaced each did at least as much.
-	$m = function_exists( 'snt_dashboard_measurement_data' ) ? snt_dashboard_measurement_data() : array();
+	$m = snt_dashboard_measurement_data();
 
 	echo '<div class="sn-dw sn-dw--' . esc_attr( $verdict['state'] ) . '">';
 	echo '<p class="sn-dw__verdict">' . esc_html( $verdict['headline'] ) . '</p>';
@@ -227,7 +220,7 @@ function sn_dash_widget_render() {
 	// index.php. Uptime had quietly left the dashboard. The helper renders its
 	// own instant shell and hydrates through the uptime-status ability, so the
 	// zero-cost contract holds.
-	if ( $admin && function_exists( 'sn_uptime_status_health_section' ) ) {
+	if ( $admin ) {
 		echo sn_uptime_status_health_section(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the helper escapes at build.
 	}
 

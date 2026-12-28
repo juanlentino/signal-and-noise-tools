@@ -28,9 +28,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array Flat array of event rows (empty array if cron empty).
  */
 function snt_cron_get_events_impl( $sn_only = false ) {
-	if ( ! function_exists( '_get_cron_array' ) ) {
-		return array();
-	}
 	$crons = _get_cron_array();
 	if ( empty( $crons ) ) {
 		return array();

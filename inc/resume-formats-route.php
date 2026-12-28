@@ -55,13 +55,13 @@ function sn_resume_formats( $slug ) {
 	if ( ! $page ) {
 		return array();
 	}
-	$doc = 'cv' === $slug ? ( function_exists( 'sn_resume_es_doc' ) ? sn_resume_es_doc() : null ) : sn_resume_doc_get();
+	$doc = 'cv' === $slug ? sn_resume_es_doc() : sn_resume_doc_get();
 	$pdf = (string) ( $doc['hero']['pdf_url'] ?? '' );
 	if ( 'resume' === $slug && function_exists( 'sn_resume_pdf_link' ) ) {
 		$pdf = sn_resume_pdf_link( $pdf );
 	}
 	// The one résumé's PDF is the operations build, once generated (inc/resume-pdf/operations.php).
-	if ( 'resume' === $slug && sn_resume_formats_one() && function_exists( 'sn_resume_ops_pdf_live' ) ) {
+	if ( 'resume' === $slug && sn_resume_formats_one() ) {
 		$pdf = sn_resume_ops_pdf_live() ? sn_resume_ops_pdf_link() : ''; // with its ?v=; none before it exists.
 	}
 	return array_filter(
@@ -82,7 +82,7 @@ function sn_resume_formats( $slug ) {
  * @return bool
  */
 function sn_resume_formats_one() {
-	return function_exists( 'sn_resume_variant_config' ) && null !== sn_resume_variant_config( sn_resume_doc_get_raw(), 'operations' );
+	return null !== sn_resume_variant_config( sn_resume_doc_get_raw(), 'operations' );
 }
 
 /**

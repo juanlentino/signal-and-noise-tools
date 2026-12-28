@@ -92,7 +92,7 @@ function sn_admin_mcp_status_cards( array $state ) {
 				__( 'Bound to %s', 'signal-and-noise-tools' ),
 				$rw_name
 			);
-			if ( $rw_last_used > 0 && function_exists( 'human_time_diff' ) ) {
+			if ( $rw_last_used > 0 ) {
 				$rw_meta = sprintf(
 					/* translators: %s: relative time such as "3 days". */
 					__( 'Last used %s ago', 'signal-and-noise-tools' ),
@@ -209,27 +209,23 @@ function sn_admin_mcp_status_cards( array $state ) {
 }
 
 /**
- * LIVE gatherer for sn_admin_mcp_status_cards(). Every cross-lane call is
- * behind function_exists() / class_exists(). Missing allowlists stay null
- * (unknown ≠ zero). Missing guard layer falls back to inactive.
+ * LIVE gatherer for sn_admin_mcp_status_cards(). A missing guard layer falls
+ * back to inactive.
  *
  * @return array State keys documented on sn_admin_mcp_status_cards().
  */
 function sn_admin_mcp_status_state() {
-	$read_count = function_exists( 'sn_mcp_allowlist' ) ? count( sn_mcp_allowlist() ) : null;
-	$rw_count   = function_exists( 'sn_mcp_rw_allowlist' ) ? count( sn_mcp_rw_allowlist() ) : null;
+	$read_count = count( sn_mcp_allowlist() );
+	$rw_count   = count( sn_mcp_rw_allowlist() );
 
-	$can_url   = function_exists( 'rest_url' ) && function_exists( 'sn_mcp_namespace' );
-	$read_url  = $can_url ? (string) rest_url( sn_mcp_namespace() . '/mcp' ) : '';
-	$rw_url    = $can_url ? (string) rest_url( sn_mcp_namespace() . '/mcp-rw' ) : '';
+	$read_url = (string) rest_url( sn_mcp_namespace() . '/mcp' );
+	$rw_url   = (string) rest_url( sn_mcp_namespace() . '/mcp-rw' );
 
 	$adapter_active = class_exists( 'WP\\MCP\\Core\\McpAdapter' );
-	$adapter_url    = function_exists( 'rest_url' )
-		? (string) rest_url( 'mcp/mcp-adapter-default-server' )
-		: '';
+	$adapter_url    = (string) rest_url( 'mcp/mcp-adapter-default-server' );
 	// Read-only: how many of our abilities the adapter's default server would serve.
 	$adapter_rule    = array( 'WP\\MCP\\Abilities\\McpAbilityExposure', 'is_public' );
-	$adapter_offered = $adapter_active && function_exists( 'wp_get_abilities' )
+	$adapter_offered = $adapter_active
 		? sn_mcp_adapter_offered( (array) wp_get_abilities(), is_callable( $adapter_rule ) ? $adapter_rule : null )
 		: null;
 	// The adapter builds no default server when this filter of its own says no (McpAdapter.php:174).
@@ -257,8 +253,8 @@ function sn_admin_mcp_status_state() {
 		}
 	}
 
-	// Remote door. Everything after the constant is guarded, because this file
-	// renders in test harnesses that do not load the bridge lane at all.
+	// Remote door. The switch is asked for by name, because this file renders in
+	// test harnesses that do not load the bridge lane at all.
 	$remote_state = 'option_off';
 	if ( defined( 'SN_MCP_REMOTE_DISABLED' ) && SN_MCP_REMOTE_DISABLED ) {
 		$remote_state = 'constant_killed';
@@ -266,7 +262,7 @@ function sn_admin_mcp_status_state() {
 		// The door is open. Distinguish "ready" from "on but unusable", because
 		// the endpoint deliberately answers 404 for both and the owner cannot
 		// tell them apart from outside.
-		$remote_state = ( function_exists( 'sn_bridge_secret' ) && '' !== sn_bridge_secret() )
+		$remote_state = ( '' !== sn_bridge_secret() )
 			? 'bridge_ready'
 			: 'secret_missing';
 	}
@@ -316,15 +312,12 @@ function sn_admin_render_mcp_remote_toggle() {
 }
 
 /**
- * Echo the MCP status glance. Silent when the grid helper is absent. The
- * remote door's switch painted under it until 2026-11; it is on Settings > AI
- * now (snt_settings_ai_render_doors()), with the Remote card's state sentence.
+ * Echo the MCP status glance. The remote door's switch painted under it until
+ * 2026-11; it is on Settings > AI now (snt_settings_ai_render_doors()), with
+ * the Remote card's state sentence.
  *
  * @return void
  */
 function sn_admin_render_mcp_status_glance() {
-	if ( ! function_exists( 'sn_admin_glance_grid' ) ) {
-		return;
-	}
 	sn_admin_glance_grid( sn_admin_mcp_status_cards( sn_admin_mcp_status_state() ) );
 }

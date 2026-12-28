@@ -49,9 +49,6 @@ function snt_unmatched_stored_rows() {
  * @return int|null
  */
 function snt_unmatched_live_status( $clean ) {
-	if ( ! function_exists( 'sn_health_link_status' ) ) {
-		return null;
-	}
 	$r = sn_health_link_status( home_url( user_trailingslashit( $clean ) ) );
 	return empty( $r['skipped'] ) && ! empty( $r['code'] ) ? (int) $r['code'] : null;
 }
@@ -67,9 +64,9 @@ function snt_unmatched_live_status( $clean ) {
  * @return array{people:array,served:array,automated:array,capped:bool,error:?string}
  */
 function snt_unmatched_report( $suggest_limit = PHP_INT_MAX ) {
-	$real       = function_exists( 'snt_arows_real_paths' ) ? snt_arows_real_paths() : array( '/' => true );
-	$candidates = function_exists( 'sn_404_published_paths' ) ? sn_404_published_paths() : array();
-	$suggest    = static fn( $clean ) => function_exists( 'sn_404_suggest_target' ) ? sn_404_suggest_target( $clean, $candidates ) : '';
+	$real       = snt_arows_real_paths();
+	$candidates = sn_404_published_paths();
+	$suggest    = static fn( $clean ) => sn_404_suggest_target( $clean, $candidates );
 	$is_probe   = static fn( $clean ) => function_exists( 'sn_404_should_capture' ) && ! sn_404_should_capture( $clean );
 	$read       = snt_unmatched_stored_rows();
 	$report     = snt_unmatched_report_rows( $read['rows'], $real, $suggest, $is_probe, $suggest_limit );

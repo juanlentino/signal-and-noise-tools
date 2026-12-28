@@ -87,7 +87,7 @@ function sn_bot_signals_by_day_sql( $days = SNT_BOT_SIGNAL_DAYS, $source = '', $
  * @return array<string,array> Day ascending.
  */
 function sn_bot_signals_by_day( array $rows ) {
-	$quiet  = function_exists( 'sn_strict_no_engagement_vids' ) ? sn_strict_no_engagement_vids( $rows ) : array();
+	$quiet  = sn_strict_no_engagement_vids( $rows );
 	$engage = array() !== $rows && array_key_exists( 'pv_rows', (array) $rows[0] );
 	$out    = array();
 	foreach ( $rows as $r ) {

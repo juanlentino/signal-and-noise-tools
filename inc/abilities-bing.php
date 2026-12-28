@@ -48,13 +48,10 @@ function sn_bing_status_shape( $data, $ready ) {
 }
 
 function snt_ability_bing_search_performance( $input = array() ) {
-	return sn_bing_status_shape( function_exists( 'sn_bing_data' ) ? sn_bing_data() : null, function_exists( 'sn_bing_is_ready' ) && sn_bing_is_ready() );
+	return sn_bing_status_shape( sn_bing_data(), sn_bing_is_ready() );
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/bing-search-performance', array(
 		'label'               => 'Bing Webmaster: the stored window',
 		'description'         => 'What the site earns in Bing search over the last synced window (28 days ending on the newest day Bing reports): totals (clicks, impressions, days counted) and the top queries (clicks, impressions, CTR, average impression position). source is always "bing" so a consumer holding the Search Console reading beside it never confuses the two. synced:false with null totals means nothing has synced: that is not a zero. Read-only over data the daily sync already stores.',

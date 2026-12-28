@@ -280,9 +280,7 @@ function sn_edge_errors_days( $from, $to ) {
  */
 function sn_edge_machine_split( $from, $to ) {
 	$edge  = (int) ( sn_edge_range_totals( $from, $to )['page_views'] ?? 0 );
-	$human = function_exists( 'sn_analytics_range_totals' )
-		? (int) ( sn_analytics_range_totals( $from, $to, 'human' )['views'] ?? 0 )
-		: 0;
+	$human = (int) ( sn_analytics_range_totals( $from, $to, 'human' )['views'] ?? 0 );
 	$machine = max( 0, $edge - $human );
 	return array(
 		'edge'        => $edge,

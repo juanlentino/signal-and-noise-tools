@@ -75,9 +75,9 @@ function snt_desktop_attention_sources() {
 
 	// Health — cached 24h, manual re-scan only. sn_health_flagged_checks() is
 	// pure array logic from inc/health-summary.php.
-	$health = function_exists( 'sn_health_last_scan' ) ? sn_health_last_scan() : null;
+	$health = sn_health_last_scan();
 	$out['health'] = array(
-		'count' => is_array( $health ) && function_exists( 'sn_health_flagged_checks' )
+		'count' => is_array( $health )
 			? count( (array) sn_health_flagged_checks( $health ) )
 			: null,
 		'label' => __( 'Health findings', 'signal-and-noise-tools' ),
@@ -87,7 +87,7 @@ function snt_desktop_attention_sources() {
 	);
 
 	// Block migrations — cached 1h transient; array|null.
-	$bm = function_exists( 'snt_block_migrations_last_scan' ) ? snt_block_migrations_last_scan() : null;
+	$bm = snt_block_migrations_last_scan();
 	$out['block_migrations'] = array(
 		'count' => snt_desktop_attention_candidate_count( $bm ),
 		'label' => __( 'Block migrations', 'signal-and-noise-tools' ),
@@ -95,7 +95,7 @@ function snt_desktop_attention_sources() {
 	);
 
 	// Pattern adoption — cached 1h transient; array|null.
-	$pa = function_exists( 'snt_pattern_adoption_last_scan' ) ? snt_pattern_adoption_last_scan() : null;
+	$pa = snt_pattern_adoption_last_scan();
 	$out['pattern_adoption'] = array(
 		'count' => snt_desktop_attention_candidate_count( $pa ),
 		'label' => __( 'Pattern adoption', 'signal-and-noise-tools' ),

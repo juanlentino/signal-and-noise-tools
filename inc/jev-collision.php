@@ -68,10 +68,10 @@ function sn_jev_collision_state( $post, array $corpus ) {
 	$plain = static function ( $s ) {
 		return trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( html_entity_decode( (string) $s, ENT_QUOTES, 'UTF-8' ) ) ) );
 	};
-	$content = function_exists( 'strip_shortcodes' ) ? strip_shortcodes( (string) ( $post->post_content ?? '' ) ) : (string) ( $post->post_content ?? '' );
+	$content = strip_shortcodes( (string) ( $post->post_content ?? '' ) );
 	$content = preg_replace( '/<!--.*?-->/s', '', $content );
 	$opening = $plain( $content );
-	$opening = function_exists( 'mb_substr' ) ? mb_substr( $opening, 0, SN_JEV_COLLISION_OPENING, 'UTF-8' ) : substr( $opening, 0, SN_JEV_COLLISION_OPENING );
+	$opening = mb_substr( $opening, 0, SN_JEV_COLLISION_OPENING, 'UTF-8' );
 	$notes   = array();
 	foreach ( $corpus as $id => $n ) {
 		$notes[ 'n' . (int) $id ] = array( 'title' => (string) $n['title'], 'description' => (string) $n['description'] );
@@ -150,7 +150,7 @@ function sn_jev_collision_check( $post_id, $force = false ) {
 	if ( ! $post || 'post' !== $post->post_type || '' !== (string) ( $post->post_password ?? '' ) ) {
 		return array( 'error' => 'not-a-note' );
 	}
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		return array( 'error' => 'no-key' );
 	}
 	$corpus = sn_jev_collision_corpus( (int) $post_id );
@@ -221,9 +221,6 @@ add_filter( 'rest_pre_insert_post', 'sn_jev_rest_drop_readings', 10, 2 );
  * update_post_meta(), which does not ask.
  */
 add_action( 'init', function () {
-	if ( ! function_exists( 'register_post_meta' ) ) {
-		return;
-	}
 	register_post_meta( 'post', SN_JEV_COLLISION_META, array(
 		'show_in_rest'      => array( 'schema' => array( 'context' => array( 'edit' ) ) ), // read in the edit context only.
 		'single'            => true,
@@ -309,7 +306,7 @@ function sn_jev_lane_judge_pairs( array $answers, array $all ) {
  * order, values ~0.08 lower, nine times cheaper; it is gone.
  */
 function sn_jev_lane_map() {
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		return array( 'ok' => false, 'judged' => 0, 'failed' => 0, 'pairs' => 0, 'error' => 'no-key' );
 	}
 	$all    = sn_jev_collision_corpus( 0 );

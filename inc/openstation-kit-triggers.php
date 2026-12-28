@@ -194,13 +194,11 @@ function snt_kit_go( $label, array $target, array $opts = array() ) {
  * @return string
  */
 function snt_kit_link( $label, $href ) {
-	$href  = (string) $href;
-	$class = snt_kit_link_is_address( $label ) ? 'snt-link snt-link--url' : 'snt-link';
-	if ( function_exists( 'snt_os_host_is_same_origin_url' ) && function_exists( 'snt_os_host_absolute_url' ) ) {
-		$absolute = snt_os_host_absolute_url( $href );
-		if ( '' !== $absolute && snt_os_host_is_same_origin_url( $absolute ) && ! ( function_exists( 'snt_os_host_is_download_url' ) && snt_os_host_is_download_url( $absolute ) ) ) {
-			return snt_kit_door( $label, $absolute, array( 'class' => $class ) );
-		}
+	$href     = (string) $href;
+	$class    = snt_kit_link_is_address( $label ) ? 'snt-link snt-link--url' : 'snt-link';
+	$absolute = snt_os_host_absolute_url( $href );
+	if ( '' !== $absolute && snt_os_host_is_same_origin_url( $absolute ) && ! snt_os_host_is_download_url( $absolute ) ) {
+		return snt_kit_door( $label, $absolute, array( 'class' => $class ) );
 	}
 	return snt_kit_tag( 'a', array( 'class' => $class, 'href' => $href, 'target' => '_blank', 'rel' => 'noopener noreferrer' ), snt_kit_esc( $label ) );
 }

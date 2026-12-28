@@ -30,7 +30,7 @@ function sn_analytics_exact_day_bounds( $day ) {
 	if ( 1 !== preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $day ) ) {
 		return null;
 	}
-	$tz  = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+	$tz  = wp_timezone();
 	$utc = new DateTimeZone( 'UTC' );
 	$lo  = new DateTimeImmutable( $day . ' 00:00:00', $tz );
 	return array( $lo->setTimezone( $utc )->format( 'Y-m-d H:i:s' ), $lo->modify( '+1 day' )->setTimezone( $utc )->format( 'Y-m-d H:i:s' ) );

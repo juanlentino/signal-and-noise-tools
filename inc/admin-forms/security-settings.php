@@ -69,12 +69,8 @@ function snt_security_settings_moved_line() {
 function sn_admin_render_security_settings_section() {
 	echo '<div class="sn-2up">';
 	echo '<div class="sn-fieldset"><h2 class="sn-fieldset-h">' . esc_html__( 'Login URL', 'signal-and-noise-tools' ) . '</h2>';
-	if ( function_exists( 'sn_admin_render_login_section' ) ) {
-		sn_admin_render_login_section();
-	}
+	sn_admin_render_login_section();
 	echo '</div>';
-	if ( function_exists( 'snt_audit_log_render_retention_form' ) ) {
-		snt_audit_log_render_retention_form();
-	}
+	snt_audit_log_render_retention_form();
 	echo '</div>';
 }

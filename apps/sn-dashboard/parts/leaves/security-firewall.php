@@ -26,14 +26,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * (a warning when not good, the hint line when good), then the two facts it
  * is derived from: whether the cURL transport is there, and the last
  * request that went out unpinned, from the same option the Site Health row
- * reads. Nothing is computed here. '' when the module is absent.
+ * reads. Nothing is computed here.
  *
  * @return string
  */
 function firewall_pinning_html() {
-	if ( ! function_exists( 'sn_ssrf_pinning_health' ) || ! function_exists( 'sn_ssrf_pinning_available' ) ) {
-		return '';
-	}
 	$last      = get_option( 'sn_ssrf_unpinned_last', null );
 	$last      = is_array( $last ) && ! empty( $last['at'] ) ? $last : null;
 	$available = (bool) \sn_ssrf_pinning_available();

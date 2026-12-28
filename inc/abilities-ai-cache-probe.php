@@ -25,10 +25,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/ai-cache-probe-status', array(
 		'label'               => 'AI Prompt-Cache Probe Status',
 		'description'         => 'Returns the prompt-cache probe verdict: whether enabling Anthropic prompt caching would pay on this site, and for which model. Call this before proposing or enabling prompt caching for any AI feature, and when reviewing AI spend — it answers with recorded evidence instead of an estimate. Read-only; never enables caching and never makes an AI call. The probe records every Anthropic call the site makes (including other plugins routed through the WP AI Client) via a read-only http_response hook, keeping a rolling 200 entries with a 300-second repeat window. `state` is the answer: `candidate` (a prefix clears the model minimum AND repeats inside the TTL — caching would pay), `no_repeats` (prefix is large enough but never repeats, so a cache write would never be read), `below_floor` (prefix never reaches the model minimum cacheable size — 1024 tokens on Sonnet 5, 4096 on Haiku 4.5, so the same prompt can be cacheable on one model and silently not on another), `unknown_floor` (the model minimum is not in the probe table), `caching_active` (a non-zero cache read was already observed — caching is on somewhere), `no_data` (no calls recorded yet). `best` names the strongest candidate model, or null. Note the WP AI Client cannot report this itself: its Anthropic provider sums cache-creation and cache-read tokens into one inputTokens figure, destroying the split before any caller sees it.',
@@ -85,18 +81,10 @@ add_action( 'wp_abilities_api_init', function() {
  * they cannot drift apart.
  *
  * @param array|null $input Unused; the ability takes no arguments.
- * @return array|WP_Error The verdict, or WP_Error when the probe is unavailable.
+ * @return array|WP_Error The verdict, or WP_Error when the probe returns none.
  */
 function snt_ability_ai_cache_probe_status( $input ) {
 	unset( $input );
-
-	if ( ! function_exists( 'snt_ai_cache_probe_verdict' ) ) {
-		return new WP_Error(
-			'snt_ai_cache_probe_unavailable',
-			'Prompt-cache probe module not loaded.',
-			array( 'status' => 500 )
-		);
-	}
 
 	$verdict = snt_ai_cache_probe_verdict();
 

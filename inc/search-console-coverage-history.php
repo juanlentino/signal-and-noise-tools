@@ -89,7 +89,7 @@ function snt_gsc_coverage_history_push( array $history, array $reading, $cap = S
 
 /** The stored readings, oldest first ([] before the first completed run). */
 function snt_gsc_coverage_history() {
-	$h = function_exists( 'get_option' ) ? get_option( SNT_GSC_COVERAGE_HISTORY_OPTION, array() ) : array();
+	$h = get_option( SNT_GSC_COVERAGE_HISTORY_OPTION, array() );
 	return is_array( $h ) ? array_values( array_filter( $h, 'is_array' ) ) : array();
 }
 

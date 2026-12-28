@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string $to   Window end (Y-m-d).
  */
 function snt_analytics_render_topics( $from, $to ) {
-	if ( ! function_exists( 'snt_ml_topics_get' ) || ! function_exists( 'sn_analytics_topic_totals' ) ) {
+	if ( ! function_exists( 'snt_ml_topics_get' ) ) {
 		return; // Partial install: no panel, no claim.
 	}
 	$title = __( 'Topics', 'signal-and-noise-tools' );
@@ -48,15 +48,13 @@ function snt_analytics_render_topics( $from, $to ) {
 	snt_an_panel_open( $title );
 
 	// The re-parenting annotation reads path-keyed rows; flatten member paths.
-	if ( function_exists( 'sn_annotation_maturity_migration' ) ) {
-		$flat = array();
-		foreach ( $rows as $r ) {
-			foreach ( (array) ( $r['member_paths'] ?? array() ) as $p ) {
-				$flat[] = array( 'path' => $p );
-			}
+	$flat = array();
+	foreach ( $rows as $r ) {
+		foreach ( (array) ( $r['member_paths'] ?? array() ) as $p ) {
+			$flat[] = array( 'path' => $p );
 		}
-		snt_an_annotation( sn_annotation_maturity_migration( $flat, $from, $to ) );
 	}
+	snt_an_annotation( sn_annotation_maturity_migration( $flat, $from, $to ) );
 
 	echo '<table class="widefat striped"><thead><tr>';
 	echo '<th scope="col">' . esc_html__( 'Topic', 'signal-and-noise-tools' ) . '</th>';

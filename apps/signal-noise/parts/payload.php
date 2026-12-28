@@ -53,7 +53,7 @@ function payload( State $state, Os $os ) {
 	$wanted   = (string) $state->get( 'section' );
 	$current  = null;
 	$out      = array(
-		'siteName' => function_exists( 'get_bloginfo' ) ? html_entity_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : '',
+		'siteName' => html_entity_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ),
 		'sections' => array(),
 		'section'  => null,
 		'items'    => array(),

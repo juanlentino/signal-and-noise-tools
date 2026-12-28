@@ -150,7 +150,7 @@ function workflow_edit_region( array $lists, $key ) {
  * @return string
  */
 function paint_content_workflow( array $ctx ) {
-	$doc     = function_exists( 'sn_workflow_page_get' ) ? \sn_workflow_page_get() : null;
+	$doc     = \sn_workflow_page_get();
 	$doc     = is_array( $doc ) ? $doc : \sn_workflow_normalize( array() );
 	$lists   = workflow_list_map( $doc );
 	$editing = resume_edit_key( $ctx, array_keys( $lists ) );

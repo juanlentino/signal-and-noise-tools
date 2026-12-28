@@ -19,9 +19,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function mcp_connect_read_binding_html() {
-	if ( ! function_exists( 'sn_admin_mcp_read_binding_state' ) || ! function_exists( 'sn_admin_mcp_rw_options' ) ) {
-		return '';
-	}
 	$s      = sn_admin_mcp_read_binding_state();
 	$title  = __( 'Read door', 'signal-and-noise-tools' );
 	$lede   = __( 'Whether it answers, and which Application Password, if any, is limited to it', 'signal-and-noise-tools' );
@@ -33,7 +30,7 @@ function mcp_connect_read_binding_html() {
 	$status .= ( '' !== $s['bound'] && null === $s['bound_password'] ) ? \snt_kit_notice( 'warn', $line ) : '<p class="snt-prose">' . $line . '</p>';
 
 	if ( empty( $s['passwords'] ) ) {
-		$profile = function_exists( 'get_edit_profile_url' ) ? get_edit_profile_url() . '#application-passwords-section' : '';
+		$profile = get_edit_profile_url() . '#application-passwords-section';
 		return \snt_kit_section( $title, $status . '<p class="snt-prose">' . \snt_kit_esc( __( 'You have no other Application Password to bind: create one under your profile first.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_door( __( 'Your profile', 'signal-and-noise-tools' ), $profile ) . '</p>', $lede );
 	}
 

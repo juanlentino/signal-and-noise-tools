@@ -42,7 +42,7 @@ function snt_edge_fmt_bytes( $bytes ) {
  * (configure note) until the GraphQL client is configured.
  */
 function snt_edge_render_view( $from, $to ) {
-	if ( ! function_exists( 'sn_edge_config' ) || ! sn_edge_config() ) {
+	if ( ! sn_edge_config() ) {
 		snt_an_gate(
 			__( 'Traffic & edge', 'signal-and-noise-tools' ),
 			__( 'Edge analytics is not configured yet. Add the “Zone Analytics:Read” permission to your SN_CF_ANALYTICS_TOKEN in the Cloudflare dashboard: the zone ID is reused from the cache-purge settings. The first daily sync back-fills ~1 year of edge history.', 'signal-and-noise-tools' )
@@ -67,7 +67,7 @@ function snt_edge_render_view( $from, $to ) {
 	echo '<p class="sn-an-sep">' . esc_html__( 'Server-side edge totals: every request, including bots / RSS / no-JS clients the front-end beacon never sees. “Machine traffic” is edge pageviews minus the beacon’s presumed-human pageviews.', 'signal-and-noise-tools' ) . '</p>';
 	// Surface the REAL adaptive-dataset retention (discovered from the settings node,
 	// not the old "24h on Free" guess). Omitted entirely until the probe knows it.
-	$ret_days = function_exists( 'sn_edge_adaptive_retention_days' ) ? (int) sn_edge_adaptive_retention_days() : 0;
+	$ret_days = (int) sn_edge_adaptive_retention_days();
 	if ( $ret_days > 0 ) {
 		echo '<p class="sn-an-sep">' . esc_html( sprintf(
 			/* translators: %d: days Cloudflare retains the sampled adaptive dataset, discovered from the GraphQL settings node. */
@@ -83,9 +83,7 @@ function snt_edge_render_view( $from, $to ) {
 	// v9.40.0 D4: no card here carries live/delta/sub, so empty_slot=omit
 	// reproduces the old loop's silence (label + value only, no third line).
 	snt_an_kpi_row( $cards, array( 'empty_slot' => 'omit', 'row_class' => 'sn-kpi-row--edge' ) );
-	if ( function_exists( 'snt_analytics_render_trend' ) ) {
-		snt_analytics_render_trend( sn_edge_daily_series( $from, $to ) );
-	}
+	snt_analytics_render_trend( sn_edge_daily_series( $from, $to ) );
 	snt_an_panel_close();
 
 	// Status-code breakdown (error monitoring) — built from the daily scalar buckets.

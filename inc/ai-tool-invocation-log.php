@@ -156,7 +156,7 @@ function snt_ai_tool_invocations_since( array $ranked ) {
 	if ( $ts <= 0 ) {
 		return __( 'logging began', 'signal-and-noise-tools' );
 	}
-	$format = function_exists( 'get_option' ) ? (string) get_option( 'date_format', 'F j, Y' ) : 'F j, Y';
+	$format = (string) get_option( 'date_format', 'F j, Y' );
 	return function_exists( 'wp_date' ) ? (string) wp_date( '' !== $format ? $format : 'F j, Y', $ts ) : gmdate( 'F j, Y', $ts );
 }
 

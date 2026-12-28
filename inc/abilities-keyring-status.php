@@ -19,10 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function snt_ability_keyring_status( $input = null ) {
 	unset( $input );
-	if ( ! function_exists( 'sn_keyring' ) ) {
-		return array( 'state' => 'unavailable', 'rows' => array(), 'verified_at' => null );
-	}
-	$verdicts = function_exists( 'sn_keyring_verdicts' ) ? sn_keyring_verdicts() : array();
+	$verdicts = sn_keyring_verdicts();
 	$rows     = array();
 	$at       = 0;
 	foreach ( sn_keyring() as $id => $row ) {
@@ -42,9 +39,6 @@ function snt_ability_keyring_status( $input = null ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/keyring-status', array(
 		'label'               => 'Keyring Status',
 		'description'         => 'Every credential the plugin holds (Settings › Accounts and connections), one row each: its id and group, where its value comes from (`source`: constant | site | option | empty), whether it is set, whether it derives from the site secret, and the last "Verify all" verdict with its sentence (ok | refused | error | unset | none). `changes` lists the last 50 writes to any keyring option (row, set or clear, `fp`, which code path); `fp` is an 8-hex keyed fingerprint that tells two values apart (equal values, equal fp, until the site salts are rotated) and reveals no part of either; it is empty for a clear, a switch, or a line logged before 2026-10-26. NEVER a value nor any part of one. `state: never_verified` means Verify all has not run. A `refused` sensor row names which side differs; a `none` verdict means the row has no probe and the tab that uses it is the witness. Read-only; never probes.',

@@ -39,7 +39,7 @@ require_once __DIR__ . '/site-performance-parts.php';
  */
 function performance_state() {
 	return array(
-		'enabled' => function_exists( 'sn_setting' ) ? (bool) sn_setting( 'perf.speculative_loading', true ) : true,
+		'enabled' => (bool) sn_setting( 'perf.speculative_loading', true ),
 	);
 }
 

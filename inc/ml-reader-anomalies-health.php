@@ -125,7 +125,7 @@ if ( function_exists( 'add_filter' ) ) {
 
 /** The rendered result. */
 function snt_ml_reader_anomalies_site_health_result() {
-	$report = function_exists( 'snt_ml_reader_anomalies' ) ? snt_ml_reader_anomalies() : null;
+	$report = snt_ml_reader_anomalies();
 	$v      = snt_ml_reader_anomalies_health( $report );
 	return array(
 		'label'       => __( 'Signal & Noise machine-reader behavior', 'signal-and-noise-tools' ),

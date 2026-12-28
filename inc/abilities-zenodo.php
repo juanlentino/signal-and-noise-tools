@@ -58,9 +58,6 @@ function sn_zenodo_status_shape( $env, $enabled, array $rows ) {
  * @since 15.11.0
  */
 function snt_abilities_zenodo_register() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/zenodo-status', array(
 		'label'               => 'Zenodo DOI status',
 		'description'         => 'Whether the site\'s signed documents (notes and pillar essays) carry Zenodo DOIs: the environment (sandbox or production), whether a token is set, every document\'s state counted (minted, ready, anchor-pending, sandbox, or a failed deposit with its error), and the rows not yet minted. Read-only; deposits run from the anchor confirmation and the hourly pass.',

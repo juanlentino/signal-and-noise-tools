@@ -151,7 +151,7 @@ add_action( SN_PROV_ORPHAN_HOOK, 'sn_prov_orphan_sweep_cb' );
  * is registered by inc/deploy-workers-status-parts.php.
  */
 function sn_prov_orphan_schedule() {
-	if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SN_PROV_ORPHAN_HOOK ) ) {
+	if ( ! wp_next_scheduled( SN_PROV_ORPHAN_HOOK ) ) {
 		wp_schedule_event( time() + 5 * MINUTE_IN_SECONDS, 'sn_five_minutes', SN_PROV_ORPHAN_HOOK );
 	}
 }

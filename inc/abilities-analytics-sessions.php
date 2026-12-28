@@ -21,7 +21,7 @@ const SN_ANALYTICS_SESSIONS_MAX_HOURS = 72;
 
 /** The first day Analytics Engine holds, in site time: today less 89 days. PURE given the clock. */
 function snt_analytics_sessions_floor( $now ) {
-	$tz = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+	$tz = wp_timezone();
 	return ( new DateTimeImmutable( '@' . (int) $now ) )->setTimezone( $tz )->modify( '-' . ( SNT_AROWS_EVENTS_DAYS - 1 ) . ' days' )->format( 'Y-m-d' );
 }
 
@@ -34,7 +34,7 @@ function snt_analytics_sessions_floor( $now ) {
  */
 function snt_analytics_sessions_window( array $in, $now ) {
 	$bad   = static fn( $m ) => new WP_Error( 'ability_invalid_input', $m, array( 'status' => 400 ) );
-	$tz    = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+	$tz    = wp_timezone();
 	$today = ( new DateTimeImmutable( '@' . (int) $now ) )->setTimezone( $tz )->format( 'Y-m-d' );
 	$hours = $in['hours'] ?? null;
 	if ( null !== $hours ) {
@@ -156,9 +156,6 @@ function snt_analytics_sessions_description() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$base = array(
 		'category'         => 'analytics',
 		'execute_callback' => 'snt_ability_analytics_sessions',

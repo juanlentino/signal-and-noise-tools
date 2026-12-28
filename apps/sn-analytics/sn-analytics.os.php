@@ -81,7 +81,7 @@ function page_slug() {
  * @return bool
  */
 function may_manage() {
-	return function_exists( 'current_user_can' ) && \current_user_can( 'manage_options' );
+	return \current_user_can( 'manage_options' );
 }
 
 /**
@@ -132,7 +132,7 @@ function read_params( State $state, Os $os, $reopen = false ) {
 	}
 	$state->set( 'landed', $read );
 	$named = (string) \snt_os_host_last( $os->param( 'sn_view', '' ) );
-	$named = function_exists( 'snt_analytics_resolve_view' ) ? \snt_analytics_resolve_view( $named ) : ( '' === $named ? 'overview' : $named );
+	$named = \snt_analytics_resolve_view( $named );
 	$here  = view_slug( $os, $state );
 	if ( $reopen && $named !== $here ) {
 		return;
@@ -191,9 +191,7 @@ function picked( State $state, $key, $value ) {
 		$range = 'range' === $key ? $value : (string) $get['sn_range'];
 		$class = 'class' === $key ? $value : (string) $get['sn_class'];
 		unset( $get['sn_range'], $get['sn_class'], $get['sn_from'], $get['sn_to'] );
-		$window = function_exists( 'snt_analytics_window_args' )
-			? snt_analytics_window_args( $range, $class, (string) $state->get( 'from' ), (string) $state->get( 'to' ) )
-			: array( 'sn_range' => $range, 'sn_class' => $class );
+		$window = snt_analytics_window_args( $range, $class, (string) $state->get( 'from' ), (string) $state->get( 'to' ) );
 		return array_merge( $get, $window );
 	}
 	if ( 'compare' === $key ) {
@@ -358,7 +356,7 @@ $sn_analytics = App::define( APP_ID )
 // The framework's tabs: one per view after Overview (the main view), in the
 // registry's order. Each is its own session painted by the same frame.
 $sn_analytics_position = 10;
-$sn_analytics_views    = function_exists( 'snt_analytics_views' ) ? (array) snt_analytics_views() : array();
+$sn_analytics_views    = (array) snt_analytics_views();
 foreach ( $sn_analytics_views as $sn_analytics_slug => $sn_analytics_label ) {
 	$sn_analytics_slug = (string) $sn_analytics_slug;
 	if ( '' === $sn_analytics_slug || 'overview' === $sn_analytics_slug ) {

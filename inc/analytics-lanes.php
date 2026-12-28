@@ -78,7 +78,7 @@ function sn_lanes_rule_version( $set = null ) {
  * @return string
  */
 function sn_lanes_agent_label( $code ) {
-	$agents = function_exists( 'sn_owner_agents' ) ? sn_owner_agents() : array();
+	$agents = sn_owner_agents();
 	return (string) ( $agents[ (int) $code - 1 ] ?? '' );
 }
 
@@ -169,7 +169,7 @@ function sn_lanes_last_run( $sensor = '', $outcome = null ) {
  * Each sensor writes on its own: one failing never blocks the other.
  */
 function sn_lanes_run_rollup() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
+	if ( ! sn_analytics_config() ) {
 		return;
 	}
 	// The human lane is read under the over-cap list, as every human reader is.

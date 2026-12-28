@@ -155,7 +155,7 @@ function snt_desktop_integrity_shape( array $state ) {
 		}
 		// An outage (twin or ledger unreachable) is no evidence either way:
 		// not a failure, and not a pass.
-		$real = function_exists( 'sn_prov_integrity_is_outage' ) ? array_filter( $codes, static fn( $c ) => ! sn_prov_integrity_is_outage( is_array( $c ) ? ( $c['code'] ?? '' ) : $c ) ) : $codes;
+		$real = array_filter( $codes, static fn( $c ) => ! sn_prov_integrity_is_outage( is_array( $c ) ? ( $c['code'] ?? '' ) : $c ) );
 		if ( array() === $real ) {
 			++$unreach;
 		}

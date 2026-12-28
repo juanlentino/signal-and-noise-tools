@@ -128,9 +128,7 @@ function snt_config_drift_render_cron_box() {
 		wp_nonce_field( 'sn_morning_brief_save' );
 		echo '<div class="sn-fieldset-actions"><button type="submit" class="button">' . esc_html__( 'Acknowledge current settings', 'signal-and-noise-tools' ) . '</button></div></form>';
 	}
-	if ( function_exists( 'snt_notifications_moved_line' ) ) {
-		snt_notifications_moved_line( __( 'The morning brief and alert email switches moved to', 'signal-and-noise-tools' ) );
-	}
+	snt_notifications_moved_line( __( 'The morning brief and alert email switches moved to', 'signal-and-noise-tools' ) );
 	echo '</div>';
 }
 add_action( 'sn_admin_cron_tab', 'snt_config_drift_render_cron_box', 20 );

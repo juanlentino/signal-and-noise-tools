@@ -24,10 +24,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/pattern-adoption-scan', array(
 		'label'               => 'Scan posts for v9.2.0 pattern-adoption opportunities',
 		'description'         => 'Walks every published post + page, identifying blocks that match the heuristic templates for signal-noise/pull-quote or signal-noise/steps-enumerated. Returns the candidate list. Caches the result in a user-scoped transient (`snt_pattern_adoption_candidates_<user_id>`).',
@@ -73,9 +69,6 @@ add_action( 'wp_abilities_api_init', function() {
  * @return array{ok:bool,candidates:array,count:int}
  */
 function snt_ability_pattern_adoption_scan( $input ) {
-	if ( ! function_exists( 'snt_pattern_adoption_run_scan' ) ) {
-		return array( 'ok' => false, 'candidates' => array(), 'count' => 0 );
-	}
 	$result     = snt_pattern_adoption_run_scan();
 	$candidates = ( is_array( $result ) && isset( $result['candidates'] ) && is_array( $result['candidates'] ) )
 		? $result['candidates']

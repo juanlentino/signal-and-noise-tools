@@ -116,10 +116,6 @@ function snt_sn_apply_batch_scope_error( array $targets ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	$target_props = snt_sn_apply_target_props();
 
 	wp_register_ability( 'signal-noise/sn-apply', array(
@@ -625,7 +621,7 @@ function snt_sn_apply_apply_one( $type, $raw_target, array $change, $mode, $dry_
 		$response['rollback'] = array(
 			'method'      => 'delete_draft',
 			'post_id'     => (int) $write['write_result']['post_id'],
-			'fingerprint' => ( $rollback_post && function_exists( 'snt_corpus_content_hash' ) ) ? snt_corpus_content_hash( (string) $rollback_post->post_content ) : null,
+			'fingerprint' => ( $rollback_post ) ? snt_corpus_content_hash( (string) $rollback_post->post_content ) : null,
 		);
 	} elseif ( 'delete_draft' === $type && is_array( $write['write_result'] ?? null ) ) {
 		// The trash is undone from wp-admin (Posts -> Trash -> Restore) — a
@@ -730,10 +726,6 @@ function snt_sn_apply_target_error_response( $type, $mode, $raw_target, $candida
  * @return void
  */
 function snt_sn_apply_audit_enrichment( $type, $mode, $dry_run, array $change, array $response, $replayed ) {
-	if ( ! function_exists( 'sn_mcp_rw_audit_record' ) ) {
-		return;
-	}
-
 	$is_batch = ! empty( $response['batch'] );
 	$applied  = $is_batch ? ( (int) ( $response['summary']['applied'] ?? 0 ) > 0 ) : (bool) ( $response['applied'] ?? false );
 	$gates    = $is_batch ? ( $response['results'][0]['gates'] ?? array() ) : ( $response['gates'] ?? array() );
@@ -769,7 +761,7 @@ function snt_sn_apply_audit_enrichment( $type, $mode, $dry_run, array $change, a
  */
 function snt_sn_apply_change_class_gate( array &$gate2, array $change, array $resolved, $new_content ) {
 	$post = null === $new_content ? null : get_post( (int) ( $resolved['post_id'] ?? 0 ) );
-	if ( ! $post || ! function_exists( 'snt_sn_validate_finding' ) ) {
+	if ( ! $post ) {
 		return;
 	}
 	$why = sn_prov_change_class_refusal( (string) ( $change['change_class'] ?? '' ), (string) $post->post_content, (string) $new_content );

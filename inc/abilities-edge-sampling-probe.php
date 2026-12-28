@@ -94,7 +94,7 @@ function snt_edge_count_meaning( $day, array $groups, $exact ) {
  */
 function snt_ability_edge_sampling_probe( $input = null ) {
 	unset( $input );
-	if ( ! function_exists( 'sn_edge_config' ) || ! sn_edge_config() ) {
+	if ( ! sn_edge_config() ) {
 		return array( 'state' => 'unconfigured' );
 	}
 	$until = gmdate( 'Y-m-d\TH:i:s\Z' );
@@ -158,9 +158,6 @@ function snt_ability_edge_sampling_probe( $input = null ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/edge-sampling-probe', array(
 		'label'               => 'Edge Sampling Probe',
 		'description'         => 'Two LIVE Cloudflare GraphQL reads over the last 24 hours of 5xx (each run spends two API calls; read-only, writes nothing). `sampling`: count, count × sampleInterval and the sampleInterval range across the sampled 5xx groups, so whether adaptive sampling is active at this volume is measured (`sampled_rows` > 0 means some rows stand for more than one event). `by_request_source`: the same 5xx grouped by requestSource and status, which separates a Worker subrequest (edgeWorkerFetch) from a visitor request (eyeball). Each read reports its own error (`sampling_error`, `source_error`) instead of failing the other. Built for #1002: the sampled 5xx and the zone\'s exact totals disagree on count and on code.',

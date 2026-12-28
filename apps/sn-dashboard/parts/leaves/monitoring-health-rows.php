@@ -115,12 +115,12 @@ function health_finding_rows_html( $key, array $check, $show_ai ) {
  */
 function health_finding_card_html( $key, array $check, $ai_available ) {
 	$count   = (int) ( $check['count'] ?? 0 );
-	$show_ai = $ai_available && function_exists( 'sn_health_suggest_supported_checks' ) && in_array( $key, sn_health_suggest_supported_checks(), true );
+	$show_ai = $ai_available && in_array( $key, sn_health_suggest_supported_checks(), true );
 	/* translators: %d: finding count */
 	$badge   = \snt_kit_badge( 'warn', sprintf( _n( '%d finding', '%d findings', $count, 'signal-and-noise-tools' ), $count ) );
 
 	$out  = '<header><h3>' . \snt_kit_esc( (string) ( $check['label'] ?? $key ) ) . '</h3>' . $badge . ( $show_ai ? health_suggest_all_html( $count ) : '' ) . '</header>';
-	$partial = function_exists( 'sn_health_check_partial_reason' ) ? sn_health_check_partial_reason( $check ) : '';
+	$partial = sn_health_check_partial_reason( $check );
 	if ( '' !== $partial ) {
 		// Same sentence as the classic card: the posts this scan did not judge, and why.
 		$out .= \snt_kit_notice( 'warn', \snt_kit_esc( $partial ) );

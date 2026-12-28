@@ -45,9 +45,7 @@ function sn_health_render_findings_section( $with_findings, $ai_available, $sugg
 
 	// By family, in canonical family order. Empty families are omitted by the
 	// shared helper, so only groups that exist print a heading.
-	$grouped = function_exists( 'sn_health_group_checks_by_family' )
-		? sn_health_group_checks_by_family( $with_findings )
-		: array( 'other' => array( 'label' => 'Other checks', 'checks' => $with_findings ) );
+	$grouped = sn_health_group_checks_by_family( $with_findings );
 
 	foreach ( $grouped as $family ) {
 		if ( empty( $family['checks'] ) ) {
@@ -87,7 +85,7 @@ function sn_health_render_finding_card( $key, $check, $ai_available, $suggest_ke
 	if ( ! empty( $check['fix_hint'] ) ) {
 		echo '<p class="sn-fieldset-intro">' . esc_html( (string) $check['fix_hint'] ) . '</p>';
 	}
-	$partial = function_exists( 'sn_health_check_partial_reason' ) ? sn_health_check_partial_reason( $check ) : '';
+	$partial = sn_health_check_partial_reason( $check );
 	if ( '' !== $partial ) {
 		wp_admin_notice( esc_html( $partial ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
 	}

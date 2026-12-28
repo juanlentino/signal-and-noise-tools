@@ -35,10 +35,10 @@
  * was called.
  *
  * Independent of inc/mcp/mcp-rw-guard.php (lane SEC-A) on purpose: this file
- * duplicates the tiny function_exists('rest_get_authenticated_app_password')
- * guard rather than depending on that file's sn_mcp_rw_authenticated_app_password_uuid(),
- * so tests/mcp-rw-audit.php can exercise this module without pulling in
- * SEC-A's guard file. Both copies implement the identical WP 5.7+ guard.
+ * reads rest_get_authenticated_app_password() itself rather than depending on
+ * that file's sn_mcp_rw_authenticated_app_password_uuid(), so
+ * tests/mcp-rw-audit.php can exercise this module without pulling in SEC-A's
+ * guard file, and without WordPress.
  *
  * @package SignalNoiseTools
  * @since 9.51.0
@@ -210,7 +210,7 @@ function sn_mcp_rw_audit_current_ip() {
 
 /**
  * The application-password UUID that authenticated the CURRENT request, or ''
- * if none (cookie auth, or WP < 5.7). Deliberately duplicated from
+ * if none (cookie auth). Deliberately duplicated from
  * inc/mcp/mcp-rw-guard.php's sn_mcp_rw_authenticated_app_password_uuid() —
  * see the file docblock for why this file doesn't depend on that one.
  *
@@ -434,17 +434,13 @@ function sn_mcp_rw_notify_coalesce_decision( $last_sent_ts, $now ) {
 }
 
 /**
- * A minimal email-shape check, guarded so this file has no hard is_email()
- * dependency for its own test harness.
+ * Is this an email address, by WordPress's own test?
  *
  * @param string $email
  * @return bool
  */
 function sn_mcp_rw_notify_valid_email( $email ) {
-	if ( function_exists( 'is_email' ) ) {
-		return (bool) is_email( $email );
-	}
-	return false !== strpos( (string) $email, '@' );
+	return (bool) is_email( $email );
 }
 
 /**
@@ -454,7 +450,7 @@ function sn_mcp_rw_notify_valid_email( $email ) {
  * @return string
  */
 function sn_mcp_rw_notify_subject( $row ) {
-	$site = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'name' ) : '';
+	$site = (string) get_bloginfo( 'name' );
 	// A subject is plain text: "Signal &amp; Noise" would arrive literally.
 	$site = function_exists( 'wp_specialchars_decode' ) ? (string) wp_specialchars_decode( $site, ENT_QUOTES ) : $site;
 	return sprintf( '[%s] MCP write door: %s (%s)', $site, (string) ( $row['slug'] ?? '' ), (string) ( $row['outcome'] ?? '' ) );

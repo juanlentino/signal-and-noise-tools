@@ -36,7 +36,7 @@ const SNT_ALERT_KEEP_DAYS  = 14; // How long a sent stamp is kept.
  */
 function snt_alerts_thresholds() {
 	$base = array( 'path_floor' => SNT_ALERT_PATH_FLOOR, 'path_ratio' => SNT_ALERT_PATH_RATIO, 'site_floor' => SNT_ALERT_SITE_FLOOR, 'site_ratio' => SNT_ALERT_SITE_RATIO, 'break_min' => SNT_ALERT_BREAK_MIN );
-	$got  = function_exists( 'apply_filters' ) ? (array) apply_filters( 'snt_alerts_thresholds', $base ) : $base;
+	$got  = (array) apply_filters( 'snt_alerts_thresholds', $base );
 	return array_map( 'floatval', array_intersect_key( $got, $base ) + $base );
 }
 

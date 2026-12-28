@@ -286,7 +286,7 @@ function snt_sn_validate_check_note_summary( $value, $post_id ) {
 		);
 	}
 
-	$words = function_exists( 'snt_word_count' ) ? snt_word_count( $value ) : str_word_count( (string) $value );
+	$words = snt_word_count( $value );
 	if ( $words > SNT_SN_VALIDATE_NOTE_SUMMARY_MAX_WORDS ) {
 		$findings[] = snt_sn_validate_finding(
 			'note_summary', 'word_count', 'error',
@@ -320,13 +320,13 @@ function snt_sn_validate_check_tags( array $tags, $post_id ) {
 
 	$vocab = array();
 	foreach ( $terms as $t ) {
-		$key = function_exists( 'sn_tag_normalize_key' ) ? sn_tag_normalize_key( $t->name ) : strtolower( trim( (string) $t->name ) );
+		$key = sn_tag_normalize_key( $t->name );
 		$vocab[ $key ] = true;
 	}
 
 	foreach ( $tags as $tag ) {
 		$tag = (string) $tag;
-		$key = function_exists( 'sn_tag_normalize_key' ) ? sn_tag_normalize_key( $tag ) : strtolower( trim( $tag ) );
+		$key = sn_tag_normalize_key( $tag );
 		if ( ! isset( $vocab[ $key ] ) ) {
 			$findings[] = snt_sn_validate_finding(
 				'tags', 'tag_vocabulary', 'error',

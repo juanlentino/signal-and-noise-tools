@@ -59,7 +59,7 @@ function snt_ev_daily_reads( array $rows, $days, $now = 0 ) {
  */
 function snt_ev_paint_daily( array $rows, $days, $surface = 'classic' ) {
 	$s = snt_ev_daily_reads( $rows, $days );
-	if ( count( $s['days'] ) < 2 || ! function_exists( 'snt_an_trend_svg' ) ) {
+	if ( count( $s['days'] ) < 2 ) {
 		return '';
 	}
 	$fmt = static fn( $d ) => gmdate( 'M j', (int) strtotime( $d . ' 00:00:00 UTC' ) );

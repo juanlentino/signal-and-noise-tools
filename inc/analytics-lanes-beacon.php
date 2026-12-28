@@ -70,7 +70,7 @@ function sn_lanes_complete_days( $tz, $now = null ) {
  * @return string
  */
 function sn_lanes_feed_event() {
-	$s    = function_exists( 'get_option' ) ? get_option( defined( 'SN_RSS_TRACKER_SETTINGS_OPT' ) ? SN_RSS_TRACKER_SETTINGS_OPT : 'sn_rss_tracker_settings', array() ) : array();
+	$s    = get_option( defined( 'SN_RSS_TRACKER_SETTINGS_OPT' ) ? SN_RSS_TRACKER_SETTINGS_OPT : 'sn_rss_tracker_settings', array() );
 	$name = is_array( $s ) && isset( $s['event_name'] ) ? (string) $s['event_name'] : 'RSS Feed Request';
 	return (string) preg_replace( '/[^A-Za-z0-9 _-]/', '', $name );
 }
@@ -254,7 +254,7 @@ function sn_lanes_read( $sql ) {
 	if ( ! is_array( $got ) ) {
 		return 'read_failed';
 	}
-	return function_exists( 'sn_analytics_last_result_truncated' ) && sn_analytics_last_result_truncated() ? 'truncated' : $got;
+	return sn_analytics_last_result_truncated() ? 'truncated' : $got;
 }
 
 /**

@@ -212,10 +212,6 @@ function sn_analytics_percentiles( $metric, $from, $to, $class = 'human' ) {
 		return is_array( $cached ) ? $cached : null; // '' sentinel → cached failure.
 	}
 
-	if ( ! function_exists( 'sn_analytics_query' ) ) {
-		return null;
-	}
-
 	$m   = $metrics[ $metric ];
 	$ttl = defined( 'SN_ANALYTICS_ROLLUP_TTL' ) ? SN_ANALYTICS_ROLLUP_TTL : ( 15 * 60 );
 

@@ -105,14 +105,14 @@ function snt_schedule_glance_cards( $fragments, $posts ) {
 }
 
 function sn_admin_render_scheduled_content_section() {
-	$fragments = function_exists( 'sn_schedule_all' ) ? sn_schedule_all() : array();
-	$posts     = function_exists( 'sn_schedule_future_posts' ) ? sn_schedule_future_posts() : array();
+	$fragments = sn_schedule_all();
+	$posts     = sn_schedule_future_posts();
 	$total     = count( $fragments ) + count( $posts );
 
 	// Glance hero (v6.45.0): total / fragments / future posts — first-glance over
 	// the full-width table (the leaf is marked 'wide'). Only when there is content;
 	// the empty path keeps its friendly empty row below.
-	if ( $total > 0 && function_exists( 'sn_admin_glance_grid' ) ) {
+	if ( $total > 0 ) {
 		echo '<section aria-label="Scheduled content at a glance">';
 		sn_admin_glance_grid( snt_schedule_glance_cards( $fragments, $posts ) );
 		echo '</section>';
@@ -136,9 +136,7 @@ function sn_admin_render_scheduled_content_section() {
 	// container's until === new container's from, same host). Rendered above
 	// the flat table so the one-operation view leads; the underlying two rows
 	// stay listed below (they carry the per-row detail + individual ops).
-	if ( function_exists( 'sn_schedule_swap_pairs' ) ) {
-		sn_admin_render_schedule_swaps( sn_schedule_swap_pairs( $fragments ) );
-	}
+	sn_admin_render_schedule_swaps( sn_schedule_swap_pairs( $fragments ) );
 
 	echo '<p class="sn-field-helper">' . esc_html__( 'Hand-authored content scheduled to reveal or hide on a date (signal-noise/scheduled blocks), plus WordPress posts and pages waiting to auto-publish. Times shown in the site timezone.', 'signal-and-noise-tools' ) . '</p>';
 
@@ -575,9 +573,7 @@ function sn_handle_schedule_run_now( array $post ) {
 	if ( $row_id <= 0 ) {
 		return 'schedule_invalid';
 	}
-	if ( function_exists( 'sn_schedule_fire' ) ) {
-		sn_schedule_fire( $row_id );
-	}
+	sn_schedule_fire( $row_id );
 	return 'schedule_fired';
 }
 
@@ -595,15 +591,13 @@ function sn_handle_schedule_repurge( array $post ) {
 		return 'schedule_invalid';
 	}
 
-	$row = function_exists( 'sn_schedule_get' ) ? sn_schedule_get( $row_id ) : null;
+	$row = sn_schedule_get( $row_id );
 	if ( ! is_array( $row ) ) {
 		return 'schedule_invalid';
 	}
 
 	$urls = (array) json_decode( (string) ( $row['purge_urls'] ?? '' ), true );
-	if ( function_exists( 'sn_schedule_purge_urls' ) ) {
-		sn_schedule_purge_urls( $urls );
-	}
+	sn_schedule_purge_urls( $urls );
 	return 'schedule_repurged';
 }
 
@@ -620,7 +614,7 @@ function sn_handle_schedule_repurge( array $post ) {
 function sn_handle_schedule_swap_run_now( array $post ) {
 	$hide_id = isset( $post['hide_id'] ) ? (int) $post['hide_id'] : 0;
 	$show_id = isset( $post['show_id'] ) ? (int) $post['show_id'] : 0;
-	if ( $hide_id <= 0 || $show_id <= 0 || ! function_exists( 'sn_schedule_swap_run' ) ) {
+	if ( $hide_id <= 0 || $show_id <= 0 ) {
 		return 'schedule_invalid';
 	}
 	return sn_schedule_swap_run( $hide_id, $show_id ) ? 'schedule_swap_fired' : 'schedule_invalid';

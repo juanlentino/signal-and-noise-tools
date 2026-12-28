@@ -73,7 +73,7 @@ function sn_agent_ard_entry( $ns, $name, $label, $type, $url, $queries ) {
 
 /** @return string The bare host, used in both the URN and the did:web. */
 function sn_agent_ard_host() {
-	$home = function_exists( 'home_url' ) ? (string) home_url() : '';
+	$home = (string) home_url();
 	$host = (string) wp_parse_url( $home, PHP_URL_HOST );
 	return '' !== $host ? $host : 'juanlentino.com';
 }
@@ -90,7 +90,7 @@ function sn_agent_ard_host() {
  * @return array<string,mixed>
  */
 function sn_agent_ard_manifest() {
-	$home = function_exists( 'home_url' ) ? (string) home_url() : '';
+	$home = (string) home_url();
 	$host = sn_agent_ard_host();
 
 	$entries = array(
@@ -169,7 +169,7 @@ function sn_agent_ard_manifest() {
 	return array(
 		'specVersion' => SN_AGENT_ARD_SPEC_VERSION,
 		'host'        => array(
-			'displayName' => function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'name' ) : 'Juan Lentino',
+			'displayName' => (string) get_bloginfo( 'name' ),
 			// The site's real did:web — it resolves at /.well-known/did.json.
 			'identifier'  => 'did:web:' . $host,
 		),
@@ -205,7 +205,7 @@ function sn_agent_ard_maybe_serve() {
  * @return array<int,array<string,string>>
  */
 function sn_agent_advertise_ard_surface( $surfaces ) {
-	$home = function_exists( 'home_url' ) ? (string) home_url() : '';
+	$home = (string) home_url();
 	$surfaces[] = array(
 		'type'        => 'ard',
 		'url'         => $home . SN_AGENT_ARD_PATH,

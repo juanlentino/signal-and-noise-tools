@@ -56,7 +56,7 @@ function machine_readers_analytics_links() {
  * @return string
  */
 function machine_readers_hero_html( array $d ) {
-	$pills = function_exists( '\snt_mr_sensor_pills' ) ? \snt_mr_sensor_pills( $d['info'], $d['status'], $d['result'] ) : array();
+	$pills = \snt_mr_sensor_pills( $d['info'], $d['status'], $d['result'] );
 	$out   = '<p class="snt-hint">' . \snt_kit_esc( __( 'Edge sensor → Analytics Engine → S&N Analytics. Presence checks only, secret values are never shown. Who reads, for what, and how each count is known are read in S&N Analytics.', 'signal-and-noise-tools' ) ) . '</p>';
 	return \snt_kit_section( __( 'Sensor status', 'signal-and-noise-tools' ), $out . machine_readers_pills_html( $pills, machine_readers_analytics_links() ) );
 }

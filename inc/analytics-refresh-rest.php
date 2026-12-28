@@ -83,7 +83,7 @@ function sn_analytics_refresh_run( $request ) {
 	// Worker 2.2.0: exact page-view counts ride the poke (inc/analytics-exact.php).
 	// Validated now, held in memory, classified after the response; '{}' holds nothing.
 	$body  = $request->get_json_params();
-	$exact = is_array( $body ) && function_exists( 'sn_analytics_exact_validate' ) ? sn_analytics_exact_validate( $body['exact'] ?? null ) : null;
+	$exact = is_array( $body ) ? sn_analytics_exact_validate( $body['exact'] ?? null ) : null;
 	if ( null !== $exact ) {
 		sn_analytics_exact_pending( $exact );
 	}
@@ -101,12 +101,8 @@ function sn_analytics_refresh_after_response() {
 		fastcgi_finish_request();
 	}
 	ignore_user_abort( true ); // a client that hung up must not stop a half-written rollup.
-	if ( function_exists( 'sn_analytics_run_rollup' ) ) {
-		sn_analytics_run_rollup();
-	}
-	if ( function_exists( 'sn_analytics_realtime_refresh' ) ) {
-		sn_analytics_realtime_refresh();
-	}
+	sn_analytics_run_rollup();
+	sn_analytics_realtime_refresh();
 	if ( function_exists( 'sn_analytics_exact_ingest' ) ) {
 		sn_analytics_exact_ingest();
 	}

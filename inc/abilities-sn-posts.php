@@ -53,10 +53,6 @@ const SNT_SN_POSTS_MAX_CAP     = 100;
 const SNT_SN_POSTS_MAX_DOSSIER_IDS = 5; // `max` clamps silently to this ceiling — not a reject (only include_content's cap rejects).
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/sn-posts', array(
 		'label'               => 'List or fetch corpus posts (consolidated)',
 		'description'         => 'Consolidated post query, absorbing list-posts (metadata), get-post-content (bodies) and note-dossier (the per-note dossier) into one record: each is an opt-in FIELD, not a different shape. scope selects the target set: {kind:"all"} (default) walks every non-trash post of scope.post_type (default "post"); {kind:"post_ids", post_ids:[...]} fetches a bounded ID set, unknown/trashed IDs reported in `missing` rather than silently dropped; {kind:"modified_since", modified_since:"<date>"} walks posts modified at/after that date, newest-modified first; {kind:"post_type", post_type:"<type>"} walks one specific registered+public type. include_content:true attaches full post_content per row but is REJECTED (422, never silently truncated) when the resolved scope exceeds 20 posts — narrow the scope instead. status:[\'future\',...] narrows to those post statuses (publish/future/draft/pending/private; default all five) and is applied BEFORE pagination, so count and cursor describe the set actually returned. fields:[\'post_date\',...] returns only those row keys - post_id is ALWAYS included whether asked for or not, because a row nobody can identify is not a smaller answer. An unknown field name is a 422 naming it and listing the valid ones, never a silently full row. \'content\' is selectable only with include_content:true. include_dossier:true attaches the full note dossier per row and REQUIRES scope.kind \"post_ids\" (a dossier is several subsystem reads per post, so it is not available across a corpus walk); it is capped at 5 posts and REJECTS (422) above that rather than truncating, and \'dossier\' is selectable in fields only with include_dossier:true. dossier_days in {7,30,90} (default 30) sets the window for its analytics tiles; Search Console keeps its own. A dossier that cannot be composed arrives as an error block ON the row, never omitted. seo_title, meta_description and og_card_title (the search surfaces sn-apply\'s surfaces type writes) are row keys under every scope, outside include_content\'s cap, read through the same accessor as that type\'s dry-run `before`; an unset one is "", never omitted or null. include_surface_checks:true attaches surface_checks per row: meta_description and seo_title each as {length, status} with status ok, short, long or empty, graded by sn-validate\'s description guideline range and the search-title health check\'s ceiling (seo_title has no floor, so it is never short). Informational only; \'surface_checks\' is selectable in fields only with that flag. Paginated via an opaque cursor (max default/cap 100 per page); the post_ids scope always returns its whole bounded set in one page. Same visibility as list-posts/get-post-content: all five non-trash statuses (publish/future/draft/pending/private) across registered public types, gated by manage_options + the MCP door\'s own auth.',
@@ -252,9 +248,7 @@ function snt_sn_posts_resolve_post_ids( $scope, $include_content, $fields = null
 			// A dossier that cannot be composed is reported as an error block on
 			// the row, never omitted and never a zero: a row silently missing its
 			// dossier reads as "nothing to say", which is the one thing it is not.
-			$dossier = function_exists( 'snt_ability_note_dossier' )
-				? snt_ability_note_dossier( array( 'post_id' => (int) $id, 'days' => (int) $dossier_days ) )
-				: new WP_Error( 'snt_dossier_unavailable', __( 'Note-dossier ability not loaded.', 'signal-and-noise-tools' ) );
+			$dossier = snt_ability_note_dossier( array( 'post_id' => (int) $id, 'days' => (int) $dossier_days ) );
 			$row['dossier'] = is_wp_error( $dossier )
 				? array( 'error' => $dossier->get_error_code(), 'message' => $dossier->get_error_message() )
 				: $dossier;
@@ -513,10 +507,6 @@ function snt_sn_posts_project( array $row, $fields ) {
 }
 
 function snt_ability_sn_posts( $input ) {
-	if ( ! function_exists( 'snt_corpus_page' ) || ! function_exists( 'snt_corpus_post_row' ) || ! function_exists( 'snt_corpus_post_type_allowed' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
-
 	$input = is_array( $input ) ? $input : array();
 	$scope = is_array( $input['scope'] ?? null ) ? $input['scope'] : array();
 	$kind  = isset( $scope['kind'] ) ? (string) $scope['kind'] : 'all';
@@ -532,7 +522,7 @@ function snt_ability_sn_posts( $input ) {
 	$include_surface_checks = ! empty( $input['include_surface_checks'] );
 	// The checks read thresholds owned by two later-loaded files; refuse by
 	// name rather than grade against a missing constant.
-	if ( $include_surface_checks && ( ! defined( 'SNT_SN_VALIDATE_META_DESC_SOFT_MIN' ) || ! defined( 'SN_HEALTH_SEARCH_TITLE_MAX' ) || ! function_exists( 'sn_health_search_title_length' ) ) ) {
+	if ( $include_surface_checks && ( ! defined( 'SNT_SN_VALIDATE_META_DESC_SOFT_MIN' ) || ! defined( 'SN_HEALTH_SEARCH_TITLE_MAX' ) ) ) {
 		return new WP_Error( 'snt_helper_unavailable', __( 'Surface check thresholds not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
 	}
 

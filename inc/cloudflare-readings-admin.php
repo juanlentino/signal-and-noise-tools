@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array<string,mixed>|null
  */
 function sn_cf_readings_record() {
-	return function_exists( 'sn_cf_monitor_read' ) ? sn_cf_monitor_read() : null;
+	return sn_cf_monitor_read();
 }
 
 /**
@@ -60,16 +60,14 @@ function sn_cf_edge_card_render() {
 	echo '<div class="sn-fieldset sn-fieldset--wide"><h2 class="sn-fieldset-h">Edge, 7 days</h2>';
 	if ( ! empty( $z['available'] ) ) {
 		$tt = (array) $z['totals'];
-		if ( function_exists( 'sn_admin_glance_grid' ) ) {
-			sn_admin_glance_grid( array(
-				array( 'label' => 'Requests, 7 days', 'value' => number_format_i18n( (int) $tt['requests'] ) ),
-				array( 'label' => 'Served from cache', 'value' => null === ( $tt['cache_share'] ?? null ) ? __( 'not read', 'signal-and-noise-tools' ) : number_format_i18n( (float) $tt['cache_share'], 1 ) . '%' ),
-				array( 'label' => 'Bytes', 'value' => size_format( (int) $tt['bytes'] ) ),
-				array( 'label' => 'Threats', 'value' => number_format_i18n( (int) $tt['threats'] ) ),
-				// The native tile's toned caption, in the same words (2026-10-12).
-				array( 'label' => '5xx at the edge', 'value' => number_format_i18n( (int) $tt['status_5xx'] ), 'pill' => (int) $tt['status_5xx'] > 0 ? array( 'kind' => 'warn', 'text' => __( 'needs a look', 'signal-and-noise-tools' ) ) : null ),
-			) );
-		}
+		sn_admin_glance_grid( array(
+			array( 'label' => 'Requests, 7 days', 'value' => number_format_i18n( (int) $tt['requests'] ) ),
+			array( 'label' => 'Served from cache', 'value' => null === ( $tt['cache_share'] ?? null ) ? __( 'not read', 'signal-and-noise-tools' ) : number_format_i18n( (float) $tt['cache_share'], 1 ) . '%' ),
+			array( 'label' => 'Bytes', 'value' => size_format( (int) $tt['bytes'] ) ),
+			array( 'label' => 'Threats', 'value' => number_format_i18n( (int) $tt['threats'] ) ),
+			// The native tile's toned caption, in the same words (2026-10-12).
+			array( 'label' => '5xx at the edge', 'value' => number_format_i18n( (int) $tt['status_5xx'] ), 'pill' => (int) $tt['status_5xx'] > 0 ? array( 'kind' => 'warn', 'text' => __( 'needs a look', 'signal-and-noise-tools' ) ) : null ),
+		) );
 		$codes = (array) ( $tt['status_5xx_codes'] ?? array() );
 		if ( array() !== $codes ) {
 			// 2026-10-16 (owner: an unlabeled wall of codes): the columns say what they are.
@@ -80,7 +78,7 @@ function sn_cf_edge_card_render() {
 			echo '</tbody></table>';
 		}
 	} elseif ( ! empty( $z['needs_permission'] ) ) {
-		wp_admin_notice( esc_html( 'Zone analytics: ' . ( function_exists( 'sn_cf_monitor_permission_hint' ) ? sn_cf_monitor_permission_hint() : '' ) ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
+		wp_admin_notice( esc_html( 'Zone analytics: ' . sn_cf_monitor_permission_hint() ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
 	} else {
 		wp_admin_notice( esc_html( 'Zone analytics could not be read: ' . (string) ( $z['error'] ?? '' ) ), array( 'type' => 'error', 'additional_classes' => array( 'inline' ) ) );
 	}
@@ -115,12 +113,12 @@ function sn_admin_firewall_render() {
 		if ( ! empty( $f['top_rules'] ) ) {
 			echo '<h3 class="sn-fieldset-h">Top rules</h3><table class="widefat striped"><thead><tr><th>Rule</th><th>Action</th><th>Events</th></tr></thead><tbody>';
 			foreach ( (array) $f['top_rules'] as $r ) {
-				$name = function_exists( 'sn_cf_posture_rule_name' ) ? sn_cf_posture_rule_name( (string) $r['rule'] ) : ''; // 15.4.0: by name when the ruleset was read.
+				$name = sn_cf_posture_rule_name( (string) $r['rule'] ); // 15.4.0: by name when the ruleset was read.
 				echo '<tr><td' . ( '' !== $name ? '' : ' class="sn-mono"' ) . '>' . esc_html( '' !== $name ? $name : ( trim( (string) $r['source'] . ' ' . (string) $r['rule'] ) ?: '(unnamed)' ) ) . '</td><td>' . esc_html( sn_cf_action_word( (string) $r['action'] ) ) . '</td><td>' . esc_html( number_format_i18n( (int) $r['count'] ) ) . '</td></tr>';
 			}
 			echo '</tbody></table>';
 		}
-		$log = function_exists( 'sn_cf_firewall_events_read' ) ? sn_cf_firewall_events_read() : null;
+		$log = sn_cf_firewall_events_read();
 		if ( is_array( $log ) && ! empty( $log['available'] ) && array() !== (array) $log['rows'] ) {
 			foreach ( array( 'clientRequestPath' => 'Top paths acted on', 'clientCountryName' => 'Top countries acted on' ) as $field => $heading ) {
 				echo '<h3 class="sn-fieldset-h">' . esc_html( $heading ) . '</h3><table class="widefat striped"><tbody>';
@@ -138,7 +136,7 @@ function sn_admin_firewall_render() {
 		}
 		echo '</div>';
 	} elseif ( ! empty( $f['needs_permission'] ) ) {
-		wp_admin_notice( esc_html( 'Firewall events: ' . ( function_exists( 'sn_cf_monitor_permission_hint' ) ? sn_cf_monitor_permission_hint( 'firewall' ) : '' ) . ( '' !== (string) ( $f['error'] ?? '' ) ? ' The API said: "' . (string) $f['error'] . '"' : '' ) ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
+		wp_admin_notice( esc_html( 'Firewall events: ' . sn_cf_monitor_permission_hint( 'firewall' ) . ( '' !== (string) ( $f['error'] ?? '' ) ? ' The API said: "' . (string) $f['error'] . '"' : '' ) ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
 	} else {
 		wp_admin_notice( esc_html( 'Firewall events could not be read: ' . (string) ( $f['error'] ?? '' ) ), array( 'type' => 'error', 'additional_classes' => array( 'inline' ) ) );
 	}
@@ -154,9 +152,6 @@ add_action( 'sn_admin_firewall_tab', 'sn_admin_firewall_render' );
  * words (security-firewall.php).
  */
 function sn_admin_firewall_pinning_render() {
-	if ( ! function_exists( 'sn_ssrf_pinning_health' ) || ! function_exists( 'sn_ssrf_pinning_available' ) ) {
-		return;
-	}
 	$last      = get_option( 'sn_ssrf_unpinned_last', null );
 	$last      = is_array( $last ) && ! empty( $last['at'] ) ? $last : null;
 	$available = (bool) sn_ssrf_pinning_available();
@@ -177,9 +172,6 @@ function sn_admin_firewall_pinning_render() {
  * rules by name with their state; a refused read is a notice naming the scope.
  */
 function sn_cf_posture_card_render() {
-	if ( ! function_exists( 'sn_cf_posture_model' ) ) {
-		return;
-	}
 	$m = sn_cf_posture_model();
 	echo '<div class="sn-fieldset sn-fieldset--wide"><h2 class="sn-fieldset-h">Edge posture</h2>';
 	echo '<p class="sn-field-helper">What the edge is set to, read daily with the firewall.</p>';

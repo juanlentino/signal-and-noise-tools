@@ -305,7 +305,7 @@ function sn_admin_flash_messages() {
  * @return array<int,array{line:int,text:string}>|null
  */
 function sn_analytics_funnels_decode_pairs( $suffix ) {
-	if ( ! defined( 'SN_ANALYTICS_FUNNELS_ERR_KINDS' ) || ! function_exists( 'sn_analytics_funnels_kind_message' ) ) {
+	if ( ! defined( 'SN_ANALYTICS_FUNNELS_ERR_KINDS' ) ) {
 		return null; // inc/analytics-sessions.php not loaded on this page — degrade, never fatal.
 	}
 	$kinds = SN_ANALYTICS_FUNNELS_ERR_KINDS;
@@ -377,7 +377,7 @@ function sn_admin_flash_to_notice( $flash ) {
 	// same transport, worked). The genuine no-provider case is handled by the
 	// static 'insights_ai_unavailable' code above; this branch is everything else.
 	if ( 'insights_failed' === $flash ) {
-		$err = function_exists( 'snt_insights_last_error' ) ? snt_insights_last_error() : null;
+		$err = snt_insights_last_error();
 		if ( is_array( $err ) && ! empty( $err['message'] ) ) {
 			$detail = esc_html( substr( (string) $err['message'], 0, 300 ) );
 			if ( ! empty( $err['code'] ) ) {

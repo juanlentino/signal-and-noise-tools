@@ -60,9 +60,6 @@ function sn_handle_bind_mcp_rw_credential( $post ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return 'mcp_rw_bind_invalid';
 	}
-	if ( ! function_exists( 'sn_mcp_set_rw_bound_uuid' ) ) {
-		return 'mcp_rw_bind_invalid';
-	}
 
 	$raw  = isset( $post['sn_mcp_rw_uuid'] ) && is_string( $post['sn_mcp_rw_uuid'] ) ? $post['sn_mcp_rw_uuid'] : '';
 	$uuid = trim( sanitize_text_field( wp_unslash( $raw ) ) );
@@ -72,7 +69,7 @@ function sn_handle_bind_mcp_rw_credential( $post ) {
 		// (sn_mcp_rw_unbind). A Save that posts no credential while one is
 		// bound (the picker resting on an unresolvable binding) is refused,
 		// never an unbind nobody confirmed.
-		if ( empty( $post['sn_mcp_rw_unbind'] ) && function_exists( 'sn_mcp_rw_bound_uuid' ) && '' !== sn_mcp_rw_bound_uuid() ) {
+		if ( empty( $post['sn_mcp_rw_unbind'] ) && '' !== sn_mcp_rw_bound_uuid() ) {
 			return 'mcp_rw_bind_choose';
 		}
 		return ( sn_mcp_set_rw_bound_uuid( '' ) || '' === sn_mcp_rw_bound_uuid() ) ? 'mcp_rw_unbound' : 'mcp_rw_bind_invalid';
@@ -98,9 +95,6 @@ function sn_handle_bind_mcp_rw_credential( $post ) {
  * @return bool
  */
 function sn_mcp_app_password_owned( $uuid ) {
-	if ( ! class_exists( 'WP_Application_Passwords' ) ) {
-		return false;
-	}
 	foreach ( (array) WP_Application_Passwords::get_user_application_passwords( get_current_user_id() ) as $pw ) {
 		if ( is_array( $pw ) && ! empty( $pw['uuid'] ) && hash_equals( (string) $pw['uuid'], (string) $uuid ) ) {
 			return true;
@@ -120,7 +114,7 @@ function sn_mcp_app_password_owned( $uuid ) {
  * @return string Flash code.
  */
 function sn_handle_bind_mcp_read_credential( $post ) {
-	if ( ! current_user_can( 'manage_options' ) || ! function_exists( 'sn_mcp_set_read_bound_uuid' ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
 		return 'mcp_read_bind_invalid';
 	}
 	$raw  = isset( $post['sn_mcp_read_uuid'] ) && is_string( $post['sn_mcp_read_uuid'] ) ? $post['sn_mcp_read_uuid'] : '';
@@ -135,7 +129,7 @@ function sn_handle_bind_mcp_read_credential( $post ) {
 	if ( ! sn_mcp_app_password_owned( $uuid ) ) {
 		return 'mcp_read_bind_invalid';
 	}
-	if ( function_exists( 'sn_mcp_rw_bound_uuid' ) && hash_equals( strtolower( sn_mcp_rw_bound_uuid() ), strtolower( $uuid ) ) ) {
+	if ( hash_equals( strtolower( sn_mcp_rw_bound_uuid() ), strtolower( $uuid ) ) ) {
 		return 'mcp_read_bind_same_as_write';
 	}
 	return ( sn_mcp_set_read_bound_uuid( $uuid ) || strtolower( $uuid ) === sn_mcp_read_bound_uuid() ) ? 'mcp_read_bound' : 'mcp_read_bind_invalid';

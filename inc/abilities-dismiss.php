@@ -27,10 +27,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/dismiss-candidate', array(
 		'label'               => 'Dismiss a scan candidate',
 		'description'         => 'Unified dismiss for scan candidates. surface=block-migrations dismisses an sn-scan block_migrations candidate (candidate_type is the migration_type, e.g. heading-hierarchy-skip); surface=pattern-adoption dismisses a pattern-adoption-scan candidate (candidate_type is the pattern slug, e.g. pull-quote); surface=corpus-integrity dismisses a corpus-integrity-scan finding (candidate_type is the check slug: intra_post_duplication, splice_artifact, or date_coherence). Appends candidate_type:block_fingerprint to the surface\'s dismissed-meta store so the candidate never reappears on subsequent scans. Idempotent — re-dismissing is a no-op.',
@@ -111,24 +107,15 @@ function snt_ability_dismiss_candidate( $input ) {
 	}
 
 	if ( 'block-migrations' === $surface ) {
-		if ( ! function_exists( 'snt_block_migrations_dismiss_impl' ) ) {
-			return new WP_Error( 'snt_helper_unavailable', __( 'Block migrations module not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-		}
 		return snt_block_migrations_dismiss_impl( $post_id, $fingerprint, $type );
 	}
 
 	if ( 'pattern-adoption' === $surface ) {
-		if ( ! function_exists( 'snt_pattern_adoption_dismiss_impl' ) ) {
-			return new WP_Error( 'snt_helper_unavailable', __( 'Pattern-adoption module not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-		}
 		// The pattern-adoption impl's signature is ( post_id, pattern_type, fingerprint ).
 		return snt_pattern_adoption_dismiss_impl( $post_id, $type, $fingerprint );
 	}
 
 	if ( 'corpus-integrity' === $surface ) {
-		if ( ! function_exists( 'snt_corpus_integrity_dismiss_impl' ) ) {
-			return new WP_Error( 'snt_helper_unavailable', __( 'Corpus-integrity module not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-		}
 		// candidate_type carries the check slug (splice_artifact, ...).
 		return snt_corpus_integrity_dismiss_impl( $post_id, $fingerprint, $type );
 	}

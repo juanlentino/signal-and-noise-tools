@@ -25,7 +25,7 @@ function sn_handle_gsc_mark_requested( $post ) {
 	// Only ever an isset() key into the map, never stored or printed unless it
 	// is one: sanitize_text_field() would strip a percent-encoded path's octets.
 	$path = isset( $post['path'] ) && is_string( $post['path'] ) ? (string) wp_unslash( $post['path'] ) : '';
-	if ( ! function_exists( 'snt_gsc_mark_requested' ) || ! snt_gsc_mark_requested( $path, time() ) ) {
+	if ( ! snt_gsc_mark_requested( $path, time() ) ) {
 		return 'gsc_mark_invalid';
 	}
 	sn_indexing_refresh_stored_report();
@@ -41,9 +41,6 @@ function sn_handle_gsc_mark_requested( $post ) {
  */
 function sn_handle_gsc_check_now( $post ) {
 	unset( $post );
-	if ( ! function_exists( 'snt_gsc_check_now' ) ) {
-		return 'gsc_not_ready';
-	}
 	$d         = snt_gsc_coverage_data();
 	$entries   = is_array( $d ) ? (array) ( $d['entries'] ?? array() ) : array();
 	$published = array();

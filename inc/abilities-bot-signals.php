@@ -21,9 +21,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_bot_signals_refresh( $started = null ) {
 	$started = is_float( $started ) ? $started : microtime( true );
-	if ( ! function_exists( 'sn_analytics_query' ) ) {
-		return false;
-	}
 	// Analytics 2.0: across the clean day each generation is read for its side.
 	// A visitor-day lives on one side, so the rows join; the split day's
 	// signal count comes from both and is merged into one day.
@@ -133,7 +130,7 @@ if ( defined( 'SN_ANALYTICS_ROLLUP_DAILY_HOOK' ) ) {
  * @return array|null
  */
 function sn_bot_signals_stored() {
-	$v = function_exists( 'get_option' ) ? get_option( SNT_BOT_SIGNAL_OPTION, null ) : null;
+	$v = get_option( SNT_BOT_SIGNAL_OPTION, null );
 	return is_array( $v ) && isset( $v['cohorts'] ) ? $v : null;
 }
 
@@ -143,7 +140,7 @@ function sn_bot_signals_stored() {
  * @return array
  */
 function snt_ability_bot_signals() {
-	$r = function_exists( 'sn_bot_signals_stored' ) ? sn_bot_signals_stored() : null;
+	$r = sn_bot_signals_stored();
 	return is_array( $r ) ? array( 'measured' => true ) + $r : array( 'measured' => false );
 }
 
@@ -175,9 +172,6 @@ function snt_bot_signals_output_schema() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/bot-signals', array(
 		'label'               => 'Beacon Bot Signals',
 		'description'         => 'Observe-only readout of the beacon bot signals over the last 90 days (since the signals began on 2026-09-29, up to the Analytics Engine retention), per visitor-day that carried them: human.visitor_days (presumed human, not flagged) and human.likely_automated (score = sum of weights of fired bits >= threshold; NOT subtracted from any count), and per cohort (relay, intent, stored_bot, over_cap, hosting) n, fired and rate (percent of that cohort\'s visitor-days) for each signal: webdriver, no_input, ua_mismatch, headless, tz_mismatch. days_present counts UTC days carrying any signal row; truncated means the visitor-day list hit its row limit. measured:false means nothing has been stored yet. Read-only; stored nightly. Read it through sn-status{bot_signals}.',

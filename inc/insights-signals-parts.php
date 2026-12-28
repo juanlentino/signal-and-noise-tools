@@ -79,14 +79,14 @@ function snt_insights_collect_signals() {
 	// views_7d join keep working without the retired Plausible client.
 	$an_to    = gmdate( 'Y-m-d' );
 	$an_from  = gmdate( 'Y-m-d', time() - 6 * DAY_IN_SECONDS ); // inclusive 7-day window
-	$an_pages = function_exists( 'sn_analytics_top_paths' ) ? sn_analytics_top_paths( $an_from, $an_to, 'human', 100 ) : array();
+	$an_pages = sn_analytics_top_paths( $an_from, $an_to, 'human', 100 );
 	$an_pages = is_array( $an_pages ) ? $an_pages : array();
 	// v9.68.1: the dims accessor reports a FAILED read as null — this payload
 	// feeds an AI prompt, so it degrades to [] (the safe prompt shape); the
 	// dashboard surfaces carry the honest read-failure fold instead.
-	$an_sources       = function_exists( 'sn_analytics_top_dimension' ) ? sn_analytics_top_dimension( 'referrer', $an_from, $an_to, 'human', 20 ) : array();
+	$an_sources       = sn_analytics_top_dimension( 'referrer', $an_from, $an_to, 'human', 20 );
 	$out['analytics'] = array(
-		'aggregate' => function_exists( 'sn_analytics_range_totals' ) ? sn_analytics_range_totals( $an_from, $an_to, 'human' ) : array(),
+		'aggregate' => sn_analytics_range_totals( $an_from, $an_to, 'human' ),
 		'pages'     => $an_pages,
 		'sources'   => is_array( $an_sources ) ? $an_sources : array(),
 	);
@@ -155,12 +155,10 @@ function snt_insights_collect_signals() {
 
 			$tags = array();
 			$cats = array();
-			if ( function_exists( 'wp_get_post_terms' ) ) {
-				$tag_terms = wp_get_post_terms( (int) $r->ID, 'post_tag', array( 'fields' => 'names' ) );
-				$cat_terms = wp_get_post_terms( (int) $r->ID, 'category', array( 'fields' => 'names' ) );
-				$tags = is_array( $tag_terms ) ? array_values( $tag_terms ) : array();
-				$cats = is_array( $cat_terms ) ? array_values( $cat_terms ) : array();
-			}
+			$tag_terms = wp_get_post_terms( (int) $r->ID, 'post_tag', array( 'fields' => 'names' ) );
+			$cat_terms = wp_get_post_terms( (int) $r->ID, 'category', array( 'fields' => 'names' ) );
+			$tags = is_array( $tag_terms ) ? array_values( $tag_terms ) : array();
+			$cats = is_array( $cat_terms ) ? array_values( $cat_terms ) : array();
 
 			$permalink = get_permalink( (int) $r->ID );
 			$permalink_path = sn_path_join_key( (string) $permalink ); // v13.57.0: the weave key, same as views_map/search_map.
@@ -213,7 +211,7 @@ function snt_insights_collect_signals() {
 		$excerpt = '';
 		if ( $post && '' === (string) ( $post->post_password ?? '' ) && isset( $post->post_excerpt ) && '' !== trim( (string) $post->post_excerpt ) ) {
 			$excerpt = trim( (string) $post->post_excerpt );
-		} elseif ( function_exists( 'snt_ai_extract_post_text' ) ) {
+		} else {
 			$excerpt = snt_ai_extract_post_text( $pid, SN_INSIGHTS_EXCERPT_WORDS );
 		}
 		if ( '' === $excerpt ) {
@@ -235,31 +233,29 @@ function snt_insights_collect_signals() {
 	// ── 4. Webhook summary ──
 	$wh_count_active = 0;
 	$wh_summary = array();
-	if ( function_exists( 'sn_webhooks_all' ) ) {
-		foreach ( sn_webhooks_all() as $wh ) {
-			if ( ! empty( $wh['enabled'] ) ) {
-				$wh_count_active++;
-			}
-			$wh_id = isset( $wh['id'] ) ? (string) $wh['id'] : '';
-			if ( '' === $wh_id ) { continue; }
-			$log = function_exists( 'sn_webhook_log_read' ) ? sn_webhook_log_read( $wh_id ) : array();
-			if ( empty( $log ) ) { continue; }
-			$success = 0; $total = 0; $last_fired = 0;
-			foreach ( $log as $entry ) {
-				$total++;
-				if ( ! empty( $entry['success'] ) ) { $success++; }
-				if ( isset( $entry['fired_at'] ) && (int) $entry['fired_at'] > $last_fired ) {
-					$last_fired = (int) $entry['fired_at'];
-				}
-			}
-			$wh_summary[ $wh_id ] = array(
-				'name'                       => isset( $wh['name'] ) ? (string) $wh['name'] : $wh_id,
-				'enabled'                    => ! empty( $wh['enabled'] ),
-				'success_rate'               => $total > 0 ? round( $success / $total, 4 ) : 0,
-				'last_attempt_ago_seconds'   => $last_fired > 0 ? ( time() - $last_fired ) : null,
-				'total_attempts_logged'      => $total,
-			);
+	foreach ( sn_webhooks_all() as $wh ) {
+		if ( ! empty( $wh['enabled'] ) ) {
+			$wh_count_active++;
 		}
+		$wh_id = isset( $wh['id'] ) ? (string) $wh['id'] : '';
+		if ( '' === $wh_id ) { continue; }
+		$log = sn_webhook_log_read( $wh_id );
+		if ( empty( $log ) ) { continue; }
+		$success = 0; $total = 0; $last_fired = 0;
+		foreach ( $log as $entry ) {
+			$total++;
+			if ( ! empty( $entry['success'] ) ) { $success++; }
+			if ( isset( $entry['fired_at'] ) && (int) $entry['fired_at'] > $last_fired ) {
+				$last_fired = (int) $entry['fired_at'];
+			}
+		}
+		$wh_summary[ $wh_id ] = array(
+			'name'                       => isset( $wh['name'] ) ? (string) $wh['name'] : $wh_id,
+			'enabled'                    => ! empty( $wh['enabled'] ),
+			'success_rate'               => $total > 0 ? round( $success / $total, 4 ) : 0,
+			'last_attempt_ago_seconds'   => $last_fired > 0 ? ( time() - $last_fired ) : null,
+			'total_attempts_logged'      => $total,
+		);
 	}
 	$out['webhooks'] = array(
 		'total_active'              => $wh_count_active,

@@ -227,7 +227,7 @@ function sn_health_cf_waf_abilities_probe() {
 	// enforces it. A rule that is disabled is the rule NOT in force, whatever
 	// the log or the outside monitor last saw. No ruleset read (scope missing,
 	// never run) falls through to the log, then to the outside witness.
-	if ( function_exists( 'sn_cf_posture_read' ) && function_exists( 'sn_cf_posture_abilities_rule' ) ) {
+	if ( function_exists( 'sn_cf_posture_read' ) ) {
 		$posture = sn_cf_posture_read();
 		if ( is_array( $posture ) && ! empty( $posture['rules']['available'] ) && (int) ( $posture['fetched_at'] ?? 0 ) > time() - 2 * DAY_IN_SECONDS ) {
 			$rule = sn_cf_posture_abilities_rule( $posture );
@@ -260,9 +260,6 @@ function sn_health_cf_waf_abilities_probe() {
 		}
 	}
 
-	if ( ! function_exists( 'sn_uptime_status_configured' ) || ! function_exists( 'sn_uptime_status_api_get' ) ) {
-		return $unknown( 'the Better Stack module is not loaded.' );
-	}
 	if ( ! sn_uptime_status_configured() ) {
 		return $unknown( 'no Better Stack API token is configured (Uptime settings); ' . $how_to );
 	}

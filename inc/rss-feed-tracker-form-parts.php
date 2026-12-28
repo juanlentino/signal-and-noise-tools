@@ -204,7 +204,7 @@ function sn_rss_tracker_landing() {
 	$tab = isset( $_REQUEST['tab'] ) && is_string( $_REQUEST['tab'] ) ? wp_unslash( $_REQUEST['tab'] ) : '';
 	$sub = isset( $_REQUEST['sub'] ) && is_string( $_REQUEST['sub'] ) ? wp_unslash( $_REQUEST['sub'] ) : '';
 	// phpcs:enable
-	if ( '' === $tab || '' === $sub || ! function_exists( 'sn_admin_post_redirect_target' ) || ! function_exists( 'sn_admin_top_tabs' ) ) {
+	if ( '' === $tab || '' === $sub ) {
 		return $home;
 	}
 	$target = sn_admin_post_redirect_target( $tab, $sub );

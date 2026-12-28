@@ -14,14 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The section, '' when the push module is not loaded.
+ * The section.
  *
  * @return string
  */
 function provenance_archive_html() {
-	if ( ! function_exists( 'sn_archive_existing_status_line' ) || ! function_exists( 'snt_watch_ripe_archive_push' ) ) {
-		return '';
-	}
 	$watch      = \snt_watch_ripe_archive_push( array(), time() );
 	$run        = (array) get_option( SN_ARCHIVE_EXISTING_OPT, array() );
 	$pending    = count( \sn_archive_existing_pending() );

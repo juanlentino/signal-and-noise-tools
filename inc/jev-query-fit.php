@@ -30,7 +30,7 @@ const SN_JEV_FIT_STRAY_BELOW     = 0.5; // level zero, near enough
 
 /** Ready when Jev has a key and Search Console has a property. */
 function sn_jev_fit_is_ready() {
-	return function_exists( 'sn_jev_is_ready' ) && sn_jev_is_ready() && function_exists( 'snt_gsc_sync_is_ready' ) && snt_gsc_sync_is_ready();
+	return sn_jev_is_ready() && snt_gsc_sync_is_ready();
 }
 
 /**
@@ -78,7 +78,7 @@ function sn_jev_fit_state( $post, array $queries ) {
 	};
 	$content = preg_replace( '/<!--.*?-->/s', '', strip_shortcodes( (string) ( $post->post_content ?? '' ) ) );
 	$opening = $plain( $content );
-	$opening = function_exists( 'mb_substr' ) ? mb_substr( $opening, 0, SN_JEV_FIT_OPENING, 'UTF-8' ) : substr( $opening, 0, SN_JEV_FIT_OPENING );
+	$opening = mb_substr( $opening, 0, SN_JEV_FIT_OPENING, 'UTF-8' );
 	$q       = array();
 	foreach ( array_values( $queries ) as $i => $row ) {
 		$q[ 'q' . ( $i + 1 ) ] = (string) $row['query'];

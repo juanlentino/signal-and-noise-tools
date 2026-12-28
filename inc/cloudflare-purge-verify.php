@@ -295,7 +295,7 @@ function snt_cf_freshness_phrase( $last, $last_time, $now ) {
 		// stamp is a broken clock, not a fresh purge.
 		return __( 'no timing recorded', 'signal-and-noise-tools' );
 	}
-	$ago = function_exists( 'human_time_diff' ) ? human_time_diff( $last_time, $now ) : ( $now - $last_time ) . 's';
+	$ago = human_time_diff( $last_time, $now );
 
 	if ( 'stale' === (string) $last ) {
 		/* translators: %s: human-readable age of the verdict, e.g. "4 mins" */

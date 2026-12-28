@@ -16,7 +16,7 @@ function sn_jev_status_shape( $data, $ready ) {
 	if ( ! is_array( $data ) ) {
 		return array( 'ok' => true, 'source' => 'typesafe-jev', 'ready' => (bool) $ready, 'synced' => false, 'synced_at' => 0, 'model' => '', 'judged' => 0, 'unsure' => 0, 'findings' => array(), 'usage' => null, 'last_error' => '', 'note' => $ready ? 'A key is stored; the first daily pass has not run.' : SN_JEV_NOT_READY );
 	}
-	$j = function_exists( 'sn_health_jev_notes_judge' ) ? sn_health_jev_notes_judge( $data['notes'] ?? array() ) : array( 'findings' => array(), 'unsure' => 0, 'judged' => 0 );
+	$j = sn_health_jev_notes_judge( $data['notes'] ?? array() );
 	return array(
 		'ok'         => true,
 		'source'     => 'typesafe-jev',
@@ -58,13 +58,10 @@ function sn_jev_notes_readings( $notes ) {
 }
 
 function snt_ability_jev_notes( $input = array() ) {
-	return sn_jev_status_shape( function_exists( 'sn_jev_data' ) ? sn_jev_data() : null, function_exists( 'sn_jev_is_ready' ) && sn_jev_is_ready() );
+	return sn_jev_status_shape( sn_jev_data(), sn_jev_is_ready() );
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/jev-notes', array(
 		'label'               => 'Jev over the notes: the stored pass',
 		'description'         => 'What TypeSafe\'s Jev judged about each published and scheduled note in the last daily pass (search title as a query, description as a summary, opening naming the subject), the findings above the confidence floor, the count below it, and the pass\'s own usage. Read-only; nothing here calls Jev.',
@@ -89,11 +86,8 @@ add_action( 'wp_abilities_api_init', function () {
  * rubric change is read in minutes, not a day.
  */
 function snt_ability_jev_pass_now( $input = array() ) {
-	if ( ! function_exists( 'sn_jev_sync' ) ) {
-		return array( 'ok' => false, 'error' => 'unavailable' );
-	}
 	$r = sn_jev_sync();
-	$d = function_exists( 'sn_jev_data' ) ? sn_jev_data() : null;
+	$d = sn_jev_data();
 	return array(
 		'ok'     => (bool) $r['ok'],
 		'judged' => (int) $r['judged'],
@@ -104,9 +98,6 @@ function snt_ability_jev_pass_now( $input = array() ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/jev-pass-now', array(
 		'label'               => 'Run the Jev pass now',
 		'description'         => 'Runs the daily Jev pass over every published and scheduled note now (one request per note, a refused key stops after one, a failed request keeps the note\'s previous verdict) and returns judged, failed and the pass\'s usage. Idempotent: the same notes produce the same stored verdicts; the cost is a fifth of a cent.',
@@ -131,19 +122,16 @@ function snt_ability_jev_collision_check( $input = array() ) {
 	if ( $id <= 0 ) {
 		return array( 'ok' => false, 'error' => 'post_id required' );
 	}
-	if ( ! function_exists( 'sn_jev_collision_check' ) ) {
-		return array( 'ok' => false, 'error' => 'unavailable' );
-	}
 	$r = sn_jev_collision_check( $id, ! empty( $input['force'] ) );
 	return array_merge( array( 'ok' => empty( $r['error'] ) ), $r );
 }
 
 function snt_ability_jev_lane_map( $input = array() ) {
-	return function_exists( 'sn_jev_lane_map' ) ? sn_jev_lane_map() : array( 'ok' => false, 'error' => 'unavailable' );
+	return sn_jev_lane_map();
 }
 
 function snt_ability_jev_lanes( $input = array() ) {
-	$d = function_exists( 'sn_jev_lanes' ) ? sn_jev_lanes() : null;
+	$d = sn_jev_lanes();
 	if ( null === $d ) {
 		return array( 'ok' => true, 'mapped' => false, 'at' => 0, 'judged' => 0, 'pairs' => array(), 'note' => 'No lane map yet; run jev-lane-map.' );
 	}
@@ -151,9 +139,6 @@ function snt_ability_jev_lanes( $input = array() ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$rw = array( 'show_in_rest' => true, 'mcp' => array( 'public' => false, 'type' => 'tool' ), 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ) );
 	wp_register_ability( 'signal-noise/jev-collision-check', array(
 		'label'               => 'Jev: does this draft re-argue a published note?',
@@ -192,11 +177,11 @@ add_action( 'wp_abilities_api_init', function () {
 
 /** 16.5.0: query-to-page fit. `jev-fit-now` (WRITE, rw door) runs the pass; `jev-query-fit` (READ) hands the two lists out. */
 function snt_ability_jev_fit_now( $input = array() ) {
-	return function_exists( 'sn_jev_fit_sync' ) ? sn_jev_fit_sync() : array( 'ok' => false, 'error' => 'unavailable' );
+	return sn_jev_fit_sync();
 }
 
 function snt_ability_jev_query_fit( $input = array() ) {
-	$d = function_exists( 'sn_jev_fit_data' ) ? sn_jev_fit_data() : null;
+	$d = sn_jev_fit_data();
 	if ( null === $d || empty( $d['synced_at'] ) ) {
 		return array( 'ok' => true, 'judged' => false, 'at' => 0, 'gaps' => array(), 'stray' => array(), 'note' => 'No fit pass yet; run jev-fit-now.' );
 	}
@@ -205,9 +190,6 @@ function snt_ability_jev_query_fit( $input = array() ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/jev-fit-now', array(
 		'label'               => 'Jev: judge the queries Google sends to each note, now',
 		'description'         => 'One Search Console read (page × query, the 28-day window), then one Jev request per note that has queries with 5 or more impressions (top eight per note), one Score per query: does the note answer it (2), touch it (1), or did the query land on vocabulary (0). Stores the pass; the weekly hook runs the same. About forty requests; a cent at most.',
@@ -234,18 +216,12 @@ add_action( 'wp_abilities_api_init', function () {
 
 /** 16.6.0: the Jev meter (READ). This cycle's spend per feature, from the site's own priced ledger. */
 function snt_ability_jev_meter( $input = array() ) {
-	if ( ! function_exists( 'sn_jev_meter_reading' ) ) {
-		return array( 'ok' => false, 'error' => 'unavailable' );
-	}
 	$r = sn_jev_meter_reading();
 	$r['by_feature'] = (object) ( $r['by_feature'] ?? array() ); // an empty cycle is {} at the door, never []
-	return array_merge( array( 'ok' => true, 'ready' => function_exists( 'sn_jev_is_ready' ) && sn_jev_is_ready(), 'price_per_m_input' => SN_JEV_PRICE_PER_M_INPUT ), $r, array( 'note' => 'USD from the tokens each answer reports, priced at the pinned rate; cached requests hit the connector\'s one-hour cache and cost nothing. The cycle runs from the credit day. Nothing is projected; the TypeSafe console is the bill.' ) );
+	return array_merge( array( 'ok' => true, 'ready' => sn_jev_is_ready(), 'price_per_m_input' => SN_JEV_PRICE_PER_M_INPUT ), $r, array( 'note' => 'USD from the tokens each answer reports, priced at the pinned rate; cached requests hit the connector\'s one-hour cache and cost nothing. The cycle runs from the credit day. Nothing is projected; the TypeSafe console is the bill.' ) );
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/jev-meter', array(
 		'label'               => 'Jev: this cycle\'s spend, by feature',
 		'description'         => 'The site\'s own priced ledger of Jev use: requests, cached hits, failures, input tokens and USD per feature (notes, collision, lane_map, fit) for the current credit cycle, with the credit, the remaining amount and the days left. Priced from reported tokens at the pinned rate; never projected. Read-only.',
@@ -265,19 +241,16 @@ function snt_ability_jev_tells_check( $input = array() ) {
 	if ( $id <= 0 ) {
 		return array( 'ok' => false, 'error' => 'post_id required' );
 	}
-	if ( ! function_exists( 'sn_jev_tells_check' ) ) {
-		return array( 'ok' => false, 'error' => 'unavailable' );
-	}
 	$r = sn_jev_tells_check( $id, ! empty( $input['force'] ) );
 	return array_merge( array( 'ok' => empty( $r['error'] ) ), $r );
 }
 
 function snt_ability_jev_tells_pass( $input = array() ) {
-	return function_exists( 'sn_jev_tells_pass' ) ? sn_jev_tells_pass() : array( 'ok' => false, 'error' => 'unavailable' );
+	return sn_jev_tells_pass();
 }
 
 function snt_ability_jev_tells( $input = array() ) {
-	$d = function_exists( 'sn_jev_tells_data' ) ? sn_jev_tells_data() : null;
+	$d = sn_jev_tells_data();
 	if ( null === $d ) {
 		return array( 'ok' => true, 'judged' => false, 'at' => 0, 'notes' => new stdClass(), 'note' => 'No anti-tell pass yet; run jev-tells-pass.' );
 	}
@@ -291,9 +264,6 @@ function snt_ability_jev_tells( $input = array() ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$rw = array( 'show_in_rest' => true, 'mcp' => array( 'public' => true, 'type' => 'tool' ), 'annotations' => array( 'readonly' => false, 'destructive' => false, 'idempotent' => true ) );
 	wp_register_ability( 'signal-noise/jev-tells-check', array(
 		'label'               => 'Jev: the anti-tell pass on one note, now',
@@ -332,11 +302,11 @@ add_action( 'wp_abilities_api_init', function () {
 
 /** 16.8.0: tag fit. `jev-tags-now` (WRITE) runs the pass; `jev-tags` (READ) hands the stored pass out. */
 function snt_ability_jev_tags_now( $input = array() ) {
-	return function_exists( 'sn_jev_tags_sync' ) ? sn_jev_tags_sync() : array( 'ok' => false, 'error' => 'unavailable' );
+	return sn_jev_tags_sync();
 }
 
 function snt_ability_jev_tags( $input = array() ) {
-	$d = function_exists( 'sn_jev_tags_data' ) ? sn_jev_tags_data() : null;
+	$d = sn_jev_tags_data();
 	if ( null === $d ) {
 		return array( 'ok' => true, 'judged' => false, 'at' => 0, 'notes' => new stdClass(), 'by_tag' => array(), 'note' => 'No tag-fit pass yet; run jev-tags-now.' );
 	}
@@ -351,9 +321,6 @@ function snt_ability_jev_tags( $input = array() ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/jev-tags-now', array(
 		'label'               => 'Jev: read every note against its tags, now',
 		'description'         => 'One request per published or scheduled note that carries tags: one Score per attached tag (does the note touch what the tag names, so a reader browsing the tag would find it relevant: 0 the subject is absent, attached for reach; 1 touches it; 2 is about it), the tag descriptions as the state. Stores the pass; the weekly hook runs the same. About seventy requests; under a cent.',

@@ -49,13 +49,13 @@ function snt_ml_reader_verification_split( array $rows, $family, $from, $to ) {
 		$series  = snt_mr_daily_series( $sub, $family, $vfrom, $to );
 		$values  = array_map( static fn( $r ) => (int) $r['views'], $series );
 		$present = count( array_filter( $values ) );
-		$median  = ( $values && function_exists( 'sn_analytics_stat_median' ) ) ? sn_analytics_stat_median( $values ) : null;
+		$median  = ( $values ) ? sn_analytics_stat_median( $values ) : null;
 		$entry   = array(
 			'total'        => array_sum( $values ),
 			'days_present' => $present,
 			'baseline'     => array(
 				'median' => $median,
-				'mad'    => ( null !== $median && function_exists( 'sn_analytics_stat_mad' ) ) ? sn_analytics_stat_mad( $values, $median ) : null,
+				'mad'    => ( null !== $median ) ? sn_analytics_stat_mad( $values, $median ) : null,
 			),
 			'signals'      => array(),
 		);

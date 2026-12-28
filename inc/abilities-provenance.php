@@ -60,7 +60,7 @@ function snt_prov_anchor_overview() {
 		// change class. Absent or unknown counts as unclassified.
 		'change_classes' => defined( 'SN_PROV_CHANGE_CLASSES' ) ? array_fill_keys( SN_PROV_CHANGE_CLASSES, 0 ) : array(),
 	);
-	if ( ! function_exists( 'get_posts' ) || ! function_exists( 'sn_prov_get_chain' ) || ! defined( 'SN_PROV_UID_META' ) ) {
+	if ( ! function_exists( 'get_posts' ) || ! defined( 'SN_PROV_UID_META' ) ) {
 		return $out;
 	}
 
@@ -81,7 +81,7 @@ function snt_prov_anchor_overview() {
 		if ( ! is_array( $chain ) || array() === $chain ) {
 			continue;
 		}
-		$type = function_exists( 'get_post_type' ) && 'page' === get_post_type( (int) $post_id ) ? 'page' : 'post';
+		$type = 'page' === get_post_type( (int) $post_id ) ? 'page' : 'post';
 		if ( 'page' === $type ) {
 			$out['pages']['total']++;
 		} else {
@@ -106,7 +106,7 @@ function snt_prov_anchor_overview() {
 			$out['recording'][] = array(
 				'post_id' => (int) $post_id,
 				'type'    => $type,
-				'title'   => function_exists( 'get_the_title' ) ? (string) get_the_title( (int) $post_id ) : '',
+				'title'   => (string) get_the_title( (int) $post_id ),
 				'version' => (int) ( $latest['version'] ?? 0 ),
 			) + snt_prov_beside_payload_fields( $latest );
 			continue;
@@ -115,7 +115,7 @@ function snt_prov_anchor_overview() {
 			$out['pending'][] = array(
 				'post_id'       => (int) $post_id,
 				'type'          => $type,
-				'title'         => function_exists( 'get_the_title' ) ? (string) get_the_title( (int) $post_id ) : '',
+				'title'         => (string) get_the_title( (int) $post_id ),
 				'version'       => (int) ( $latest['version'] ?? 0 ),
 				'bitcoin_txid'  => (string) ( $latest['bitcoin_txid'] ?? '' ),
 				// null, never 0: "no confirmation count recorded" is not
@@ -135,7 +135,7 @@ function snt_prov_anchor_overview() {
  */
 function snt_prov_change_class_of( $entry ) {
 	$class = $entry['change_class'] ?? '';
-	return function_exists( 'sn_prov_change_class_storable' ) && sn_prov_change_class_storable( $class ) ? (string) $class : '';
+	return sn_prov_change_class_storable( $class ) ? (string) $class : '';
 }
 
 /**
@@ -150,7 +150,7 @@ function snt_prov_change_class_of( $entry ) {
 function snt_prov_beside_payload_fields( $entry ) {
 	$class = snt_prov_change_class_of( $entry );
 	$field = '' === $class ? array() : array( 'change_class' => $class );
-	return $field + ( function_exists( 'sn_prov_core_revision_field' ) ? sn_prov_core_revision_field( $entry ) : array() );
+	return $field + sn_prov_core_revision_field( $entry );
 }
 
 /**
@@ -159,10 +159,6 @@ function snt_prov_beside_payload_fields( $entry ) {
  * @since 9.78.0
  */
 function snt_abilities_provenance_register() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/anchor-status', array(
 		'label'               => 'Provenance anchor overview',
 		'description'         => 'Aggregates every Note\'s latest anchor state: pending anchors with their in-flight Bitcoin transaction and confirmation count, plus confirmed/total counts.',

@@ -210,15 +210,11 @@ add_action( 'wp_loaded', function() {
 	if ( ! ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
 		return;
 	}
-	if ( ! function_exists( '_get_cron_array' ) ) {
-		return;
-	}
 	$crons = _get_cron_array();
 	if ( empty( $crons ) ) {
 		return;
 	}
 	$seen = array();
-	$history_loaded = function_exists( 'snt_cron_history_pre_cb' );
 	foreach ( $crons as $events ) {
 		foreach ( $events as $hook => $_ ) {
 			if ( isset( $seen[ $hook ] ) ) {
@@ -231,15 +227,13 @@ add_action( 'wp_loaded', function() {
 			// Bracketing the real handlers gives an accurate elapsed_ms
 			// (within PHP precision; some firings will see negligible
 			// time but that still surfaces as "fired ok, ~0ms").
-			if ( $history_loaded ) {
-				add_action( $hook, 'snt_cron_history_pre_cb', -PHP_INT_MAX );
-				// #1228: accepted_args was implicitly 1 (the add_action()
-				// default), so snt_cron_history_post_cb() never saw the
-				// hook's real args and always recorded args_signature
-				// against an empty array. 10 is a generous ceiling — no
-				// core or plugin cron hook here passes more.
-				add_action( $hook, 'snt_cron_history_post_cb', PHP_INT_MAX, 10 );
-			}
+			add_action( $hook, 'snt_cron_history_pre_cb', -PHP_INT_MAX );
+			// #1228: accepted_args was implicitly 1 (the add_action()
+			// default), so snt_cron_history_post_cb() never saw the
+			// hook's real args and always recorded args_signature
+			// against an empty array. 10 is a generous ceiling — no
+			// core or plugin cron hook here passes more.
+			add_action( $hook, 'snt_cron_history_post_cb', PHP_INT_MAX, 10 );
 		}
 	}
 }, 1 );

@@ -24,12 +24,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * fresh stamp.
  */
 function sn_analytics_run_rollup() {
-	// Defence in depth: the read-client (inc/analytics-api.php) is required
-	// immediately before this module, but never fatal a cron run if a half-
-	// wired install reaches here.
-	if ( ! function_exists( 'sn_analytics_config' ) || ! function_exists( 'sn_analytics_query' ) ) {
-		return;
-	}
 	if ( ! sn_analytics_config() ) {
 		return;
 	}
@@ -41,7 +35,7 @@ function sn_analytics_run_rollup() {
 	// automated visitor-days counted as readers (2026-10-11: Oct 6 stored 762
 	// human views, not 10, until the next run). Keep the stored days; no fresh
 	// stamp, so the next poke retries.
-	if ( function_exists( 'sn_analytics_overcap_vdays' ) && empty( sn_analytics_overcap_vdays()['ok'] ) ) {
+	if ( empty( sn_analytics_overcap_vdays()['ok'] ) ) {
 		error_log( '[sn-analytics] rollup skipped: the over-cap visitor-day list did not read; the stored days are kept' );
 		return;
 	}
@@ -51,13 +45,11 @@ function sn_analytics_run_rollup() {
 	}
 
 	// P3: roll the referrer/country/device breakdowns in the same pass (their
-	// own AE queries). Guarded so a half-wired install never fatals the cron.
-	if ( function_exists( 'sn_analytics_dims_run_rollup' ) ) {
-		sn_analytics_dims_run_rollup();
-	}
+	// own AE queries).
+	sn_analytics_dims_run_rollup();
 
 	// v9.28.0: roll the packed UTM (blob20) into the Source/Medium + Campaign
-	// table in the same pass — its own AE query, same guard.
+	// table in the same pass — its own AE query, behind a function_exists guard.
 	if ( function_exists( 'sn_analytics_utm_run_rollup' ) ) {
 		sn_analytics_utm_run_rollup();
 	}
@@ -98,7 +90,7 @@ function sn_analytics_run_rollup() {
  * @return bool False when the main read failed (nothing written).
  */
 function sn_analytics_pageviews_run_rollup() {
-	if ( ! function_exists( 'sn_analytics_query' ) || ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
+	if ( ! sn_analytics_config() ) {
 		return false;
 	}
 	// Roll by the SITE-LOCAL day when a named zone is available (v9.26.4). If the
@@ -107,7 +99,7 @@ function sn_analytics_pageviews_run_rollup() {
 	// never goes stale on account of the zone syntax alone — it degrades to the
 	// pre-v9.26.4 behaviour, no worse. A successful-but-empty zoned result is []
 	// (is_array), so the fallback only fires on a real failure.
-	$tz   = function_exists( 'sn_analytics_site_tz_name' ) ? sn_analytics_site_tz_name() : '';
+	$tz   = sn_analytics_site_tz_name();
 	$days = sn_analytics_rollup_window()['days'];
 	foreach ( array_unique( array( $tz, '' ) ) as $used_tz ) {
 		$rows = sn_analytics_query( sn_analytics_rollup_sql( $days, $used_tz ) );
@@ -120,7 +112,7 @@ function sn_analytics_pageviews_run_rollup() {
 	}
 	// Judged NOW: the gated query below resets the truncation verdict. An
 	// empty window is breakage-shaped here, never a reason to clear history.
-	$complete = ! empty( $rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() );
+	$complete = ! empty( $rows ) && ! sn_analytics_last_result_truncated();
 
 	if ( ! empty( $rows ) ) {
 		// Second query (P0.1 Fallback A): pageview-gated distinct visitor-days,
@@ -135,7 +127,7 @@ function sn_analytics_pageviews_run_rollup() {
 		$write = static function () use ( $rows, $gated ) {
 			sn_analytics_rollup_upsert( sn_analytics_rollup_merge_gated( $rows, $gated ) );
 		};
-		function_exists( 'sn_analytics_rollup_replace' ) ? sn_analytics_rollup_replace( $complete, SN_ANALYTICS_DAILY_TABLE, $used_tz, $write ) : $write();
+		sn_analytics_rollup_replace( $complete, SN_ANALYTICS_DAILY_TABLE, $used_tz, $write );
 	}
 	return true;
 }

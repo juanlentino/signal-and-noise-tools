@@ -142,8 +142,7 @@ function snt_dashboard_tab_data() {
 	);
 
 	// ── THE OPS WALL ── "everything without bloating" (owner, 2026-08-19).
-	// Every source is fetched behind its own guard, and an ABSENT one passes
-	// NULL rather than an empty array: the panel still renders, saying it is
+	// A source with no reading passes NULL rather than an empty array: the panel still renders, saying it is
 	// not measured. A wall that quietly shrinks when a source dies looks
 	// complete on the one day it is not.
 	// 2026.10.4 audit: the same seven days as the Audience tiles and the
@@ -152,15 +151,15 @@ function snt_dashboard_tab_data() {
 	list( $from, $to ) = snt_dashboard_week();
 	$ops_data = array( 'deploys' => is_array( $runs ) ? array_slice( $runs, 0, 6 ) : null );
 
-	if ( $analytics_on && function_exists( 'sn_analytics_top_paths' ) ) {
+	if ( $analytics_on ) {
 		$ops_data['pages'] = (array) sn_analytics_top_paths( $from, $to, 'human', 6 );
 	}
-	if ( $analytics_on && function_exists( 'sn_analytics_top_sources' ) ) {
+	if ( $analytics_on ) {
 		$ops_data['sources'] = (array) sn_analytics_top_sources( $from, $to, 'human', 6 );
 	}
 	// snt_gsc_data() NULL means never synced — which is not the same fact as a
 	// synced window with no queries, so only the second becomes an empty array.
-	if ( function_exists( 'snt_gsc_data' ) && function_exists( 'snt_gsc_top_queries' ) && null !== snt_gsc_data() ) {
+	if ( function_exists( 'snt_gsc_data' ) && null !== snt_gsc_data() ) {
 		$ops_data['queries'] = (array) snt_gsc_top_queries( 6 );
 	}
 	if ( function_exists( 'snt_rate_limit_all_statuses' ) ) {

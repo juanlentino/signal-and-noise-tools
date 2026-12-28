@@ -143,7 +143,7 @@ function sn_prov_integrity_findings( $state ) {
  */
 function sn_health_check_provenance_integrity( $fetcher = null ) {
 	$label = 'Provenance integrity';
-	if ( ! function_exists( 'sn_prov_get_chain' ) || ! function_exists( 'sn_prov_active' ) || ! sn_prov_active() ) {
+	if ( ! sn_prov_active() ) {
 		return sn_health_pack_check( $label, array(), '', 'Provenance subsystem inactive (ext-intl absent): the sweep did not run.' );
 	}
 
@@ -213,10 +213,6 @@ function snt_provenance_integrity_output_schema() {
  * @since 9.80.0
  */
 function snt_abilities_provenance_integrity_register() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/provenance-integrity-status', array(
 		'label'               => 'Provenance integrity sweep status',
 		'description'         => 'Returns the latest server-side provenance integrity sweep: summary counts (fleet, checked, clean, failed, unreachable, ledger-key verdict) plus every Note currently failing a triangle leg, each naming WHICH leg (hash mismatch, twin drift, twin unreachable, ledger missing, ledger contradiction). Returns null before the first sweep. Read-only — never triggers a sweep (the Content-Health scan owns that).',

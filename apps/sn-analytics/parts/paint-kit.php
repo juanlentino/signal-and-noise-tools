@@ -44,5 +44,5 @@ function pick( $label, $key, $value, $active ) {
  * @return string
  */
 function num( $n ) {
-	return function_exists( 'number_format_i18n' ) ? number_format_i18n( (int) $n ) : (string) (int) $n;
+	return number_format_i18n( (int) $n );
 }

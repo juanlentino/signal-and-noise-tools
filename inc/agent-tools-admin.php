@@ -54,8 +54,6 @@ function sn_admin_render_agent_tools_section() {
 
 	echo '<div class="sn-fieldset sn-fieldset--wide"><h2 class="sn-fieldset-h">Through Copilot</h2>';
 	echo '<p class="sn-field-helper">Desktop Mode’s Ask AI, the admin’s own agent, and the tools it reached for.</p>';
-	if ( function_exists( 'snt_ai_tool_invocations_render' ) ) {
-		snt_ai_tool_invocations_render();
-	}
+	snt_ai_tool_invocations_render();
 	echo '</div>';
 }

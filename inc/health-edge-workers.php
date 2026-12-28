@@ -453,9 +453,6 @@ function sn_health_edge_worker_findings( $analytics_ok, $analytics_url, $lg, $no
  * @return array|string|null
  */
 function sn_health_prov_status_probe() {
-	if ( ! function_exists( 'sn_prov_worker_url' ) ) {
-		return 'unconfigured';
-	}
 	$url = sn_prov_worker_url();
 	if ( '' === $url ) {
 		return 'unconfigured';
@@ -467,7 +464,7 @@ function sn_health_prov_status_probe() {
 	}
 
 	$endpoint = untrailingslashit( $url ) . '/_sn/status';
-	if ( function_exists( 'sn_prov_url_allowed' ) && ! sn_prov_url_allowed( $endpoint ) ) {
+	if ( ! sn_prov_url_allowed( $endpoint ) ) {
 		return 'unconfigured'; // A blocked URL is a config posture, not an outage.
 	}
 	$response = wp_remote_get( $endpoint, array( 'timeout' => 6, 'redirection' => 0 ) );
@@ -560,7 +557,7 @@ function sn_health_check_edge_workers() {
 	}
 
 	// Not configured (no derivable collector endpoint) → skip, don't false-flag.
-	$endpoint = function_exists( 'sn_worker_version_endpoint_url' ) ? sn_worker_version_endpoint_url() : '';
+	$endpoint = sn_worker_version_endpoint_url();
 	if ( '' === $endpoint ) {
 		return sn_health_pack_check(
 			$label,
@@ -572,7 +569,7 @@ function sn_health_check_edge_workers() {
 
 	// Analytics reachability + self-reported config — reuse the SWR-cached version
 	// probe (no new request). config is the presence-only bool map from worker v1.9.0+.
-	$analytics        = function_exists( 'sn_worker_version_get' ) ? sn_worker_version_get() : array();
+	$analytics        = sn_worker_version_get();
 	$analytics_ok     = is_array( $analytics ) && ! empty( $analytics['ok'] );
 	$analytics_url    = is_array( $analytics ) ? (string) ( $analytics['url'] ?? $endpoint ) : $endpoint;
 	$analytics_config = is_array( $analytics ) && isset( $analytics['data']['config'] ) && is_array( $analytics['data']['config'] )
@@ -583,7 +580,7 @@ function sn_health_check_edge_workers() {
 	// Never cache a failure (null), so an unreachable edge self-heals next scan.
 	$lg = get_transient( SN_HEALTH_EDGE_LG_TRANSIENT );
 	if ( ! is_array( $lg ) ) {
-		$probed = function_exists( 'sn_login_defense_status' ) ? sn_login_defense_status() : null;
+		$probed = sn_login_defense_status();
 		if ( is_array( $probed ) ) {
 			// #1189: an explicit lastRefreshOk === false means the worker's OWN
 			// refresh cron failed -- caching that stale reading for 6h the same

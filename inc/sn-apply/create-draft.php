@@ -187,7 +187,7 @@ function snt_sn_apply_gate2_create_draft( array $payload ) {
 		$findings  = array_merge( $findings, snt_sn_validate_check_excerpt( (string) $payload['excerpt'], 0 ) );
 	}
 
-	if ( array_key_exists( 'tags', $payload ) && function_exists( 'snt_sn_validate_check_tags' ) ) {
+	if ( array_key_exists( 'tags', $payload ) ) {
 		$checks[]  = 'tags';
 		$findings  = array_merge( $findings, snt_sn_validate_check_tags( (array) $payload['tags'], 0 ) );
 	}
@@ -329,9 +329,9 @@ function snt_sn_apply_block_delimiter_findings( $content ) {
  */
 function snt_sn_apply_resolve_tag_ids( array $tag_names ) {
 	$vocab = array(); // normalized_key => term_id
-	$terms = function_exists( 'get_terms' ) ? get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false ) ) : array();
+	$terms = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false ) );
 	foreach ( (array) $terms as $t ) {
-		$key           = function_exists( 'sn_tag_normalize_key' ) ? sn_tag_normalize_key( $t->name ) : strtolower( trim( (string) $t->name ) );
+		$key           = sn_tag_normalize_key( $t->name );
 		$vocab[ $key ] = (int) $t->term_id;
 	}
 
@@ -339,7 +339,7 @@ function snt_sn_apply_resolve_tag_ids( array $tag_names ) {
 	$seen = array();
 	foreach ( $tag_names as $name ) {
 		$name = (string) $name;
-		$key  = function_exists( 'sn_tag_normalize_key' ) ? sn_tag_normalize_key( $name ) : strtolower( trim( $name ) );
+		$key  = sn_tag_normalize_key( $name );
 		if ( ! isset( $vocab[ $key ] ) ) {
 			return new WP_Error(
 				'snt_sn_apply_unknown_tag',
@@ -464,7 +464,7 @@ function snt_sn_apply_write_create_draft( array $payload ) {
 		return new WP_Error( 'snt_sn_apply_write_failed', $post_id->get_error_message(), array( 'status' => 500 ) );
 	}
 
-	if ( null !== $tag_ids && function_exists( 'wp_set_post_tags' ) ) {
+	if ( null !== $tag_ids ) {
 		// INTEGER term_ids only — never raw names. wp_set_post_tags() with
 		// unmatched STRINGS creates a new term ($append controls association
 		// REPLACEMENT, not creation); an id that doesn't exist simply fails
@@ -530,8 +530,8 @@ function snt_sn_apply_create_draft_count_blocks( $blocks ) {
 function snt_sn_apply_create_draft_preview( array $payload ) {
 	$title   = (string) ( $payload['title'] ?? '' );
 	$content = (string) ( $payload['content'] ?? '' );
-	$blocks  = function_exists( 'parse_blocks' ) ? parse_blocks( $content ) : array();
-	$stripped = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $content ) : strip_tags( $content );
+	$blocks  = parse_blocks( $content );
+	$stripped = wp_strip_all_tags( $content );
 
 	return array(
 		'title'       => $title,

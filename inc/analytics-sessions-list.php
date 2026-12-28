@@ -51,7 +51,7 @@ function sn_analytics_session_row( array $events, $returning, $class, array $rea
 		$ev = (string) ( $e['ev'] ?? '' );
 		if ( 'pv' === $ev ) {
 			$first      = $first ?? $e;
-			$code       = '' === $code && function_exists( 'sn_link_code_from_path' ) ? sn_link_code_from_path( sn_analytics_canonical_path( $p ) ) : $code;
+			$code       = '' === $code ? sn_link_code_from_path( sn_analytics_canonical_path( $p ) ) : $code;
 			$last[ $p ] = count( $pages );
 			$views[]    = array( sn_analytics_canonical_path( $p ), (int) $e['ts'] );
 			$pages[]    = array( 'path' => snt_arows_clean( 'path', $p, $real ), 'time_ms' => null, 'scroll_pct' => null );
@@ -67,7 +67,7 @@ function sn_analytics_session_row( array $events, $returning, $class, array $rea
 	foreach ( $pages as $i => $pg ) {
 		$pages[ $i ]['read'] = function_exists( 'sn_analytics_is_read' ) && sn_analytics_is_read( $pg['time_ms'], $pg['scroll_pct'], ! empty( $custom[ $i ] ) );
 	}
-	$tz   = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+	$tz   = wp_timezone();
 	$when = static fn( $ts ) => ( new DateTimeImmutable( '@' . (int) $ts ) )->setTimezone( $tz )->format( 'Y-m-d\TH:i:sP' );
 	$start = (int) ( $events[0]['ts'] ?? 0 );
 	$src   = sn_analytics_session_source( (string) ( $first['ref'] ?? '' ) );
@@ -187,7 +187,7 @@ function sn_analytics_sessions_read( $lo, $hi, $class, $with_vid = false ) {
 	if ( null === $sets ) {
 		return null;
 	}
-	$real = function_exists( 'snt_arows_real_paths' ) ? snt_arows_real_paths() : array( '/' => true );
+	$real = snt_arows_real_paths();
 	return array(
 		'rows'   => sn_analytics_sessions_build( array_merge( array(), ...$sets ), $class, $real, $cfg, $t_lo, $t_hi, $with_vid ),
 		'capped' => array() !== array_filter( $sets, static fn( $s ) => count( $s ) >= $cfg['row_cap'] ),

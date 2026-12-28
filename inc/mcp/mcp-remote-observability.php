@@ -106,7 +106,7 @@ const SN_MCP_REMOTE_OUTCOMES = array(
  * @return string
  */
 function sn_mcp_remote_log_day_key() {
-	return function_exists( 'wp_date' ) ? wp_date( 'Y-m-d' ) : date( 'Y-m-d' );
+	return wp_date( 'Y-m-d' );
 }
 
 /**
@@ -116,7 +116,7 @@ function sn_mcp_remote_log_day_key() {
  * @return string
  */
 function sn_mcp_remote_log_now() {
-	return function_exists( 'wp_date' ) ? wp_date( 'Y-m-d H:i:s' ) : date( 'Y-m-d H:i:s' );
+	return wp_date( 'Y-m-d H:i:s' );
 }
 
 /**
@@ -142,7 +142,7 @@ function sn_mcp_remote_log_empty_blob() {
  * @return array
  */
 function sn_mcp_remote_log_get_blob() {
-	$stored = function_exists( 'get_option' ) ? get_option( SN_MCP_REMOTE_LOG_OPTION, array() ) : array();
+	$stored = get_option( SN_MCP_REMOTE_LOG_OPTION, array() );
 	if ( ! is_array( $stored ) ) {
 		return sn_mcp_remote_log_empty_blob();
 	}
@@ -163,9 +163,7 @@ function sn_mcp_remote_log_get_blob() {
  * @return void
  */
 function sn_mcp_remote_log_save_blob( $blob ) {
-	if ( function_exists( 'update_option' ) ) {
-		update_option( SN_MCP_REMOTE_LOG_OPTION, $blob, false );
-	}
+	update_option( SN_MCP_REMOTE_LOG_OPTION, $blob, false );
 }
 
 /**
@@ -293,9 +291,7 @@ function sn_mcp_remote_log_is_expired( $day_key, $cutoff ) {
  * @return array
  */
 function sn_mcp_remote_log_prune( $blob ) {
-	$cutoff = function_exists( 'wp_date' )
-		? wp_date( 'Y-m-d', time() - ( SN_MCP_REMOTE_LOG_RETENTION_DAYS * DAY_IN_SECONDS ) )
-		: date( 'Y-m-d', time() - ( SN_MCP_REMOTE_LOG_RETENTION_DAYS * DAY_IN_SECONDS ) );
+	$cutoff = wp_date( 'Y-m-d', time() - ( SN_MCP_REMOTE_LOG_RETENTION_DAYS * DAY_IN_SECONDS ) );
 	foreach ( array_keys( $blob['counters'] ) as $day_key ) {
 		if ( sn_mcp_remote_log_is_expired( $day_key, $cutoff ) ) {
 			unset( $blob['counters'][ $day_key ] );
@@ -340,9 +336,6 @@ function sn_mcp_remote_should_flush( $age_seconds, $is_dispatch, $day_changed = 
  * @return array|null { day: string, first_seen: int, counts: array }
  */
 function sn_mcp_remote_pending_get() {
-	if ( ! function_exists( 'get_transient' ) ) {
-		return null;
-	}
 	$pending = get_transient( SN_MCP_REMOTE_PENDING_TRANSIENT );
 	if ( ! is_array( $pending ) || ! isset( $pending['day'], $pending['first_seen'], $pending['counts'] ) ) {
 		return null;
@@ -425,9 +418,7 @@ function sn_mcp_remote_record( $outcome, $slug = '' ) {
 	if ( null !== $pending ) {
 		$blob = sn_mcp_remote_log_get_blob();
 		$blob = sn_mcp_remote_pending_fold( $blob, $pending );
-		if ( function_exists( 'delete_transient' ) ) {
-			delete_transient( SN_MCP_REMOTE_PENDING_TRANSIENT );
-		}
+		delete_transient( SN_MCP_REMOTE_PENDING_TRANSIENT );
 		if ( ! $is_dispatch ) {
 			// A stale or day-rolled buffer flushed by a refusal: that refusal counts too.
 			$blob = sn_mcp_remote_log_add_count( $blob, sn_mcp_remote_log_day_key(), $outcome, 1 );
@@ -452,9 +443,6 @@ function sn_mcp_remote_record( $outcome, $slug = '' ) {
  * @return void
  */
 function sn_mcp_remote_pending_add( $outcome ) {
-	if ( ! function_exists( 'set_transient' ) ) {
-		return;
-	}
 	$pending = sn_mcp_remote_pending_get();
 	// The day-mismatch half of this condition is unreachable via
 	// sn_mcp_remote_record(), which flushes on day change before buffering;
@@ -547,7 +535,7 @@ function sn_mcp_remote_log_summary_text() {
 		: $view['last_used'];
 	// The stamp is site-local "Y-m-d H:i:s" (sn_mcp_remote_log_now()); said as a
 	// time ago where WordPress can read it, the raw stamp only where it cannot.
-	if ( null !== $view['last_used'] && function_exists( 'wp_timezone' ) && function_exists( 'human_time_diff' ) ) {
+	if ( null !== $view['last_used'] && function_exists( 'wp_timezone' ) ) {
 		$at = date_create_immutable( (string) $view['last_used'], wp_timezone() );
 		if ( false !== $at ) {
 			/* translators: %s: a span of time, e.g. "2 hours". */

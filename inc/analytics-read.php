@@ -18,9 +18,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// Pure derive layer (Phase A spec §4) — zero WP calls, function_exists-guarded,
-// so this require is safe both under the plugin loader (already loaded) and in
-// the standalone CLI test harness (loads only this file).
+// Pure derive layer (Phase A spec §4) with zero WP calls. require_once, so this is
+// safe both under the plugin loader (already loaded) and in the standalone CLI
+// test harness (loads only this file).
 require_once __DIR__ . '/analytics-derive.php';
 
 // Backfill discontinuity marker (Phase A spec §8): the first day whose rows

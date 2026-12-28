@@ -138,25 +138,22 @@ function sn_og_png_get_itxt( $png, $keyword ) {
  * @return array<string,mixed>|null
  */
 function sn_og_card_provenance_block( $post_id ) {
-	if ( ! function_exists( 'sn_prov_credential' ) ) {
-		return null;
-	}
 	$vc = sn_prov_credential( (int) $post_id, null );
 	if ( null === $vc ) {
 		return null; // D1 gate.
 	}
-	$uid = function_exists( 'sn_prov_note_uid' ) ? (string) sn_prov_note_uid( $post_id ) : '';
+	$uid = (string) sn_prov_note_uid( $post_id );
 	if ( '' === $uid ) {
 		return null;
 	}
 	$ns   = defined( 'SN_REST_NAMESPACE' ) ? SN_REST_NAMESPACE : 'signal-noise/v1';
-	$home = function_exists( 'home_url' ) ? home_url() : '';
+	$home = home_url();
 	return array(
 		'@context'       => 'https://juanlentino.com/ns/card-provenance/v1',
 		'type'           => 'OGCardProvenance',
 		'note_uid'       => $uid,
-		'credential_url' => function_exists( 'rest_url' ) ? rest_url( $ns . '/credential/' . rawurlencode( $uid ) ) : ( $home . '/wp-json/' . $ns . '/credential/' . rawurlencode( $uid ) ),
-		'did_document'   => function_exists( 'home_url' ) ? home_url( '/.well-known/did.json' ) : '/.well-known/did.json',
+		'credential_url' => rest_url( $ns . '/credential/' . rawurlencode( $uid ) ),
+		'did_document'   => home_url( '/.well-known/did.json' ),
 		'credential'     => $vc, // the D1 Verifiable Credential, verbatim (single source of truth).
 	);
 }
@@ -175,7 +172,7 @@ function sn_og_card_inject_provenance( $path, $post_id ) {
 	if ( null === $block ) {
 		return false;
 	}
-	$json = function_exists( 'wp_json_encode' ) ? wp_json_encode( $block, JSON_UNESCAPED_SLASHES ) : json_encode( $block );
+	$json = wp_json_encode( $block, JSON_UNESCAPED_SLASHES );
 	if ( ! is_string( $json ) || '' === $json ) {
 		return false;
 	}
@@ -206,7 +203,7 @@ function sn_og_card_advertise_surface( $surfaces ) {
 	$updir   = function_exists( 'wp_get_upload_dir' ) ? wp_get_upload_dir() : array();
 	$base    = ! empty( $updir['baseurl'] )
 		? $updir['baseurl'] . '/' . $dirname
-		: ( ( function_exists( 'home_url' ) ? home_url() : '' ) . '/wp-content/uploads/' . $dirname );
+		: ( home_url() . '/wp-content/uploads/' . $dirname );
 	$surfaces[] = array(
 		'type'        => 'og-card-provenance',
 		'url'         => $base . '/post-{post-id}.png',

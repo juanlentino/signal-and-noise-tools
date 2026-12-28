@@ -79,22 +79,20 @@ function sn_admin_render_tag_cleanup_section() {
 		$from = isset( $_GET['sn_tag_from'] ) ? array_filter( array_map( 'absint', (array) wp_unslash( $_GET['sn_tag_from'] ) ) ) : array();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only.
 		$into = isset( $_GET['sn_tag_into'] ) ? (int) sanitize_text_field( wp_unslash( $_GET['sn_tag_into'] ) ) : 0;
-		$pv   = function_exists( 'sn_tag_merge_preview' ) ? sn_tag_merge_preview( $from, $into ) : null;
+		$pv   = sn_tag_merge_preview( $from, $into );
 		sn_admin_tag_render_confirm( $pv, $from, $into );
 		return;
 	}
 
-	$clusters = function_exists( 'sn_tag_find_duplicate_clusters' ) ? sn_tag_find_duplicate_clusters() : array();
+	$clusters = sn_tag_find_duplicate_clusters();
 
 	// Phase 4b: a first-glance hero leads the full-width list view (mirrors the
 	// Cron glance-over-table pattern). Counts only — sourced from existing accessors.
-	$unused_tags = function_exists( 'sn_tag_find_unused' ) ? sn_tag_find_unused() : array();
+	$unused_tags = sn_tag_find_unused();
 	$total_tags  = (int) wp_count_terms( array( 'taxonomy' => 'post_tag' ) );
-	if ( function_exists( 'sn_admin_glance_grid' ) ) {
-		echo '<section aria-label="Tags at a glance">';
-		sn_admin_glance_grid( snt_tags_glance_cards( $clusters, $unused_tags, $total_tags ) );
-		echo '</section>';
-	}
+	echo '<section aria-label="Tags at a glance">';
+	sn_admin_glance_grid( snt_tags_glance_cards( $clusters, $unused_tags, $total_tags ) );
+	echo '</section>';
 
 	// 2026-10-12 audit: ONE Duplicate tags box, a subheading per cluster (each
 	// cluster was its own "Possible duplicates" box), as on the native leaf.
@@ -231,12 +229,12 @@ function sn_admin_tag_render_recent_merges() {
  */
 function sn_admin_tag_render_fit_section() {
 	echo '<div class="sn-fieldset"><h2 class="sn-fieldset-h">' . esc_html__( 'Jev: tag fit', 'signal-and-noise-tools' ) . '</h2>';
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		echo '<p>' . esc_html__( 'Install Tribar Connector for TypeSafe Jev and add the key under Settings › Connectors.', 'signal-and-noise-tools' ) . '</p></div>';
 		return;
 	}
 	$action = admin_url( 'admin-post.php?page=sn-content&tab=content&sub=tags' );
-	$data   = function_exists( 'sn_jev_tags_data' ) ? sn_jev_tags_data() : null;
+	$data   = sn_jev_tags_data();
 	$rows   = null === $data ? array() : sn_jev_tags_rows( $data );
 	/* translators: %s: how long ago ("2 hours"). */
 	$ago = null === $data ? '' : sprintf( __( '%s ago', 'signal-and-noise-tools' ), human_time_diff( (int) $data['synced_at'], time() ) );
@@ -277,10 +275,10 @@ function sn_admin_tag_render_fit_section() {
  * @return void
  */
 function sn_admin_tag_render_by_tag_section() {
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		return;
 	}
-	$data = function_exists( 'sn_jev_tags_data' ) ? sn_jev_tags_data() : null;
+	$data = sn_jev_tags_data();
 	if ( null === $data ) {
 		return;
 	}
@@ -387,7 +385,7 @@ function sn_admin_tag_groups_ledger() {
  * @return void
  */
 function sn_admin_tag_render_unused_section() {
-	$unused = function_exists( 'sn_tag_find_unused' ) ? sn_tag_find_unused() : array();
+	$unused = sn_tag_find_unused();
 	echo '<div class="sn-fieldset"><h2 class="sn-fieldset-h">' . esc_html__( 'Unused tags', 'signal-and-noise-tools' ) . '</h2>';
 	if ( ! $unused ) {
 		echo '<p>' . esc_html__( 'No unused tags.', 'signal-and-noise-tools' ) . '</p></div>';

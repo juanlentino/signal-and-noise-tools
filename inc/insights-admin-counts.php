@@ -74,7 +74,7 @@ function snt_insights_scan_counts_text( array $c ) {
  */
 function snt_insights_scan_timing_text( array $last ) {
 	$ttl     = defined( 'SN_INSIGHTS_CACHE_TTL' ) ? SN_INSIGHTS_CACHE_TTL : 7 * DAY_IN_SECONDS;
-	$elapsed = function_exists( 'snt_health_format_elapsed' ) ? snt_health_format_elapsed( (int) ( $last['elapsed_ms'] ?? 0 ) ) : '';
+	$elapsed = snt_health_format_elapsed( (int) ( $last['elapsed_ms'] ?? 0 ) );
 	$until   = wp_date( get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format', 'g:i a' ), (int) ( $last['scanned_at'] ?? 0 ) + $ttl );
 	return '' !== $elapsed
 		/* translators: 1: how long the scan took, 2: when its cache expires. */

@@ -26,10 +26,6 @@ function sn_health_check_ml_cadence() {
 	$label    = __( 'Cadence deviations', 'signal-and-noise-tools' );
 	$fix_hint = __( 'A rhythm broke: the current gap is a statistical outlier against its own history. For a cron hook, check it still schedules and its last runs succeeded; for publishing, this is just the site noticing a quiet spell.', 'signal-and-noise-tools' );
 
-	if ( ! function_exists( 'snt_ml_cadence_flags' ) ) {
-		return sn_health_pack_check( $label, array(), $fix_hint, 'The cadence module is not loaded, so nothing was scanned.' ); // Defensive; module loads with the plugin.
-	}
-
 	return sn_health_check_ml_cadence_for( snt_ml_cadence_flags() );
 }
 
@@ -60,7 +56,7 @@ function sn_health_check_ml_cadence_for( $env ) {
 				number_format_i18n( (int) ( $flag['current_views'] ?? 0 ) )
 			);
 			// The flag carries its own arithmetic: which surfaces moved.
-			$why  = function_exists( 'snt_ml_views_movers_sentence' ) ? snt_ml_views_movers_sentence( $flag['movers'] ?? null ) : '';
+			$why  = snt_ml_views_movers_sentence( $flag['movers'] ?? null );
 			$note = '' !== $why ? $note . '. ' . $why : $note;
 		} else {
 			$note = sprintf(

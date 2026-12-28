@@ -441,7 +441,7 @@ function sn_prov_admin_render_rotation_fieldset() {
 			. '<span class="sn-pill sn-pill--ok">' . esc_html( sprintf(
 				/* translators: %s: the date, in the site's format. */
 				__( 'committed %s', 'signal-and-noise-tools' ),
-				function_exists( 'sn_prov_admin_format_ts' ) ? sn_prov_admin_format_ts( (string) $commitment['committed_at'] ) : $commitment['committed_at']
+				sn_prov_admin_format_ts( (string) $commitment['committed_at'] )
 			) ) . '</span>';
 	}
 	echo '</td></tr></tbody></table>';

@@ -139,7 +139,7 @@ function sn_resume_pdf_generate() {
  * @return bool
  */
 function sn_resume_pdf_is_one() {
-	return function_exists( 'sn_resume_ops_config' ) && null !== sn_resume_ops_config();
+	return null !== sn_resume_ops_config();
 }
 
 /**
@@ -157,10 +157,8 @@ function sn_resume_pdf_build_one( array $loc ) {
 	$retired = array_merge( sn_resume_pdf_retire_file( $loc, SN_RESUME_PDF_RETIRED_FILE, $issued ), sn_resume_pdf_retire_file( $loc, SN_RESUME_PDF_FILE, $issued ) );
 	delete_option( SN_RESUME_PDF_OPTION );
 	do_action( 'sn_resume_pdf_generated' );
-	if ( function_exists( 'sn_cf_purge_urls' ) ) {
-		$copies = function_exists( 'sn_cf_resume_format_urls' ) ? sn_cf_resume_format_urls( (object) array( 'post_type' => 'page', 'post_name' => 'resume' ) ) : array();
-		sn_cf_purge_urls( array_merge( $retired, $copies ) );
-	}
+	$copies = function_exists( 'sn_cf_resume_format_urls' ) ? sn_cf_resume_format_urls( (object) array( 'post_type' => 'page', 'post_name' => 'resume' ) ) : array();
+	sn_cf_purge_urls( array_merge( $retired, $copies ) );
 	$meta = get_option( SN_RESUME_OPS_PDF_OPTION );
 	if ( ! is_array( $meta ) || ! empty( $meta['error'] ) ) {
 		return new WP_Error( 'sn_resume_pdf_one', is_array( $meta ) ? (string) $meta['error'] : 'The résumé PDF was not built.' );
@@ -187,7 +185,7 @@ function sn_resume_pdf_record_error( $option, $error ) {
  * @return array{sha256:string,bytes:int,pages:int,generated:string,url:string}|WP_Error
  */
 function sn_resume_pdf_build() {
-	$doc = function_exists( 'sn_resume_doc_get' ) ? sn_resume_doc_get() : null;
+	$doc = sn_resume_doc_get();
 	if ( ! is_array( $doc ) ) {
 		return new WP_Error( 'sn_resume_pdf_no_doc', 'No resume document to render.' );
 	}
@@ -204,7 +202,7 @@ function sn_resume_pdf_build() {
 
 	$name   = (string) apply_filters( 'sn_resume_pdf_name', get_bloginfo( 'name' ) );
 	// The music variant's layout ("What I've Built" only when switched on).
-	$config = sn_resume_pdf_music_config( function_exists( 'sn_resume_doc_get_raw' ) ? sn_resume_doc_get_raw() : $doc );
+	$config = sn_resume_pdf_music_config( sn_resume_doc_get_raw() );
 	$result = sn_resume_pdf_render( $doc, $name, $loc['dir'] . '/.font-cache', false, home_url( '/resume/' ), $config ); // the music lane's address.
 	if ( is_wp_error( $result ) ) {
 		return $result;
@@ -245,11 +243,9 @@ function sn_resume_pdf_build() {
 	// page to drop one PDF. Now the file's own addresses go through the per-URL
 	// path, which does nothing when Cloudflare is not configured.
 	$retired = sn_resume_pdf_retire_file( $loc, SN_RESUME_PDF_RETIRED_FILE, $issued ); // removed whether or not Cloudflare is set up: a static file shadows the redirect.
-	if ( function_exists( 'sn_cf_purge_urls' ) ) {
-		// The agent copies name the new ?v= link, so their URLs go with the file's.
-		$copies = function_exists( 'sn_cf_resume_format_urls' ) ? sn_cf_resume_format_urls( (object) array( 'post_type' => 'page', 'post_name' => 'resume' ) ) : array();
-		sn_cf_purge_urls( array_merge( sn_resume_pdf_purge_urls( $meta, $issued ), $copies, $retired ) );
-	}
+	// The agent copies name the new ?v= link, so their URLs go with the file's.
+	$copies = function_exists( 'sn_cf_resume_format_urls' ) ? sn_cf_resume_format_urls( (object) array( 'post_type' => 'page', 'post_name' => 'resume' ) ) : array();
+	sn_cf_purge_urls( array_merge( sn_resume_pdf_purge_urls( $meta, $issued ), $copies, $retired ) );
 	// The Spanish CV (inc/resume-es.php) and the operations PDF (inc/resume-pdf/operations.php, priority 20) follow.
 	do_action( 'sn_resume_pdf_generated' );
 	return $meta;
@@ -374,7 +370,7 @@ function sn_resume_pdf_stream( $doc, $filename, $config = null ) {
  * @return WP_Error|void
  */
 function sn_resume_pdf_draft_stream() {
-	$parts = sn_resume_pdf_draft_parts( function_exists( 'sn_resume_draft_get' ) ? sn_resume_draft_get() : null );
+	$parts = sn_resume_pdf_draft_parts( sn_resume_draft_get() );
 	return sn_resume_pdf_stream( $parts[0], 'JuanLentino_Resume_draft.pdf', $parts[1] );
 }
 
@@ -386,7 +382,7 @@ function sn_resume_pdf_draft_stream() {
  */
 function sn_resume_pdf_draft_parts( $draft ) {
 	$ops = sn_resume_variant_config( $draft, 'operations' );
-	if ( null !== $ops && function_exists( 'sn_resume_ops_pdf_layout' ) ) {
+	if ( null !== $ops ) {
 		$view                   = sn_resume_doc_view( $draft, 'operations' );
 		$view['pdf']['website'] = '';
 		return array( $view, sn_resume_ops_pdf_layout( $draft, $ops ) );

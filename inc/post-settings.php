@@ -170,9 +170,7 @@ function sn_post_settings_enqueue_panel() {
 		true
 	);
 	wp_enqueue_script( 'snt-post-settings-panel' );
-	if ( function_exists( 'wp_set_script_translations' ) ) {
-		wp_set_script_translations( 'snt-post-settings-panel', 'signal-noise-tools' );
-	}
+	wp_set_script_translations( 'snt-post-settings-panel', 'signal-noise-tools' );
 	// "Suggest keywords" and "Suggest links": the abilities behind them read
 	// posts, and need edit_others_posts. No AI, so no AI gate.
 	if ( 'post' !== $screen->post_type || ! current_user_can( 'edit_others_posts' ) ) {
@@ -185,9 +183,7 @@ function sn_post_settings_enqueue_panel() {
 		SNT_VERSION,
 		true
 	);
-	if ( function_exists( 'wp_set_script_translations' ) ) {
-		wp_set_script_translations( 'snt-editor-suggestions', 'signal-and-noise-tools' );
-	}
+	wp_set_script_translations( 'snt-editor-suggestions', 'signal-and-noise-tools' );
 }
 add_action( 'enqueue_block_editor_assets', 'sn_post_settings_enqueue_panel' );
 

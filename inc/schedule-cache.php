@@ -50,14 +50,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *              unconfigured or there is nothing to purge.
  */
 function sn_schedule_purge_urls( array $urls ) {
-	// No Cloudflare integration available: nothing to dispatch. The
-	// function_exists guards keep this safe even if cloudflare-purge.php is not
-	// loaded (e.g. an isolated test or a partial bootstrap).
-	if (
-		! function_exists( 'sn_cf_purge_urls' )
-		|| ! function_exists( 'sn_cf_is_configured' )
-		|| ! sn_cf_is_configured()
-	) {
+	// Cloudflare is not configured: nothing to dispatch.
+	if ( ! sn_cf_is_configured() ) {
 		return false;
 	}
 
@@ -160,9 +154,7 @@ function sn_schedule_fire_purge( array $row ) {
 		);
 		if ( '' !== $type && in_array( $type, (array) $escalate, true ) ) {
 			if (
-				! function_exists( 'sn_cf_purge_everything' )
-				|| ! function_exists( 'sn_cf_is_configured' )
-				|| ! sn_cf_is_configured()
+				! sn_cf_is_configured()
 			) {
 				return false;
 			}

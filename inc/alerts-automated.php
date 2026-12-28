@@ -70,9 +70,7 @@ function snt_alerts_automated_attach( array $alerts, $now ) {
 		if ( 'spike' !== ( $a['kind'] ?? '' ) ) {
 			continue;
 		}
-		$sets = function_exists( 'sn_analytics_stitched_rows' ) && function_exists( 'sn_bot_signals_by_day' )
-			? sn_analytics_stitched_rows( static fn( $s, $r ) => snt_alerts_automated_sql( (string) $a['path'], $day, $s, $r ), $day, gmdate( 'Y-m-d H:i:s', (int) $now ) )
-			: null;
+		$sets = sn_analytics_stitched_rows( static fn( $s, $r ) => snt_alerts_automated_sql( (string) $a['path'], $day, $s, $r ), $day, gmdate( 'Y-m-d H:i:s', (int) $now ) );
 		$scored = null === $sets ? null : ( sn_bot_signals_by_day( array_merge( ...$sets ) )[ $day ] ?? array( 'visitor_days' => 0, 'likely_automated' => 0 ) );
 		$alerts[ $i ]['automated'] = null === $scored ? null : array( 'day' => $day, 'visitor_days' => (int) $scored['visitor_days'], 'likely' => (int) $scored['likely_automated'] );
 	}

@@ -144,7 +144,7 @@ function sn_analytics_rest_series( $request ) {
 	$gran = sn_analytics_granularity( $days );
 	$rows = sn_analytics_daily_series( $from, $to, $class, $gran );
 	// `estimated` per row (2026-11-17): a day, or any day of a week bucket, Analytics Engine sampled. Label only.
-	return function_exists( 'sn_analytics_mark_estimated' ) ? sn_analytics_mark_estimated( $rows, 'week' === $gran ? 7 : 1 ) : $rows;
+	return sn_analytics_mark_estimated( $rows, 'week' === $gran ? 7 : 1 );
 }
 
 /**
@@ -194,7 +194,7 @@ function sn_analytics_rest_distribution( $request ) {
 function sn_analytics_rest_event_props( $request ) {
 	list( $from, $to ) = sn_analytics_rest_window( $request );
 	$property = (string) $request->get_param( 'property' );
-	return function_exists( 'sn_analytics_top_event_props' ) ? sn_analytics_top_event_props( $from, $to, $property, 200 ) : array();
+	return sn_analytics_top_event_props( $from, $to, $property, 200 );
 }
 
 /**

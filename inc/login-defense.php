@@ -139,7 +139,7 @@ function sn_login_defense_headline() {
 		return $cached;
 	}
 	$zeros = array( 'checked' => 0, 'blocked' => 0, 'block_rate' => 0, 'top_network' => '', 'locked_out' => 0, 'throttled' => 0, 'account_throttled' => 0 );
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
+	if ( ! sn_analytics_config() ) {
 		return array( 'configured' => false ) + $zeros;
 	}
 	// A failed decisions read (null) is UNAVAILABLE, not zeros: the `?: array()`

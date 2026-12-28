@@ -56,7 +56,7 @@ function agent_tools_door_adapter_html() {
 	$active = class_exists( 'WP\\MCP\\Core\\McpAdapter' );
 	$url    = function_exists( 'rest_url' ) ? (string) rest_url( 'mcp/mcp-adapter-default-server' ) : '';
 
-	$body = '<p class="snt-prose">' . \snt_kit_esc( function_exists( 'sn_admin_mcp_adapter_sentence' ) ? sn_admin_mcp_adapter_sentence( $active ) : '' ) . '</p>';
+	$body = '<p class="snt-prose">' . \snt_kit_esc( sn_admin_mcp_adapter_sentence( $active ) ) . '</p>';
 	$body .= '<p>' . \snt_kit_code( $url, false ) . '</p>';
 
 	return \snt_kit_section( __( 'Core MCP adapter: the Abilities-registry door', 'signal-and-noise-tools' ), $body );

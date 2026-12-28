@@ -40,7 +40,7 @@ function sn_prov_verify_is_request( $uri ) {
 	// Compare against home_url()'s own path so a subdirectory install
 	// (REQUEST_URI "/blog/verify") matches the same /verify the chip links
 	// point at via home_url( '/verify?…' ). Root installs reduce to '/verify'.
-	$home_path = ( function_exists( 'home_url' ) && function_exists( 'wp_parse_url' ) )
+	$home_path = function_exists( 'wp_parse_url' )
 		? (string) wp_parse_url( home_url( SN_PROV_VERIFY_PATH ), PHP_URL_PATH )
 		: SN_PROV_VERIFY_PATH;
 	$home_path = '/' . trim( $home_path, '/' );
@@ -170,9 +170,7 @@ function sn_prov_verify_send() {
 		$faces = (string) ob_get_clean();
 	}
 
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 );
-	}
+	status_header( 200 );
 	header( 'Content-Type: text/html; charset=utf-8' );
 	header( 'Cache-Control: public, max-age=300' ); // the same five minutes as did.json and the key mirror
 	?>
@@ -192,7 +190,7 @@ function sn_prov_verify_send() {
 // says what the page is. Neither changes the noindex. ?>
 <meta name="description" content="Verify a note from juanlentino.com: recompute its content hash, check the Ed25519 signature under the published key, and confirm the OpenTimestamps proof against the Bitcoin block. Client-side, no account.">
 <?php // 2026-10-22: with the trailing slash. The bare /verify 301s to /verify/, so the canonical named a redirect. ?>
-<link rel="canonical" href="<?php echo esc_url( function_exists( 'home_url' ) ? home_url( SN_PROV_VERIFY_PATH . '/' ) : SN_PROV_VERIFY_PATH . '/' ); ?>">
+<link rel="canonical" href="<?php echo esc_url( home_url( SN_PROV_VERIFY_PATH . '/' ) ); ?>">
 <?php // The &mdash; here is the site-wide DOCUMENT-TITLE separator, matching
 // inc/seo.php's "Page Name — Site Name" format, not prose. Deliberately left
 // by the em-dash sweep, the same exemption v10.48.2 applied across wp-admin.

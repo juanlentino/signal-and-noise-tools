@@ -87,7 +87,7 @@ function sn_mcp_telemetry_door_closed( $door ) {
 				? __( 'the read door is off now', 'signal-and-noise-tools' )
 				: '';
 		case 'remote':
-			if ( function_exists( 'sn_mcp_remote_kill_switch_engaged' ) && sn_mcp_remote_kill_switch_engaged() ) {
+			if ( sn_mcp_remote_kill_switch_engaged() ) {
 				return __( 'the remote door is off now', 'signal-and-noise-tools' );
 			}
 			return function_exists( 'sn_bridge_secret' ) && '' === sn_bridge_secret()

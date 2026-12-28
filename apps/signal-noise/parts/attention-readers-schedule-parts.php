@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{rows:array,stamp:string,unreadable:bool}
  */
 function attention_schedule() {
-	if ( ! function_exists( 'sn_admin_schedule_ordered_rows' ) || ! function_exists( 'sn_schedule_all' ) || ! function_exists( 'sn_schedule_future_posts' ) ) {
+	if ( ! function_exists( 'sn_admin_schedule_ordered_rows' ) ) {
 		return attention_read();
 	}
 	try {
@@ -67,9 +67,7 @@ function attention_schedule() {
 			// A fragment: the boundary that fires is whichever of the two the
 			// ordered row resolved to, so the verb is read back off the row
 			// rather than assumed to be the start.
-			$opens  = function_exists( 'sn_admin_schedule_next_transition_ts' )
-				? (int) \sn_admin_schedule_next_transition_ts( $row['starts_at'] ?? null, null ) === $ts
-				: false;
+			$opens  = (int) \sn_admin_schedule_next_transition_ts( $row['starts_at'] ?? null, null ) === $ts;
 			$ref    = (int) ( $row['target_ref'] ?? 0 );
 			$rows[] = attention_row( array(
 				'kind'       => 'schedule',
@@ -115,7 +113,7 @@ function attention_schedule() {
  * @return array{rows:array,stamp:string,unreadable:bool}
  */
 function attention_pending() {
-	if ( ! function_exists( 'wp_count_posts' ) || ! function_exists( 'get_post_type_object' ) ) {
+	if ( ! function_exists( 'wp_count_posts' ) ) {
 		return attention_read();
 	}
 	try {
@@ -173,7 +171,7 @@ function attention_pending() {
  * @return array{rows:array,stamp:string,unreadable:bool}
  */
 function attention_health() {
-	if ( ! function_exists( 'sn_health_last_scan' ) || ! function_exists( 'sn_health_flagged_checks' ) ) {
+	if ( ! function_exists( 'sn_health_last_scan' ) ) {
 		return attention_read();
 	}
 	try {
@@ -241,7 +239,7 @@ function attention_watches() {
 			}
 			$note = trim( (string) ( $watch['note'] ?? '' ) );
 			// A finding an agent stored for this state follows the evidence, marked AI.
-			$finding = function_exists( 'snt_watch_finding_short' ) ? \snt_watch_finding_short( $watch ) : '';
+			$finding = \snt_watch_finding_short( $watch );
 			if ( '' !== $finding ) {
 				$note = '' !== $note ? rtrim( $note, '.' ) . '. ' . $finding : $finding;
 			}

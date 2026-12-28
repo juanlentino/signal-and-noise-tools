@@ -74,7 +74,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * not need.
  */
 add_filter( 'openstation_ai_tools', function( $tools ) {
-	if ( ! is_array( $tools ) || ! function_exists( 'sn_mcp_normalize_schema' ) ) {
+	if ( ! is_array( $tools ) ) {
 		return $tools;
 	}
 
@@ -208,12 +208,10 @@ function snt_dm_ai_copilot_kept_abilities() {
  */
 function snt_dm_ai_pruned_abilities() {
 	$ours = array();
-	if ( function_exists( 'wp_get_abilities' ) ) {
-		foreach ( (array) wp_get_abilities() as $ability ) {
-			$name = ( is_object( $ability ) && method_exists( $ability, 'get_name' ) ) ? (string) $ability->get_name() : '';
-			if ( 0 === strpos( $name, 'signal-noise/' ) ) {
-				$ours[] = $name;
-			}
+	foreach ( (array) wp_get_abilities() as $ability ) {
+		$name = ( is_object( $ability ) && method_exists( $ability, 'get_name' ) ) ? (string) $ability->get_name() : '';
+		if ( 0 === strpos( $name, 'signal-noise/' ) ) {
+			$ours[] = $name;
 		}
 	}
 	return array_values( array_diff( array_unique( array_merge( $ours, sn_mcp_remote_slugs() ) ), snt_dm_ai_copilot_kept_abilities() ) );

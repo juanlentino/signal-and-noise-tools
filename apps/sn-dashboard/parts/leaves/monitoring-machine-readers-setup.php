@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function machine_readers_setup_html( array $d ) {
-	$rows    = function_exists( '\snt_mr_edge_readout' ) ? \snt_mr_edge_readout( $d['info'] ) : null;
+	$rows    = \snt_mr_edge_readout( $d['info'] );
 	$version = is_array( $rows ) && isset( $rows[0]['value'] ) ? (string) $rows[0]['value'] : '';
 	return \snt_kit_setup_card(
 		__( 'Setup', 'signal-and-noise-tools' ),

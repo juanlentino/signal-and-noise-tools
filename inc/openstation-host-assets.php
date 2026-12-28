@@ -111,9 +111,7 @@ function snt_os_host_register_assets() {
 	wp_register_script( 'sn-analytics-brush', SNT_URL . 'assets/analytics/analytics-brush.js', array(), SNT_VERSION, true );
 	wp_register_script( 'sn-resume-admin', SNT_URL . 'assets/resume-admin.js', array(), SNT_VERSION, true );
 	wp_register_script( 'snt-health-suggest-actions', plugins_url( 'assets/health-suggest-actions.js', $plugin_file ), array( 'wp-api-fetch', 'wp-i18n', 'snt-status', 'snt-ability-run' ), SNT_VERSION, true );
-	if ( function_exists( 'wp_set_script_translations' ) ) {
-		wp_set_script_translations( 'snt-health-suggest-actions', 'signal-and-noise-tools' );
-	}
+	wp_set_script_translations( 'snt-health-suggest-actions', 'signal-and-noise-tools' );
 	wp_register_script( 'sn-uptime-status', SNT_URL . 'assets/uptime-status.js', array( 'snt-ability-run' ), SNT_VERSION, true );
 	wp_register_script( 'snt-os-host', SNT_URL . 'assets/os-host.js', array(), SNT_VERSION, true );
 	// v13.106.0: the native windows. The app sheets paint the kit bodies on the
@@ -198,15 +196,11 @@ function snt_os_host_window_args( $window_args, $id ) {
 	return $window_args;
 }
 
-if ( function_exists( 'add_filter' ) ) {
-	add_filter( 'openstation_app_window_args', 'snt_os_host_window_args', 10, 2 );
-}
+add_filter( 'openstation_app_window_args', 'snt_os_host_window_args', 10, 2 );
 
 // The host sheets and scripts are admin chrome, registered on the same hook
 // every other admin sheet of the plugin registers on: the desktop IS an admin
 // page. The registrar is idempotent, so the window-args seam above and this
 // hook can both call it. (tests/health-contrast-usage.php derives the set of
 // admin sheets from exactly this hook, and admin chrome must be in that set.)
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'admin_enqueue_scripts', 'snt_os_host_register_assets', 5 );
-}
+add_action( 'admin_enqueue_scripts', 'snt_os_host_register_assets', 5 );

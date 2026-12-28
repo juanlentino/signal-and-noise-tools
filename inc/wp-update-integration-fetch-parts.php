@@ -41,7 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string '' when correct, else the actual basename.
  */
 function sn_plugin_basename_mismatch() {
-	if ( ! defined( 'SNT_PATH' ) || ! function_exists( 'plugin_basename' ) ) {
+	if ( ! defined( 'SNT_PATH' ) ) {
 		return '';
 	}
 
@@ -64,7 +64,7 @@ function sn_plugin_basename_mismatch() {
  * @return void
  */
 function sn_plugin_basename_mismatch_notice() {
-	if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'update_plugins' ) ) {
+	if ( ! current_user_can( 'update_plugins' ) ) {
 		return;
 	}
 

@@ -15,9 +15,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @since 15.8.0
  */
 function snt_abilities_content_queue_register() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$row_schema = array(
 		'type'       => 'object',
 		'properties' => array(

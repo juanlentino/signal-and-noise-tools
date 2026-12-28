@@ -73,14 +73,14 @@ function tools_reports_one_palette( array $rows ) {
  * @return array{state:string,reports?:array<string,array>}
  */
 function tools_reports_data() {
-	$scan = function_exists( 'sn_health_last_scan' ) ? sn_health_last_scan() : null;
+	$scan = sn_health_last_scan();
 	if ( ! is_array( $scan ) ) {
 		return array( 'state' => 'no_scan' );
 	}
-	$integrity = function_exists( 'sn_health_checks_for_surface' ) ? sn_health_checks_for_surface( $scan, 'integrity' ) : array();
+	$integrity = sn_health_checks_for_surface( $scan, 'integrity' );
 	$reports   = array();
 	foreach ( (array) $integrity as $key => $check ) {
-		if ( function_exists( 'sn_health_check_has_report' ) && sn_health_check_has_report( $check ) ) {
+		if ( sn_health_check_has_report( $check ) ) {
 			$reports[ $key ] = $check;
 		}
 	}
@@ -172,7 +172,7 @@ function tools_reports_scan_blocks( array $ctx ) {
 		// body instead of sitting beside the title.
 		$body = \snt_kit_badge( '', __( 'Report', 'signal-and-noise-tools' ) );
 		// Looked up by key at paint time, never the sentence the scan froze.
-		$coverage = function_exists( 'sn_health_report_coverage' ) ? \sn_health_report_coverage( (string) $key, $report ) : (string) ( $report['coverage'] ?? '' );
+		$coverage = \sn_health_report_coverage( (string) $key, $report );
 		if ( '' !== $coverage ) {
 			$body .= '<p class="snt-prose"><b>' . \snt_kit_esc( __( 'What this covers:', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_esc( $coverage ) . '</p>';
 		}

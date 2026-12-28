@@ -116,8 +116,7 @@ function snt_mr_row_verification( $row ) {
 function snt_mr_row_vendor_verified( $row ) {
 	$day = is_array( $row ) ? (string) ( $row['day'] ?? '' ) : '';
 	return is_array( $row ) && '1' === (string) ( $row['vendor_verified'] ?? '' )
-		&& 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) && function_exists( 'sn_rights_evidence_identity_class' )
-		&& 'unverified' === sn_rights_evidence_identity_class( $day, (string) ( $row['verified_bot'] ?? '' ) );
+		&& 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) && 'unverified' === sn_rights_evidence_identity_class( $day, (string) ( $row['verified_bot'] ?? '' ) );
 }
 
 /**

@@ -46,14 +46,11 @@ require_once __DIR__ . '/monitoring-analytics-tuning.php'; // the Worker setup s
  * @return string
  */
 function paint_monitoring_analytics( array $ctx ) {
-	if ( ! function_exists( '\snt_analytics_render_settings_section' ) ) {
-		return \snt_kit_empty( __( 'Analytics settings are not available.', 'signal-and-noise-tools' ) );
-	}
 	// One probe per paint: Re-check now reads the Worker and the salt live
 	// once, and the Pipeline chips and the Setup fold share that reading.
 	$recheck = analytics_recheck_requested( $ctx );
 	$worker  = analytics_worker_rows( $recheck );
-	$salt    = function_exists( '\\sn_salt_window_get' ) ? \sn_salt_window_get() : null;
+	$salt    = \sn_salt_window_get();
 
 	// 15.3.0: the edge's seven days, painted by the Connections leaf's part from
 	// the same stored record, only once the monitor has a configured record (a

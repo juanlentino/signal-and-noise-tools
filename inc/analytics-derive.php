@@ -16,8 +16,8 @@
  *
  * ZERO WordPress calls, zero globals, zero I/O. Tests require() this real file
  * directly (never a stub), so the asserted behaviour IS the shipped behaviour.
- * Declarations are function_exists-guarded so a test that already loaded the
- * file (or a WP boot that double-requires) never fatals on redeclare.
+ * Load it with require_once: its functions are declared plainly, so a second load
+ * stops PHP. Only sn_analytics_canonical_path_sql() lets a test declare its own first.
  *
  * ── Null discipline (each rule is a shipped-bug class from project memory) ───
  *
@@ -68,98 +68,92 @@ if ( ! defined( 'SN_ANALYTICS_SCROLL_MILESTONE_STEP' ) ) {
 	define( 'SN_ANALYTICS_SCROLL_MILESTONE_STEP', 25 );
 }
 
-if ( ! function_exists( 'sn_analytics_derive_num' ) ) {
-	/**
-	 * Read one numeric input from a daily row, honouring absent-vs-null.
-	 *
-	 * @param array  $daily Daily-aggregate row (or range total).
-	 * @param string $key   Input key (rollup column spelling).
-	 * @return int|float|null Numeric value, or null when absent / null /
-	 *                        non-numeric ("never measured" / untrustworthy —
-	 *                        never coerced to a fabricated 0).
-	 */
-	function sn_analytics_derive_num( array $daily, $key ) {
-		if ( ! array_key_exists( $key, $daily ) ) {
-			return null; // absent — isset()/`??` could not tell this from null.
-		}
-		$value = $daily[ $key ];
-		if ( null === $value || ! is_numeric( $value ) ) {
-			return null;
-		}
-		return $value + 0; // numeric-string (wpdb reality) → real int|float.
+/**
+ * Read one numeric input from a daily row, honouring absent-vs-null.
+ *
+ * @param array  $daily Daily-aggregate row (or range total).
+ * @param string $key   Input key (rollup column spelling).
+ * @return int|float|null Numeric value, or null when absent / null /
+ *                        non-numeric ("never measured" / untrustworthy —
+ *                        never coerced to a fabricated 0).
+ */
+function sn_analytics_derive_num( array $daily, $key ) {
+	if ( ! array_key_exists( $key, $daily ) ) {
+		return null; // absent — isset()/`??` could not tell this from null.
 	}
+	$value = $daily[ $key ];
+	if ( null === $value || ! is_numeric( $value ) ) {
+		return null;
+	}
+	return $value + 0; // numeric-string (wpdb reality) → real int|float.
 }
 
-if ( ! function_exists( 'sn_analytics_derive_ratio' ) ) {
-	/**
-	 * Honest division: null unless both operands are known and the denominator
-	 * is non-zero. A known-0 numerator over a live denominator returns 0.0.
-	 *
-	 * @param int|float|null $numerator   Known value or null.
-	 * @param int|float|null $denominator Known value or null.
-	 * @return float|null
-	 */
-	function sn_analytics_derive_ratio( $numerator, $denominator ) {
-		if ( null === $numerator || null === $denominator || 0.0 === (float) $denominator ) {
-			return null;
-		}
-		return (float) $numerator / (float) $denominator;
+/**
+ * Honest division: null unless both operands are known and the denominator
+ * is non-zero. A known-0 numerator over a live denominator returns 0.0.
+ *
+ * @param int|float|null $numerator   Known value or null.
+ * @param int|float|null $denominator Known value or null.
+ * @return float|null
+ */
+function sn_analytics_derive_ratio( $numerator, $denominator ) {
+	if ( null === $numerator || null === $denominator || 0.0 === (float) $denominator ) {
+		return null;
 	}
+	return (float) $numerator / (float) $denominator;
 }
 
-if ( ! function_exists( 'sn_analytics_derive_metrics' ) ) {
-	/**
-	 * Derive every spec-§4 field from one daily row (or range total).
-	 *
-	 * @param array $daily Row with any of: views, visits (≡ unique visitor-
-	 *                     days), pageview_visits, scroll_sum, scroll_events,
-	 *                     time_sum, time_events. Any key may be absent or null.
-	 * @return array {
-	 *     @type int|null   $unique_visitor_days       Honest alias of `visits`.
-	 *     @type int|null   $pageview_visits           Gated visitor-days (headline).
-	 *     @type int|null   $viewless_visits           unique_visitor_days − pageview_visits.
-	 *     @type float|null $view_visit_ratio          views / pageview_visits.
-	 *     @type float|null $pageviews_per_visitor_day views / unique_visitor_days.
-	 *     @type float|null $scroll_avg_per_view       25 × scroll_events / views (mean max depth, 0–100 on most rows; a weighted estimate under sampling).
-	 *     @type float|null $time_avg_per_view         time_sum / views (exact). MILLISECONDS.
-	 *     @type float|null $scroll_avg_per_visit      25 × scroll_events / unique_visitor_days (diluted by viewless days).
-	 *     @type float|null $time_avg_per_visit        time_sum / unique_visitor_days (diluted by viewless days). MILLISECONDS.
-	 *     @type bool       $integrity_violation       true iff both known AND views < pageview_visits.
-	 * }
-	 */
-	function sn_analytics_derive_metrics( array $daily ) {
-		$views         = sn_analytics_derive_num( $daily, 'views' );
-		$scroll_events = sn_analytics_derive_num( $daily, 'scroll_events' );
-		$time_sum      = sn_analytics_derive_num( $daily, 'time_sum' );
+/**
+ * Derive every spec-§4 field from one daily row (or range total).
+ *
+ * @param array $daily Row with any of: views, visits (≡ unique visitor-
+ *                     days), pageview_visits, scroll_sum, scroll_events,
+ *                     time_sum, time_events. Any key may be absent or null.
+ * @return array {
+ *     @type int|null   $unique_visitor_days       Honest alias of `visits`.
+ *     @type int|null   $pageview_visits           Gated visitor-days (headline).
+ *     @type int|null   $viewless_visits           unique_visitor_days − pageview_visits.
+ *     @type float|null $view_visit_ratio          views / pageview_visits.
+ *     @type float|null $pageviews_per_visitor_day views / unique_visitor_days.
+ *     @type float|null $scroll_avg_per_view       25 × scroll_events / views (mean max depth, 0–100 on most rows; a weighted estimate under sampling).
+ *     @type float|null $time_avg_per_view         time_sum / views (exact). MILLISECONDS.
+ *     @type float|null $scroll_avg_per_visit      25 × scroll_events / unique_visitor_days (diluted by viewless days).
+ *     @type float|null $time_avg_per_visit        time_sum / unique_visitor_days (diluted by viewless days). MILLISECONDS.
+ *     @type bool       $integrity_violation       true iff both known AND views < pageview_visits.
+ * }
+ */
+function sn_analytics_derive_metrics( array $daily ) {
+	$views         = sn_analytics_derive_num( $daily, 'views' );
+	$scroll_events = sn_analytics_derive_num( $daily, 'scroll_events' );
+	$time_sum      = sn_analytics_derive_num( $daily, 'time_sum' );
 
-		// v9.64.0 depth identity (module header): 25 × scroll_events = the sum
-		// of per-view max depths, because milestones are evenly spaced and each
-		// fires at most once per view. scroll_sum deliberately feeds no ratio
-		// here: deriving from scroll_events is correct against BOTH storage
-		// eras (v5 rows held raw milestone points — 250 for a full-depth view —
-		// until the v6 repair re-based them to this same 25 × events identity).
-		$scroll_depth_points = ( null === $scroll_events )
-			? null
-			: SN_ANALYTICS_SCROLL_MILESTONE_STEP * $scroll_events;
+	// v9.64.0 depth identity (module header): 25 × scroll_events = the sum
+	// of per-view max depths, because milestones are evenly spaced and each
+	// fires at most once per view. scroll_sum deliberately feeds no ratio
+	// here: deriving from scroll_events is correct against BOTH storage
+	// eras (v5 rows held raw milestone points — 250 for a full-depth view —
+	// until the v6 repair re-based them to this same 25 × events identity).
+	$scroll_depth_points = ( null === $scroll_events )
+		? null
+		: SN_ANALYTICS_SCROLL_MILESTONE_STEP * $scroll_events;
 
-		$visitor_days = sn_analytics_derive_num( $daily, 'visits' );
-		$gated        = sn_analytics_derive_num( $daily, 'pageview_visits' );
-		$visitor_days = null === $visitor_days ? null : (int) $visitor_days;
-		$gated        = null === $gated ? null : (int) $gated;
+	$visitor_days = sn_analytics_derive_num( $daily, 'visits' );
+	$gated        = sn_analytics_derive_num( $daily, 'pageview_visits' );
+	$visitor_days = null === $visitor_days ? null : (int) $visitor_days;
+	$gated        = null === $gated ? null : (int) $gated;
 
-		return array(
-			'unique_visitor_days'       => $visitor_days,
-			'pageview_visits'           => $gated,
-			'viewless_visits'           => ( null !== $visitor_days && null !== $gated ) ? $visitor_days - $gated : null,
-			'view_visit_ratio'          => sn_analytics_derive_ratio( $views, $gated ),
-			'pageviews_per_visitor_day' => sn_analytics_derive_ratio( $views, $visitor_days ),
-			'scroll_avg_per_view'       => sn_analytics_derive_ratio( $scroll_depth_points, $views ),
-			'time_avg_per_view'         => sn_analytics_derive_ratio( $time_sum, $views ),
-			'scroll_avg_per_visit'      => sn_analytics_derive_ratio( $scroll_depth_points, $visitor_days ),
-			'time_avg_per_visit'        => sn_analytics_derive_ratio( $time_sum, $visitor_days ),
-			'integrity_violation'       => null !== $views && null !== $gated && $views < $gated,
-		);
-	}
+	return array(
+		'unique_visitor_days'       => $visitor_days,
+		'pageview_visits'           => $gated,
+		'viewless_visits'           => ( null !== $visitor_days && null !== $gated ) ? $visitor_days - $gated : null,
+		'view_visit_ratio'          => sn_analytics_derive_ratio( $views, $gated ),
+		'pageviews_per_visitor_day' => sn_analytics_derive_ratio( $views, $visitor_days ),
+		'scroll_avg_per_view'       => sn_analytics_derive_ratio( $scroll_depth_points, $views ),
+		'time_avg_per_view'         => sn_analytics_derive_ratio( $time_sum, $views ),
+		'scroll_avg_per_visit'      => sn_analytics_derive_ratio( $scroll_depth_points, $visitor_days ),
+		'time_avg_per_visit'        => sn_analytics_derive_ratio( $time_sum, $visitor_days ),
+		'integrity_violation'       => null !== $views && null !== $gated && $views < $gated,
+	);
 }
 
 /**
@@ -186,15 +180,13 @@ if ( ! function_exists( 'sn_analytics_derive_metrics' ) ) {
  * @param string $path Stored path.
  * @return string
  */
-if ( ! function_exists( 'sn_analytics_canonical_path' ) ) {
-	function sn_analytics_canonical_path( $path ) {
-		$p = (string) $path;
-		if ( '' === $p ) {
-			return '';
-		}
-		$trimmed = rtrim( $p, '/' );
-		return '' === $trimmed ? '/' : $trimmed;
+function sn_analytics_canonical_path( $path ) {
+	$p = (string) $path;
+	if ( '' === $p ) {
+		return '';
 	}
+	$trimmed = rtrim( $p, '/' );
+	return '' === $trimmed ? '/' : $trimmed;
 }
 
 /**

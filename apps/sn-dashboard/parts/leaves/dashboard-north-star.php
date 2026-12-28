@@ -96,9 +96,6 @@ function north_star_key_html( $label, $row ) {
  * @return string
  */
 function north_star_html( $tab ) {
-	if ( ! function_exists( '\snt_nsm_reading' ) ) {
-		return '';
-	}
 	$r = \snt_nsm_reading();
 	if ( ! empty( $r['read_failed'] ) ) {
 		// 2026.10.4 audit: a failed query is not missing credentials.

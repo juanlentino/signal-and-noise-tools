@@ -72,9 +72,7 @@ function sn_admin_render_ai_settings_form() {
 
 	echo '<h2 class="sn-fieldset-h">' . esc_html__( 'Models &amp; budget', 'signal-and-noise-tools' ) . '</h2>';
 	echo '<p class="sn-fieldset-intro">' . esc_html__( 'Which models this plugin calls, and the ceiling on what they may cost. Every AI feature here (drafts, insights, meta descriptions, alt text) draws on the same monthly budget. Copilot and agents run outside it.', 'signal-and-noise-tools' ) . '</p>';
-	if ( function_exists( 'snt_settings_ai_moved_line' ) ) {
-		snt_settings_ai_moved_line( 'models' );
-	}
+	snt_settings_ai_moved_line( 'models' );
 	echo '<p class="sn-field-helper">' . esc_html( sn_ai_models_status_line() . ' ' . sn_ai_prices_status_line() ) . '</p>';
 
 	echo '<div class="sn-field">';
@@ -133,7 +131,7 @@ function sn_admin_render_ai_settings_form() {
 	$embed_token = function_exists( 'snt_ml_embed_token' ) ? snt_ml_embed_token() : '';
 	echo '<p class="sn-field-helper">' . ( '' !== $embed_token ? '<span class="sn-pill sn-pill--ok">' . esc_html__( 'set', 'signal-and-noise-tools' ) . '</span>' : '<span class="sn-pill sn-pill--warn">' . esc_html__( 'not set', 'signal-and-noise-tools' ) . '</span>' ) . ' ' . esc_html__( 'Set under', 'signal-and-noise-tools' ) . ' <a href="' . esc_url( snt_settings_accounts_url() ) . '">Settings › Accounts and connections</a>.</p>';
 	if ( function_exists( 'snt_ml_embed_configured' ) ) {
-		$embed_text = sn_admin_ai_embed_sentence( snt_ml_embed_configured(), function_exists( 'snt_ml_embed_account_id' ) ? (string) snt_ml_embed_account_id() : '' );
+		$embed_text = sn_admin_ai_embed_sentence( snt_ml_embed_configured(), (string) snt_ml_embed_account_id() );
 		if ( snt_ml_embed_configured() ) {
 			echo '<p class="sn-field-helper"><span class="sn-pill sn-pill--ok">' . esc_html__( 'Configured', 'signal-and-noise-tools' ) . '</span> ' . esc_html( $embed_text ) . '</p>';
 		} else {

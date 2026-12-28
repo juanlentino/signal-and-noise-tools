@@ -263,7 +263,7 @@ function sn_resume_variant_config( $doc, $variant ) {
  * @return array|null
  */
 function sn_resume_ops_config() {
-	return sn_resume_variant_config( function_exists( 'sn_resume_doc_get_raw' ) ? sn_resume_doc_get_raw() : null, 'operations' );
+	return sn_resume_variant_config( sn_resume_doc_get_raw(), 'operations' );
 }
 
 /**

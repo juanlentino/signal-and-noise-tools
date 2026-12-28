@@ -74,7 +74,7 @@ add_action( 'post_updated', 'sn_publish_window_on_update', 10, 3 );
  * @return int
  */
 function sn_publish_window_minutes() {
-	return sn_publish_window_clamp( function_exists( 'sn_setting' ) ? sn_setting( 'analytics.publish_window_minutes', SN_PUBLISH_WINDOW_DEFAULT ) : SN_PUBLISH_WINDOW_DEFAULT );
+	return sn_publish_window_clamp( sn_setting( 'analytics.publish_window_minutes', SN_PUBLISH_WINDOW_DEFAULT ) );
 }
 
 /**
@@ -132,7 +132,7 @@ function sn_publish_window_report( $post_id, $now = null ) {
  */
 function sn_publish_window_read( $path, $from, $end, $with_sources ) {
 	$scope = sn_publish_window_scope( $path, $from, $end );
-	if ( null === $scope || ! function_exists( 'sn_lanes_public_sql' ) || ! function_exists( 'sn_lanes_read' ) ) {
+	if ( null === $scope ) {
 		return 'path_unreadable';
 	}
 	$overcap = sn_analytics_overcap_vdays();

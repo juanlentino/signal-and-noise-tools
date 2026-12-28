@@ -105,7 +105,7 @@ function snt_os_app_sections() {
 			continue;
 		}
 		$capability = (string) ( $section['capability'] ?? '' );
-		if ( '' !== $capability && function_exists( 'current_user_can' ) && ! current_user_can( $capability ) ) {
+		if ( '' !== $capability && ! current_user_can( $capability ) ) {
 			continue;
 		}
 		$section['id']       = $id;
@@ -158,10 +158,10 @@ function snt_os_app_section( $id ) {
  */
 function snt_os_app_note_provenance( $post_id ) {
 	$post_id = (int) $post_id;
-	if ( $post_id <= 0 || ! function_exists( 'sn_prov_get_chain' ) || ! function_exists( 'sn_prov_subject_kind' ) ) {
+	if ( $post_id <= 0 ) {
 		return null;
 	}
-	$post = function_exists( 'get_post' ) ? get_post( $post_id ) : null;
+	$post = get_post( $post_id );
 	if ( ! is_object( $post ) || '' === (string) sn_prov_subject_kind( $post ) ) {
 		return null;
 	}
@@ -241,7 +241,7 @@ function snt_os_app_window_args( $window_args, $id ) {
 	$theirs = function_exists( 'openstation_apps_style_handle' ) ? openstation_apps_style_handle( $id ) : 'openstation-app-' . $id;
 	if ( ! in_array( $theirs, $styles, true ) ) {
 		$handle = 'snt-os-app-signal-noise';
-		if ( function_exists( 'wp_register_style' ) && ! wp_style_is( $handle, 'registered' ) ) {
+		if ( ! wp_style_is( $handle, 'registered' ) ) {
 			$file = $base_path . 'signal-noise.css';
 			wp_register_style( $handle, $base_url . 'signal-noise.css', array( 'os-variables' ), is_file( $file ) ? (string) filemtime( $file ) : null );
 		}
@@ -252,7 +252,7 @@ function snt_os_app_window_args( $window_args, $id ) {
 	$scripts = isset( $window_args['scripts'] ) ? (array) $window_args['scripts'] : array();
 	if ( ! in_array( 'openstation-app-' . $id . '-client', $scripts, true ) ) {
 		$handle = 'snt-os-app-signal-noise-client';
-		if ( function_exists( 'wp_register_script' ) && ! wp_script_is( $handle, 'registered' ) ) {
+		if ( ! wp_script_is( $handle, 'registered' ) ) {
 			$file = $base_path . 'signal-noise-client.js';
 			wp_register_script( $handle, $base_url . 'signal-noise-client.js', array( 'wp-i18n' ), is_file( $file ) ? (string) filemtime( $file ) : null, true );
 		}

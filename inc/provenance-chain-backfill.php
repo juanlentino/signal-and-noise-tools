@@ -93,7 +93,7 @@ function sn_prov_backfill_candidates() {
 	// a different place — it would silently stop counting on a corpus of 101.
 	// `fields => ids` keeps it one indexed meta lookup returning integers.
 	$ids = get_posts( array(
-		'post_type'   => function_exists( 'sn_prov_subject_post_types' ) ? sn_prov_subject_post_types() : 'post',
+		'post_type'   => sn_prov_subject_post_types(),
 		'post_status' => 'publish',
 		'numberposts' => -1,
 		'fields'      => 'ids',
@@ -108,7 +108,7 @@ function sn_prov_backfill_candidates() {
 		// the run skip all 25 as kind_unresolved with "run this again": advice
 		// that could never work (measured live 2026-09-01: 25 of 25). Only a
 		// resolved subject kind is a candidate; the skip below stays as defence.
-		if ( function_exists( 'sn_prov_subject_kind' ) && '' === (string) sn_prov_subject_kind( get_post( (int) $id ) ) ) {
+		if ( '' === (string) sn_prov_subject_kind( get_post( (int) $id ) ) ) {
 			continue;
 		}
 		$chain = sn_prov_get_chain( (int) $id );
@@ -309,8 +309,8 @@ function sn_prov_backfill_run( $fetcher = null ) {
 		// 'notes/' unconditionally, so a page's record was looked up where it
 		// can never be — and the 404 would have been counted as ledger_missing,
 		// a real-sounding answer to a question asked of the wrong directory.
-		$bf_kind = function_exists( 'sn_prov_subject_kind' ) ? (string) sn_prov_subject_kind( get_post( $post_id ) ) : '';
-		$bf_dir  = function_exists( 'sn_prov_ledger_dir' ) ? sn_prov_ledger_dir( $bf_kind ) : '';
+		$bf_kind = (string) sn_prov_subject_kind( get_post( $post_id ) );
+		$bf_dir  = sn_prov_ledger_dir( $bf_kind );
 		if ( '' === $bf_dir ) {
 			// Nothing is guessed. An unresolved kind is a skip with its own
 			// reason, never a ledger verdict.

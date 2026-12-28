@@ -68,13 +68,11 @@ function sn_maturity_layout_enqueue() {
  * @return string
  */
 function sn_maturity_layout_on_render( $output, $tag ) {
-	if ( in_array( $tag, sn_maturity_layout_shortcodes(), true ) && function_exists( 'wp_enqueue_style' ) ) {
+	if ( in_array( $tag, sn_maturity_layout_shortcodes(), true ) ) {
 		sn_maturity_layout_register();
 		wp_enqueue_style( 'sn-maturity-layout-front' );
 	}
 	return $output;
 }
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'wp_enqueue_scripts', 'sn_maturity_layout_enqueue' );
-	add_filter( 'do_shortcode_tag', 'sn_maturity_layout_on_render', 10, 2 );
-}
+add_action( 'wp_enqueue_scripts', 'sn_maturity_layout_enqueue' );
+add_filter( 'do_shortcode_tag', 'sn_maturity_layout_on_render', 10, 2 );

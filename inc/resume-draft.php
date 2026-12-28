@@ -9,9 +9,9 @@
  * live document with the one Publish replaced, keeping each document's own
  * `updated` date, so Revert twice returns.
  *
- * Pure apart from the options API: the Page sync, the PDF generator and the
- * route purge are reached through function_exists() guards, so the suite
- * (tests/resume-draft.php) runs this file without WordPress.
+ * Pure apart from the options API, the Page sync, the PDF generator and the
+ * route purge; the suite (tests/resume-draft.php) stands in for those and runs
+ * this file without WordPress.
  *
  * @package SignalNoiseTools
  * @since 19.9.0
@@ -133,16 +133,14 @@ function sn_resume_refresh_outputs() {
 	// The one résumé has no music PDF: its résumé PDF is what gets rebuilt,
 	// when live or when the last build failed (one withdrawn for a phone is
 	// not live, and the fix must not wait for a Generate press).
-	$one = function_exists( 'sn_resume_pdf_is_one' ) && sn_resume_pdf_is_one() && function_exists( 'sn_resume_ops_pdf_live' ) && ( sn_resume_ops_pdf_live() || sn_resume_ops_pdf_failed() );
-	if ( ( $one || is_array( get_option( $pdf_option ) ) ) && function_exists( 'sn_resume_pdf_generate' ) ) {
+	$one = function_exists( 'sn_resume_pdf_is_one' ) && sn_resume_pdf_is_one() && ( sn_resume_ops_pdf_live() || sn_resume_ops_pdf_failed() );
+	if ( $one || is_array( get_option( $pdf_option ) ) ) {
 		return ! is_wp_error( sn_resume_pdf_generate() ) && ! ( function_exists( 'sn_resume_ops_pdf_failed' ) && sn_resume_ops_pdf_failed() );
 	}
-	if ( function_exists( 'sn_content_route_purge' ) ) {
-		sn_content_route_purge( '/resume' );
-	}
+	sn_content_route_purge( '/resume' );
 	// A change the page body does not render (the email) rewrites no page, so no
 	// save purges the agent copies: their URLs do.
-	if ( function_exists( 'sn_cf_purge_urls' ) && function_exists( 'sn_cf_resume_format_urls' ) ) {
+	if ( function_exists( 'sn_cf_purge_urls' ) ) {
 		sn_cf_purge_urls( sn_cf_resume_format_urls( (object) array( 'post_type' => 'page', 'post_name' => 'resume' ) ) );
 	}
 	return true;
@@ -198,15 +196,13 @@ function sn_resume_revert() {
 	} else {
 		delete_option( SN_RESUME_PREV_OPTION );
 	}
-	if ( function_exists( 'sn_resume_sync_page' ) ) {
-		sn_resume_sync_page();
-	}
+	sn_resume_sync_page();
 	return sn_resume_refresh_outputs() ? 'reverted' : 'reverted_pdf_failed';
 }
 
 /** Delete the /resume Page's autosave (the Preview page copy), if any. @return void */
 function sn_resume_autosave_delete() {
-	if ( ! function_exists( 'get_page_by_path' ) || ! function_exists( 'wp_get_post_autosave' ) ) {
+	if ( ! function_exists( 'wp_get_post_autosave' ) ) {
 		return;
 	}
 	$page = get_page_by_path( defined( 'SN_RESUME_SLUG' ) ? SN_RESUME_SLUG : 'resume' );

@@ -79,9 +79,6 @@ function sn_health_theme_preset_slugs( $list ) {
  * @return array|null
  */
 function sn_health_theme_json_declared() {
-	if ( ! function_exists( 'get_stylesheet_directory' ) ) {
-		return null;
-	}
 	$path = rtrim( (string) get_stylesheet_directory(), '/' ) . '/theme.json';
 	if ( ! is_readable( $path ) ) {
 		return null;
@@ -97,9 +94,6 @@ function sn_health_theme_json_declared() {
  * @return array<string,array<int,string>>|null family => slugs
  */
 function sn_health_theme_presets_served() {
-	if ( ! function_exists( 'wp_get_global_settings' ) ) {
-		return null;
-	}
 	$out = array();
 	foreach ( sn_health_theme_preset_families() as $family => $paths ) {
 		$v = wp_get_global_settings( $paths[0] );

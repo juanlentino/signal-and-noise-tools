@@ -94,9 +94,6 @@ function sn_resume_ops_pdf_bytes() {
  * @return bool|null
  */
 function sn_resume_pdf_noindex( $url ) {
-	if ( ! function_exists( 'wp_remote_head' ) ) {
-		return null;
-	}
 	$res = wp_remote_head( add_query_arg( 'check', (string) time(), $url ), array( 'timeout' => 8, 'redirection' => 0 ) );
 	if ( is_wp_error( $res ) || 200 !== (int) wp_remote_retrieve_response_code( $res ) ) {
 		return null;
@@ -118,7 +115,7 @@ function sn_resume_ops_pdf_layout( $raw, array $config ) {
 	$config['built']           = sn_resume_built_for( $raw, 'operations' );
 	$config['earlier_compact'] = true;
 	$config['title']           = (string) apply_filters( 'sn_resume_pdf_name', get_bloginfo( 'name' ) ) . ' · Résumé'; // the Info Title (the template's <title>).
-	$config['credits']         = function_exists( 'sn_resume_credits_url' ) ? sn_resume_credits_url() : ''; // "Verified credits: …/music".
+	$config['credits']         = sn_resume_credits_url(); // "Verified credits: …/music".
 	return $config;
 }
 
@@ -148,14 +145,14 @@ function sn_resume_ops_pdf_generate() {
  * @return array|WP_Error|null
  */
 function sn_resume_ops_pdf_build() {
-	$raw    = function_exists( 'sn_resume_doc_get_raw' ) ? sn_resume_doc_get_raw() : null;
+	$raw    = sn_resume_doc_get_raw();
 	$config = sn_resume_variant_config( $raw, 'operations' );
 	$loc    = sn_resume_pdf_location(); // for Dompdf's font cache only; the PDF itself is not written there.
 	if ( null === $config ) {
 		$prev = get_option( SN_RESUME_OPS_PDF_OPTION );
 		delete_option( SN_RESUME_OPS_PDF_BYTES ); // settings removed: no file, and no facts naming one.
 		delete_option( SN_RESUME_OPS_PDF_OPTION );
-		if ( ! empty( $prev['url'] ) && function_exists( 'sn_cf_purge_urls' ) ) {
+		if ( ! empty( $prev['url'] ) ) {
 			sn_cf_purge_urls( array( (string) $prev['url'] ) ); // and the edge stops serving the last one.
 		}
 		return null;
@@ -177,9 +174,7 @@ function sn_resume_ops_pdf_build() {
 		$linked = sn_resume_ops_pdf_link(); // the ?v= address the page links now, if any.
 		delete_option( SN_RESUME_OPS_PDF_BYTES );
 		delete_option( SN_RESUME_OPS_PDF_OPTION ); // nothing is served, so nothing may link it (sn_resume_ops_pdf_live()).
-		if ( function_exists( 'sn_cf_purge_urls' ) ) {
-			sn_cf_purge_urls( array_values( array_filter( array( $url, $linked ) ) ) ); // and the edge stops serving the last one.
-		}
+		sn_cf_purge_urls( array_values( array_filter( array( $url, $linked ) ) ) ); // and the edge stops serving the last one.
 		return new WP_Error( 'sn_resume_pdf_phone', 'The operations PDF read back with a phone number; it was not published.' );
 	}
 	if ( is_wp_error( $result ) ) {
@@ -194,9 +189,7 @@ function sn_resume_ops_pdf_build() {
 	if ( sn_resume_ops_pdf_bytes() !== $result['bytes'] ) {
 		return new WP_Error( 'sn_resume_pdf_write', 'The operations PDF could not be stored.' );
 	}
-	if ( function_exists( 'sn_cf_purge_urls' ) ) {
-		sn_cf_purge_urls( array( $url ) );
-	}
+	sn_cf_purge_urls( array( $url ) );
 	$noindex = sn_resume_pdf_noindex( $url );
 	if ( true !== $noindex ) {
 		$check['flags'][] = null === $noindex ? 'the noindex header could not be read' : 'no X-Robots-Tag: noindex header';
@@ -262,7 +255,7 @@ function sn_resume_pdf_retired_target( $path ) {
 		return '';
 	}
 	$old = array_map( static fn( $f ) => '/resume/' . $f, SN_RESUME_OPS_PDF_RETIRED );
-	$loc = defined( 'SN_RESUME_PDF_RETIRED_FILE' ) && function_exists( 'sn_resume_pdf_location' ) ? sn_resume_pdf_location() : null;
+	$loc = defined( 'SN_RESUME_PDF_RETIRED_FILE' ) ? sn_resume_pdf_location() : null;
 	if ( null !== $loc ) {
 		$old[] = (string) wp_parse_url( $loc['url'] . '/' . SN_RESUME_PDF_RETIRED_FILE, PHP_URL_PATH );
 	}

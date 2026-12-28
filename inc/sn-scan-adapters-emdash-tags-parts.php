@@ -27,15 +27,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array|WP_Error
  */
 function snt_sn_scan_adapter_emdash( $allowed_ids ) {
-	if ( ! function_exists( 'snt_emdash_scan_content' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Em-dash scanner not loaded.', 'signal-and-noise-tools' ), array( 'status' => 503 ) );
-	}
 	if ( null !== $allowed_ids ) {
 		$source_ids = $allowed_ids;
 	} else {
-		if ( ! function_exists( 'snt_corpus_fetch_posts' ) ) {
-			return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 503 ) );
-		}
 		$source_ids = array_map( static function ( $p ) { return (int) $p->ID; }, snt_corpus_fetch_posts( 'any', 'post' ) );
 	}
 
@@ -64,9 +58,7 @@ function snt_sn_scan_adapter_emdash( $allowed_ids ) {
 						'position'        => (int) $edit['position'],
 						'replacement'     => $edit['replacement'],
 						'context_snippet' => $edit['context_snippet'],
-						'fingerprint'     => function_exists( 'snt_ai_drift_fingerprint' )
-							? snt_ai_drift_fingerprint( $content, $edit['phrase'], (int) $edit['position'] )
-							: '',
+						'fingerprint'     => snt_ai_drift_fingerprint( $content, $edit['phrase'], (int) $edit['position'] ),
 					);
 				}
 				$pair_fps     = array();
@@ -102,9 +94,7 @@ function snt_sn_scan_adapter_emdash( $allowed_ids ) {
 				++$skipped;
 				continue;
 			}
-			$fingerprint = function_exists( 'snt_ai_drift_fingerprint' )
-				? snt_ai_drift_fingerprint( $content, $row['phrase'], $row['position'] )
-				: '';
+			$fingerprint = snt_ai_drift_fingerprint( $content, $row['phrase'], $row['position'] );
 			// AUDIT FIX (2026-08-08): this adapter shipped (v10.51.0) emitting
 			// raw scanner rows WITHOUT the envelope keys inc/abilities-sn-scan.php
 			// reads (target_identity/content_fingerprint/targets/confidence) —
@@ -183,10 +173,8 @@ function snt_sn_scan_adapter_tag_hygiene( $allowed_ids ) {
 	$findings = is_array( $result['findings'] ?? null ) ? $result['findings'] : array();
 
 	$terms_examined = 0;
-	if ( function_exists( 'get_terms' ) ) {
-		$all = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false ) );
-		$terms_examined = is_array( $all ) ? count( $all ) : 0;
-	}
+	$all = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false ) );
+	$terms_examined = is_array( $all ) ? count( $all ) : 0;
 
 	$candidates = array();
 	foreach ( $findings as $f ) {

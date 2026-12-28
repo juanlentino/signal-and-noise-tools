@@ -32,9 +32,7 @@ function sn_tag_normalize_key( $name ) {
 	}
 	// Fold diacritics to ASCII. remove_accents() (WP core) is deterministic and is what
 	// sanitize_title uses; iconv //TRANSLIT is platform-dependent (unreliable on macOS).
-	if ( function_exists( 'remove_accents' ) ) {
-		$s = remove_accents( $s );
-	}
+	$s = remove_accents( $s );
 	$s = preg_replace( '/[^a-z0-9]+/i', ' ', $s ); // punctuation/hyphen/space -> single space
 	$s = trim( preg_replace( '/\s+/', ' ', $s ) );
 	return $s;

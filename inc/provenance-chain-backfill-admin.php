@@ -124,6 +124,4 @@ function sn_prov_backfill_handler() {
 	) );
 	exit;
 }
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'admin_post_sn_prov_chain_backfill', 'sn_prov_backfill_handler' );
-}
+add_action( 'admin_post_sn_prov_chain_backfill', 'sn_prov_backfill_handler' );

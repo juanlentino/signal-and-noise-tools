@@ -203,7 +203,7 @@ function snt_mr_rights_filter( array $filter ) {
 	if ( '' !== $family ) {
 		// The AI-training families only: the one population a filtered read is
 		// for. Absent list, refused (fail closed).
-		if ( ! function_exists( 'snt_mr_ai_training_families' ) || ! in_array( $family, snt_mr_ai_training_families(), true ) ) {
+		if ( ! in_array( $family, snt_mr_ai_training_families(), true ) ) {
 			return null;
 		}
 		$out['family'] = $family;
@@ -576,10 +576,8 @@ function snt_mr_crawler_list_status() {
 	// A site that has never seen a verdict still reports honestly unchecked,
 	// and every NEWER verdict (including a drift flip) replaces the store.
 	if ( isset( $flat['last_check_ok'] ) ) {
-		if ( function_exists( 'update_option' ) ) {
-			update_option( 'sn_mr_crawler_lastgood', $flat, false );
-		}
-	} elseif ( function_exists( 'get_option' ) ) {
+		update_option( 'sn_mr_crawler_lastgood', $flat, false );
+	} else {
 		$lastgood = get_option( 'sn_mr_crawler_lastgood', null );
 		if ( is_array( $lastgood ) && isset( $lastgood['last_check_ok'] ) ) {
 			$flat = $lastgood;

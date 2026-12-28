@@ -104,7 +104,7 @@ function snt_mr_sensor_pills( $info, $status, $result ) {
 		$pills[] = array( 'warn', __( 'Not configured', 'signal-and-noise-tools' ), __( 'The sensor cannot be read until the read token is set under Settings › Accounts and connections.', 'signal-and-noise-tools' ) );
 	} else {
 		// 15.1.1: the code's meaning, from the one map every tile reads.
-		$hint    = function_exists( 'snt_mr_error_hint' ) ? snt_mr_error_hint( (string) ( $result['error'] ?? 'unknown' ) ) : array( 'title' => __( 'Read failed', 'signal-and-noise-tools' ), 'detail' => '' );
+		$hint    = snt_mr_error_hint( (string) ( $result['error'] ?? 'unknown' ) );
 		$pills[] = array(
 			'warn',
 			$hint['title'],

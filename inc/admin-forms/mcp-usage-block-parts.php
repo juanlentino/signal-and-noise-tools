@@ -137,15 +137,12 @@ function sn_admin_mcp_tool_reading( $slug, $usage ) {
  * @param array|null|false $usage The log as the caller read it; false reads it here.
  */
 function sn_admin_render_mcp_usage( $usage = false ) {
-	if ( ! function_exists( 'sn_mcp_telemetry_usage' ) ) {
-		return;
-	}
 	$usage = false === $usage ? sn_mcp_telemetry_usage() : $usage;
 	echo '<h3>' . esc_html__( 'Tool usage', 'signal-and-noise-tools' ) . '</h3>';
 	if ( null === $usage ) {
 		// Absent table and failed read are different problems; the accessor
 		// returns null for both, so ask the cheaper question again here.
-		$installed = function_exists( 'sn_mcp_telemetry_table_exists' ) && sn_mcp_telemetry_table_exists();
+		$installed = sn_mcp_telemetry_table_exists();
 		echo '<p class="description">' . esc_html(
 			$installed
 				? __( 'The call log exists but could not be read: a database error, not an absence of calls. Nothing here should be treated as usage evidence.', 'signal-and-noise-tools' )
@@ -160,17 +157,15 @@ function sn_admin_render_mcp_usage( $usage = false ) {
 	$rows  = sn_admin_mcp_usage_rows( $usage );
 	$zero  = (array) ( $usage['zero_call'] ?? array() );
 	$calls = array_sum( array_map( static fn( $r ) => (int) ( $r['door_calls'] ?? 0 ), sn_admin_mcp_usage_listed( $usage ) ) );
-	if ( function_exists( 'sn_admin_glance_grid' ) ) {
-		$days = (int) ( $usage['measured_days'] ?? 0 );
-		sn_admin_glance_grid(
-			array(
-				/* translators: 1: measured days, 2: window days. */
-				array( 'label' => __( 'Calls through a door', 'signal-and-noise-tools' ), 'value' => number_format_i18n( $calls ), 'meta_html' => esc_html( sprintf( _n( 'measured over %1$s day of a %2$s-day window', 'measured over %1$s days of a %2$s-day window', $days, 'signal-and-noise-tools' ), number_format_i18n( $days ), number_format_i18n( (int) ( $usage['window_days'] ?? 0 ) ) ) ) ),
-				array( 'label' => __( 'Tools called through a door', 'signal-and-noise-tools' ), 'value' => number_format_i18n( count( $rows ) ), 'meta_html' => esc_html__( 'at least once in the window', 'signal-and-noise-tools' ) ),
-				array( 'label' => __( 'Tools with no door calls', 'signal-and-noise-tools' ), 'value' => number_format_i18n( count( $zero ) ), 'meta_html' => esc_html( sn_admin_mcp_usage_zero_note( $zero )['text'] ) ),
-			)
-		);
-	}
+	$days = (int) ( $usage['measured_days'] ?? 0 );
+	sn_admin_glance_grid(
+		array(
+			/* translators: 1: measured days, 2: window days. */
+			array( 'label' => __( 'Calls through a door', 'signal-and-noise-tools' ), 'value' => number_format_i18n( $calls ), 'meta_html' => esc_html( sprintf( _n( 'measured over %1$s day of a %2$s-day window', 'measured over %1$s days of a %2$s-day window', $days, 'signal-and-noise-tools' ), number_format_i18n( $days ), number_format_i18n( (int) ( $usage['window_days'] ?? 0 ) ) ) ) ),
+			array( 'label' => __( 'Tools called through a door', 'signal-and-noise-tools' ), 'value' => number_format_i18n( count( $rows ) ), 'meta_html' => esc_html__( 'at least once in the window', 'signal-and-noise-tools' ) ),
+			array( 'label' => __( 'Tools with no door calls', 'signal-and-noise-tools' ), 'value' => number_format_i18n( count( $zero ) ), 'meta_html' => esc_html( sn_admin_mcp_usage_zero_note( $zero )['text'] ) ),
+		)
+	);
 	$partial = sn_admin_mcp_usage_partial( $usage );
 	if ( '' !== $partial ) {
 		echo '<p class="description">' . esc_html( $partial ) . '</p>';

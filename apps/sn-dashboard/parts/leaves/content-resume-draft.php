@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function resume_draft_status() {
-	return function_exists( 'sn_resume_draft_status' ) ? '<p class="snt-prose">' . \snt_kit_esc( \sn_resume_draft_status() ) . '</p>' : '';
+	return '<p class="snt-prose">' . \snt_kit_esc( \sn_resume_draft_status() ) . '</p>';
 }
 
 /**
@@ -37,14 +37,14 @@ function resume_draft_status() {
  * @return string
  */
 function resume_draft_controls() {
-	$has_draft = function_exists( 'sn_resume_draft_get' ) && null !== \sn_resume_draft_get();
-	$stored    = function_exists( 'sn_resume_draft_exists' ) && \sn_resume_draft_exists(); // readable or not: Discard clears either.
-	$has_prev  = function_exists( 'sn_resume_prev_get' ) && null !== \sn_resume_prev_get();
+	$has_draft = null !== \sn_resume_draft_get();
+	$stored    = \sn_resume_draft_exists(); // readable or not: Discard clears either.
+	$has_prev  = null !== \sn_resume_prev_get();
 	$out       = resume_draft_status();
 	if ( ! $stored ) {
 		$out .= '<p class="snt-prose">' . \snt_kit_esc( __( 'Save draft stores a draft; its previews, Publish and Discard then appear here.', 'signal-and-noise-tools' ) ) . '</p>';
 	}
-	if ( $has_draft && function_exists( 'sn_resume_action_url' ) ) {
+	if ( $has_draft ) {
 		$out .= '<p class="snt-prose">' . \snt_kit_esc( __( 'Previews open in their own window and publish nothing.', 'signal-and-noise-tools' ) ) . '</p><p class="snt-prose">'
 			. \snt_kit_door( __( 'Preview page', 'signal-and-noise-tools' ), \sn_resume_action_url( 'resume_preview_page' ) )
 			. ' '

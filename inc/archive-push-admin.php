@@ -13,14 +13,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Paint the fieldset; nothing when the push module is not loaded.
+ * Paint the fieldset.
  *
  * @return void
  */
 function sn_archive_existing_render_fieldset() {
-	if ( ! function_exists( 'sn_archive_existing_status_line' ) || ! function_exists( 'snt_watch_ripe_archive_push' ) || ! function_exists( 'sn_admin_post_url' ) ) {
-		return;
-	}
 	$watch   = snt_watch_ripe_archive_push( array(), time() );
 	$run     = (array) get_option( SN_ARCHIVE_EXISTING_OPT, array() );
 	$pending = count( sn_archive_existing_pending() );

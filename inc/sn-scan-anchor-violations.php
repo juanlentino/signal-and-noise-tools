@@ -218,10 +218,6 @@ function snt_anchor_violations_scan_content( $content ) {
  * @return array|WP_Error
  */
 function snt_sn_scan_adapter_anchor_violations( $allowed_ids ) {
-	if ( ! function_exists( 'snt_corpus_fetch_posts' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 503 ) );
-	}
-
 	if ( null !== $allowed_ids ) {
 		$source_ids = $allowed_ids;
 	} else {

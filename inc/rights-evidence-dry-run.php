@@ -91,7 +91,7 @@ function sn_rights_evidence_compose_month( array $month, $now, array $skip = arr
 	if ( null === $res ) {
 		return array( 'error' => 'ledger index or rights-signal history unreadable, or no signal in force; a record without the reservation is half an evidence' ) + $none;
 	}
-	$sensor             = function_exists( 'snt_mr_sensor_info' ) ? (array) snt_mr_sensor_info() : array();
+	$sensor             = (array) snt_mr_sensor_info();
 	$sensor['taxonomy'] = sn_rights_evidence_taxonomy( $aggregate );
 	$site               = home_url( '/' );
 	$payloads           = array();

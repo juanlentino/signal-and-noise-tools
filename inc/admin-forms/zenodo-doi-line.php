@@ -38,12 +38,12 @@ function sn_zenodo_doi_line_copy() {
  * @return string
  */
 function sn_zenodo_doi_line_preview() {
-	$line = function_exists( 'snt_prov_doi_line' ) ? snt_prov_doi_line() : '';
+	$line = snt_prov_doi_line();
 	if ( '' !== $line ) {
 		/* translators: %s: the line as /provenance shows it. */
 		return sprintf( __( 'Now reads: %s', 'signal-and-noise-tools' ), html_entity_decode( wp_strip_all_tags( $line ), ENT_QUOTES, 'UTF-8' ) );
 	}
-	return function_exists( 'snt_prov_doi_settings' ) && ! snt_prov_doi_settings()['enabled']
+	return ! snt_prov_doi_settings()['enabled']
 		? __( 'Now hidden: switched off.', 'signal-and-noise-tools' )
 		: __( 'Now hidden: no recent snapshot with the site split yet. The daily Zenodo snapshot fills it.', 'signal-and-noise-tools' );
 }

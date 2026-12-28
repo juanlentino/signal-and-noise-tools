@@ -57,10 +57,6 @@ function snt_cron_health_output_schema() {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/list-cron-events', array(
 		'label'               => 'List Cron Events',
 		'description'         => 'Returns scheduled WP-Cron events with next-run, recurrence, last-fired, args, has_handler flag, and is_sn_owned flag. Pass sn_only=true to filter to the SN-owned hooks (e.g. the RSS subscriber-prune hook). Pass hook (and optionally args_signature, which requires hook) to narrow to a single hook\'s events — this replaces the removed get-cron-event ability; no match returns an empty array, but args_signature without hook is an input error.',
@@ -352,9 +348,6 @@ add_action( 'wp_abilities_api_init', function() {
  * @since 3.7.5
  */
 function snt_ability_list_cron_events( $input ) {
-	if ( ! function_exists( 'snt_cron_get_events_impl' ) ) {
-		return new WP_Error( 'snt_cron_unavailable', 'Cron dashboard module not loaded.', array( 'status' => 500 ) );
-	}
 	$sn_only = is_array( $input ) && ! empty( $input['sn_only'] );
 	$events  = snt_cron_get_events_impl( $sn_only );
 
@@ -395,9 +388,6 @@ function snt_ability_list_cron_events( $input ) {
  * @since 3.2.0
  */
 function snt_ability_get_cron_history( $input ) {
-	if ( ! function_exists( 'snt_cron_history_for_hook' ) ) {
-		return new WP_Error( 'snt_cron_unavailable', 'Cron history module not loaded.', array( 'status' => 500 ) );
-	}
 	$hook  = isset( $input['hook'] ) ? (string) $input['hook'] : '';
 	$limit = isset( $input['limit'] ) ? (int) $input['limit'] : 10;
 	return snt_cron_history_for_hook( $hook, $limit );
@@ -411,9 +401,6 @@ function snt_ability_get_cron_history( $input ) {
  * @since 3.1.0
  */
 function snt_ability_unschedule_cron_event( $input ) {
-	if ( ! function_exists( 'snt_cron_unschedule_event_impl' ) ) {
-		return new WP_Error( 'snt_cron_unavailable', 'Cron dashboard module not loaded.', array( 'status' => 500 ) );
-	}
 	$hook = isset( $input['hook'] ) ? (string) $input['hook'] : '';
 	$args = isset( $input['args'] ) && is_array( $input['args'] ) ? $input['args'] : array();
 	return snt_cron_unschedule_event_impl( $hook, $args );
@@ -427,9 +414,6 @@ function snt_ability_unschedule_cron_event( $input ) {
  * @return array|WP_Error
  */
 function snt_ability_cron_health_summary( $input = null ) {
-	if ( ! function_exists( 'snt_cron_health_summary_impl' ) ) {
-		return new WP_Error( 'snt_cron_unavailable', 'Cron dashboard module not loaded.', array( 'status' => 500 ) );
-	}
 	return snt_cron_health_summary_impl();
 }
 
@@ -445,9 +429,6 @@ function snt_ability_cron_health_summary( $input = null ) {
  * @return array|WP_Error
  */
 function snt_ability_schedule_cron_event( $input ) {
-	if ( ! function_exists( 'snt_cron_schedule_event_impl' ) ) {
-		return new WP_Error( 'snt_cron_unavailable', 'Cron dashboard module not loaded.', array( 'status' => 500 ) );
-	}
 	$hook  = isset( $input['hook'] ) ? (string) $input['hook'] : '';
 	$args  = isset( $input['args'] ) && is_array( $input['args'] ) ? $input['args'] : array();
 	$delay = isset( $input['delay'] ) ? (int) $input['delay'] : 0;
@@ -486,16 +467,12 @@ function snt_ability_run_cron_event( $input ) {
 		return new WP_Error( 'snt_invalid_hook', 'Missing or empty hook name.', array( 'status' => 422 ) );
 	}
 
-	if ( function_exists( 'snt_cron_is_sn_owned' ) && snt_cron_is_sn_owned( $hook ) ) {
+	if ( snt_cron_is_sn_owned( $hook ) ) {
 		return new WP_Error(
 			'snt_sn_hook_refused',
 			'SN-owned hooks are not dispatchable via this ability: use the dedicated abilities for those actions.',
 			array( 'status' => 422 )
 		);
-	}
-
-	if ( ! function_exists( 'snt_cron_run_event_impl' ) ) {
-		return new WP_Error( 'snt_impl_missing', 'Cron runner not available.', array( 'status' => 500 ) );
 	}
 
 	$r = snt_cron_run_event_impl( $hook, $args );

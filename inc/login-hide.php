@@ -333,9 +333,7 @@ function sn_login_scope_admin_locations() {
 	}
 	remove_action( 'template_redirect', 'wp_redirect_admin_locations', 1000 );
 }
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'template_redirect', 'sn_login_scope_admin_locations', 999 );
-}
+add_action( 'template_redirect', 'sn_login_scope_admin_locations', 999 );
 
 /**
  * Decide whether the current request should be routed to the wp-login.php
@@ -630,7 +628,7 @@ function sn_login_handle_request() {
 	// Branch 2: 404 direct /wp-login.php access.
 	if ( ! empty( $GLOBALS['sn_login_block_wp_login'] ) ) {
 		$own = hash_equals( sn_login_self_check_value(), isset( $_SERVER['HTTP_X_SN_SELF_CHECK'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_SN_SELF_CHECK'] ) ) : '' );
-		if ( ! $own && function_exists( 'snt_audit_increment_counter_impl' ) ) {
+		if ( ! $own ) {
 			snt_audit_increment_counter_impl( 'wp_login_404', isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : null );
 		}
 		sn_login_send_404();
@@ -668,9 +666,7 @@ function sn_login_handle_request() {
 	}
 
 	if ( sn_login_request_targets_wp_admin( $request_uri ) && ! is_user_logged_in() ) {
-		if ( function_exists( 'snt_audit_increment_counter_impl' ) ) {
-			snt_audit_increment_counter_impl( 'wp_admin_unauth_404', isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : null );
-		}
+		snt_audit_increment_counter_impl( 'wp_admin_unauth_404', isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : null );
 		sn_login_send_404();
 	}
 }

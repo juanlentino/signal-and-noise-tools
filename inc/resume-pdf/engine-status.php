@@ -106,7 +106,7 @@ const SNT_PDF_ENGINE_HOOK = 'snt_pdf_engine_check';
  * @return void
  */
 function snt_pdf_engine_schedule() {
-	if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SNT_PDF_ENGINE_HOOK ) ) {
+	if ( ! wp_next_scheduled( SNT_PDF_ENGINE_HOOK ) ) {
 		wp_schedule_event( time() + 5 * MINUTE_IN_SECONDS, 'daily', SNT_PDF_ENGINE_HOOK );
 	}
 }

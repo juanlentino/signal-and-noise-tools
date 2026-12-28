@@ -44,7 +44,7 @@ function snt_block_migrations_render_section() {
 		return;
 	}
 
-	$last_scan = function_exists( 'snt_block_migrations_last_scan' ) ? snt_block_migrations_last_scan() : null;
+	$last_scan = snt_block_migrations_last_scan();
 
 	echo '<div class="sn-fieldset">';
 	echo '<h2 class="sn-fieldset-h sn-fieldset-h--row">';

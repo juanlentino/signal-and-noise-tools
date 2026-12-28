@@ -60,7 +60,7 @@ function snt_ability_posts_signals( $input ) {
 	);
 	if ( is_array( $input ) && array_key_exists( 'publish_window', $input ) ) {
 		$id = filter_var( $input['publish_window'], FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) );
-		if ( false === $id || ! function_exists( 'sn_publish_window_report' ) || ! function_exists( 'get_post_type' ) || 'post' !== get_post_type( $id ) ) {
+		if ( false === $id || 'post' !== get_post_type( $id ) ) {
 			return new WP_Error( 'snt_publish_window_not_a_note', __( 'publish_window must be the id of a note.', 'signal-and-noise-tools' ), array( 'status' => 400 ) );
 		}
 		$out['publish_window'] = array( 'post_id' => (int) $id ) + sn_publish_window_report( $id );
@@ -69,9 +69,6 @@ function snt_ability_posts_signals( $input ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$field = array( 'type' => 'object', 'properties' => array( 'value' => array(), 'why' => array( 'type' => 'string' ) ) );
 	wp_register_ability( 'signal-noise/posts-signals', array(
 		'label'               => 'Per-note signals (the Posts tab as data)',

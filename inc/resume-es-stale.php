@@ -140,9 +140,6 @@ function sn_resume_es_should_capture( $saved, $es_hash, $translated_from, $live_
  * @return array{changed:string[],removed:string[]}|null Null when there is no Spanish CV.
  */
 function sn_resume_es_stale() {
-	if ( ! function_exists( 'sn_resume_doc_get' ) ) {
-		return null;
-	}
 	$raw     = function_exists( 'sn_resume_es_source_json' ) ? sn_resume_es_source_json() : (string) file_get_contents( __DIR__ . '/seed-content/resume-data-es.json' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- bundled seed.
 	$current = sn_resume_lines( function_exists( 'sn_resume_shown_doc' ) ? sn_resume_shown_doc() : sn_resume_doc_get() );
 	$saved   = get_option( SN_RESUME_ES_SOURCE_OPT );
@@ -169,7 +166,7 @@ function sn_resume_es_stale_html( $stale ) {
 	$out = '<p><strong>' . esc_html__( 'The Spanish CV (/cv/) is out of date.', 'signal-and-noise-tools' ) . '</strong> '
 		. esc_html__( 'These English lines changed since it was translated; send this list to have the Spanish updated.', 'signal-and-noise-tools' )
 		/* translators: %s: short code of the current English version */
-		. ' ' . esc_html( sprintf( __( 'English version: %s.', 'signal-and-noise-tools' ), sn_resume_lines_hash( sn_resume_lines( function_exists( 'sn_resume_shown_doc' ) ? sn_resume_shown_doc() : ( function_exists( 'sn_resume_doc_get' ) ? sn_resume_doc_get() : null ) ) ) ) ) . '</p>';
+		. ' ' . esc_html( sprintf( __( 'English version: %s.', 'signal-and-noise-tools' ), sn_resume_lines_hash( sn_resume_lines( function_exists( 'sn_resume_shown_doc' ) ? sn_resume_shown_doc() : sn_resume_doc_get() ) ) ) ) . '</p>';
 	if ( $stale['changed'] ) {
 		$out .= '<p>' . esc_html__( 'New or changed:', 'signal-and-noise-tools' ) . '</p>' . $list( $stale['changed'] );
 	}

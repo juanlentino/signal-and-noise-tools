@@ -181,13 +181,9 @@ function sn_dash_freshness_cards( array $freshness ) {
  * @return array<int,array{label:string,href:string,measured_at:int|null,stale_after:int}>
  */
 function sn_dash_freshness_readings() {
-	if ( ! function_exists( 'snt_cron_last_fired_for' ) ) {
-		return array();
-	}
-
 	$readings = array();
 
-	if ( function_exists( 'sn_analytics_config' ) && sn_analytics_config() ) {
+	if ( sn_analytics_config() ) {
 		// 2026.10.4 audit: "Analytics rollup", not "Analytics", which is also
 		// the worker's card; "Fleet probes", not a system called "Fleet".
 		$readings[] = array(

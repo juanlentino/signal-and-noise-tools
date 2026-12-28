@@ -57,8 +57,8 @@ function sn_nuf_uses_group_card( $prefix, $items_id, $item_token, $group ) {
  * @since 7.6.0 (structured form since 10.41.0)
  */
 function sn_admin_render_uses_section() {
-	$page   = function_exists( 'sn_uses_page_get' ) ? sn_uses_page_get() : null;
-	$groups = $page && function_exists( 'sn_uses_parse_groups' ) ? sn_uses_parse_groups( $page['raw'] ) : array();
+	$page   = sn_uses_page_get();
+	$groups = $page ? sn_uses_parse_groups( $page['raw'] ) : array();
 	$live   = ! empty( $groups );
 
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-rsm-form">';

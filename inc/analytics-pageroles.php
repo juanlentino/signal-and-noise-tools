@@ -289,14 +289,11 @@ function sn_analytics_pageroles_rollup_sql( $days, $tz = '' ) {
  * fall-back to UTC within the run when the zoned query fails.
  */
 function sn_analytics_pageroles_run_rollup() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! function_exists( 'sn_analytics_query' ) ) {
-		return;
-	}
 	if ( ! sn_analytics_config() ) {
 		return;
 	}
 
-	$tz   = function_exists( 'sn_analytics_site_tz_name' ) ? sn_analytics_site_tz_name() : '';
+	$tz   = sn_analytics_site_tz_name();
 	$rows = sn_analytics_query( sn_analytics_pageroles_rollup_sql( sn_analytics_rollup_window()['days'], $tz ) );
 	if ( '' !== $tz && ! is_array( $rows ) ) {
 		$tz   = '';
@@ -321,5 +318,5 @@ function sn_analytics_pageroles_run_rollup() {
 		}
 	};
 	// Entry rows only: exit rows are the session rollup's, keyed by UTC day.
-	function_exists( 'sn_analytics_rollup_replace' ) ? sn_analytics_rollup_replace( $complete, SN_ANALYTICS_PAGEROLES_TABLE, $tz, $write, array( 'role' => 'entry' ) ) : $write();
+	sn_analytics_rollup_replace( $complete, SN_ANALYTICS_PAGEROLES_TABLE, $tz, $write, array( 'role' => 'entry' ) );
 }

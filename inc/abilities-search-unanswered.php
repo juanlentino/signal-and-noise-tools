@@ -20,16 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Execute callback: signal-noise/search-unanswered. */
 function snt_ability_search_unanswered( $input ) {
 	unset( $input );
-	if ( ! function_exists( 'snt_gsc_unanswered_live' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Search Console store not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	return array_merge( array( 'ok' => true ), snt_gsc_unanswered_live() );
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/search-unanswered', array(
 		'label'               => 'Search Console: searches the corpus does not answer',
 		'description'         => 'Queries with 5+ impressions and 0 clicks in the synced Search Console window (28 days ending ~3 days back), summed across the pages Google showed: most shown first, capped at 25 with `more` counting the rest ("the list is capped, not complete"). Each row: query, impressions, impression-weighted average position, the page Google showed most, and no_note:true when that page is the home page or an index. state: never_synced | awaiting_sync (synced before the query x page rows existed) | fetch_failed | measured; measured with no rows is the real zero. fetch_capped:true means the sync read only its top 500 query x page rows. Arithmetic over the stored rows, never a model. Read-only.',

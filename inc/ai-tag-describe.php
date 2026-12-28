@@ -46,7 +46,7 @@ const SN_AI_TAG_DESCRIBE_TITLES = 5;
  * @return array|WP_Error { ok, suggested:[{name,description}], skipped:[{name,reason}] } or WP_Error.
  */
 function snt_ai_tag_describe_impl( $names = array() ) {
-	$gate = function_exists( 'snt_ai_require_text_generation' ) ? snt_ai_require_text_generation() : null;
+	$gate = snt_ai_require_text_generation();
 	if ( is_wp_error( $gate ) ) {
 		return $gate;
 	}
@@ -188,9 +188,6 @@ function snt_ai_tag_describe_targets( $names ) {
  * @return array<string,string> tag name => sentence (possibly empty).
  */
 function snt_ai_tag_describe_shots() {
-	if ( ! function_exists( 'sn_tag_description_seed_map' ) ) {
-		return array();
-	}
 	return array_slice( sn_tag_description_seed_map(), 0, SN_AI_TAG_DESCRIBE_SHOTS, true );
 }
 
@@ -209,7 +206,7 @@ function snt_ai_tag_describe_prompt( $term, $shots ) {
 	}
 
 	$titles = array();
-	if ( function_exists( 'get_posts' ) && isset( $term->term_id ) ) {
+	if ( isset( $term->term_id ) ) {
 		$posts = get_posts(
 			array(
 				'post_type'      => 'post',

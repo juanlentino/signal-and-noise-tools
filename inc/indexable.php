@@ -58,7 +58,7 @@ function sn_indexable_decision( array $f ) {
  * @return bool
  */
 function sn_post_is_indexable( $post ) {
-	$post = is_object( $post ) ? $post : ( function_exists( 'get_post' ) ? get_post( (int) $post ) : null );
+	$post = is_object( $post ) ? $post : get_post( (int) $post );
 	if ( ! is_object( $post ) || empty( $post->ID ) ) {
 		return false;
 	}
@@ -69,6 +69,6 @@ function sn_post_is_indexable( $post ) {
 		'password'  => (string) ( $post->post_password ?? '' ),
 		'noindex'   => (string) get_post_meta( $id, '_sn_noindex', true ),
 		'canonical' => (string) get_post_meta( $id, '_sn_canonical_url', true ),
-		'path'      => function_exists( 'get_permalink' ) ? (string) get_permalink( $post ) : '',
+		'path'      => (string) get_permalink( $post ),
 	) );
 }

@@ -166,7 +166,7 @@ function snt_sn_apply_backfill_write_days( array $dates ) {
  * @return array<string,int>
  */
 function snt_sn_apply_backfill_totals( array $rows = array() ) {
-	$totals = function_exists( 'snt_prov_anchor_overview' ) ? (array) snt_prov_anchor_overview()['change_classes'] : array();
+	$totals = (array) snt_prov_anchor_overview()['change_classes'];
 	foreach ( $rows as $r ) {
 		$from = '' === $r['current_class'] ? 'unclassified' : $r['current_class'];
 		if ( isset( $totals[ $from ], $totals[ $r['proposed_class'] ] ) ) {

@@ -61,7 +61,7 @@ function sn_analytics_live_slot_url( array $get, $t ) {
 		}
 	}
 	$args['sn_slot'] = (string) (int) $t;
-	return function_exists( 'snt_analytics_page_url' ) ? (string) snt_analytics_page_url( $args ) : '?' . http_build_query( $args );
+	return (string) snt_analytics_page_url( $args );
 }
 
 /**
@@ -94,7 +94,7 @@ function sn_analytics_live_slots_html( $get = null, $now = null ) {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only view param, validated by sn_analytics_live_slot_param().
 	$get   = is_array( $get ) ? $get : (array) wp_unslash( $_GET );
 	$now   = null === $now ? time() : (int) $now;
-	$slots = function_exists( 'sn_analytics_live_slots' ) ? sn_analytics_live_slots( 24 ) : array();
+	$slots = sn_analytics_live_slots( 24 );
 	$pick  = sn_analytics_live_slot_param( $get['sn_slot'] ?? '' );
 	$out   = '<div class="sn-live-admin__past"><h3 class="sn-live-admin__h" id="sn-live-heat-h">' . esc_html__( 'The last 24 hours', 'signal-and-noise-tools' ) . '</h3>'
 		. '<p class="sn-live-admin__sub">' . esc_html__( 'human readers per 5 minutes; choose a slot to see its pages, sources and traffic classes', 'signal-and-noise-tools' ) . '</p>';

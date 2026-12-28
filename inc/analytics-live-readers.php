@@ -67,13 +67,13 @@ function sn_analytics_live_readers_from_rows( array $rows, $now, callable $resol
 		sort( $hits );
 	}
 	$since = (int) $now - 60 * max( 1, (int) SN_ANALYTICS_REALTIME_WINDOW_MIN );
-	$gap   = function_exists( 'sn_analytics_session_config' ) ? sn_analytics_session_config()['gap_sec'] : SN_ANALYTICS_SESSION_GAP_SEC;
+	$gap   = sn_analytics_session_config()['gap_sec'];
 	$seen  = array(); // one resolve per page, however many readers are on it.
 	$out   = array();
 	foreach ( sn_sessionize( $rows, $gap ) as $visit ) {
 		$last = end( $visit );
 		// 2026-11-14: a reader, not an arrival: the visit sent an engagement signal in the window (inc/analytics-live-engaged.php).
-		if ( (int) $last['ts'] < $since || ( function_exists( 'sn_analytics_live_visit_engaged' ) && ! sn_analytics_live_visit_engaged( $visit, $since ) ) ) {
+		if ( (int) $last['ts'] < $since || ! sn_analytics_live_visit_engaged( $visit, $since ) ) {
 			continue;
 		}
 		$views  = array_values( array_filter( $visit, static fn( $e ) => 'pv' === ( $e['ev'] ?? '' ) ) );
@@ -87,7 +87,7 @@ function sn_analytics_live_readers_from_rows( array $rows, $now, callable $resol
 			$hit           = $seen[ $path ];
 		}
 		// A coded résumé or CV link reads as the pages list reads it ("Resume via hera"), with its page's own title and URL.
-		$coded  = null === $hit && null !== $path && function_exists( 'sn_link_codes_live_from_rows' ) ? sn_link_codes_live_from_rows( array( array( 'path' => rtrim( $path, '/' ), 'readers' => 1 ) ) ) : array();
+		$coded  = null === $hit && null !== $path ? sn_link_codes_live_from_rows( array( array( 'path' => rtrim( $path, '/' ), 'readers' => 1 ) ) ) : array();
 		$hit    = $hit ?? ( $coded ? array( $coded[0]['label'], $coded[0]['url'] ) : null );
 		$canon  = $views ? sn_analytics_canonical_source( (string) ( $first['ref'] ?? '' ), $self_hosts ) : '';
 		$source = $views ? sn_analytics_live_source_label( $canon ) : '';
@@ -120,7 +120,7 @@ function sn_analytics_live_readers_from_rows( array $rows, $now, callable $resol
  */
 function sn_analytics_live_readers_read( $open = null ) {
 	$rows = sn_analytics_query( sn_analytics_live_readers_sql() );
-	if ( ! is_array( $rows ) || count( $rows ) >= SN_ANALYTICS_LIVE_READERS_ROW_CAP || ! function_exists( 'sn_sessionize' ) ) {
+	if ( ! is_array( $rows ) || count( $rows ) >= SN_ANALYTICS_LIVE_READERS_ROW_CAP ) {
 		return null; // not read, or capped: a partial list would name the wrong readers.
 	}
 	$now = time();

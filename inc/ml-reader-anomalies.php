@@ -41,9 +41,6 @@ function snt_ml_reader_anomalies( $now = null ) {
 	$to  = gmdate( 'Y-m-d', $now - DAY_IN_SECONDS ); // yesterday: today is partial.
 	$from = gmdate( 'Y-m-d', $now - SN_MR_SERIES_WINDOW * DAY_IN_SECONDS );
 
-	if ( ! function_exists( 'snt_mr_fetch' ) ) {
-		return snt_ml_reader_unavailable( 'sensor_unavailable', $from, $to );
-	}
 	$fetched = snt_mr_fetch( SN_MR_SERIES_WINDOW, 'aggregate' );
 	if ( empty( $fetched['ok'] ) ) {
 		return snt_ml_reader_unavailable( (string) ( $fetched['error'] ?? 'fetch_failed' ), $from, $to );
@@ -80,8 +77,8 @@ function snt_ml_reader_anomalies( $now = null ) {
 		// returns 0, which is a real measurement. Collapsing them would report
 		// "no variation observed" for a series nothing could read — the same
 		// failure as an empty findings list standing in for a dead sensor.
-		$median = function_exists( 'sn_analytics_stat_median' ) ? sn_analytics_stat_median( $values ) : null;
-		$mad    = ( function_exists( 'sn_analytics_stat_mad' ) && null !== $median )
+		$median = sn_analytics_stat_median( $values );
+		$mad    = ( null !== $median )
 			? sn_analytics_stat_mad( $values, $median )
 			: null;
 		$families[] = array(
@@ -131,9 +128,6 @@ function snt_ml_reader_anomalies( $now = null ) {
 /**
  * The three tiers for one family's series.
  *
- * Every composer is function_exists-guarded: the CLI harnesses load single real
- * modules, and an unguarded cross-module call turns a fixture run into a fatal.
- *
  * @return array Signal[]
  */
 function snt_ml_reader_signals_for( $family, array $series, $from, $to ) {
@@ -144,10 +138,8 @@ function snt_ml_reader_signals_for( $family, array $series, $from, $to ) {
 	// baseline, and re-reporting a spike from three weeks ago every day is noise,
 	// not a finding.
 	$recent_from = gmdate( 'Y-m-d', strtotime( $to . ' 00:00:00 UTC' ) - 6 * DAY_IN_SECONDS );
-	if ( function_exists( 'sn_analytics_anomaly_of' ) ) {
-		foreach ( sn_analytics_anomaly_of( $family, $label, $series, $recent_from, $to ) as $sig ) {
-			$out[] = $sig;
-		}
+	foreach ( sn_analytics_anomaly_of( $family, $label, $series, $recent_from, $to ) as $sig ) {
+		$out[] = $sig;
 	}
 	// SILENCE gets its own rule, because robust z structurally cannot express it
 	// on this data. Measured live 2026-09-02: for EVERY eligible family a day of
@@ -187,17 +179,13 @@ function snt_ml_reader_signals_for( $family, array $series, $from, $to ) {
 		);
 	}
 
-	if ( function_exists( 'sn_analytics_trajectory_of' ) ) {
-		$traj = sn_analytics_trajectory_of( $family, $label, $series, $from, $to, 10 );
-		if ( is_array( $traj ) ) {
-			$out[] = $traj;
-		}
+	$traj = sn_analytics_trajectory_of( $family, $label, $series, $from, $to, 10 );
+	if ( is_array( $traj ) ) {
+		$out[] = $traj;
 	}
-	if ( function_exists( 'sn_analytics_forecast_of' ) ) {
-		$fc = sn_analytics_forecast_of( $family, $label, $series, $from, $to, array() );
-		if ( is_array( $fc ) ) {
-			$out[] = $fc;
-		}
+	$fc = sn_analytics_forecast_of( $family, $label, $series, $from, $to, array() );
+	if ( is_array( $fc ) ) {
+		$out[] = $fc;
 	}
 	return $out;
 }

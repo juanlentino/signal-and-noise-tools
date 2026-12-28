@@ -75,5 +75,5 @@ function sn_resume_bullet_receipts( $in, $bullets ) {
  */
 function sn_resume_row_receipt( $row, $context ) {
 	$type = (string) ( $row['receipt_type'] ?? '' );
-	return function_exists( 'sn_resume_receipt' ) ? sn_resume_receipt( (string) ( $row['receipt_url'] ?? '' ), SN_RESUME_RECEIPT_TYPES[ $type ] ?? 'verify', $context ) : '';
+	return sn_resume_receipt( (string) ( $row['receipt_url'] ?? '' ), SN_RESUME_RECEIPT_TYPES[ $type ] ?? 'verify', $context );
 }

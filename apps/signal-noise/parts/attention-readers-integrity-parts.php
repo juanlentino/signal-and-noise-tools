@@ -26,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{rows:array,stamp:string,unreadable:bool}
  */
 function attention_integrity() {
-	if ( ! function_exists( 'sn_prov_integrity_state' ) || ! function_exists( 'sn_prov_integrity_failure_sentence' ) ) {
+	if ( ! function_exists( 'sn_prov_integrity_state' ) ) {
 		return attention_read();
 	}
 	try {
@@ -40,20 +40,14 @@ function attention_integrity() {
 		$rows  = array();
 		$notes = isset( $state['notes'] ) && is_array( $state['notes'] ) ? $state['notes'] : array();
 		// A GAP IS NOT A FAILURE. An outage code (the sweep's own
-		// sn_prov_integrity_is_outage(); absent, nothing is an outage) and the
-		// two named gaps are a hole in today's evidence, not a claim about the
+		// sn_prov_integrity_is_outage()) and the two named gaps are a hole in today's evidence, not a claim about the
 		// note -- which is why the sweep counts a note whose codes are all
 		// outages in its own `unreachable` bucket rather than as failed
 		// (sn_prov_integrity_run_sweep()), and why
 		// sn_note_dossier_verify() tones exactly this partition warning. The
 		// estate's rule is that an unreachable check reads unreachable, never
 		// failed; one real code and the row is danger again.
-		$is_outage = function_exists( 'sn_prov_integrity_is_outage' )
-			? 'sn_prov_integrity_is_outage'
-			: static function ( $code ) {
-				return false;
-			};
-		$gaps      = array( 'subject_kind_unresolved', 'keys_not_configured' );
+		$gaps = array( 'subject_kind_unresolved', 'keys_not_configured' );
 		foreach ( $notes as $pid => $note ) {
 			$failures = ( isset( $note['failures'] ) && is_array( $note['failures'] ) ) ? array_values( $note['failures'] ) : array();
 			if ( array() === $failures ) {
@@ -64,7 +58,7 @@ function attention_integrity() {
 			foreach ( $failures as $code ) {
 				$code   = (string) $code;
 				$said[] = (string) \sn_prov_integrity_failure_sentence( $code );
-				if ( ! (bool) call_user_func( $is_outage, $code ) && ! in_array( $code, $gaps, true ) ) {
+				if ( ! \sn_prov_integrity_is_outage( $code ) && ! in_array( $code, $gaps, true ) ) {
 					$real = true;
 				}
 			}

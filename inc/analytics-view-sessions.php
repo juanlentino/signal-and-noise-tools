@@ -61,7 +61,7 @@ function snt_analytics_render_summary_panels( $metrics, $paths, $funnels, $cappe
 	}
 
 	// Long-term session-quality trend from the durable nightly rollup
-	// (wp_sn_session_daily) — false = legacy caller / module absent, skip.
+	// (wp_sn_session_daily) — false = legacy caller, skip.
 	if ( false !== $trend_rows ) {
 		snt_analytics_render_session_trend( $trend_rows );
 	}
@@ -218,15 +218,10 @@ function snt_analytics_render_view_sessions( $from, $to, $class ) {
 	// extra query. Overridable prefix stays internal; the panel is contact-scoped.
 	$attribution = sn_goal_attribution( $visits, 'contact-' );
 	// Durable long-term trend (v9.65.0): the read half of the nightly
-	// wp_sn_session_daily rollup. function_exists is defence in depth for a
-	// half-wired install; production loads the rollup module unconditionally.
-	$trend_rows = function_exists( 'sn_session_rollup_read' )
-		? sn_session_rollup_read( $from, $to, $class )
-		: false;
+	// wp_sn_session_daily rollup.
+	$trend_rows = sn_session_rollup_read( $from, $to, $class );
 	snt_analytics_render_summary_panels( $metrics, $paths, $funnels, ! empty( $data['capped'] ), $attribution, $trend_rows );
 	// 2026-10-31 (owner): the sessions one by one, the rows both MCP doors read.
-	if ( function_exists( 'snt_ability_analytics_sessions' ) ) {
-		snt_analytics_render_session_list( $from, $to, $class );
-		snt_an_flush_empty_fold();
-	}
+	snt_analytics_render_session_list( $from, $to, $class );
+	snt_an_flush_empty_fold();
 }

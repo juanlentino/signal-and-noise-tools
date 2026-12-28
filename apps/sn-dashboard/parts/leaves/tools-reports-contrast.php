@@ -45,7 +45,7 @@ function tools_reports_render_contrast( array $report ) {
 	// The tile counts the pairs too, never the stored figure (a pre-2026.10.3
 	// cache summed every palette and read "38 of 21").
 	$card  = tools_reports_contrast_tiles( $usage, $pairs, \sn_health_contrast_would_fail( $pairs ) );
-	$card .= function_exists( 'snt_contrast_rendered' ) ? snt_contrast_rendered_html( snt_contrast_rendered(), 'snt-hint' ) : '';
+	$card .= snt_contrast_rendered_html( snt_contrast_rendered(), 'snt-hint' );
 
 	return array(
 		$card,

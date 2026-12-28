@@ -328,7 +328,7 @@ function sn_rights_evidence_compose( $family, array $month, array $aggregate, ar
  * @return string[] Sorted.
  */
 function sn_rights_evidence_families( array $aggregate, array $month ) {
-	$ai   = function_exists( 'snt_mr_ai_training_families' ) ? snt_mr_ai_training_families() : array();
+	$ai   = snt_mr_ai_training_families();
 	$seen = array();
 	foreach ( (array) ( $aggregate['rows'] ?? array() ) as $row ) {
 		$day = (string) ( $row['day'] ?? '' );

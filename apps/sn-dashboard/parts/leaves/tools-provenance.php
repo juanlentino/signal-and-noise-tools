@@ -70,9 +70,9 @@ function provenance_post_action( $action, $label ) {
  * @return array<string,mixed>
  */
 function provenance_data( array $ctx ) {
-	$sys        = function_exists( 'sn_prov_admin_system_status' ) ? sn_prov_admin_system_status() : array();
-	$status     = function_exists( 'sn_prov_admin_status' ) ? sn_prov_admin_status() : array( 'pending' => array(), 'genesis' => array() );
-	$candidates = function_exists( 'sn_prov_backfill_candidates' ) ? sn_prov_backfill_candidates() : array();
+	$sys        = sn_prov_admin_system_status();
+	$status     = sn_prov_admin_status();
+	$candidates = sn_prov_backfill_candidates();
 
 	// The classic leaf reads its ok|fail flashes from $_GET; a window never
 	// carries a real query string, so the SAME values ride back as
@@ -141,7 +141,7 @@ function provenance_data( array $ctx ) {
 		'pending'         => (array) ( $status['pending'] ?? array() ),
 		'candidates'      => (array) $candidates,
 		'backfill_result' => is_array( $backfill ) ? $backfill : null,
-		'commitment'      => function_exists( 'sn_prov_next_key_commitment' ) ? sn_prov_next_key_commitment() : null,
+		'commitment'      => sn_prov_next_key_commitment(),
 		'rotate_flag'     => $rotate_flag,
 		'swept_flag'      => $swept_flag,
 		'sweep_result'    => $sweep_result,
@@ -161,7 +161,7 @@ function provenance_data( array $ctx ) {
  * @return string
  */
 function provenance_commits_empty_copy( $hidden = 0 ) {
-	$copy  = function_exists( 'sn_prov_admin_empty_line' ) ? sn_prov_admin_empty_line( (int) $hidden ) : __( 'No pending proofs; a new one appears here within 30 seconds of minting.', 'signal-and-noise-tools' );
+	$copy  = sn_prov_admin_empty_line( (int) $hidden );
 	$state = function_exists( 'sn_prov_integrity_state' ) ? sn_prov_integrity_state() : null;
 	if ( is_array( $state ) && (int) ( $state['failed'] ?? 0 ) > 0 ) {
 		$when  = (int) ( $state['swept_at'] ?? 0 );
@@ -171,7 +171,7 @@ function provenance_commits_empty_copy( $hidden = 0 ) {
 			/* translators: 1: failing subject count, 2: time of the sweep. */
 			_n( 'The Provenance integrity check\'s last reading (%2$s) reports %1$d subject failing; see Trust checks.', 'The Provenance integrity check\'s last reading (%2$s) reports %1$d subjects failing; see Trust checks.', (int) $state['failed'], 'signal-and-noise-tools' ),
 			(int) $state['failed'],
-			$when > 0 && function_exists( 'sn_prov_admin_format_ts' ) ? sn_prov_admin_format_ts( $when ) : __( 'undated', 'signal-and-noise-tools' )
+			$when > 0 ? sn_prov_admin_format_ts( $when ) : __( 'undated', 'signal-and-noise-tools' )
 		);
 	}
 	return $copy;
@@ -236,7 +236,7 @@ function provenance_commits_html( array $data ) {
 		$rows[]  = array(
 			'uid'     => (string) ( $row['note_uid'] ?? '' ),
 			'version' => $version,
-			'status'  => function_exists( 'sn_prov_admin_status_label' ) ? sn_prov_admin_status_label( $status ) : ucfirst( $status ),
+			'status'  => sn_prov_admin_status_label( $status ),
 			// A link cell (os-table takes html/text cells since 17.9.0), the
 			// classic poller's words; a missing record says so, never a dash.
 			'ledger'  => '' !== $ledger
@@ -247,8 +247,8 @@ function provenance_commits_html( array $data ) {
 	}
 	// The tiles count every subject; this table reads the newest 100. The cut
 	// is said once: under the rows, or by the empty sentence when none are listed.
-	$hidden = function_exists( 'sn_prov_admin_unlisted' ) ? sn_prov_admin_unlisted( $data['sys'], count( $rows ) ) : 0;
-	$cut    = array() !== $rows && function_exists( 'sn_prov_admin_unlisted_line' ) ? sn_prov_admin_unlisted_line( $hidden ) : '';
+	$hidden = sn_prov_admin_unlisted( $data['sys'], count( $rows ) );
+	$cut    = array() !== $rows ? sn_prov_admin_unlisted_line( $hidden ) : '';
 	$table = \snt_kit_table(
 		array(
 			array( 'key' => 'uid', 'label' => __( 'UID', 'signal-and-noise-tools' ) ),

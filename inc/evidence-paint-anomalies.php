@@ -38,7 +38,7 @@ function snt_ev_paint_anomalies( array $daily, $report, $surface = 'kit' ) {
 				'height'  => 140,
 			)
 		);
-	} elseif ( function_exists( 'snt_an_trend_svg' ) && count( $daily['columns'] ) > 1 ) {
+	} elseif ( count( $daily['columns'] ) > 1 ) {
 		// Classic and S&N Analytics: the Overview's chart, verified as the line
 		// and every third-party read as the dashed overlay on one scale.
 		$days = snt_mr_day_range( $daily['from'], $daily['to'] );

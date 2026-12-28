@@ -22,10 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/ai-generate-meta-description', array(
 		'label'               => 'Generate SEO meta description with AI',
 		'description'         => 'Generates a 140-160 character meta description from post content via the WP AI Client. Returns the text; the caller writes it to the _sn_meta_description post meta override.',
@@ -168,9 +164,6 @@ add_action( 'wp_abilities_api_init', function() {
  * @since 3.7.5
  */
 function snt_ability_ai_generate_meta_description( $input ) {
-	if ( ! function_exists( 'snt_ai_meta_desc_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Meta-desc helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_meta_desc_impl(
 		(int) $input['post_id'],
 		(string) ( $input['focus_keyword'] ?? '' )
@@ -183,9 +176,6 @@ function snt_ability_ai_generate_meta_description( $input ) {
  * @since 3.7.5
  */
 function snt_ability_ai_generate_og_card_title( $input ) {
-	if ( ! function_exists( 'snt_ai_og_card_title_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'OG-title helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_og_card_title_impl( (int) $input['post_id'] );
 }
 
@@ -195,8 +185,5 @@ function snt_ability_ai_generate_og_card_title( $input ) {
  * @since 3.7.5
  */
 function snt_ability_ai_generate_excerpt( $input ) {
-	if ( ! function_exists( 'snt_ai_excerpt_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Excerpt helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_excerpt_impl( (int) $input['post_id'] );
 }

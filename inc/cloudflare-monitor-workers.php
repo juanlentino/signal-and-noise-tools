@@ -79,7 +79,7 @@ function sn_cf_monitor_workers_from( array $res ) {
  * @return array<string,mixed>
  */
 function sn_cf_monitor_workers_read( $now = null ) {
-	$account = function_exists( 'sn_cf_get_account_id' ) ? (string) sn_cf_get_account_id() : '';
+	$account = (string) sn_cf_get_account_id();
 	if ( '' === $account ) {
 		return array( 'available' => false, 'needs_permission' => false, 'scope' => SN_CF_WORKERS_SCOPE, 'error' => 'No Cloudflare account ID is set, so the account\'s Workers cannot be read.', 'scripts' => array() );
 	}

@@ -39,7 +39,7 @@ require_once __DIR__ . '/analytics-live-slots-parts.php';
  * @return bool Whether the store was written.
  */
 function sn_analytics_live_slots_step( $hour ) {
-	if ( ! is_array( $hour ) || array() === $hour || ! function_exists( 'sn_analytics_query' ) ) {
+	if ( ! is_array( $hour ) || array() === $hour ) {
 		return false;
 	}
 	$last  = end( $hour );

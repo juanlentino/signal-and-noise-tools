@@ -34,10 +34,6 @@ const SN_MR_TOP_FAMILIES = 3;
  */
 function snt_mr_summary_payload( $days, $series = null ) {
 	$days = (int) $days;
-	if ( ! function_exists( 'snt_mr_fetch' ) ) {
-		// The module is optional at the file level; say so rather than 500.
-		return array( 'ok' => false, 'error' => 'unavailable', 'days' => $days );
-	}
 
 	$result = snt_mr_fetch( $days );
 	if ( empty( $result['ok'] ) ) {
@@ -92,10 +88,10 @@ function snt_mr_summary_payload( $days, $series = null ) {
 	// Cloudflare did not verify) is left out the same way, in `impostors`.
 	// Every breakdown below reads $credited.
 	// The credit context (rotator networks) is the window's own, built once.
-	$credited = function_exists( 'snt_mr_credited_rows' ) ? snt_mr_credited_rows( $rows ) : $rows;
+	$credited = snt_mr_credited_rows( $rows );
 
-	$totals  = function_exists( 'snt_mr_sum_hits_by' ) ? snt_mr_sum_hits_by( $credited, 'family' ) : array();
-	$ai_set  = function_exists( 'snt_mr_ai_training_families' ) ? snt_mr_ai_training_families() : array();
+	$totals  = snt_mr_sum_hits_by( $credited, 'family' );
+	$ai_set  = snt_mr_ai_training_families();
 	$total   = 0;
 	$ai_hits = 0;
 	$ai_rght = 0;
@@ -137,22 +133,20 @@ function snt_mr_summary_payload( $days, $series = null ) {
 	// normalized surface class (inc/machine-readers-api.php's fixed enum), so
 	// it can only ever report surfaces the module already distinguishes.
 	$ai_surfaces = array();
-	if ( function_exists( 'snt_mr_sum_hits_by' ) ) {
-		$ai_rows = array();
-		foreach ( $credited as $row ) {
-			if ( in_array( (string) ( $row['family'] ?? '' ), $ai_set, true ) ) {
-				$ai_rows[] = $row;
-			}
+	$ai_rows = array();
+	foreach ( $credited as $row ) {
+		if ( in_array( (string) ( $row['family'] ?? '' ), $ai_set, true ) ) {
+			$ai_rows[] = $row;
 		}
-		foreach ( snt_mr_sum_hits_by( $ai_rows, 'surface' ) as $surface => $hits ) {
-			$ai_surfaces[] = array( 'surface' => (string) $surface, 'hits' => (int) $hits );
-		}
+	}
+	foreach ( snt_mr_sum_hits_by( $ai_rows, 'surface' ) as $surface => $hits ) {
+		$ai_surfaces[] = array( 'surface' => (string) $surface, 'hits' => (int) $hits );
 	}
 
 	// Provenance: the two public sensor documents. Either can fail on its own,
 	// and a failure is null (unknown), never an invented verdict.
-	$info    = function_exists( 'snt_mr_sensor_info' ) ? snt_mr_sensor_info() : null;
-	$status  = function_exists( 'snt_mr_crawler_list_status' ) ? snt_mr_crawler_list_status() : null;
+	$info    = snt_mr_sensor_info();
+	$status  = snt_mr_crawler_list_status();
 	$verdict = null;
 	if ( is_array( $status ) && isset( $status['last_check_ok'] ) ) {
 		$c_ok    = '' !== (string) $status['last_check_ok'];
@@ -175,7 +169,7 @@ function snt_mr_summary_payload( $days, $series = null ) {
 	$train_hits  = 0;
 	$first_party = 0;
 	$tax_version = '';
-	$has_tax     = function_exists( 'snt_mr_taxonomy_absent' ) && ! snt_mr_taxonomy_absent( $rows );
+	$has_tax     = ! snt_mr_taxonomy_absent( $rows );
 	if ( $has_tax ) {
 		foreach ( $credited as $row ) {
 			// Reported from the DATA, never a literal: rows carry the version
@@ -230,9 +224,7 @@ function snt_mr_summary_payload( $days, $series = null ) {
 		// On 2026-08-30 the reading was 311/13,238 verified and no consumer
 		// could say whether that was one agent or fifteen. null (never a zeroed
 		// block) when no read in the window carried a real signature state.
-		'identity'       => function_exists( 'snt_mr_identity_breakdown' )
-			? snt_mr_identity_breakdown( $rows )
-			: null,
+		'identity'       => snt_mr_identity_breakdown( $rows ),
 		'families'       => $families,
 		'ai_training'    => $ai_hits,
 		'ai_rights'      => $ai_rght,
@@ -247,9 +239,7 @@ function snt_mr_summary_payload( $days, $series = null ) {
 		'crawler_list'   => $verdict,
 	);
 	// 2026.10.1: additive. Where each attributed count came from.
-	if ( function_exists( 'snt_mr_evidence' ) ) {
-		$payload += snt_mr_evidence( $rows );
-	}
+	$payload += snt_mr_evidence( $rows );
 	// 2026.10.1: who reads, ranked without this site's own tools or the
 	// control tokens, so a top family is a reader, never the site's probes.
 	if ( function_exists( 'snt_mr_who_reads' ) ) {
@@ -257,7 +247,7 @@ function snt_mr_summary_payload( $days, $series = null ) {
 	}
 	// 23.5.0: appended, never interleaved, so a call without `series` is
 	// byte-identical to the response before the series existed.
-	if ( 'day' === $series && function_exists( 'snt_mr_summary_daily' ) ) {
+	if ( 'day' === $series ) {
 		// The daily breakdowns skip the control-token rows themselves
 		// (snt_mr_summary_daily), so each still sums to its window figure.
 		$payload['daily']             = snt_mr_summary_daily( $rows, null === $exact_total ? null : (array) $totals_read['rows'], $days, time(), $has_tax, $truncated );

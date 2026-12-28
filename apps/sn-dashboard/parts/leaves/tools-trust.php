@@ -37,11 +37,8 @@ function paint_tools_trust( array $ctx ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return \snt_kit_empty( __( 'This account cannot manage options.', 'signal-and-noise-tools' ) );
 	}
-	if ( ! function_exists( 'snt_trust_cards' ) || ! function_exists( 'snt_trust_reading' ) || ! function_exists( 'snt_trust_findings_split' ) ) {
-		return \snt_kit_empty( __( 'Trust checks are not available.', 'signal-and-noise-tools' ) );
-	}
 
-	$scan       = function_exists( 'sn_health_last_scan' ) ? sn_health_last_scan() : null;
+	$scan       = sn_health_last_scan();
 	$health_go  = array( 'tab' => 'monitoring', 'sub' => 'health', 'current' => $tab );
 	$health_lnk = \snt_kit_go( __( 'Measurement → Health', 'signal-and-noise-tools' ), $health_go );
 

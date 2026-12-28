@@ -37,9 +37,7 @@ function sn_handle_security_digest_save( $post ) {
 		return snt_security_digest_send( true ) ? 'digest_test_sent' : 'digest_test_failed';
 	}
 	sn_setting_update( 'audit.digest_email_enabled', ! empty( $post['sn_digest_enabled'] ) );
-	if ( function_exists( 'snt_security_digest_maybe_schedule_cron' ) ) {
-		snt_security_digest_maybe_schedule_cron();
-	}
+	snt_security_digest_maybe_schedule_cron();
 	return 'digest_saved';
 }
 
@@ -48,7 +46,7 @@ function sn_handle_morning_brief_save( $post ) {
 	if ( isset( $post['snt_morning_brief_test'] ) ) {
 		return snt_morning_brief_send( true ) ? 'morning_brief_test_sent' : 'morning_brief_test_failed';
 	}
-	if ( isset( $post['snt_config_drift_acknowledge'] ) && function_exists( 'snt_config_drift_acknowledge' ) ) {
+	if ( isset( $post['snt_config_drift_acknowledge'] ) ) {
 		snt_config_drift_acknowledge();
 		return 'config_drift_acknowledged';
 	}

@@ -198,7 +198,7 @@ function snt_ai_alt_inline_suggest_impl( $post_id, $image_src ) {
 	// The 'alt-text' feature tag routes to the Gemini vision model either way.
 	$image_path = '';
 	$image_mime = '';
-	if ( function_exists( 'snt_ai_alt_resolve_image_file' ) && function_exists( 'attachment_url_to_postid' ) ) {
+	if ( function_exists( 'attachment_url_to_postid' ) ) {
 		$inline_attachment_id = (int) attachment_url_to_postid( $image_src );
 		if ( $inline_attachment_id > 0 ) {
 			$image      = snt_ai_alt_resolve_image_file( $inline_attachment_id );

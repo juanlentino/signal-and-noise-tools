@@ -263,12 +263,9 @@ function sn_404_log_record( $uri, $referer = '' ) {
 	}
 	// v10.47.0: cap by CLASS, not arrival order. A plain FIFO let a scanner sweep
 	// evict genuine broken links before the owner saw them — the log was lossy in
-	// exactly the entries it exists to surface. Guarded so the data layer keeps
-	// working if the suggester module is ever loaded without the post layer.
+	// exactly the entries it exists to surface.
 	if ( count( $log ) > SN_404_LOG_MAX ) {
-		$log = function_exists( 'sn_404_published_paths' )
-			? sn_404_log_evict( $log, sn_404_published_paths() )
-			: array_slice( $log, -SN_404_LOG_MAX, null, true );
+		$log = sn_404_log_evict( $log, sn_404_published_paths() );
 	}
 	// Non-autoloaded: this log is read only in wp-admin and can hold 200 entries —
 	// it has no business in the autoload bundle loaded on every front-end request.
@@ -537,9 +534,6 @@ function sn_404_log_evict( array $log, array $candidates ) {
  * @return string[]
  */
 function sn_404_published_paths( $limit = 200 ) {
-	if ( ! function_exists( 'get_posts' ) ) {
-		return array();
-	}
 	$posts = get_posts( // whole posts: a permalink then needs no query of its own.
 		array(
 			'post_type'              => array( 'post', 'page' ),
@@ -566,10 +560,6 @@ function sn_404_published_paths( $limit = 200 ) {
  * @since 9.81.0
  */
 function snt_abilities_404_log_register() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/get-404-log', array(
 		'label'               => 'Recent front-end 404 log',
 		'description'         => 'Returns the recent actionable front-end 404 log (bot/probe noise filtered): each row carries the broken path, hit count, first/last seen timestamps, the latest referring host, and a deterministic redirect-target suggestion from published slugs when one clears the similarity floor. Read-only; redirects are still created through the audited admin form.',

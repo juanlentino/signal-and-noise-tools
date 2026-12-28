@@ -129,6 +129,6 @@ function sn_analytics_live_pages_resolve( $path ) {
  */
 function sn_analytics_live_pages_read( &$links = null, $engaged = false ) {
 	$rows  = sn_analytics_query( sn_analytics_live_pages_sql( $engaged ) );
-	$links = is_array( $rows ) && function_exists( 'sn_link_codes_live_from_rows' ) ? sn_link_codes_live_from_rows( $rows ) : null;
+	$links = is_array( $rows ) ? sn_link_codes_live_from_rows( $rows ) : null;
 	return is_array( $rows ) ? sn_analytics_live_pages_from_rows( $rows, 'sn_analytics_live_pages_resolve' ) : null;
 }

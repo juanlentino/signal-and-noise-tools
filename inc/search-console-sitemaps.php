@@ -59,7 +59,7 @@ function snt_gsc_sitemaps_normalize( $body ) {
  * @return array{ok:bool,error:string}
  */
 function snt_gsc_sitemaps_sync( $property ) {
-	if ( ! function_exists( 'snt_gsc_api_get' ) || '' === (string) $property ) {
+	if ( '' === (string) $property ) {
 		return array( 'ok' => false, 'error' => 'not-ready' );
 	}
 	$body = snt_gsc_api_get( '/sites/' . rawurlencode( (string) $property ) . '/sitemaps' );
@@ -75,7 +75,7 @@ function snt_gsc_sitemaps_sync( $property ) {
 
 /** The stored record, or null before the first read. */
 function snt_gsc_sitemaps_data() {
-	$d = function_exists( 'get_option' ) ? get_option( SNT_GSC_SITEMAPS_OPTION, null ) : null;
+	$d = get_option( SNT_GSC_SITEMAPS_OPTION, null );
 	return is_array( $d ) && isset( $d['sitemaps'] ) ? $d : null;
 }
 

@@ -123,7 +123,7 @@ function resume_edit_region( array $sections, $key ) {
  * @return string
  */
 function paint_content_resume( array $ctx ) {
-	$live = function_exists( 'sn_resume_doc_get_raw' ) ? \sn_resume_doc_get_raw() : null; // the stored document, variant flags included.
+	$live = \sn_resume_doc_get_raw(); // the stored document, variant flags included.
 	if ( ! is_array( $live ) ) {
 		return \snt_kit_empty(
 			__( 'Resume page', 'signal-and-noise-tools' ),
@@ -132,7 +132,7 @@ function paint_content_resume( array $ctx ) {
 		);
 	}
 	// The editor paints the draft when there is one: that is what Save stores.
-	$draft    = function_exists( 'sn_resume_draft_get' ) ? \sn_resume_draft_get() : null;
+	$draft    = \sn_resume_draft_get();
 	$doc      = is_array( $draft ) ? $draft : $live;
 	$sections = resume_section_map( $doc );
 	$editing  = resume_edit_key( $ctx, array_keys( $sections ) );

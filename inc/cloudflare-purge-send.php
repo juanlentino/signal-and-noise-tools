@@ -108,7 +108,7 @@ function sn_cf_api_send( $endpoint, $body, $attempt = 0 ) {
 			update_option( SN_CF_LAST_PURGE_OPT, array( 'time' => time(), 'kind' => 'all', 'mode' => 'purge_cache' === $endpoint ? 'purge' : 'invalidate' ), false );
 			// A retry has no open ledger row: the request that queued it wrote
 			// edge false. Its success is a row of its own.
-			if ( $attempt > 0 && function_exists( 'snt_purge_ledger_add' ) ) {
+			if ( $attempt > 0 ) {
 				snt_purge_ledger_add( array( 'trigger' => 'cron:' . SN_CF_RETRY_HOOK, 'redis' => false, 'pages' => false, 'edge' => true, 'cloudways' => 'not run' ) + ( 'invalidate_cache' === $endpoint ? array( 'scope' => 'invalidate' ) : array() ) );
 			}
 		}
@@ -149,9 +149,7 @@ function sn_cf_api_send( $endpoint, $body, $attempt = 0 ) {
 	);
 	return false;
 }
-if ( function_exists( 'add_action' ) ) {
-	add_action( SN_CF_RETRY_HOOK, 'sn_cf_api_send', 10, 3 );
-}
+add_action( SN_CF_RETRY_HOOK, 'sn_cf_api_send', 10, 3 );
 
 /**
  * Whether a call's body covers every page's HTML: the whole zone, or the

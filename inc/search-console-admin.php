@@ -62,8 +62,8 @@ function snt_gsc_admin_register( $tabs ) {
  * @since 11.18.0
  */
 function snt_gsc_render_settings_section() {
-	$identity = function_exists( 'snt_gsc_credential_identity' ) ? snt_gsc_credential_identity() : null;
-	$stored   = function_exists( 'snt_gsc_credential_raw' ) ? '' !== snt_gsc_credential_raw() : false;
+	$identity = snt_gsc_credential_identity();
+	$stored   = '' !== snt_gsc_credential_raw();
 	$copy     = snt_gsc_copy();
 
 	echo '<div class="sn-gsc-settings">';
@@ -120,9 +120,7 @@ function snt_gsc_render_settings_section() {
 	if ( null !== $identity ) {
 		echo '<form method="post" action="' . esc_url( sn_admin_post_url( 'gsc_test' ) ) . '"><p><button type="submit"' . sn_admin_post_button( 'gsc_test' ) . ' class="button">' . esc_html__( 'Test connection', 'signal-and-noise-tools' ) . '</button></p></form>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every attribute is escaped inside sn_admin_post_button().
 	}
-	if ( function_exists( 'snt_settings_accounts_moved_line' ) ) {
-		snt_settings_accounts_moved_line( 'gsc' );
-	}
+	snt_settings_accounts_moved_line( 'gsc' );
 	echo '</div>';
 
 	if ( null !== $identity ) {
@@ -206,7 +204,7 @@ function snt_gsc_render_unanswered( $u = null ) {
 function snt_gsc_render_property_status() {
 	$last     = get_transient( 'snt_gsc_last_test' );
 	$current  = (string) sn_setting( 'search_console.property', '' );
-	$data     = function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null;
+	$data     = snt_gsc_data();
 	$copy     = snt_gsc_copy();
 
 	echo '<div class="sn-gsc-settings">';

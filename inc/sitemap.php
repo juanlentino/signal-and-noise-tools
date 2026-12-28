@@ -38,9 +38,6 @@ require_once __DIR__ . '/indexable.php';
  * @return int[]
  */
 function sn_sitemap_excluded_ids( $post_type ) {
-	if ( ! function_exists( 'get_posts' ) ) {
-		return array();
-	}
 	$ids = (array) get_posts( array( 'post_type' => (string) $post_type, 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) );
 	return array_values( array_filter( array_map( 'intval', $ids ), static function ( $id ) {
 		return ! sn_post_is_indexable( $id );
@@ -96,9 +93,6 @@ function sn_sitemap_tag_is_hub( $count ) {
  * @return int[]
  */
 function sn_sitemap_thin_tag_ids() {
-	if ( ! function_exists( 'get_terms' ) ) {
-		return array();
-	}
 	$terms = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => false, 'fields' => 'all' ) );
 	if ( ! is_array( $terms ) ) {
 		return array();

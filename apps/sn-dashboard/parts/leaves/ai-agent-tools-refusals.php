@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function agent_tools_refusals_html( $read = null ) {
 	$heading = __( 'Refusals at the write doors', 'signal-and-noise-tools' );
 	$about   = __( 'Every write a door declined, set against the rule that declined it.', 'signal-and-noise-tools' );
-	if ( ! function_exists( 'sn_door_refusals_read' ) || ! function_exists( 'sn_admin_door_refusals_rows' ) ) {
+	if ( ! function_exists( 'sn_door_refusals_read' ) ) {
 		return \snt_kit_section( $heading, '<p class="snt-hint">' . \snt_kit_esc( __( 'Refusals are not counted here: the module is not loaded on this site.', 'signal-and-noise-tools' ) ) . '</p>', $about );
 	}
 	$read    = null === $read ? \sn_door_refusals_read() : $read;

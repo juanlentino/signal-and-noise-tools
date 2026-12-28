@@ -108,7 +108,7 @@ function sn_schema_tag_collection_page() {
 		'@type'      => 'CollectionPage',
 		'@id'        => $url,
 		'url'        => $url,
-		'name'       => function_exists( 'wp_get_document_title' ) ? (string) wp_get_document_title() : '',
+		'name'       => (string) wp_get_document_title(),
 		'inLanguage' => str_replace( '_', '-', sn_setting( 'identity.locale', 'en_US' ) ),
 		'isPartOf'   => array( '@id' => home_url( '/' ) . '#/schema/WebSite' ),
 		'breadcrumb' => array( '@id' => $url . '#breadcrumb' ),
@@ -187,7 +187,7 @@ function sn_schema_breadcrumb_list() {
 			'item'     => $base_id,
 			'name'     => sn_setting( 'seo_copy.notes_title', 'Notes' ),
 		);
-	} elseif ( function_exists( 'sn_seo_is_tag_view' ) && sn_seo_is_tag_view() ) {
+	} elseif ( sn_seo_is_tag_view() ) {
 		list( , , $base_id ) = sn_seo_meta_for_current_view();
 		if ( '' === (string) $base_id ) {
 			return null;

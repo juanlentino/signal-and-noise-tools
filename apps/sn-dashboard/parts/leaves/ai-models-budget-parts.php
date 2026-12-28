@@ -135,7 +135,7 @@ function models_budget_platform_html( array $d ) {
  * @return string
  */
 function models_budget_embed_html( array $d ) {
-	if ( ! $d['embed_has_check'] || ! function_exists( 'sn_admin_ai_embed_sentence' ) ) {
+	if ( ! $d['embed_has_check'] ) {
 		return '';
 	}
 	$text = sn_admin_ai_embed_sentence( (bool) $d['embed_configured'], (string) $d['embed_account_id'] );

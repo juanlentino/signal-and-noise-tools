@@ -95,6 +95,6 @@ function health_elsewhere_html( array $groups ) {
 	return \snt_kit_section(
 		__( 'Also scanned, shown elsewhere', 'signal-and-noise-tools' ),
 		$inner,
-		function_exists( 'sn_health_elsewhere_intro' ) ? \sn_health_elsewhere_intro() : ''
+		\sn_health_elsewhere_intro()
 	);
 }

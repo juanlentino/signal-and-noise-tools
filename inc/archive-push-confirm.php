@@ -32,7 +32,7 @@ const SN_ARCHIVE_CONFIRM_GIVEUP = 2 * DAY_IN_SECONDS;     // a job still pending
  * @return bool
  */
 function sn_archive_confirm_enabled() {
-	return function_exists( 'sn_archive_push_keys' ) && null !== sn_archive_push_keys();
+	return null !== sn_archive_push_keys();
 }
 
 /**
@@ -230,17 +230,15 @@ function sn_archive_confirm_line() {
 	return 'Captures: ' . implode( ', ', $bits ) . '.';
 }
 
-if ( function_exists( 'add_action' ) ) {
-	add_action( SN_ARCHIVE_CONFIRM_HOOK, 'sn_archive_confirm_run', 10, 0 );
-	// The schedule equals the predicate: on with the keys, off without them
-	// (snt_cron_opt_in_gates() reads the same predicate, so "off" is not "missing").
-	add_action( 'init', static function () {
-		$on   = sn_archive_confirm_enabled();
-		$next = wp_next_scheduled( SN_ARCHIVE_CONFIRM_HOOK );
-		if ( $on && ! $next ) {
-			wp_schedule_event( time() + 5 * MINUTE_IN_SECONDS, 'hourly', SN_ARCHIVE_CONFIRM_HOOK );
-		} elseif ( ! $on && $next ) {
-			wp_clear_scheduled_hook( SN_ARCHIVE_CONFIRM_HOOK );
-		}
-	} );
-}
+add_action( SN_ARCHIVE_CONFIRM_HOOK, 'sn_archive_confirm_run', 10, 0 );
+// The schedule equals the predicate: on with the keys, off without them
+// (snt_cron_opt_in_gates() reads the same predicate, so "off" is not "missing").
+add_action( 'init', static function () {
+	$on   = sn_archive_confirm_enabled();
+	$next = wp_next_scheduled( SN_ARCHIVE_CONFIRM_HOOK );
+	if ( $on && ! $next ) {
+		wp_schedule_event( time() + 5 * MINUTE_IN_SECONDS, 'hourly', SN_ARCHIVE_CONFIRM_HOOK );
+	} elseif ( ! $on && $next ) {
+		wp_clear_scheduled_hook( SN_ARCHIVE_CONFIRM_HOOK );
+	}
+} );

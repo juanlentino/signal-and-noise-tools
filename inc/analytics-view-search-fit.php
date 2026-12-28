@@ -42,11 +42,8 @@ function snt_analytics_render_fit_table( $title, array $rows, $empty ) {
 	snt_an_clamp_close( count( $rows ), 10 );
 }
 
-/** The band. Silent when the module is not loaded. */
+/** The band. */
 function snt_analytics_render_search_fit() {
-	if ( ! function_exists( 'sn_jev_fit_data' ) ) {
-		return;
-	}
 	$title = __( 'Query fit (Jev)', 'signal-and-noise-tools' );
 	if ( ! sn_jev_fit_is_ready() ) {
 		snt_an_panel_open( $title );

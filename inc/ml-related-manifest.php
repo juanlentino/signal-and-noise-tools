@@ -31,7 +31,7 @@ const SN_RELATED_MANIFEST_LIMIT = 5;
  */
 function sn_related_manifest( $post_id ) {
 	$post_id = (int) $post_id;
-	$rows    = function_exists( 'snt_ml_related_for_post' ) ? snt_ml_related_for_post( $post_id, SN_RELATED_MANIFEST_LIMIT ) : null;
+	$rows    = snt_ml_related_for_post( $post_id, SN_RELATED_MANIFEST_LIMIT );
 	if ( null === $rows ) {
 		return array( 'post_id' => $post_id, 'built' => false, 'related' => array() );
 	}
@@ -58,7 +58,7 @@ function sn_related_manifest( $post_id ) {
  * Emit the manifest on singular notes (wp_head), beside the verification one.
  */
 function sn_related_manifest_emit() {
-	if ( ! function_exists( 'is_singular' ) || ! is_singular( 'post' ) ) {
+	if ( ! is_singular( 'post' ) ) {
 		return;
 	}
 	$post_id = (int) get_the_ID();

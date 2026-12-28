@@ -46,9 +46,7 @@ function snt_analytics_render_settings_section() {
 
 	// v9.36.0 settings hub: pipeline status first — the five presence pills
 	// (beacon → worker → read → cron → edge) above the two columns.
-	if ( function_exists( 'snt_analytics_render_pipeline_status' ) ) {
-		snt_analytics_render_pipeline_status();
-	}
+	snt_analytics_render_pipeline_status();
 
 
 	echo '<div class="sn-2up">';
@@ -103,12 +101,8 @@ function snt_analytics_render_settings_section() {
 	}
 	// v9.36.0: shared config shown read-only with deep links (mirror rule:
 	// display-only — one write surface per option, on its own tab).
-	if ( function_exists( 'snt_analytics_render_mirrors' ) ) {
-		snt_analytics_render_mirrors();
-	}
-	if ( function_exists( 'snt_analytics_render_filter_reference' ) ) {
-		snt_analytics_render_filter_reference();
-	}
+	snt_analytics_render_mirrors();
+	snt_analytics_render_filter_reference();
 	snt_analytics_render_worker_setup();
 	echo '</div>';
 

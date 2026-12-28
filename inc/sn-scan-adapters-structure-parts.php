@@ -27,9 +27,6 @@ function snt_sn_scan_adapter_block_migrations( $allowed_ids ) {
 	// that clobbers the per-user admin-tab cache. sn_scan is readOnlyHint:true
 	// and must never write (adversarial review, v10.29.0); compute() is the
 	// identical detection + envelope build with the write extracted out.
-	if ( ! function_exists( 'snt_block_migrations_compute' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Block migrations scan helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	$result = snt_block_migrations_compute();
 	$raw    = is_array( $result['candidates'] ?? null ) ? $result['candidates'] : array();
 
@@ -107,9 +104,6 @@ function snt_sn_scan_adapter_block_migrations( $allowed_ids ) {
 function snt_sn_scan_adapter_pattern_adoption( $allowed_ids ) {
 	// snt_pattern_adoption_compute() — same reasoning as the block_migrations
 	// adapter above: run_scan() writes a transient, sn_scan may not.
-	if ( ! function_exists( 'snt_pattern_adoption_compute' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Pattern-adoption scan helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	// v13.2.0: the scope goes INTO the query, and scheduled ('future') posts
 	// are included — adoption on a not-yet-published post is free, because no
 	// signed ledger version exists for it yet. posts_examined is the ACTUAL
@@ -176,9 +170,6 @@ function snt_sn_scan_adapter_pattern_adoption( $allowed_ids ) {
  * @return array|WP_Error
  */
 function snt_sn_scan_adapter_duplicate_body( $allowed_ids ) {
-	if ( ! function_exists( 'snt_corpus_duplicate_scan' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	// Fixed to post_type 'post' — the same corpus convention near_duplicate/
 	// link_candidates already use ("the cousin corpus is 'post' by
 	// construction").
@@ -241,9 +232,6 @@ function snt_sn_scan_adapter_duplicate_body( $allowed_ids ) {
  * @return array|WP_Error
  */
 function snt_sn_scan_adapter_near_duplicate( $allowed_ids ) {
-	if ( ! function_exists( 'snt_ml_cousin_pairs' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Cousin-detection module not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	// No threshold parameter on sn_scan — always the pipeline default.
 	$result = snt_ml_cousin_pairs( SNT_ML_COUSIN_THRESHOLD_DEFAULT );
 	if ( is_wp_error( $result ) ) {

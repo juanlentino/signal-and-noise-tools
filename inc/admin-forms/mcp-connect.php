@@ -61,9 +61,7 @@ function sn_admin_render_mcp_connect_section() {
 	// settings and moved to Settings > AI (inc/admin-forms/settings-ai.php),
 	// which calls the same three renderers. This leaf is read-only again: the
 	// doors' states above, how to connect below, and one line between.
-	if ( function_exists( 'snt_settings_ai_moved_line' ) ) {
-		snt_settings_ai_moved_line( 'doors' );
-	}
+	snt_settings_ai_moved_line( 'doors' );
 	sn_admin_render_mcp_owner_steps();
 	// 15.6.0: the door inventories and the call log moved to AI › Agent tools
 	// (inc/agent-tools-admin.php); this leaf keeps how to connect.
@@ -83,7 +81,7 @@ function sn_admin_render_mcp_connect_section() {
  * silently drift from what tools/list actually advertises.
  */
 function sn_admin_render_mcp_door_native( $usage = null ) {
-	$url   = ( function_exists( 'rest_url' ) && function_exists( 'sn_mcp_namespace' ) )
+	$url   = function_exists( 'rest_url' )
 		? (string) rest_url( sn_mcp_namespace() . '/mcp' )
 		: '';
 	$slugs = function_exists( 'sn_mcp_allowlist' ) ? sn_mcp_allowlist() : array();
@@ -127,7 +125,7 @@ function sn_admin_render_mcp_door_native( $usage = null ) {
  * safe.
  */
 function sn_admin_render_mcp_door_native_write( $usage = null ) {
-	$url        = ( function_exists( 'rest_url' ) && function_exists( 'sn_mcp_namespace' ) )
+	$url        = function_exists( 'rest_url' )
 		? (string) rest_url( sn_mcp_namespace() . '/mcp-rw' )
 		: '';
 	$rw_slugs   = function_exists( 'sn_mcp_rw_allowlist' ) ? sn_mcp_rw_allowlist() : array();
@@ -260,12 +258,8 @@ function sn_admin_render_mcp_door_adapter() {
  * &lt;admin-username&gt; / &lt;application-password&gt; — never a real value.
  */
 function sn_admin_render_mcp_owner_steps() {
-	$native_url  = ( function_exists( 'rest_url' ) && function_exists( 'sn_mcp_namespace' ) )
-		? (string) rest_url( sn_mcp_namespace() . '/mcp' )
-		: '';
-	$profile_url = function_exists( 'get_edit_profile_url' )
-		? get_edit_profile_url() . '#application-passwords-section'
-		: '';
+	$native_url  = (string) rest_url( sn_mcp_namespace() . '/mcp' );
+	$profile_url = get_edit_profile_url() . '#application-passwords-section';
 
 	echo '<h3>' . esc_html__( 'Connect a client', 'signal-and-noise-tools' ) . '</h3>';
 	echo '<ol>';

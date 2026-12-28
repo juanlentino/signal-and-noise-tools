@@ -48,7 +48,7 @@ function sn_health_check_indexing() {
  * @return array{request_status:array,indexed_after_request:array,checked_now:?array}
  */
 function sn_indexing_request_extras( array $report, $now ) {
-	$d     = function_exists( 'snt_gsc_coverage_data' ) ? snt_gsc_coverage_data() : null;
+	$d     = snt_gsc_coverage_data();
 	$paths = array_merge( array_column( (array) ( $report['request_list'] ?? array() ), 'path' ), array_column( (array) ( $report['stuck'] ?? array() ), 'path' ) );
 	$x     = snt_gsc_request_statuses( is_array( $d ) ? (array) ( $d['entries'] ?? array() ) : array(), snt_gsc_requested_marks(), $paths, $now );
 	$last  = get_option( SNT_GSC_CHECK_NOW_LAST, null );
@@ -67,7 +67,7 @@ function sn_indexing_request_extras( array $report, $now ) {
  * @return bool False when no scan is stored yet.
  */
 function sn_indexing_refresh_stored_report() {
-	$scan = function_exists( 'sn_health_last_scan' ) ? sn_health_last_scan() : null;
+	$scan = sn_health_last_scan();
 	if ( ! is_array( $scan ) || ! isset( $scan['checks']['indexing'] ) ) {
 		return false;
 	}

@@ -60,7 +60,7 @@ function settings_analytics_machine_readers_html() {
  */
 function settings_analytics_bodies() {
 	$bodies = array();
-	if ( function_exists( '\snt_an_tuning_presets' ) && function_exists( '\snt_an_funnels_copy' ) ) {
+	if ( function_exists( '\snt_an_tuning_presets' ) ) {
 		$bodies['collector'] = analytics_collector_html();
 		$bodies['roles']     = analytics_exclusion_html() . analytics_device_html();
 		$bodies['tuning']    = analytics_tuning_html();
@@ -97,10 +97,10 @@ function paint_settings_analytics( array $ctx ) {
 	$state  = $ctx['state'] ?? null;
 	$params = is_object( $state ) ? (array) $state->get( 'params' ) : array();
 	$bodies = settings_analytics_bodies();
-	$titles = function_exists( 'snt_settings_analytics_titles' ) ? \snt_settings_analytics_titles() : array();
+	$titles = \snt_settings_analytics_titles();
 	$rows   = '';
 	// Headed rows of three by subject (snt_settings_analytics_groups()).
-	foreach ( function_exists( 'snt_settings_analytics_groups' ) ? \snt_settings_analytics_groups() : array() as $heading => $keys ) {
+	foreach ( \snt_settings_analytics_groups() as $heading => $keys ) {
 		$boxes = array();
 		foreach ( $keys as $key ) {
 			if ( 'north_star' === $key && function_exists( '\snt_nsm_settings_html' ) ) {

@@ -70,11 +70,11 @@ function pulse_item_html( $label, $icon, $value, $delta, $href, $tab = 'dashboar
  * @return array<string,array{0:string,1:string,2:bool}> views, visits, ratio, search: value, line, none.
  */
 function home_pulse_reading() {
-	$on   = function_exists( 'sn_analytics_config' ) && \sn_analytics_config();
+	$on   = (bool) \sn_analytics_config();
 	// The Analytics app's 7d, the site's days (review on #2020), so Visits
 	// here is the app's 7d Visits it links to.
 	$week = \snt_dashboard_week();
-	$deltas = $on && function_exists( 'sn_analytics_period_deltas' )
+	$deltas = $on
 		? (array) \sn_analytics_period_deltas( $week[0], $week[1], 'human' )
 		: array();
 	$pv     = (array) ( $deltas['pageview_visits'] ?? array() );
@@ -114,7 +114,7 @@ function home_pulse_reading() {
  * @return string
  */
 function home_ratio_delta( $rate, $prior_views, $prior_visits ) {
-	if ( $prior_views <= 0 || $prior_visits <= 0 || ! function_exists( 'sn_analytics_delta' ) ) {
+	if ( $prior_views <= 0 || $prior_visits <= 0 ) {
 		return '';
 	}
 	$prior = $prior_views / $prior_visits;

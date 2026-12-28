@@ -113,12 +113,8 @@ function sn_public_stats_reading_rows( $totals, $dist, $sessions, $reads = null 
 	if ( is_array( $reads ) && is_int( $reads['reads'] ?? null ) && empty( $reads['partial'] ) && (int) ( $reads['measured_days'] ?? 0 ) === (int) ( $reads['days'] ?? -1 ) ) {
 		$rows[] = array( 'key' => 'reads', 'label' => 'Reads (10 seconds on the page, half of it scrolled, or a click)', 'value' => number_format_i18n( $reads['reads'] ) );
 	}
-	if ( function_exists( 'snt_desktop_reading_page_rows' ) ) {
-		$rows = array_merge( $rows, (array) snt_desktop_reading_page_rows( $totals, (array) $dist ) );
-	}
-	if ( function_exists( 'snt_desktop_reading_visit_rows' ) ) {
-		$rows = array_merge( $rows, (array) snt_desktop_reading_visit_rows( $sessions ) );
-	}
+	$rows = array_merge( $rows, (array) snt_desktop_reading_page_rows( $totals, (array) $dist ) );
+	$rows = array_merge( $rows, (array) snt_desktop_reading_visit_rows( $sessions ) );
 	// Kept by key, not by the desktop's English label: a reworded or translated
 	// label would have dropped the row from /stats without a sound.
 	$keep = array( 'reads', 'half', 'depth', 'time', 'one_page' );
@@ -152,7 +148,7 @@ function sn_public_stats_machines( $totals, $agg, $from, $to ) {
 	$out   = array( 'total' => (int) array_sum( array_column( $days, 'hits' ) ) );
 	if ( is_array( $agg ) && ! empty( $agg['ok'] ) && empty( $agg['truncated'] ) ) {
 		$rows  = array_values( array_filter( (array) ( $agg['rows'] ?? array() ), $in ) );
-		$split = function_exists( 'snt_desktop_machine_readers_identity' ) ? snt_desktop_machine_readers_identity( $rows ) : null;
+		$split = snt_desktop_machine_readers_identity( $rows );
 		// 2026-10-11: AI training claimed against proof, and the control
 		// tokens credited to no one, over the same days (null without the taxonomy).
 		$ev = function_exists( 'snt_mr_evidence' ) ? snt_mr_evidence( $rows ) : null;
@@ -202,9 +198,6 @@ function sn_public_stats_machines_why( $totals, $from ) {
 
 /** Hourly: read the sensor off the render path and store this window's snapshot, and why when it could not. */
 function sn_public_stats_machines_refresh() {
-	if ( ! function_exists( 'snt_mr_fetch' ) ) {
-		return;
-	}
 	list( $from, $to ) = sn_public_stats_window();
 	$totals = snt_mr_fetch( 31, 'totals' );
 	$m      = sn_public_stats_machines( $totals, snt_mr_fetch( 31 ), $from, $to );
@@ -243,9 +236,7 @@ function snt_watch_ripe_public_stats_machines( $watch, $now, $state = null ) {
  * dead WP-Cron included, ripens the watch three hours later.
  */
 function sn_public_stats_machines_schedule() {
-	if ( function_exists( 'add_option' ) ) {
-		add_option( SN_PUBLIC_STATS_MACHINES_LAST, array( 'at' => time(), 'why' => '' ), '', false );
-	}
+	add_option( SN_PUBLIC_STATS_MACHINES_LAST, array( 'at' => time(), 'why' => '' ), '', false );
 	if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SN_PUBLIC_STATS_MACHINES_HOOK ) ) {
 		wp_schedule_event( time() + MINUTE_IN_SECONDS, 'hourly', SN_PUBLIC_STATS_MACHINES_HOOK );
 	}

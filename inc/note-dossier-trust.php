@@ -62,22 +62,22 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 	if ( ! $post ) {
 		return array();
 	}
-	$fetcher = is_callable( $fetcher ) ? $fetcher : ( function_exists( 'sn_prov_integrity_http_fetch' ) ? 'sn_prov_integrity_http_fetch' : null );
+	$fetcher = is_callable( $fetcher ) ? $fetcher : 'sn_prov_integrity_http_fetch';
 	$blocks  = array();
-	$chain   = function_exists( 'sn_prov_get_chain' ) ? (array) sn_prov_get_chain( $post->ID ) : array();
+	$chain   = (array) sn_prov_get_chain( $post->ID );
 	$uid     = (string) get_post_meta( $post->ID, '_sn_prov_uid', true );
 	$commit  = sn_note_dossier_anchored_commit( $chain );
 	$record  = null;
 
 	// ── Anchor proof ─────────────────────────────────────────────────────
-	$anchor_door = function_exists( 'snt_desktop_admin_url' ) ? sn_note_dossier_door( __( 'Open Provenance in S&N Dashboard', 'signal-and-noise-tools' ), snt_desktop_admin_url( 'sn-tools', 'provenance' ) ) : null;
+	$anchor_door = sn_note_dossier_door( __( 'Open Provenance in S&N Dashboard', 'signal-and-noise-tools' ), snt_desktop_admin_url( 'sn-tools', 'provenance' ) );
 	if ( ! $commit ) {
 		$blocks[] = sn_note_dossier_status( 'trust', __( 'Anchor proof', 'signal-and-noise-tools' ), 'neutral', __( 'No confirmed anchor yet.', 'signal-and-noise-tools' ), __( 'A version is anchored once the ledger confirms it in Bitcoin; a pending anchor has no record to read yet.', 'signal-and-noise-tools' ), __( 'local chain', 'signal-and-noise-tools' ), $anchor_door );
 	} elseif ( '' === $uid ) {
 		// A confirmed commit whose note carries no `_sn_prov_uid`: the record
 		// cannot be LOCATED. A gap in the lookup, never "no anchor".
 		$blocks[] = sn_note_dossier_status( 'trust', __( 'Anchor proof', 'signal-and-noise-tools' ), 'warning', sprintf( /* translators: %d: version. */ __( 'v%d is confirmed locally, but this note carries no ledger UID.', 'signal-and-noise-tools' ), (int) $commit['version'] ), __( 'Without the UID the ledger record cannot be located; a gap in the lookup, not a missing anchor.', 'signal-and-noise-tools' ), __( 'local chain', 'signal-and-noise-tools' ), $anchor_door );
-	} elseif ( ! is_callable( $fetcher ) || ! function_exists( 'sn_prov_integrity_fetch_json' ) || ! function_exists( 'sn_prov_ledger_dir' ) || ! function_exists( 'sn_prov_subject_kind' ) || ! function_exists( 'sn_prov_integrity_ledger_base' ) ) {
+	} elseif ( ! is_callable( $fetcher ) ) {
 		$blocks[] = sn_note_dossier_unreadable( 'trust', __( 'Anchor proof', 'signal-and-noise-tools' ), __( 'the provenance module', 'signal-and-noise-tools' ) );
 	} else {
 		$dir = (string) sn_prov_ledger_dir( (string) sn_prov_subject_kind( $post ) );
@@ -122,7 +122,7 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 	}
 	if ( '' === $named ) {
 		$blocks[] = sn_note_dossier_status( 'trust', __( 'Signer', 'signal-and-noise-tools' ), 'neutral', __( 'Signer not recorded.', 'signal-and-noise-tools' ), __( 'Commits made before the worker returned a key id carry none; the ledger record names the key when there is one.', 'signal-and-noise-tools' ), __( 'local chain', 'signal-and-noise-tools' ) );
-	} elseif ( ! is_callable( $fetcher ) || ! function_exists( 'sn_prov_integrity_keys_probe' ) || ! function_exists( 'sn_prov_key_id' ) ) {
+	} elseif ( ! is_callable( $fetcher ) ) {
 		$blocks[] = sn_note_dossier_unreadable( 'trust', __( 'Signer', 'signal-and-noise-tools' ), __( 'the provenance module', 'signal-and-noise-tools' ) );
 	} else {
 		$probe    = sn_prov_integrity_keys_probe( $fetcher );
@@ -153,7 +153,7 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 	}
 
 	// ── Citations received ───────────────────────────────────────────────
-	$rows = function_exists( 'sn_cit_for_post' ) ? (array) sn_cit_for_post( $post->ID, false ) : array();
+	$rows = (array) sn_cit_for_post( $post->ID, false );
 	if ( array() === $rows ) {
 		$blocks[] = sn_note_dossier_text( 'trust', __( 'Citations received', 'signal-and-noise-tools' ), __( 'No citations recorded for this note.', 'signal-and-noise-tools' ), __( 'citation graph', 'signal-and-noise-tools' ) );
 	} else {
@@ -162,12 +162,12 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 			$tier  = (string) ( $r->tier ?? 'unverified' );
 			$host  = (string) wp_parse_url( (string) ( $r->source_url ?? '' ), PHP_URL_HOST );
 			$out[] = array(
-				'tier'    => array( 'text' => $tier, 'tone' => sn_note_dossier_tone( function_exists( 'sn_cit_tier_pill_kind' ) ? sn_cit_tier_pill_kind( $tier ) : '' ) ),
+				'tier'    => array( 'text' => $tier, 'tone' => sn_note_dossier_tone( sn_cit_tier_pill_kind( $tier ) ) ),
 				// The citing page by its host, as the aside under the note names it: its title is its own text, and this table reaches a model's context.
-				'source'  => '' !== $host && function_exists( 'snt_arows_host' ) ? snt_arows_host( $host ) : '(invalid)',
-				'checked' => function_exists( 'sn_cit_ago_label' ) ? sn_cit_ago_label( $r->last_checked_gmt ?? null ) : '',
+				'source'  => '' !== $host ? snt_arows_host( $host ) : '(invalid)',
+				'checked' => sn_cit_ago_label( $r->last_checked_gmt ?? null ),
 				// The Citations leaf's own reader, so this table and the aside under the note agree.
-				'note'    => function_exists( 'sn_cit_approval_state' ) ? sn_cit_approval_state( $r ) : '',
+				'note'    => sn_cit_approval_state( $r ),
 			);
 		}
 		$blocks[] = sn_note_dossier_table(
@@ -176,7 +176,7 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 			array( array( 'key' => 'tier', 'label' => __( 'Tier', 'signal-and-noise-tools' ) ), array( 'key' => 'source', 'label' => __( 'Source', 'signal-and-noise-tools' ) ), array( 'key' => 'checked', 'label' => __( 'Last checked', 'signal-and-noise-tools' ) ), array( 'key' => 'note', 'label' => __( 'On the note', 'signal-and-noise-tools' ) ) ),
 			$out,
 			__( 'citation graph', 'signal-and-noise-tools' ),
-			function_exists( 'snt_desktop_admin_url' ) ? sn_note_dossier_door( __( 'Open Citations in S&N Dashboard', 'signal-and-noise-tools' ), snt_desktop_admin_url( 'sn-tools', 'citations' ) ) : null
+			sn_note_dossier_door( __( 'Open Citations in S&N Dashboard', 'signal-and-noise-tools' ), snt_desktop_admin_url( 'sn-tools', 'citations' ) )
 		);
 	}
 	$edits = sn_note_dossier_edits( $chain );
@@ -250,8 +250,8 @@ function sn_note_dossier_verify( $post_id, $fetcher = null ) {
 	if ( ! $post ) {
 		return array( 'post_id' => (int) $post_id, 'tone' => 'warning', 'text' => __( 'Not a note.', 'signal-and-noise-tools' ), 'meta' => '', 'checked_at' => $checked_at );
 	}
-	$fetcher = is_callable( $fetcher ) ? $fetcher : ( function_exists( 'sn_prov_integrity_http_fetch' ) ? 'sn_prov_integrity_http_fetch' : null );
-	if ( ! is_callable( $fetcher ) || ! function_exists( 'sn_prov_integrity_keys_probe' ) || ! function_exists( 'sn_prov_integrity_check_note' ) ) {
+	$fetcher = is_callable( $fetcher ) ? $fetcher : 'sn_prov_integrity_http_fetch';
+	if ( ! is_callable( $fetcher ) ) {
 		return array( 'post_id' => (int) $post->ID, 'tone' => 'warning', 'text' => __( 'The verifier is not loaded.', 'signal-and-noise-tools' ), 'meta' => '', 'checked_at' => $checked_at );
 	}
 	$probe = sn_prov_integrity_keys_probe( $fetcher );
@@ -273,20 +273,20 @@ function sn_note_dossier_verify( $post_id, $fetcher = null ) {
 		// The probe compares the FOLLOWED key's bytes. For a note signed with
 		// that key this is a real mismatch; for a note signed with a retired key
 		// it is a fleet condition this note's own key was not compared under.
-		$chain    = function_exists( 'sn_prov_get_chain' ) ? (array) sn_prov_get_chain( (int) $post->ID ) : array();
+		$chain    = (array) sn_prov_get_chain( (int) $post->ID );
 		$head     = $chain ? end( $chain ) : null;
 		$signer   = is_array( $head ) ? (string) ( $head['pubkey_id'] ?? '' ) : '';
-		$followed = function_exists( 'sn_prov_key_id' ) ? (string) sn_prov_key_id() : '';
+		$followed = (string) sn_prov_key_id();
 		$failures[] = 'key_mismatch';
 		if ( '' !== $signer && $signer !== $followed ) {
 			$gaps[] = 'key_mismatch';
 		}
 	}
-	$is_outage = function_exists( 'sn_prov_integrity_is_outage' ) ? 'sn_prov_integrity_is_outage' : static function ( $c ) { return false; };
+	$is_outage = 'sn_prov_integrity_is_outage';
 	$is_gap    = static function ( $c ) use ( $is_outage, $gaps ) { return (bool) call_user_func( $is_outage, $c ) || in_array( $c, $gaps, true ); };
 	$real      = array_values( array_filter( $failures, static function ( $c ) use ( $is_gap ) { return ! $is_gap( $c ); } ) );
 	$outages   = array_values( array_filter( $failures, $is_gap ) );
-	$sentence  = function_exists( 'sn_prov_integrity_failure_sentence' ) ? 'sn_prov_integrity_failure_sentence' : 'strval';
+	$sentence  = 'sn_prov_integrity_failure_sentence';
 	$anchored  = (int) ( $r['anchored_version'] ?? 0 );
 	$version   = (int) ( $r['version'] ?? 0 );
 	$uid       = (string) ( $r['uid'] ?? '' );

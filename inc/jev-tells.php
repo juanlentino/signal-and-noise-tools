@@ -73,7 +73,7 @@ function sn_jev_tells_paragraphs( $content ) {
 	$out = array();
 	foreach ( $raws as $raw ) {
 		$t   = trim( preg_replace( '/\s+/', ' ', html_entity_decode( wp_strip_all_tags( $raw ), ENT_QUOTES, 'UTF-8' ) ) );
-		$len = function_exists( 'mb_strlen' ) ? mb_strlen( $t, 'UTF-8' ) : strlen( $t );
+		$len = mb_strlen( $t, 'UTF-8' );
 		if ( $len >= SN_JEV_TELLS_MIN_CHARS ) {
 			$out[] = $t;
 		}
@@ -204,7 +204,7 @@ function sn_jev_tells_judge( array $answers, array $paragraphs ) {
 			continue; // an answer for a paragraph that was not sent
 		}
 		$text   = (string) ( $paragraphs[ $p - 1 ] ?? '' );
-		$rows[] = array( 'p' => $p, 'tell' => $tell, 'noul' => $noul, 'excerpt' => function_exists( 'mb_substr' ) ? mb_substr( $text, 0, 80, 'UTF-8' ) : substr( $text, 0, 80 ) );
+		$rows[] = array( 'p' => $p, 'tell' => $tell, 'noul' => $noul, 'excerpt' => mb_substr( $text, 0, 80, 'UTF-8' ) );
 	}
 	usort( $rows, static function ( $x, $y ) {
 		return $x['p'] <=> $y['p'] ?: $y['noul'] <=> $x['noul'];
@@ -234,7 +234,7 @@ function sn_jev_tells_check( $post_id, $force = false ) {
 	if ( array() === $paragraphs ) {
 		return $store( array( 'rows' => array(), 'deterministic' => $det, 'paragraphs' => 0, 'at' => time(), 'hash' => $hash, 'error' => '' ) );
 	}
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		return $store( array( 'rows' => array(), 'deterministic' => $det, 'paragraphs' => count( $paragraphs ), 'at' => time(), 'hash' => '', 'error' => 'no-key' ) );
 	}
 	if ( ! $force && is_array( $prev ) && ( $prev['hash'] ?? '' ) === $hash ) {
@@ -257,9 +257,6 @@ add_action( 'wp_after_insert_post', function ( $post_id, $post ) {
 }, 21, 2 );
 
 add_action( 'init', function () {
-	if ( ! function_exists( 'register_post_meta' ) ) {
-		return;
-	}
 	register_post_meta( 'post', SN_JEV_TELLS_META, array(
 		'show_in_rest'      => array( 'schema' => array( 'context' => array( 'edit' ) ) ), // read in the edit context only.
 		'single'            => true,
@@ -277,7 +274,7 @@ add_action( 'init', function () {
  * @return array{ok:bool,judged:int,failed:int,flagged:int,error:string}
  */
 function sn_jev_tells_pass() {
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		return array( 'ok' => false, 'judged' => 0, 'failed' => 0, 'flagged' => 0, 'error' => 'no-key' );
 	}
 	$ids    = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => 200, 'fields' => 'ids', 'no_found_rows' => true ) );

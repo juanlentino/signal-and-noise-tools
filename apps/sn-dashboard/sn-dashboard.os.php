@@ -78,7 +78,7 @@ const SNT_OS_DASHBOARD_PAGE = 'sn-theme-options';
  * @return bool
  */
 function may_manage() {
-	return function_exists( 'current_user_can' ) && \current_user_can( 'manage_options' );
+	return \current_user_can( 'manage_options' );
 }
 
 /**
@@ -165,9 +165,6 @@ function refusal_text( $reason, $detail = '' ) {
  * @return string What happened, in the ability's own words.
  */
 function ability_verdict( $slug, array $input ) {
-	if ( ! function_exists( 'wp_get_ability' ) ) {
-		return __( 'Nothing was done: the Abilities API is not loaded.', 'signal-and-noise-tools' );
-	}
 	$ability = \wp_get_ability( $slug );
 	if ( ! $ability ) {
 		return sprintf(
@@ -423,7 +420,7 @@ $sn_dashboard = App::define( APP_ID )
 			$state->set( 'notice', null )->set( 'flash', '' );
 			// 2026.10.4 audit: on Home, Refresh re-reads the north star; its
 			// reading caches for an hour, so the repaint would show the old one.
-			if ( 'dashboard' === current_tab( $os ) && defined( 'SNT_NSM_CACHE_KEY' ) && function_exists( 'delete_transient' ) ) {
+			if ( 'dashboard' === current_tab( $os ) && defined( 'SNT_NSM_CACHE_KEY' ) ) {
 				delete_transient( SNT_NSM_CACHE_KEY );
 			}
 			$os->badge( badge_count() );

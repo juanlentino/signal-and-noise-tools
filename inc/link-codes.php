@@ -125,7 +125,7 @@ function sn_link_code_request( $vars, $uri = null ) {
 	if ( '' === $code ) {
 		return $vars;
 	}
-	$page = function_exists( 'sn_jsonresume_page' ) ? sn_jsonresume_page( sn_link_code_page( $code ) ) : null;
+	$page = sn_jsonresume_page( sn_link_code_page( $code ) );
 	return $page ? array( 'page_id' => (int) $page->ID ) : $vars;
 }
 add_filter( 'request', 'sn_link_code_request' );

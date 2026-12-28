@@ -30,7 +30,7 @@ function snt_trust_render_section() {
 		return;
 	}
 
-	$scan       = function_exists( 'sn_health_last_scan' ) ? sn_health_last_scan() : null;
+	$scan       = sn_health_last_scan();
 	$health_url = admin_url( 'admin.php?page=sn-theme-options&tab=monitoring&sub=health' );
 
 	echo '<section aria-label="' . esc_attr__( 'Trust checks at a glance', 'signal-and-noise-tools' ) . '">';

@@ -51,7 +51,7 @@ function sn_jev_tags_state( $post, array $attached, array $pool ) {
 	};
 	$content = preg_replace( '/<!--.*?-->/s', '', strip_shortcodes( (string) ( $post->post_content ?? '' ) ) );
 	$opening = $plain( $content );
-	$opening = function_exists( 'mb_substr' ) ? mb_substr( $opening, 0, SN_JEV_TAGS_OPENING, 'UTF-8' ) : substr( $opening, 0, SN_JEV_TAGS_OPENING );
+	$opening = mb_substr( $opening, 0, SN_JEV_TAGS_OPENING, 'UTF-8' );
 	$tags    = array();
 	foreach ( $attached as $id ) {
 		if ( isset( $pool[ $id ] ) ) {
@@ -122,7 +122,7 @@ function sn_jev_tag_is_misfit( $t ) {
  * @return array{ok:bool,judged:int,failed:int,misfits:int,error:string}
  */
 function sn_jev_tags_sync() {
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		return array( 'ok' => false, 'judged' => 0, 'failed' => 0, 'misfits' => 0, 'error' => 'no-key' );
 	}
 	$pool    = sn_jev_tag_pool();
@@ -262,7 +262,7 @@ function sn_jev_tags_data() {
 
 add_action( SN_JEV_TAGS_HOOK, 'sn_jev_tags_sync' );
 add_action( 'init', function () {
-	if ( function_exists( 'sn_jev_is_ready' ) && sn_jev_is_ready() && ! wp_next_scheduled( SN_JEV_TAGS_HOOK ) ) {
+	if ( sn_jev_is_ready() && ! wp_next_scheduled( SN_JEV_TAGS_HOOK ) ) {
 		wp_schedule_event( time() + 2700, 'weekly', SN_JEV_TAGS_HOOK );
 	}
 }, 20 );

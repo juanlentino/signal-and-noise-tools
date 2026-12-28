@@ -170,7 +170,7 @@ function snt_sn_scan_adapter_search_disagreement( $allowed_ids ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return new WP_Error( 'snt_scan_forbidden', __( 'scan_type "search_disagreement" serves Search Console data and requires manage_options.', 'signal-and-noise-tools' ), array( 'status' => 403 ) );
 	}
-	if ( ! function_exists( 'snt_gsc_data' ) || ! function_exists( 'sn_path_join_key' ) ) {
+	if ( ! function_exists( 'snt_gsc_data' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', __( 'Search Console store or path join key not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
 	}
 	$data = snt_gsc_data();
@@ -192,7 +192,7 @@ function snt_sn_scan_adapter_search_disagreement( $allowed_ids ) {
 		}
 		$args['post__in'] = array_map( 'intval', $allowed_ids );
 	}
-	$ids      = function_exists( 'get_posts' ) ? (array) get_posts( $args ) : array();
+	$ids      = (array) get_posts( $args );
 	$posts    = array();
 	$keywords = function_exists( 'snt_ml_keyword_candidates' ) ? array() : null;
 	foreach ( $ids as $id ) {

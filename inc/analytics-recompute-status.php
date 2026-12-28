@@ -93,9 +93,6 @@ function snt_ability_analytics_recompute_status() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/analytics-recompute-status', array(
 		'label'               => 'Analytics Recompute Status',
 		'description'         => 'The owner-run 90-day analytics history recompute as data: state (idle | running | partial | done), stalled (running but no tick within 15 minutes), done/total days, the cursor (step inside the current 7-day batch and the unit it names: a rollup family or session:<days-ago>), through, error (a partial run names the unit and why, including a fatal or timeout caught at shutdown), started, last_tick, and the status line the button shows. Read-only. Read it through sn-status{recompute}.',

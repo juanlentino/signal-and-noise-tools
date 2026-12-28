@@ -84,7 +84,7 @@ function sn_login_defense_denylist_text( array $status ) {
  * @return void
  */
 function sn_login_defense_render_breach() {
-	if ( ! function_exists( 'sn_hibp_surface_data' ) || ! function_exists( 'sn_hibp_health' ) || ! function_exists( 'sn_hibp_surface_rows' ) ) {
+	if ( ! function_exists( 'sn_hibp_surface_data' ) ) {
 		return;
 	}
 	$sd = sn_hibp_surface_data();

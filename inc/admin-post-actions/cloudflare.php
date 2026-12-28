@@ -27,13 +27,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_handle_cf_monitor_refresh( $post ) {
 	unset( $post );
-	if ( ! function_exists( 'sn_cf_monitor_refresh' ) ) {
-		return 'cf_monitor_unavailable';
-	}
 	$r = sn_cf_monitor_refresh();
-	if ( function_exists( 'sn_cf_posture_refresh' ) ) {
-		sn_cf_posture_refresh(); // 15.4.0: settings, DNSSEC and the custom rules too.
-	}
+	sn_cf_posture_refresh(); // 15.4.0: settings, DNSSEC and the custom rules too.
 	return ! empty( $r['configured'] ) ? 'cf_monitor_refreshed' : 'cf_purged_unconfigured';
 }
 

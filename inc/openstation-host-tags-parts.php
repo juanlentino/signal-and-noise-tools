@@ -191,7 +191,7 @@ function snt_os_host_rewrite_link( $tags, array $own ) {
 	}
 
 	$tab = isset( $query['tab'] ) ? (string) $query['tab'] : '';
-	if ( '' === $tab && function_exists( 'sn_admin_page_tab_for_slug' ) ) {
+	if ( '' === $tab ) {
 		// No ?tab= is how the Dashboard is normally linked; the classic page
 		// derives the tab from the page slug, so the window does too.
 		$tab = (string) sn_admin_page_tab_for_slug( $page );
@@ -204,14 +204,12 @@ function snt_os_host_rewrite_link( $tags, array $own ) {
 	$anchor = (string) wp_parse_url( $absolute, PHP_URL_FRAGMENT );
 	// A legacy `page=`/`tab=` pair resolves through the SAME map the 301 uses,
 	// so a link into our own page lands where a bookmark of it would.
-	if ( function_exists( 'sn_admin_canonical_destination' ) ) {
-		$destination = sn_admin_canonical_destination( $tab, $sub );
-		if ( is_array( $destination ) ) {
-			$tab = (string) ( $destination['tab'] ?? $tab );
-			$sub = (string) ( $destination['sub'] ?? '' );
-			if ( '' === $anchor && ! empty( $destination['anchor'] ) ) {
-				$anchor = 'sn-sec-' . (string) $destination['anchor'];
-			}
+	$destination = sn_admin_canonical_destination( $tab, $sub );
+	if ( is_array( $destination ) ) {
+		$tab = (string) ( $destination['tab'] ?? $tab );
+		$sub = (string) ( $destination['sub'] ?? '' );
+		if ( '' === $anchor && ! empty( $destination['anchor'] ) ) {
+			$anchor = 'sn-sec-' . (string) $destination['anchor'];
 		}
 	}
 

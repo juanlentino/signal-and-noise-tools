@@ -55,7 +55,7 @@ function sn_note_dossier_editorial( $post_id ) {
 		$tags = $terr ? array() : array_values( array_map( 'strval', (array) $raw ) );
 	}
 	$mins  = defined( 'SN_READING_TIME_META_KEY' ) ? (string) get_post_meta( $post->ID, SN_READING_TIME_META_KEY, true ) : '';
-	$words = function_exists( 'snt_corpus_word_count' ) ? (int) snt_corpus_word_count( (string) $post->post_content ) : null;
+	$words = (int) snt_corpus_word_count( (string) $post->post_content );
 	// The live pace, not the default: the site can filter sn_reading_time_wpm.
 	$wpm   = (int) apply_filters( 'sn_reading_time_wpm', defined( 'SN_READING_TIME_DEFAULT_WPM' ) ? SN_READING_TIME_DEFAULT_WPM : 225, $post );
 	$wpm   = $wpm > 0 ? $wpm : 225;
@@ -81,15 +81,13 @@ function sn_note_dossier_editorial( $post_id ) {
 			__( 'the post', 'signal-and-noise-tools' )
 		);
 	}
-	if ( function_exists( 'snt_corpus_excerpt' ) ) {
-		$excerpt = (string) snt_corpus_excerpt( $post );
-		$blocks[] = sn_note_dossier_text( 'editorial', __( 'Excerpt served to agents', 'signal-and-noise-tools' ), '' !== $excerpt ? $excerpt : __( 'Empty.', 'signal-and-noise-tools' ), __( 'the sn-posts ability', 'signal-and-noise-tools' ) );
-	}
+	$excerpt = (string) snt_corpus_excerpt( $post );
+	$blocks[] = sn_note_dossier_text( 'editorial', __( 'Excerpt served to agents', 'signal-and-noise-tools' ), '' !== $excerpt ? $excerpt : __( 'Empty.', 'signal-and-noise-tools' ), __( 'the sn-posts ability', 'signal-and-noise-tools' ) );
 	// The kernel indexes NOTES. For any other subject kind its empty answer
 	// would be painted as "not indexed yet", promising an index that is not
 	// coming; omitted instead. The resolver is the only authority on the kind.
-	$is_note = function_exists( 'sn_prov_subject_kind' ) && 'note' === (string) sn_prov_subject_kind( $post );
-	if ( $is_note && function_exists( 'snt_ml_related_for_post' ) ) {
+	$is_note = 'note' === (string) sn_prov_subject_kind( $post );
+	if ( $is_note ) {
 		$related = snt_ml_related_for_post( $post->ID, 3 );
 		if ( is_array( $related ) ) {
 			// The kernel answers array() for two states: indexed with no

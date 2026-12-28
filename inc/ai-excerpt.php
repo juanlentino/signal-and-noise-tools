@@ -85,9 +85,7 @@ function snt_ai_excerpt_impl( $post_id ) {
 	if ( $gate ) { return $gate; }
 
 	// v9.3.0: signal helper handles contentless template Pages (title + fallback).
-	$content = function_exists( 'snt_ai_post_signal' )
-		? snt_ai_post_signal( $post_id, SNT_AI_EXCERPT_INPUT_WORDS )
-		: '';
+	$content = snt_ai_post_signal( $post_id, SNT_AI_EXCERPT_INPUT_WORDS );
 
 	if ( '' === $content ) {
 		return new WP_Error(
@@ -125,7 +123,7 @@ function snt_ai_excerpt_impl( $post_id ) {
 
 add_action( 'admin_enqueue_scripts', function( $hook_suffix ) {
 	// The official generator writes the excerpt when it is on and the post is long enough for it (inc/ai-official-generators.php); one button, never none.
-	if ( function_exists( 'snt_ai_official_generator_takes' ) && snt_ai_official_generator_takes( 'excerpt-generation', (string) ( get_post()->post_content ?? '' ) ) ) {
+	if ( snt_ai_official_generator_takes( 'excerpt-generation', (string) ( get_post()->post_content ?? '' ) ) ) {
 		return;
 	}
 	// v9.81.0: shared helper (ai-bootstrap/editor-assets.php) replaces the drifted local copy.

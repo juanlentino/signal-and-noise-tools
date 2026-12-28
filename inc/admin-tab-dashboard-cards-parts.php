@@ -26,7 +26,7 @@ function snt_dashboard_tab_render() {
 	}
 	// The Analytics app's 30d window: the site's days, which key the daily table.
 	$series = array();
-	if ( function_exists( 'sn_analytics_config' ) && sn_analytics_config() && function_exists( 'sn_analytics_daily_series' ) ) {
+	if ( function_exists( 'sn_analytics_config' ) && sn_analytics_config() ) {
 		list( $from, $to ) = snt_analytics_range_dates( 30 );
 		$series            = sn_analytics_daily_series( $from, $to, 'human', 'day' );
 	}
@@ -36,7 +36,7 @@ function snt_dashboard_tab_render() {
 	// ── THE SIGNALS ── every one carries a comparison. A bare number cannot be
 	// judged (Few, context over isolation), and v11.29.x shipped four of five
 	// with nothing to judge them against.
-	$signals = sn_dash_signals_from_measurement( function_exists( 'snt_dashboard_measurement_data' ) ? snt_dashboard_measurement_data() : array() );
+	$signals = sn_dash_signals_from_measurement( snt_dashboard_measurement_data() );
 
 	sn_dash_render_screen(
 		$data['checks'],
@@ -60,10 +60,9 @@ function snt_dashboard_tab_render() {
 /**
  * The attention cards, in reading order: Provenance, Health, Cron.
  *
- * Every card is sourced ONLY from data the plugin already computes, and every
- * accessor is function_exists / config guarded: when a source is genuinely
- * absent the card is OMITTED (never fabricated). The pill on each card reuses
- * the existing .sn-pill ok/warn/err vocabulary.
+ * Every card is sourced ONLY from data the plugin already computes: when a
+ * source is genuinely absent the card is OMITTED (never fabricated). The pill
+ * on each card reuses the existing .sn-pill ok/warn/err vocabulary.
  *
  * @since 6.43.0
  * @return array<int,array<string,mixed>> Cards, as sn_admin_glance_grid() takes them.
@@ -84,8 +83,7 @@ function snt_dashboard_glance_cards() {
 	// is an UPDATE of a published note re-anchoring, named as such on the
 	// pill instead of blending into the new-note count. ──
 	if ( function_exists( 'sn_prov_active' ) && sn_prov_active()
-		&& function_exists( 'sn_prov_worker_url' ) && '' !== sn_prov_worker_url()
-		&& function_exists( 'snt_prov_anchor_overview' ) ) {
+		&& '' !== sn_prov_worker_url() ) {
 		$ov        = snt_prov_anchor_overview();
 		$confirmed = (int) ( $ov['confirmed'] ?? 0 );
 		$rows      = isset( $ov['pending'] ) && is_array( $ov['pending'] ) ? $ov['pending'] : array();

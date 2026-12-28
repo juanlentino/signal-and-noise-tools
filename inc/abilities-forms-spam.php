@@ -14,9 +14,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action(
 	'wp_abilities_api_init',
 	static function () {
-		if ( ! function_exists( 'wp_register_ability' ) ) {
-			return;
-		}
 		wp_register_ability(
 			'signal-noise/forms-spam-scan',
 			array(

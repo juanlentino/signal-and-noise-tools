@@ -29,7 +29,7 @@ require_once __DIR__ . '/../surface-fields.php';
 function snt_sn_apply_field_label_findings( $post_id, array $payload, array $fields ) {
 	$fields   = array_intersect( $fields, array_keys( $payload ) );
 	$findings = array();
-	if ( empty( $fields ) || ! function_exists( 'snt_sn_validate_finding' ) ) {
+	if ( empty( $fields ) ) {
 		return array( 'checked' => false, 'findings' => $findings );
 	}
 	foreach ( $fields as $field ) {
@@ -96,8 +96,8 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 		case 'alt_text':
 			$text     = (string) ( $payload['text'] ?? $payload['alt_text'] ?? '' );
 			$items    = array( array( 'attachment_id' => $resolved['attachment_id'], 'text' => $text ) );
-			$findings = function_exists( 'snt_sn_validate_check_alt_text' ) ? snt_sn_validate_check_alt_text( $items, $resolved['attachment_id'] ) : array();
-			$refused  = 'publish' === $mode && function_exists( 'snt_ai_alt_refusal' ) ? snt_ai_alt_refusal( $text ) : null;
+			$findings = snt_sn_validate_check_alt_text( $items, $resolved['attachment_id'] );
+			$refused  = 'publish' === $mode ? snt_ai_alt_refusal( $text ) : null;
 			return snt_sn_apply_gate2_add_refusal( array( 'checks' => array( 'alt_text' ), 'findings' => $findings ), $type, $refused );
 
 		case 'link_insert':
@@ -105,7 +105,7 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 			$post    = get_post( $post_id );
 			$body    = $post ? (string) $post->post_content : '';
 			$items   = array( array( 'anchor_text' => (string) ( $payload['anchor'] ?? '' ), 'target_post_id' => (int) ( $payload['target_post_id'] ?? 0 ) ) );
-			$findings = function_exists( 'snt_sn_validate_check_links' ) ? snt_sn_validate_check_links( $items, $post_id, $body ) : array();
+			$findings = snt_sn_validate_check_links( $items, $post_id, $body );
 			return array( 'checks' => array( 'links' ), 'findings' => $findings );
 
 		case 'surfaces':
@@ -113,7 +113,7 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 			$post     = get_post( $post_id );
 			$checks   = array();
 			$findings = array();
-			if ( array_key_exists( 'excerpt', $payload ) && function_exists( 'snt_sn_validate_check_excerpt' ) ) {
+			if ( array_key_exists( 'excerpt', $payload ) ) {
 				$checks[]  = 'excerpt';
 				$findings  = array_merge( $findings, snt_sn_validate_check_excerpt( (string) $payload['excerpt'], $post_id ) );
 			}
@@ -121,7 +121,7 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 				$checks[]  = 'meta_description';
 				$findings  = array_merge( $findings, snt_sn_validate_check_meta_description( (string) $payload['meta_description'], $post_id ) );
 			}
-			if ( array_key_exists( 'og_card_title', $payload ) && function_exists( 'snt_sn_validate_check_og_card_title' ) ) {
+			if ( array_key_exists( 'og_card_title', $payload ) ) {
 				$checks[]  = 'og_card_title';
 				$title     = $post ? (string) $post->post_title : '';
 				$findings  = array_merge( $findings, snt_sn_validate_check_og_card_title( (string) $payload['og_card_title'], $post_id, $title ) );
@@ -146,7 +146,7 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 			// produced the exact body the write will land, and that body is what
 			// a reader will see. Validating changes individually would pass a
 			// batch whose combined result is invalid.
-			if ( null === $new_content || ! function_exists( 'snt_sn_validate_check_body' ) ) {
+			if ( null === $new_content ) {
 				return array( 'checks' => array(), 'findings' => array() );
 			}
 			return array( 'checks' => array( 'body' ), 'findings' => snt_sn_validate_check_body( $new_content, $resolved['post_id'] ?? 0 ) );
@@ -162,14 +162,14 @@ function snt_sn_apply_gate2_validation( $type, array $resolved, array $change, $
 			// inc/sn-validate-checks-media.php), so they surface in findings
 			// without ever failing the gate; only a severity-'error' body
 			// finding refuses.
-			if ( null === $new_content || ! function_exists( 'snt_sn_validate_check_body' ) ) {
+			if ( null === $new_content ) {
 				return array( 'checks' => array(), 'findings' => array() );
 			}
 			$checks   = array( 'body' );
 			$findings = snt_sn_validate_check_body( $new_content, $resolved['post_id'] ?? 0 );
 			// delete/move carry no payload.blocks — nothing composed to run the
 			// voice evidence over; the body check above covers the result.
-			if ( isset( $payload['blocks'] ) && function_exists( 'snt_sn_validate_brand_voice_findings' ) && function_exists( 'snt_sn_apply_link_prose_normalize' ) ) {
+			if ( isset( $payload['blocks'] ) ) {
 				$checks[]   = 'brand_voice';
 				$blocks_txt = snt_sn_apply_link_prose_normalize( (string) ( $payload['blocks'] ?? '' ) );
 				$findings   = array_merge( $findings, snt_sn_validate_brand_voice_findings( 'body', $blocks_txt, (int) ( $resolved['post_id'] ?? 0 ) ) );

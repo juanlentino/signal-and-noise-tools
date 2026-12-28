@@ -25,7 +25,7 @@ function snt_ability_perm_remote_edge_errors() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) || ! function_exists( 'snt_edge_errors_output_schema' ) ) {
+	if ( ! function_exists( 'snt_edge_errors_output_schema' ) ) {
 		return;
 	}
 	/* ── 18.0.0 — owner ruling 2026-09-23: the 5xx rollup joins the door.
@@ -85,7 +85,7 @@ function snt_ability_remote_agent_networks( $input = null ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) || ! function_exists( 'snt_bot_signals_output_schema' ) ) {
+	if ( ! function_exists( 'snt_bot_signals_output_schema' ) ) {
 		return;
 	}
 	/* ── Contract 14 — owner ruling 2026-09-29: the bot-signals readout and

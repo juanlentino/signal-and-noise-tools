@@ -34,7 +34,7 @@ function sn_resume_pdf_check_line( $meta ) {
  */
 function sn_resume_pdf_variant_lines() {
 	$lines = array();
-	$one   = function_exists( 'sn_resume_pdf_is_one' ) && sn_resume_pdf_is_one(); // no music PDF is built (generate.php).
+	$one   = sn_resume_pdf_is_one(); // no music PDF is built (generate.php).
 	$music = $one ? array() : get_option( defined( 'SN_RESUME_PDF_OPTION' ) ? SN_RESUME_PDF_OPTION : 'sn_resume_pdf' );
 	$music = is_array( $music ) ? $music : array();
 	if ( ! empty( $music['error'] ) ) {
@@ -56,12 +56,12 @@ function sn_resume_pdf_variant_lines() {
 	if ( $live ) {
 		$pages   = (int) ( $ops['pages'] ?? 0 );
 		$flagged = ! empty( $ops['check']['flags'] ) ? ' It stays published: only a phone number withdraws it.' : '';
-		$lines[] = array( 'text' => sprintf( 'Résumé PDF, generated %1$s: %2$d %3$s, linked from /resume\'s Download. %4$s%5$s', function_exists( 'sn_resume_pdf_when' ) ? sn_resume_pdf_when( $ops ) : (string) ( $ops['generated'] ?? '' ), $pages, 1 === $pages ? 'page' : 'pages', sn_resume_pdf_check_line( $ops ), $flagged ), 'url' => (string) $ops['url'] );
+		$lines[] = array( 'text' => sprintf( 'Résumé PDF, generated %1$s: %2$d %3$s, linked from /resume\'s Download. %4$s%5$s', sn_resume_pdf_when( $ops ), $pages, 1 === $pages ? 'page' : 'pages', sn_resume_pdf_check_line( $ops ), $flagged ), 'url' => (string) $ops['url'] );
 	} elseif ( ! empty( $ops['error'] ) ) {
 		return $lines; // the failure line says it all.
 	} elseif ( $one ) {
 		$lines[] = array( 'text' => 'Résumé PDF: Generate builds it.', 'url' => '' );
-	} elseif ( function_exists( 'sn_resume_draft_get' ) && null !== sn_resume_variant_config( sn_resume_draft_get(), 'operations' ) ) {
+	} elseif ( null !== sn_resume_variant_config( sn_resume_draft_get(), 'operations' ) ) {
 		$lines[] = array( 'text' => 'Résumé PDF: set in the draft. Publish it, then Generate builds it.', 'url' => '' );
 	} else {
 		$lines[] = array( 'text' => 'Résumé PDF: no résumé settings yet.', 'url' => '' );

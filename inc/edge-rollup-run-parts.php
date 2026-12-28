@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string|null $today YYYY-MM-DD reference day (defaults to now, UTC).
  */
 function sn_edge_run_rollup( $today = null ) {
-	if ( ! function_exists( 'sn_edge_config' ) || ! sn_edge_config() ) {
+	if ( ! sn_edge_config() ) {
 		return;
 	}
 	$today = $today && preg_match( '/^\d{4}-\d{2}-\d{2}$/', (string) $today ) ? (string) $today : gmdate( 'Y-m-d' );
@@ -40,7 +40,7 @@ function sn_edge_run_rollup( $today = null ) {
 	// case (retention ≥ 24h) this is a no-op; it only shrinks the window if a node
 	// happens to retain less than a day, so we never request data it cannot return.
 	$window    = DAY_IN_SECONDS;
-	$retention = function_exists( 'sn_edge_adaptive_retention' ) ? sn_edge_adaptive_retention() : null;
+	$retention = sn_edge_adaptive_retention();
 	if ( is_int( $retention ) && $retention > 0 && $retention < $window ) {
 		$window = $retention;
 	}

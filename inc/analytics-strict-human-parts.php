@@ -22,7 +22,7 @@ function sn_analytics_strict_human_line( $strict, $unit = 'visitor_days' ) {
 	if ( ! is_array( $strict ) ) {
 		return 'Strictly human: not measured in this range (no UTC day of it has the strict reading stored).';
 	}
-	$num   = static fn( $n ) => function_exists( 'number_format_i18n' ) ? (string) number_format_i18n( (int) $n ) : number_format( (int) $n );
+	$num   = static fn( $n ) => (string) number_format_i18n( (int) $n );
 	$key   = 'views' === $unit ? 'views' : 'visitor_days';
 	$n     = null === $strict[ $key ] ? 'not read' : $num( $strict[ $key ] );
 	$quiet = $strict['removed_no_engagement'] ?? null;

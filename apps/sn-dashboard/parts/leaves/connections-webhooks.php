@@ -164,7 +164,7 @@ function paint_connections_webhooks( array $ctx ) {
 	$box   = \sn_webhooks_uptime_box();
 
 	$rail = '';
-	if ( function_exists( 'sn_uptime_status_configured' ) && \sn_uptime_status_configured() && function_exists( 'sn_uptime_status_mount_html' ) ) {
+	if ( \sn_uptime_status_configured() ) {
 		// The same mount the classic paints; the shell ships assets/uptime-status.js, which fills it on `snt:paint`.
 		$rail .= \snt_kit_section( __( 'Better Stack status', 'signal-and-noise-tools' ), \sn_uptime_status_mount_html() );
 	}

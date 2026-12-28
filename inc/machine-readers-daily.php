@@ -36,7 +36,7 @@ function snt_mr_summary_daily( array $rows, $totals, $days, $now, $has_tax = tru
 	$ai_set = snt_mr_ai_training_families();
 	// One credit context for the whole window, never per day: a rotator is a
 	// window's pattern, and a day's rows alone would see less of it.
-	$ctx    = function_exists( 'snt_mr_credit_context' ) ? snt_mr_credit_context( $rows ) : null;
+	$ctx    = snt_mr_credit_context( $rows );
 	$by_day = array();
 	for ( $t = $now - (int) $days * DAY_IN_SECONDS; gmdate( 'Y-m-d', $t ) <= gmdate( 'Y-m-d', $now ); $t += DAY_IN_SECONDS ) {
 		$by_day[ gmdate( 'Y-m-d', $t ) ] = array( 'rows' => array(), 'total' => 0 );

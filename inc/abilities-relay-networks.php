@@ -60,9 +60,6 @@ function snt_ability_relay_networks( $input = null ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$text  = array( 'type' => 'string' );
 	$int   = array( 'type' => 'integer', 'minimum' => 0 );
 	$obj   = static fn( array $props ) => array( 'type' => 'object', 'properties' => $props, 'additionalProperties' => false );

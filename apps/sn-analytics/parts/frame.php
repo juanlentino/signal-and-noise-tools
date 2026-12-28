@@ -61,9 +61,7 @@ function context( $view, State $state, Os $os ) {
 	$range = (string) $state->get( 'range' );
 	$from  = (string) $state->get( 'from' );
 	$to    = (string) $state->get( 'to' );
-	if ( function_exists( 'snt_analytics_resolve_window' ) ) {
-		list( $range, $from, $to ) = snt_analytics_resolve_window( $range, $from, $to );
-	}
+	list( $range, $from, $to ) = snt_analytics_resolve_window( $range, $from, $to );
 	$days        = max( 1, (int) floor( ( strtotime( $to . ' 00:00:00 UTC' ) - strtotime( $from . ' 00:00:00 UTC' ) ) / DAY_IN_SECONDS ) + 1 );
 	$granularity = function_exists( 'sn_analytics_granularity' ) ? sn_analytics_granularity( $days ) : 'day';
 	$drill       = (string) $state->get( 'drill' );
@@ -74,10 +72,10 @@ function context( $view, State $state, Os $os ) {
 		'to'          => (string) $to,
 		'class'       => (string) $state->get( 'class' ),
 		'compare'     => (string) $state->get( 'compare' ),
-		'drill'       => '' !== $drill && function_exists( 'sn_analytics_drilldown_parse' ) ? sn_analytics_drilldown_parse( $drill ) : null,
+		'drill'       => '' !== $drill ? sn_analytics_drilldown_parse( $drill ) : null,
 		'granularity' => $granularity,
-		'configured'  => function_exists( 'sn_analytics_config' ) && (bool) sn_analytics_config(),
-		'owns_chrome' => function_exists( 'snt_analytics_view_owns_chrome' ) && snt_analytics_view_owns_chrome( $view ),
+		'configured'  => (bool) sn_analytics_config(),
+		'owns_chrome' => (bool) snt_analytics_view_owns_chrome( $view ),
 		'get'         => $get,
 		'query'       => \snt_os_analytics_query( $state ),
 	);
@@ -154,7 +152,7 @@ function tab_view( $view ) {
 		echo '<div class="snt-app os-app-list" data-os-app="sn-analytics" data-snt-view="' . \snt_kit_esc( $view ) . '" data-snt-query="' . \snt_kit_esc( $ctx['query'] ) . '">';
 		echo notice_html( $state->get( 'notice' ) );
 		// The machine views read the edge sensor (its own credentials): no gate.
-		if ( ! $ctx['configured'] && ( ! function_exists( 'snt_analytics_view_needs_ae' ) || \snt_analytics_view_needs_ae( $view ) ) ) {
+		if ( ! $ctx['configured'] && \snt_analytics_view_needs_ae( $view ) ) {
 			echo paint_piece( 'chrome/empty', $ctx )['html'] . '</div>';
 			return;
 		}

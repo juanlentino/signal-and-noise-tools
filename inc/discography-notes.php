@@ -106,9 +106,7 @@ function sn_discography_notes_save( $post ) {
 		return false;
 	}
 	update_option( SN_DISCO_NOTES_OPT, $next, false );
-	if ( function_exists( 'sn_cf_purge_tag' ) ) {
-		sn_cf_purge_tag( 'discography_notes' );
-	}
+	sn_cf_purge_tag( 'discography_notes' );
 	return true;
 }
 

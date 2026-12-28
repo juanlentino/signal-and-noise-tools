@@ -170,7 +170,7 @@ function sn_cf_purge_everything( $trigger = '' ) {
  * @return void
  */
 function sn_cf_delete_edge_feeds_after_invalidate( $endpoint ) {
-	if ( 'invalidate_cache' !== $endpoint || ! function_exists( 'sn_cf_machine_urls' ) ) {
+	if ( 'invalidate_cache' !== $endpoint ) {
 		return;
 	}
 	$feeds = sn_cf_machine_urls();

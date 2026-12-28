@@ -20,19 +20,13 @@ require_once __DIR__ . '/template-override-scope.php';
  * Execute callback for signal-noise/get-deploy-status.
  */
 function snt_ability_get_deploy_status( $input = null ) {
-	if ( ! function_exists( 'snt_deploy_status_for' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Deploy status helper unavailable.', array( 'status' => 500 ) );
-	}
-
 	// v7.7.0: force_refresh clears the GitHub-tag + WP update transients first
 	// (the removed force-check-updates ability's whole job), so one call
 	// both busts the caches and returns the freshly-fetched status.
 	// Worker live/tag caches (inc/deploy-workers.php) clear alongside so the
 	// additive `workers` rows re-probe rather than serving a stale unknown.
 	if ( is_array( $input ) && ! empty( $input['force_refresh'] ) ) {
-		if ( function_exists( 'snt_cmd_impl_force_check' ) ) {
-			snt_cmd_impl_force_check();
-		}
+		snt_cmd_impl_force_check();
 		if ( function_exists( 'snt_deploy_workers_flush_caches' ) ) {
 			snt_deploy_workers_flush_caches();
 		}
@@ -80,12 +74,10 @@ function snt_ability_get_deploy_status( $input = null ) {
 		$last_deploy_at        = snt_deploy_runs_at( $last_gha_rows );
 	}
 
-	$workers = function_exists( 'snt_deploy_workers_status' )
-		? snt_deploy_workers_status( array(
-			'force'        => is_array( $input ) && ! empty( $input['force_refresh'] ),
-			'probe_budget' => 5,
-		) )
-		: array();
+	$workers = snt_deploy_workers_status( array(
+		'force'        => is_array( $input ) && ! empty( $input['force_refresh'] ),
+		'probe_budget' => 5,
+	) );
 
 	return array(
 		'theme'                 => snt_deploy_status_for( 'theme' ),

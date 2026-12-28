@@ -49,16 +49,16 @@ function schedule_fmt( $gmt ) {
 	if ( '' === $gmt ) {
 		return '';
 	}
-	return function_exists( 'sn_admin_schedule_fmt_gmt' ) ? (string) \sn_admin_schedule_fmt_gmt( $gmt ) : $gmt;
+	return (string) \sn_admin_schedule_fmt_gmt( $gmt );
 }
 
 /**
- * The door to Connections → Scheduled content, or '' without the admin dock.
+ * The door to Connections → Scheduled content.
  *
  * @return string
  */
 function schedules_door() {
-	return function_exists( 'snt_desktop_admin_url' ) ? (string) \snt_desktop_admin_url( 'sn-connections', 'scheduled-content' ) : '';
+	return (string) \snt_desktop_admin_url( 'sn-connections', 'scheduled-content' );
 }
 
 /**
@@ -83,9 +83,6 @@ function schedules_compare( array $a, array $b ) {
  * @return array<int,array<string,mixed>>
  */
 function schedules_items() {
-	if ( ! function_exists( 'sn_schedule_all' ) ) {
-		return array();
-	}
 	$rows = array();
 	foreach ( (array) \sn_schedule_all() as $row ) {
 		if ( is_array( $row ) && 'fragment' === (string) ( $row['target_type'] ?? '' ) ) {
@@ -125,7 +122,7 @@ function schedule_item( array $row ) {
 	// fragment with no start is open from the beginning, not never.
 	$always = __( 'always', 'signal-and-noise-tools' );
 	$ref   = (int) ( $row['target_ref'] ?? 0 );
-	$title = $ref > 0 && function_exists( 'get_the_title' ) ? (string) get_the_title( $ref ) : '';
+	$title = $ref > 0 ? (string) get_the_title( $ref ) : '';
 	if ( '' === $title ) {
 		// The leaf's wording: the host post is gone, or was never linked.
 		$title = __( '(unlinked fragment)', 'signal-and-noise-tools' );

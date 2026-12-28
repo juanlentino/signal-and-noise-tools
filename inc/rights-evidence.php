@@ -26,9 +26,9 @@ const SN_RIGHTS_EVIDENCE_HOOK   = 'sn_rights_evidence_daily';
 
 /** Worker URL and secret set, the sensor configured. */
 function sn_rights_evidence_is_ready() {
-	return function_exists( 'sn_prov_worker_url' ) && '' !== sn_prov_worker_url()
-		&& function_exists( 'sn_prov_hmac_secret' ) && '' !== sn_prov_hmac_secret()
-		&& function_exists( 'snt_mr_config' ) && null !== snt_mr_config();
+	return '' !== sn_prov_worker_url()
+		&& '' !== sn_prov_hmac_secret()
+		&& null !== snt_mr_config();
 }
 
 /** The stored ledger: month => family => {uuid, content_hash, canonical?, status, ledger_path, at, error}. */

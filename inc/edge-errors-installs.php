@@ -39,7 +39,7 @@ function snt_edge_errors_installs_by_day( array $days, $history ) {
 		$installs = is_array( $history ) ? snt_desktop_edge_installs_on( $day, $history ) : null;
 		$explained = null;
 		if ( null !== $installs && 'read' === ( $d['read'] ?? '' ) && $total > 0 ) {
-			$rows      = function_exists( 'sn_edge_top_dim' ) ? sn_edge_top_dim( 'err_path_asker', $day, $day, 50 ) : null;
+			$rows      = sn_edge_top_dim( 'err_path_asker', $day, $day, 50 );
 			$explained = snt_desktop_edge_install_explained( $total, $rows ? $rows : null, $installs );
 		}
 		$out[] = array( 'day' => $day, 'installs' => $installs, 'explained' => $explained );
@@ -77,7 +77,7 @@ function snt_edge_errors_local_output_schema() {
  */
 function snt_ability_edge_errors_summary_local( $input = null ) {
 	$out     = snt_ability_edge_errors_summary( $input );
-	$history = function_exists( 'snt_deploy_history_get' ) ? snt_deploy_history_get() : null;
+	$history = snt_deploy_history_get();
 	$out['installs_by_day'] = snt_edge_errors_installs_by_day( (array) $out['days'], is_array( $history ) ? $history : null );
 	return $out;
 }

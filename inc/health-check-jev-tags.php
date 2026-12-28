@@ -42,9 +42,9 @@ function sn_health_jev_tags_judge( $notes ) {
 		$findings[] = array(
 			'subject_type'  => 'post',
 			'subject_id'    => (int) $id,
-			'subject_url'   => function_exists( 'get_permalink' ) ? (string) get_permalink( (int) $id ) : '',
+			'subject_url'   => (string) get_permalink( (int) $id ),
 			'subject_label' => (string) ( $n['title'] ?? '' ),
-			'edit_url'      => function_exists( 'admin_url' ) ? admin_url( 'post.php?post=' . (int) $id . '&action=edit' ) : '',
+			'edit_url'      => admin_url( 'post.php?post=' . (int) $id . '&action=edit' ),
 			'note'          => implode( ' ', $parts ),
 		);
 	}
@@ -60,10 +60,10 @@ function sn_health_jev_tags_judge( $notes ) {
 function sn_health_check_jev_tags() {
 	$label = 'Notes carrying a tag Jev reads as attached for reach (the subject is absent from the note)';
 	$hint  = 'An advisory, not a fault: it re-opens as notes and tags arrive, and the names itemize on the jev-tags ability. Tags are not prose: a tag change moves nothing the signature covers, so a published note can take the fix. Remove a tag whose subject the note does not touch. Jev read each tag\'s DESCRIPTION, so a wrong reading of a right tag is the description to fix (Content › Tags), not the tag. The weekly pass re-reads; jev-tags-now runs it now.';
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		return sn_health_pack_check( $label, array(), $hint, SN_JEV_NOT_READY . ' The tag-fit pass does not run without it.' );
 	}
-	$data = function_exists( 'sn_jev_tags_data' ) ? sn_jev_tags_data() : null;
+	$data = sn_jev_tags_data();
 	if ( null === $data ) {
 		return sn_health_pack_check( $label, array(), $hint, 'A key is stored but the first tag-fit pass has not run yet.' );
 	}

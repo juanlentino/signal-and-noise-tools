@@ -180,7 +180,7 @@ function snt_desktop_reading_groups( array $win ) {
 	// at the database's own error.
 	$failed = array();
 	$dist   = static function ( $m ) use ( $win, &$failed ) {
-		$rows = function_exists( 'sn_analytics_distribution' ) ? (array) sn_analytics_distribution( $m, $win['from'], $win['to'], 'human' ) : array();
+		$rows = (array) sn_analytics_distribution( $m, $win['from'], $win['to'], 'human' );
 		if ( snt_desktop_db_failed() ) {
 			$failed[ $m ] = true;
 			return array();
@@ -193,13 +193,13 @@ function snt_desktop_reading_groups( array $win ) {
 	$rate    = function_exists( 'sn_analytics_engaged_rate' ) ? sn_analytics_engaged_rate( $win['from'], $win['to'], 'human' ) : null;
 	if ( null !== $rate ) {
 		$engaged = array( 'rate' => (int) $rate );
-		$d       = function_exists( 'sn_analytics_engaged_rate_delta' ) ? sn_analytics_engaged_rate_delta( $win['from'], $win['to'], 'human' ) : null;
+		$d       = sn_analytics_engaged_rate_delta( $win['from'], $win['to'], 'human' );
 		if ( is_array( $d ) && isset( $d['current'], $d['previous'] ) && is_numeric( $d['current'] ) && is_numeric( $d['previous'] ) ) {
 			$engaged['pts'] = (int) $d['current'] - (int) $d['previous'];
 		}
 	}
 	$events = array();
-	$top    = function_exists( 'sn_analytics_top_events' ) ? (array) sn_analytics_top_events( $win['from'], $win['to'], 4 ) : array();
+	$top    = (array) sn_analytics_top_events( $win['from'], $win['to'], 4 );
 	if ( snt_desktop_db_failed() ) {
 		$failed['events'] = true;
 		$top              = array();

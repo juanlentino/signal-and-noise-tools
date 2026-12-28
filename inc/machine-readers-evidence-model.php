@@ -122,7 +122,7 @@ function snt_mr_agent_exceptions( array $rows ) {
  * @return array{from:string,to:string,columns:array<int,array<int,int>>}
  */
 function snt_mr_verification_daily( array $rows, $from, $to ) {
-	$from = function_exists( 'snt_ml_reader_verifiable_from' ) ? snt_ml_reader_verifiable_from( $from ) : $from;
+	$from = snt_ml_reader_verifiable_from( $from );
 	$days = array_fill_keys( snt_mr_day_range( $from, $to ), array( 0, 0 ) );
 	foreach ( snt_mr_reader_rows( $rows ) as $r ) {
 		$d     = (string) ( $r['day'] ?? '' );

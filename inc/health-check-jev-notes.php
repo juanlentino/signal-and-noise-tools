@@ -82,9 +82,9 @@ function sn_health_jev_notes_judge( $notes ) {
 		$findings[] = array(
 			'subject_type'  => 'post',
 			'subject_id'    => (int) $id,
-			'subject_url'   => function_exists( 'get_permalink' ) ? (string) get_permalink( (int) $id ) : '',
+			'subject_url'   => (string) get_permalink( (int) $id ),
 			'subject_label' => (string) ( $n['title'] ?? '' ),
-			'edit_url'      => function_exists( 'admin_url' ) ? admin_url( 'post.php?post=' . (int) $id . '&action=edit' ) : '',
+			'edit_url'      => admin_url( 'post.php?post=' . (int) $id . '&action=edit' ),
 			'note'          => implode( ' ', $notes_out ),
 		);
 	}
@@ -100,10 +100,10 @@ function sn_health_jev_notes_judge( $notes ) {
 function sn_health_check_jev_notes() {
 	$label = 'Notes Jev reads below "names the subject" (search title or description)';
 	$hint  = 'Jev, TypeSafe\'s judge, read each note\'s title, search title, description and opening. A note is listed when two consecutive daily passes read it below the line (an edge reading is taken twice). Rewrite the search title as the words a searcher types, or the description as the argument in one sentence; the next daily pass re-reads it.';
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() ) {
+	if ( ! sn_jev_is_ready() ) {
 		return sn_health_pack_check( $label, array(), $hint, SN_JEV_NOT_READY . ' The daily Jev pass does not run without it.' );
 	}
-	$data = function_exists( 'sn_jev_data' ) ? sn_jev_data() : null;
+	$data = sn_jev_data();
 	if ( null === $data ) {
 		return sn_health_pack_check( $label, array(), $hint, 'A key is stored but the first daily Jev pass has not run yet.' );
 	}

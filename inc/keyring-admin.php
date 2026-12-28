@@ -58,7 +58,7 @@ function sn_keyring_row_model( $id, array $row ) {
 	$value    = sn_credential( $id );
 	$verdicts = function_exists( 'sn_keyring_verdicts' ) ? sn_keyring_verdicts() : array();
 	$verdict  = isset( $verdicts[ $id ] ) && is_array( $verdicts[ $id ] ) ? $verdicts[ $id ] : null;
-	$shown    = 'public' === ( $row['kind'] ?? '' ) || 'id' === ( $row['kind'] ?? '' ) ? $value : ( function_exists( 'sn_mask_secret' ) ? sn_mask_secret( $value ) : ( '' === $value ? '' : '••••' ) );
+	$shown    = 'public' === ( $row['kind'] ?? '' ) || 'id' === ( $row['kind'] ?? '' ) ? $value : sn_mask_secret( $value );
 	$hint = (string) ( $row['about'] ?? '' ) . ' ' . sprintf( /* translators: %s: what the credential feeds. */ __( 'Feeds: %s.', 'signal-and-noise-tools' ), (string) ( $row['feeds'] ?? '' ) );
 	if ( 'site' === ( $row['derive'] ?? '' ) && 'site' !== $source && 'constant' !== $source ) {
 		$hint .= ' ' . __( 'Type "site" to derive it from the site secret.', 'signal-and-noise-tools' );
@@ -219,7 +219,7 @@ function sn_keyring_verified_text( $at ) {
 /** The time of the last Verify all, 0 when never. */
 function sn_keyring_verified_at() {
 	$at = 0;
-	foreach ( function_exists( 'sn_keyring_verdicts' ) ? sn_keyring_verdicts() : array() as $v ) {
+	foreach ( sn_keyring_verdicts() as $v ) {
 		$at = max( $at, (int) ( $v['at'] ?? 0 ) );
 	}
 	return $at;

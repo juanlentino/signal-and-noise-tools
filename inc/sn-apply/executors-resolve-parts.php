@@ -152,7 +152,7 @@ function snt_sn_apply_resolve_target( $type, $target ) {
 	}
 	$post      = get_post( $post_id );
 	$status_ok = $post && defined( 'SNT_CORPUS_STATUSES' ) && in_array( (string) $post->post_status, SNT_CORPUS_STATUSES, true );
-	$type_ok   = $post && function_exists( 'snt_corpus_post_type_allowed' ) && snt_corpus_post_type_allowed( (string) $post->post_type );
+	$type_ok   = $post && snt_corpus_post_type_allowed( (string) $post->post_type );
 	if ( ! $status_ok || ! $type_ok ) {
 		return new WP_Error( 'snt_sn_apply_target_not_found', __( 'Post not found.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 	}

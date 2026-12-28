@@ -48,7 +48,7 @@ function sn_discography_notes_row_html( $release, $name, $note ) {
  * @return string HTML (no <form>; each surface wraps its own).
  */
 function sn_discography_notes_fields_html() {
-	$entries = function_exists( 'sn_discography_get' ) ? (array) ( sn_discography_get()['entries'] ?? array() ) : array();
+	$entries = (array) ( sn_discography_get()['entries'] ?? array() );
 	$titles  = array();
 	foreach ( $entries as $entry ) {
 		if ( is_array( $entry ) && ! empty( $entry['id'] ) ) {

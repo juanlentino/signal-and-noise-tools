@@ -46,7 +46,7 @@ require_once __DIR__ . '/mcp-telemetry-read-parts.php'; // the table's first row
  * @return bool|null True projected, false unresolvable, null cannot tell.
  */
 function sn_mcp_telemetry_slug_reachable( $slug ) {
-	if ( ! function_exists( 'wp_get_ability' ) || ! function_exists( 'sn_mcp_project_tool' ) ) {
+	if ( ! function_exists( 'wp_get_ability' ) ) {
 		return null; // Abilities API absent — unknown, never an optimistic true.
 	}
 	$ability = sn_mcp_get_ability( $slug );
@@ -70,9 +70,9 @@ function sn_mcp_telemetry_slug_reachable( $slug ) {
  */
 function sn_mcp_telemetry_slug_door( $slug ) {
 	$lists = array(
-		'read'   => function_exists( 'sn_mcp_allowlist' ) ? sn_mcp_allowlist() : array(),
+		'read'   => sn_mcp_allowlist(),
 		'remote' => function_exists( 'sn_mcp_remote_slugs' ) ? sn_mcp_remote_slugs() : array(),
-		'rw'     => function_exists( 'sn_mcp_rw_allowlist' ) ? sn_mcp_rw_allowlist() : array(),
+		'rw'     => sn_mcp_rw_allowlist(),
 	);
 	foreach ( $lists as $door => $slugs ) {
 		if ( in_array( $slug, $slugs, true ) ) {
@@ -95,12 +95,8 @@ function sn_mcp_telemetry_slug_door( $slug ) {
  */
 function sn_mcp_telemetry_expected_tools() {
 	$slugs = array();
-	if ( function_exists( 'sn_mcp_allowlist' ) ) {
-		$slugs = array_merge( $slugs, sn_mcp_allowlist() );
-	}
-	if ( function_exists( 'sn_mcp_rw_allowlist' ) ) {
-		$slugs = array_merge( $slugs, sn_mcp_rw_allowlist() );
-	}
+	$slugs = array_merge( $slugs, sn_mcp_allowlist() );
+	$slugs = array_merge( $slugs, sn_mcp_rw_allowlist() );
 	if ( function_exists( 'sn_mcp_remote_slugs' ) ) {
 		$slugs = array_merge( $slugs, sn_mcp_remote_slugs() );
 	}

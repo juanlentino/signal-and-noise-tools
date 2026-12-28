@@ -145,7 +145,7 @@ function sn_health_render_admin_tab() {
 		return;
 	}
 
-	$ai_available             = function_exists( 'snt_ai_is_available' ) && snt_ai_is_available();
+	$ai_available             = snt_ai_is_available();
 	$suggest_supported_checks = sn_health_suggest_supported_checks();
 
 	$last_scan = sn_health_last_scan();
@@ -329,7 +329,7 @@ function sn_health_elsewhere_index( $scan ) {
 	);
 	$out = array();
 	foreach ( $groups as $surface => $meta ) {
-		$checks = function_exists( 'sn_health_checks_for_surface' ) ? sn_health_checks_for_surface( $scan, $surface ) : array();
+		$checks = sn_health_checks_for_surface( $scan, $surface );
 		if ( ! $checks ) {
 			continue;
 		}

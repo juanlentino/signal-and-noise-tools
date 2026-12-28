@@ -99,9 +99,6 @@ function sn_handle_quick_force_update_check() {
 	// through snt_cmd_impl_force_check(), which busts the GitHub tag caches
 	// + WP's update_themes/update_plugins transients. Call the same impl so
 	// the admin-bar action and the ability stay behaviorally identical.
-	if ( ! function_exists( 'snt_cmd_impl_force_check' ) ) {
-		wp_send_json_error( array( 'message' => 'Force-check helper unavailable.' ), 500 );
-	}
 	snt_cmd_impl_force_check();
 	wp_send_json_success( array(
 		'message' => 'Update check forced: see Dashboard › Updates.',
@@ -112,9 +109,6 @@ function sn_handle_quick_scan_patterns() {
 	check_ajax_referer( 'sn_quick_scan_patterns' );
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_send_json_error( array( 'message' => 'Forbidden.' ), 403 );
-	}
-	if ( ! function_exists( 'snt_pattern_adoption_run_scan' ) ) {
-		wp_send_json_error( array( 'message' => 'Pattern-adoption scanner unavailable.' ), 500 );
 	}
 	// snt_pattern_adoption_run_scan() returns an ENVELOPE:
 	// array( 'candidates' => [...], 'counts' => [...], 'scanned_at' => int ).
@@ -153,9 +147,6 @@ function sn_handle_quick_regen_og_card() {
 	// execute_callback (snt_ability_regenerate_og_card) calls
 	// sn_generate_og_card( $post_id ) (returns bool). Call the same impl so
 	// the admin-bar action and the ability stay behaviorally identical.
-	if ( ! function_exists( 'sn_generate_og_card' ) ) {
-		wp_send_json_error( array( 'message' => 'OG card generator not available.' ), 500 );
-	}
 	if ( ! sn_generate_og_card( $post_id ) ) {
 		$post = get_post( $post_id );
 		wp_send_json_error( array( 'message' => sn_og_card_failure_message( $post ) ), sn_og_card_allowed_for_post( $post ) ? 500 : 409 );

@@ -161,7 +161,7 @@ function sn_prov_admin_truncate( $hex ) {
  * @param string $hook_suffix
  */
 function sn_prov_admin_enqueue( $hook_suffix ) {
-	if ( ! function_exists( 'sn_admin_page_hooks' ) || ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
+	if ( ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
 		return;
 	}
 	sn_prov_admin_register_assets();

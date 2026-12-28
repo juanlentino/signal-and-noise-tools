@@ -221,9 +221,6 @@ function sn_analytics_utm_upsert( $rows ) {
  * a query failure (null) is skipped, not fatal.
  */
 function sn_analytics_utm_run_rollup() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! function_exists( 'sn_analytics_query' ) ) {
-		return;
-	}
 	if ( ! sn_analytics_config() ) {
 		return;
 	}
@@ -238,7 +235,7 @@ function sn_analytics_utm_run_rollup() {
 			sn_analytics_utm_upsert( $rows );
 		}
 	};
-	function_exists( 'sn_analytics_rollup_replace' ) ? sn_analytics_rollup_replace( ! empty( $rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ), SN_ANALYTICS_UTM_TABLE, '', $write ) : $write();
+	sn_analytics_rollup_replace( ! empty( $rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ), SN_ANALYTICS_UTM_TABLE, '', $write );
 }
 
 /**

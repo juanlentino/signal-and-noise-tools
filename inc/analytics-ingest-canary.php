@@ -47,8 +47,8 @@ function sn_ingest_canary_payload( $token ) {
  * @return array The stored { at, http, why, since }: `since` is the first send on SN_INGEST_CANARY_PATH, kept from then on.
  */
 function sn_ingest_canary_send( $post = null ) {
-	$token = function_exists( 'sn_rss_tracker_token' ) ? (string) sn_rss_tracker_token() : '';
-	$prev  = function_exists( 'get_option' ) ? get_option( SN_INGEST_CANARY_OPT, array() ) : array();
+	$token = (string) sn_rss_tracker_token();
+	$prev  = get_option( SN_INGEST_CANARY_OPT, array() );
 	$last  = array( 'at' => time(), 'http' => 0, 'why' => '', 'since' => is_array( $prev ) && is_int( $prev['since'] ?? null ) ? $prev['since'] : time() );
 	if ( '' === $token ) {
 		$last['why'] = 'no beacon key configured';

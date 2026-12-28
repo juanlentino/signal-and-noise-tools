@@ -127,9 +127,6 @@ function snt_gsc_render_setup_notice( $message ) {
  * @return void
  */
 function snt_gsc_render_kpis() {
-	if ( ! function_exists( 'snt_an_kpi_row' ) || ! function_exists( 'snt_gsc_window_totals' ) ) {
-		return;
-	}
 	$t = snt_gsc_window_totals();
 	if ( null === $t ) {
 		return;
@@ -164,21 +161,19 @@ function snt_gsc_render_kpis() {
 			: sprintf( __( '%s%% of impressions', 'signal-and-noise-tools' ), number_format_i18n( round( $ctr, 1 ), 1 ) ),
 	);
 
-	if ( function_exists( 'snt_gsc_coverage_summary' ) && function_exists( 'snt_gsc_coverage_data' ) ) {
-		$cov = snt_gsc_coverage_summary( snt_gsc_coverage_data(), null );
-		if ( is_array( $cov ) && isset( $cov['inspected'], $cov['indexed'] ) && (int) $cov['inspected'] > 0 ) {
-			$cards[] = array(
-				'l'   => __( 'Indexed', 'signal-and-noise-tools' ),
-				'n'   => sprintf(
-					/* translators: 1: indexed count, 2: inspected count. */
-					__( '%1$s of %2$s', 'signal-and-noise-tools' ),
-					number_format_i18n( (int) $cov['indexed'] ),
-					number_format_i18n( (int) $cov['inspected'] )
-				),
-				/* translators: %s: not-indexed count. */
-				'sub' => sprintf( __( '%s not indexed', 'signal-and-noise-tools' ), number_format_i18n( (int) ( $cov['not_indexed'] ?? 0 ) ) ),
-			);
-		}
+	$cov = snt_gsc_coverage_summary( snt_gsc_coverage_data(), null );
+	if ( is_array( $cov ) && isset( $cov['inspected'], $cov['indexed'] ) && (int) $cov['inspected'] > 0 ) {
+		$cards[] = array(
+			'l'   => __( 'Indexed', 'signal-and-noise-tools' ),
+			'n'   => sprintf(
+				/* translators: 1: indexed count, 2: inspected count. */
+				__( '%1$s of %2$s', 'signal-and-noise-tools' ),
+				number_format_i18n( (int) $cov['indexed'] ),
+				number_format_i18n( (int) $cov['inspected'] )
+			),
+			/* translators: %s: not-indexed count. */
+			'sub' => sprintf( __( '%s not indexed', 'signal-and-noise-tools' ), number_format_i18n( (int) ( $cov['not_indexed'] ?? 0 ) ) ),
+		);
 	}
 
 	snt_an_kpi_row( $cards, array( 'empty_slot' => 'omit' ) );
@@ -198,47 +193,45 @@ function snt_gsc_render_kpis() {
  * @return void
  */
 function snt_gsc_render_topic_interest() {
-	if ( function_exists( 'snt_gsc_topic_interest' ) ) {
-		$interest = snt_gsc_topic_interest();
-		if ( null === $interest ) {
-			snt_an_note_empty(
-				__( 'Search interest by topic', 'signal-and-noise-tools' ),
-				__( 'Needs both instruments: a synced Search Console window and a built topics artifact.', 'signal-and-noise-tools' )
-			);
-		} else {
-			snt_an_panel_open( __( 'Search interest by topic', 'signal-and-noise-tools' ), array( 'inside_class' => 'inside sn-an-table-inside' ) );
-			echo '<div class="snt-scroll-table"><table class="widefat striped"><thead><tr>';
-			echo '<th scope="col">' . esc_html__( 'Topic', 'signal-and-noise-tools' ) . '</th>';
-			echo '<th scope="col">' . esc_html__( 'Notes', 'signal-and-noise-tools' ) . '</th>';
-			echo '<th scope="col">' . esc_html__( 'Impressions', 'signal-and-noise-tools' ) . '</th>';
-			echo '<th scope="col">' . esc_html__( 'Clicks', 'signal-and-noise-tools' ) . '</th>';
-			echo '<th scope="col">' . esc_html__( 'Position', 'signal-and-noise-tools' ) . '</th>';
-			echo '</tr></thead><tbody>';
-			foreach ( $interest['clusters'] as $row ) {
-				echo '<tr><td>' . esc_html( $row['label'] ) . '</td>';
-				echo '<td>' . esc_html( number_format_i18n( $row['members'] ) ) . '</td>';
-				echo '<td>' . esc_html( number_format_i18n( $row['impressions'] ) ) . '</td>';
-				echo '<td>' . esc_html( number_format_i18n( $row['clicks'] ) ) . '</td>';
-				echo '<td>' . ( $row['impressions'] > 0 ? esc_html( snt_gsc_fmt_position( $row['position'] ) ) : esc_html__( 'none', 'signal-and-noise-tools' ) ) . '</td></tr>';
-			}
-			echo '</tbody></table></div>';
-			$o = $interest['outside'];
-			echo '<p class="description">';
-			printf(
-				/* translators: 1: impression count, 2: click count, 3: page count outside every topic cluster. */
-				esc_html__( 'Outside the topic partition: %1$s impressions and %2$s clicks across %3$d pages (site pages and unclustered notes) — stated, not dropped.', 'signal-and-noise-tools' ),
-				esc_html( number_format_i18n( $o['impressions'] ) ),
-				esc_html( number_format_i18n( $o['clicks'] ) ),
-				(int) $o['paths']
-			);
-			echo '</p>';
-			snt_an_panel_close();
+	$interest = snt_gsc_topic_interest();
+	if ( null === $interest ) {
+		snt_an_note_empty(
+			__( 'Search interest by topic', 'signal-and-noise-tools' ),
+			__( 'Needs both instruments: a synced Search Console window and a built topics artifact.', 'signal-and-noise-tools' )
+		);
+	} else {
+		snt_an_panel_open( __( 'Search interest by topic', 'signal-and-noise-tools' ), array( 'inside_class' => 'inside sn-an-table-inside' ) );
+		echo '<div class="snt-scroll-table"><table class="widefat striped"><thead><tr>';
+		echo '<th scope="col">' . esc_html__( 'Topic', 'signal-and-noise-tools' ) . '</th>';
+		echo '<th scope="col">' . esc_html__( 'Notes', 'signal-and-noise-tools' ) . '</th>';
+		echo '<th scope="col">' . esc_html__( 'Impressions', 'signal-and-noise-tools' ) . '</th>';
+		echo '<th scope="col">' . esc_html__( 'Clicks', 'signal-and-noise-tools' ) . '</th>';
+		echo '<th scope="col">' . esc_html__( 'Position', 'signal-and-noise-tools' ) . '</th>';
+		echo '</tr></thead><tbody>';
+		foreach ( $interest['clusters'] as $row ) {
+			echo '<tr><td>' . esc_html( $row['label'] ) . '</td>';
+			echo '<td>' . esc_html( number_format_i18n( $row['members'] ) ) . '</td>';
+			echo '<td>' . esc_html( number_format_i18n( $row['impressions'] ) ) . '</td>';
+			echo '<td>' . esc_html( number_format_i18n( $row['clicks'] ) ) . '</td>';
+			echo '<td>' . ( $row['impressions'] > 0 ? esc_html( snt_gsc_fmt_position( $row['position'] ) ) : esc_html__( 'none', 'signal-and-noise-tools' ) ) . '</td></tr>';
 		}
+		echo '</tbody></table></div>';
+		$o = $interest['outside'];
+		echo '<p class="description">';
+		printf(
+			/* translators: 1: impression count, 2: click count, 3: page count outside every topic cluster. */
+			esc_html__( 'Outside the topic partition: %1$s impressions and %2$s clicks across %3$d pages (site pages and unclustered notes) — stated, not dropped.', 'signal-and-noise-tools' ),
+			esc_html( number_format_i18n( $o['impressions'] ) ),
+			esc_html( number_format_i18n( $o['clicks'] ) ),
+			(int) $o['paths']
+		);
+		echo '</p>';
+		snt_an_panel_close();
 	}
 }
 
 function snt_analytics_render_view_search() {
-	$data = function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null;
+	$data = snt_gsc_data();
 
 	// Empty states are SPECIFIC: each one names the single next action. "No data"
 	// would be true for all four and useful for none.
@@ -248,7 +241,7 @@ function snt_analytics_render_view_search() {
 	// property", and invisible entirely if the view returns before flushing.
 	// Which is exactly what shipped in v11.19.0: three early returns queued a
 	// note, returned, and rendered a blank tab.
-	if ( ! function_exists( 'snt_gsc_credential_is_configured' ) || ! snt_gsc_credential_is_configured() ) {
+	if ( ! snt_gsc_credential_is_configured() ) {
 		snt_gsc_render_setup_notice( __( 'No Search Console credential yet. Add one under Settings › Accounts and connections.', 'signal-and-noise-tools' ) );
 		return;
 	}
@@ -339,53 +332,47 @@ function snt_analytics_render_view_search() {
 	// page with 3 impressions and no clicks is noise, not an opportunity.
 	// v13.63.0: index coverage from the weekly URL Inspection sync — the
 	// discriminator for "zero impressions": not indexed, or indexed and unasked-for.
-	if ( function_exists( 'snt_gsc_coverage_summary' ) && function_exists( 'snt_gsc_coverage_data' ) ) {
-		$cov = snt_gsc_coverage_summary( snt_gsc_coverage_data(), function_exists( 'snt_ml_inbound_by_path' ) ? snt_ml_inbound_by_path() : null, function_exists( 'sn_bing_url_info_data' ) ? sn_bing_url_info_data() : null );
-		if ( empty( $cov['synced'] ) ) {
-			snt_an_note_empty(
-				__( 'Index coverage', 'signal-and-noise-tools' ),
-				__( 'The weekly URL Inspection sync has not run yet. Once it has, this says which posts Google has indexed and which it has crawled but declined.', 'signal-and-noise-tools' )
-			);
-		} else {
-			snt_an_panel_open( __( 'Index coverage (URL Inspection, weekly)', 'signal-and-noise-tools' ) );
-			echo '<p>';
-			printf(
-				/* translators: 1: inspected, 2: indexed, 3: not indexed, 4: unknown, 5: errors, 6: human time since sync. */
-				esc_html__( '%1$s posts inspected: %2$s indexed, %3$s not indexed, %4$s unknown, %5$s errors — synced %6$s ago.', 'signal-and-noise-tools' ),
-				esc_html( number_format_i18n( (int) $cov['inspected'] ) ),
-				esc_html( number_format_i18n( (int) $cov['indexed'] ) ),
-				esc_html( number_format_i18n( (int) $cov['not_indexed'] ) ),
-				esc_html( number_format_i18n( (int) $cov['unknown'] ) ),
-				esc_html( number_format_i18n( (int) $cov['errors'] ) ),
-				esc_html( human_time_diff( (int) $cov['synced_at'], time() ) )
-			);
-			echo '</p>';
-			if ( function_exists( 'snt_gsc_coverage_history_render_classic' ) ) {
-				snt_gsc_coverage_history_render_classic();
+	$cov = snt_gsc_coverage_summary( snt_gsc_coverage_data(), function_exists( 'snt_ml_inbound_by_path' ) ? snt_ml_inbound_by_path() : null, function_exists( 'sn_bing_url_info_data' ) ? sn_bing_url_info_data() : null );
+	if ( empty( $cov['synced'] ) ) {
+		snt_an_note_empty(
+			__( 'Index coverage', 'signal-and-noise-tools' ),
+			__( 'The weekly URL Inspection sync has not run yet. Once it has, this says which posts Google has indexed and which it has crawled but declined.', 'signal-and-noise-tools' )
+		);
+	} else {
+		snt_an_panel_open( __( 'Index coverage (URL Inspection, weekly)', 'signal-and-noise-tools' ) );
+		echo '<p>';
+		printf(
+			/* translators: 1: inspected, 2: indexed, 3: not indexed, 4: unknown, 5: errors, 6: human time since sync. */
+			esc_html__( '%1$s posts inspected: %2$s indexed, %3$s not indexed, %4$s unknown, %5$s errors — synced %6$s ago.', 'signal-and-noise-tools' ),
+			esc_html( number_format_i18n( (int) $cov['inspected'] ) ),
+			esc_html( number_format_i18n( (int) $cov['indexed'] ) ),
+			esc_html( number_format_i18n( (int) $cov['not_indexed'] ) ),
+			esc_html( number_format_i18n( (int) $cov['unknown'] ) ),
+			esc_html( number_format_i18n( (int) $cov['errors'] ) ),
+			esc_html( human_time_diff( (int) $cov['synced_at'], time() ) )
+		);
+		echo '</p>';
+		snt_gsc_coverage_history_render_classic();
+		snt_gsc_sitemaps_render_classic();
+		if ( ! empty( $cov['not_indexed_paths'] ) ) {
+			echo '<div class="snt-scroll-table"><table class="widefat striped"><thead><tr>';
+			echo '<th scope="col">' . esc_html__( 'Path', 'signal-and-noise-tools' ) . '</th>';
+			echo '<th scope="col">' . esc_html__( 'Google says', 'signal-and-noise-tools' ) . '</th>';
+			echo '<th scope="col">' . esc_html__( 'Last crawl', 'signal-and-noise-tools' ) . '</th>';
+			echo '<th scope="col">' . esc_html__( 'Inbound links', 'signal-and-noise-tools' ) . '</th>';
+			echo '<th scope="col">' . esc_html__( 'Bing', 'signal-and-noise-tools' ) . '</th>';
+			echo '</tr></thead><tbody>';
+			$prop = (string) sn_setting( 'search_console.property', '' );
+			foreach ( array_slice( $cov['not_indexed_paths'], 0, 40 ) as $row ) {
+				// The path opens Google's own URL Inspection, where Request indexing lives (the API cannot ask).
+				$cell = ( '' !== $row['url'] && '' !== $prop )
+					? '<a href="' . esc_url( snt_gsc_inspect_link( $prop, $row['url'] ) ) . '" target="_blank" rel="noopener noreferrer"><code>' . esc_html( $row['path'] ) . '</code></a>'
+					: '<code>' . esc_html( $row['path'] ) . '</code>';
+				echo '<tr><td>' . $cell . '</td><td>' . esc_html( $row['coverage_state'] ) . '</td><td>' . esc_html( '' === $row['last_crawl_time'] ? __( 'not reported', 'signal-and-noise-tools' ) : substr( $row['last_crawl_time'], 0, 10 ) ) . '</td><td>' . esc_html( null === $row['inbound_links'] ? __( 'not read', 'signal-and-noise-tools' ) : number_format_i18n( (int) $row['inbound_links'] ) ) . '</td><td>' . esc_html( null === $row['bing'] ? __( 'not read', 'signal-and-noise-tools' ) : $row['bing'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $cell is built from esc_url/esc_html above.
 			}
-			if ( function_exists( 'snt_gsc_sitemaps_render_classic' ) ) {
-				snt_gsc_sitemaps_render_classic();
-			}
-			if ( ! empty( $cov['not_indexed_paths'] ) ) {
-				echo '<div class="snt-scroll-table"><table class="widefat striped"><thead><tr>';
-				echo '<th scope="col">' . esc_html__( 'Path', 'signal-and-noise-tools' ) . '</th>';
-				echo '<th scope="col">' . esc_html__( 'Google says', 'signal-and-noise-tools' ) . '</th>';
-				echo '<th scope="col">' . esc_html__( 'Last crawl', 'signal-and-noise-tools' ) . '</th>';
-				echo '<th scope="col">' . esc_html__( 'Inbound links', 'signal-and-noise-tools' ) . '</th>';
-				echo '<th scope="col">' . esc_html__( 'Bing', 'signal-and-noise-tools' ) . '</th>';
-				echo '</tr></thead><tbody>';
-				$prop = (string) sn_setting( 'search_console.property', '' );
-				foreach ( array_slice( $cov['not_indexed_paths'], 0, 40 ) as $row ) {
-					// The path opens Google's own URL Inspection, where Request indexing lives (the API cannot ask).
-					$cell = ( '' !== $row['url'] && '' !== $prop && function_exists( 'snt_gsc_inspect_link' ) )
-						? '<a href="' . esc_url( snt_gsc_inspect_link( $prop, $row['url'] ) ) . '" target="_blank" rel="noopener noreferrer"><code>' . esc_html( $row['path'] ) . '</code></a>'
-						: '<code>' . esc_html( $row['path'] ) . '</code>';
-					echo '<tr><td>' . $cell . '</td><td>' . esc_html( $row['coverage_state'] ) . '</td><td>' . esc_html( '' === $row['last_crawl_time'] ? __( 'not reported', 'signal-and-noise-tools' ) : substr( $row['last_crawl_time'], 0, 10 ) ) . '</td><td>' . esc_html( null === $row['inbound_links'] ? __( 'not read', 'signal-and-noise-tools' ) : number_format_i18n( (int) $row['inbound_links'] ) ) . '</td><td>' . esc_html( null === $row['bing'] ? __( 'not read', 'signal-and-noise-tools' ) : $row['bing'] ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $cell is built from esc_url/esc_html above.
-				}
-				echo '</tbody></table></div>';
-			}
-			snt_an_panel_close();
+			echo '</tbody></table></div>';
 		}
+		snt_an_panel_close();
 	}
 
 	$missed = array_values( array_filter( $pages, static function ( $r ) {
@@ -450,9 +437,7 @@ function snt_analytics_render_view_search() {
 	// 16.2.3: Bing is the second band, after every Google panel and after
 	// Google's empty fold, so each engine's story reads unbroken. One panel:
 	// window, KPIs, queries.
-	if ( function_exists( 'snt_analytics_render_search_bing' ) ) {
-		snt_analytics_render_search_bing();
-	}
+	snt_analytics_render_search_bing();
 	// 16.5.0: the third band, what Jev reads about the queries Google sends.
 	if ( function_exists( 'snt_analytics_render_search_fit' ) ) {
 		snt_analytics_render_search_fit();

@@ -119,7 +119,7 @@ function snt_os_host_admin_bootstrap() {
  */
 function snt_os_host_rewrite( $html, array $own = array() ) {
 	$html = (string) $html;
-	if ( '' === $html || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+	if ( '' === $html ) {
 		return $html;
 	}
 	if ( array() === $own ) {
@@ -168,13 +168,7 @@ function snt_os_host_rewrite( $html, array $own = array() ) {
  * @return string[]
  */
 function snt_os_host_own_pages() {
-	$slugs = array();
-	if ( function_exists( 'sn_admin_top_tabs' ) ) {
-		$slugs = array_merge( $slugs, array_column( sn_admin_top_tabs(), 'slug' ) );
-	}
-	if ( function_exists( 'sn_admin_pages' ) ) {
-		$slugs = array_merge( $slugs, array_column( sn_admin_pages(), 'slug' ) );
-	}
+	$slugs = array_merge( array_column( sn_admin_top_tabs(), 'slug' ), array_column( sn_admin_pages(), 'slug' ) );
 	$slugs = array_values(
 		array_unique(
 			array_filter(
@@ -185,11 +179,8 @@ function snt_os_host_own_pages() {
 			)
 		)
 	);
-	if ( function_exists( 'sn_admin_post_allowed_pages' ) ) {
-		$slugs = array_values( array_intersect( $slugs, sn_admin_post_allowed_pages() ) );
-	}
-	// A standalone host has neither registry; the canonical slug is the one
-	// thing that is true without them.
+	$slugs = array_values( array_intersect( $slugs, sn_admin_post_allowed_pages() ) );
+	// Never empty: the canonical slug stands in when the allowlist names none.
 	return array() !== $slugs ? $slugs : array( 'sn-theme-options' );
 }
 
@@ -221,7 +212,7 @@ function snt_os_host_own_pages() {
 function snt_os_host_keep_forms( $html, array $actions, $url ) {
 	$html = (string) $html;
 	$url  = (string) $url;
-	if ( '' === $html || '' === $url || array() === $actions || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+	if ( '' === $html || '' === $url || array() === $actions ) {
 		return $html;
 	}
 

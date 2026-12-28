@@ -70,7 +70,7 @@ function snt_analytics_render_view_links( $from, $to ) {
 		. esc_html__( 'Coded links: each person gets their own, /r/CODE for the résumé and /cv/CODE for the CV in Spanish. A code is 2 to 40 lowercase letters, digits and hyphens. A CV link is listed as cv/CODE. A page or a file published under /cv/ with the same name takes the address, and its own views are listed here as cv/NAME. The code is read out of the page address; no cookie is set. A visitor-day ends at local midnight, so the rest of a visit is joined within that day only. Likely automated: a visitor-day the beacon\'s bot signals flag, such as an email scanner opening a link before its person does.', 'signal-and-noise-tools' )
 		. '</p>';
 
-	$codes = function_exists( 'sn_link_codes_summary_read' ) ? sn_link_codes_summary_read( (string) $from, (string) $to ) : null;
+	$codes = sn_link_codes_summary_read( (string) $from, (string) $to );
 	if ( null === $codes ) {
 		snt_an_note_empty( __( 'Links', 'signal-and-noise-tools' ), snt_an_read_failed_copy( __( 'Links', 'signal-and-noise-tools' ) ) );
 	} else {
@@ -90,11 +90,11 @@ function snt_analytics_render_view_links( $from, $to ) {
 		);
 	}
 
-	if ( function_exists( 'snt_analytics_render_shares' ) && function_exists( 'sn_share_echoes_read' ) && function_exists( 'sn_analytics_sessions_read' ) ) {
+	if ( function_exists( 'sn_share_echoes_read' ) ) {
 		snt_analytics_render_shares(); // 2026-11-14: link-preview fetches and the visits after them (inc/analytics-view-shares.php).
 	}
 
-	$visits = function_exists( 'sn_link_codes_visits_read' ) ? sn_link_codes_visits_read() : null;
+	$visits = sn_link_codes_visits_read();
 	$title  = __( 'Opened, last 90 days', 'signal-and-noise-tools' );
 	if ( null === $visits ) {
 		snt_an_note_empty( $title, snt_an_read_failed_copy( $title ) );
@@ -106,7 +106,7 @@ function snt_analytics_render_view_links( $from, $to ) {
 			array(
 				'empty'        => __( 'No coded link was opened in the last 90 days.', 'signal-and-noise-tools' ),
 				'data_colname' => true,
-				'footer'       => function_exists( 'sn_link_codes_visits_capped' ) && sn_link_codes_visits_capped() ? '<p class="sn-an-note">' . esc_html__( 'The read reached a row cap: some opens, or the signals that would mark a visitor-day likely automated, may be missing.', 'signal-and-noise-tools' ) . '</p>' : '',
+				'footer'       => sn_link_codes_visits_capped() ? '<p class="sn-an-note">' . esc_html__( 'The read reached a row cap: some opens, or the signals that would mark a visitor-day likely automated, may be missing.', 'signal-and-noise-tools' ) . '</p>' : '',
 			)
 		);
 	}

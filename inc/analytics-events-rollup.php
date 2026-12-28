@@ -139,16 +139,13 @@ function sn_analytics_events_rollup_cap_per_day( $rows, $cap ) {
  * result only upserts (nothing deleted); a complete one replaces the window's days.
  */
 function sn_analytics_events_run_rollup() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! function_exists( 'sn_analytics_query' ) ) {
-		return;
-	}
 	if ( ! sn_analytics_config() ) {
 		return;
 	}
 
 	// Roll by the SITE-LOCAL day like the pageview rollup (#1201), falling back
 	// to UTC within the run when the zoned query fails (pre-timezone AE -> 422).
-	$tz = function_exists( 'sn_analytics_site_tz_name' ) ? sn_analytics_site_tz_name() : '';
+	$tz = sn_analytics_site_tz_name();
 
 	// Events (blob1='ce'): AE aliases day/name/events/visitors already match the
 	// upsert's {day,name,visitors,events} shape — cap, then upsert.
@@ -165,7 +162,7 @@ function sn_analytics_events_run_rollup() {
 				sn_analytics_events_upsert( $capped );
 			}
 		};
-		function_exists( 'sn_analytics_rollup_replace' ) ? sn_analytics_rollup_replace( ! empty( $ce_rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ), 'sn_analytics_events', $used, $write ) : $write();
+		sn_analytics_rollup_replace( ! empty( $ce_rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ), 'sn_analytics_events', $used, $write );
 	}
 
 	// Event props (blob1='cp'): AE aliases day/property/value/events/visitors
@@ -183,6 +180,6 @@ function sn_analytics_events_run_rollup() {
 				sn_analytics_event_props_upsert( $capped );
 			}
 		};
-		function_exists( 'sn_analytics_rollup_replace' ) ? sn_analytics_rollup_replace( ! empty( $cp_rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ), 'sn_analytics_event_props', $used, $write ) : $write();
+		sn_analytics_rollup_replace( ! empty( $cp_rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ), 'sn_analytics_event_props', $used, $write );
 	}
 }

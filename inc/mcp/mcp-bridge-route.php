@@ -174,9 +174,6 @@ function sn_bridge_absent_route_error() {
  * @return bool
  */
 function sn_bridge_should_register() {
-	if ( ! function_exists( 'sn_mcp_remote_kill_switch_engaged' ) ) {
-		return false;
-	}
 	if ( sn_mcp_remote_kill_switch_engaged() ) {
 		return false;
 	}
@@ -212,9 +209,6 @@ function sn_bridge_request_has_key( $server ) {
  */
 function sn_bridge_register_routes( $server = null ) {
 	if ( ! sn_bridge_should_register() || ! sn_bridge_request_has_key( $server ) ) {
-		return;
-	}
-	if ( ! function_exists( 'register_rest_route' ) ) {
 		return;
 	}
 	register_rest_route(
@@ -360,7 +354,7 @@ function sn_bridge_handle_request( $request ) {
 		);
 	}
 
-	if ( ! function_exists( 'sn_mcp_remote_slugs' ) || ! in_array( $slug, sn_mcp_remote_slugs(), true ) ) {
+	if ( ! in_array( $slug, sn_mcp_remote_slugs(), true ) ) {
 		sn_bridge_report( 'refused_slug', $slug );
 		return new WP_Error(
 			'sn_bridge_not_found',
@@ -369,7 +363,7 @@ function sn_bridge_handle_request( $request ) {
 		);
 	}
 
-	$ability = function_exists( 'wp_get_ability' ) ? wp_get_ability( $slug ) : null;
+	$ability = wp_get_ability( $slug );
 	if ( ! $ability ) {
 		sn_bridge_report( 'refused_slug', $slug );
 		return new WP_Error(

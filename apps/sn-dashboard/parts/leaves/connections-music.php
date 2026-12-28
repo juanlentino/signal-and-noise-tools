@@ -35,9 +35,9 @@ require_once __DIR__ . '/connections-music-parts.php';
  * @return array<string,mixed>
  */
 function music_state() {
-	$store    = function_exists( 'sn_discography_get' ) ? sn_discography_get() : array();
+	$store    = sn_discography_get();
 	$store    = array_merge( array( 'last_synced' => 0, 'count' => 0, 'last_error' => '' ), is_array( $store ) ? $store : array() );
-	$featured = function_exists( 'sn_music_featured_get' ) ? sn_music_featured_get() : array();
+	$featured = sn_music_featured_get();
 	$featured = is_array( $featured ) ? $featured : array();
 	return array(
 		'synced'        => (int) $store['last_synced'],
@@ -47,8 +47,8 @@ function music_state() {
 		'secret_const'  => defined( 'SN_SPOTIFY_CLIENT_SECRET' ) && SN_SPOTIFY_CLIENT_SECRET,
 		'id_opt'        => defined( 'SN_SPOTIFY_ID_OPT' ) ? (string) get_option( SN_SPOTIFY_ID_OPT, '' ) : '',
 		'secret_opt'    => defined( 'SN_SPOTIFY_SECRET_OPT' ) ? (string) get_option( SN_SPOTIFY_SECRET_OPT, '' ) : '',
-		'spotify_on'    => function_exists( 'sn_spotify_config' ) && (bool) sn_spotify_config(),
-		'profile_id'    => function_exists( 'sn_muso_profile_id' ) ? (string) sn_muso_profile_id() : '',
+		'spotify_on'    => (bool) sn_spotify_config(),
+		'profile_id'    => (string) sn_muso_profile_id(),
 		'featured'      => $featured,
 		'featured_url'  => ! empty( $featured['open_url'] ) ? (string) $featured['open_url'] : '',
 	);

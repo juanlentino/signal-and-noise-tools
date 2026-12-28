@@ -110,9 +110,6 @@ function tags_check_row( $name, $value, $label, $checked = true ) {
  * @return string
  */
 function tags_glance_html( $clusters, $unused, $total ) {
-	if ( ! function_exists( 'snt_tags_glance_cards' ) ) {
-		return '';
-	}
 	$chips = array();
 	foreach ( \snt_tags_glance_cards( $clusters, $unused, $total ) as $card ) {
 		$pill = isset( $card['pill'] ) && is_array( $card['pill'] ) ? $card['pill'] : array();

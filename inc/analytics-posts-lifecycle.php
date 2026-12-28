@@ -106,7 +106,7 @@ function sn_analytics_posts_lifecycle_catalogue( $limit = SN_POSTS_LIFECYCLE_MAX
 			'permalink'  => (string) get_permalink( $p->ID ),
 			'path'       => sn_analytics_post_path( $p->ID ),
 			'publish_ts' => (int) get_post_time( 'U', true, $p->ID ),
-			'evergreen'  => function_exists( 'sn_post_is_evergreen' ) ? sn_post_is_evergreen( $p->ID ) : false,
+			'evergreen'  => sn_post_is_evergreen( $p->ID ),
 		);
 	}
 	return $out;

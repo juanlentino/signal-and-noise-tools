@@ -170,8 +170,8 @@ function scheduled_content_fragment_row_html( array $row ) {
 	$status    = (string) ( $row['status'] ?? 'queued' );
 
 	$target = scheduled_content_target_html( $target_id, __( '(unlinked fragment)', 'signal-and-noise-tools' ) );
-	$window = function_exists( 'sn_admin_schedule_window_html' ) ? \sn_admin_schedule_window_html( $row['starts_at'] ?? null, $row['ends_at'] ?? null ) : '';
-	$next   = function_exists( 'sn_admin_schedule_next_transition' ) ? \sn_admin_schedule_next_transition( $row['starts_at'] ?? null, $row['ends_at'] ?? null ) : '';
+	$window = \sn_admin_schedule_window_html( $row['starts_at'] ?? null, $row['ends_at'] ?? null );
+	$next   = \sn_admin_schedule_next_transition( $row['starts_at'] ?? null, $row['ends_at'] ?? null );
 
 	$actions = '<span class="snt-hint">' . \snt_kit_esc( __( 'none', 'signal-and-noise-tools' ) ) . '</span>';
 	if ( $row_id > 0 ) {
@@ -202,11 +202,11 @@ function scheduled_content_fragment_row_html( array $row ) {
  */
 function scheduled_content_post_table_row( array $post ) {
 	$gmt  = (string) ( $post['scheduled_gmt'] ?? '' );
-	$next = function_exists( 'sn_admin_schedule_next_transition' ) ? (string) \sn_admin_schedule_next_transition( $gmt, null ) : '';
+	$next = (string) \sn_admin_schedule_next_transition( $gmt, null );
 	return array(
 		'title'     => html_entity_decode( (string) ( $post['title'] ?? '' ), ENT_QUOTES, 'UTF-8' ),
 		'type'      => 'page' === ( $post['post_type'] ?? '' ) ? __( 'Page', 'signal-and-noise-tools' ) : __( 'Post', 'signal-and-noise-tools' ),
-		'publishes' => function_exists( 'sn_admin_schedule_fmt_gmt' ) ? (string) \sn_admin_schedule_fmt_gmt( $gmt ) : $gmt,
+		'publishes' => (string) \sn_admin_schedule_fmt_gmt( $gmt ),
 		'in'        => '' !== $next ? $next : \sn_admin_schedule_nothing_pending(),
 		'id'        => (string) (int) ( $post['id'] ?? 0 ),
 	);
@@ -228,9 +228,9 @@ function scheduled_content_swap_row_html( array $pair ) {
 	$swap_at   = (string) ( $pair['swap_at'] ?? '' );
 
 	$target = scheduled_content_target_html( $target_id, __( '(unlinked)', 'signal-and-noise-tools' ) );
-	$window = function_exists( 'sn_admin_schedule_fmt_gmt' ) ? \snt_kit_esc( \sn_admin_schedule_fmt_gmt( $swap_at ) ) : '';
+	$window = \snt_kit_esc( \sn_admin_schedule_fmt_gmt( $swap_at ) );
 	$status = \snt_kit_esc( (string) ( $hide['status'] ?? 'queued' ) . ' → ' . (string) ( $show['status'] ?? 'queued' ) );
-	$next   = function_exists( 'sn_admin_schedule_next_transition' ) ? \sn_admin_schedule_next_transition( $swap_at, null ) : '';
+	$next   = \sn_admin_schedule_next_transition( $swap_at, null );
 
 	$actions = '<span class="snt-hint">' . \snt_kit_esc( __( 'none', 'signal-and-noise-tools' ) ) . '</span>';
 	if ( $hide_id > 0 && $show_id > 0 ) {

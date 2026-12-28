@@ -22,27 +22,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sn_handle_health_scan( $post ) {
 	// v3.5.1: route through the central dispatcher per the established pattern.
 	// The impl module owns the work; this handler just dispatches + sets flash.
-	if ( function_exists( 'sn_health_run_scan' ) ) {
-		// A person pressing "Re-run scan" wants a fresh reading, but the two
-		// edge probes (security headers, WAF witness) serve a 6h transient
-		// first — so a stale verdict survived every manual re-run until the
-		// transient expired. Drop them here; the daily cron keeps the cache.
-		delete_transient( 'sn_health_cf_headers_probe' );
-		delete_transient( 'sn_health_cf_waf_abilities_probe' );
-		$scan = sn_health_run_scan();
-		// v8.0.1: findings-aware flash. The runner returns the fresh scan, so
-		// the count is free here — a clean run must not promise "findings below".
-		if ( is_array( $scan ) && function_exists( 'sn_health_finding_total' ) && 0 === sn_health_finding_total( $scan ) ) {
-			return 'health_scanned_clean';
-		}
+	// A person pressing "Re-run scan" wants a fresh reading, but the two
+	// edge probes (security headers, WAF witness) serve a 6h transient
+	// first — so a stale verdict survived every manual re-run until the
+	// transient expired. Drop them here; the daily cron keeps the cache.
+	delete_transient( 'sn_health_cf_headers_probe' );
+	delete_transient( 'sn_health_cf_waf_abilities_probe' );
+	$scan = sn_health_run_scan();
+	// v8.0.1: findings-aware flash. The runner returns the fresh scan, so
+	// the count is free here — a clean run must not promise "findings below".
+	if ( is_array( $scan ) && 0 === sn_health_finding_total( $scan ) ) {
+		return 'health_scanned_clean';
 	}
 	return 'health_scanned';
 }
 
 function sn_handle_insights_run( $post ) {
-	if ( ! function_exists( 'snt_insights_run_scan' ) ) {
-		return 'insights_failed';
-	}
 	$force  = ! empty( $post['force'] );
 	$result = snt_insights_run_scan( $force );
 
@@ -52,9 +47,7 @@ function sn_handle_insights_run( $post ) {
 		// provider" copy, so a parse error, a transport timeout, or an empty
 		// response all read as "you haven't set up AI" even when AI is
 		// configured + billing (the weekly digest, same transport, works).
-		if ( function_exists( 'snt_insights_store_last_error' ) ) {
-			snt_insights_store_last_error( $result );
-		}
+		snt_insights_store_last_error( $result );
 		// Only a genuine "no AI provider configured" failure earns the
 		// configure-AI copy; every other (insights-specific) failure surfaces
 		// its real code + message via the 'insights_failed' live-data notice.
@@ -64,33 +57,25 @@ function sn_handle_insights_run( $post ) {
 	}
 
 	// Success: drop any stale diagnostic from a prior failed run.
-	if ( function_exists( 'snt_insights_clear_last_error' ) ) {
-		snt_insights_clear_last_error();
-	}
+	snt_insights_clear_last_error();
 	return 'insights_scanned';
 }
 
 function sn_handle_insights_dismiss( $post ) {
-	if ( function_exists( 'snt_insights_dismiss' ) ) {
-		$id = isset( $post['rec_id'] ) ? sanitize_text_field( wp_unslash( $post['rec_id'] ) ) : '';
-		snt_insights_dismiss( $id );
-	}
+	$id = isset( $post['rec_id'] ) ? sanitize_text_field( wp_unslash( $post['rec_id'] ) ) : '';
+	snt_insights_dismiss( $id );
 	return 'insights_dismissed';
 }
 
 function sn_handle_insights_snooze( $post ) {
-	if ( function_exists( 'snt_insights_snooze' ) ) {
-		$id = isset( $post['rec_id'] ) ? sanitize_text_field( wp_unslash( $post['rec_id'] ) ) : '';
-		snt_insights_snooze( $id );
-	}
+	$id = isset( $post['rec_id'] ) ? sanitize_text_field( wp_unslash( $post['rec_id'] ) ) : '';
+	snt_insights_snooze( $id );
 	return 'insights_snoozed';
 }
 
 function sn_handle_insights_mark_done( $post ) {
-	if ( function_exists( 'snt_insights_mark_done' ) ) {
-		$id = isset( $post['rec_id'] ) ? sanitize_text_field( wp_unslash( $post['rec_id'] ) ) : '';
-		snt_insights_mark_done( $id );
-	}
+	$id = isset( $post['rec_id'] ) ? sanitize_text_field( wp_unslash( $post['rec_id'] ) ) : '';
+	snt_insights_mark_done( $id );
 	return 'insights_done';
 }
 

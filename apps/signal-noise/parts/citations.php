@@ -48,12 +48,12 @@ function citation_tier_label( $tier ) {
 }
 
 /**
- * The door to Integrity → Citations, or '' when the admin dock is not loaded.
+ * The door to Integrity → Citations.
  *
  * @return string
  */
 function citations_door() {
-	return function_exists( 'snt_desktop_admin_url' ) ? (string) \snt_desktop_admin_url( 'sn-tools', 'citations' ) : '';
+	return (string) \snt_desktop_admin_url( 'sn-tools', 'citations' );
 }
 
 /**
@@ -62,9 +62,6 @@ function citations_door() {
  * @return array<int,array<string,mixed>>
  */
 function citations_items() {
-	if ( ! function_exists( 'sn_cit_all' ) ) {
-		return array();
-	}
 	$items = array();
 	foreach ( (array) \sn_cit_all( (int) SN_OS_APP_ITEM_CAP ) as $row ) {
 		if ( is_object( $row ) ) {
@@ -116,7 +113,7 @@ function citation_item( $row ) {
 	// Existence and titledness are two facts: a target that exists but has no
 	// title is "(no title)", and only a missing one is unresolved. The link
 	// is offered from the SAME resolution, so a row never denies and offers.
-	$target_post = $target_id > 0 && function_exists( 'get_post' ) ? get_post( $target_id ) : null;
+	$target_post = $target_id > 0 ? get_post( $target_id ) : null;
 	$target_link = $target_post ? (string) get_permalink( $target_post ) : '';
 	$target      = '';
 	if ( $target_post ) {
@@ -126,7 +123,7 @@ function citation_item( $row ) {
 		}
 	}
 	$checked = (string) ( $row->last_checked_gmt ?? '' );
-	$ago     = function_exists( 'sn_cit_ago_label' ) ? (string) \sn_cit_ago_label( '' !== $checked ? $checked : null ) : $checked;
+	$ago     = (string) \sn_cit_ago_label( '' !== $checked ? $checked : null );
 	// Three states, said apart: never checked (a fetch that never happened),
 	// checked with no response (0), checked with a status code.
 	if ( '' === $checked ) {
@@ -136,8 +133,8 @@ function citation_item( $row ) {
 	} else {
 		$code = __( 'no response', 'signal-and-noise-tools' );
 	}
-	$kind = function_exists( 'sn_cit_tier_pill_kind' ) ? (string) \sn_cit_tier_pill_kind( $tier ) : '';
-	$tone = function_exists( 'sn_note_dossier_tone' ) ? (string) \sn_note_dossier_tone( $kind ) : 'neutral';
+	$kind = (string) \sn_cit_tier_pill_kind( $tier );
+	$tone = (string) \sn_note_dossier_tone( $kind );
 
 	$actions = array();
 	$door    = citations_door();
@@ -161,7 +158,7 @@ function citation_item( $row ) {
 		'badge'       => array(
 			'text'  => $tier,
 			'tone'  => $tone,
-			'title' => function_exists( 'sn_cit_tier_gloss' ) ? (string) \sn_cit_tier_gloss( $tier ) : '',
+			'title' => (string) \sn_cit_tier_gloss( $tier ),
 		),
 		// The list view already paints Status (the tier) and Date (last checked)
 		// from statusLabel and dateLabel; only what those do not carry is a column.
@@ -175,7 +172,7 @@ function citation_item( $row ) {
 			'facts'   => array(
 				array( __( 'Source', 'signal-and-noise-tools' ), $source ),
 				array( __( 'Target', 'signal-and-noise-tools' ), '' !== $target ? $target : $target_url ),
-				array( __( 'Tier', 'signal-and-noise-tools' ), function_exists( 'sn_cit_tier_sentence' ) ? (string) \sn_cit_tier_sentence( $tier ) : $tier ),
+				array( __( 'Tier', 'signal-and-noise-tools' ), (string) \sn_cit_tier_sentence( $tier ) ),
 				array( __( 'Last checked', 'signal-and-noise-tools' ), $ago ),
 				array( __( 'Last status', 'signal-and-noise-tools' ), $code ),
 			),

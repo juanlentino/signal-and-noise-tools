@@ -99,21 +99,14 @@ function snt_settings_ai_render_doors() {
 }
 
 /**
- * The section: three headed boxes side by side, by subject. A box paints only
- * when its module is loaded.
+ * The section: three headed boxes side by side, by subject.
  *
  * @return void
  */
 function sn_admin_render_settings_ai_section() {
 	echo '<div class="sn-2up">';
-	if ( function_exists( 'sn_admin_render_ai_models_form' ) ) {
-		sn_admin_render_ai_models_form();
-	}
-	if ( function_exists( 'sn_admin_render_mcp_rw_binding' ) && function_exists( 'sn_admin_render_mcp_read_binding' ) && function_exists( 'sn_admin_render_mcp_remote_toggle' ) ) {
-		snt_settings_ai_render_doors();
-	}
-	if ( function_exists( 'snt_scheduled_reads_render_settings' ) ) {
-		snt_scheduled_reads_render_settings();
-	}
+	sn_admin_render_ai_models_form();
+	snt_settings_ai_render_doors();
+	snt_scheduled_reads_render_settings();
 	echo '</div>';
 }

@@ -58,7 +58,7 @@ function snt_cf_probe_fetch( $url ) {
  */
 function snt_cf_verify_post_purge( $post_id ) {
 	$post_id = (int) $post_id;
-	if ( ! function_exists( 'sn_cf_is_configured' ) || ! sn_cf_is_configured() ) {
+	if ( ! sn_cf_is_configured() ) {
 		return;
 	}
 	$permalink = get_permalink( $post_id );
@@ -124,10 +124,10 @@ add_action( SN_CF_PROBE_HOOK, 'snt_cf_verify_post_purge', 10, 1 );
  * @return string 'tag', 'zone' or '' when neither was handled.
  */
 function snt_cf_probe_escalate() {
-	if ( function_exists( 'sn_cf_tagged' ) && sn_cf_tagged() ) {
+	if ( sn_cf_tagged() ) {
 		if ( sn_cf_purge_tag( 'probe' ) || 'queued' === sn_cf_send_last() ) {
 			return 'tag';
 		}
 	}
-	return function_exists( 'sn_cf_purge_everything' ) && sn_cf_purge_everything( 'probe' ) ? 'zone' : '';
+	return sn_cf_purge_everything( 'probe' ) ? 'zone' : '';
 }

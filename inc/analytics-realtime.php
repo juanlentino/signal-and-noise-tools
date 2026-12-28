@@ -85,7 +85,7 @@ function sn_analytics_realtime_sql( $engaged = false ) {
  */
 function sn_analytics_seconds_since_wp_midnight( $now = null ) {
 	$now      = ( null === $now ) ? time() : (int) $now;
-	$tz       = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+	$tz       = wp_timezone();
 	$local    = ( new DateTimeImmutable( '@' . $now ) )->setTimezone( $tz );
 	$midnight = $local->setTime( 0, 0, 0 )->getTimestamp();
 	return max( 0, $now - $midnight );
@@ -102,7 +102,7 @@ function sn_analytics_seconds_since_wp_midnight( $now = null ) {
  */
 function sn_analytics_local_day( $now = null ) {
 	$now = ( null === $now ) ? time() : (int) $now;
-	$tz  = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+	$tz  = wp_timezone();
 	return ( new DateTimeImmutable( '@' . $now ) )->setTimezone( $tz )->format( 'Y-m-d' );
 }
 
@@ -221,9 +221,6 @@ function sn_analytics_views_today() {
  * Cache shape written: { counts: { class => int }, fetched: int }
  */
 function sn_analytics_realtime_refresh() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! function_exists( 'sn_analytics_query' ) ) {
-		return;
-	}
 	if ( ! sn_analytics_config() ) {
 		return;
 	}
@@ -299,7 +296,7 @@ function sn_analytics_realtime_refresh() {
 	// 2026-11-14: the same count over engagement rows only, the owner's readers
 	// (inc/analytics-live-engaged.php). Null on failure: not read, never the total.
 	$engaged = null;
-	$erows   = function_exists( 'sn_analytics_live_split' ) ? sn_analytics_query( sn_analytics_realtime_sql( true ) ) : null;
+	$erows   = sn_analytics_query( sn_analytics_realtime_sql( true ) );
 	if ( is_array( $erows ) ) {
 		$engaged = array();
 		foreach ( $erows as $er ) {
@@ -391,7 +388,7 @@ function sn_analytics_realtime_age() {
  * @return bool True when this call scheduled a refresh.
  */
 function sn_analytics_realtime_schedule_if_stale() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
+	if ( ! sn_analytics_config() ) {
 		return false;
 	}
 	if ( sn_analytics_realtime_age() <= SN_ANALYTICS_REALTIME_TTL || wp_next_scheduled( SN_ANALYTICS_REALTIME_HOOK ) ) {

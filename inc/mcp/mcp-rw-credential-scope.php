@@ -62,14 +62,11 @@ function sn_mcp_rw_credential_scope( $result, $server = null, $request = null ) 
 		return $result;
 	}
 	// mcp-capabilities.php, mcp-rw-guard.php and mcp-read-binding.php load before this file.
-	if ( ! function_exists( 'sn_mcp_rw_authenticated_app_password_uuid' ) || ! function_exists( 'sn_mcp_rw_bound_uuid' ) ) {
-		return $result;
-	}
 	$authenticated = sn_mcp_rw_authenticated_app_password_uuid();
 	if ( '' === $authenticated ) {
 		return $result;
 	}
-	$read_bound = function_exists( 'sn_mcp_read_bound_uuid' ) ? sn_mcp_read_bound_uuid() : '';
+	$read_bound = sn_mcp_read_bound_uuid();
 	$route      = (string) $request->get_route();
 	$bound      = sn_mcp_rw_bound_uuid();
 	if ( '' !== $bound && hash_equals( $bound, $authenticated ) ) {
@@ -102,10 +99,8 @@ function sn_mcp_rw_credential_scope( $result, $server = null, $request = null ) 
 	} else {
 		return $result;
 	}
-	if ( function_exists( 'sn_mcp_rw_audit_record' ) ) {
-		// Truncated: the route is caller-chosen.
-		sn_mcp_rw_audit_record( ( $tag ?? 'route:' ) . substr( $route, 0, 120 ), array(), 'denied', $error );
-	}
+	// Truncated: the route is caller-chosen.
+	sn_mcp_rw_audit_record( ( $tag ?? 'route:' ) . substr( $route, 0, 120 ), array(), 'denied', $error );
 	return $error;
 }
 
@@ -117,9 +112,6 @@ const SN_MCP_READ_SCOPE_AUDIT_PER_DAY = 20;
  * @return bool True while the day has room left.
  */
 function sn_mcp_read_scope_audit_allowed() {
-	if ( ! function_exists( 'get_transient' ) || ! function_exists( 'set_transient' ) ) {
-		return true;
-	}
 	$key = 'sn_mcp_read_scope_audit_' . gmdate( 'Ymd' );
 	$n   = (int) get_transient( $key );
 	if ( $n >= SN_MCP_READ_SCOPE_AUDIT_PER_DAY ) {
@@ -129,6 +121,4 @@ function sn_mcp_read_scope_audit_allowed() {
 	return true;
 }
 
-if ( function_exists( 'add_filter' ) ) {
-	add_filter( 'rest_pre_dispatch', 'sn_mcp_rw_credential_scope', 9, 3 );
-}
+add_filter( 'rest_pre_dispatch', 'sn_mcp_rw_credential_scope', 9, 3 );

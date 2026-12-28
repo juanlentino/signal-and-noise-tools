@@ -39,10 +39,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/purge-verification-log', array(
 		'label'               => 'Purge Verification Log',
 		'description'         => 'Returns the per-row trail of edge-freshness probes as DATA — the same rows the Cloudflare admin tab renders for a human under \'Post-purge probes\', which no machine reader could reach. After each post save the plugin waits SN_CF_PROBE_DELAY seconds, fetches the post URL a reader would get and the same URL cache-busted, and compares the normalized <main> region. Call this when the cache widget shows a rising stale count, when asked whether the edge is serving old renders, or before concluding a purge failed. READ THE WINDOW BEFORE THE COUNTS: the log is a rolling buffer capped at 20 entries, so `counts.total` pins at 20 once full and is NOT a lifetime figure — it is the size of the recent window. A rising `counts.stale` against that fixed denominator therefore means the recent failure RATE is rising, not that a lifetime tally is accumulating; reading it the other way inverts the conclusion. `rows` are newest-first, each carrying `time_iso`, `url`, `result` (fresh|stale), `escalated`, `algo`, and `source` — READ `retired` FIRST: true means the theme tags every page alike and not each note, so every save purges the theme\'s whole cache tag and no probe runs; every post_save_probe row is then history (2026-10-05). False with a tagging theme that also tags each note (2026-10-13): a save that changed nothing other pages list purges that note\'s tag and the lists\' tag, and the probe runs after it again; manual_zone_purge rows come from a different writer and are not part of that history. Then read `source` before drawing any conclusion. Two writers share this log. `post_save_probe` means a per-post purge failed to clear the edge, which is a fault. `manual_zone_purge` is written by the purge-all-caches ability, which probes IMMEDIATELY after dispatching the zone purge and therefore races per-colo propagation — so pressing Purge twice in a minute can add two `stale` rows that describe impatience rather than a stale edge, and the counter visibly climbs per purge. `counts.by_source` splits the totals; only the post_save_probe share is actionable. Compare `time_iso` against deploy times before blaming the edge: every deploy rewrites site-wide HTML, so a probe whose window straddles a deploy reports stale CORRECTLY and transiently. `counts` are computed over current-detector rows only (algo >= SN_CF_PROBE_ALGO); rows from a retired detector are returned but excluded from the counts, and `counts_excluded_rows` says how many. A null `state` of `never_probed` is NOT a clean edge — it means no verdict has been recorded, which is a gap in evidence rather than a pass. There is no recheck loop: each probe records one verdict and escalates at most once, so a `stale` row describes an instant in the past, never an ongoing condition.',
@@ -165,7 +161,7 @@ function snt_ability_purge_verification_log( $input ) {
 			'url'       => (string) ( $entry['url'] ?? '' ),
 			'result'    => in_array( $result, array( 'fresh', 'stale' ), true ) ? $result : 'unknown',
 			'escalated' => ! empty( $entry['escalated'] ),
-			'escalation' => function_exists( 'snt_cf_probe_escalation' ) && '' !== snt_cf_probe_escalation( $entry ) ? snt_cf_probe_escalation( $entry ) : ( 'none' === ( $entry['escalation'] ?? '' ) ? 'none' : '' ),
+			'escalation' => '' !== snt_cf_probe_escalation( $entry ) ? snt_cf_probe_escalation( $entry ) : ( 'none' === ( $entry['escalation'] ?? '' ) ? 'none' : '' ),
 			// WHICH KIND OF ROW THIS IS — the field that makes the log
 			// readable, and which v13.86.0 dropped.
 			//
@@ -258,5 +254,5 @@ function snt_ability_purge_verification_log( $input ) {
  * @return array{retired:bool,last_run:int}
  */
 function snt_purge_probe_log_status( $log ) {
-	return function_exists( 'snt_cf_probe_status' ) ? snt_cf_probe_status( is_array( $log ) ? $log : array() ) : array( 'retired' => false, 'last_run' => 0 );
+	return snt_cf_probe_status( is_array( $log ) ? $log : array() );
 }

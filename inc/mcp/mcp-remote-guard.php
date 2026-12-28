@@ -244,9 +244,7 @@ function sn_mcp_remote_kill_switch_decision( $constant_disabled, $option_enabled
  */
 function sn_mcp_remote_kill_switch_engaged() {
 	$constant_disabled = defined( 'SN_MCP_REMOTE_DISABLED' ) && SN_MCP_REMOTE_DISABLED;
-	$option_enabled    = function_exists( 'get_option' )
-		? (bool) get_option( SN_MCP_REMOTE_ENABLED_OPTION, false )
-		: false;
+	$option_enabled    = (bool) get_option( SN_MCP_REMOTE_ENABLED_OPTION, false );
 	return sn_mcp_remote_kill_switch_decision( $constant_disabled, $option_enabled );
 }
 
@@ -270,7 +268,7 @@ function sn_remote_analytics_allows( $slug ) {
 	if ( sn_mcp_remote_kill_switch_engaged() ) {
 		return false;
 	}
-	if ( ! function_exists( 'current_user_can' ) || ! current_user_can( SN_MCP_REMOTE_CAPABILITY ) ) {
+	if ( ! current_user_can( SN_MCP_REMOTE_CAPABILITY ) ) {
 		return false;
 	}
 	return is_string( $slug ) && '' !== $slug && in_array( $slug, sn_mcp_remote_slugs(), true );
@@ -312,7 +310,7 @@ function sn_mcp_remote_guard_run_route( $result, $server = null, $request = null
 	}
 	// A caller without the remote capability gets core's answer from the
 	// ability's own gate, which reads the switch itself and refuses.
-	if ( ! function_exists( 'current_user_can' ) || ! current_user_can( SN_MCP_REMOTE_CAPABILITY ) ) {
+	if ( ! current_user_can( SN_MCP_REMOTE_CAPABILITY ) ) {
 		return $result;
 	}
 	return new WP_Error(

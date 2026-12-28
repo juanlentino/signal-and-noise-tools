@@ -39,9 +39,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  *         (artifact never built, or the rollup read failed).
  */
 function sn_analytics_topic_totals( $from, $to ) {
-	if ( ! function_exists( 'snt_ml_topics_get' ) || ! function_exists( 'sn_analytics_post_path' ) ) {
-		return null; // Partial install: unknown, never a confident zero.
-	}
 	$topics = snt_ml_topics_get();
 	if ( null === $topics ) {
 		return null; // Never built: unknown. The renderer speaks this state itself.

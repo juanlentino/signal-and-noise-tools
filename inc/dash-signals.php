@@ -168,7 +168,7 @@ function sn_dash_signals_from_measurement( array $data ) {
 	);
 
 	// 2026-11-11: the strict human figure under the presumed-human views.
-	if ( array_key_exists( 'views_strict', $data ) && function_exists( 'sn_analytics_strict_human_line' ) ) {
+	if ( array_key_exists( 'views_strict', $data ) ) {
 		$spec[0]['strict'] = sn_analytics_strict_human_line( $data['views_strict'], 'views' );
 	}
 

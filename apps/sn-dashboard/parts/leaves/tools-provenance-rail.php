@@ -66,7 +66,7 @@ function provenance_system_html( array $sys ) {
 	);
 
 	if ( ! empty( $config['worker_url'] ) ) {
-		$wver   = function_exists( 'sn_prov_worker_version' ) ? (string) sn_prov_worker_version() : '';
+		$wver   = (string) sn_prov_worker_version();
 		$inner .= '<p class="snt-prose">' . \snt_kit_esc( __( 'Worker version', 'signal-and-noise-tools' ) ) . ' '
 			. ( '' !== $wver ? \snt_kit_code( $wver, false ) : '<span class="snt-hint">' . \snt_kit_esc( __( 'unknown', 'signal-and-noise-tools' ) ) . '</span>' )
 			. '</p>';
@@ -105,7 +105,7 @@ function provenance_system_html( array $sys ) {
  * @return string
  */
 function provenance_rotation_html( $commitment, $flag = '' ) {
-	$notice = function_exists( 'sn_prov_rotation_notice' ) ? sn_prov_rotation_notice( (string) $flag ) : null;
+	$notice = sn_prov_rotation_notice( (string) $flag );
 	$inner  = null === $notice ? '' : \snt_kit_notice( $notice['kind'], '<b>' . \snt_kit_esc( $notice['title'] ) . '</b> ' . \snt_kit_esc( $notice['body'] ) );
 	$inner .= \snt_kit_kv(
 		array(
@@ -114,13 +114,13 @@ function provenance_rotation_html( $commitment, $flag = '' ) {
 				'value' => null === $commitment
 					? \snt_kit_badge( '', __( 'none published', 'signal-and-noise-tools' ) )
 					: \snt_kit_code( substr( (string) ( $commitment['value'] ?? '' ), 0, 16 ) . '…', false ) . ' '
-						. \snt_kit_badge( 'ok', sprintf( /* translators: %s: the date, in the site's format */ __( 'committed %s', 'signal-and-noise-tools' ), function_exists( 'sn_prov_admin_format_ts' ) ? sn_prov_admin_format_ts( (string) ( $commitment['committed_at'] ?? '' ) ) : (string) ( $commitment['committed_at'] ?? '' ) ) ),
+						. \snt_kit_badge( 'ok', sprintf( /* translators: %s: the date, in the site's format */ __( 'committed %s', 'signal-and-noise-tools' ), sn_prov_admin_format_ts( (string) ( $commitment['committed_at'] ?? '' ) ) ) ),
 				'html'  => true,
 			),
 		)
 	);
 	$step   = null === $commitment ? 'stage' : 'rotate';
-	$hint   = function_exists( 'sn_prov_rotation_hint' ) ? sn_prov_rotation_hint( $step ) : '';
+	$hint   = sn_prov_rotation_hint( $step );
 	$inner .= '<p class="snt-hint">' . \snt_kit_esc( $hint ) . '</p>'
 		. ( 'stage' === $step
 			? provenance_post_action( 'sn_prov_stage_key', __( 'Publish a commitment to the staged key', 'signal-and-noise-tools' ) )
@@ -141,12 +141,12 @@ function provenance_genesis_html( array $sys ) {
 
 	$colors = array( 'confirmed' => 'ok', 'pending' => 'warn', 'unsent' => 'err' );
 	$label  = isset( $colors[ $status ] )
-		? ( function_exists( 'sn_prov_admin_status_label' ) ? sn_prov_admin_status_label( $status ) : ucfirst( $status ) )
+		? sn_prov_admin_status_label( $status )
 		: __( 'Not anchored', 'signal-and-noise-tools' );
 	$inner  = '<p>' . \snt_kit_badge( $colors[ $status ] ?? '', $label ) . '</p>';
 
 	if ( '' !== $root ) {
-		$truncated = function_exists( 'sn_prov_admin_truncate' ) ? sn_prov_admin_truncate( $root ) : $root;
+		$truncated = sn_prov_admin_truncate( $root );
 		$inner    .= \snt_kit_code( $truncated, false );
 	}
 	return \snt_kit_section( __( 'Genesis anchor', 'signal-and-noise-tools' ), $inner );

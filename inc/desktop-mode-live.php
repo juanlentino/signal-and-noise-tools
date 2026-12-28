@@ -59,9 +59,9 @@ function snt_desktop_pulse() {
  */
 function snt_desktop_systems_lines() {
 	return array(
-		'healthSummary' => function_exists( 'snt_health_summary_for_localize' ) ? snt_health_summary_for_localize() : null,
-		'cronSummary'   => function_exists( 'snt_cron_summary_for_localize' ) ? snt_cron_summary_for_localize() : array(),
-		'statusExtra'   => function_exists( 'snt_desktop_status_extra' ) ? snt_desktop_status_extra() : null,
+		'healthSummary' => snt_health_summary_for_localize(),
+		'cronSummary'   => snt_cron_summary_for_localize(),
+		'statusExtra'   => snt_desktop_status_extra(),
 	);
 }
 

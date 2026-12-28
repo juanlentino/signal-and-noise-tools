@@ -27,7 +27,7 @@ require_once __DIR__ . '/morning-brief-pointers.php';
  * @return array<int,array{label:string,state:string,count:int,text:string}>|null
  */
 function snt_morning_brief_trust( $scan ) {
-	if ( ! is_array( $scan ) || ! function_exists( 'snt_trust_check_keys' ) || ! function_exists( 'snt_trust_reading' ) ) {
+	if ( ! is_array( $scan ) || ! function_exists( 'snt_trust_check_keys' ) ) {
 		return null;
 	}
 	$out = array();

@@ -158,13 +158,13 @@ function sn_session_exit_page_rows( array $summaries, $day ) {
  */
 function sn_session_rollup_run( $day = '' ) {
 	global $wpdb;
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
+	if ( ! sn_analytics_config() ) {
 		return;
 	}
 	// The nightly writes yesterday once, with no self-heal window: a failed
 	// over-cap list would store visit quality with automated visitor-days as
 	// readers. Write nothing; the day reads as not measured (2026-10-11).
-	if ( function_exists( 'sn_analytics_overcap_vdays' ) && empty( sn_analytics_overcap_vdays()['ok'] ) ) {
+	if ( empty( sn_analytics_overcap_vdays()['ok'] ) ) {
 		error_log( '[sn-analytics] session rollup skipped: the over-cap visitor-day list did not read' );
 		return;
 	}

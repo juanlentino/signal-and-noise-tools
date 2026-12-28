@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * rollup's own (sn_analytics_rollup_class_select()).
  */
 function sn_analytics_sampled_days_run() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() || ! function_exists( 'sn_analytics_stitched_rows' ) ) {
+	if ( ! sn_analytics_config() ) {
 		return;
 	}
 	$done = static function ( $outcome ) {

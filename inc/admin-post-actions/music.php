@@ -57,7 +57,7 @@ function sn_handle_music_save( $post ) {
 	$raw_featured    = isset( $post['sn_music_featured'] ) ? trim( (string) wp_unslash( $post['sn_music_featured'] ) ) : '';
 	$featured_parsed = null;
 	if ( '' !== $raw_featured && 'clear' !== $raw_featured ) {
-		$featured_parsed = function_exists( 'sn_music_featured_parse' ) ? sn_music_featured_parse( $raw_featured ) : null;
+		$featured_parsed = sn_music_featured_parse( $raw_featured );
 		if ( ! $featured_parsed ) {
 			return 'music_featured_invalid';
 		}
@@ -91,7 +91,7 @@ function sn_handle_music_save( $post ) {
 	// acts only when its own marker is present.
 	$notes_changed = function_exists( 'sn_discography_notes_save' ) && sn_discography_notes_save( $post );
 
-	if ( $changed && function_exists( 'sn_spotify_invalidate_token' ) ) {
+	if ( $changed ) {
 		sn_spotify_invalidate_token(); // creds changed → force re-auth next sync.
 	}
 	return ( $changed || $notes_changed ) ? 'music_saved' : 'music_unchanged';
@@ -107,9 +107,6 @@ function sn_handle_music_save( $post ) {
  * @return string Flash code.
  */
 function sn_handle_music_sync( $post ) {
-	if ( ! function_exists( 'sn_discography_run_sync' ) ) {
-		return 'music_sync_failed';
-	}
 	if ( ! sn_discography_run_sync() ) {
 		return 'music_sync_failed';
 	}

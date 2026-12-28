@@ -26,9 +26,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 const SN_MR_UNNAMED_TOP = 20;
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/get-machine-readers-crosstab', array(
 		'label'               => 'Get Machine Readers Crosstab',
 		'description'         => 'Crawler reads at the edge over a window (days: 1-90, default 30) as family x purpose x agent cells, hits descending: `cells[]` of {family, purpose, agent, hits, days, surfaces}, where `days` is how many distinct days the cell was seen on and `surfaces` its hits per surface class. '

@@ -114,7 +114,7 @@ function snt_desktop_traffic_groups( array $win ) {
 	$out = array(
 		array( 'share' => true, 'pair' => true ) + snt_desktop_group( $est( 'Countries' ), snt_desktop_audience_rows( $dim( 'country' ), 'value', 3 ), 'No views in this window.' ),
 		// Named sources (Hacker News, LinkedIn, direct): a name says more than a category.
-		array( 'share' => true ) + snt_desktop_group( $est( 'Sources' ), snt_desktop_audience_rows( function_exists( 'sn_analytics_top_sources' ) ? sn_analytics_top_sources( $win['from'], $win['to'], 'human', 500 ) : null, 'value', 4 ), 'No views in this window.' ),
+		array( 'share' => true ) + snt_desktop_group( $est( 'Sources' ), snt_desktop_audience_rows( sn_analytics_top_sources( $win['from'], $win['to'], 'human', 500 ), 'value', 4 ), 'No views in this window.' ),
 	);
 	// Campaigns, only when a tagged link was followed, as SN Audience showed
 	// them. '(none)' is the rollup's bucket for a tagged link that named no
@@ -246,7 +246,7 @@ function snt_desktop_traffic_reach_counts( $countries, $sources ) {
  * @return array{countries:int,sources:int,prior:array{countries:int,sources:int}|null}|null
  */
 function snt_desktop_traffic_reach( array $win ) {
-	if ( ! function_exists( 'sn_analytics_top_dimension' ) || ! function_exists( 'sn_analytics_top_sources' ) ) {
+	if ( ! function_exists( 'sn_analytics_top_dimension' ) ) {
 		return null;
 	}
 	$read = static function ( $from, $to ) {

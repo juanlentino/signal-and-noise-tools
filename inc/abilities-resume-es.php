@@ -95,11 +95,11 @@ function snt_resume_es_apply( $input = null ) {
 	$input   = is_array( $input ) ? $input : array();
 	$stored  = get_option( SN_RESUME_ES_DOC_OPT );
 	$current = json_decode( sn_resume_es_source_json(), true );
-	$english = function_exists( 'sn_resume_shown_doc' ) ? sn_resume_lines( sn_resume_shown_doc() ) : array();
+	$english = sn_resume_lines( sn_resume_shown_doc() );
 	$base    = array(
 		'source'          => is_string( $stored ) && '' !== $stored ? 'stored' : 'bundled',
 		'english_version' => sn_resume_lines_hash( $english ),
-		'stale'           => function_exists( 'sn_resume_es_stale' ) ? sn_resume_es_stale() : null,
+		'stale'           => sn_resume_es_stale(),
 	);
 	if ( ! array_key_exists( 'document', $input ) ) {
 		return $base + array( 'document' => $current );
@@ -129,16 +129,13 @@ function snt_resume_es_apply( $input = null ) {
 	update_option( SN_RESUME_ES_DOC_OPT, (string) wp_json_encode( $doc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ), false );
 	$out['pdf']  = sn_resume_es_pdf_generate(); // re-renders /cv too.
 	$out['page'] = sn_resume_es_sync_page();
-	update_option( SN_RESUME_ES_SYNC_OPT, sn_resume_es_sync_state( function_exists( 'sn_resume_doc_get' ) ? sn_resume_doc_get() : array(), SN_RESUME_ENGINE_REV ), false );
+	update_option( SN_RESUME_ES_SYNC_OPT, sn_resume_es_sync_state( sn_resume_doc_get(), SN_RESUME_ENGINE_REV ), false );
 	return $out;
 }
 
 add_action(
 	'wp_abilities_api_init',
 	static function () {
-		if ( ! function_exists( 'wp_register_ability' ) ) {
-			return;
-		}
 		wp_register_ability(
 			'signal-noise/resume-es-apply',
 			array(

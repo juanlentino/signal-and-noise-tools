@@ -27,9 +27,6 @@ function sn_health_check_cf_edge_posture() {
 	$label    = 'Cloudflare edge posture';
 	$fix_hint = 'These are zone settings at the Cloudflare edge (SSL/TLS, Security, Security rules, Caching, DNS › DNSSEC), read daily with the Cloudflare monitor. A drift is changed in the Cloudflare dashboard; an "unread" finding names the token scope to add (My Profile › API Tokens).';
 
-	if ( ! function_exists( 'sn_cf_posture_read' ) ) {
-		return sn_health_pack_check( $label, array(), $fix_hint, 'the Cloudflare posture module is not loaded.' );
-	}
 	$record = sn_cf_posture_read();
 	if ( ! is_array( $record ) ) {
 		return sn_health_pack_check( $label, array(), $fix_hint, 'the edge posture has never been read; it reads daily with the Cloudflare monitor, or on Refresh now (Security › Firewall).' );

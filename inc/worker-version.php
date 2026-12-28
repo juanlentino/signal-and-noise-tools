@@ -51,18 +51,16 @@ const SN_WORKER_VERSION_TIMEOUT   = 4;   // seconds — keep the admin page resp
 /**
  * The admin-configured collector base — the same URL the RSS tracker + the
  * front-end beacon post to (`/_sn/px`). Falls back to this site's own endpoint
- * (mirroring the tracker's own default) when the tracker module isn't loaded.
+ * (mirroring the tracker's own default) when none is set.
  *
  * @since 6.21.0
  * @return string Collector URL, e.g. https://example.com/_sn/px
  */
 function sn_worker_version_collector_base() {
-	if ( function_exists( 'sn_rss_tracker_settings' ) ) {
-		$settings  = sn_rss_tracker_settings();
-		$collector = is_array( $settings ) && isset( $settings['collector_url'] ) ? (string) $settings['collector_url'] : '';
-		if ( '' !== $collector ) {
-			return $collector;
-		}
+	$settings  = sn_rss_tracker_settings();
+	$collector = is_array( $settings ) && isset( $settings['collector_url'] ) ? (string) $settings['collector_url'] : '';
+	if ( '' !== $collector ) {
+		return $collector;
 	}
 	return home_url( '/_sn/px' );
 }

@@ -28,10 +28,6 @@ function sn_health_check_tag_hygiene() {
 	$label    = 'Tag hygiene';
 	$fix_hint = 'Undescribed: write one sentence in wp-admin -> Posts -> Tags -> description; it becomes the archive hero dek AND the tag\'s meta description. Unused (zero posts): usually a typo-created term - wp_set_post_tags() mints one on any miss; prune it (the write door\'s prune-unused-tags tool, or delete in wp-admin). Advisory: opportunities, not problems.';
 
-	if ( ! function_exists( 'get_terms' ) ) {
-		return sn_health_pack_check( $label, array(), $fix_hint, 'Taxonomy API unavailable in this runtime.' );
-	}
-
 	$terms = get_terms(
 		array(
 			'taxonomy'   => 'post_tag',

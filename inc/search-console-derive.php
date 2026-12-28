@@ -67,7 +67,7 @@ const SNT_GSC_DRIFT_MIN_IMPRESSIONS = 10;
  * @return array{snapshots:int,span_days:float,needed_days:int}
  */
 function snt_gsc_drift_progress() {
-	$history = function_exists( 'snt_gsc_history' ) ? (array) snt_gsc_history() : array();
+	$history = (array) snt_gsc_history();
 	$entries = array_values( $history );
 	$count   = count( $entries );
 
@@ -92,7 +92,7 @@ function snt_gsc_drift_progress() {
 }
 
 function snt_gsc_position_drift() {
-	$history = function_exists( 'snt_gsc_history' ) ? snt_gsc_history() : array();
+	$history = snt_gsc_history();
 	if ( count( $history ) < 2 ) {
 		return null;
 	}
@@ -146,9 +146,6 @@ function snt_gsc_position_drift() {
  * @return array{clusters:array<int,array>,outside:array{impressions:int,clicks:int,paths:int}}|null
  */
 function snt_gsc_topic_interest() {
-	if ( ! function_exists( 'snt_gsc_data' ) || ! function_exists( 'snt_ml_topics_get' ) ) {
-		return null;
-	}
 	$data     = snt_gsc_data();
 	$clusters = snt_ml_topics_get();
 	if ( null === $data || null === $clusters || empty( $data['pages'] ) ) {

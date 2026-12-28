@@ -131,7 +131,7 @@ function sn_analytics_pairing_sql( $lo, $hi, $source, $range = '' ) {
 function sn_analytics_pairing_hits( $t_lo, $t_hi ) {
 	$lo   = gmdate( 'Y-m-d H:i:s', (int) $t_lo );
 	$hi   = gmdate( 'Y-m-d H:i:s', (int) $t_hi );
-	$sets = function_exists( 'sn_analytics_stitched_rows' ) ? sn_analytics_stitched_rows( static fn( $s, $r ) => sn_analytics_pairing_sql( $lo, $hi, $s, $r ), substr( $lo, 0, 10 ), $hi ) : null;
+	$sets = sn_analytics_stitched_rows( static fn( $s, $r ) => sn_analytics_pairing_sql( $lo, $hi, $s, $r ), substr( $lo, 0, 10 ), $hi );
 	if ( null === $sets || array() !== array_filter( $sets, static fn( $s ) => count( $s ) >= SN_ANALYTICS_PAIRING_ROW_CAP ) ) {
 		return null;
 	}

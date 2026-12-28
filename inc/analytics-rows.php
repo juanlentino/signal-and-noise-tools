@@ -169,7 +169,7 @@ function snt_arows_clean( $dim, $value, array $real ) {
 		return ( function_exists( 'sn_path_is_served' ) ? sn_path_is_served( $p, $real ) : isset( $real[ $p ] ) ) ? $p : '(unmatched)';
 	}
 	if ( 'link_code' === $dim ) {
-		$code = function_exists( 'sn_link_code_from_path' ) ? sn_link_code_from_path( (string) strtok( strtok( $v, '?' ), '#' ) ) : '';
+		$code = sn_link_code_from_path( (string) strtok( strtok( $v, '?' ), '#' ) );
 		return '' === $code ? '(invalid)' : $code;
 	}
 	if ( 'referrer' === $dim ) {

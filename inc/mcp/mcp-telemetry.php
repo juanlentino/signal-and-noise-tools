@@ -73,9 +73,6 @@ const SN_MCP_TELEMETRY_ENVELOPE_DECODE_MAX = 20000;
  * @return bool
  */
 function sn_mcp_telemetry_enabled() {
-	if ( ! function_exists( 'apply_filters' ) ) {
-		return true;
-	}
 	return (bool) apply_filters( 'sn_mcp_telemetry_enabled', true );
 }
 

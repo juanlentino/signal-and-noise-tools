@@ -193,7 +193,7 @@ function sn_link_codes_visits_read() {
 	if ( is_array( $hit ) ) {
 		return $hit;
 	}
-	$tz   = function_exists( 'sn_analytics_site_tz_name' ) ? sn_analytics_site_tz_name() : '';
+	$tz   = sn_analytics_site_tz_name();
 	$from = sn_analytics_trailing_from( SN_LINK_CODES_DAYS );
 	$to   = gmdate( 'Y-m-d H:i:s', sn_analytics_clock() );
 	$sets = sn_analytics_stitched_rows( static fn( $src, $rng ) => sn_link_codes_visits_sql( SN_LINK_CODES_DAYS, $tz, $src, $rng ), $from, $to );

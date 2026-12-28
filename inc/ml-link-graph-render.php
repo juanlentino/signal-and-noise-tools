@@ -131,7 +131,7 @@ const SNT_ML_RENDER_PERSIST_EVERY = 20;
 function snt_ml_rendered_links( $posts, $host, $budget = SNT_ML_RENDER_BUDGET, $clock = null ) {
 	$stats = array( 'rendered' => 0, 'cached' => 0, 'failed' => 0, 'ms' => 0, 'budget_hit' => false, 'remaining' => 0 );
 	$GLOBALS['snt_ml_render_stats'] = $stats;
-	if ( ! function_exists( 'do_blocks' ) || ! function_exists( 'do_shortcode' ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+	if ( ! function_exists( 'do_blocks' ) ) {
 		return array();
 	}
 	$clock    = is_callable( $clock ) ? $clock : static function () {

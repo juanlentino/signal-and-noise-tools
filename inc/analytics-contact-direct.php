@@ -76,7 +76,7 @@ function sn_analytics_contact_flag( array $sessions, $submits ) {
  * @return int[]|null
  */
 function sn_analytics_contact_submits( $t_lo, $t_hi ) {
-	if ( ! defined( 'ALLTFO_ENTRY_TYPE' ) || ! function_exists( 'get_posts' ) ) {
+	if ( ! defined( 'ALLTFO_ENTRY_TYPE' ) ) {
 		return null;
 	}
 	$statuses = array_filter( array( 'ALLTFO_STATUS_UNREAD', 'ALLTFO_STATUS_READ', 'ALLTFO_STATUS_SPAM', 'ALLTFO_STATUS_ARCHIVED' ), 'defined' );

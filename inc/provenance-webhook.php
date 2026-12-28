@@ -177,7 +177,7 @@ function sn_prov_dispatch( $post_id, $commit, $canonical ) {
 	if ( ! sn_post_text_is_public( $post ) || ! in_array( $commit['content_hash'], array_column( sn_prov_get_chain( $post_id ), 'content_hash' ), true ) ) {
 		return;
 	}
-	$kind = function_exists( 'sn_prov_subject_kind' ) ? (string) sn_prov_subject_kind( $post ) : '';
+	$kind = (string) sn_prov_subject_kind( $post );
 	if ( '' === $kind ) {
 		// Recorded, not silent. A refusal that leaves no trace is indistinguishable
 		// from a dispatch that never had a reason to run, and the reconcile sweep
@@ -262,15 +262,9 @@ function sn_prov_enqueue_dispatch( $post_id ) {
 	// have fewer of them.
 	$existing = wp_next_scheduled( SN_PROV_DISPATCH_ASYNC_HOOK, $args );
 	if ( $existing ) {
-		if ( ! function_exists( 'wp_unschedule_event' ) ) {
-			return; // Cannot debounce; leave the pending dispatch exactly as before.
-		}
 		wp_unschedule_event( $existing, SN_PROV_DISPATCH_ASYNC_HOOK, $args );
 	}
-	// Guarded like sn_prov_record()'s call to the supersede gate: if the settle
-	// module is somehow absent, degrade to the previous immediate dispatch
-	// rather than fatalling inside a post save.
-	$settle = function_exists( 'sn_prov_settle_seconds' ) ? sn_prov_settle_seconds() : 0;
+	$settle = sn_prov_settle_seconds();
 	wp_schedule_single_event( time() + $settle, SN_PROV_DISPATCH_ASYNC_HOOK, $args );
 }
 
@@ -278,15 +272,12 @@ function sn_prov_enqueue_dispatch( $post_id ) {
  * Is a settle-window dispatch still pending for this post? (v11.10.0)
  *
  * The supersede gate's "still private" signal. Lives here because the hook
- * constant does; sn_prov_record() reaches it through function_exists().
+ * constant does.
  *
  * @param int $post_id
  * @return bool
  */
 function sn_prov_dispatch_pending( $post_id ) {
-	if ( ! function_exists( 'wp_next_scheduled' ) ) {
-		return false;
-	}
 	return (bool) wp_next_scheduled( SN_PROV_DISPATCH_ASYNC_HOOK, array( (int) $post_id ) );
 }
 add_action( 'sn_prov_committed', 'sn_prov_enqueue_dispatch', 10, 1 );
@@ -434,7 +425,7 @@ function sn_prov_post_by_uid( $uid ) {
 		// v10.84.0: ONE uuid namespace across subject types — the ledger path
 		// carries the kind, so this resolver must span them all or a signed
 		// page's confirm callback would find nothing to attach itself to.
-		'post_type'   => function_exists( 'sn_prov_subject_post_types' ) ? sn_prov_subject_post_types() : 'post',
+		'post_type'   => sn_prov_subject_post_types(),
 		'post_status' => 'publish',
 		'numberposts' => 1,
 		'fields'      => 'ids',
@@ -568,7 +559,7 @@ function sn_prov_confirm_handler( $request ) {
 	// persisted genesis option directly. Routing it through
 	// sn_prov_apply_confirmation() (which resolves a post by uid) would drop it,
 	// leaving the option stuck 'pending' forever.
-	if ( 'genesis' === (string) $data['note_uid'] && function_exists( 'sn_prov_apply_genesis_confirmation' ) ) {
+	if ( 'genesis' === (string) $data['note_uid'] ) {
 		$ok = sn_prov_apply_genesis_confirmation( $data );
 		return new WP_REST_Response( array( 'ok' => $ok ), $ok ? 200 : 404 );
 	}
@@ -643,10 +634,10 @@ function sn_prov_reconcile_post( $post_id ) {
  */
 function sn_prov_reconcile_pending( $post_id, array $commit ) {
 	$version = (int) ( $commit['version'] ?? 0 );
-	$uid     = function_exists( 'sn_prov_note_uid' ) ? (string) sn_prov_note_uid( $post_id ) : '';
-	$kind    = function_exists( 'sn_prov_subject_kind' ) && function_exists( 'get_post' ) ? (string) sn_prov_subject_kind( get_post( $post_id ) ) : '';
-	$dir     = function_exists( 'sn_prov_ledger_dir' ) ? (string) sn_prov_ledger_dir( $kind ) : '';
-	if ( $version < 1 || '' === $uid || '' === $dir || ! function_exists( 'sn_prov_integrity_ledger_base' ) || ! function_exists( 'sn_prov_integrity_fetch_json' ) ) {
+	$uid     = (string) sn_prov_note_uid( $post_id );
+	$kind    = (string) sn_prov_subject_kind( get_post( $post_id ) );
+	$dir     = (string) sn_prov_ledger_dir( $kind );
+	if ( $version < 1 || '' === $uid || '' === $dir ) {
 		return false;
 	}
 	$url    = sn_prov_integrity_ledger_base() . $dir . '/' . rawurlencode( $uid ) . '/v' . $version . '.json';
@@ -675,7 +666,7 @@ function sn_prov_reconcile_sweep() {
 		$ids = get_posts( array(
 			// v10.84.0: same widening as the UID resolver — a sweep that walked
 			// only posts would leave a signed page unanchored forever.
-			'post_type'      => function_exists( 'sn_prov_subject_post_types' ) ? sn_prov_subject_post_types() : 'post',
+			'post_type'      => sn_prov_subject_post_types(),
 			'post_status'    => 'publish',
 			'posts_per_page' => $batch_size,
 			'paged'          => $page,
@@ -696,7 +687,7 @@ add_action( SN_PROV_CONFIRM_HOOK, 'sn_prov_reconcile_sweep' );
 
 add_action( 'init', 'sn_prov_schedule_reconcile' );
 function sn_prov_schedule_reconcile() {
-	if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SN_PROV_CONFIRM_HOOK ) ) {
+	if ( ! wp_next_scheduled( SN_PROV_CONFIRM_HOOK ) ) {
 		wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', SN_PROV_CONFIRM_HOOK );
 	}
 }

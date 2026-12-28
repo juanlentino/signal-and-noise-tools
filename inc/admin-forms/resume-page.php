@@ -107,13 +107,13 @@ function sn_rsm_role_row( $prefix, $bul_id, $role ) {
 	sn_rsm_input( $prefix . '[title]', (string) ( $role['title'] ?? '' ), 'Role title · dates', 'Role · Jan 2020 - Present' );
 	sn_rsm_controls();
 	echo '</div>';
-	function_exists( 'sn_rsm_variant' ) && sn_rsm_variant( $prefix . '[variant]', (string) ( $role['variant'] ?? '' ) ); // résumé rows only.
+	sn_rsm_variant( $prefix . '[variant]', (string) ( $role['variant'] ?? '' ) ); // résumé rows only.
 	// v10.48.0: bullets are plain strings, so they become lines in one textarea.
 	// $bul_id is retained in the signature — the callers pass token-bearing ids
 	// and the roles list above still clones — but no longer names a nested list.
 	unset( $bul_id );
 	sn_rsm_lines( $prefix . '[bullets]', (array) ( $role['bullets'] ?? array() ), 'Bullets: one per line', 'What you did, one line each', 4 );
-	function_exists( 'sn_rsm_variant' ) && sn_rsm_bullet_variants( $prefix, $role );
+	sn_rsm_bullet_variants( $prefix, $role );
 	echo '</div>';
 }
 
@@ -133,7 +133,7 @@ function sn_rsm_employer_card( $prefix, $rsm_id, $role_token, $entry, $with_meta
 	sn_rsm_input( $prefix . '[org]', (string) ( $entry['org'] ?? '' ), 'Organization', 'ORGANIZATION NAME' );
 	sn_rsm_controls();
 	echo '</div>';
-	function_exists( 'sn_rsm_variant' ) && sn_rsm_variant( $prefix . '[variant]', (string) ( $entry['variant'] ?? '' ) );
+	sn_rsm_variant( $prefix . '[variant]', (string) ( $entry['variant'] ?? '' ) );
 	function_exists( 'sn_rsm_receipt' ) && sn_rsm_receipt( $prefix, $entry );
 	if ( $with_meta ) {
 		echo '<div class="sn-rsm-pair">';
@@ -162,7 +162,7 @@ function sn_rsm_titled_lines_row( $prefix, $lines_id, $entry ) {
 	sn_rsm_input( $prefix . '[title]', (string) ( $entry['title'] ?? '' ), 'Title', 'Degree, membership, or certificate' );
 	sn_rsm_controls();
 	echo '</div>';
-	function_exists( 'sn_rsm_variant' ) && sn_rsm_variant( $prefix . '[variant]', (string) ( $entry['variant'] ?? '' ) );
+	sn_rsm_variant( $prefix . '[variant]', (string) ( $entry['variant'] ?? '' ) );
 	unset( $lines_id );
 	sn_rsm_lines( $prefix . '[lines]', (array) ( $entry['lines'] ?? array() ), 'Detail lines: one per line', 'Institution · Place · Date', 3 );
 	sn_rsm_input( $prefix . '[credential_url]', (string) ( $entry['credential_url'] ?? '' ), 'Verification URL', 'https://…', "Optional. The issuer's own page that verifies this credential (https only)." );
@@ -198,7 +198,7 @@ function sn_rsm_section_open( $title, $hint = '', $count = -1 ) {
  * @since 10.33.0
  */
 function sn_admin_render_resume_section() {
-	$live = function_exists( 'sn_resume_doc_get_raw' ) ? sn_resume_doc_get_raw() : null; // the stored document, variant flags included.
+	$live = sn_resume_doc_get_raw(); // the stored document, variant flags included.
 	if ( ! is_array( $live ) ) {
 		echo '<div class="sn-fieldset"><h2 class="sn-fieldset-h">Resume page</h2><p class="sn-fieldset-intro">The resume editor is unavailable: no stored document and no readable seed.</p></div>';
 		return;
@@ -330,7 +330,7 @@ function sn_admin_render_resume_section() {
 		sn_rsm_input( 'resume[publications][' . $i . '][meta]', $pub['meta'], 'Venue · date', 'SSRN Working Paper · April 2026' );
 		sn_rsm_input( 'resume[publications][' . $i . '][url]', $pub['url'], 'URL', 'https://ssrn.com/abstract=…' );
 		echo '</div>';
-		function_exists( 'sn_rsm_variant' ) && sn_rsm_variant( 'resume[publications][' . $i . '][variant]', (string) ( $pub['variant'] ?? '' ) );
+		sn_rsm_variant( 'resume[publications][' . $i . '][variant]', (string) ( $pub['variant'] ?? '' ) );
 		echo '</div>';
 		$i++;
 	}
@@ -342,7 +342,7 @@ function sn_admin_render_resume_section() {
 	sn_rsm_input( 'resume[publications][__P__][meta]', '', 'Venue · date', 'SSRN Working Paper · April 2026' );
 	sn_rsm_input( 'resume[publications][__P__][url]', '', 'URL', 'https://ssrn.com/abstract=…' );
 	echo '</div>';
-	function_exists( 'sn_rsm_variant' ) && sn_rsm_variant( 'resume[publications][__P__][variant]', '' );
+	sn_rsm_variant( 'resume[publications][__P__][variant]', '' );
 	echo '</div></template>';
 	echo '<button type="button" class="button sn-rsm-add" data-rsm-add="pubs">+ Add publication</button>';
 	echo '</details>';
@@ -357,7 +357,7 @@ function sn_admin_render_resume_section() {
 		sn_rsm_controls();
 		echo '</div>';
 		echo '<label class="sn-rsm-field"><span class="sn-rsm-label">Items</span><textarea rows="2" class="large-text" name="' . esc_attr( 'resume[skills][' . $i . '][items]' ) . '">' . esc_textarea( $row['items'] ) . '</textarea></label>';
-		function_exists( 'sn_rsm_variant' ) && sn_rsm_variant( 'resume[skills][' . $i . '][variant]', (string) ( $row['variant'] ?? '' ) );
+		sn_rsm_variant( 'resume[skills][' . $i . '][variant]', (string) ( $row['variant'] ?? '' ) );
 		echo '</div>';
 		$i++;
 	}
@@ -367,7 +367,7 @@ function sn_admin_render_resume_section() {
 	sn_rsm_controls();
 	echo '</div>';
 	echo '<label class="sn-rsm-field"><span class="sn-rsm-label">Items</span><textarea rows="2" class="large-text" name="resume[skills][__K__][items]"></textarea></label>';
-	function_exists( 'sn_rsm_variant' ) && sn_rsm_variant( 'resume[skills][__K__][variant]', '' );
+	sn_rsm_variant( 'resume[skills][__K__][variant]', '' );
 	echo '</div></template>';
 	echo '<button type="button" class="button sn-rsm-add" data-rsm-add="skills">+ Add skills row</button>';
 	echo '</details>';
@@ -375,10 +375,8 @@ function sn_admin_render_resume_section() {
 	// ── Contact ── The email the PDF's contact line prints, and the phone it
 	// never prints. The other pdf.* keys stay in the document, carried over
 	// on save (sn_resume_draft_carry_over()).
-	if ( function_exists( 'sn_admin_render_resume_built_section' ) ) {
-		sn_admin_render_resume_built_section( $doc );
-		sn_admin_render_resume_operations_section( $doc );
-	}
+	sn_admin_render_resume_built_section( $doc );
+	sn_admin_render_resume_operations_section( $doc );
 
 	$pdf = (array) ( $doc['pdf'] ?? array() );
 	sn_rsm_section_open( 'Contact', 'Email prints in the PDF\'s contact line. The phone is never printed; it is kept only so the PDF check can refuse a file that carries it.' );

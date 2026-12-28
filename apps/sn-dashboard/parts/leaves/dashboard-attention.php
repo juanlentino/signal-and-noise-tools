@@ -104,7 +104,7 @@ function home_orientation_info( array $data ) {
 	if ( 'unknown' === ( $data['verdict']['state'] ?? '' ) ) {
 		return array( 'state' => 'unknown', 'text' => __( 'Nothing has reported in, so nothing is measured.', 'signal-and-noise-tools' ) );
 	}
-	$site = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'name' ) : '';
+	$site = (string) get_bloginfo( 'name' );
 	return array(
 		'state' => 'ok',
 		'text'  => '' !== $site

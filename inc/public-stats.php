@@ -350,11 +350,11 @@ function sn_public_stats_data() {
 	}
 
 	list( $from, $to ) = sn_public_stats_window();
-	$coverage  = sn_public_stats_session_coverage( function_exists( 'sn_session_rollup_read' ) ? sn_session_rollup_read( $from, $to, 'human' ) : null, $from, $to );
+	$coverage  = sn_public_stats_session_coverage( sn_session_rollup_read( $from, $to, 'human' ), $from, $to );
 	$sessions  = null === $coverage ? null : $coverage['rows'];
 	$assembled = sn_public_stats_assemble(
-		function_exists( 'sn_analytics_class_totals' ) ? sn_analytics_class_totals( $from, $to ) : array(),
-		function_exists( 'sn_analytics_daily_range' ) ? sn_analytics_daily_range( $from, $to, 'human' ) : array(),
+		sn_analytics_class_totals( $from, $to ),
+		sn_analytics_daily_range( $from, $to, 'human' ),
 		array( $from, $to ),
 		sn_public_stats_sessions_total( $sessions ),
 		sn_public_stats_own_paths()
@@ -363,15 +363,15 @@ function sn_public_stats_data() {
 		$assembled['visits_days'] = null === $coverage ? null : $coverage['days'];
 		// The shared readers fold a failed query into an empty list; the
 		// database's own error is checked straight after, as SN Reading does.
-		$dist = function_exists( 'sn_analytics_distribution' ) ? (array) sn_analytics_distribution( 'scroll', $from, $to, 'human' ) : array();
-		if ( function_exists( 'snt_desktop_db_failed' ) && snt_desktop_db_failed() ) {
+		$dist = (array) sn_analytics_distribution( 'scroll', $from, $to, 'human' );
+		if ( snt_desktop_db_failed() ) {
 			$dist = array();
 		}
-		$assembled['sources']   = sn_public_stats_fold( function_exists( 'sn_analytics_top_sources' ) ? sn_analytics_top_sources( $from, $to, 'human', SN_PUBLIC_STATS_READ_CAP ) : null, 'sn_public_stats_source_label', $assembled['views'] );
-		$assembled['countries'] = sn_public_stats_fold( function_exists( 'sn_analytics_top_dimension' ) ? sn_analytics_top_dimension( 'country', $from, $to, 'human', SN_PUBLIC_STATS_READ_CAP ) : null, 'sn_public_stats_country_label', $assembled['views'] );
-		$assembled['reading']   = sn_public_stats_reading_rows( function_exists( 'sn_analytics_range_totals' ) ? sn_analytics_range_totals( $from, $to, 'human' ) : null, $dist, $sessions, function_exists( 'sn_analytics_reads_figure' ) ? sn_analytics_reads_figure( $from, $to, 'human' ) : null );
+		$assembled['sources']   = sn_public_stats_fold( sn_analytics_top_sources( $from, $to, 'human', SN_PUBLIC_STATS_READ_CAP ), 'sn_public_stats_source_label', $assembled['views'] );
+		$assembled['countries'] = sn_public_stats_fold( sn_analytics_top_dimension( 'country', $from, $to, 'human', SN_PUBLIC_STATS_READ_CAP ), 'sn_public_stats_country_label', $assembled['views'] );
+		$assembled['reading']   = sn_public_stats_reading_rows( sn_analytics_range_totals( $from, $to, 'human' ), $dist, $sessions, function_exists( 'sn_analytics_reads_figure' ) ? sn_analytics_reads_figure( $from, $to, 'human' ) : null );
 		$assembled['machines']  = sn_public_stats_machines_stored( get_option( SN_PUBLIC_STATS_MACHINES_OPT ), $from, $to );
-		$assembled['likely_automated'] = function_exists( 'sn_analytics_likely_automated' ) ? sn_analytics_likely_automated( $from, $to, 'human' ) : null;
+		$assembled['likely_automated'] = sn_analytics_likely_automated( $from, $to, 'human' );
 	}
 
 	set_transient( SN_PUBLIC_STATS_CACHE_KEY, null === $assembled ? array( 'none' => true ) : $assembled, SN_PUBLIC_STATS_CACHE_TTL );
@@ -396,33 +396,31 @@ function sn_public_stats_path_label( $path ) {
 	if ( '' !== sn_link_code_from_path( $path ) || ! isset( snt_arows_real_paths()[ sn_analytics_canonical_path( $path ) ] ) ) {
 		return '';
 	}
-	if ( function_exists( 'url_to_postid' ) && function_exists( 'get_the_title' ) ) {
-		$post_id = url_to_postid( home_url( $path ) );
-		if ( $post_id > 0 ) {
-			// A draft, private or protected post must never surface on /stats:
-			// neither its title nor its path, which carries the slug. '' tells
-			// the render to drop the row.
-			if ( ! function_exists( 'is_post_publicly_viewable' ) || ! is_post_publicly_viewable( $post_id ) ) {
-				return '';
-			}
-			// Core counts a password-protected post as publicly viewable; this
-			// page does not (2026-10-25), nor one the owner hides from search.
-			if ( ( function_exists( 'get_post_field' ) && '' !== (string) get_post_field( 'post_password', $post_id ) ) || '1' === (string) get_post_meta( $post_id, '_sn_noindex', true ) ) {
-				return '';
-			}
-			$title = (string) get_the_title( $post_id );
-			if ( '' !== $title ) {
-				return $title;
-			}
+	$post_id = url_to_postid( home_url( $path ) );
+	if ( $post_id > 0 ) {
+		// A draft, private or protected post must never surface on /stats:
+		// neither its title nor its path, which carries the slug. '' tells
+		// the render to drop the row.
+		if ( ! is_post_publicly_viewable( $post_id ) ) {
+			return '';
 		}
-		// The posts page (/notes/) is not resolved by url_to_postid(), so it
-		// read as a raw path in Most read (live audit P2-7).
-		$posts_page = function_exists( 'get_option' ) && function_exists( 'get_permalink' ) ? (int) get_option( 'page_for_posts' ) : 0;
-		if ( $posts_page > 0 && rtrim( (string) wp_parse_url( (string) get_permalink( $posts_page ), PHP_URL_PATH ), '/' ) === rtrim( $path, '/' ) ) {
-			$title = (string) get_the_title( $posts_page );
-			if ( '' !== $title ) {
-				return $title;
-			}
+		// Core counts a password-protected post as publicly viewable; this
+		// page does not (2026-10-25), nor one the owner hides from search.
+		if ( '' !== (string) get_post_field( 'post_password', $post_id ) || '1' === (string) get_post_meta( $post_id, '_sn_noindex', true ) ) {
+			return '';
+		}
+		$title = (string) get_the_title( $post_id );
+		if ( '' !== $title ) {
+			return $title;
+		}
+	}
+	// The posts page (/notes/) is not resolved by url_to_postid(), so it
+	// read as a raw path in Most read (live audit P2-7).
+	$posts_page = (int) get_option( 'page_for_posts' );
+	if ( $posts_page > 0 && rtrim( (string) wp_parse_url( (string) get_permalink( $posts_page ), PHP_URL_PATH ), '/' ) === rtrim( $path, '/' ) ) {
+		$title = (string) get_the_title( $posts_page );
+		if ( '' !== $title ) {
+			return $title;
 		}
 	}
 	return $path;

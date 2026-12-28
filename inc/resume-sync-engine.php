@@ -420,9 +420,6 @@ function sn_resume_upsert_page( $body ) {
  * no-op (never blanks the page) when no usable document exists.
  */
 function sn_resume_sync_page() {
-	if ( ! function_exists( 'sn_resume_doc_get_raw' ) ) {
-		return;
-	}
 	$body = sn_resume_page_body( sn_resume_doc_get_raw() ); // the one résumé, or the music body (inc/resume-page-lanes.php).
 	if ( '' !== $body ) {
 		sn_resume_upsert_page( $body );

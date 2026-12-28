@@ -110,7 +110,7 @@ function snt_mr_split_windows( $rows, $days, $today ) {
  * read nothing in the prior window (no honest percentage against zero) or that
  * fails any of the three thresholds documented at the top of this file.
  *
- * Pure: no WP reads beyond admin_url() for the deep link (guarded), no output,
+ * Pure: no WP reads beyond admin_url() for the deep link, no output,
  * no mutation of either input array.
  *
  * @param array $current_rows Normalized rows for the current window.
@@ -153,7 +153,7 @@ function snt_mr_family_delta_cards( $current_rows, $prior_rows, $days ) {
 	// The readings live in S&N Analytics (Machine readers) since the evidence-basis arc.
 	$url   = function_exists( 'snt_mr_analytics_view_url' )
 		? snt_mr_analytics_view_url( 'machine-readers' )
-		: ( function_exists( 'admin_url' ) ? admin_url( 'admin.php?page=sn-analytics&sn_view=machine-readers' ) : '' );
+		: admin_url( 'admin.php?page=sn-analytics&sn_view=machine-readers' );
 	$cards = array();
 	// v10.2.0 (verifier finding): iterate the UNION, not just the current
 	// window. Iterating $cur_tot alone meant a family that stopped entirely

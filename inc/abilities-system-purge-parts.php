@@ -25,17 +25,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{ok:bool,total:int,flagged:int}
  */
 function snt_ability_run_health_scan( $input = array() ) {
-	if ( ! function_exists( 'sn_health_run_scan' ) ) {
-		return array( 'ok' => false, 'total' => 0, 'flagged' => 0 );
-	}
 	$scan = sn_health_run_scan();
 	if ( ! is_array( $scan ) ) {
 		return array( 'ok' => false, 'total' => 0, 'flagged' => 0 );
 	}
 	return array(
 		'ok'      => true,
-		'total'   => function_exists( 'sn_health_check_total' ) ? (int) sn_health_check_total( $scan ) : 0,
-		'flagged' => function_exists( 'sn_health_flagged_checks' ) ? count( (array) sn_health_flagged_checks( $scan ) ) : 0,
+		'total'   => (int) sn_health_check_total( $scan ),
+		'flagged' => count( (array) sn_health_flagged_checks( $scan ) ),
 	);
 }
 

@@ -143,7 +143,7 @@ function sn_analytics_posts_decay( $by_dol, $early_days ) {
  */
 function sn_analytics_path_spellings( $path ) {
 	$path  = (string) $path;
-	$canon = function_exists( 'sn_analytics_canonical_path' ) ? sn_analytics_canonical_path( $path ) : rtrim( $path, '/' );
+	$canon = sn_analytics_canonical_path( $path );
 	if ( '' === $canon ) {
 		$canon = '/';
 	}

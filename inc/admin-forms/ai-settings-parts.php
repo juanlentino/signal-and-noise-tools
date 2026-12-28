@@ -40,8 +40,8 @@ function sn_admin_ai_embed_sentence( $configured, $account_id ) {
  * @return string
  */
 function sn_admin_ai_embed_ranking_sentence() {
-	$set   = function_exists( 'sn_setting' ) ? (string) sn_setting( 'ml.related_source', 'embeddings' ) : 'embeddings';
-	$meta  = function_exists( 'get_option' ) ? get_option( 'snt_ml_corpus_meta', false ) : false;
+	$set   = (string) sn_setting( 'ml.related_source', 'embeddings' );
+	$meta  = get_option( 'snt_ml_corpus_meta', false );
 	$built = is_array( $meta ) && isset( $meta['source'] ) ? (string) $meta['source'] : '';
 	if ( 'tfidf' === $set ) {
 		if ( 'embeddings' === $built ) {
@@ -72,7 +72,7 @@ function sn_admin_ai_copilot_row() {
 		return;
 	}
 	$copilot  = (float) snt_ai_copilot_spend_this_month();
-	$unpriced = function_exists( 'snt_ai_copilot_unpriced_this_month' ) ? (int) snt_ai_copilot_unpriced_this_month() : 0;
+	$unpriced = (int) snt_ai_copilot_unpriced_this_month();
 	echo '<div class="sn-field"><p class="sn-field-helper">' . esc_html__( 'Copilot (Ask AI), not counted against the cap', 'signal-and-noise-tools' ) . ': $' . esc_html( number_format_i18n( $copilot, $copilot > 0 && $copilot < 0.01 ? 4 : 2 ) ) . '</p>';
 	echo '<p class="sn-field-helper">' . esc_html__( 'Copilot is priced at list rates from the tokens each AI Client call reports, with no prompt-cache discount, so it reads high on a warm cache.', 'signal-and-noise-tools' ) . '</p>';
 	if ( $unpriced > 0 ) {
@@ -80,16 +80,16 @@ function sn_admin_ai_copilot_row() {
 		echo '<p class="sn-field-helper">' . esc_html( sprintf( _n( '%s Copilot call this month reported no usage, or a model with no list price on file, and is not in the dollar figure.', '%s Copilot calls this month reported no usage, or a model with no list price on file, and are not in the dollar figure.', $unpriced, 'signal-and-noise-tools' ), number_format_i18n( $unpriced ) ) ) . '</p>';
 	}
 	// Agent-runner calls, the same pricing in a bucket of their own.
-	$agents   = function_exists( 'snt_ai_agents_spend_this_month' ) ? (float) snt_ai_agents_spend_this_month() : 0.0;
-	$unpriced = function_exists( 'snt_ai_agents_unpriced_this_month' ) ? (int) snt_ai_agents_unpriced_this_month() : 0;
+	$agents   = (float) snt_ai_agents_spend_this_month();
+	$unpriced = (int) snt_ai_agents_unpriced_this_month();
 	echo '<p class="sn-field-helper">' . esc_html__( 'Agents, not counted against the cap', 'signal-and-noise-tools' ) . ': $' . esc_html( number_format_i18n( $agents, $agents > 0 && $agents < 0.01 ? 4 : 2 ) ) . '</p>';
 	echo '<p class="sn-field-helper">' . esc_html( sn_admin_ai_agents_note() ) . '</p>';
 	if ( $unpriced > 0 ) {
 		echo '<p class="sn-field-helper">' . esc_html( sn_admin_ai_agents_unpriced( $unpriced ) ) . '</p>';
 	}
 	// Item 16: every other AI Client call, the AI plugin's features included.
-	$other    = function_exists( 'snt_ai_other_spend_this_month' ) ? (float) snt_ai_other_spend_this_month() : 0.0;
-	$unpriced = function_exists( 'snt_ai_other_unpriced_this_month' ) ? (int) snt_ai_other_unpriced_this_month() : 0;
+	$other    = (float) snt_ai_other_spend_this_month();
+	$unpriced = (int) snt_ai_other_unpriced_this_month();
 	echo '<p class="sn-field-helper">' . esc_html__( 'Other AI, not counted against the cap', 'signal-and-noise-tools' ) . ': $' . esc_html( number_format_i18n( $other, $other > 0 && $other < 0.01 ? 4 : 2 ) ) . '</p>';
 	echo '<p class="sn-field-helper">' . esc_html( sn_admin_ai_other_note() ) . '</p>';
 	if ( $unpriced > 0 ) {

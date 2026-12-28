@@ -120,7 +120,7 @@ function sn_ai_models_status_line( $now = null ) {
 
 /** Keep the daily read scheduled; the first one runs a minute after install. */
 function sn_ai_models_schedule() {
-	if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SN_AI_MODELS_HOOK ) ) {
+	if ( ! wp_next_scheduled( SN_AI_MODELS_HOOK ) ) {
 		wp_schedule_event( time() + MINUTE_IN_SECONDS, 'daily', SN_AI_MODELS_HOOK );
 	}
 }

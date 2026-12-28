@@ -227,10 +227,6 @@ add_filter( 'cron_schedules', 'snt_deploy_workers_cron_schedules' ); // phpcs:ig
  * @return void
  */
 function snt_deploy_workers_warm_schedule() {
-	if ( ! function_exists( 'wp_get_scheduled_event' ) || ! function_exists( 'wp_schedule_event' ) ) {
-		return;
-	}
-
 	$event = wp_get_scheduled_event( 'snt_deploy_workers_warm' );
 	if ( $event && empty( $event->schedule ) ) {
 		// A leftover one-off. Firing once and stopping is exactly the bug.

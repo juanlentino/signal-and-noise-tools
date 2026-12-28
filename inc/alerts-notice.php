@@ -77,7 +77,7 @@ function snt_alerts_notice( $now = null ) {
 		return null;
 	}
 	// A cache notice whose failure has since been cleared says nothing true.
-	if ( 'attention' === (string) ( $n['section'] ?? '' ) && function_exists( 'sn_cf_purge_failure' ) && null === sn_cf_purge_failure() ) {
+	if ( 'attention' === (string) ( $n['section'] ?? '' ) && null === sn_cf_purge_failure() ) {
 		return null;
 	}
 	return array( 'id' => (int) $n['id'], 'title' => (string) $n['title'], 'body' => (string) ( $n['body'] ?? '' ), 'app' => (string) ( $n['app'] ?? 'sn-analytics' ), 'section' => (string) ( $n['section'] ?? '' ) );
@@ -95,7 +95,7 @@ function snt_alerts_notice( $now = null ) {
  */
 function snt_alerts_notice_for_user( $now = null, $prefs = null ) {
 	if ( null === $prefs ) {
-		$prefs = function_exists( 'snt_os_native_window_preferences' ) ? snt_os_native_window_preferences() : array();
+		$prefs = snt_os_native_window_preferences();
 	}
 	// Absent means on: the notice showed for every owner before the switch.
 	if ( array_key_exists( 'alert_notify', $prefs ) && ! $prefs['alert_notify'] ) {
@@ -104,14 +104,12 @@ function snt_alerts_notice_for_user( $now = null, $prefs = null ) {
 	return snt_alerts_notice( $now );
 }
 
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'rest_api_init', static function () {
-		register_rest_route( 'signal-noise/v1', '/desktop/alert-notice', array(
-			'methods'             => 'GET',
-			'callback'            => static fn() => array( 'notice' => snt_alerts_notice_for_user() ),
-			'permission_callback' => static function () {
-				return current_user_can( 'manage_options' );
-			},
-		) );
-	} );
-}
+add_action( 'rest_api_init', static function () {
+	register_rest_route( 'signal-noise/v1', '/desktop/alert-notice', array(
+		'methods'             => 'GET',
+		'callback'            => static fn() => array( 'notice' => snt_alerts_notice_for_user() ),
+		'permission_callback' => static function () {
+			return current_user_can( 'manage_options' );
+		},
+	) );
+} );

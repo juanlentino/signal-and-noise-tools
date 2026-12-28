@@ -156,7 +156,7 @@ function snt_gsc_unanswered( $data, $is_index = null ) {
  * @return array
  */
 function snt_gsc_unanswered_live() {
-	return snt_gsc_unanswered( function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null, 'snt_gsc_path_is_index' );
+	return snt_gsc_unanswered( snt_gsc_data(), 'snt_gsc_path_is_index' );
 }
 
 /**

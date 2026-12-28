@@ -39,16 +39,16 @@ function sn_zenodo_deposit_confirm( $env ) {
  * @return array{env:string,enabled:bool,rows:array,counts:array<string,int>,batch:array}
  */
 function sn_zenodo_leaf_data() {
-	$rows   = function_exists( 'sn_zenodo_ledger' ) ? sn_zenodo_ledger() : array();
+	$rows   = sn_zenodo_ledger();
 	$counts = array();
 	foreach ( $rows as $r ) {
 		$counts[ $r['state'] ] = ( $counts[ $r['state'] ] ?? 0 ) + 1;
 	}
 	return array(
-		'env'     => function_exists( 'sn_zenodo_env' ) ? sn_zenodo_env() : 'sandbox',
+		'env'     => sn_zenodo_env(),
 		'ledger'  => function_exists( 'sn_zenodo_ledger_doi' ) ? sn_zenodo_ledger_doi() : '',
-		'enabled' => function_exists( 'sn_zenodo_is_enabled' ) && sn_zenodo_is_enabled(),
-		'verdict' => function_exists( 'sn_zenodo_token_verdict' ) ? sn_zenodo_token_verdict() : null,
+		'enabled' => sn_zenodo_is_enabled(),
+		'verdict' => sn_zenodo_token_verdict(),
 		'rows'    => $rows,
 		'counts'  => $counts,
 		// (array) false is array( false ), never empty: with no pass on record
@@ -193,9 +193,6 @@ function sn_admin_render_zenodo_section() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	if ( ! function_exists( 'sn_zenodo_ledger' ) ) {
-		return;
-	}
 	$d = sn_zenodo_leaf_data();
 	sn_admin_shell_open();
 
@@ -203,9 +200,7 @@ function sn_admin_render_zenodo_section() {
 
 	// The environment and downloads line forms left for Settings > Accounts
 	// and connections in 2026-11 (inc/admin-forms/settings-accounts-forms.php).
-	if ( function_exists( 'snt_settings_accounts_moved_line' ) ) {
-		snt_settings_accounts_moved_line( 'zenodo' );
-	}
+	snt_settings_accounts_moved_line( 'zenodo' );
 
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-card sn-card--narrow"><input type="hidden" name="tab" value="connections"><input type="hidden" name="sub" value="zenodo">';
 	wp_nonce_field( 'sn_zenodo_deposit_batch' );

@@ -71,7 +71,7 @@ function sn_share_echo_key( $path ) {
 	if ( '' === $path || '/' !== $path[0] ) {
 		return '';
 	}
-	$code = function_exists( 'sn_link_code_from_path' ) ? sn_link_code_from_path( $path ) : '';
+	$code = sn_link_code_from_path( $path );
 	if ( '' !== (string) $code ) {
 		return 'r:' . $code;
 	}

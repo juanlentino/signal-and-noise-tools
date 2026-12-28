@@ -31,10 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function login_defense_memo_html() {
-	if ( ! function_exists( 'sn_hibp_login_notice_html' ) || ! function_exists( 'sn_hibp_login_memo' ) ) {
-		return '';
-	}
-	$url = function_exists( 'get_edit_profile_url' ) ? get_edit_profile_url() . '#password' : '';
+	$url = get_edit_profile_url() . '#password';
 	return \sn_hibp_login_notice_html(
 		\sn_hibp_login_memo( (int) get_current_user_id() ),
 		$url,
@@ -43,15 +40,11 @@ function login_defense_memo_html() {
 }
 
 /**
- * The "Breached passwords" box, or '' when the module is absent (the status
- * box then keeps the row's full width; absent is not zero).
+ * The "Breached passwords" box.
  *
  * @return string
  */
 function login_defense_breach_html() {
-	if ( ! function_exists( 'sn_hibp_surface_data' ) || ! function_exists( 'sn_hibp_health' ) ) {
-		return '';
-	}
 	// ponytail: sn_hibp_surface_data() walks every user (get_users number=-1, one meta read each) per paint, as Site Health does; the ceiling is the user count. A short transient if the site ever grows users.
 	$sd      = \sn_hibp_surface_data();
 	$hv      = \sn_hibp_health( $sd, time() );
@@ -69,6 +62,6 @@ function login_defense_breach_html() {
 		$top = \snt_kit_notice( 'warn', \snt_kit_esc( (string) $hv['summary'] ) );
 	}
 
-	$rows = function_exists( 'sn_hibp_surface_rows' ) ? \sn_hibp_surface_rows( $sd, $hv ) : array();
+	$rows = \sn_hibp_surface_rows( $sd, $hv );
 	return \snt_kit_section( __( 'Breached passwords', 'signal-and-noise-tools' ), $top . \snt_kit_kv( $rows ) );
 }

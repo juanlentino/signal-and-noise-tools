@@ -47,8 +47,8 @@ function tags_params( array $ctx ) {
  * @return array{clusters:array,unused:array,total:int}
  */
 function tags_data() {
-	$clusters = function_exists( 'sn_tag_find_duplicate_clusters' ) ? \sn_tag_find_duplicate_clusters() : array();
-	$unused   = function_exists( 'sn_tag_find_unused' ) ? \sn_tag_find_unused() : array();
+	$clusters = \sn_tag_find_duplicate_clusters();
+	$unused   = \sn_tag_find_unused();
 	return array(
 		'clusters' => is_array( $clusters ) ? $clusters : array(),
 		'unused'   => is_array( $unused ) ? $unused : array(),
@@ -66,7 +66,7 @@ function tags_data() {
 function tags_preview( array $params ) {
 	$from = isset( $params['sn_tag_from'] ) ? array_filter( array_map( 'absint', (array) wp_unslash( $params['sn_tag_from'] ) ) ) : array();
 	$into = isset( $params['sn_tag_into'] ) ? (int) sanitize_text_field( wp_unslash( $params['sn_tag_into'] ) ) : 0;
-	$pv   = function_exists( 'sn_tag_merge_preview' ) ? \sn_tag_merge_preview( $from, $into ) : null;
+	$pv   = \sn_tag_merge_preview( $from, $into );
 	return array( $pv, $from, $into );
 }
 

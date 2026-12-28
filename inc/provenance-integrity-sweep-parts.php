@@ -90,8 +90,8 @@ function sn_prov_integrity_check_note( $post_id, $fetcher, $published_key_ids = 
 	//
 	// An unresolved kind is a GAP, never a drift claim, and never a guessed
 	// URL: the same rule leg (b) already applies to an unreachable twin.
-	$kind       = function_exists( 'sn_prov_subject_kind' ) ? (string) sn_prov_subject_kind( get_post( $post_id ) ) : '';
-	$ledger_dir = function_exists( 'sn_prov_ledger_dir' ) ? sn_prov_ledger_dir( $kind ) : '';
+	$kind       = (string) sn_prov_subject_kind( get_post( $post_id ) );
+	$ledger_dir = sn_prov_ledger_dir( $kind );
 	if ( null !== $anchored && '' !== $uid && '' === $ledger_dir ) {
 		$failures[] = 'subject_kind_unresolved';
 	} elseif ( null !== $anchored && '' !== $uid ) {
@@ -165,7 +165,7 @@ function sn_prov_integrity_run_sweep( $fetcher = null ) {
 	// Same widening the reconcile sweep took in v10.84.0.
 	$ids = get_posts(
 		array(
-			'post_type'      => function_exists( 'sn_prov_subject_post_types' ) ? sn_prov_subject_post_types() : 'post',
+			'post_type'      => sn_prov_subject_post_types(),
 			'post_status'    => 'publish',
 			'posts_per_page' => -1,
 			'fields'         => 'ids',
@@ -180,11 +180,9 @@ function sn_prov_integrity_run_sweep( $fetcher = null ) {
 	// by that meta walked ~25 of them, each returning null below and — until the
 	// count fix in this release — landing in `clean`. Measured live 2026-09-02:
 	// fleet 64 against 38 published Notes.
-	if ( function_exists( 'sn_prov_subject_kind' ) ) {
-		$ids = array_values( array_filter( $ids, static function ( $id ) {
-			return '' !== (string) sn_prov_subject_kind( get_post( (int) $id ) );
-		} ) );
-	}
+	$ids = array_values( array_filter( $ids, static function ( $id ) {
+		return '' !== (string) sn_prov_subject_kind( get_post( (int) $id ) );
+	} ) );
 
 	$state = get_option( SN_PROV_INTEGRITY_OPT );
 	$state = is_array( $state ) ? $state : array();
@@ -280,7 +278,7 @@ function sn_prov_integrity_run_sweep( $fetcher = null ) {
 	// not repair its log: the record has to say which instrument wrote it.
 	$summary = array(
 		'swept_at'    => $now,
-		'corpus'      => array_values( (array) ( function_exists( 'sn_prov_subject_post_types' ) ? sn_prov_subject_post_types() : array( 'post' ) ) ),
+		'corpus'      => array_values( (array) sn_prov_subject_post_types() ),
 		'fleet'       => count( $ids ),
 		'checked'     => count( $batch ),
 		'clean'       => $clean,

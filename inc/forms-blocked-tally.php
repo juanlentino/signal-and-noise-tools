@@ -96,7 +96,7 @@ add_filter(
 	'alltfo_spam_verdict',
 	static function ( $verdict ) {
 		if ( is_array( $verdict ) && ! empty( $verdict['spam'] ) ) {
-			$day = function_exists( 'wp_date' ) ? wp_date( 'Y-m-d' ) : gmdate( 'Y-m-d' );
+			$day = wp_date( 'Y-m-d' );
 			update_option( SNT_FS_TALLY_OPT, snt_fs_tally_add( get_option( SNT_FS_TALLY_OPT, array() ), $verdict['reason'] ?? '', $day ), false );
 		}
 		return $verdict;

@@ -54,10 +54,6 @@ const SNT_SN_VALIDATE_SURFACES = array(
 const SNT_SN_VALIDATE_TEXT_SURFACES = array( 'excerpt', 'meta_description', 'og_card_title', 'note_summary', 'body' );
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/sn-validate', array(
 		'label'               => 'Validate proposed content before writing (consolidated, deterministic)',
 		'description'         => 'Deterministic, model-free validation of proposed content — the verification layer behind the ai-*-suggest tools, not a replacement generator. Every check is either an ERROR (objective rule violation, blocks ready_to_apply), a WARNING (heuristic signal, never blocks), or INFO (evidence for a human judgment call — brand_voice findings are never a score or a verdict). Stateless and side-effect free: call it as many times as needed while iterating on a draft. Zero model calls, ever — every check is a pure read + compute against the corpus (length caps, corpus-wide collision checks, link-graph state, tag vocabulary membership, block-pattern registry). checks:"all" with no proposed content validates the post\'s currently PUBLISHED surfaces instead of erroring. DRAFTING HARNESS: post_id is required, but proposed content does NOT need to belong to that post — pass any existing corpus post_id with compare_against:"none" and the body/tags/excerpt/meta checks evaluate the proposed content entirely on its own terms (no diff against the host post is computed), so content for a post that does not exist yet can be validated before create_draft is ever called. brand_voice REPORTING: its findings are attributed to the text surface they were found on (surface:"body", check:"banned_phrase"/"sentence_length"/"em_dash_count"), never to a "brand_voice" surface; when the pass ran, the literal token "brand_voice" appears in surfaces_checked alongside every text surface it evaluated (even ones with zero findings), and when it was requested but no text surface resolved, a WARNING finding (check:"not_evaluated") says so explicitly — it never silently no-ops. finding_id is content-derived (sha256 of surface + check + the specific content identity) — the same scheme as sn_scan\'s candidate_id — so identical input reruns byte-identical, and a suppressed finding reappears honestly when the content changes.',
@@ -176,13 +172,9 @@ function snt_sn_validate_resolve_surface( $surface, $post, array $proposed ) {
 			//
 			// The route table is NOT re-derived here; sn_seo_description_setting_key()
 			// is its single source, so a fourth route-served Page lands in one place.
-			$route_key = function_exists( 'sn_seo_description_setting_key' )
-				? sn_seo_description_setting_key( $post )
-				: '';
+			$route_key = sn_seo_description_setting_key( $post );
 			if ( '' !== $route_key ) {
-				$v = function_exists( 'sn_seo_description_for_post' )
-					? (string) sn_seo_description_for_post( $post )
-					: '';
+				$v = (string) sn_seo_description_for_post( $post );
 				return '' !== trim( $v ) ? array( 'value' => $v, 'source' => 'published' ) : null;
 			}
 			$v = (string) get_post_meta( $post->ID, '_sn_meta_description', true );
@@ -194,7 +186,7 @@ function snt_sn_validate_resolve_surface( $surface, $post, array $proposed ) {
 			$v = (string) ( $post->post_content ?? '' );
 			return '' !== trim( $v ) ? array( 'value' => $v, 'source' => 'published' ) : null;
 		case 'tags':
-			$names = function_exists( 'snt_corpus_term_names' ) ? snt_corpus_term_names( $post->ID, 'post_tag' ) : array();
+			$names = snt_corpus_term_names( $post->ID, 'post_tag' );
 			return ! empty( $names ) ? array( 'value' => $names, 'source' => 'published' ) : null;
 		default:
 			// note_summary / alt_text / links have no natural published form
@@ -214,7 +206,7 @@ function snt_ability_sn_validate( $input ) {
 	$post_id = (int) ( $input['post_id'] ?? 0 );
 
 	$post      = get_post( $post_id );
-	$status_ok = $post && function_exists( 'snt_corpus_post_type_allowed' ) && defined( 'SNT_CORPUS_STATUSES' )
+	$status_ok = $post && defined( 'SNT_CORPUS_STATUSES' )
 		&& in_array( (string) $post->post_status, SNT_CORPUS_STATUSES, true )
 		&& snt_corpus_post_type_allowed( (string) $post->post_type );
 	if ( ! $status_ok ) {
@@ -407,7 +399,7 @@ function snt_sn_validate_build_diff( $post, array $proposed ) {
 	}
 
 	if ( array_key_exists( 'tags', $proposed ) ) {
-		$published_tags   = function_exists( 'snt_corpus_term_names' ) ? snt_corpus_term_names( $post->ID, 'post_tag' ) : array();
+		$published_tags   = snt_corpus_term_names( $post->ID, 'post_tag' );
 		$diff['tags']      = array( 'published' => $published_tags, 'proposed' => (array) $proposed['tags'] );
 	}
 

@@ -31,7 +31,7 @@ function agent_tools_door_groups( array $slugs ) {
 	foreach ( $slugs as $slug ) {
 		$ability = function_exists( 'sn_mcp_get_ability' ) ? sn_mcp_get_ability( (string) $slug ) : null;
 		$cat     = ( is_object( $ability ) && method_exists( $ability, 'get_category' ) ) ? (string) $ability->get_category() : '';
-		if ( '' !== $cat && function_exists( 'wp_has_ability_category' ) && wp_has_ability_category( $cat ) ) {
+		if ( '' !== $cat && wp_has_ability_category( $cat ) ) {
 			$cat = (string) wp_get_ability_category( $cat )->get_label();
 		}
 		$groups[ $cat ][] = (string) $slug;
@@ -84,7 +84,7 @@ function agent_tools_door_band( $slugs, $kind, $usage = null, $drop = 'signal-no
 		$chips = '';
 		foreach ( $group as $slug ) {
 			$short   = 0 === strpos( $slug, $drop ) ? substr( $slug, strlen( $drop ) ) : $slug;
-			$reading = function_exists( 'sn_admin_mcp_tool_reading' ) ? sn_admin_mcp_tool_reading( $slug, $usage ) : null;
+			$reading = sn_admin_mcp_tool_reading( $slug, $usage );
 			$chips  .= null === $reading ? \snt_kit_chip( $short ) : \snt_kit_chip( $short . ' · ' . $reading['text'], $reading['kind'] );
 			if ( null !== $reading && '' !== (string) ( $reading['reason'] ?? '' ) ) {
 				++$tally['unmeasured'];
@@ -150,7 +150,7 @@ function agent_tools_door_fold( $heading, $before, array $band, $after = '' ) {
  * @return string
  */
 function agent_tools_door_native_html( $slugs, $usage = null ) {
-	$url    = ( function_exists( 'rest_url' ) && function_exists( 'sn_mcp_namespace' ) ) ? (string) rest_url( sn_mcp_namespace() . '/mcp' ) : '';
+	$url    = function_exists( 'rest_url' ) ? (string) rest_url( sn_mcp_namespace() . '/mcp' ) : '';
 	$before = '<p class="snt-prose">' . sprintf( /* translators: %s: manage_options, as <os-code>. */ \snt_kit_esc( __( 'A dependency-free JSON-RPC 2.0 endpoint this plugin hand-rolls. Every call needs a WordPress login with the %s capability, and this door’s tool list is the whole surface: nothing outside it is reachable, even by request. Binding an Application Password to it in Settings › AI is optional and limits that one password to this door and its tools.', 'signal-and-noise-tools' ) ), \snt_kit_code( 'manage_options', false ) ) . '</p>'
 		. '<p>' . \snt_kit_code( 'POST ' . $url, false ) . ' ' . \snt_kit_badge( 'ok', __( 'read-only', 'signal-and-noise-tools' ) ) . '</p>'
 		. ( null === $slugs ? '<p class="snt-prose">' . \snt_kit_esc( __( 'The read-door allowlist is not readable here (its reader is not loaded), so this door’s tools are not listed.', 'signal-and-noise-tools' ) ) . '</p>' : '' );
@@ -168,7 +168,7 @@ function agent_tools_door_native_html( $slugs, $usage = null ) {
  * @return string
  */
 function agent_tools_door_native_write_html( $slugs, $read_slugs, $usage = null ) {
-	$url    = ( function_exists( 'rest_url' ) && function_exists( 'sn_mcp_namespace' ) ) ? (string) rest_url( sn_mcp_namespace() . '/mcp-rw' ) : '';
+	$url    = function_exists( 'rest_url' ) ? (string) rest_url( sn_mcp_namespace() . '/mcp-rw' ) : '';
 	$before = '<p class="snt-prose">' . sprintf( /* translators: %s: manage_options, as <os-code>. */ \snt_kit_esc( __( 'The exact same JSON-RPC 2.0 server and the same %s capability as the read door, with its own Application Password, the one bound to this door in Settings › AI. That password works only on this door and its tools, so the read door needs a different one. What changes is the surface: most tools here can modify your content (posts, postmeta, taxonomy terms, scheduled cron events, cached files); some spend the AI budget configured on this site, and the Jev passes spend TypeSafe credit.', 'signal-and-noise-tools' ) ), \snt_kit_code( 'manage_options', false ) ) . '</p>'
 		. '<p>' . \snt_kit_code( 'POST ' . $url, false ) . ' ' . \snt_kit_badge( 'warn', __( 'read-write', 'signal-and-noise-tools' ) ) . '</p>'
 		. ( null === $slugs ? '<p class="snt-prose">' . \snt_kit_esc( __( 'The write-door allowlist is not readable here (its reader is not loaded), so this door’s tools are not listed.', 'signal-and-noise-tools' ) ) . '</p>' : '' );
@@ -176,7 +176,7 @@ function agent_tools_door_native_write_html( $slugs, $read_slugs, $usage = null 
 		. agent_tools_withheld_html();
 	$band = null === $slugs ? array() : agent_tools_door_band( $slugs, __( 'read-write', 'signal-and-noise-tools' ), $usage );
 	// Review on #2022: the withheld table is inside the fold, so its count rides the closed summary, as on the classic page.
-	$held = function_exists( 'sn_admin_mcp_withheld_slug_data' ) ? count( sn_admin_mcp_withheld_slug_data() ) : 0;
+	$held = count( sn_admin_mcp_withheld_slug_data() );
 	if ( array() !== $band && $held > 0 ) {
 		/* translators: %s: abilities withheld from the write door. */
 		$band['summary'] .= ' ' . sprintf( _n( '%s ability withheld from this door.', '%s abilities withheld from this door.', $held, 'signal-and-noise-tools' ), number_format_i18n( $held ) );
@@ -209,9 +209,6 @@ function agent_tools_door_remote_html( $slugs, $usage = null ) {
  * @return string
  */
 function agent_tools_withheld_html() {
-	if ( ! function_exists( 'sn_admin_mcp_withheld_slug_data' ) ) {
-		return '';
-	}
 	$rows  = array();
 	$never = 0;
 	foreach ( sn_admin_mcp_withheld_slug_data() as $slug => $info ) {

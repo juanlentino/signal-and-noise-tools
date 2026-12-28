@@ -31,7 +31,7 @@ function snt_ability_perm_remote_indexing_requests() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) || ! function_exists( 'snt_search_console_abilities' ) ) {
+	if ( ! function_exists( 'snt_search_console_abilities' ) ) {
 		return;
 	}
 	/* ── v13.61.0 — measurement weave Phase 4: two Search Console twins.

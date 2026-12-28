@@ -37,7 +37,7 @@ function paint_chrome_empty( array $ctx ) {
 		__( 'Analytics', 'signal-and-noise-tools' ),
 		__( "Analytics isn't receiving data yet. Add your Cloudflare read credentials below to connect the dashboard. You can also set SN_CF_ANALYTICS_TOKEN / SN_CF_ACCOUNT_ID in wp-config.php (see Cloudflare Worker setup below).", 'signal-and-noise-tools' )
 	);
-	$url = function_exists( 'snt_analytics_settings_url' ) ? snt_analytics_settings_url() : '';
+	$url = snt_analytics_settings_url();
 	if ( '' !== (string) $url ) {
 		// cta_primary: the page's ONLY action while unconfigured keeps the
 		// classic's button-primary weight (house convention: routine dormant
@@ -60,9 +60,6 @@ function paint_chrome_empty( array $ctx ) {
  */
 function paint_chrome_error( array $ctx ) {
 	unset( $ctx );
-	if ( ! function_exists( 'snt_analytics_render_error_data' ) ) {
-		return '';
-	}
 	$data = snt_analytics_render_error_data();
 	if ( null === $data ) {
 		return '';

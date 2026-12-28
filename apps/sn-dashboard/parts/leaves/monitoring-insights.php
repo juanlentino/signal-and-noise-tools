@@ -47,11 +47,8 @@ function insights_pair( $left, $right ) {
  */
 function paint_monitoring_insights( array $ctx ) {
 	unset( $ctx );
-	if ( ! function_exists( 'snt_insights_last_scan' ) ) {
-		return \snt_kit_empty( __( 'Insights is not available.', 'signal-and-noise-tools' ) );
-	}
 	$last     = snt_insights_last_scan();
-	$ai_ready = function_exists( 'snt_ai_is_available' ) && snt_ai_is_available();
+	$ai_ready = snt_ai_is_available();
 
 	// 2026-10-16 leaf anatomy (docs/kit-leaf-anatomy.md): the leaf opens on
 	// its working row; the intro prose closes the Run Analysis card as a How

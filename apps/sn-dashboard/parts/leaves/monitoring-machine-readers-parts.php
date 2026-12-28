@@ -27,22 +27,22 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array<string,mixed>
  */
 function machine_readers_data( $reread = false ) {
-	$result = function_exists( '\snt_mr_fetch' ) ? \snt_mr_fetch( 30 ) : array( 'ok' => false, 'rows' => array() );
+	$result = \snt_mr_fetch( 30 );
 
 	// Re-read now drops the 15-minute cache first (2026-10-12 audit: the box
 	// said "purge caches to read it now", and no purge clears this transient).
 	if ( $reread ) {
 		\delete_transient( 'sn_mr_sensor_info' );
 	}
-	$info   = function_exists( '\snt_mr_sensor_info' ) ? \snt_mr_sensor_info() : null;
-	$status = function_exists( '\snt_mr_crawler_list_status' ) ? \snt_mr_crawler_list_status() : null;
+	$info   = \snt_mr_sensor_info();
+	$status = \snt_mr_crawler_list_status();
 
 	return array(
 		'result'       => $result,
 		'info'         => $info,
 		'status'       => $status,
 		'token_locked' => defined( 'SN_MR_READ_TOKEN' ) && '' !== (string) SN_MR_READ_TOKEN,
-		'has_token'    => function_exists( '\sn_setting' ) && '' !== (string) \sn_setting( 'machine_readers.read_token', '' ),
+		'has_token'    => '' !== (string) \sn_setting( 'machine_readers.read_token', '' ),
 	);
 }
 
@@ -83,9 +83,9 @@ function machine_readers_pills_html( array $pills, $door_html = '' ) {
  * @return string
  */
 function machine_readers_edge_readout_html( $info ) {
-	$rows = function_exists( '\snt_mr_edge_readout' ) ? \snt_mr_edge_readout( $info ) : null;
+	$rows = \snt_mr_edge_readout( $info );
 	if ( null === $rows ) {
-		$out = \snt_kit_notice( 'warn', \snt_kit_esc( function_exists( '\snt_mr_edge_not_read' ) ? \snt_mr_edge_not_read() : __( 'Not read.', 'signal-and-noise-tools' ) ) );
+		$out = \snt_kit_notice( 'warn', \snt_kit_esc( \snt_mr_edge_not_read() ) );
 	} else {
 		$kv = array();
 		foreach ( $rows as $row ) {

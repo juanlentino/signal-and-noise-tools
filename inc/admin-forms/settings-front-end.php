@@ -104,8 +104,6 @@ function snt_speculative_loading_render_form() {
  * @return void
  */
 function sn_admin_render_settings_front_end_section() {
-	if ( function_exists( 'sn_admin_render_front_end_form' ) ) {
-		sn_admin_render_front_end_form();
-	}
+	sn_admin_render_front_end_form();
 	snt_speculative_loading_render_form();
 }

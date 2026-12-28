@@ -37,6 +37,6 @@ function snt_feed_utm_url( $url ) {
 add_filter(
 	'the_permalink_rss',
 	static function ( $url ) {
-		return ( function_exists( 'is_comment_feed' ) && is_comment_feed() ) ? $url : snt_feed_utm_url( $url );
+		return is_comment_feed() ? $url : snt_feed_utm_url( $url );
 	}
 );

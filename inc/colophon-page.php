@@ -180,10 +180,7 @@ function sn_colophon_version_link( $text, $url ) {
  * @return string
  */
 function sn_colophon_maturity_url() {
-	if ( function_exists( 'sn_maturity_index_resolve_url' ) ) {
-		return sn_maturity_index_resolve_url( 'maturity' );
-	}
-	return '';
+	return sn_maturity_index_resolve_url( 'maturity' );
 }
 
 /**
@@ -198,11 +195,11 @@ function sn_colophon_links() {
 	// /workflow is how the AI credit works in practice; linked only while it is
 	// published (the module withdraws it to draft when nothing public is left).
 	// By full path: a child page elsewhere with the same slug is not /workflow.
-	$wf_page      = function_exists( 'get_page_by_path' ) ? get_page_by_path( 'workflow' ) : null;
+	$wf_page      = get_page_by_path( 'workflow' );
 	$workflow_url = $wf_page && 'publish' === ( $wf_page->post_status ?? '' ) ? (string) get_permalink( $wf_page ) : '';
 	return array(
 		'tooling' => array( array( 'Signal & Noise Tools', $urls['plugin_repo'], true, '' ) ),
-		'records' => array( array( 'Verify a Note', function_exists( 'home_url' ) ? home_url( '/verify' ) : '', false, '' ) ),
+		'records' => array( array( 'Verify a Note', home_url( '/verify' ), false, '' ) ),
 		'trust'   => array( array( 'maturity index', sn_colophon_maturity_url(), false, '' ) ),
 		// Screen-reader-only context for link lists. A suffix, never an aria-label:
 		// the accessible name must start with the visible words (WCAG 2.5.3).
@@ -275,7 +272,7 @@ function sn_colophon_shortcode( $atts = array() ) {
 	$repo  = '' !== $urls['theme_repo']
 		? '<a href="' . esc_url( $urls['theme_repo'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'public on GitHub', 'signal-and-noise-tools' ) . sn_colophon_new_tab_note() . '</a>'
 		: esc_html__( 'public on GitHub', 'signal-and-noise-tools' );
-	if ( function_exists( 'sn_colophon_enqueue' ) && function_exists( 'wp_enqueue_style' ) ) {
+	if ( function_exists( 'sn_colophon_enqueue' ) ) {
 		sn_colophon_enqueue(); // Already in the head when the page carries the shortcode; a no-op then.
 	}
 	$out = '<div class="sn-colophon"><div class="sn-colophon-head">'
