@@ -12,6 +12,8 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+## [2026.12.24] - 2026-12-28 — Credentials carry the publish date their record signed, and the commands on /verify/ can be copied
+
 ### Changed
 - **Settings › Analytics: the explanations use the full width of their card,** as on Measurement › Analytics.
 - **The Cron tab keeps the row of an unscheduled event for five seconds,** so its result can be read before the row leaves.
@@ -28,26 +30,4 @@ adds a bullet below. A release is a separate, deliberate act:
 - **Analytics, Posts: the column header the keyboard is on has an outline.**
 - **The stored reads survive an answer with no rows.** When Analytics Engine answers the nightly or hourly read with no rows at all and days of that window already hold reads, nothing from that answer is stored and the log names those days; a day not stored yet stays not measured. A quiet day beside a day with rows, or with no reads stored in the window, is still recorded as measured with none.
 - **The "Cutover check" line of the SN Systems card asks for a look whenever the stored verdict is not ok or holds no proven events,** the same rule as its watch.
-
-## [2026.12.23] - 2026-12-27 — /verify/ follows the theme's design, and link and keyword suggestions are back in the post editor
-
-### Added
-- **"Suggest keywords" and "Suggest links" are back in the post editor,** in the Signal & Noise panel. "Suggest keywords" lists words from the saved text. Choosing one fills the Focus keyword field, and it is stored when you save the post. "Suggest links" lists related notes that a published note does not link to yet, with the tags they share, a score and a button that copies the link. Both run only when pressed, and a press makes no AI call.
-- **The `link-candidates` ability also returns the tags** that two notes share.
-
-### Changed
-- **`/verify/` follows the theme's design.** Its colors, fonts, lines, corners, letter case, label weights and small text come from the theme's design files and the saved look, so a redesign reaches this page too. With today's look its design stays the same, apart from the colors and focus rings named under Fixed.
-- **The share images of notes and pages take their four colors from the theme's design files:** ground, title, quiet text and accent. Today's images stay the same. After a redesign, an image shows the new colors once it is drawn again.
-- **The résumé pages (`/resume/` and `/cv/`) take their title size, line heights, summary size and capitals from the theme's design.** Each page takes them the next time the plugin writes it: publishing the résumé, making its PDF or applying the Spanish text. A save in the editor does not. They look the same as before. The stored titles are then in normal case, and the design prints them in capitals, so machine text such as `/resume.json` reads "Resume" instead of "RESUME".
-- **The Colophon names the fonts the theme uses,** so the sentence stays true after a redesign. It reads the same today.
-
-### Removed
-- **Support for The SEO Framework.** That plugin left the site in May 2026. Pages, structured data, sitemaps and redirects answer as before.
-
-### Fixed
-- **An edit no longer publishes a scheduled post by accident.** When a post's scheduled time has passed or is less than a minute away, the Apply buttons on Health, Pattern Adoption and Block Migrations, the editors for Now, Uses, Workflow and Resume, and the agent tools behind them change nothing and leave it scheduled. A plain sentence says why and what to do.
-- **The roadmap board fits narrow windows.** On `/maturity/roadmap/`, the board was cut at the right edge in windows between about 820 and 970 pixels wide, and in wider ones with larger text. Its columns now stack before that happens.
-- **Red text on `/verify/` is easier to read in dark mode:** the stamp of a failed check, the link in the facts box, the tag of a source that disagrees, and the removed words and their version label in Compare versions. The frames of the stamp, the tag and the label follow. The footer links and the hash links in the proof walk are easier to read under the pointer, and the link in the facts box turns to the text color there.
-- **Keyboard focus on `/verify/` is easy to see, light and dark.** Every stop of the Tab key has a clear ring, including the open panel, which had none.
-- **A confirmed note no longer shows an old number of Bitcoin confirmations.** Its anchor proof in the S&N app, and in the `note-dossier` answer for agents, names the block alone. Notes still waiting keep their count.
 
