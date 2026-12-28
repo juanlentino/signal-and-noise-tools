@@ -41,6 +41,7 @@ $GLOBALS['stored'] = array();
 $cut = static fn( $k, $limit ) => is_array( $GLOBALS['stored'][ $k ] ?? null ) ? array_slice( $GLOBALS['stored'][ $k ], 0, $limit ) : ( $GLOBALS['stored'][ $k ] ?? null );
 function sn_analytics_top_events( $f, $t, $l = 25 ) { return $GLOBALS['cut']( 'events', $l ); }
 function sn_analytics_top_paths( $f, $t, $c = 'human', $l = 25 ) { return $GLOBALS['cut']( 'paths', $l ); }
+function sn_analytics_range_totals( $f, $t, $c = 'human' ) { return array( 'viewless_visits' => $GLOBALS['viewless'][ $c ] ?? null ); }
 function sn_analytics_top_dimension( $d, $f, $t, $c = 'human', $l = 25 ) { return $GLOBALS['cut']( $d, $l ); }
 function sn_analytics_top_entry_pages( $f, $t, $l = 25 ) { return $GLOBALS['cut']( 'entry', $l ); }
 function sn_analytics_top_exit_pages( $f, $t, $l = 25 ) { return $GLOBALS['cut']( 'exit', $l ); }
@@ -90,6 +91,8 @@ $r = snt_ability_get_analytics_top_content( array( 'days' => 7, 'limit' => 5 ) )
 ok( array( '(unmatched)', '/notes/a', '/', '/r/ab12' ) === array_column( $r['pages'], 'path' ), 'a page and a coded resume link keep their address; every other path reads (unmatched), in one row' );
 ok( array( 'path' => '(unmatched)', 'views' => 80, 'visits' => 8, 'scroll_avg' => 17.5, 'time_avg' => 175.0, 'impressions' => null, 'position' => null ) === $r['pages'][0], 'that row adds the counts, averages scroll and time over the views, and has no search figures' );
 ok( array( 'path' => '/notes/a', 'views' => 50, 'visits' => 40, 'scroll_avg' => 71.23, 'time_avg' => 5000.0, 'impressions' => 90, 'position' => 3.1 ) === $r['pages'][1], 'a page\'s own row is what it was, search figures included' );
+$GLOBALS['viewless'] = array( 'human' => 22, 'bot' => 0 );
+ok( array( 22, 0, null ) === array_map( static fn( $c ) => snt_ability_get_analytics_top_content( array( 'days' => 7, 'class' => $c ) )['viewless_visits'] ?? null, array( 'human', 'bot', 'suspect' ) ), 'the visits without a page view are said once, apart from the pages: the summary\'s own figure for the class asked for, null when it is not known' );
 $r = snt_ability_get_analytics_top_content( array( 'days' => 7, 'limit' => 2 ) );
 ok( array( '(unmatched)', '/notes/a' ) === array_column( $r['pages'], 'path' ) && 80 === $r['pages'][0]['views'], 'the limit counts folded rows' );
 $GLOBALS['stored']['paths'] = array( $pg( '/Notes/A', 50, 40 ), $pg( '/notes/b', 3, 2 ), $pg( '/NOTES/B', 1, 1 ) );

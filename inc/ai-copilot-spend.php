@@ -65,8 +65,8 @@ define( 'SN_AI_OTHER_UNPRICED_OPT', 'sn_ai_other_unpriced_month' );
 /**
  * Fold one figure into this month's bucket of a YYYY-MM option, pruned to
  * SN_AI_SPEND_MONTHS. A float delta keeps a rounded float; an int delta keeps
- * an int count. A damaged option is rebuilt from scratch. No-op when
- * snt_ai_spend_stored() has no list to add to.
+ * an int count. A damaged option is rebuilt from scratch. No copy in hand is
+ * passed on: a stored month must not get smaller.
  *
  * @param string    $opt   Option name.
  * @param int|float $delta What this call adds.
@@ -74,19 +74,7 @@ define( 'SN_AI_OTHER_UNPRICED_OPT', 'sn_ai_other_unpriced_month' );
  * @since 17.4.4
  */
 function snt_ai_copilot_bump_month( $opt, $delta ) {
-	wp_cache_delete( $opt, 'options' ); // The copy from before the call: the reader may fall back on it, and a stored month must not get smaller.
-	$roll = snt_ai_spend_stored( $opt );
-	if ( null === $roll ) {
-		return;
-	}
-	$key          = snt_ai_spend_month_key();
-	$cur          = $roll[ $key ] ?? 0;
-	$roll[ $key ] = is_int( $delta ) ? (int) $cur + $delta : round( (float) $cur + $delta, 6 );
-	if ( count( $roll ) > SN_AI_SPEND_MONTHS ) {
-		ksort( $roll );
-		$roll = array_slice( $roll, -SN_AI_SPEND_MONTHS, null, true );
-	}
-	update_option( $opt, $roll, false );
+	snt_ai_spend_add( $opt, static fn( $cur ) => is_int( $delta ) ? (int) $cur + $delta : round( (float) $cur + $delta, 6 ) );
 }
 
 /**

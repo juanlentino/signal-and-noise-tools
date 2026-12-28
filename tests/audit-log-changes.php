@@ -38,19 +38,20 @@ function wp_next_scheduled() { return true; }
 function do_action() {}
 function __( $s, $d = null ) { return $s; }
 
+$GLOBALS['timestart'] = microtime( true ); // core's request start; the accounts of this request register in that same second.
+
 // Users: alice (admin, signed in), bob (editor, old), newbie (registered this request), ghost (no role, old).
 $GLOBALS['__users'] = array(
 	1 => (object) array( 'ID' => 1, 'user_login' => 'alice', 'user_email' => 'alice@example.test', 'roles' => array( 'administrator' ), 'user_registered' => '2020-01-01 00:00:00' ),
 	2 => (object) array( 'ID' => 2, 'user_login' => 'bob', 'user_email' => 'bob-new@example.test', 'roles' => array( 'editor' ), 'user_registered' => '2021-01-01 00:00:00' ),
-	3 => (object) array( 'ID' => 3, 'user_login' => 'newbie', 'user_email' => 'n@example.test', 'roles' => array( 'administrator' ), 'user_registered' => gmdate( 'Y-m-d H:i:s' ) ),
+	3 => (object) array( 'ID' => 3, 'user_login' => 'newbie', 'user_email' => 'n@example.test', 'roles' => array( 'administrator' ), 'user_registered' => gmdate( 'Y-m-d H:i:s', (int) $GLOBALS['timestart'] ) ),
 	4 => (object) array( 'ID' => 4, 'user_login' => 'ghost', 'user_email' => 'g@example.test', 'roles' => array(), 'user_registered' => '2019-01-01 00:00:00' ),
-	5 => (object) array( 'ID' => 5, 'user_login' => 'sub', 'user_email' => 's@example.test', 'roles' => array( 'subscriber' ), 'user_registered' => gmdate( 'Y-m-d H:i:s' ) ),
+	5 => (object) array( 'ID' => 5, 'user_login' => 'sub', 'user_email' => 's@example.test', 'roles' => array( 'subscriber' ), 'user_registered' => gmdate( 'Y-m-d H:i:s', (int) $GLOBALS['timestart'] ) ),
 );
 $GLOBALS['__current'] = 1;
 function get_userdata( $id ) { return $GLOBALS['__users'][ (int) $id ] ?? false; }
 function wp_get_current_user() { return $GLOBALS['__users'][ $GLOBALS['__current'] ] ?? (object) array( 'ID' => 0, 'user_login' => '' ); }
 $_SERVER['REMOTE_ADDR']  = '203.0.113.9';
-$GLOBALS['timestart']    = microtime( true ); // core's request start
 
 require dirname( __DIR__ ) . '/inc/audit-log.php';
 

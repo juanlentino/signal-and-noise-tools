@@ -34,6 +34,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_has_password().
+
 // v10.6.1 — the voice fix. The reader is scanning a results page with no
 // context beyond the title: the description states what is true in the
 // essay, never what the essay "will do" for the reader, and never refers
@@ -104,7 +106,7 @@ function snt_ai_meta_desc_impl( $post_id, $focus_keyword = '' ) {
 	$existing_excerpt = '';
 	if ( function_exists( 'get_post' ) ) {
 		$post             = get_post( $post_id );
-		$existing_excerpt = $post && '' === (string) ( $post->post_password ?? '' ) ? trim( (string) $post->post_excerpt ) : '';
+		$existing_excerpt = $post && ! sn_post_has_password( $post ) ? trim( (string) $post->post_excerpt ) : '';
 	}
 	if ( '' !== $existing_excerpt ) {
 		$context .= 'EXISTING EXCERPT (do not open with the same words): ' . $existing_excerpt . "\n\n";

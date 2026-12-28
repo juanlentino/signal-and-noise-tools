@@ -3,7 +3,8 @@
  * Guard: a path spike is about a REAL page, and its mail says how much of the
  * path's traffic the beacon bot-signal score marks likely automated (inferred,
  * shown only, never subtracted).
- * The watch's note names what fired: a path in it is printed cleaned.
+ * The watch's note names what fired: one of the site's own addresses in it is
+ * printed as stored, any other path cleaned.
  *
  * 2026-10-18: alerts_fired went ripe on a spike for /zz-sweep-missing-7f3a/,
  * a 404 the owner's own automated sweep had walked. Breaks already had to be
@@ -19,9 +20,15 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m
 
 $GLOBALS['ids'] = array( '/notes/a/' => 11 );
 function apply_filters( $h, $v ) { return $v; }
+function add_filter() {}
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function url_to_postid( $u ) { return $GLOBALS['ids'][ substr( $u, 20 ) ] ?? 0; }
 function get_post_status( $id ) { return 'publish'; }
+// The site's own addresses: one published note, no tags.
+function get_posts() { return array( '/notes/0a1b2c3d4e5f6a7b/' ); }
+function get_permalink( $p ) { return home_url( $p ); }
+function get_terms() { return array(); }
+function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 // Analytics Engine, stubbed: the SQL each read sent, and the rows it answers.
 $GLOBALS['sql'] = array(); $GLOBALS['ae'] = array(); $GLOBALS['ae_fail'] = false;
 function add_action() {}
@@ -31,6 +38,8 @@ require __DIR__ . '/../inc/analytics-bot-signals.php';
 require __DIR__ . '/../inc/alerts.php';
 require __DIR__ . '/../inc/alerts-cron.php';
 require __DIR__ . '/../inc/alerts-automated.php';
+require __DIR__ . '/../inc/analytics-derive.php';
+require __DIR__ . '/../inc/link-codes.php'; // the watch's note asks what the site serves.
 require __DIR__ . '/../inc/alerts-watch.php';
 
 $T    = snt_alerts_thresholds();
@@ -74,6 +83,10 @@ $held = static fn( $k ) => snt_watch_ripe_alerts( array(), $now, array( 'sent' =
 foreach ( array( 'spike_site||2026-10-18', 'cache|everything|2026-10-18 10:00:00', 'cache|12 urls|2026-10-18 10:00:00', 'spike|/notes/a/|2026-10-18', 'break|/|2026-10-18', 'hn_new||hn42' ) as $k ) {
 	ok( str_starts_with( $sent( $k )['note'], "mailed in the last 24 hours: $k; " ), "$k prints as it is" );
 }
+foreach ( array( 'spike|/notes/0a1b2c3d4e5f6a7b/|2026-10-18', 'break|/notes/0a1b2c3d4e5f6a7b|2026-10-18', 'hn_new|/r/abcd1234|hn42' ) as $k ) {
+	ok( str_starts_with( $sent( $k )['note'], "mailed in the last 24 hours: $k; " ), "$k is the site's own address, so its name stays" );
+}
+ok( str_starts_with( $sent( 'spike|/notes/9f8e7d6c5b4a3f2e/|2026-10-18' )['note'], 'mailed in the last 24 hours: spike|/notes/{hash}/|2026-10-18; ' ), 'a name of the same shape that is no page is cleaned' );
 $k = 'hn_new|/two words, and a comma/reader@example.test/5551234567/|hn42';
 ok( str_starts_with( $sent( $k )['note'], 'mailed in the last 24 hours: hn_new|/{text}/{email}/{number}/|hn42; ' ), "a story's address prints cleaned, its kind and its story as they are" );
 ok( str_starts_with( $held( $k )['note'], 'fired but NOT mailed (wp_mail returned false): hn_new|/{text}/{email}/{number}/|hn42; ' ), 'and the same when the mail did not leave' );

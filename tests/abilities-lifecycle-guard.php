@@ -1,16 +1,16 @@
 <?php
 /**
- * Standalone tests for inc/abilities-lifecycle-guard.php — the WP 7.1
- * forward-compat layer that attaches our MCP-door policy (rw kill switch,
+ * Standalone tests for inc/abilities-lifecycle-guard.php, the layer that
+ * attaches our MCP-door policy (rw kill switch,
  * telemetry, rw audit) to core's ability-execution lifecycle filters
  * (wp_pre_execute_ability / wp_ability_permission_result /
- * wp_ability_execute_result). Pre-7.1 those hooks never fire, so the guard
- * must be a pure no-op there; these tests exercise the handlers directly.
+ * wp_ability_execute_result). Core fires those hooks since 7.1; these tests
+ * exercise the handlers directly.
  *
  * THE ASSERTION THAT MATTERS MOST here is section 1's second half: every hook
  * the guard registers must be a MEMBER of the set 7.1 actually ships. From
- * v10.38.0 until this fix the guard registered `wp_ability_invoked`, a hook
- * that exists in no WordPress release, and this suite passed anyway — it
+ * v10.38.0 until this fix the guard registered `wp_ability_invoked` from
+ * pre-release information, and this suite passed anyway: it
  * asserted only that we had registered the name we had decided to register.
  * A handler on a
  * non-existent hook is indistinguishable from a handler on a not-yet-shipped

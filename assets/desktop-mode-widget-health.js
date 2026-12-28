@@ -356,7 +356,7 @@
 	function readAnalytics2( a, tally ) {
 		if ( ! a || a.bad ) {
 			lookAt( tally, 'Cutover check' );
-			return { rows: [ { label: 'Cutover check', value: 'legacy write stopped on a bad verdict', tone: WARN_FG } ] };
+			return { rows: [ { label: 'Cutover check', value: 'needs a look · ' + ( a && a.ok ? 'custom-event reads use' : 'every read uses' ) + ' the old dataset', tone: WARN_FG } ] };
 		}
 		// "clean since Oct 7 · last exact day Oct 8" (2026-10-10): a count of
 		// days read as if every day since were checked, but a sampled day is

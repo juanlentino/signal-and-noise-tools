@@ -31,6 +31,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_has_password().
+
 // Composes from the shared SNT_AI_ALT_BASE_RULES (owned by the primary
 // inc/ai-alt-text-suggest.php, which loads first) + this surface's own framing:
 // the image is an inline <img> referenced by URL with no attachment record, so
@@ -152,7 +154,7 @@ function snt_ai_alt_inline_suggest_impl( $post_id, $image_src ) {
 	$image_src = (string) $image_src;
 
 	$post = get_post( $post_id );
-	if ( ! $post || '' !== (string) ( $post->post_password ?? '' ) ) {
+	if ( ! $post || sn_post_has_password( $post ) ) {
 		return new WP_Error( 'snt_ai_post_not_found', __( 'Post not found, or it has a password: that text is not sent to the AI.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 	}
 

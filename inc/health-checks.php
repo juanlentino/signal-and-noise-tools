@@ -95,7 +95,7 @@ const SNT_AI_DRIFT_SYSTEM = "You are an editor evaluating whether time-relative 
 	"- Output JSON only. No markdown, no preamble.";
 
 /**
- * Run all 4 checks and cache the combined result. Returns the array
+ * Run every check and store the combined result. Returns the array
  * regardless of cache state (callers wanting the cached version
  * should sn_health_last_scan() instead).
  */
@@ -315,7 +315,7 @@ require_once __DIR__ . '/health-check-theme-presets.php';
 require_once __DIR__ . '/health-check-analytics-ingest.php';
 
 /**
- * Common per-check result envelope used by 2-4.
+ * The common result envelope of one check.
  */
 function sn_health_pack_check( $label, $findings, $fix_hint = '', $skipped = null ) {
 	return array(

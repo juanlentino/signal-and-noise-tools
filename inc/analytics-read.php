@@ -32,6 +32,10 @@ const SN_ANALYTICS_EXACT_SINCE_OPT = 'sn_analytics_exact_metrics_since';
 /**
  * Top pages over [$from,$to] for one class, with views-weighted scroll/time.
  *
+ * `visits` are the visitor-days with a page view on that page. A stored day
+ * without that figure (pageview_visits NULL) counts all its visitor-days.
+ * A path with no view and no such visit in the window is not listed.
+ *
  * @return array<int, array{path:string, views:int, visits:int, scroll_avg:float, time_avg:float}>
  */
 function sn_analytics_top_paths( $from, $to, $class = 'human', $limit = 25 ) {
@@ -51,12 +55,13 @@ function sn_analytics_top_paths( $from, $to, $class = 'human', $limit = 25 ) {
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $path_expr is a constant expression over a literal column name; no input reaches it.
 		"SELECT {$path_expr} AS path,
 		        SUM(views)  AS views,
-		        SUM(visits) AS visits,
+		        SUM(COALESCE(pageview_visits, visits)) AS visits,
 		        SUM(scroll_avg * views) / NULLIF(SUM(views), 0) AS scroll_avg,
 		        SUM(time_avg  * views) / NULLIF(SUM(views), 0) AS time_avg
 		 FROM {$table}
 		 WHERE day >= %s AND day <= %s AND class = %s
 		 GROUP BY {$path_expr}
+		 HAVING SUM(views) > 0 OR SUM(COALESCE(pageview_visits, visits)) > 0
 		 ORDER BY views DESC
 		 LIMIT %d",
 		(string) $from,

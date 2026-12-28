@@ -7,8 +7,8 @@
  *
  * This layer has no registry and no dispatch map — other modules call these
  * functions DIRECTLY, so the public surface is the contract.
- * tests/ai-bootstrap-surface-coverage.php pins all 21 declarations, the eight
- * SN_AI_* constants, the two load-time route registrations, and the single
+ * tests/ai-bootstrap-surface-coverage.php pins the layer's declaration count,
+ * the SN_AI_* constants, the two load-time route registrations, and the single
  * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
  * rather than a silent behaviour change.
  *

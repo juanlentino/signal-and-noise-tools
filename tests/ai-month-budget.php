@@ -31,14 +31,14 @@ function __( $s, $d = null ) { return $s; }
 // the names core takes for absent, among them one whose read did not answer.
 $GLOBALS['__db'] = $GLOBALS['__copy'] = $GLOBALS['__absent'] = array();
 $GLOBALS['wpdb'] = new class() {
-	public $options = 'wp_options', $last_error = '', $reads = 0, $missed = 0, $silent = array(), $says = 'no answer';
+	public $options = 'wp_options', $last_error = '', $reads = 0, $missed = 0, $silent = array(), $says = 'no answer', $gives = false;
 	private $value;
 	public function prepare( $sql, $name ) { return str_replace( '%s', "'$name'", $sql ); }
 	/** The reads at the positions in $silent get no answer. */
 	public function query( $sql ) {
 		$this->last_error = '';
 		$this->value      = null;
-		if ( in_array( ++$this->reads, $this->silent, true ) ) { ++$this->missed; $this->last_error = $this->says; return false; }
+		if ( in_array( ++$this->reads, $this->silent, true ) ) { ++$this->missed; $this->last_error = $this->says; return $this->gives; }
 		preg_match( "/^SELECT option_value FROM wp_options WHERE option_name = '(\\w+)' LIMIT 1$/", $sql, $m );
 		if ( ! array_key_exists( $m[1], $GLOBALS['__db'] ) ) { return 0; }
 		$v           = $GLOBALS['__db'][ $m[1] ];
@@ -200,6 +200,12 @@ $from( 'cold' );
 ok( $stored === $call( range( 1, 99 ) ), 'no read has an answer and there is no copy: nothing is written' );
 $from( 'cold' );
 ok( $stored === $call( range( 1, 99 ), '' ), 'a connection that is gone names no error: nothing is written then either' );
+$wpdb->gives = 0; // No rows, and an error beside them.
+$from( 'cold' );
+ok( $stored === $call( range( 1, 99 ) ), 'an answer of no rows that comes with an error is no answer: nothing is written' );
+$from( 'warm' );
+ok( $added( $call( range( 1, 99 ) ), $stored ), 'and with a copy in hand the cost is added to the copy' );
+$wpdb->gives = false;
 $bad = array();
 foreach ( range( 1, 4 ) as $i ) {
 	$from( 'warm' );

@@ -2,8 +2,8 @@
 /**
  * Signal & Noise Tools — Integrity → Trust checks leaf.
  *
- * WHY THIS EXISTS. Four of the eighteen Content-Health checks are not about
- * content at all — they are the site's trust surface:
+ * WHY THIS EXISTS. Some of the Content-Health checks are not about
+ * content at all. They are the site's trust surface:
  *
  *   provenance_integrity  the payload-hash / live-twin / ledger+key triangle
  *   ledger_ci             the public ledger's own daily verify workflow

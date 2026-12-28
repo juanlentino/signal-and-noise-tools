@@ -747,6 +747,7 @@ foreach ( $out['workers'] as $w ) {
 }
 ap_true( is_array( $prov ) && 'unprobeable' === ( $prov['live'] ?? '' ), 'get-deploy-status: unprobeable worker reports live "unprobeable"' );
 ap_eq( 'unknown', $prov['state'] ?? '', 'get-deploy-status: unprobeable worker state is unknown' );
+ap_true( str_contains( $GLOBALS['__test_registered_abilities']['signal-noise/get-deploy-status']['description'], 'a worker whose version could not be read stays in the list' ), 'get-deploy-status: its description says that in plain words' );
 // theme/plugin keys still the same shape morning-brief reads.
 ap_true( isset( $out['theme']['current'], $out['theme']['latest'], $out['theme']['state'] ), 'get-deploy-status: theme keys byte-stable (current/latest/state)' );
 ap_true( isset( $out['plugin']['current'], $out['plugin']['latest'], $out['plugin']['state'] ), 'get-deploy-status: plugin keys byte-stable (current/latest/state)' );

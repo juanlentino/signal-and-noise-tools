@@ -62,7 +62,7 @@ echo "\nGroup: a full inbox keeps what it holds\n";
 fresh();
 claim( 'waiting', 400, 8, array( 'tier' => 'verified' ) );
 $wpdb->db->beginTransaction();
-for ( $i = 0; $i < SN_CIT_UNVERIFIED_CAP; $i++ ) { claim( "junk$i", 100, 1 ); }
+for ( $i = 0; $i < SN_CIT_UNVERIFIED_CAP; $i++ ) { claim( "junk$i", 20, 1, array( 'failed_checks' => 2 ) ); }
 $wpdb->db->commit();
 $age = static fn( $time ) => $GLOBALS['wpdb']->db->exec( "UPDATE wp_sn_citations SET last_checked_gmt = datetime( 'now', '$time' ) WHERE pair_hash = 'waiting'" );
 sn_cit_verify_batch( 1 ); // its weekly check, and the page does not answer this once.
@@ -77,7 +77,7 @@ ok( null !== row( 'waiting' ) && 'verified' === row( 'waiting' )->tier, 'its nex
 echo "\nGroup: a check keeps the claim and its title\n";
 fresh();
 claim( 'gone', 400, 8 );
-ok( 1 === sn_cit_verify_batch() && null !== row( 'gone' ), 'however old it is, a claim whose page never answers stays' );
+ok( 1 === sn_cit_verify_batch() && null !== row( 'gone' ), 'a claim stored before its failed checks were counted stays, however old it is' );
 foreach ( array(
 	'silent'   => array( null, 'unverified', 'A good title', 'a page that does not answer keeps the stored title' ),
 	'untitled' => array( LINK, 'verified', 'A good title', 'so does one that answers without a title' ),

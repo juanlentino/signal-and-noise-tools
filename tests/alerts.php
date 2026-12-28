@@ -27,6 +27,7 @@ function wp_specialchars_decode( $v ) { return $v; }
 function admin_url() { return 'https://example.test/wp-admin/'; }
 $GLOBALS['ids'] = array( '/notes/a/' => 11, '/notes/b/' => 12, '/notes/draft/' => 13, '/a/' => 21, '/b/' => 22, '/c/' => 23, '/d/' => 24 ); // a spike, like a break, needs a real page
 function apply_filters( $h, $v ) { return $v; }
+function add_filter() {}
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function url_to_postid( $u ) { return preg_match( '#[?&](?:p|page_id|attachment_id)=(\d+)#', $u, $m ) ? (int) $m[1] : ( $GLOBALS['ids'][ substr( explode( '#', $u )[0], 20 ) ] ?? 0 ); } // core reads an id and a fragment first.
 function get_post_status( $id ) { return 13 === $id ? 'draft' : 'publish'; }
@@ -41,7 +42,12 @@ function __return_true_t() { return true; }
 require __DIR__ . '/../inc/analytics-human-rule.php'; // the real excluded-path rule.
 require __DIR__ . '/../inc/alerts.php';
 require __DIR__ . '/../inc/alerts-cron.php';
+require __DIR__ . '/../inc/analytics-derive.php';
+require __DIR__ . '/../inc/link-codes.php'; // the watch's note asks what the site serves.
 require __DIR__ . '/../inc/alerts-watch.php';
+function get_posts() { return array(); }
+function get_terms() { return array(); }
+function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 require __DIR__ . '/../inc/alerts-notice.php';
 
 $T    = snt_alerts_thresholds();

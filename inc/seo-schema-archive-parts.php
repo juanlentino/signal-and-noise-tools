@@ -51,6 +51,7 @@ function sn_schema_collection_page() {
 		array(
 			'post_type'      => 'post',
 			'post_status'    => 'publish',
+			'has_password'   => false,
 			'posts_per_page' => 10,
 			'orderby'        => 'date',
 			'order'          => 'DESC',

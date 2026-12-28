@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public().
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_post_has_password().
 
 // Paired with the check's design split: candidates are zero-AI
 // (health-link-opportunities.php); this prompt judges one pair and
@@ -89,7 +89,7 @@ function snt_ai_pair_suggest_impl( $source_id, $target_id ) {
 	$source = get_post( $source_id );
 	$target = get_post( $target_id );
 	// The target is a page a visitor can open and read; the source may be a draft.
-	if ( ! $source || '' !== (string) ( $source->post_password ?? '' )
+	if ( ! $source || sn_post_has_password( $source )
 		|| ! sn_post_text_is_public( $target ) || ! is_post_publicly_viewable( $target ) ) {
 		return new WP_Error( 'snt_ai_post_not_found', __( 'Source or target post not found (the target must be published, and neither may have a password).', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 	}

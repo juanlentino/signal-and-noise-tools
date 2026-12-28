@@ -218,6 +218,30 @@ async function run() {
       assert.equal(la.parentNode.children[la.parentNode.children.indexOf(la) + 1].text, '1.25.0', 'a worker with no contract says nothing about one');
       stopc();
     }
+    // The rows the site itself builds, one for each reason (the label is the reason): the glyph says it as a sentence.
+    const sent = JSON.parse(require('node:child_process').execFileSync('php', [path.join(__dirname, 'fixtures/deploy-worker-rows.php')]).toString());
+    const says = {
+      'no-endpoint': 'This worker has no address to read its version from.',
+      'blocked': 'The plugin does not read a version from this worker\'s address.',
+      'network': 'No answer came from this worker\'s address.',
+      'http-403': 'This worker\'s address answered HTTP 403, so no version was read.',
+      'bad-response': 'The answer from this worker\'s address could not be read.',
+      'wrong-worker': 'Another worker answered at this worker\'s address.',
+      'no-version': 'The answer from this worker\'s address has no version in it.',
+      'no GitHub tag': 'No version tag of this worker is known from GitHub.',
+      'warming': 'This worker\'s version has not been read yet.',
+    };
+    assert.deepEqual(sent.map(r => r.reason).sort(), Object.keys(says).sort(), 'the site sends each of these reasons');
+    const v = harness(), rv = new Element('div');
+    const stopv = v.window.desktopModeWidgets['sn-deploy-status'](rv); await flush();
+    v.calls[0].resolve({theme: {current: '1', state: 'ok'}, plugin: {current: '2', state: 'ok'}, workers: [...sent, {id: 'n', label: 'New', live: '', state: 'unknown', reason: 'a new reason'}]}); await flush();
+    const cell = (label, i) => { const l = nodes(rv).find(n => n.text === label); return l.parentNode.children[l.parentNode.children.indexOf(l) + i]; };
+    for (const r of sent) {
+      assert.equal(cell(r.label, 1).text, r.live || 'not read', `${r.reason}: the version, or not read`);
+      assert.equal(String(cell(r.label, 2).title), says[r.reason], `${r.reason}: said as a sentence`);
+    }
+    assert.equal(String(cell('New', 2).title), 'a new reason', 'a reason without a sentence is shown as it came');
+    stopv();
   }
   // Good -> pending -> good changes values and recency only after success.
   for (const f of fixtures) {
@@ -653,12 +677,19 @@ async function run() {
     assert.match(m.t, /Cutover check not verified yet · no exact day so far/, 'never verified: said');
     m.stop();
     m = await mount({analytics2: {ok: false, days: 0, since: 'Oct 5', reset: '', frozen: true, bad: true, why: 'stopped'}});
-    assert.match(m.t, /Cutover check legacy write stopped on a bad verdict/, 'the frozen bad verdict is said');
+    assert.match(m.t, /Cutover check needs a look · every read uses the old dataset/, 'a stored verdict that is not ok asks for a look, in plain words');
     assert.match(m.verdict.text, /^1 to look at: Cutover check$/, 'and is something to look at, named');
     assert.ok(m.links.includes('Open Analytics|/an'), 'its amber line links to where it is read');
     m.stop();
     m = await mount({analytics2: null});
-    assert.match(m.t, /Cutover check legacy write stopped on a bad verdict/, 'something stored that is not a verdict: the same line, never a 0');
+    assert.match(m.t, /Cutover check needs a look · every read uses the old dataset/, 'something stored that is not a verdict: the same line, never a 0');
+    m.stop();
+    m = await mount({analytics2: {ok: false, days: 0, since: 'Oct 5', reset: '', frozen: false, bad: true, why: ''}});
+    assert.match(m.t, /Cutover check needs a look · every read uses the old dataset/, 'not ok and not frozen: the same words, nothing about a stopped write');
+    m.stop();
+    m = await mount({analytics2: {ok: true, days: 5, since: 'Oct 5', last: 'Oct 9', reset: '', frozen: false, bad: true, why: ''}});
+    assert.match(m.t, /Cutover check needs a look · custom-event reads use the old dataset/, 'ok without proven events: only the custom-event reads are named');
+    assert.match(m.verdict.text, /^1 to look at: Cutover check$/, 'and it is counted');
     m.stop();
     m = await mount({analytics2: {ok: true, days: 0, since: 'Oct 17', last: '', reset: '', frozen: true, bad: false, builtin: true, why: ''}});
     assert.match(m.t, /Cutover check clean since Oct 17 · frozen · from the plugin, none stored/, 'no verdict stored: the one in the code, and the card says which');

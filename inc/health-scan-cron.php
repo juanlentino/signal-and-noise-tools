@@ -14,8 +14,8 @@
  * Cadence is set by the fastest thing the checks watch, not by how often the
  * site publishes. Publishing runs at one Note every 3.1 days (measured over the
  * last eight gaps: 3,2,3,3,3,3,4,4; 3.6 days across 119 days), which would
- * suggest something slower. But five of the sixteen checks watch surfaces that
- * drift with no edit at all — broken-links (link rot), cf-security-headers,
+ * suggest something slower. But some of the checks watch surfaces that drift
+ * with no edit at all, among them broken-links (link rot), cf-security-headers,
  * rights-signals, rights-anchored, and ledger-ci. The last one reads the
  * provenance repo's DAILY scheduled verify, so a scan slower than daily could
  * never track it, which is exactly how a cleared verdict stayed on screen.

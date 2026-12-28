@@ -152,7 +152,7 @@ function sn_health_render_admin_tab() {
 
 	// ── v11.13.0: HEALTH IS DEFECTS ONLY. ──
 	//
-	// The scan still runs all 21 checks and the envelope is untouched — every
+	// The scan still runs every check and the envelope is untouched: every
 	// MCP consumer keeps its shape. What changed is that this TAB now renders
 	// one surface of it. The page had grown four kinds of thing under a single
 	// fraction (defects, worklists, measurements, scan meta) and seven

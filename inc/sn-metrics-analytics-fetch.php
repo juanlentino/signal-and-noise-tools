@@ -17,7 +17,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Per-day rows for one base dimension.
+ * Per-day rows for one base dimension. By path, `visits` are the visitor-days
+ * with a page view on it and a row with neither is left out, as in
+ * sn_analytics_top_paths(); by day they are all the visitor-days.
  *
  * @param string $base  day | path | referrer | country | device.
  * @param string $from  Y-m-d, site-local.
@@ -32,15 +34,17 @@ function snt_mq_fetch( $base, $from, $to, $class ) {
 		$table = $wpdb->prefix . SN_ANALYTICS_DAILY_TABLE;
 		$value = 'path' === $base ? sn_analytics_canonical_path_sql( 'path' ) : "''";
 		$group = 'path' === $base ? 'day, ' . $value : 'day';
-		// $value and $group are constant expressions over literal column names;
+		$count = 'path' === $base ? 'SUM(COALESCE(pageview_visits, visits))' : 'SUM(visits)';
+		$keep  = 'path' === $base ? "HAVING SUM(views) > 0 OR {$count} > 0" : '';
+		// $value, $group, $count and $keep are constant expressions over literal column names;
 		// $table is the prefix plus a plugin constant; every input is bound.
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter
 		$sql = $wpdb->prepare(
-			"SELECT day, {$value} AS value, SUM(views) AS views, SUM(visits) AS visits,
+			"SELECT day, {$value} AS value, SUM(views) AS views, {$count} AS visits,
 			        SUM(scroll_avg * views) AS scroll_w, SUM(time_avg * views) AS time_w
 			 FROM {$table}
 			 WHERE day >= %s AND day <= %s AND class = %s
-			 GROUP BY {$group}",
+			 GROUP BY {$group} {$keep}",
 			(string) $from,
 			(string) $to,
 			$class

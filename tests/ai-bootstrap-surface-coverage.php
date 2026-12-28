@@ -26,7 +26,7 @@
  *    default model. Nothing errors — the work still happens, on the wrong model,
  *    at the wrong price. Run them TWICE and the filter is added twice.
  *
- * 3. EIGHT define() CONSTANTS. define() is a runtime statement, so a duplicate
+ * 3. The define() CONSTANTS. define() is a runtime statement, so a duplicate
  *    raises a notice and keeps the FIRST value rather than failing loudly.
  *
  * Written BEFORE the refactor deliberately: a guard added afterwards proves the
@@ -75,7 +75,8 @@ foreach ( $layer as $f ) {
 // 24 -> 26 in 2026-12: snt_ai_model_price_table(), the table without the daily
 // read, and snt_ai_spend_stored(), the rollup as it is stored now.
 // 26 -> 27 in 2026-12: snt_ai_model_rate(), the rate of one model.
-ok( 27 === count( $declared ), 'the layer declares 27 functions (found ' . count( $declared ) . ')' );
+// 27 -> 28 in 2026-12: snt_ai_spend_add(), one call added to a rollup under the lock.
+ok( 28 === count( $declared ), 'the layer declares 28 functions (found ' . count( $declared ) . ')' );
 
 // The by-reference declaration specifically — the one a naive regex misses.
 ok( isset( $declared['snt_ai_availability_cache'] ),
@@ -96,7 +97,7 @@ $api = array(
 	'snt_ai_register_economy_model_route', 'snt_ai_record_usage', 'snt_ai_spend_month_key',
 	'snt_ai_add_month_spend', 'snt_ai_spend_this_month', 'snt_ai_model_pricing',
 	'snt_ai_add_month_feature_spend', 'snt_ai_spend_this_month_by_feature',
-	'snt_ai_model_price_table', 'snt_ai_spend_stored', 'snt_ai_model_rate',
+	'snt_ai_model_price_table', 'snt_ai_spend_stored', 'snt_ai_spend_add', 'snt_ai_model_rate',
 	'snt_ai_estimate_cost', 'snt_ai_usage_summary', 'snt_ai_extract_post_text',
 	'snt_ai_post_signal', 'snt_register_status_script', 'snt_ai_enqueue_editor_script',
 );
@@ -110,7 +111,7 @@ foreach ( $declared as $fn => $files ) {
 	ok( 1 === count( $files ), "$fn() declared exactly once (in " . implode( ', ', $files ) . ')' );
 }
 
-// 3. The nine constants, each defined exactly once across inc/.
+// 3. The constants, each defined exactly once across inc/.
 $consts = array(
 	'SN_AI_USAGE_LOG_OPT', 'SN_AI_USAGE_LOG_CAP', 'SN_AI_SPEND_ROLLUP_OPT', 'SN_AI_SPEND_MONTHS',
 	'SN_AI_DEFAULT_MODEL', 'SN_AI_FALLBACK_MODEL', 'SN_AI_CACHE_WRITE_MULT', 'SN_AI_CACHE_READ_MULT',

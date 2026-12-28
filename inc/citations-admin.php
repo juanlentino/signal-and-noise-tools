@@ -38,7 +38,7 @@ function sn_cit_summary_sentence( $counts ) {
 		$total += (int) ( $counts[ $t ] ?? 0 );
 	}
 	if ( 0 === $total ) {
-		return __( 'No citations recorded. Nobody has sent one: this is a measured zero, not an unread inbox.', 'signal-and-noise-tools' );
+		return __( 'No citations recorded: this is a measured zero, not an unread inbox.', 'signal-and-noise-tools' );
 	}
 	$parts = array();
 	foreach ( SN_CIT_TIERS as $t ) {
@@ -235,7 +235,7 @@ function sn_admin_render_citations_section() {
 	echo '<div class="sn-fieldset sn-fieldset--wide">';
 	echo '<h2 class="sn-fieldset-h">' . esc_html__( 'Citations', 'signal-and-noise-tools' ) . '</h2>';
 	echo '<p class="sn-fieldset-intro"><strong>' . esc_html( sn_cit_summary_sentence( $counts ) ) . '</strong></p>';
-	echo '<p class="sn-fieldset-intro">' . esc_html__( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is kept here and shown to nobody else.', 'signal-and-noise-tools' ) . '</p>';
+	echo '<p class="sn-fieldset-intro">' . esc_html__( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is shown to nobody else. A claim that came in more than 30 days ago, was neither verified nor unattributed in three checks or more, and was not read at the last one leaves this list by itself; its source can send it again. A claim that was verified or unattributed once does not leave by itself, and neither does one stored before the update that added this rule.', 'signal-and-noise-tools' ) . '</p>';
 	echo '<p class="sn-fieldset-intro">' . esc_html__( 'Inbox:', 'signal-and-noise-tools' ) . ' <code>' . esc_html( sn_cit_endpoint_url() ) . '</code></p>';
 
 	// Open, under the leaf's own heading (2026-10-12): it was a closed fold
@@ -247,7 +247,7 @@ function sn_admin_render_citations_section() {
 	echo '</ul>';
 
 	if ( empty( $rows ) ) {
-		echo '<p class="sn-fieldset-intro">' . esc_html__( 'Nothing to list yet.', 'signal-and-noise-tools' ) . '</p></div>';
+		echo '<p class="sn-fieldset-intro">' . esc_html__( 'Nothing to list.', 'signal-and-noise-tools' ) . '</p></div>';
 		return;
 	}
 

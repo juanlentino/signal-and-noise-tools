@@ -6,11 +6,11 @@
  * held all of it — 1,054 lines — until the v12.21.4 split.
  *
  * Unlike the admin-post and content-migration splits before it, this layer has
- * NO registry and NO dispatch map. Other modules call these functions DIRECTLY:
- * snt_ai_is_available() from 26 files, snt_ai_generate_with_constraints() from
- * 25, snt_ai_require_text_generation() from 17. The public surface IS the
- * contract, which is what tests/ai-bootstrap-surface-coverage.php pins — all 21
- * declarations, the eight SN_AI_* constants, the two load-time route
+ * NO registry and NO dispatch map. Other modules call these functions DIRECTLY,
+ * among them snt_ai_is_available(), snt_ai_generate_with_constraints() and
+ * snt_ai_require_text_generation(). The public surface IS the
+ * contract, which is what tests/ai-bootstrap-surface-coverage.php pins: the
+ * layer's declaration count, the SN_AI_* constants, the two load-time route
  * registrations, and the single admin_enqueue_scripts hook.
  *
  * This file keeps everything that RUNS at load time, in a deliberate order:

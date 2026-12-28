@@ -176,7 +176,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/get-deploy-status', array(
 		'label'               => 'Get theme + plugin deploy status',
-		'description'         => 'Returns current theme version, current plugin version, latest available versions from GitHub, and whether updates are available — plus a `workers` array for the five owned Cloudflare workers (live probe vs latest GitHub tag; unprobeable/unknown rows stay visible). Pass force_refresh=true to clear the GitHub-tag + update_themes/update_plugins + worker probe transients first so the answer is freshly fetched (replaces the removed force-check-updates ability; clears caches only, never user data). Read-only; safe to call anytime.',
+		'description'         => 'Returns current theme version, current plugin version, latest available versions from GitHub, and whether updates are available — plus a `workers` array for the five owned Cloudflare workers (the version read live against the latest GitHub tag; a worker whose version could not be read stays in the list). Pass force_refresh=true to clear the GitHub-tag + update_themes/update_plugins + worker probe transients first so the answer is freshly fetched (replaces the removed force-check-updates ability; clears caches only, never user data). Read-only; safe to call anytime.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),

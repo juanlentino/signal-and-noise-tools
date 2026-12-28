@@ -52,7 +52,7 @@ add_action( 'wp_abilities_api_init', function () {
 	// PHP_INT_MAX keeps the list provider-safe.
 	wp_register_ability( 'signal-noise/get-analytics-top-content', array(
 		'label'               => 'Get top content',
-		'description'         => 'Top pages by first-party pageviews over a window, highest first, on the site\'s own day. `range` (7|14|30|90|365|all) wins over `days` (1-90, default 7); `limit` 1-100 (default 5); `class` human|suspect|bot (default human). Each page carries views, visits, scroll_avg, time_avg (milliseconds), and impressions and position from Search Console, whose own window is search_window (it does not follow range); null when Google has no row for the page. Paths are site-relative. Read-only.',
+		'description'         => 'Top pages by first-party pageviews over a window, highest first, on the site\'s own day. `range` (7|14|30|90|365|all) wins over `days` (1-90, default 7); `limit` 1-100 (default 5); `class` human|suspect|bot (default human). Each page carries views, visits (visitor-days with a page view on it), scroll_avg, time_avg (milliseconds), and impressions and position from Search Console, whose own window is search_window (it does not follow range); null when Google has no row for the page. viewless_visits is how many visits of the whole window had no page view on the path they are stored under; no page counts them. Paths are site-relative. Read-only.',
 		'category'            => 'analytics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),
@@ -79,6 +79,7 @@ add_action( 'wp_abilities_api_init', function () {
 				'to'            => array( 'type' => 'string' ),
 				'class'         => array( 'type' => 'string' ),
 				'search_window' => array( 'type' => array( 'object', 'null' ) ),
+				'viewless_visits' => array( 'type' => array( 'integer', 'null' ), 'description' => 'The same figure as in analytics_summary. Null when it is not known for every day of the window; a day without it counts all its visits under their pages.' ),
 				'pages' => array(
 					'type'        => 'array',
 					'description' => 'Highest first. Empty array when the window has no measured pageviews — that IS a measurement, unlike null.',

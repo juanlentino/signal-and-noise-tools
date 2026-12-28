@@ -84,7 +84,7 @@ function citations_row( $r ) {
  */
 function citations_table( array $rows, $total = 0 ) {
 	if ( empty( $rows ) ) {
-		return '<p class="snt-prose">' . \snt_kit_esc( __( 'Nothing to list yet.', 'signal-and-noise-tools' ) ) . '</p>';
+		return '<p class="snt-prose">' . \snt_kit_esc( __( 'Nothing to list.', 'signal-and-noise-tools' ) ) . '</p>';
 	}
 	$data = array();
 	foreach ( $rows as $r ) {

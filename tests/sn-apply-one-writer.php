@@ -63,7 +63,7 @@ foreach ( array( 'publish', 'revision' ) as $mode ) {
 			$r = snt_door( $call[0], 7, $call[1], $call[2], false, $mode );
 			$GLOBALS['wpdb']->on_lock = null;
 			ok( ! $r['applied'] && str_contains( $text(), 'Their own words' ) && str_contains( $text(), $one ), "$what, $mode, another write $when: the other text stays" );
-			ok( 'snt_sn_apply_fingerprint_stale' === $r['code'] && 409 === $r['status'] && false === $r['gates']['fingerprint']['passed'] && str_contains( $r['told'], 'content_hash' ), '...and the answer is the one for a fingerprint that no longer matches' );
+			ok( 'snt_sn_apply_fingerprint_stale' === $r['code'] && 409 === $r['status'] && false === $r['gates']['fingerprint']['passed'] && str_contains( $r['told'], 'the content_hash of sn_posts, or a new scan for a fingerprint that came from one' ), '...and the answer is the one for a fingerprint that no longer matches, and says where a new one comes from' );
 		}
 	}
 }
@@ -136,7 +136,7 @@ foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( __DIR__
 	if ( 'php' === $file->getExtension() && preg_match( '/^(?!function).*\bsn_mcp_rw_alone\(/m', (string) file_get_contents( $file->getPathname() ) ) ) { $users[] = $file->getFilename(); }
 }
 sort( $users );
-ok( array( 'gates.php', 'mcp-rw-audit.php', 'one-writer.php', 'owner-devices-store.php', 'purge-ledger.php' ) === $users, 'the lock is asked for by the write door, its two logs, the purge ledger and the owner device lists: a save in the editor asks for no post\'s lock' );
+ok( array( 'citations-store.php', 'gates.php', 'jev-meter.php', 'mcp-rw-audit.php', 'one-writer.php', 'owner-devices-store.php', 'purge-ledger.php', 'spend.php', 'usage-log.php' ) === $users, 'the lock is asked for by the write door, its two logs, the purge ledger, the owner device lists, the citation inbox and the ledgers of AI costs: a save in the editor asks for no post\'s lock' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

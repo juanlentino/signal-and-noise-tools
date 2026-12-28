@@ -95,7 +95,7 @@ function sn_cit_too_many( $code, $why, $retry ) {
  * Handle an inbound claim.
  *
  * @param WP_REST_Request $request
- * @return WP_REST_Response|WP_Error 202 on accept; WP_Error 400 on a bad claim, 429 when rate limited or the inbox is full.
+ * @return WP_REST_Response|WP_Error 202 on accept; WP_Error 400 on a bad claim, 429 when rate limited or the inbox takes no new claim.
  */
 function sn_cit_handle_webmention( $request ) {
 	$source = (string) $request->get_param( 'source' );
@@ -159,7 +159,7 @@ function sn_cit_handle_webmention( $request ) {
 		sn_cit_rate_give_back( 'host|' . $host, SN_CIT_RATE_HOST_WINDOW );
 	}
 	if ( 'capped' === $result ) {
-		return sn_cit_too_many( 'sn_cit_inbox_full', 'the citation inbox is full; try again later', SN_CIT_RATE_IP_WINDOW );
+		return sn_cit_too_many( 'sn_cit_inbox_full', 'the citation inbox takes no new claim right now; try again later', SN_CIT_RATE_IP_WINDOW );
 	}
 	if ( 'invalid' === $result ) {
 		return $reject( 'sn_cit_not_recorded', 'the claim could not be recorded' );

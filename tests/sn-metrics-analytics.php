@@ -35,7 +35,7 @@ function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function apply_filters( $h, $v ) { return $v; }
 function snt_arows_real_paths() { return array( '/' => true, '/a' => true, '/b' => true ); }
 
-// Fixture rows: [table, dim, day, value, views, visits, scroll_w, time_w].
+// Fixture rows: [table, dim, day, value, views, visits, scroll_w, time_w, pageview_visits when it is not the visits].
 $GLOBALS['fx'] = array(
 	array( 'daily', '', '2026-01-03', '/a', 40, 10, 800.0, 4000.0 ),
 	array( 'daily', '', '2026-01-04', '/a', 20, 5, 200.0, 2000.0 ),
@@ -61,10 +61,12 @@ class Fake_WPDB {
 			if ( $r[0] !== ( $dims ? 'dims' : 'daily' ) || $r[2] < $a[0] || $r[2] > $a[1] || ( $dims && $r[1] !== $a[2] ) ) { continue; }
 			$k = $r[2] . '|' . ( $dims || $path ? $r[3] : '' );
 			$o = $out[ $k ] ?? array( 'day' => $r[2], 'value' => $dims || $path ? $r[3] : '', 'views' => 0, 'visits' => 0, 'scroll_w' => 0, 'time_w' => 0 );
+			$r[5] = str_contains( $sql, 'SUM(COALESCE(pageview_visits, visits)) AS visits' ) ? ( $r[8] ?? $r[5] ) : $r[5]; // which visits the SQL adds up.
 			foreach ( array( 'views' => 4, 'visits' => 5, 'scroll_w' => 6, 'time_w' => 7 ) as $m => $i ) { $o[ $m ] += $r[ $i ]; }
 			$out[ $k ] = $o;
 		}
-		return array_values( $out );
+		$having = str_contains( $sql, 'HAVING SUM(views) > 0 OR SUM(COALESCE(pageview_visits, visits)) > 0' );
+		return array_values( $having ? array_filter( $out, static fn( $o ) => $o['views'] > 0 || $o['visits'] > 0 ) : $out );
 	}
 }
 $GLOBALS['wpdb'] = new Fake_WPDB();
@@ -103,6 +105,13 @@ ok( 3 === $q['rows_total'] && in_array( 'IS', array_column( $q['rows'], 'country
 ok( 61 === array_sum( array_column( $q['rows'], 'views' ) ), 'the rows alone add up to the window' );
 $q = snt_ability_analytics_query( array( 'range' => 7, 'dimensions' => array( 'path' ), 'metrics' => array( 'views', 'scroll_avg' ) ) );
 ok( '/a' === $q['rows'][0]['path'] && 60 === $q['rows'][0]['views'] && 16.67 === $q['rows'][0]['scroll_avg'] && ! isset( $q['rows'][0]['visits'] ), 'path: days fold, scroll is views-weighted, only the asked metrics come back' );
+$stored = $GLOBALS['fx'];
+array_push( $GLOBALS['fx'], array( 'daily', '', '2026-01-03', '/', 0, 9, 0, 0, 0 ), array( 'daily', '', '2026-01-04', '/', 3, 20, 30.0, 300.0, 2 ) );
+$q = snt_ability_analytics_query( array( 'range' => 7, 'dimensions' => array( 'day', 'path' ) ) );
+ok( array( array( '2026-01-04', 3, 2 ) ) === array_values( array_map( static fn( $r ) => array( $r['day'], $r['views'], $r['visits'] ), array_filter( $q['rows'], static fn( $r ) => '/' === $r['path'] ) ) ), 'path: visits are the visitor-days with a page view on the path, and a day with neither has no row' );
+$q = snt_ability_analytics_query( array( 'range' => 7, 'dimensions' => array( 'day' ) ) );
+ok( array( 19, 27 ) === array_column( $q['rows'], 'visits' ), 'day: visits stay all the visitor-days of the day' );
+$GLOBALS['fx'] = $stored;
 $q = snt_ability_analytics_query( array( 'range' => 7, 'dimensions' => array( 'referrer_category' ) ) );
 ok( 0 === $q['withheld']['rows'] && in_array( 'direct', array_column( $q['rows'], 'referrer_category' ), true ) && in_array( 'search', array_column( $q['rows'], 'referrer_category' ), true ), 'referrer_category: hosts fold to labels, labels to categories; the one-visit host is named' );
 $q = snt_ability_analytics_query( array( 'range' => 7, 'dimensions' => array( 'source' ), 'filters' => array( 'source' => array( 'include' => array( 'Google' ) ) ) ) );

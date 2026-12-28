@@ -4,48 +4,43 @@
  *
  * Loads the per-feature ability registration files. Was a 1660-line monolith
  * before the v4.1.3 split (audit B-11) — now a thin loader that requires the
- * 8 feature-scoped files below.
+ * feature-scoped files below.
  *
  * Architecture:
  *   - inc/abilities-permission-helpers.php   — named permission callbacks
  *     (snt_ability_perm_manage_options, _edit_post, _edit_attachment,
  *     _delete_attachment) that replace the inline closure pattern.
- *   - inc/abilities-categories.php           — 5 category registrations on
+ *   - inc/abilities-categories.php: category registrations on
  *     `wp_abilities_api_categories_init` (idempotent vs. theme).
- *   - inc/abilities-system.php                — 5 abilities: cache/template
- *     overrides + deploy status + draft-release-notes (v4.11.0).
- *   - inc/abilities-content.php               — 5 abilities: OG card regen,
+ *   - inc/abilities-system.php: cache/template
+ *     overrides + deploy status + run-health-scan.
+ *   - inc/abilities-content.php: OG card regen,
  *     RSS feed activity stats + content ops.
- *   - inc/abilities-cron.php                  — 4 abilities: WP-Cron dashboard
+ *   - inc/abilities-cron.php: WP-Cron dashboard
  *     + run-cron-event (v4.6.0).
- *   - inc/abilities-insights.php              — 2 abilities: Content Opportunity
+ *   - inc/abilities-insights.php: Content Opportunity
  *     Advisor scan + last-result.
- *   - inc/abilities-audit.php                 — 3 abilities: consolidated
+ *   - inc/abilities-audit.php: consolidated
  *     audit-log read (view=summary|counters|logins) + prune + CSV/JSON export.
- *   - inc/abilities-block-migrations.php      — 2 abilities: block-migration
- *     suggest/apply ('tools' category).
- *   - inc/abilities-ai-post-editor.php       — 3 abilities: meta-description,
+ *   - inc/abilities-ai-post-editor.php: meta-description,
  *     OG card title, excerpt (post-editor AI buttons).
- *   - inc/abilities-ai-health.php             — 9 abilities: Health-tab AI
+ *   - inc/abilities-ai-health.php: Health-tab AI
  *     Suggest+Apply (alt text, drift phrases, inline alt, orphan media).
- *   - inc/abilities-ai-pattern-adoption.php  — 2 abilities: pattern-adoption
+ *   - inc/abilities-ai-pattern-adoption.php: pattern-adoption
  *     Suggest+Apply (pull-quote + steps-enumerated). Added v4.3.0.
- *   - inc/abilities-pattern-adoption.php     — 1 ability: pattern-adoption
+ *   - inc/abilities-pattern-adoption.php: pattern-adoption
  *     scan (structural 'tools' category, v4.6.0).
- *   - inc/abilities-dismiss.php              — 1 ability: unified
+ *   - inc/abilities-dismiss.php: unified
  *     dismiss-candidate (v7.7.0; the per-surface dismisses' replacement).
- *   - inc/abilities-health.php               — 1 ability (v7.0.0).
- *   - inc/abilities-machine-readers.php      1 ability (v10.1.0): the
- *     read-only Machine Readers glance (the agent twin of the Desktop Mode
+ *   - inc/abilities-health.php: the stored Content-Health scan summary (v7.0.0).
+ *   - inc/abilities-machine-readers.php: the
+ *     read-only Machine Readers glance (v10.1.0; the agent twin of the Desktop Mode
  *     tile route). Cites the same `analytics` category as the analytics pair.
- *   (+ inc/abilities-analytics.php — 2 read-only analytics abilities —
- *   required directly from signal-and-noise-tools.php, not this loader.)
+ *   (+ inc/abilities-analytics.php, read-only analytics, and
+ *   inc/abilities-block-migrations.php, block-migration suggest/apply in the
+ *   'tools' category: signal-and-noise-tools.php requires them, not this loader.)
  *
- * Total: 52 unique abilities + 5 categories, site-wide (v10.1.0 recount: the
- * standing "44" dated from v8.0.0 and had drifted as collector-status,
- * provenance, run-health-scan, uptime-status, get-404-log,
- * provenance-integrity-status and machine-readers landed; several of those
- * register outside this loader, so count slugs, not require lines).
+ * Other files register abilities outside this loader too.
  * The v7.7.0 deprecation ladder CLOSED in
  * v8.0.0: the nine deprecated abilities, the `updates` category, and
  * inc/abilities-deprecations.php were removed (see CHANGELOG v8.0.0 for the
@@ -54,7 +49,7 @@
  * `add_action( 'wp_abilities_api_init', ... )` registration block plus the
  * thin impl wrappers that delegate to the underlying module helpers.
  *
- * Bootstrap requires this file from signal-and-noise-tools.php:155 — keeping
+ * Bootstrap requires this file from signal-and-noise-tools.php: keeping
  * the filename ensures a drop-in swap. Load order doesn't affect hook firing
  * (WordPress queues all `add_action` callbacks for a hook regardless of file
  * order), but permission helpers are required first so `permission_callback`

@@ -71,12 +71,13 @@ class RD_Stub_wpdb {
 		// the mutation that reverted exactly this bug.
 		$canonical = 1 === preg_match( '/GROUP BY\s+CASE\b/i', $sql );
 		if ( $canonical || stripos( $sql, 'GROUP BY path' ) !== false ) {
-			$agg = array();
+			$agg    = array();
+			$viewed = 1 === preg_match( '/SUM\(\s*COALESCE\(\s*pageview_visits\s*,\s*visits\s*\)\s*\)\s+AS\s+visits/i', $sql ); // which visits the SQL adds up.
 			foreach ( $rows as $r ) {
 				$p = $canonical ? sn_analytics_canonical_path( (string) $r['path'] ) : (string) $r['path'];
 				if ( ! isset( $agg[ $p ] ) ) { $agg[ $p ] = array( 'path' => $p, 'views' => 0, 'visits' => 0, 'sw' => 0.0, 'tw' => 0.0 ); }
 				$agg[ $p ]['views']  += (int) $r['views'];
-				$agg[ $p ]['visits'] += (int) $r['visits'];
+				$agg[ $p ]['visits'] += (int) ( $viewed ? ( $r['pageview_visits'] ?? $r['visits'] ) : $r['visits'] );
 				$agg[ $p ]['sw']     += (float) $r['scroll_avg'] * (int) $r['views'];
 				$agg[ $p ]['tw']     += (float) $r['time_avg'] * (int) $r['views'];
 			}
@@ -84,6 +85,9 @@ class RD_Stub_wpdb {
 			foreach ( $agg as $a ) {
 				$out[] = array( 'path' => $a['path'], 'views' => $a['views'], 'visits' => $a['visits'],
 					'scroll_avg' => $a['views'] ? $a['sw'] / $a['views'] : 0, 'time_avg' => $a['views'] ? $a['tw'] / $a['views'] : 0 );
+			}
+			if ( 1 === preg_match( '/HAVING SUM\(views\) > 0 OR SUM\(COALESCE\(pageview_visits, visits\)\) > 0\s+ORDER BY/', $sql ) ) { // only the groups the SQL keeps.
+				$out = array_values( array_filter( $out, static fn( $r ) => $r['views'] > 0 || $r['visits'] > 0 ) );
 			}
 			usort( $out, function ( $x, $y ) { return (int) $y['views'] - (int) $x['views']; } );
 			// LIMIT is modelled because it is LOAD-BEARING for this fix: the
@@ -205,9 +209,24 @@ ok(
 	'top_paths: SUM(views) AS views — alias mapping correct'
 );
 ok(
-	preg_match( '/SUM\(\s*visits\s*\)\s+AS\s+visits/i', $sql ) === 1,
-	'top_paths: SUM(visits) AS visits — alias mapping correct'
+	preg_match( '/SUM\(\s*COALESCE\(\s*pageview_visits\s*,\s*visits\s*\)\s*\)\s+AS\s+visits/i', $sql ) === 1,
+	'top_paths: visits adds the visitor-days with a page view, a day without that figure its stored visits'
 );
+
+echo "\nGroup: top_paths: a visit of a page is a visitor-day with a page view on it\n";
+$GLOBALS['wpdb']->rows['wp_sn_analytics_daily'] = array(
+	array( 'day' => '2026-12-22', 'path' => '/',  'class' => 'human', 'views' => 5, 'visits' => 20, 'pageview_visits' => 4,    'scroll_avg' => 50, 'time_avg' => 10 ),
+	array( 'day' => '2026-12-23', 'path' => '/',  'class' => 'human', 'views' => 0, 'visits' => 9,  'pageview_visits' => 0,    'scroll_avg' => 0,  'time_avg' => 0 ),
+	array( 'day' => '2026-06-01', 'path' => '/',  'class' => 'human', 'views' => 3, 'visits' => 3,  'pageview_visits' => null, 'scroll_avg' => 50, 'time_avg' => 10 ),
+	array( 'day' => '2026-12-22', 'path' => '/a', 'class' => 'human', 'views' => 7, 'visits' => 6,  'pageview_visits' => 6,    'scroll_avg' => 50, 'time_avg' => 10 ),
+);
+ok( array( array( '/', 8, 7 ), array( '/a', 7, 6 ) ) === array_map( static fn( $r ) => array( $r['path'], $r['views'], $r['visits'] ), sn_analytics_top_paths( '2026-06-01', '2026-12-31' ) ), 'top_paths: "/" counts 4 + 0 visits with a page view, and the 3 of a day stored before the two were told apart' );
+$GLOBALS['wpdb']->rows['wp_sn_analytics_daily'] = array(
+	array( 'day' => '2026-12-23', 'path' => '/',    'class' => 'human', 'views' => 0, 'visits' => 9, 'pageview_visits' => 0,    'scroll_avg' => 0,  'time_avg' => 0 ),
+	array( 'day' => '2026-06-01', 'path' => '/old', 'class' => 'human', 'views' => 0, 'visits' => 2, 'pageview_visits' => null, 'scroll_avg' => 0,  'time_avg' => 0 ),
+	array( 'day' => '2026-12-23', 'path' => '/a',   'class' => 'human', 'views' => 7, 'visits' => 6, 'pageview_visits' => 6,    'scroll_avg' => 50, 'time_avg' => 10 ),
+);
+ok( array( '/a', '/old' ) === array_column( sn_analytics_top_paths( '2026-06-01', '2026-12-31' ), 'path' ), 'top_paths: a path with no view and no counted visit is not listed; a stored visit of an older day still is' );
 
 echo "\nGroup: top_paths — one page is ONE row (v11.32.0)\n";
 // The owner's Top pages panel listed `/notes` and `/notes/` as two pages, 27

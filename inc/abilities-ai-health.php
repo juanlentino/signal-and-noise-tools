@@ -2,7 +2,7 @@
 /**
  * Signal & Noise Tools — Abilities API: AI Suggest+Apply for Health checks.
  *
- * Nine abilities backing the Health-tab AI-assisted fix flows shipped
+ * The abilities backing the Health-tab AI-assisted fix flows shipped
  * across v4.0.0–v7.4.0:
  *   - signal-noise/ai-alt-suggest          (alt text for attachment; v4.0.0)
  *   - signal-noise/ai-alt-apply             (write _wp_attachment_image_alt; v4.0.0)
@@ -17,7 +17,7 @@
  *
  * All in the 'ai-generation' category. File-level grouping is by feature
  * (Health-tab Suggest+Apply UX) so a future reviewer reads one file to
- * cover all 10. Each impl wrapper delegates to its dedicated module in
+ * cover them all. Each impl wrapper delegates to its dedicated module in
  * inc/ai-alt-text-suggest.php / inc/ai-drift-phrase-suggest.php /
  * inc/ai-alt-inline-suggest.php / inc/ai-orphan-suggest.php /
  * inc/ai-link-suggest.php.
