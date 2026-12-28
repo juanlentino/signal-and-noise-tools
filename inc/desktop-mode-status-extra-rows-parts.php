@@ -39,7 +39,8 @@ function snt_desktop_zenodo() {
  * ok: `days` clean days (the clean day through the last day that matched)
  * since `since`. Not ok: `reset` names the day that did not match, '' when
  * the second generation has never been verified. `frozen` once the legacy
- * write stopped; `bad` when it stopped on a verdict that was not good.
+ * write stopped; `bad` when the verdict is not ok or holds no proven events,
+ * the rule of the analytics_v2_frozen_bad watch.
  * `builtin` when the option is missing and the reads follow the final verdict
  * in the code.
  *
@@ -67,7 +68,7 @@ function snt_desktop_analytics2_shape( $v ) {
 		'last'   => $ok && $last > 0 ? gmdate( 'M j', $last ) : '', // the last exact day; a sampled day after it is neither counted nor a reset.
 		'reset'  => $clean > $from ? gmdate( 'M j', $ts( $clean ) - DAY_IN_SECONDS ) : '',
 		'frozen' => $frozen,
-		'bad'    => $frozen && ( ! $ok || empty( $v['events_ok'] ) ),
+		'bad'    => ! $ok || empty( $v['events_ok'] ),
 		'builtin' => $builtin,
 		'why'    => (string) ( $v['why'] ?? '' ),
 	);

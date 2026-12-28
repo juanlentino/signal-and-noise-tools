@@ -351,8 +351,7 @@
 	/**
 	 * The analytics 2.0 verdict the reads follow: the stored one, or the one in
 	 * the plugin's code when none is stored (the watch asks for it back).
-	 * A reset waiting for an exact day is said, never amber: nothing on the
-	 * site fixes it. Only the legacy write stopping on a bad verdict is.
+	 * Amber when the server marks it bad: not ok, or no proven events.
 	 */
 	function readAnalytics2( a, tally ) {
 		if ( ! a || a.bad ) {

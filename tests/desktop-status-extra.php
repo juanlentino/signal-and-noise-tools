@@ -154,8 +154,9 @@ ok( false === $rs['ok'] && 0 === $rs['days'] && 'Oct 9' === $rs['reset'], 'a res
 ok( '' === snt_desktop_analytics2_shape( array( 'ok' => false, 'clean_from' => '2026-10-05', 'at' => 1 ) )['reset'], 'never verified is not a reset' );
 ok( '' === snt_desktop_analytics2_shape( array( 'ok' => false, 'clean_from' => '', 'at' => 1 ) )['reset'], 'an empty clean day falls back to the first full day, not a reset' );
 $fb = snt_desktop_analytics2_shape( array( 'ok' => true, 'day' => '2026-10-09', 'clean_from' => '2026-10-05', 'events_ok' => false, 'at' => 1, 'frozen' => 99 ) );
-ok( true === $fb['frozen'] && true === $fb['bad'], 'frozen before the events dataset was proven is the bad freeze the watch names' );
+ok( true === $fb['frozen'] && true === $fb['bad'], 'a verdict with no proven events is bad, as the watch has it' );
 ok( false === snt_desktop_analytics2_shape( array( 'ok' => true, 'day' => '2026-10-09', 'clean_from' => '2026-10-05', 'events_ok' => true, 'at' => 1, 'frozen' => 99 ) )['bad'], 'a good frozen verdict is not bad' );
+ok( true === $rs['bad'] && true === snt_desktop_analytics2_shape( array( 'ok' => true, 'clean_from' => '2026-10-17' ) )['bad'] && false === $a2['bad'], 'without the frozen key too: not ok, or no proven events, is bad, as the watch has it' );
 $bi = snt_desktop_analytics2_shape( null );
 ok( true === ( $bi['builtin'] ?? null ) && true === $bi['ok'] && 'Oct 17' === $bi['since'] && true === $bi['frozen'] && false === $bi['bad'] && '' === $bi['last'], 'no verdict stored: the one in the code, marked as such, and no day it did not measure' );
 ok( false === $a2['builtin'] && false === $fb['builtin'], 'a stored verdict, good or bad, is not marked' );

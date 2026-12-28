@@ -27,6 +27,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - **The small labels on `/stats/` stay small on a phone.** "Being read now", "Sources", "Countries" and "Who the machines are" showed there at almost twice their size.
 - **Analytics, Posts: the column header the keyboard is on has an outline.**
 - **The stored reads survive an answer with no rows.** When Analytics Engine answers the nightly or hourly read with no rows at all and days of that window already hold reads, nothing from that answer is stored and the log names those days; a day not stored yet stays not measured. A quiet day beside a day with rows, or with no reads stored in the window, is still recorded as measured with none.
+- **The "Cutover check" line of the SN Systems card asks for a look whenever the stored verdict is not ok or holds no proven events,** the same rule as its watch.
 
 ## [2026.12.23] - 2026-12-27 — /verify/ follows the theme's design, and link and keyword suggestions are back in the post editor
 
