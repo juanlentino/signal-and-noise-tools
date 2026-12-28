@@ -36,10 +36,6 @@ require_once __DIR__ . '/analytics-sampling-since.php'; // sampling_since_fix: b
 require_once __DIR__ . '/abilities-analytics-events.php'; // the get-analytics-events and get-analytics-top-content callbacks.
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	// v13.33.0: top pages, the one thing the desktop sn-site-views widget shows
 	// that no ability exposed. Wraps sn_analytics_top_paths(), the same reader the
 	// Analytics screen's Top content panel uses, so the numbers cannot diverge.
@@ -252,12 +248,12 @@ function sn_ability_get_analytics_summary( $input ) {
 	// 2026.10.1: beside the totals, never subtracted from them. Read from the
 	// nightly per-day store (inc/analytics-likely-automated.php): this call
 	// never queries Analytics Engine.
-	$totals['likely_automated'] = function_exists( 'sn_analytics_likely_automated' ) ? sn_analytics_likely_automated( $from, $to, $class ) : null;
+	$totals['likely_automated'] = sn_analytics_likely_automated( $from, $to, $class );
 	$totals['basis']            = 'inferred';
 	// 2026-11-14: proven reading, the headline, from the nightly store (inc/analytics-reads.php).
-	$totals['reads'] = function_exists( 'sn_analytics_reads_figure' ) ? sn_analytics_reads_figure( $from, $to, $class ) : null;
+	$totals['reads'] = sn_analytics_reads_figure( $from, $to, $class );
 	// 2026-11-17: whether any human row was sampled since the per-kind index fix (inc/analytics-sampling-since.php).
-	$totals['sampling_since_fix'] = function_exists( 'sn_analytics_sampling_since' ) ? sn_analytics_sampling_since() : null;
+	$totals['sampling_since_fix'] = sn_analytics_sampling_since();
 	return $totals;
 }
 

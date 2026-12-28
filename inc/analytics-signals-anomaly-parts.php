@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  * lets code override via the 'sn_analytics_signal_config' filter (the
  * sessions-module pattern). Values are re-clamped AFTER the filter so a bad
  * override can't poison the math. Falls back to the file's own defaults when
- * sn_setting()/apply_filters() are absent (isolated CLI harnesses).
+ * sn_setting() is absent (isolated CLI harnesses).
  *
  * Preset map (no new top-level constants — the duplicate-const class):
  * relaxed → 2.5σ, standard → SN_ANALYTICS_SIGNAL_ANOMALY_Z (3.5), strict → 4.5σ.
@@ -41,7 +41,7 @@ function sn_analytics_signal_opts() {
 		'baseline_days' => $baseline,
 		'z'             => $z_map[ $preset ] ?? $z_map['standard'],
 	);
-	$out = function_exists( 'apply_filters' ) ? (array) apply_filters( 'sn_analytics_signal_config', $cfg ) : $cfg;
+	$out = (array) apply_filters( 'sn_analytics_signal_config', $cfg );
 	return array(
 		'baseline_days' => max( SN_ANALYTICS_SIGNAL_FLOOR_DAYS, min( 90, (int) ( $out['baseline_days'] ?? $cfg['baseline_days'] ) ) ),
 		'z'             => max( 0.5, min( 10.0, (float) ( $out['z'] ?? $cfg['z'] ) ) ),
@@ -89,7 +89,6 @@ function sn_analytics_stat_theil_sen( array $ys ) {
  * @return array Signal[]
  */
 function sn_analytics_signal_anomalies( $from, $to, $class = 'human', $opts = array() ) {
-	if ( ! function_exists( 'sn_analytics_daily_series' ) ) { return array(); }
 	$baseline_days = max( 1, (int) ( $opts['baseline_days'] ?? SN_ANALYTICS_SIGNAL_BASELINE_DAYS ) );
 	$floor         = max( 1, (int) ( $opts['floor'] ?? SN_ANALYTICS_SIGNAL_FLOOR_DAYS ) );
 	$z_thresh      = (float) ( $opts['z'] ?? SN_ANALYTICS_SIGNAL_ANOMALY_Z );

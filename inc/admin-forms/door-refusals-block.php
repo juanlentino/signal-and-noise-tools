@@ -24,7 +24,7 @@ function sn_admin_door_refusals_rows( $read ) {
 	$out = array();
 	foreach ( (array) ( $read['rows'] ?? array() ) as $r ) {
 		$out[] = array(
-			'door' => function_exists( 'sn_admin_mcp_door_name' ) ? sn_admin_mcp_door_name( (string) $r['door'] ) : (string) $r['door'],
+			'door' => sn_admin_mcp_door_name( (string) $r['door'] ),
 			'rule' => (string) $r['rule'],
 			'd7'   => number_format_i18n( (int) $r['d7'] ),
 			'd30'  => number_format_i18n( (int) $r['d30'] ),
@@ -48,7 +48,7 @@ function sn_admin_door_refusals_finding( $read ) {
 	/* translators: %s: how many times the busiest rule declined a write in 30 days. */
 	$times = sprintf( _n( '%s time', '%s times', (int) $top['d30'], 'signal-and-noise-tools' ), number_format_i18n( (int) $top['d30'] ) );
 	/* translators: 1: refusals in 30 days, 2: refusals in 7 days, 3: busiest rule, 4: its door, 5: its 30-day count, "1 time" or "12 times". */
-	return sprintf( _n( '%1$s write was declined in the last 30 days, %2$s in the last 7. The rule that declined most is %3$s at the %4$s, %5$s.', '%1$s writes were declined in the last 30 days, %2$s in the last 7. The rule that declined most is %3$s at the %4$s, %5$s.', (int) ( $read['total_30'] ?? 0 ), 'signal-and-noise-tools' ), number_format_i18n( (int) ( $read['total_30'] ?? 0 ) ), number_format_i18n( (int) ( $read['total_7'] ?? 0 ) ), (string) $top['rule'], function_exists( 'sn_admin_mcp_door_name' ) ? sn_admin_mcp_door_name( (string) $top['door'] ) : (string) $top['door'], $times );
+	return sprintf( _n( '%1$s write was declined in the last 30 days, %2$s in the last 7. The rule that declined most is %3$s at the %4$s, %5$s.', '%1$s writes were declined in the last 30 days, %2$s in the last 7. The rule that declined most is %3$s at the %4$s, %5$s.', (int) ( $read['total_30'] ?? 0 ), 'signal-and-noise-tools' ), number_format_i18n( (int) ( $read['total_30'] ?? 0 ) ), number_format_i18n( (int) ( $read['total_7'] ?? 0 ) ), (string) $top['rule'], sn_admin_mcp_door_name( (string) $top['door'] ), $times );
 }
 
 /**
@@ -94,9 +94,6 @@ function sn_admin_door_refusals_columns() {
  * @return void
  */
 function sn_admin_render_door_refusals( $read = null ) {
-	if ( ! function_exists( 'sn_door_refusals_read' ) ) {
-		return;
-	}
 	$read = null === $read ? sn_door_refusals_read() : $read;
 	echo '<h3>' . esc_html__( 'Refusals at the write doors', 'signal-and-noise-tools' ) . '</h3>';
 	$warn = sn_admin_door_refusals_unreadable( $read );

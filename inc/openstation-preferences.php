@@ -74,11 +74,11 @@ function snt_os_sanitize_bool( $value ) {
  */
 function snt_os_native_window_preferences( $user_id = 0 ) {
 	$user_id = (int) $user_id;
-	if ( $user_id <= 0 && function_exists( 'get_current_user_id' ) ) {
+	if ( $user_id <= 0 ) {
 		$user_id = (int) get_current_user_id();
 	}
 	$out = snt_os_native_window_defaults();
-	if ( $user_id <= 0 || ! function_exists( 'get_user_meta' ) ) {
+	if ( $user_id <= 0 ) {
 		return $out;
 	}
 	$stored = get_user_meta( $user_id, SNT_OS_PREFERENCES_META, true );
@@ -117,7 +117,7 @@ function snt_os_native_window_enabled( $window, $user_id = 0 ) {
  */
 function snt_os_save_native_window_preferences( array $patch, $user_id = 0 ) {
 	$user_id = (int) $user_id;
-	if ( $user_id <= 0 && function_exists( 'get_current_user_id' ) ) {
+	if ( $user_id <= 0 ) {
 		$user_id = (int) get_current_user_id();
 	}
 	$current = snt_os_native_window_preferences( $user_id );
@@ -126,7 +126,7 @@ function snt_os_save_native_window_preferences( array $patch, $user_id = 0 ) {
 			$current[ $key ] = snt_os_sanitize_bool( $patch[ $key ] );
 		}
 	}
-	if ( $user_id > 0 && function_exists( 'update_user_meta' ) ) {
+	if ( $user_id > 0 ) {
 		update_user_meta( $user_id, SNT_OS_PREFERENCES_META, $current );
 	}
 	return $current;
@@ -138,7 +138,7 @@ function snt_os_save_native_window_preferences( array $patch, $user_id = 0 ) {
  * @return bool
  */
 function snt_os_preferences_rest_permission() {
-	return function_exists( 'current_user_can' ) && current_user_can( 'manage_options' );
+	return current_user_can( 'manage_options' );
 }
 
 /**
@@ -201,7 +201,7 @@ const SNT_OS_ATTENTION_LAST_OPT  = 'snt_os_attention_last';
  */
 function snt_os_attention_snapshot( $now = null ) {
 	$now    = null === $now ? time() : (int) $now;
-	$cached = function_exists( 'get_transient' ) ? get_transient( SNT_OS_ATTENTION_TRANSIENT ) : false;
+	$cached = get_transient( SNT_OS_ATTENTION_TRANSIENT );
 	if ( is_array( $cached ) && isset( $cached['rows'], $cached['read_at'] ) && is_array( $cached['rows'] ) ) {
 		$count   = count( $cached['rows'] );
 		$read_at = (int) $cached['read_at'];
@@ -211,7 +211,7 @@ function snt_os_attention_snapshot( $now = null ) {
 		// was blank whenever the app had not been opened within the minute).
 		// The app also keeps its last headline in an option that outlives
 		// the transient; still the app's own reading, never a composition.
-		$last = function_exists( 'get_option' ) ? get_option( SNT_OS_ATTENTION_LAST_OPT, array() ) : array();
+		$last = get_option( SNT_OS_ATTENTION_LAST_OPT, array() );
 		if ( ! is_array( $last ) || ! isset( $last['count'], $last['read_at'] ) ) {
 			return array( 'count' => null, 'read_at' => null, 'stamp' => '', 'stale' => true );
 		}

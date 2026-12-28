@@ -48,9 +48,6 @@ const SNT_IPV6_CRITERION_HOOK = 'snt_ipv6_criterion_refresh';
  * @return bool True when a reading was stored.
  */
 function snt_ipv6_criterion_refresh() {
-	if ( ! function_exists( 'sn_ability_login_defense_ipv6_criterion' ) ) {
-		return false;
-	}
 	$v = sn_ability_login_defense_ipv6_criterion();
 	if ( ! is_array( $v ) ) {
 		return false;
@@ -99,9 +96,6 @@ function snt_ipv6_criterion_stored() {
  * @return void
  */
 function snt_ipv6_criterion_schedule() {
-	if ( ! function_exists( 'wp_next_scheduled' ) || ! function_exists( 'wp_schedule_event' ) ) {
-		return;
-	}
 	if ( ! wp_next_scheduled( SNT_IPV6_CRITERION_HOOK ) ) {
 		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', SNT_IPV6_CRITERION_HOOK );
 	}

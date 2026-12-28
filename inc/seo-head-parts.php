@@ -51,7 +51,7 @@ add_action( 'wp_head', function() {
  * @return string
  */
 function sn_seo_canonical_url( $url, $post ) {
-	$override = function_exists( 'sn_post_settings_get_canonical_url' ) ? (string) sn_post_settings_get_canonical_url( $post->ID ) : '';
+	$override = (string) sn_post_settings_get_canonical_url( $post->ID );
 	if ( '' !== $override ) {
 		return $override;
 	}
@@ -140,7 +140,7 @@ function sn_seo_robots_directives() {
 	// a list of one or two links; it stays out of the index and the sitemap
 	// alike (inc/sitemap.php owns the line). A hub tag is indexable, and its
 	// description is the page.
-	if ( function_exists( 'is_tag' ) && is_tag() && function_exists( 'sn_sitemap_tag_is_hub' ) ) {
+	if ( is_tag() ) {
 		$term = get_queried_object();
 		if ( $term && isset( $term->count ) && ! sn_sitemap_tag_is_hub( (int) $term->count ) ) {
 			$directives[] = 'noindex';

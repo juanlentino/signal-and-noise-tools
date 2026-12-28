@@ -88,9 +88,5 @@ ok( array() === ( $GLOBALS['__series_vals']['campaign'] ?? array() ) && array() 
 $GLOBALS['__camp_fail'] = false;
 $GLOBALS['__src_fail']  = false;
 
-echo "\nTest: partial-install guard\n";
-$src_txt = (string) file_get_contents( __DIR__ . '/../inc/analytics-view-campaigns.php' );
-ok( false !== strpos( $src_txt, "function_exists( 'sn_analytics_top_utm_campaigns' )" ), 'UTM accessors stay behind a function_exists guard' );
-
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

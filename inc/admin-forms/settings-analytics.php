@@ -111,7 +111,7 @@ function sn_admin_render_settings_analytics_section() {
 			echo '<div class="sn-fieldset"><h2 class="sn-fieldset-h">' . esc_html( $titles[ $key ] ) . '</h2>';
 			$boxes[ $key ][0]();
 			// Engine tuning's intro points at this link, which sat in the leaf's reference column.
-			if ( 'tuning' === $key && function_exists( 'snt_analytics_render_filter_reference' ) ) {
+			if ( 'tuning' === $key ) {
 				snt_analytics_render_filter_reference();
 			}
 			echo '</div>';

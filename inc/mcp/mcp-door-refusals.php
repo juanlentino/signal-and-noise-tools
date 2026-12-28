@@ -106,7 +106,7 @@ function sn_door_refusals_record( $door, $rule, $now = null ) {
 		if ( ! in_array( $door, sn_door_refusals_doors(), true ) ) {
 			return false;
 		}
-		if ( ! function_exists( 'get_current_user_id' ) || (int) get_current_user_id() < 1 ) {
+		if ( (int) get_current_user_id() < 1 ) {
 			return false;
 		}
 		$blob = sn_door_refusals_add( get_option( SN_DOOR_REFUSALS_OPTION, array() ), $door, sn_door_refusals_rule( $rule ), null === $now ? time() : (int) $now );
@@ -199,7 +199,7 @@ function sn_door_refusals_rest_observer( $response, $handler ) {
 		return $response;
 	}
 	$code  = is_object( $response ) && method_exists( $response, 'get_error_code' ) ? (string) $response->get_error_code() : '';
-	$rules = function_exists( 'sn_mcp_rw_error_messages' ) ? array_keys( sn_mcp_rw_error_messages() ) : array();
+	$rules = array_keys( sn_mcp_rw_error_messages() );
 	if ( 'rest_forbidden' === $code ) {
 		sn_door_refusals_record( 'rw', 'capability' );
 	} elseif ( 0 === strpos( $code, 'sn_mcp_rw_' ) && in_array( substr( $code, 10 ), $rules, true ) ) {

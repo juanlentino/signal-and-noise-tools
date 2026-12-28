@@ -16,27 +16,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The site's `wp-admin/` base, as `[ host, path ]`, or null when WordPress is
- * not loaded (a standalone host, a suite).
+ * The site's `wp-admin/` base, as `[ host, path ]`, or null when the admin URL
+ * has no host or no path.
  *
  * @return array{host:string,path:string}|null
  */
-if ( ! function_exists( 'snt_os_host_admin_base' ) ) {
-	function snt_os_host_admin_base() {
-		if ( ! function_exists( 'admin_url' ) ) {
-			return null;
-		}
-		$base = (string) admin_url( '/' );
-		$host = (string) wp_parse_url( $base, PHP_URL_HOST );
-		$path = (string) wp_parse_url( $base, PHP_URL_PATH );
-		if ( '' === $host || '' === $path ) {
-			return null;
-		}
-		return array(
-			'host' => strtolower( $host ),
-			'path' => $path,
-		);
+function snt_os_host_admin_base() {
+	$base = (string) admin_url( '/' );
+	$host = (string) wp_parse_url( $base, PHP_URL_HOST );
+	$path = (string) wp_parse_url( $base, PHP_URL_PATH );
+	if ( '' === $host || '' === $path ) {
+		return null;
 	}
+	return array(
+		'host' => strtolower( $host ),
+		'path' => $path,
+	);
 }
 
 /**
@@ -79,19 +74,17 @@ if ( ! function_exists( 'snt_os_host_is_admin_url' ) ) {
  * @param string $url Absolute URL.
  * @return bool
  */
-if ( ! function_exists( 'snt_os_host_is_same_origin_url' ) ) {
-	function snt_os_host_is_same_origin_url( $url ) {
-		$base = snt_os_host_admin_base();
-		if ( null === $base ) {
-			return false;
-		}
-		$url    = (string) $url;
-		$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
-		if ( 'http' !== $scheme && 'https' !== $scheme ) {
-			return false;
-		}
-		return strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) === $base['host'];
+function snt_os_host_is_same_origin_url( $url ) {
+	$base = snt_os_host_admin_base();
+	if ( null === $base ) {
+		return false;
 	}
+	$url    = (string) $url;
+	$scheme = strtolower( (string) wp_parse_url( $url, PHP_URL_SCHEME ) );
+	if ( 'http' !== $scheme && 'https' !== $scheme ) {
+		return false;
+	}
+	return strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) ) === $base['host'];
 }
 
 /**
@@ -104,28 +97,26 @@ if ( ! function_exists( 'snt_os_host_is_same_origin_url' ) ) {
  * @param string $href Raw href.
  * @return string Absolute URL, or '' when it cannot be resolved.
  */
-if ( ! function_exists( 'snt_os_host_absolute_url' ) ) {
-	function snt_os_host_absolute_url( $href ) {
-		$href = trim( (string) $href );
-		if ( '' === $href ) {
-			return '';
-		}
-		if ( preg_match( '#^[a-z][a-z0-9+.\-]*:#i', $href ) ) {
-			return $href;
-		}
-		$base = snt_os_host_admin_base();
-		if ( null === $base ) {
-			return '';
-		}
-		$origin = (string) preg_replace( '#' . preg_quote( $base['path'], '#' ) . '$#', '', (string) admin_url( '/' ) );
-		if ( 0 === strpos( $href, '//' ) ) {
-			return $href;
-		}
-		if ( 0 === strpos( $href, '/' ) ) {
-			return $origin . $href;
-		}
-		return rtrim( (string) admin_url( '/' ), '/' ) . '/' . $href;
+function snt_os_host_absolute_url( $href ) {
+	$href = trim( (string) $href );
+	if ( '' === $href ) {
+		return '';
 	}
+	if ( preg_match( '#^[a-z][a-z0-9+.\-]*:#i', $href ) ) {
+		return $href;
+	}
+	$base = snt_os_host_admin_base();
+	if ( null === $base ) {
+		return '';
+	}
+	$origin = (string) preg_replace( '#' . preg_quote( $base['path'], '#' ) . '$#', '', (string) admin_url( '/' ) );
+	if ( 0 === strpos( $href, '//' ) ) {
+		return $href;
+	}
+	if ( 0 === strpos( $href, '/' ) ) {
+		return $origin . $href;
+	}
+	return rtrim( (string) admin_url( '/' ), '/' ) . '/' . $href;
 }
 
 /**
@@ -136,9 +127,7 @@ if ( ! function_exists( 'snt_os_host_absolute_url' ) ) {
  * @param string $url Absolute URL.
  * @return bool
  */
-if ( ! function_exists( 'snt_os_host_is_download_url' ) ) {
-	function snt_os_host_is_download_url( $url ) {
-		$path = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) );
-		return (bool) preg_match( '/\.(xml|csv|json|txt|zip|pdf)$/', $path );
-	}
+function snt_os_host_is_download_url( $url ) {
+	$path = strtolower( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) );
+	return (bool) preg_match( '/\.(xml|csv|json|txt|zip|pdf)$/', $path );
 }

@@ -51,7 +51,7 @@ function sn_prov_did_verification_method_id() {
  * @return array<string,mixed>|null
  */
 function sn_prov_did_document() {
-	$b64 = function_exists( 'sn_prov_pubkey_b64' ) ? (string) sn_prov_pubkey_b64() : '';
+	$b64 = (string) sn_prov_pubkey_b64();
 	if ( '' === $b64 ) {
 		return null;
 	}
@@ -232,9 +232,7 @@ function sn_prov_commitment_is_safe( $value ) {
 	}
 	// Reject the hex of any key we can see.
 	$known = array();
-	if ( function_exists( 'sn_prov_pubkey_b64' ) ) {
-		$known[] = trim( (string) sn_prov_pubkey_b64() );
-	}
+	$known[] = trim( (string) sn_prov_pubkey_b64() );
 	foreach ( sn_prov_key_history_raw() as $row ) {
 		$known[] = trim( (string) ( $row['public_key_base64'] ?? '' ) );
 	}
@@ -361,7 +359,7 @@ function sn_prov_next_key_commitment() {
  * @return array<string,mixed>|null
  */
 function sn_prov_key_document() {
-	$b64 = function_exists( 'sn_prov_pubkey_b64' ) ? trim( (string) sn_prov_pubkey_b64() ) : '';
+	$b64 = trim( (string) sn_prov_pubkey_b64() );
 	$raw = '' === $b64 ? false : base64_decode( $b64, true );
 	if ( false === $raw || 32 !== strlen( $raw ) ) {
 		return null;
@@ -428,15 +426,11 @@ function sn_prov_keys_is_request( $uri ) {
 function sn_prov_did_send() {
 	$doc = sn_prov_did_document();
 	if ( null === $doc ) {
-		if ( function_exists( 'status_header' ) ) {
-			status_header( 404 );
-			nocache_headers(); // core sends none for this path any more (pre_handle_404)
-		}
+		status_header( 404 );
+		nocache_headers(); // core sends none for this path any more (pre_handle_404)
 		return;
 	}
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 );
-	}
+	status_header( 200 );
 	header( 'Content-Type: application/did+json; charset=utf-8' );
 	header( 'Cache-Control: public, max-age=300' );
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- application/did+json from wp_json_encode; HTML escaping would corrupt the JSON.
@@ -447,15 +441,11 @@ function sn_prov_did_send() {
 function sn_prov_keys_send() {
 	$doc = sn_prov_key_document();
 	if ( null === $doc ) {
-		if ( function_exists( 'status_header' ) ) {
-			status_header( 404 );
-			nocache_headers(); // core sends none for this path any more (pre_handle_404)
-		}
+		status_header( 404 );
+		nocache_headers(); // core sends none for this path any more (pre_handle_404)
 		return;
 	}
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 );
-	}
+	status_header( 200 );
 	header( 'Content-Type: application/json; charset=utf-8' );
 	header( 'Cache-Control: public, max-age=300' );
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON endpoint; HTML escaping would corrupt the key.

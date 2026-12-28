@@ -174,13 +174,6 @@ function snt_cmd_force_check_on_update_core() {
 add_action( 'load-update-core.php', 'snt_cmd_force_check_on_update_core', 9 );
 
 function snt_cmd_impl_rss_stats() {
-	if ( ! function_exists( 'sn_rss_tracker_window_stats_multi' ) ) {
-		return new WP_Error(
-			'snt_rss_unavailable',
-			'RSS tracker module not loaded.',
-			array( 'status' => 503 )
-		);
-	}
 	$stats    = sn_rss_tracker_window_stats_multi( array( 1, 7, 30 ) );
 	$last_rel = '';
 	if ( ! empty( $stats['most_recent'] ) ) {
@@ -195,8 +188,8 @@ function snt_cmd_impl_rss_stats() {
 			'last_request'          => $stats['most_recent'] ?? null,
 			'last_request_relative' => $last_rel,
 			'windows'               => $stats['windows'] ?? array(),
-			'subscribers'           => function_exists( 'snt_feed_subs_stats' ) ? snt_feed_subs_stats() : null,
-			'feed_opens'            => function_exists( 'snt_feed_opens_summary' ) ? snt_feed_opens_summary( (array) get_option( SNT_FEED_OPENS_OPT, array() ), time() ) : null,
+			'subscribers'           => snt_feed_subs_stats(),
+			'feed_opens'            => snt_feed_opens_summary( (array) get_option( SNT_FEED_OPENS_OPT, array() ), time() ),
 		),
 	);
 }

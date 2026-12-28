@@ -124,7 +124,7 @@ function sn_site_map_build() {
 			'updated'   => (string) get_post_modified_time( 'c', true, $p ),
 			'tags'      => $tags,
 			'pillar'    => $pillar,
-			'signed'    => function_exists( 'sn_prov_machine_pointers_manifest' ) && null !== sn_prov_machine_pointers_manifest( (int) $p->ID ),
+			'signed'    => null !== sn_prov_machine_pointers_manifest( (int) $p->ID ),
 			// 15.11.0: the production DOI, '' until minted (a sandbox DOI never lands here).
 			'doi'       => function_exists( 'sn_zenodo_doi_for' ) ? sn_zenodo_doi_for( (int) $p->ID ) : '',
 		);
@@ -208,14 +208,10 @@ function sn_site_map_is_request( $request_uri ) {
 function sn_site_map_send() {
 	$map = sn_site_map_read();
 	if ( null === $map ) {
-		if ( function_exists( 'status_header' ) ) {
-			status_header( 404 );
-		}
+		status_header( 404 );
 		return;
 	}
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 );
-	}
+	status_header( 200 );
 	if ( ! headers_sent() ) {
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Cache-Control: public, max-age=300' );

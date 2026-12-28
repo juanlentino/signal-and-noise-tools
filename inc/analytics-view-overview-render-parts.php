@@ -44,9 +44,7 @@ function snt_analytics_render_view_overview( $from, $to, $class, $range = '7', $
 	// The prior-window READS stay durable-table-only (the load-cost rule) and
 	// ride the same guarded-read bracket as the current reads.
 	$compare    = (string) $compare;
-	$compare_on = ( 'off' !== $compare && 'all' !== (string) $range
-		&& function_exists( 'snt_analytics_compare_window' )
-		&& function_exists( 'sn_analytics_delta' ) );
+	$compare_on = ( 'off' !== $compare && 'all' !== (string) $range );
 	$cwin        = $compare_on ? snt_analytics_compare_window( $from, $to, $compare ) : array( '', '' );
 	$basis_label = ( 'yoy' === $compare )
 		? __( 'same period last year', 'signal-and-noise-tools' )
@@ -58,7 +56,7 @@ function snt_analytics_render_view_overview( $from, $to, $class, $range = '7', $
 	// governs only the visible chips). range=all has no adjacent window (the
 	// shared card's exact gate), so attention is off there — and so is "Right
 	// now" always: an instantaneous reading has no prior period.
-	$attn_on = ( 'all' !== (string) $range && function_exists( 'snt_analytics_compare_window' ) );
+	$attn_on = ( 'all' !== (string) $range );
 	$awin    = $attn_on ? snt_analytics_compare_window( $from, $to, 'prev' ) : array( '', '' );
 
 	// ── Session quality reads: the header window (KPIs) + the 8-week trend
@@ -127,7 +125,7 @@ function snt_analytics_render_view_overview( $from, $to, $class, $range = '7', $
 	$tables          = array(
 		'sources'   => array(
 			'title' => __( 'Top sources', 'signal-and-noise-tools' ),
-			'read'  => static fn( $win, $n ) => function_exists( 'sn_analytics_top_sources' ) ? sn_analytics_top_sources( $win[0], $win[1], $class, $n ) : array(),
+			'read'  => static fn( $win, $n ) => sn_analytics_top_sources( $win[0], $win[1], $class, $n ),
 			'meta'  => $doorway_content,
 			'what'  => __( 'The durable referrer rollup', 'signal-and-noise-tools' ),
 			'empty' => __( 'No referrer rows in the durable rollup for this range yet.', 'signal-and-noise-tools' ),
@@ -141,14 +139,14 @@ function snt_analytics_render_view_overview( $from, $to, $class, $range = '7', $
 		),
 		'geography' => array(
 			'title' => __( 'Geography', 'signal-and-noise-tools' ),
-			'read'  => static fn( $win, $n ) => function_exists( 'sn_analytics_top_dimension' ) ? sn_analytics_top_dimension( 'country', $win[0], $win[1], $class, $n ) : array(),
+			'read'  => static fn( $win, $n ) => sn_analytics_top_dimension( 'country', $win[0], $win[1], $class, $n ),
 			'meta'  => snt_analytics_overview_tab_doorway( 'geography', __( 'Geography', 'signal-and-noise-tools' ), $range, $class, $from, $to ),
 			'what'  => __( 'The durable country rollup', 'signal-and-noise-tools' ),
 			'empty' => __( 'No country rows in the durable rollup for this range yet.', 'signal-and-noise-tools' ),
 		),
 		'devices'   => array(
 			'title' => __( 'Devices', 'signal-and-noise-tools' ),
-			'read'  => static fn( $win, $n ) => function_exists( 'sn_analytics_top_dimension' ) ? sn_analytics_top_dimension( 'device', $win[0], $win[1], $class, $n ) : array(),
+			'read'  => static fn( $win, $n ) => sn_analytics_top_dimension( 'device', $win[0], $win[1], $class, $n ),
 			'meta'  => snt_analytics_overview_tab_doorway( 'technology', __( 'Technology', 'signal-and-noise-tools' ), $range, $class, $from, $to ),
 			'what'  => __( 'The durable device rollup', 'signal-and-noise-tools' ),
 			'empty' => __( 'No device rows in the durable rollup for this range yet.', 'signal-and-noise-tools' ),
@@ -290,7 +288,7 @@ function snt_analytics_render_view_overview( $from, $to, $class, $range = '7', $
 	// views-today is human-only by construction and its card says so). Never
 	// promotes: instantaneous — it cannot be notable vs a prior period.
 	snt_analytics_render_overview_rightnow(
-		function_exists( 'sn_analytics_realtime_readers' ) ? sn_analytics_realtime_readers( $class ) : null,
+		sn_analytics_realtime_readers( $class ),
 		// Worker 2.2.0: an exact, fresh count first, else the weighted figure.
 		function_exists( 'sn_analytics_exact_today' ) && null !== sn_analytics_exact_today() ? sn_analytics_exact_today()['views']
 			: ( function_exists( 'sn_analytics_views_today' ) ? sn_analytics_views_today() : null ),

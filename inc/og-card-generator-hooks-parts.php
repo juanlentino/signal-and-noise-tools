@@ -51,8 +51,8 @@ function sn_og_sync_card_on_save( $post_id, $post ) {
  * @param int $en_id The English page's id.
  */
 function sn_og_sync_spanish_card( $en_id ) {
-	$es = function_exists( 'sn_lang_es_counterpart' ) ? sn_lang_es_counterpart( $en_id ) : 0;
-	if ( $es && sn_og_sync_card_on_save( $es, get_post( $es ) ) && function_exists( 'sn_cf_purge_prefix' ) ) {
+	$es = sn_lang_es_counterpart( $en_id );
+	if ( $es && sn_og_sync_card_on_save( $es, get_post( $es ) ) ) {
 		sn_cf_purge_prefix( sn_og_upload_dir()['url'] . '/post-' . $es . '.png' ); // its ?v= is the Spanish page's own date.
 	}
 }
@@ -106,7 +106,7 @@ function sn_og_check_card_folder() {
 			$removed += file_exists( $file ) ? 0 : 1;
 		}
 	}
-	if ( $removed && function_exists( 'sn_cf_purge_prefix' ) ) {
+	if ( $removed ) {
 		sn_cf_purge_prefix( $dir['url'] );
 	}
 }
@@ -131,11 +131,9 @@ function sn_resolve_og_image_url( $default, $post ) {
 		return $default;
 	}
 	// v1.10.0+: per-post _sn_og_image_url wins over featured image + card.
-	if ( function_exists( 'sn_post_settings_get_og_image_url' ) ) {
-		$override = sn_post_settings_get_og_image_url( $post->ID );
-		if ( '' !== $override ) {
-			return $override;
-		}
+	$override = sn_post_settings_get_og_image_url( $post->ID );
+	if ( '' !== $override ) {
+		return $override;
 	}
 	$url = sn_og_image_url_for_post( $post );
 	if ( $url ) {

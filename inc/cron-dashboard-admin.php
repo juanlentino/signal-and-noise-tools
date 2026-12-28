@@ -42,9 +42,7 @@ function snt_cron_dashboard_register_script() {
 		true
 	);
 
-	if ( function_exists( 'wp_set_script_translations' ) ) {
-		wp_set_script_translations( 'sn-cron-dashboard', 'signal-and-noise-tools' );
-	}
+	wp_set_script_translations( 'sn-cron-dashboard', 'signal-and-noise-tools' );
 }
 
 add_action( 'admin_enqueue_scripts', function( $hook_suffix ) {
@@ -54,7 +52,7 @@ add_action( 'admin_enqueue_scripts', function( $hook_suffix ) {
 	// hook_suffix is 'signal-noise_page_sn-automation' — the old strpos check was
 	// silently never matching, so the cron JS was broken since v3.8.1. Loading on
 	// every SN admin page is fine: the JS is a no-op when its selectors don't match.
-	if ( ! function_exists( 'sn_admin_page_hooks' ) || ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
+	if ( ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
 		return;
 	}
 	snt_cron_dashboard_register_script();
@@ -123,9 +121,7 @@ function snt_cron_render_admin_tab() {
 		wp_die( esc_html__( 'You do not have permission to view this page.', 'signal-and-noise-tools' ) );
 	}
 
-	$rows = function_exists( 'snt_cron_get_events_impl' )
-		? snt_cron_get_events_impl()
-		: array();
+	$rows = snt_cron_get_events_impl();
 
 	echo '<div class="sn-cron-dashboard">';
 
@@ -137,11 +133,9 @@ function snt_cron_render_admin_tab() {
 
 	// Glance hero (v6.45.0): events / SN-owned / orphans — first-glance over the
 	// full-width table (the leaf is marked 'wide' so the table fills the page).
-	if ( function_exists( 'sn_admin_glance_grid' ) ) {
-		echo '<section aria-label="Cron at a glance">';
-		sn_admin_glance_grid( snt_cron_glance_cards( $rows ) );
-		echo '</section>';
-	}
+	echo '<section aria-label="Cron at a glance">';
+	sn_admin_glance_grid( snt_cron_glance_cards( $rows ) );
+	echo '</section>';
 
 	$count = count( $rows );
 	echo '<p class="sn-field-helper">';

@@ -111,7 +111,7 @@ function performance_screen_name( $screen ) {
 	}
 	if ( 'sn-theme-options' === $page ) {
 		$names = array( __( 'Signal & Noise', 'signal-and-noise-tools' ) );
-		foreach ( function_exists( 'sn_admin_top_tabs' ) ? (array) \sn_admin_top_tabs() : array() as $top ) {
+		foreach ( (array) \sn_admin_top_tabs() as $top ) {
 			if ( (string) ( $q['tab'] ?? 'dashboard' ) === (string) ( $top['tab'] ?? '' ) ) {
 				$names[] = (string) ( $top['label'] ?? '' );
 				$names[] = (string) ( $top['sub_tabs'][ (string) ( $q['sub'] ?? '' ) ]['label'] ?? '' );

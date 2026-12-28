@@ -131,9 +131,6 @@ function sn_analytics_drilldown( $dim, $value, $from, $to, $class = 'human' ) {
 	if ( '' === $value || strlen( $value ) > 256 || preg_match( '/[\x00-\x1f]/', $value ) ) {
 		return null;
 	}
-	if ( ! function_exists( 'sn_analytics_top_dimension' ) ) {
-		return null;
-	}
 
 	// Resolve the clicked parent to the raw column value(s) to query, AND whitelist
 	// it in the same step (no AE call for a value not in the current top-N).
@@ -141,9 +138,7 @@ function sn_analytics_drilldown( $dim, $value, $from, $to, $class = 'human' ) {
 		// $value is a canonical SOURCE LABEL (e.g. "Google"); resolve to its member
 		// hosts. Only a current top-source label with ≥1 member host resolves — so
 		// '(direct)' and any crafted label return [] → rejected. This is the whitelist.
-		$query_values = function_exists( 'sn_analytics_source_hosts' )
-			? sn_analytics_source_hosts( $value, $from, $to, $class )
-			: array();
+		$query_values = sn_analytics_source_hosts( $value, $from, $to, $class );
 		if ( empty( $query_values ) ) {
 			return null;
 		}
@@ -168,9 +163,6 @@ function sn_analytics_drilldown( $dim, $value, $from, $to, $class = 'human' ) {
 	$cached    = get_transient( $cache_key );
 	if ( false !== $cached ) {
 		return is_array( $cached ) ? $cached : null;
-	}
-	if ( ! function_exists( 'sn_analytics_query' ) ) {
-		return null;
 	}
 
 	// Analytics 2.0: a window across the clean day reads each generation for

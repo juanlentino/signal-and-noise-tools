@@ -188,14 +188,12 @@ function snt_kit_list( array $rows, array $opts = array() ) {
 		$label = snt_kit_esc( (string) ( $row['label'] ?? '' ) );
 		$dot   = (string) ( $row['dot'] ?? '' );
 		$inner = '' !== $dot ? snt_kit_dot( $dot ) : '';
-		if ( isset( $row['go'] ) && is_array( $row['go'] ) && function_exists( 'snt_kit_go' ) ) {
+		if ( isset( $row['go'] ) && is_array( $row['go'] ) ) {
 			$inner .= snt_kit_go( (string) ( $row['label'] ?? '' ), $row['go'], array( 'class' => 'snt-list__label', 'variant' => 'link' ) );
 		} elseif ( '' !== (string) ( $row['href'] ?? '' ) ) {
 			// 14.7.5: through snt_kit_link(), so a same-origin href is a door
 			// (a window) and only another origin opens a tab.
-			$inner .= function_exists( 'snt_kit_link' )
-				? preg_replace( '/class="snt-link[^"]*"/', 'class="snt-list__label"', snt_kit_link( (string) ( $row['label'] ?? '' ), (string) $row['href'] ), 1 )
-				: snt_kit_tag( 'a', array( 'class' => 'snt-list__label', 'href' => (string) $row['href'], 'target' => '_blank', 'rel' => 'noopener noreferrer' ), $label );
+			$inner .= preg_replace( '/class="snt-link[^"]*"/', 'class="snt-list__label"', snt_kit_link( (string) ( $row['label'] ?? '' ), (string) $row['href'] ), 1 );
 		} else {
 			$inner .= snt_kit_tag( 'span', array( 'class' => 'snt-list__label' ), $label );
 		}

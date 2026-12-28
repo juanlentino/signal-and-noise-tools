@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{rows:array,stamp:string,unreadable:bool}
  */
 function attention_readers() {
-	if ( ! function_exists( 'snt_mr_snapshot' ) || ! function_exists( 'snt_mr_snapshot_is_stale' ) ) {
+	if ( ! function_exists( 'snt_mr_snapshot' ) ) {
 		return attention_read();
 	}
 	try {
@@ -168,7 +168,7 @@ const ATTENTION_SEARCH_STALE_DAYS = 14;
  * @return string '' when the property is unknown.
  */
 function attention_search_door( $url ) {
-	$property = function_exists( 'sn_setting' ) ? (string) \sn_setting( 'search_console.property', '' ) : '';
+	$property = (string) \sn_setting( 'search_console.property', '' );
 	if ( '' === $property || '' === $url ) {
 		return '';
 	}

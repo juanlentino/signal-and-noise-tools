@@ -83,9 +83,6 @@ function snt_desktop_delta_pct( $current, $prior ) {
  * @return array{passed:int,total:int,all_passed:bool,scanned_at:int}|null
  */
 function snt_health_summary_for_localize() {
-	if ( ! function_exists( 'sn_health_last_scan' ) || ! function_exists( 'sn_health_check_total' ) || ! function_exists( 'sn_health_flagged_checks' ) ) {
-		return null;
-	}
 	$scan = sn_health_last_scan();
 	if ( ! is_array( $scan ) || empty( $scan['checks'] ) || ! is_array( $scan['checks'] ) ) {
 		return null;
@@ -100,11 +97,9 @@ function snt_health_summary_for_localize() {
 	//
 	// A widget disagreeing with the tab it links to is worse than either number
 	// alone: the reader cannot tell which one is stale.
-	if ( function_exists( 'sn_health_checks_for_surface' ) ) {
-		$scan['checks'] = sn_health_checks_for_surface( $scan, 'health' );
-		if ( ! $scan['checks'] ) {
-			return null;
-		}
+	$scan['checks'] = sn_health_checks_for_surface( $scan, 'health' );
+	if ( ! $scan['checks'] ) {
+		return null;
 	}
 
 	$flagged_map = sn_health_flagged_checks( $scan );
@@ -123,11 +118,9 @@ function snt_health_summary_for_localize() {
 	// report-only check, and a future report-only DEFECT would land here; a
 	// guard removed because it currently matches nothing is a guard that is
 	// missing the day it would have mattered.
-	$report_n = function_exists( 'sn_health_report_checks' ) ? count( (array) sn_health_report_checks( $scan ) ) : 0;
+	$report_n = count( (array) sn_health_report_checks( $scan ) );
 	$total    = max( 0, sn_health_check_total( $scan ) - $report_n );
-	$passed   = function_exists( 'sn_health_passing_checks' )
-		? count( (array) sn_health_passing_checks( $scan ) )
-		: max( 0, $total - $flagged_n );
+	$passed   = count( (array) sn_health_passing_checks( $scan ) );
 
 	// v9.53.0: WHICH checks failed, not just how many. sn_health_flagged_checks()
 	// already returns them count-desc and already excludes the advisory tier, so
@@ -147,7 +140,7 @@ function snt_health_summary_for_localize() {
 	// A check that could not run is neither a pass nor a finding. Without its
 	// name the card read "17/18" beside a green dot and named nothing.
 	$skipped = array();
-	foreach ( function_exists( 'sn_health_skipped_checks' ) ? sn_health_skipped_checks( $scan ) : array() as $key => $check ) {
+	foreach ( sn_health_skipped_checks( $scan ) as $key => $check ) {
 		$skipped[] = array(
 			'label'  => (string) ( $check['label'] ?? $key ),
 			'reason' => (string) ( is_string( $check['skipped'] ?? null ) ? $check['skipped'] : '' ),
@@ -168,7 +161,7 @@ function snt_health_summary_for_localize() {
 		// Never counts an advisory check: external_links and link_opportunities
 		// carry findings by nature (see sn_health_advisory_checks()), so counting
 		// them would render a healthy site as permanently alarming.
-		'findings_total' => function_exists( 'sn_health_finding_total' ) ? (int) sn_health_finding_total( $scan ) : 0,
+		'findings_total' => (int) sn_health_finding_total( $scan ),
 	);
 }
 
@@ -226,12 +219,10 @@ function snt_desktop_site_views_payload() {
 	$totals_failed = static fn( $t ) => ! is_array( $t ) || null === ( $t['unique_visitor_days'] ?? null );
 	$failed     = false;
 	$fit_series = array();
-	if ( function_exists( 'sn_analytics_daily_series' ) ) {
-		$raw    = sn_analytics_daily_series( $fit_from, $today, 'human', 'day' );
-		$failed = $db_failed();
-		if ( is_array( $raw ) ) {
-			$fit_series = $raw;
-		}
+	$raw    = sn_analytics_daily_series( $fit_from, $today, 'human', 'day' );
+	$failed = $db_failed();
+	if ( is_array( $raw ) ) {
+		$fit_series = $raw;
 	}
 
 	// The sparkline shows only the display window.
@@ -249,28 +240,26 @@ function snt_desktop_site_views_payload() {
 	$total      = 0;
 	$delta_pct  = null;
 	$delta_base = null;
-	if ( function_exists( 'sn_analytics_range_totals' ) ) {
-		$this_window = sn_analytics_range_totals( $from, $today, 'human' );
-		$failed      = $failed || $db_failed() || $totals_failed( $this_window );
-		$total       = (int) ( $this_window['views'] ?? 0 );
+	$this_window = sn_analytics_range_totals( $from, $today, 'human' );
+	$failed      = $failed || $db_failed() || $totals_failed( $this_window );
+	$total       = (int) ( $this_window['views'] ?? 0 );
 
-		// The delta compares FULL days (2026-10-25): the 14 days through
-		// yesterday against the 14 before. The headline window ends with today,
-		// still filling in, and set against 14 full days it read 4 to 7 percent
-		// low on flat traffic.
-		$full_to    = gmdate( 'Y-m-d', strtotime( $today . ' -1 day' ) );
-		$full_from  = gmdate( 'Y-m-d', strtotime( $today . ' -14 days' ) );
-		$prior_to   = gmdate( 'Y-m-d', strtotime( $today . ' -15 days' ) );
-		$prior_from = gmdate( 'Y-m-d', strtotime( $today . ' -28 days' ) );
-		$full       = sn_analytics_range_totals( $full_from, $full_to, 'human' );
-		$failed     = $failed || $db_failed() || $totals_failed( $full );
-		$prior      = sn_analytics_range_totals( $prior_from, $prior_to, 'human' );
-		$failed     = $failed || $db_failed() || $totals_failed( $prior );
-		$delta_pct  = snt_desktop_delta_pct( (int) ( $full['views'] ?? 0 ), (int) ( $prior['views'] ?? 0 ) );
-		// The two counts the delta compares, so the card's "meaningful change"
-		// floor reads them rather than back-solving from the headline total.
-		$delta_base = array( 'current' => (int) ( $full['views'] ?? 0 ), 'prior' => (int) ( $prior['views'] ?? 0 ) );
-	}
+	// The delta compares FULL days (2026-10-25): the 14 days through
+	// yesterday against the 14 before. The headline window ends with today,
+	// still filling in, and set against 14 full days it read 4 to 7 percent
+	// low on flat traffic.
+	$full_to    = gmdate( 'Y-m-d', strtotime( $today . ' -1 day' ) );
+	$full_from  = gmdate( 'Y-m-d', strtotime( $today . ' -14 days' ) );
+	$prior_to   = gmdate( 'Y-m-d', strtotime( $today . ' -15 days' ) );
+	$prior_from = gmdate( 'Y-m-d', strtotime( $today . ' -28 days' ) );
+	$full       = sn_analytics_range_totals( $full_from, $full_to, 'human' );
+	$failed     = $failed || $db_failed() || $totals_failed( $full );
+	$prior      = sn_analytics_range_totals( $prior_from, $prior_to, 'human' );
+	$failed     = $failed || $db_failed() || $totals_failed( $prior );
+	$delta_pct  = snt_desktop_delta_pct( (int) ( $full['views'] ?? 0 ), (int) ( $prior['views'] ?? 0 ) );
+	// The two counts the delta compares, so the card's "meaningful change"
+	// floor reads them rather than back-solving from the headline total.
+	$delta_base = array( 'current' => (int) ( $full['views'] ?? 0 ), 'prior' => (int) ( $prior['views'] ?? 0 ) );
 	if ( $failed ) {
 		// 500, never 503: Cloudflare replaces an origin 503 page. The card keeps
 		// its last reading and says so; nothing is cached.
@@ -338,7 +327,7 @@ function snt_desktop_site_views_payload() {
 				// that is fewer, say how many it lists (the rest were sampled away).
 				// 2026-11-22: only from stored rows read with the exact count; an older
 				// same-day last-good is fewer because the day went on, not from sampling.
-				$kept = function_exists( 'sn_analytics_today_stored_beside' ) ? sn_analytics_today_stored_beside( $exact['read_at'] ) : null;
+				$kept = sn_analytics_today_stored_beside( $exact['read_at'] );
 				if ( null !== $kept && $kept < $exact['views'] ) {
 					$payload['today_listed'] = $kept;
 				}
@@ -362,7 +351,7 @@ function snt_desktop_site_views_payload() {
 	}
 	// 2026-11-11: the strict human figure under the headline: the same views
 	// less strict rule v2's two removals, from the nightly store (no AE read).
-	if ( function_exists( 'sn_analytics_strict_human' ) && isset( $this_window ) && is_array( $this_window ) ) {
+	if ( function_exists( 'sn_analytics_strict_human' ) && is_array( $this_window ) ) {
 		$payload['strict'] = sn_analytics_strict_human( $from, $today, $this_window );
 	}
 
@@ -416,9 +405,6 @@ add_action( 'rest_api_init', function() {
  * Cast to int: desktop-mode types the filtered value as int.
  */
 add_filter( 'openstation_living_tree_traffic', function( $views ) {
-	if ( ! function_exists( 'sn_analytics_range_totals' ) ) {
-		return (int) $views;
-	}
 	$today  = substr( (string) current_time( 'mysql' ), 0, 10 );
 	$from   = gmdate( 'Y-m-d', strtotime( $today . ' -13 days' ) );
 	$totals = sn_analytics_range_totals( $from, $today, 'human' );
@@ -442,11 +428,8 @@ function snt_desktop_machine_readers_payload() {
 	// v10.2.0: delegates to the ONE builder (inc/machine-readers-api.php) that
 	// the get-machine-readers-summary ability also calls, so the tile and the
 	// ability can never drift.
-	if ( ! function_exists( 'snt_mr_summary_payload' ) ) {
-		return array( 'ok' => false, 'error' => 'unavailable', 'days' => 30 );
-	}
 	$payload = snt_mr_summary_payload( 30 );
-	if ( ! empty( $payload['ok'] ) && function_exists( 'snt_mr_fetch' ) ) {
+	if ( ! empty( $payload['ok'] ) ) {
 		$read = snt_mr_fetch( 30 ); // the same read the summary made; memoized.
 		// Not when the read hit the edge's row cap: the split would be of the
 		// newest rows only and would read as the whole.
@@ -464,11 +447,9 @@ function snt_desktop_machine_readers_payload() {
 		// delta cards read it), split locally. A capped or failed read gives no
 		// prior, so no change is shown rather than one built on half a window.
 		$prior = null;
-		if ( function_exists( 'snt_mr_split_windows' ) ) {
-			$wide = snt_mr_fetch( 60 );
-			if ( ! empty( $wide['ok'] ) && empty( $wide['truncated'] ) ) {
-				$prior = snt_mr_split_windows( (array) ( $wide['rows'] ?? array() ), 30, gmdate( 'Y-m-d' ) )['prior'];
-			}
+		$wide = snt_mr_fetch( 60 );
+		if ( ! empty( $wide['ok'] ) && empty( $wide['truncated'] ) ) {
+			$prior = snt_mr_split_windows( (array) ( $wide['rows'] ?? array() ), 30, gmdate( 'Y-m-d' ) )['prior'];
 		}
 		// Not on a capped current read either: its family hits are the newest
 		// rows only, while the total is exact, so the share would be understated.

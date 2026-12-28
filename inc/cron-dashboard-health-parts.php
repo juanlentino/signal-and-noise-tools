@@ -132,7 +132,7 @@ function snt_cron_health_model( $now = null ) {
 	$fired_recently = false;
 
 	foreach ( snt_cron_sn_owned_hooks() as $hook ) {
-		$next       = function_exists( 'wp_next_scheduled' ) ? wp_next_scheduled( $hook ) : false;
+		$next       = wp_next_scheduled( $hook );
 		$last_fired = snt_cron_last_fired_for( $hook );
 		$interval   = snt_cron_interval_seconds( $hook );
 		$expected   = snt_cron_hook_is_expected( $hook );

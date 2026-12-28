@@ -91,7 +91,7 @@ function post_section_columns() {
  * @return string
  */
 function post_scope_where( $post_type ) {
-	$object = function_exists( 'get_post_type_object' ) ? get_post_type_object( (string) $post_type ) : null;
+	$object = get_post_type_object( (string) $post_type );
 	$others = is_object( $object ) && isset( $object->cap->edit_others_posts ) ? (string) $object->cap->edit_others_posts : '';
 	if ( '' === $others || current_user_can( $others ) ) {
 		return '';
@@ -124,7 +124,7 @@ function post_scope_where( $post_type ) {
  */
 function post_contains( $post_id, array $cfg ) {
 	$post_id = (int) $post_id;
-	if ( $post_id <= 0 || ! function_exists( 'get_post' ) ) {
+	if ( $post_id <= 0 ) {
 		return false;
 	}
 	$post = get_post( $post_id );
@@ -141,25 +141,25 @@ function post_contains( $post_id, array $cfg ) {
 		return false;
 	}
 	$kind_filter = (string) ( $cfg['kind_filter'] ?? '' );
-	if ( '' !== $kind_filter && ! ( function_exists( 'has_category' ) && has_category( $kind_filter, $post ) ) ) {
+	if ( '' !== $kind_filter && ! has_category( $kind_filter, $post ) ) {
 		return false;
 	}
 	$meta_key = (string) ( $cfg['meta_key'] ?? '' );
 	if ( '' !== $meta_key ) {
-		$have = function_exists( 'get_post_meta' ) ? (string) get_post_meta( $post_id, $meta_key, true ) : '';
+		$have = (string) get_post_meta( $post_id, $meta_key, true );
 		if ( (string) ( $cfg['meta_value'] ?? '' ) !== $have ) {
 			return false;
 		}
 	}
 	// `perm => readable` narrows PRIVATE posts to what this user may read.
 	if ( 'private' === $status ) {
-		return function_exists( 'current_user_can' ) && current_user_can( 'read_post', $post_id );
+		return current_user_can( 'read_post', $post_id );
 	}
 	// ...and the posts_where clause narrows draft, pending and scheduled to
 	// their author. A clause is added only when the user lacks the type's
 	// edit_others capability, so an empty clause IS "may read everyone's".
 	if ( in_array( $status, array( 'draft', 'pending', 'future' ), true ) && '' !== post_scope_where( $type ) ) {
-		return function_exists( 'get_current_user_id' ) && (int) ( $post->post_author ?? 0 ) === (int) get_current_user_id();
+		return (int) ( $post->post_author ?? 0 ) === (int) get_current_user_id();
 	}
 	return true;
 }
@@ -271,7 +271,7 @@ function post_item_icon( $post_type ) {
  * @return string Capability name, or '' when the type is unknown.
  */
 function post_publish_cap( $post_type ) {
-	$object = function_exists( 'get_post_type_object' ) ? get_post_type_object( (string) $post_type ) : null;
+	$object = get_post_type_object( (string) $post_type );
 	if ( ! is_object( $object ) || ! isset( $object->cap ) || ! is_object( $object->cap ) || empty( $object->cap->publish_posts ) ) {
 		return '';
 	}
@@ -279,15 +279,15 @@ function post_publish_cap( $post_type ) {
 }
 
 /**
- * The provenance subject kind for a post: 'note', 'page' or '' when the
- * resolver is not loaded. Never guessed from the post type: a post outside
- * the Notes category and a page that never opted in are both not subjects.
+ * The provenance subject kind for a post: 'note', 'page' or '' for
+ * neither. Never guessed from the post type: a post outside the Notes
+ * category and a page that never opted in are both not subjects.
  *
  * @param \WP_Post|object $post Post.
  * @return string
  */
 function post_subject_kind( $post ) {
-	return function_exists( 'sn_prov_subject_kind' ) ? (string) \sn_prov_subject_kind( $post ) : '';
+	return (string) \sn_prov_subject_kind( $post );
 }
 
 /**

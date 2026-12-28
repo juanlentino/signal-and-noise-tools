@@ -40,7 +40,7 @@ require_once __DIR__ . '/monitoring-health-parts.php';
 function health_data() {
 	$last_scan   = function_exists( 'sn_health_last_scan' ) ? sn_health_last_scan() : null;
 	$health_scan = is_array( $last_scan ) ? $last_scan : null;
-	if ( is_array( $health_scan ) && function_exists( 'sn_health_checks_for_surface' ) ) {
+	if ( is_array( $health_scan ) ) {
 		$health_scan['checks'] = sn_health_checks_for_surface( $last_scan, 'health' );
 	}
 	$glance = function_exists( 'snt_health_glance_cards' ) ? snt_health_glance_cards( $health_scan ) : array();
@@ -51,7 +51,7 @@ function health_data() {
 
 	$with_findings = array();
 	foreach ( (array) $health_scan['checks'] as $key => $check ) {
-		if ( function_exists( 'sn_health_check_has_report' ) && sn_health_check_has_report( $check ) ) {
+		if ( sn_health_check_has_report( $check ) ) {
 			continue;
 		}
 		if ( (int) ( $check['count'] ?? 0 ) > 0 ) {
@@ -62,14 +62,14 @@ function health_data() {
 	return array(
 		'scan'         => $health_scan,
 		'glance'       => $glance,
-		'ai_available' => function_exists( 'snt_ai_is_available' ) && snt_ai_is_available(),
+		'ai_available' => snt_ai_is_available(),
 		'findings'     => $with_findings,
-		'reports'      => function_exists( 'sn_health_report_checks' ) ? sn_health_report_checks( $health_scan ) : array(),
-		'passing'      => function_exists( 'sn_health_passing_checks' ) ? sn_health_passing_checks( $health_scan ) : array(),
-		'skipped'      => function_exists( 'sn_health_skipped_checks' ) ? sn_health_skipped_checks( $health_scan ) : array(),
-		'check_total'  => function_exists( 'sn_health_check_total' ) ? sn_health_check_total( $health_scan ) : 0,
-		'report_count' => function_exists( 'sn_health_report_checks' ) ? count( sn_health_report_checks( $health_scan ) ) : 0,
-		'elsewhere'    => function_exists( 'sn_health_elsewhere_index' ) ? sn_health_elsewhere_index( $last_scan ) : array(),
+		'reports'      => sn_health_report_checks( $health_scan ),
+		'passing'      => sn_health_passing_checks( $health_scan ),
+		'skipped'      => sn_health_skipped_checks( $health_scan ),
+		'check_total'  => sn_health_check_total( $health_scan ),
+		'report_count' => count( sn_health_report_checks( $health_scan ) ),
+		'elsewhere'    => sn_health_elsewhere_index( $last_scan ),
 	);
 }
 
@@ -81,7 +81,7 @@ function health_data() {
  */
 function paint_monitoring_health( array $ctx ) {
 	unset( $ctx );
-	if ( function_exists( 'current_user_can' ) && ! current_user_can( 'manage_options' ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
 		return \snt_kit_empty( __( 'This account cannot manage options.', 'signal-and-noise-tools' ) );
 	}
 	$data = health_data();

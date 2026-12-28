@@ -22,9 +22,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_handle_rights_evidence_post_now( $post ) {
 	$ym = sanitize_text_field( wp_unslash( (string) ( ( (array) $post )['month'] ?? '' ) ) );
-	if ( ! function_exists( 'sn_rights_evidence_post_now' ) || ! function_exists( 'sn_rights_evidence_can_retract' ) ) {
-		return 'rights_evidence_not_pending';
-	}
 	if ( ! sn_rights_evidence_can_retract() ) {
 		return 'rights_evidence_post_now_unconfigured';
 	}

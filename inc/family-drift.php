@@ -289,9 +289,6 @@ function sn_family_drift_compute( $plugin_enum, $worker_enum, $ua_live, $ai_live
  * @return string|null
  */
 function sn_family_drift_fetch( $url ) {
-	if ( ! function_exists( 'wp_remote_get' ) || ! function_exists( 'wp_http_validate_url' ) ) {
-		return null;
-	}
 	$host = (string) wp_parse_url( $url, PHP_URL_HOST );
 	if ( ! wp_http_validate_url( $url ) || 'https' !== wp_parse_url( $url, PHP_URL_SCHEME )
 		|| ( function_exists( 'sn_ssrf_host_blocked' ) && sn_ssrf_host_blocked( $host ) ) ) {
@@ -330,9 +327,7 @@ function sn_family_drift_run() {
 	$now  = time();
 	$fail = static function ( $error ) use ( $now ) {
 		$rec = array( 'status' => 'unavailable', 'error' => (string) $error, 'computed_at' => $now );
-		if ( function_exists( 'update_option' ) ) {
-			update_option( SN_FAMILY_DRIFT_LAST_OPTION, $rec, false );
-		}
+		update_option( SN_FAMILY_DRIFT_LAST_OPTION, $rec, false );
 		return $rec;
 	};
 	$pinned = sn_family_drift_pinned();
@@ -357,7 +352,7 @@ function sn_family_drift_run() {
 	if ( ! is_array( $ai_live ) || array() === $ai_live ) {
 		return $fail( 'upstream_ai' );
 	}
-	$plugin_enum = function_exists( 'snt_mr_valid_families' ) ? snt_mr_valid_families() : array();
+	$plugin_enum = snt_mr_valid_families();
 	$report      = sn_family_drift_compute( $plugin_enum, $worker_enum, $ua_live, $ai_live, $pinned );
 	$rec         = array_merge( array(
 		'status'      => 'ok',
@@ -373,10 +368,8 @@ function sn_family_drift_run() {
 			),
 		),
 	), $report );
-	if ( function_exists( 'update_option' ) ) {
-		update_option( SN_FAMILY_DRIFT_LAST_OPTION, $rec, false );
-		update_option( SN_FAMILY_DRIFT_OK_OPTION, $rec, false );
-	}
+	update_option( SN_FAMILY_DRIFT_LAST_OPTION, $rec, false );
+	update_option( SN_FAMILY_DRIFT_OK_OPTION, $rec, false );
 	return $rec;
 }
 
@@ -386,8 +379,8 @@ function sn_family_drift_run() {
  * @return array{last:array|null,last_ok:array|null}
  */
 function sn_family_drift_report() {
-	$last = function_exists( 'get_option' ) ? get_option( SN_FAMILY_DRIFT_LAST_OPTION, null ) : null;
-	$ok   = function_exists( 'get_option' ) ? get_option( SN_FAMILY_DRIFT_OK_OPTION, null ) : null;
+	$last = get_option( SN_FAMILY_DRIFT_LAST_OPTION, null );
+	$ok   = get_option( SN_FAMILY_DRIFT_OK_OPTION, null );
 	return array(
 		'last'    => is_array( $last ) ? $last : null,
 		'last_ok' => is_array( $ok ) ? $ok : null,
@@ -490,7 +483,7 @@ function sn_family_drift_site_health_result() {
 // Always-on weekly. Not opt-in: an enum mirror that is only checked when
 // someone remembers to switch it on is the failure this exists to end.
 add_action( 'init', function () {
-	if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SN_FAMILY_DRIFT_HOOK ) ) {
+	if ( ! wp_next_scheduled( SN_FAMILY_DRIFT_HOOK ) ) {
 		wp_schedule_event( time() + HOUR_IN_SECONDS, 'weekly', SN_FAMILY_DRIFT_HOOK );
 	}
 } );

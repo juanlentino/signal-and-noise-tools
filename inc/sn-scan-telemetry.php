@@ -60,9 +60,6 @@ const SNT_SCAN_TELEMETRY_PRUNE_CHANCE   = 50;
  * @return bool
  */
 function snt_scan_telemetry_enabled() {
-	if ( ! function_exists( 'apply_filters' ) ) {
-		return true;
-	}
 	return (bool) apply_filters( 'sn_scan_telemetry_enabled', true );
 }
 
@@ -171,7 +168,7 @@ function snt_scan_telemetry_schema() {
  * only on a version delta (the analytics-buckets idiom Layer B also uses).
  */
 function snt_scan_telemetry_maybe_install() {
-	if ( ! function_exists( 'get_option' ) || ! snt_scan_telemetry_enabled() ) {
+	if ( ! snt_scan_telemetry_enabled() ) {
 		return;
 	}
 	if ( SNT_SCAN_TELEMETRY_DB_VERSION === (string) get_option( SNT_SCAN_TELEMETRY_DB_VERSION_OPT, '' ) ) {

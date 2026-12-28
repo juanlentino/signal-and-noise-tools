@@ -132,7 +132,7 @@ function snt_sn_apply_delete_draft_diff( array $resolved ) {
 	if ( ! $post ) {
 		return array( 'before' => null, 'after' => null, 'blocks_touched' => 0 );
 	}
-	$stripped = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( (string) $post->post_content ) : strip_tags( (string) $post->post_content );
+	$stripped = wp_strip_all_tags( (string) $post->post_content );
 	return array(
 		'before'         => array(
 			'post_id'    => (int) $post->ID,

@@ -67,8 +67,8 @@ function sn_jsonresume_for( $slug ) {
 		return null;
 	}
 	$raw   = 'cv' === $slug
-		? ( function_exists( 'sn_resume_es_doc' ) ? sn_resume_es_doc() : null )
-		: ( function_exists( 'sn_resume_doc_get_raw' ) ? sn_resume_doc_get_raw() : null );
+		? sn_resume_es_doc()
+		: sn_resume_doc_get_raw();
 	$cfg   = null !== $raw && function_exists( 'sn_resume_lane_doc' ) ? sn_resume_variant_config( $raw, 'operations' ) : null;
 	$doc   = null !== $cfg ? sn_resume_lane_doc( $raw, 'operations' ) : ( 'cv' === $slug ? $raw : sn_resume_doc_get() );
 	$extra = null !== $cfg ? (array) $cfg['links'] : array();
@@ -84,11 +84,11 @@ function sn_jsonresume_for( $slug ) {
 			'provenance'    => sn_resume_proof( $page ),
 		)
 	);
-	$es      = 'cv' === $slug && function_exists( 'sn_resume_lang' );
+	$es      = 'cv' === $slug;
 	if ( $es ) {
 		sn_resume_lang( 'es' );
 	}
-	$credits = null !== $cfg && function_exists( 'sn_resume_credits_url' ) ? sn_resume_credits_url() : '';
+	$credits = null !== $cfg ? sn_resume_credits_url() : '';
 	if ( $es ) {
 		sn_resume_lang( 'en' );
 	}

@@ -77,9 +77,7 @@ function sn_analytics_rollup_gated_query( $sql ) {
 	if ( ! is_array( $rows ) ) {
 		return null;
 	}
-	// function_exists is defence in depth for a half-wired install; in
-	// production the loader requires inc/analytics-api.php before this module.
-	if ( function_exists( 'sn_analytics_last_result_truncated' ) && sn_analytics_last_result_truncated() ) {
+	if ( sn_analytics_last_result_truncated() ) {
 		error_log( '[sn-analytics] gated pageview_visits result truncated by the AE row cap (hit the applied cap with rows_before_limit_at_least > rows) — treated as failed; pageview_visits stays NULL, never a fabricated 0' );
 		return null;
 	}

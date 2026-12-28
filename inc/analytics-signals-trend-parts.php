@@ -78,22 +78,18 @@ function sn_analytics_trajectory_of( $subject, $label, $series, $from, $to, $min
 function sn_analytics_signal_trajectories( $from, $to, $class = 'human', $opts = array() ) {
 	$min = max( 2, (int) ( $opts['min_points'] ?? SN_ANALYTICS_TRAJ_MIN_POINTS ) );
 	$out = array();
-	if ( function_exists( 'sn_analytics_top_paths' ) && function_exists( 'sn_analytics_path_daily_series' ) ) {
-		foreach ( (array) sn_analytics_top_paths( (string) $from, (string) $to, $class, (int) ( $opts['paths'] ?? 5 ) ) as $p ) {
-			$path = (string) ( $p['path'] ?? '' );
-			if ( '' === $path ) { continue; }
-			$sig = sn_analytics_trajectory_of( 'path:' . $path, $path, sn_analytics_path_daily_series( $path, (string) $from, (string) $to ), $from, $to, $min );
-			if ( $sig ) { $out[] = $sig; }
-		}
+	foreach ( (array) sn_analytics_top_paths( (string) $from, (string) $to, $class, (int) ( $opts['paths'] ?? 5 ) ) as $p ) {
+		$path = (string) ( $p['path'] ?? '' );
+		if ( '' === $path ) { continue; }
+		$sig = sn_analytics_trajectory_of( 'path:' . $path, $path, sn_analytics_path_daily_series( $path, (string) $from, (string) $to ), $from, $to, $min );
+		if ( $sig ) { $out[] = $sig; }
 	}
-	if ( function_exists( 'sn_analytics_top_utm_campaigns' ) && function_exists( 'sn_analytics_utm_series' ) ) {
-		$camps  = sn_analytics_top_utm_campaigns( (string) $from, (string) $to, $class, (int) ( $opts['campaigns'] ?? 5 ) );
-		$values = array_map( static function ( $r ) { return (string) $r['value']; }, (array) $camps );
-		$cser   = sn_analytics_utm_series( 'campaign', $values, (string) $from, (string) $to, $class, 'day' );
-		foreach ( $values as $v ) {
-			$sig = sn_analytics_trajectory_of( 'campaign:' . $v, $v, $cser[ $v ] ?? array(), $from, $to, $min );
-			if ( $sig ) { $out[] = $sig; }
-		}
+	$camps  = sn_analytics_top_utm_campaigns( (string) $from, (string) $to, $class, (int) ( $opts['campaigns'] ?? 5 ) );
+	$values = array_map( static function ( $r ) { return (string) $r['value']; }, (array) $camps );
+	$cser   = sn_analytics_utm_series( 'campaign', $values, (string) $from, (string) $to, $class, 'day' );
+	foreach ( $values as $v ) {
+		$sig = sn_analytics_trajectory_of( 'campaign:' . $v, $v, $cser[ $v ] ?? array(), $from, $to, $min );
+		if ( $sig ) { $out[] = $sig; }
 	}
 	return $out;
 }

@@ -21,10 +21,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/run-insights-scan', array(
 		'label'               => 'Run Insights Synthesis Scan',
 		'description'         => 'Triggers a cross-system synthesis scan that reads Plausible analytics, publish history, webhook delivery patterns, and cron freshness, then surfaces zero or more unexplored open questions worth developing for the site\'s Notes. The recommendations array may be empty when nothing clears the bar (recommend nothing is a valid result). It does not prescribe posts. Cached for 7 days. Pass force=true to bypass the cache.',
@@ -128,9 +124,6 @@ add_action( 'wp_abilities_api_init', function() {
  * @since 3.6.0
  */
 function snt_ability_run_insights_scan( $input ) {
-	if ( ! function_exists( 'snt_insights_run_scan' ) ) {
-		return new WP_Error( 'snt_insights_unavailable', 'Insights module not loaded.', array( 'status' => 500 ) );
-	}
 	// v10.34.0: a forced scan does real work every call; the native run-route has
 	// no rate limit of its own. Throttle a runaway loop (generous cap; admin-only).
 	if ( function_exists( 'snt_ability_rate_gate' ) ) {
@@ -149,8 +142,5 @@ function snt_ability_run_insights_scan( $input ) {
  * @since 3.6.0
  */
 function snt_ability_get_insights( $input ) {
-	if ( ! function_exists( 'snt_insights_last_scan' ) ) {
-		return new WP_Error( 'snt_insights_unavailable', 'Insights module not loaded.', array( 'status' => 500 ) );
-	}
 	return snt_insights_last_scan();
 }

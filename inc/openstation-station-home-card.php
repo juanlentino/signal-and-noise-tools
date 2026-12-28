@@ -39,7 +39,7 @@ const SNT_STATION_HOME_CARD_ID = 'signal-and-noise-analytics';
  * Build the card payload: 7-day human views, linking to the Analytics screen.
  *
  * Returns null (which Station Home treats as "omit this card") rather than a
- * zero when analytics is unconfigured or the accessors are absent. A card
+ * zero when analytics is unconfigured or the read gives no views. A card
  * reading "0" on a site that has never measured anything is a false statement,
  * not an empty state — the same unknown-is-not-zero rule the health surfaces
  * hold to.
@@ -47,10 +47,7 @@ const SNT_STATION_HOME_CARD_ID = 'signal-and-noise-analytics';
  * @return array|null
  */
 function snt_station_home_analytics_card_data() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
-		return null;
-	}
-	if ( ! function_exists( 'sn_analytics_period_deltas' ) || ! function_exists( 'snt_analytics_page_url' ) ) {
+	if ( ! sn_analytics_config() ) {
 		return null;
 	}
 

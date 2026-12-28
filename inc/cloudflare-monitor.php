@@ -278,7 +278,7 @@ function sn_cf_monitor_verify( $zone_id, $token = null ) {
 		$user['kind'] = 'user';
 		return $user;
 	}
-	$account = function_exists( 'sn_cf_get_account_id' ) ? (string) sn_cf_get_account_id() : '';
+	$account = (string) sn_cf_get_account_id();
 	if ( '' === $account || 'unreachable' === (string) ( $user['status'] ?? '' ) ) {
 		$user['kind'] = '';
 		return $user;
@@ -299,7 +299,7 @@ function sn_cf_monitor_verify( $zone_id, $token = null ) {
  * @return array<string,mixed> The stored record.
  */
 function sn_cf_monitor_refresh() {
-	if ( ! function_exists( 'sn_cf_is_configured' ) || ! sn_cf_is_configured() ) {
+	if ( ! sn_cf_is_configured() ) {
 		$record = array( 'fetched_at' => time(), 'configured' => false, 'token' => null, 'zone' => null, 'firewall' => null );
 		update_option( SN_CF_MONITOR_OPT, $record, false );
 		update_option( SN_CF_FW_EVENTS_OPT, array( 'fetched_at' => time(), 'configured' => false, 'available' => false, 'needs_permission' => false, 'error' => '', 'rows' => array(), 'truncated' => false ), false );
@@ -353,7 +353,7 @@ function sn_cf_monitor_forget_token() {
 	if ( ! is_array( $record ) ) {
 		return;
 	}
-	$configured = function_exists( 'sn_cf_is_configured' ) && sn_cf_is_configured();
+	$configured = sn_cf_is_configured();
 	if ( ! $configured ) {
 		if ( ! empty( $record['configured'] ) ) {
 			update_option( SN_CF_MONITOR_OPT, array_merge( $record, array( 'configured' => false, 'token' => null ) ), false );
@@ -399,9 +399,6 @@ function sn_cf_monitor_refresh_sentence( $when, $configured ) {
  * @return void
  */
 function sn_cf_monitor_schedule() {
-	if ( ! function_exists( 'wp_next_scheduled' ) || ! function_exists( 'wp_schedule_event' ) ) {
-		return;
-	}
 	if ( ! wp_next_scheduled( SN_CF_MONITOR_HOOK ) ) {
 		wp_schedule_event( time() + 5 * MINUTE_IN_SECONDS, 'daily', SN_CF_MONITOR_HOOK );
 	}

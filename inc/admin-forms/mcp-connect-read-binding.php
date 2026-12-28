@@ -24,8 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_admin_mcp_read_binding_state() {
 	$bound     = function_exists( 'sn_mcp_read_bound_uuid' ) ? sn_mcp_read_bound_uuid() : '';
-	$rw_bound  = function_exists( 'sn_mcp_rw_bound_uuid' ) ? strtolower( sn_mcp_rw_bound_uuid() ) : '';
-	$passwords = class_exists( 'WP_Application_Passwords' ) ? (array) WP_Application_Passwords::get_user_application_passwords( get_current_user_id() ) : array();
+	$rw_bound  = strtolower( sn_mcp_rw_bound_uuid() );
+	$passwords = (array) WP_Application_Passwords::get_user_application_passwords( get_current_user_id() );
 	$passwords = array_values( array_filter( $passwords, static fn( $pw ) => is_array( $pw ) && ! empty( $pw['uuid'] ) && strtolower( (string) $pw['uuid'] ) !== $rw_bound ) );
 	$match     = null;
 	foreach ( $passwords as $pw ) {

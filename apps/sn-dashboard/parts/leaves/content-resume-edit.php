@@ -127,7 +127,7 @@ function resume_carry_others( array $sections, $editing ) {
  */
 function resume_clip( $text, $max = 72 ) {
 	$text = trim( (string) preg_replace( '/\s+/u', ' ', is_scalar( $text ) ? (string) $text : '' ) );
-	if ( function_exists( 'mb_strlen' ) && mb_strlen( $text ) > $max ) {
+	if ( mb_strlen( $text ) > $max ) {
 		return rtrim( mb_substr( $text, 0, $max - 1 ) ) . '…';
 	}
 	return $text;

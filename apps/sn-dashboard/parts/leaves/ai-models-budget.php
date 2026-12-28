@@ -128,13 +128,13 @@ function models_budget_spend_html( array $d ) {
 	$agents = (float) ( $d['agents'] ?? 0 );
 	$out   .= \snt_kit_list( array( array( 'label' => __( 'Agents, not counted against the cap', 'signal-and-noise-tools' ), 'value' => '$' . number_format_i18n( $agents, $agents > 0 && $agents < 0.01 ? 4 : 2 ) ) ) );
 	$out   .= function_exists( 'sn_admin_ai_agents_note' ) ? '<p class="snt-hint">' . \snt_kit_esc( sn_admin_ai_agents_note() ) . '</p>' : '';
-	if ( (int) ( $d['agents_unpriced'] ?? 0 ) > 0 && function_exists( 'sn_admin_ai_agents_unpriced' ) ) {
+	if ( (int) ( $d['agents_unpriced'] ?? 0 ) > 0 ) {
 		$out .= '<p class="snt-hint">' . \snt_kit_esc( sn_admin_ai_agents_unpriced( (int) $d['agents_unpriced'] ) ) . '</p>';
 	}
 	$other = (float) ( $d['other'] ?? 0 );
 	$out  .= \snt_kit_list( array( array( 'label' => __( 'Other AI, not counted against the cap', 'signal-and-noise-tools' ), 'value' => '$' . number_format_i18n( $other, $other > 0 && $other < 0.01 ? 4 : 2 ) ) ) );
 	$out  .= function_exists( 'sn_admin_ai_other_note' ) ? '<p class="snt-hint">' . \snt_kit_esc( sn_admin_ai_other_note() ) . '</p>' : '';
-	if ( (int) ( $d['other_unpriced'] ?? 0 ) > 0 && function_exists( 'sn_admin_ai_other_unpriced' ) ) {
+	if ( (int) ( $d['other_unpriced'] ?? 0 ) > 0 ) {
 		$out .= '<p class="snt-hint">' . \snt_kit_esc( sn_admin_ai_other_unpriced( (int) $d['other_unpriced'] ) ) . '</p>';
 	}
 	// 17.4.1: one box, the total as its lead, so it can share a row with the form.

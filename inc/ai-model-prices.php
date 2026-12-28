@@ -125,7 +125,7 @@ function sn_ai_prices_refresh( $now = null, $seed = null ) {
  */
 function sn_ai_prices_read( $now = null ) {
 	$now   = null === $now ? time() : (int) $now;
-	$state = function_exists( 'get_option' ) ? get_option( SN_AI_PRICES_OPT, array() ) : array();
+	$state = get_option( SN_AI_PRICES_OPT, array() );
 	return is_array( $state ) && (int) ( $state['fetched'] ?? 0 ) >= $now - SN_AI_PRICES_STALE ? (array) ( $state['prices'] ?? array() ) : array();
 }
 
@@ -137,7 +137,7 @@ function sn_ai_prices_read( $now = null ) {
  */
 function sn_ai_prices_status_line( $now = null ) {
 	$now   = null === $now ? time() : (int) $now;
-	$state = function_exists( 'get_option' ) ? get_option( SN_AI_PRICES_OPT, array() ) : array();
+	$state = get_option( SN_AI_PRICES_OPT, array() );
 	$at    = is_array( $state ) ? (int) ( $state['fetched'] ?? 0 ) : 0;
 	// The month's spend stands beside this line, so it says how a call without a price is in it.
 	$unpriced = function_exists( 'snt_ai_usage_summary' ) && snt_ai_usage_summary( 30 )['cost_unpriced_calls'] > 0
@@ -159,5 +159,5 @@ function sn_ai_prices_status_line( $now = null ) {
  * @return void
  */
 function sn_ai_prices_cron() {
-	sn_ai_prices_refresh( null, function_exists( 'snt_ai_model_price_table' ) ? snt_ai_model_price_table() : array() );
+	sn_ai_prices_refresh( null, snt_ai_model_price_table() );
 }

@@ -38,7 +38,7 @@ function sn_tf_related_count( $d ) {
  */
 function sn_tf_note_reply_alias( $d ) {
 	$alias = strtolower( trim( (string) sn_setting( 'theme.note_reply_alias', $d ) ) );
-	$allowed = function_exists( 'sn_note_reply_aliases' ) ? sn_note_reply_aliases() : array( 'research' );
+	$allowed = sn_note_reply_aliases();
 	return in_array( $alias, $allowed, true ) ? $alias : (string) $d;
 }
 

@@ -95,9 +95,6 @@ function snt_sec_guard_routes_check( array $routes, array $patterns, $now, $erro
 
 /** Daily: read the routes and store the counts. */
 function snt_sec_guard_routes_run() {
-	if ( ! function_exists( 'sn_lg_list_routes' ) || ! function_exists( 'sn_login_get_slug' ) ) {
-		return;
-	}
 	$list = sn_lg_list_routes();
 	update_option( SN_SEC_GUARD_ROUTES_OPT, snt_sec_guard_routes_check( $list['routes'], sn_lg_door_patterns( sn_login_get_slug() ), time(), $list['ok'] ? '' : (string) $list['error'] ), false );
 }
@@ -135,9 +132,6 @@ function snt_sec_account_label( $u ) {
 /** Watch: application passwords, read live from core. */
 function snt_watch_ripe_app_passwords( $watch, $now ) {
 	unset( $watch );
-	if ( ! class_exists( 'WP_Application_Passwords' ) ) {
-		return array( 'ripe' => false, 'note' => '' );
-	}
 	$rows = array();
 	foreach ( get_users( array( 'fields' => array( 'ID', 'display_name' ), 'number' => 200 ) ) as $u ) {
 		foreach ( (array) WP_Application_Passwords::get_user_application_passwords( (int) $u->ID ) as $p ) {

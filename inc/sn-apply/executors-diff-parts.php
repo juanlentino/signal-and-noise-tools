@@ -177,7 +177,7 @@ function snt_sn_apply_dry_run_diff( $type, array $resolved, array $change, array
 					'changes_applied'   => $n,
 					'changes_requested' => $n,
 				),
-				function_exists( 'snt_sn_apply_block_edit_prose_delta' ) ? snt_sn_apply_block_edit_prose_delta( $before, $after ) : array()
+				snt_sn_apply_block_edit_prose_delta( $before, $after )
 			);
 
 		case 'block_insert':
@@ -197,7 +197,7 @@ function snt_sn_apply_dry_run_diff( $type, array $resolved, array $change, array
 			$after  = $gate1['new_content'] ?? $before;
 			$diff   = array_merge(
 				array( 'before' => $before, 'after' => $after, 'blocks_touched' => 1 ),
-				function_exists( 'snt_sn_apply_block_edit_prose_delta' ) ? snt_sn_apply_block_edit_prose_delta( $before, (string) $after ) : array()
+				snt_sn_apply_block_edit_prose_delta( $before, (string) $after )
 			);
 			if ( in_array( $type, array( 'block_replace', 'block_delete', 'block_move' ), true ) && null !== ( $gate1['new_content'] ?? null ) ) {
 				$computed = snt_sn_apply_block_edit_compute( $before, $type, $payload );

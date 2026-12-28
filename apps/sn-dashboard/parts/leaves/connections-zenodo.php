@@ -143,9 +143,6 @@ function paint_connections_zenodo( array $ctx ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return \snt_kit_empty( __( 'This account cannot manage options.', 'signal-and-noise-tools' ) );
 	}
-	if ( ! function_exists( 'sn_zenodo_leaf_data' ) ) {
-		return \snt_kit_empty( __( 'Zenodo is not available.', 'signal-and-noise-tools' ) );
-	}
 	$d = \sn_zenodo_leaf_data();
 	// The Setup card (the environment and the downloads line) left for
 	// Settings > Accounts and connections in 2026-11; the Status card says so.

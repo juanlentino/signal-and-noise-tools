@@ -123,9 +123,6 @@ function sn_lanes_machine_since( array $rows ) {
  * @return bool Whether days were written.
  */
 function sn_lanes_machine_run() {
-	if ( ! function_exists( 'snt_mr_fetch' ) ) {
-		return false;
-	}
 	$read = snt_mr_fetch( SN_LANES_WINDOW_DAYS + 2, 'aggregate' );
 	if ( empty( $read['ok'] ) || ! empty( $read['truncated'] ) || empty( $read['rows'] ) ) {
 		error_log( '[sn-lanes] machine: the sensor read failed, was truncated or was empty; the stored days are kept' );

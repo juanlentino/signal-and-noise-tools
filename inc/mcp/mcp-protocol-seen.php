@@ -95,11 +95,8 @@ function sn_mcp_protocol_seen_fold( $state, $door, $label, array $known, $now ) 
  * @return void
  */
 function sn_mcp_protocol_seen_record( $door, $headers, $decoded ) {
-	if ( ! function_exists( 'get_option' ) || ! function_exists( 'update_option' ) ) {
-		return;
-	}
 	$known = array_merge(
-		function_exists( 'sn_mcp_legacy_protocol_versions' ) ? sn_mcp_legacy_protocol_versions() : array(),
+		sn_mcp_legacy_protocol_versions(),
 		defined( 'SN_MCP_MODERN_VERSIONS' ) ? SN_MCP_MODERN_VERSIONS : array()
 	);
 	// An instrument, never a gate: whatever goes wrong here, the request goes on.
@@ -122,7 +119,7 @@ function sn_mcp_protocol_seen_record( $door, $headers, $decoded ) {
  */
 function sn_mcp_protocol_seen( $now = null ) {
 	$now   = null === $now ? time() : (int) $now;
-	$state = function_exists( 'get_option' ) ? get_option( SN_MCP_PROTOCOL_SEEN_OPT, array() ) : array();
+	$state = get_option( SN_MCP_PROTOCOL_SEEN_OPT, array() );
 	$state = is_array( $state ) ? $state : array();
 	$day   = gmdate( 'Y-m-d', $now );
 	$seen  = array();

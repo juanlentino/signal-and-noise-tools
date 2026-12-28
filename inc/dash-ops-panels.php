@@ -66,9 +66,7 @@ function sn_dash_ops_panels( array $data ) {
 				return array(
 					'label' => ( snt_dashboard_short_repo( (string) ( $run['repo'] ?? '' ) ) ?: __( 'repo not read', 'signal-and-noise-tools' ) )
 						. '  ' . (string) ( $run['ref'] ?? '' ),
-					'value' => function_exists( 'snt_dashboard_relative_time' )
-						? snt_dashboard_relative_time( (string) ( $run['created_at'] ?? '' ) )
-						: '',
+					'value' => snt_dashboard_relative_time( (string) ( $run['created_at'] ?? '' ) ),
 					'href'  => (string) ( $run['html_url'] ?? '' ),
 					// Monochrome first: a healthy row carries no dot at all, so
 					// the one that does is the one you see.
@@ -185,7 +183,7 @@ function sn_dash_ops_panels( array $data ) {
 
 			$limit = (int) ( $snap['limit'] ?? 0 );
 			$left  = (int) ( $snap['remaining'] ?? 0 );
-			$state = function_exists( 'snt_rate_limit_state' ) ? (string) snt_rate_limit_state( $snap ) : 'unknown';
+			$state = (string) snt_rate_limit_state( $snap );
 
 			// snt_rate_limit_state() speaks ok|warn|crit|unknown; the wall's dot
 			// vocabulary is ''|warn|err|unknown. Mapped explicitly rather than

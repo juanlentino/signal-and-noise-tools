@@ -141,15 +141,11 @@ function sn_mcp_rw_bound_uuid() {
 /**
  * Live: the application-password UUID that authenticated the CURRENT request,
  * or '' if this request didn't authenticate via an application password (e.g.
- * cookie+nonce, or WP < 5.7 where the function doesn't exist at all — guarded
- * per the spec's "guard function_exists (WP 5.7+)" instruction).
+ * cookie+nonce).
  *
  * @return string
  */
 function sn_mcp_rw_authenticated_app_password_uuid() {
-	if ( ! function_exists( 'rest_get_authenticated_app_password' ) ) {
-		return '';
-	}
 	$uuid = rest_get_authenticated_app_password();
 	return is_string( $uuid ) ? $uuid : '';
 }
@@ -345,7 +341,7 @@ function sn_mcp_rw_rate_limit_store_get( $key ) {
 		$v = wp_cache_get( $key, SN_MCP_RW_RATE_LIMIT_CACHE_GROUP );
 		return false === $v ? null : (int) $v;
 	}
-	$v = function_exists( 'get_transient' ) ? get_transient( $key ) : false;
+	$v = get_transient( $key );
 	return false === $v ? null : (int) $v;
 }
 
@@ -363,9 +359,7 @@ function sn_mcp_rw_rate_limit_store_set( $key, $count, $ttl_seconds ) {
 		wp_cache_set( $key, (int) $count, SN_MCP_RW_RATE_LIMIT_CACHE_GROUP, (int) $ttl_seconds );
 		return;
 	}
-	if ( function_exists( 'set_transient' ) ) {
-		set_transient( $key, (int) $count, (int) $ttl_seconds );
-	}
+	set_transient( $key, (int) $count, (int) $ttl_seconds );
 }
 
 /**
@@ -514,16 +508,15 @@ function sn_mcp_rw_guard_route_slug( $route ) {
 }
 
 /**
- * Is a registered ability annotated readonly? Unknown ability (or no
- * Abilities API at all) answers TRUE — the guard then steps aside and core
- * answers 404 itself; a guard that refuses what does not exist would be an
- * enumeration oracle.
+ * Is a registered ability annotated readonly? An unknown ability answers
+ * TRUE: the guard then steps aside and core answers 404 itself; a guard that
+ * refuses what does not exist would be an enumeration oracle.
  *
  * @param string $slug
  * @return bool
  */
 function sn_mcp_rw_guard_ability_is_readonly( $slug ) {
-	$ability = function_exists( 'sn_mcp_get_ability' ) ? sn_mcp_get_ability( $slug ) : null;
+	$ability = sn_mcp_get_ability( $slug );
 	if ( ! $ability || ! method_exists( $ability, 'get_meta' ) ) {
 		return true;
 	}
@@ -576,7 +569,7 @@ function sn_mcp_rw_guard_run_route_applies( $request ) {
 	// annotation says: describe-tags is returns-only (readonly => true,
 	// honestly) and sits on the rw door because it BILLS an AI call — the
 	// spend is the write. Annotation-only keying let it walk past.
-	$on_rw_door = function_exists( 'sn_mcp_rw_allowlist' ) && in_array( $slug, sn_mcp_rw_allowlist(), true );
+	$on_rw_door = in_array( $slug, sn_mcp_rw_allowlist(), true );
 	if ( ! $on_rw_door && sn_mcp_rw_guard_ability_is_readonly( $slug ) ) {
 		return '';
 	}
@@ -628,10 +621,8 @@ function sn_mcp_rw_guard_run_route( $result, $server = null, $request = null ) {
 		$error = sn_mcp_rw_error( $verdict['code'], $verdict['status'] );
 	}
 
-	if ( function_exists( 'sn_mcp_rw_audit_record' ) ) {
-		$args = sn_mcp_rw_guard_run_route_args( $request );
-		sn_mcp_rw_audit_record( $slug, $args, 'denied', $error );
-	}
+	$args = sn_mcp_rw_guard_run_route_args( $request );
+	sn_mcp_rw_audit_record( $slug, $args, 'denied', $error );
 	return $error;
 }
 
@@ -699,9 +690,6 @@ function sn_mcp_rw_guard_run_route_audit( $response, $handler = null, $request =
 	}
 	if ( function_exists( 'sn_ability_guard_mcp_depth' ) ) {
 		sn_ability_guard_mcp_depth( -1 );
-	}
-	if ( ! function_exists( 'sn_mcp_rw_audit_record' ) ) {
-		return $response;
 	}
 	$args = sn_mcp_rw_guard_run_route_args( $request );
 	if ( is_wp_error( $response ) ) {

@@ -62,7 +62,7 @@ function sn_resume_es_source_json() {
  * @return array|null
  */
 function sn_resume_es_merge( $es, $en, $pdf ) {
-	if ( ! is_array( $es ) || ! function_exists( 'sn_resume_doc_normalize' ) ) {
+	if ( ! is_array( $es ) ) {
 		return null;
 	}
 	$en                       = is_array( $en ) ? $en : array();
@@ -83,7 +83,7 @@ function sn_resume_es_doc() {
 	$raw  = json_decode( sn_resume_es_source_json(), true );
 	$meta = get_option( SN_RESUME_ES_PDF_OPT );
 	$pdf  = is_array( $meta ) ? (string) ( $meta['url'] ?? '' ) : '';
-	return sn_resume_es_merge( $raw, function_exists( 'sn_resume_doc_get' ) ? sn_resume_doc_get() : null, $pdf );
+	return sn_resume_es_merge( $raw, sn_resume_doc_get(), $pdf );
 }
 
 /**
@@ -110,7 +110,7 @@ function sn_resume_es_render( callable $fn ) {
 function sn_resume_es_sync_page() {
 	$page = get_page_by_path( SN_RESUME_ES_SLUG, OBJECT, 'page' );
 	$doc  = sn_resume_es_doc();
-	if ( ! $page || ! $doc || ! function_exists( 'sn_lang_en_counterpart' ) || ! sn_lang_en_counterpart( (int) $page->ID ) ) {
+	if ( ! $page || ! $doc || ! sn_lang_en_counterpart( (int) $page->ID ) ) {
 		return false;
 	}
 	$body = (string) sn_resume_es_render( static fn() => sn_resume_page_body( $doc, (string) ( $doc['hero']['pdf_url'] ?? '' ) ) ); // one résumé when it carries operations settings, else the single body.
@@ -149,10 +149,10 @@ function sn_resume_es_pdf_generate() {
 	if ( null !== $cfg ) { // the one résumé's layout, as the English PDF (inc/resume-pdf/operations.php).
 		$view                   = sn_resume_doc_view( $doc, 'operations' );
 		$view['pdf']['website'] = '';
-		$cfg['built']           = function_exists( 'sn_resume_built_for' ) ? sn_resume_built_for( $doc, 'operations' ) : array();
+		$cfg['built']           = sn_resume_built_for( $doc, 'operations' );
 		$cfg['earlier_compact'] = true; // two pages, as the English PDF (inc/resume-pdf/operations.php).
 		$cfg['title']           = $name . ' · Currículum';
-		$cfg['credits']         = sn_resume_es_render( static fn() => function_exists( 'sn_resume_credits_url' ) ? sn_resume_credits_url() : '' );
+		$cfg['credits']         = sn_resume_es_render( static fn() => sn_resume_credits_url() );
 	}
 	$site   = null !== $cfg ? home_url( '/cv/' ) : home_url( '/' );
 	$result = sn_resume_es_render( static fn() => sn_resume_pdf_render( $view, $name, $loc['dir'] . '/.font-cache', false, $site, $cfg ) );
@@ -183,7 +183,7 @@ add_action( 'sn_resume_pdf_generated', 'sn_resume_es_pdf_generate' );
  * five-minute tick.
  */
 function sn_resume_es_pdf_check() {
-	$loc  = function_exists( 'sn_resume_pdf_location' ) ? sn_resume_pdf_location() : null;
+	$loc  = sn_resume_pdf_location();
 	$file = null === $loc ? '' : $loc['dir'] . '/' . SN_RESUME_ES_PDF_FILE;
 	if ( '' === $file || ! file_exists( $file ) || null !== sn_jsonresume_page( SN_RESUME_ES_SLUG ) ) {
 		return;
@@ -195,9 +195,7 @@ function sn_resume_es_pdf_check() {
 	}
 	delete_option( SN_RESUME_ES_PDF_OPT );
 	delete_option( SN_RESUME_ES_SYNC_OPT ); // so the first admin load after /cv/ is public again builds it.
-	if ( function_exists( 'sn_cf_purge_prefix' ) ) {
-		sn_cf_purge_prefix( $loc['url'] . '/' . SN_RESUME_ES_PDF_FILE );
-	}
+	sn_cf_purge_prefix( $loc['url'] . '/' . SN_RESUME_ES_PDF_FILE );
 }
 add_action( 'wp_after_insert_post', 'sn_resume_es_pdf_check', 40, 0 );
 add_action( 'after_delete_post', 'sn_resume_es_pdf_check', 40, 0 );
@@ -243,7 +241,7 @@ function sn_resume_es_maybe_sync() {
 	if ( ! current_user_can( 'publish_pages' ) || ! get_page_by_path( SN_RESUME_ES_SLUG, OBJECT, 'page' ) ) {
 		return;
 	}
-	$state = sn_resume_es_sync_state( function_exists( 'sn_resume_doc_get' ) ? sn_resume_doc_get() : array(), SN_RESUME_ENGINE_REV )
+	$state = sn_resume_es_sync_state( sn_resume_doc_get(), SN_RESUME_ENGINE_REV )
 		. ( null === sn_jsonresume_page( SN_RESUME_ES_SLUG ) ? ':unpublished' : '' ); // so publishing /cv/ builds its PDF.
 	if ( get_option( SN_RESUME_ES_SYNC_OPT ) === $state || get_transient( 'sn_resume_es_backoff' ) ) {
 		return;

@@ -89,9 +89,6 @@ function snt_edge_errors_output_schema() {
  */
 function snt_ability_edge_errors_summary( $input = null ) {
 	unset( $input );
-	if ( ! function_exists( 'sn_edge_errors_reading' ) ) {
-		return array( 'state' => 'unavailable', 'from' => null, 'to' => null, 'honest_from' => null, 'query' => null, 'total' => 0, 'paths' => array(), 'probes' => array( 'total' => 0, 'paths' => array() ), 'paths_by_status' => array(), 'sources' => array(), 'days' => array(), 'asked_by' => array( 'visitor' => 0, 'worker' => 0, 'other' => 0, 'unrecorded' => 0 ) );
-	}
 	$r = snt_edge_errors_for_agents( sn_edge_errors_reading( 7 ) );
 	return array(
 		'state'       => 'recorded',
@@ -116,9 +113,6 @@ require_once __DIR__ . '/edge-errors-installs.php'; // 2026-10-17: installs per 
 require_once __DIR__ . '/edge-errors-agent-paths.php'; // each path as the site's own address, or cleaned.
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/edge-errors-summary', array(
 		'label'               => 'Edge 5xx summary',
 		'description'         => 'The last seven days of 5xx from the daily edge rollup: total, which paths failed, who answered (edge vs origin status, request source), and since 18.2.0 one row per day with who asked (visitor, worker, other, unrecorded; unrecorded rows predate 17.9.3 and are the pre-filter leftover). Since 2026-11-09 total, paths and each day\'s total count what visitors asked for; a Worker\'s own request for a visitor\'s is the same failure again and stays under who asked. Cloudflare\'s own Early Hints cache lookups are excluded (17.9.3); they were ~98% of every stored 5xx and no visitor ever saw one. Since 2026-11-08 only the site\'s own hosts (juanlentino.com and www) are counted; other hosts on the zone are left out. Since 2026-10-19 scanner probes (direct requests to .php files under /wp-includes/ or /wp-admin/includes/, and since 2026-11-08 under /wp-content/themes/, which fatal when opened on their own) are counted apart in `probes` with their paths and left out of total, paths and each day\'s total; the /wp-admin/*.php screens stay in. Read `query.error` before trusting a zero: a failed read is not a clean week. installs_by_day (local only) counts each day\'s plugin and theme installs and says whether WordPress maintenance during them explains that day\'s 5xx. Same reader as cloudflare-status errors_5xx. Read-only; never fetches.',

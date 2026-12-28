@@ -176,9 +176,6 @@ function sn_health_motion_report_from_sheets( $sheets ) {
  * @return array
  */
 function sn_health_motion_report() {
-	if ( ! function_exists( 'sn_health_contrast_usage_sources' ) || ! function_exists( 'sn_health_contrast_usage_rules' ) ) {
-		return sn_health_motion_report_from_sheets( array() );
-	}
 	$sheets = array();
 	foreach ( sn_health_contrast_usage_sources() as $label => $path ) {
 		$sheets[ $label ] = is_readable( $path ) ? (string) file_get_contents( $path ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local theme/plugin asset, not a remote fetch.

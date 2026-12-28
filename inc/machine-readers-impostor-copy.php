@@ -102,7 +102,7 @@ function snt_mr_reader_words( array $summary, $measured ) {
 	$ai = $summary['verification']['ai_training_by_purpose'] ?? null;
 	return array(
 		'labels'            => snt_mr_reader_labels(),
-		'impostor_reasons'  => function_exists( 'snt_mr_impostor_reasons' ) ? snt_mr_reason_rows( snt_mr_impostor_reasons( $summary['impostors'] ?? null ) ) : array(),
+		'impostor_reasons'  => snt_mr_reason_rows( snt_mr_impostor_reasons( $summary['impostors'] ?? null ) ),
 		'ai_training_title' => is_array( $ai ) ? snt_mr_ai_training_title( $ai, $measured ) : '',
 	);
 }

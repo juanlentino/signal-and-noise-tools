@@ -39,10 +39,7 @@ function lanes_fold( $heading, $summary, $inner ) {
  * @return string
  */
 function paint_tools_lanes( array $ctx ) {
-	$view = is_array( $ctx['lanes_view'] ?? null ) ? $ctx['lanes_view'] : ( function_exists( 'sn_lanes_view' ) ? \sn_lanes_view( \sn_lanes_report_data() ) : null );
-	if ( ! is_array( $view ) ) {
-		return \snt_kit_empty( __( 'Lanes are not loaded', 'signal-and-noise-tools' ) );
-	}
+	$view = is_array( $ctx['lanes_view'] ?? null ) ? $ctx['lanes_view'] : \sn_lanes_view( \sn_lanes_report_data() );
 	$items = array( \snt_kit_notice( 'warning' === $view['alert']['kind'] ? 'warning' : 'info', '<strong>' . \snt_kit_esc( (string) $view['alert']['text'] ) . '</strong>' ) );
 	$notes = '';
 	foreach ( $view['notes'] as $note ) {

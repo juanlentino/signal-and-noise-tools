@@ -319,233 +319,230 @@ function sn_httpdiag_visible( array $log, $now ) {
 	return $kept;
 }
 
-if ( function_exists( 'add_action' ) ) {
-
-	/**
-	 * Wire this module's hooks. `http_request_args`/`http_api_debug` are
-	 * admin-only (guarded by is_admin() HERE, at registration time — never
-	 * inside the callbacks) so a front-end or cron-triggered HTTP call never
-	 * pays for the stamping in the first place. `shutdown` and
-	 * `debug_information` always register: shutdown self-gates at runtime
-	 * (it has to — is_admin() alone doesn't distinguish an admin PAGE VIEW
-	 * from an admin-ajax.php or REST call, both of which also report
-	 * is_admin() === true), and debug_information is only ever consulted
-	 * from within Site Health's own admin screen anyway.
-	 *
-	 * Split into its own function (rather than bare top-level add_action()
-	 * calls) so tests can re-run it after flipping is_admin() and inspect
-	 * which hooks landed, without needing a second process per branch.
-	 */
-	function sn_httpdiag_register_hooks() {
-		if ( is_admin() ) {
-			add_filter( 'http_request_args', 'sn_httpdiag_request_args', 10, 2 );
-			add_action( 'http_api_debug', 'sn_httpdiag_capture', 10, 5 );
-		}
-
-		// accepted_args 0: do_action( 'shutdown' ) fires argless, and WP hands
-		// accepted_args>=1 callbacks an EMPTY STRING for their first param —
-		// which shadowed $buffer's null default and fataled record()'s array
-		// type on every slow no-HTTP request (the v9.46.0→v9.46.2 incident).
-		add_action( 'shutdown', 'sn_httpdiag_shutdown', 10, 0 );
-		add_filter( 'debug_information', 'sn_httpdiag_debug_information' );
-		add_action( 'admin_init', 'sn_httpdiag_clean_stored' );
+/**
+ * Wire this module's hooks. `http_request_args`/`http_api_debug` are
+ * admin-only (guarded by is_admin() HERE, at registration time — never
+ * inside the callbacks) so a front-end or cron-triggered HTTP call never
+ * pays for the stamping in the first place. `shutdown` and
+ * `debug_information` always register: shutdown self-gates at runtime
+ * (it has to — is_admin() alone doesn't distinguish an admin PAGE VIEW
+ * from an admin-ajax.php or REST call, both of which also report
+ * is_admin() === true), and debug_information is only ever consulted
+ * from within Site Health's own admin screen anyway.
+ *
+ * Split into its own function (rather than bare top-level add_action()
+ * calls) so tests can re-run it after flipping is_admin() and inspect
+ * which hooks landed, without needing a second process per branch.
+ */
+function sn_httpdiag_register_hooks() {
+	if ( is_admin() ) {
+		add_filter( 'http_request_args', 'sn_httpdiag_request_args', 10, 2 );
+		add_action( 'http_api_debug', 'sn_httpdiag_capture', 10, 5 );
 	}
 
-	/**
-	 * `admin_init`: rewrite the stored entries once, as sn_httpdiag_visible()
-	 * gives them. A write that failed is tried again on the next wp-admin page.
-	 *
-	 * @return void
-	 */
-	function sn_httpdiag_clean_stored() {
-		if ( get_option( 'snt_httpdiag_log_clean' ) ) {
-			return;
-		}
-		$log   = get_option( 'snt_httpdiag_log' );
-		$clean = is_array( $log ) ? sn_httpdiag_visible( $log, time() ) : $log;
-		if ( $clean === $log || update_option( 'snt_httpdiag_log', $clean, false ) ) {
-			update_option( 'snt_httpdiag_log_clean', 1, true );
-		}
-	}
+	// accepted_args 0: do_action( 'shutdown' ) fires argless, and WP hands
+	// accepted_args>=1 callbacks an EMPTY STRING for their first param —
+	// which shadowed $buffer's null default and fataled record()'s array
+	// type on every slow no-HTTP request (the v9.46.0→v9.46.2 incident).
+	add_action( 'shutdown', 'sn_httpdiag_shutdown', 10, 0 );
+	add_filter( 'debug_information', 'sn_httpdiag_debug_information' );
+	add_action( 'admin_init', 'sn_httpdiag_clean_stored' );
+}
 
-	/**
-	 * `http_request_args` filter: stamp the outbound request's start time so
-	 * sn_httpdiag_capture() (paired via `http_api_debug`) can compute a
-	 * duration once the request completes. Unconditional — the admin-only
-	 * scoping happens once, at sn_httpdiag_register_hooks() time, not here.
-	 *
-	 * @param array  $args
-	 * @param string $url
-	 * @return array
-	 */
-	function sn_httpdiag_request_args( $args, $url ) {
-		if ( ! is_array( $args ) ) {
-			return $args;
-		}
-		$args['_sn_httpdiag_t0'] = microtime( true );
+/**
+ * `admin_init`: rewrite the stored entries once, as sn_httpdiag_visible()
+ * gives them. A write that failed is tried again on the next wp-admin page.
+ *
+ * @return void
+ */
+function sn_httpdiag_clean_stored() {
+	if ( get_option( 'snt_httpdiag_log_clean' ) ) {
+		return;
+	}
+	$log   = get_option( 'snt_httpdiag_log' );
+	$clean = is_array( $log ) ? sn_httpdiag_visible( $log, time() ) : $log;
+	if ( $clean === $log || update_option( 'snt_httpdiag_log', $clean, false ) ) {
+		update_option( 'snt_httpdiag_log_clean', 1, true );
+	}
+}
+
+/**
+ * `http_request_args` filter: stamp the outbound request's start time so
+ * sn_httpdiag_capture() (paired via `http_api_debug`) can compute a
+ * duration once the request completes. Unconditional — the admin-only
+ * scoping happens once, at sn_httpdiag_register_hooks() time, not here.
+ *
+ * @param array  $args
+ * @param string $url
+ * @return array
+ */
+function sn_httpdiag_request_args( $args, $url ) {
+	if ( ! is_array( $args ) ) {
 		return $args;
 	}
-
-	/**
-	 * `http_api_debug` action: compute the elapsed ms since
-	 * sn_httpdiag_request_args() stamped $parsed_args, then append a
-	 * sanitized entry to the request-static buffer. A call with no stamp
-	 * (started before this module wired up, or issued by something that
-	 * bypassed http_request_args entirely) is skipped — there is no start
-	 * time to measure from.
-	 *
-	 * @param array|WP_Error $response
-	 * @param string         $context
-	 * @param string         $class
-	 * @param array          $parsed_args
-	 * @param string         $url
-	 * @return void
-	 */
-	function sn_httpdiag_capture( $response, $context, $class, $parsed_args, $url ) {
-		if ( ! is_array( $parsed_args ) || ! isset( $parsed_args['_sn_httpdiag_t0'] ) ) {
-			return;
-		}
-
-		$ms       = (int) round( ( microtime( true ) - (float) $parsed_args['_sn_httpdiag_t0'] ) * 1000 );
-		$is_error = is_wp_error( $response );
-
-		sn_httpdiag_buffer(
-			array(
-				'url'   => sn_httpdiag_sanitize_url( $url ),
-				'ms'    => max( 0, $ms ),
-				'code'  => $is_error ? 0 : (int) wp_remote_retrieve_response_code( $response ),
-				'error' => $is_error,
-			)
-		);
-	}
-
-	/**
-	 * `shutdown` callback: admin page-view and admin-post requests — skips
-	 * admin-ajax.php, REST, and cron (all of which is_admin() alone lets
-	 * through). Writes the `snt_httpdiag_log` entry when either the buffer
-	 * caught at least one HTTP call, or the page itself ran past
-	 * SN_HTTPDIAG_WALL_THRESHOLD_S even with zero calls captured (e.g. a
-	 * call that started before this module wired up mid-request).
-	 *
-	 * $buffer and $wall_s are only ever overridden by tests; production
-	 * always reads the real request-static buffer + WP's own timer_stop(0).
-	 *
-	 * @param array|null $buffer Override for tests; defaults to sn_httpdiag_buffer().
-	 * @param float|null $wall_s Override for tests; defaults to timer_stop(0).
-	 * @return array|null The logged entry, or null when the gate skipped the write.
-	 */
-	function sn_httpdiag_shutdown( $buffer = null, $wall_s = null ) {
-		if ( ! is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
-			return null;
-		}
-
-		// is_array (not null-check): a hook-dispatched call can hand this fn
-		// WP's empty-string filler arg — a diagnostics module must be
-		// impossible to fatal, so anything non-array falls back to the buffer.
-		$buffer = is_array( $buffer ) ? $buffer : sn_httpdiag_buffer();
-		$wall_s = is_numeric( $wall_s ) ? (float) $wall_s : (float) timer_stop( 0 );
-
-		if ( empty( $buffer ) && $wall_s <= SN_HTTPDIAG_WALL_THRESHOLD_S ) {
-			return null;
-		}
-
-		return sn_httpdiag_record( $buffer, $wall_s );
-	}
-
-	/**
-	 * Site Health `debug_information` filter: the "Signal & Noise — admin
-	 * HTTP diagnosis" panel. Shows the 10 slowest logged page-loads
-	 * (slowest-first by wall_s), each field's value being that page's
-	 * captured call list; plus a summary field (total logged requests + the
-	 * single slowest individual call across the whole log). $log_override is
-	 * only ever set by tests; production always reads `snt_httpdiag_log`.
-	 *
-	 * @param array      $info Core's accumulated debug-info panels.
-	 * @param array|null $log_override Override for tests; defaults to the option.
-	 * @param int|null   $now_override Override for tests; defaults to time().
-	 * @return array
-	 */
-	function sn_httpdiag_debug_information( $info, $log_override = null, $now_override = null ) {
-		$log = null !== $log_override ? $log_override : get_option( 'snt_httpdiag_log' );
-		$log = is_array( $log ) ? $log : array();
-		$now = null !== $now_override ? (int) $now_override : time();
-
-		// Render-time retention: the seam that matters on a now-fast site,
-		// where record() may never fire again to prune write-side. A read
-		// path — this NEVER writes the option back. Entries with no usable
-		// `t` are kept, same "unknown age isn't stale" stance as write-time.
-		$visible      = sn_httpdiag_visible( $log, $now );
-		$hidden_count = count( $log ) - count( $visible );
-
-		$fields = array();
-
-		if ( empty( $visible ) ) {
-			$fields['empty'] = array(
-				'label' => __( 'Status', 'signal-and-noise-tools' ),
-				'value' => __( 'No slow admin requests logged yet.', 'signal-and-noise-tools' ),
-			);
-		} else {
-			$sorted = $visible;
-			usort(
-				$sorted,
-				function ( $a, $b ) {
-					return ( (float) ( $b['wall_s'] ?? 0 ) ) <=> ( (float) ( $a['wall_s'] ?? 0 ) );
-				}
-			);
-
-			$i = 0;
-			foreach ( array_slice( $sorted, 0, 10 ) as $entry ) {
-				$calls = is_array( $entry['http'] ?? null ) ? $entry['http'] : array();
-				$value = array_map( 'sn_httpdiag_format_call', $calls );
-
-				$label = sprintf(
-					'%s — %ss',
-					(string) ( $entry['screen'] ?? '' ),
-					number_format( (float) ( $entry['wall_s'] ?? 0 ), 2 )
-				);
-				$age = sn_httpdiag_format_age( $entry['t'] ?? null, $now );
-				if ( '' !== $age ) {
-					$label .= ' — ' . $age;
-				}
-
-				$fields[ 'slow_' . $i ] = array(
-					'label' => $label,
-					'value' => $value ? implode( ' | ', $value ) : __( '(no HTTP calls captured)', 'signal-and-noise-tools' ),
-				);
-				++$i;
-			}
-
-			$slowest_call  = sn_httpdiag_find_slowest_call( $visible );
-			$summary_value = sprintf(
-				/* translators: 1: total logged requests, 2: the address of the single slowest call across the log. */
-				__( '%1$d logged request(s); slowest call: %2$s', 'signal-and-noise-tools' ),
-				count( $visible ),
-				'' !== $slowest_call ? $slowest_call : __( 'none captured', 'signal-and-noise-tools' )
-			);
-
-			if ( $hidden_count > 0 ) {
-				$summary_value .= sprintf(
-					/* translators: 1: number of entries older than the retention window, hidden from this panel; 2: the retention window in days. */
-					_n( '; %1$d older entry hidden (older than %2$d days)', '; %1$d older entries hidden (older than %2$d days)', $hidden_count, 'signal-and-noise-tools' ),
-					$hidden_count,
-					(int) ( SN_HTTPDIAG_RETENTION_S / 86400 ) // derived from the const so the prose can never drift from the actual cutoff.
-				);
-			}
-
-			$fields['summary'] = array(
-				'label' => __( 'Summary', 'signal-and-noise-tools' ),
-				'value' => $summary_value,
-			);
-		}
-
-		$info['snt_httpdiag'] = array(
-			'label'       => __( 'Signal & Noise — admin HTTP diagnosis', 'signal-and-noise-tools' ),
-			'description' => __( 'Outbound HTTP calls captured during slow wp-admin page loads, newest ring-buffered log first.', 'signal-and-noise-tools' ),
-			'fields'      => $fields,
-		);
-
-		return $info;
-	}
-
-	sn_httpdiag_register_hooks();
+	$args['_sn_httpdiag_t0'] = microtime( true );
+	return $args;
 }
+
+/**
+ * `http_api_debug` action: compute the elapsed ms since
+ * sn_httpdiag_request_args() stamped $parsed_args, then append a
+ * sanitized entry to the request-static buffer. A call with no stamp
+ * (started before this module wired up, or issued by something that
+ * bypassed http_request_args entirely) is skipped — there is no start
+ * time to measure from.
+ *
+ * @param array|WP_Error $response
+ * @param string         $context
+ * @param string         $class
+ * @param array          $parsed_args
+ * @param string         $url
+ * @return void
+ */
+function sn_httpdiag_capture( $response, $context, $class, $parsed_args, $url ) {
+	if ( ! is_array( $parsed_args ) || ! isset( $parsed_args['_sn_httpdiag_t0'] ) ) {
+		return;
+	}
+
+	$ms       = (int) round( ( microtime( true ) - (float) $parsed_args['_sn_httpdiag_t0'] ) * 1000 );
+	$is_error = is_wp_error( $response );
+
+	sn_httpdiag_buffer(
+		array(
+			'url'   => sn_httpdiag_sanitize_url( $url ),
+			'ms'    => max( 0, $ms ),
+			'code'  => $is_error ? 0 : (int) wp_remote_retrieve_response_code( $response ),
+			'error' => $is_error,
+		)
+	);
+}
+
+/**
+ * `shutdown` callback: admin page-view and admin-post requests — skips
+ * admin-ajax.php, REST, and cron (all of which is_admin() alone lets
+ * through). Writes the `snt_httpdiag_log` entry when either the buffer
+ * caught at least one HTTP call, or the page itself ran past
+ * SN_HTTPDIAG_WALL_THRESHOLD_S even with zero calls captured (e.g. a
+ * call that started before this module wired up mid-request).
+ *
+ * $buffer and $wall_s are only ever overridden by tests; production
+ * always reads the real request-static buffer + WP's own timer_stop(0).
+ *
+ * @param array|null $buffer Override for tests; defaults to sn_httpdiag_buffer().
+ * @param float|null $wall_s Override for tests; defaults to timer_stop(0).
+ * @return array|null The logged entry, or null when the gate skipped the write.
+ */
+function sn_httpdiag_shutdown( $buffer = null, $wall_s = null ) {
+	if ( ! is_admin() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return null;
+	}
+
+	// is_array (not null-check): a hook-dispatched call can hand this fn
+	// WP's empty-string filler arg — a diagnostics module must be
+	// impossible to fatal, so anything non-array falls back to the buffer.
+	$buffer = is_array( $buffer ) ? $buffer : sn_httpdiag_buffer();
+	$wall_s = is_numeric( $wall_s ) ? (float) $wall_s : (float) timer_stop( 0 );
+
+	if ( empty( $buffer ) && $wall_s <= SN_HTTPDIAG_WALL_THRESHOLD_S ) {
+		return null;
+	}
+
+	return sn_httpdiag_record( $buffer, $wall_s );
+}
+
+/**
+ * Site Health `debug_information` filter: the "Signal & Noise — admin
+ * HTTP diagnosis" panel. Shows the 10 slowest logged page-loads
+ * (slowest-first by wall_s), each field's value being that page's
+ * captured call list; plus a summary field (total logged requests + the
+ * single slowest individual call across the whole log). $log_override is
+ * only ever set by tests; production always reads `snt_httpdiag_log`.
+ *
+ * @param array      $info Core's accumulated debug-info panels.
+ * @param array|null $log_override Override for tests; defaults to the option.
+ * @param int|null   $now_override Override for tests; defaults to time().
+ * @return array
+ */
+function sn_httpdiag_debug_information( $info, $log_override = null, $now_override = null ) {
+	$log = null !== $log_override ? $log_override : get_option( 'snt_httpdiag_log' );
+	$log = is_array( $log ) ? $log : array();
+	$now = null !== $now_override ? (int) $now_override : time();
+
+	// Render-time retention: the seam that matters on a now-fast site,
+	// where record() may never fire again to prune write-side. A read
+	// path — this NEVER writes the option back. Entries with no usable
+	// `t` are kept, same "unknown age isn't stale" stance as write-time.
+	$visible      = sn_httpdiag_visible( $log, $now );
+	$hidden_count = count( $log ) - count( $visible );
+
+	$fields = array();
+
+	if ( empty( $visible ) ) {
+		$fields['empty'] = array(
+			'label' => __( 'Status', 'signal-and-noise-tools' ),
+			'value' => __( 'No slow admin requests logged yet.', 'signal-and-noise-tools' ),
+		);
+	} else {
+		$sorted = $visible;
+		usort(
+			$sorted,
+			function ( $a, $b ) {
+				return ( (float) ( $b['wall_s'] ?? 0 ) ) <=> ( (float) ( $a['wall_s'] ?? 0 ) );
+			}
+		);
+
+		$i = 0;
+		foreach ( array_slice( $sorted, 0, 10 ) as $entry ) {
+			$calls = is_array( $entry['http'] ?? null ) ? $entry['http'] : array();
+			$value = array_map( 'sn_httpdiag_format_call', $calls );
+
+			$label = sprintf(
+				'%s — %ss',
+				(string) ( $entry['screen'] ?? '' ),
+				number_format( (float) ( $entry['wall_s'] ?? 0 ), 2 )
+			);
+			$age = sn_httpdiag_format_age( $entry['t'] ?? null, $now );
+			if ( '' !== $age ) {
+				$label .= ' — ' . $age;
+			}
+
+			$fields[ 'slow_' . $i ] = array(
+				'label' => $label,
+				'value' => $value ? implode( ' | ', $value ) : __( '(no HTTP calls captured)', 'signal-and-noise-tools' ),
+			);
+			++$i;
+		}
+
+		$slowest_call  = sn_httpdiag_find_slowest_call( $visible );
+		$summary_value = sprintf(
+			/* translators: 1: total logged requests, 2: the address of the single slowest call across the log. */
+			__( '%1$d logged request(s); slowest call: %2$s', 'signal-and-noise-tools' ),
+			count( $visible ),
+			'' !== $slowest_call ? $slowest_call : __( 'none captured', 'signal-and-noise-tools' )
+		);
+
+		if ( $hidden_count > 0 ) {
+			$summary_value .= sprintf(
+				/* translators: 1: number of entries older than the retention window, hidden from this panel; 2: the retention window in days. */
+				_n( '; %1$d older entry hidden (older than %2$d days)', '; %1$d older entries hidden (older than %2$d days)', $hidden_count, 'signal-and-noise-tools' ),
+				$hidden_count,
+				(int) ( SN_HTTPDIAG_RETENTION_S / 86400 ) // derived from the const so the prose can never drift from the actual cutoff.
+			);
+		}
+
+		$fields['summary'] = array(
+			'label' => __( 'Summary', 'signal-and-noise-tools' ),
+			'value' => $summary_value,
+		);
+	}
+
+	$info['snt_httpdiag'] = array(
+		'label'       => __( 'Signal & Noise — admin HTTP diagnosis', 'signal-and-noise-tools' ),
+		'description' => __( 'Outbound HTTP calls captured during slow wp-admin page loads, newest ring-buffered log first.', 'signal-and-noise-tools' ),
+		'fields'      => $fields,
+	);
+
+	return $info;
+}
+
+sn_httpdiag_register_hooks();

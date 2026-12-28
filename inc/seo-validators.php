@@ -133,7 +133,7 @@ function sn_seo_feed_build_date_filter( $value, $format ) {
 	// answer 304 and keep the old feed body until the next note, so the last
 	// render change counts, as it does for a singular.
 	$ts = sn_seo_feed_build_gmt( $wp_query->posts );
-	if ( $ts > 0 && function_exists( 'sn_seo_render_changed_gmt' ) ) {
+	if ( $ts > 0 ) {
 		$ts = max( $ts, min( sn_seo_render_changed_gmt(), time() ) );
 	}
 	return $ts > 0 ? gmdate( (string) $format, $ts ) : $value;
@@ -155,7 +155,7 @@ add_filter( 'get_feed_build_date', 'sn_seo_feed_build_date_filter', 10, 2 );
  * @return string|false
  */
 function sn_seo_feed_lastpostmodified( $date, $timezone ) {
-	if ( 'gmt' !== strtolower( (string) $timezone ) || ! is_feed() || ! function_exists( 'sn_seo_render_changed_gmt' ) ) {
+	if ( 'gmt' !== strtolower( (string) $timezone ) || ! is_feed() ) {
 		return $date;
 	}
 	$changed = min( sn_seo_render_changed_gmt(), time() );

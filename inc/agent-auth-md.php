@@ -49,8 +49,8 @@ function sn_agent_auth_md_is_request( $uri ) {
  * @return string
  */
 function sn_agent_auth_md_document() {
-	$home    = function_exists( 'home_url' ) ? (string) home_url() : '';
-	$mcp     = function_exists( 'sn_agent_mcp_endpoint_url' ) ? sn_agent_mcp_endpoint_url() : '';
+	$home    = (string) home_url();
+	$mcp     = sn_agent_mcp_endpoint_url();
 	$card    = $home . ( defined( 'SN_AGENT_CARD_PATH' ) ? SN_AGENT_CARD_PATH : '' );
 	$contact = $home . '/contact/';
 
@@ -123,9 +123,7 @@ MD;
 
 /** Send the document as Markdown. */
 function sn_agent_auth_md_send() {
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 );
-	}
+	status_header( 200 );
 	header( 'Content-Type: text/markdown; charset=utf-8' );
 	header( 'Cache-Control: public, max-age=3600' );
 	header( 'Access-Control-Allow-Origin: *' );
@@ -149,7 +147,7 @@ function sn_agent_auth_md_maybe_serve() {
  * @return array<int,array<string,string>>
  */
 function sn_agent_auth_md_advertise_surface( $surfaces ) {
-	$home       = function_exists( 'home_url' ) ? (string) home_url() : '';
+	$home       = (string) home_url();
 	$surfaces[] = array(
 		'type'        => 'auth-guide',
 		'url'         => $home . SN_AGENT_AUTH_MD_PATH,

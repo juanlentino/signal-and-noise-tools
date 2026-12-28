@@ -26,8 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return bool
  */
 function sn_rights_evidence_can_retract() {
-	return function_exists( 'sn_prov_worker_url' ) && '' !== (string) sn_prov_worker_url()
-		&& function_exists( 'sn_prov_hmac_secret' ) && '' !== (string) sn_prov_hmac_secret();
+	return '' !== (string) sn_prov_worker_url()
+		&& '' !== (string) sn_prov_hmac_secret();
 }
 
 /**
@@ -131,7 +131,7 @@ function sn_rights_evidence_retract( $month, $family, $now = null ) {
  */
 function sn_rights_evidence_retract_adopt( $month, $family, array $entry ) {
 	$path = 'retractions/' . (string) $entry['uuid'] . '/v1.json';
-	$doc  = function_exists( 'sn_rights_evidence_ledger_json' ) ? sn_rights_evidence_ledger_json( $path ) : null;
+	$doc  = sn_rights_evidence_ledger_json( $path );
 	if ( ! is_array( $doc ) || (string) $entry['ledger_path'] !== (string) ( $doc['payload']['retracted_path'] ?? '' ) ) {
 		return false;
 	}

@@ -40,7 +40,7 @@ require_once __DIR__ . '/content-scan-parts.php';
  * @return array<string,mixed>|null
  */
 function block_migrations_last_scan() {
-	$scan = function_exists( 'snt_block_migrations_last_scan' ) ? \snt_block_migrations_last_scan() : null;
+	$scan = \snt_block_migrations_last_scan();
 	return is_array( $scan ) ? $scan : null;
 }
 

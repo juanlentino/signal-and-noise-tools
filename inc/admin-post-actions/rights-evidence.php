@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_rights_evidence_request_month( array $src ) {
 	$ym = sanitize_text_field( wp_unslash( (string) ( $src['month'] ?? '' ) ) );
-	return function_exists( 'sn_rights_evidence_held' ) && in_array( $ym, sn_rights_evidence_held(), true ) ? $ym : '';
+	return in_array( $ym, sn_rights_evidence_held(), true ) ? $ym : '';
 }
 
 /**
@@ -40,7 +40,7 @@ function sn_rights_evidence_request_month( array $src ) {
  */
 function sn_rights_evidence_request_pending( array $src ) {
 	$ym = sanitize_text_field( wp_unslash( (string) ( $src['month'] ?? '' ) ) );
-	return function_exists( 'sn_rights_evidence_pending' ) && array_key_exists( $ym, sn_rights_evidence_pending() ) ? $ym : '';
+	return array_key_exists( $ym, sn_rights_evidence_pending() ) ? $ym : '';
 }
 
 /**
@@ -68,8 +68,8 @@ function sn_rights_evidence_stored_payloads( $ym ) {
  * @return bool
  */
 function sn_rights_evidence_can_compose() {
-	$info = function_exists( 'snt_mr_sensor_info' ) ? snt_mr_sensor_info() : null;
-	return function_exists( 'sn_rights_evidence_is_ready' ) && sn_rights_evidence_is_ready() && is_array( $info ) && ! empty( $info['reachable'] );
+	$info = snt_mr_sensor_info();
+	return sn_rights_evidence_is_ready() && is_array( $info ) && ! empty( $info['reachable'] );
 }
 
 /**

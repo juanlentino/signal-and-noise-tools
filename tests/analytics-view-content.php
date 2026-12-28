@@ -158,13 +158,6 @@ $GLOBALS['__entry'] = null;
 $GLOBALS['__exit']  = null;
 $GLOBALS['__lowe']  = null;
 
-echo "\nTest: pageroles absence degrades (partial install)\n";
-// The function_exists guard: simulate by asserting the guard exists in source
-// (the functions are defined in this fixture, so runtime-simulating absence
-// is impossible without namespaces — pin the guard textually).
-$src = (string) file_get_contents( __DIR__ . '/../inc/analytics-view-content.php' );
-ok( false !== strpos( $src, "function_exists( 'snt_analytics_render_pageroles_table' )" ), 'entry/exit stay behind the function_exists guard' );
-
 echo "\nTest: v9.5.0 reads fire on concentration (render integration)\n";
 $GLOBALS['__tp'] = array(
 	array( 'path' => '/a/', 'views' => 61 ),

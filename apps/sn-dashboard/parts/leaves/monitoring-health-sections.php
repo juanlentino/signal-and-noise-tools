@@ -33,9 +33,7 @@ function health_findings_html( array $findings, $ai_available ) {
 		return '';
 	}
 	$out     = '';
-	$grouped = function_exists( 'sn_health_group_checks_by_family' )
-		? sn_health_group_checks_by_family( $findings )
-		: array( 'other' => array( 'label' => __( 'Other checks', 'signal-and-noise-tools' ), 'checks' => $findings ) );
+	$grouped = sn_health_group_checks_by_family( $findings );
 	foreach ( $grouped as $family ) {
 		if ( empty( $family['checks'] ) ) {
 			continue;
@@ -63,13 +61,8 @@ function health_passing_html( array $passing, $check_total, $report_count ) {
 	if ( empty( $passing ) ) {
 		return '';
 	}
-	$summary = function_exists( 'sn_health_passing_summary_text' )
-		? sn_health_passing_summary_text( count( $passing ), $check_total, $report_count )
-		/* translators: 1: passing count, 2: check total */
-		: sprintf( __( '%1$d of %2$d checks passing', 'signal-and-noise-tools' ), count( $passing ), $check_total );
-	$grouped = function_exists( 'sn_health_group_checks_by_family' )
-		? sn_health_group_checks_by_family( $passing )
-		: array( 'other' => array( 'label' => __( 'Other checks', 'signal-and-noise-tools' ), 'checks' => $passing ) );
+	$summary = sn_health_passing_summary_text( count( $passing ), $check_total, $report_count );
+	$grouped = sn_health_group_checks_by_family( $passing );
 
 	$rows = array();
 	foreach ( $grouped as $family ) {

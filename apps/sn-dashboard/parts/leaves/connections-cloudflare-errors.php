@@ -73,8 +73,8 @@ function cloudflare_edge_errors_responders( array $sources ) {
 	$notes  = array();
 	foreach ( $sources as $row ) {
 		$value = (string) ( $row['value'] ?? '' );
-		$label = '' !== $value && function_exists( 'sn_edge_error_source_label' ) ? \sn_edge_error_source_label( $value, true ) : (string) ( $row['label'] ?? '' );
-		if ( '' !== $value && function_exists( 'sn_edge_error_source_notes' ) ) {
+		$label = '' !== $value ? \sn_edge_error_source_label( $value, true ) : (string) ( $row['label'] ?? '' );
+		if ( '' !== $value ) {
 			$notes += \sn_edge_error_source_notes( $value );
 		}
 		$counts[ $label ] = ( $counts[ $label ] ?? 0 ) + (int) ( $row['requests'] ?? 0 );

@@ -90,7 +90,7 @@ function sn_analytics_recompute_stalled( array $st ) {
  * @return string Flash code.
  */
 function sn_analytics_recompute_start( $resume = false ) {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) {
+	if ( ! sn_analytics_config() ) {
 		return 'analytics_test_unconfigured';
 	}
 	$st = sn_analytics_recompute_status();

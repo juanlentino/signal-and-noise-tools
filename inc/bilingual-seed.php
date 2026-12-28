@@ -78,7 +78,7 @@ function sn_lang_seed_pages() {
 			$result['skipped'][ $slug ] = (int) get_post_meta( $taken->ID, SN_LANG_PAIR_META, true ) === $en ? 'already paired' : 'slug taken';
 			continue;
 		}
-		if ( function_exists( 'sn_redirect_target' ) && sn_redirect_target( '/' . $slug ) ) {
+		if ( sn_redirect_target( '/' . $slug ) ) {
 			$result['skipped'][ $slug ] = 'redirect exists';
 			continue;
 		}

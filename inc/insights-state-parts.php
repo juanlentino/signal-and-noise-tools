@@ -179,7 +179,7 @@ function snt_insights_annotate_budget( $err, $raw ) {
 	if ( ! is_wp_error( $err ) ) {
 		return $err;
 	}
-	$last = function_exists( 'snt_ai_usage_last' ) ? snt_ai_usage_last( 'insights' ) : null;
+	$last = snt_ai_usage_last( 'insights' );
 
 	$data = $err->get_error_data();
 	if ( ! is_array( $data ) ) {

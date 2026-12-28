@@ -35,8 +35,8 @@ require_once __DIR__ . '/content-cards-parts.php';
  * @return array{page:array{raw:string,updated:string}|null,groups:array<int,array<string,mixed>>,live:bool}
  */
 function uses_data() {
-	$page   = function_exists( 'sn_uses_page_get' ) ? \sn_uses_page_get() : null;
-	$groups = $page && function_exists( 'sn_uses_parse_groups' ) ? \sn_uses_parse_groups( $page['raw'] ) : array();
+	$page   = \sn_uses_page_get();
+	$groups = $page ? \sn_uses_parse_groups( $page['raw'] ) : array();
 	$live   = ! empty( $groups );
 	return array(
 		'page'   => is_array( $page ) ? $page : null,

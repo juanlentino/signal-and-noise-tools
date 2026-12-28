@@ -11,8 +11,7 @@
  * plugin-directory size. Here they are facts rows in one box, from the same
  * readers the panels call. The footprint's per-entry rows are private on the
  * Info panel (filenames), so the leaf paints the total only.
- * Nothing is computed here. Every row is optional: a reader that is not
- * loaded leaves no row (absent is not zero), and no reader means no box.
+ * Nothing is computed here.
  *
  * @package SignalNoiseTools
  * @since 17.4.4
@@ -25,16 +24,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The footprint row: the total size. Empty when the module is absent. $base is
- * only ever overridden by tests, as on the Info panel.
+ * The footprint row: the total size. $base is only ever overridden by tests,
+ * as on the Info panel.
  *
  * @param string|null $base Override for tests; defaults to the plugin root.
  * @return array<int,array<string,mixed>>
  */
 function tools_reports_footprint_rows( $base = null ) {
-	if ( ! function_exists( 'sn_footprint_sizes' ) ) {
-		return array();
-	}
 	// ponytail: one directory walk per paint, what the Info panel costs on Site Health.
 	return array(
 		array(
@@ -45,28 +41,24 @@ function tools_reports_footprint_rows( $base = null ) {
 }
 
 /**
- * The box, or '' when no reader is loaded.
+ * The box.
  *
  * @return string
  */
 function tools_reports_facts_html() {
-	$rows = array();
-	if ( function_exists( 'snt_script_package_override_summary' ) ) {
-		$rows[] = array(
-			'label' => __( 'WordPress JS packages served by', 'signal-and-noise-tools' ),
-			'value' => (string) \snt_script_package_override_summary(),
-		);
-	}
-	if ( function_exists( 'snt_dashboard_override_count' ) ) {
-		$rows[] = array(
-			'label' => __( 'Database template overrides', 'signal-and-noise-tools' ),
-			'value' => number_format_i18n( (int) \snt_dashboard_override_count() ),
-		);
-	}
-	$rows = array_merge( $rows, tools_reports_footprint_rows() );
-	if ( array() === $rows ) {
-		return '';
-	}
+	$rows = array_merge(
+		array(
+			array(
+				'label' => __( 'WordPress JS packages served by', 'signal-and-noise-tools' ),
+				'value' => (string) \snt_script_package_override_summary(),
+			),
+			array(
+				'label' => __( 'Database template overrides', 'signal-and-noise-tools' ),
+				'value' => number_format_i18n( (int) \snt_dashboard_override_count() ),
+			),
+		),
+		tools_reports_footprint_rows()
+	);
 	return \snt_kit_section(
 		__( 'Plugin environment', 'signal-and-noise-tools' ),
 		\snt_kit_kv( $rows ),

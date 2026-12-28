@@ -128,7 +128,7 @@ function sn_cf_resume_format_urls( $post ) {
 		'cv'     => array( '/cv.md', '/cv/json-resume.json' ),
 	);
 	$slug   = 'page' === ( $post->post_type ?? '' ) ? (string) ( $post->post_name ?? '' ) : '';
-	return function_exists( 'home_url' ) ? array_map( 'home_url', $copies[ $slug ] ?? array() ) : array();
+	return array_map( 'home_url', $copies[ $slug ] ?? array() );
 }
 
 /** Hard ceiling on paginated archive URLs added per save. */
@@ -145,7 +145,7 @@ const SN_CF_MAX_ARCHIVE_PAGES = 20;
  * @return string[]
  */
 function sn_cf_archive_page_urls( $base, $post_type ) {
-	if ( ! function_exists( 'wp_count_posts' ) || ! function_exists( 'get_option' ) ) {
+	if ( ! function_exists( 'wp_count_posts' ) ) {
 		return array();
 	}
 	$counts = wp_count_posts( $post_type );
@@ -212,9 +212,6 @@ function sn_cf_machine_urls() {
  * @return string[]
  */
 function sn_cf_sitemap_urls( $post_type ) {
-	if ( ! function_exists( 'get_sitemap_url' ) || ! function_exists( 'wp_sitemaps_get_server' ) ) {
-		return array();
-	}
 	$urls     = array( get_sitemap_url( 'index' ) );
 	$subtypes = array( 'posts' => (string) $post_type );
 	if ( is_object_in_taxonomy( $post_type, 'post_tag' ) ) {

@@ -197,9 +197,7 @@ function sn_schema_website() {
  * @return string Description string (may be empty).
  */
 function sn_schema_article_description( $post ) {
-	$override = function_exists( 'sn_post_settings_get_description' )
-		? sn_post_settings_get_description( $post->ID )
-		: '';
+	$override = sn_post_settings_get_description( $post->ID );
 	if ( '' !== $override ) {
 		return $override;
 	}

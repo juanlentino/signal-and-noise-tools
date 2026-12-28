@@ -65,11 +65,7 @@ ok( false !== strpos( $a, 'wp-config' ), 'already_false points at the wp-config 
 ok( false !== strpos( $b, 'filter' ), 'declined_filter points at the filter' );
 ok( false === strpos( $b, 'wp-config.php defines' ), '   ...and does not blame wp-config for a deliberate choice' );
 
-echo "\nGroup 4: absence of the module is not a pass\n";
-ok( false !== strpos( (string) file_get_contents( dirname( __DIR__ ) . '/inc/health-check-wp-cron-request-path.php' ), "! function_exists( 'snt_wp_cron_offload_state' )" ),
-	'a missing offload module reports SKIPPED rather than a silent zero' );
-
-echo "\nGroup 5: registered in all four places\n";
+echo "\nGroup 4: registered in all four places\n";
 $boot = (string) file_get_contents( dirname( __DIR__ ) . '/signal-and-noise-tools.php' );
 ok( false !== strpos( $boot, 'inc/health-check-wp-cron-request-path.php' ), 'the bootstrap loads it' );
 ok( false !== strpos( (string) file_get_contents( dirname( __DIR__ ) . '/inc/health-checks.php' ), "'wp_cron_request_path'" ), 'the scan runs it' );

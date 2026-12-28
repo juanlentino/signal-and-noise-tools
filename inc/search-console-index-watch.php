@@ -44,10 +44,7 @@ function snt_gsc_index_gap_candidate( $e ) {
 	}
 	// 2026-10-22: the one indexable predicate (inc/indexable.php), so a page the
 	// plugin serves noindex by its route (/verify) is out as surely as _sn_noindex.
-	if ( function_exists( 'sn_post_is_indexable' ) ) {
-		return sn_post_is_indexable( (int) $e['post_id'] );
-	}
-	return ! ( function_exists( 'sn_post_settings_get_noindex' ) && sn_post_settings_get_noindex( (int) $e['post_id'] ) );
+	return sn_post_is_indexable( (int) $e['post_id'] );
 }
 
 /**
@@ -90,7 +87,7 @@ function snt_gsc_index_stuck( $entries, $published, $now, $days ) {
 function snt_watch_ripe_index_gap( $watch, $now, $data = false, $published = null, $property = null, $bing = null, $marks = null ) {
 	unset( $watch );
 	if ( false === $data ) {
-		$data = function_exists( 'snt_gsc_coverage_data' ) ? snt_gsc_coverage_data() : null;
+		$data = snt_gsc_coverage_data();
 	}
 	if ( ! is_array( $data ) ) {
 		return array( 'ripe' => false, 'note' => 'coverage not synced yet' );
@@ -99,17 +96,17 @@ function snt_watch_ripe_index_gap( $watch, $now, $data = false, $published = nul
 	if ( null === $published ) {
 		$published = array();
 		foreach ( $entries as $e ) {
-			if ( snt_gsc_index_gap_candidate( $e ) && function_exists( 'get_post_time' ) ) {
+			if ( snt_gsc_index_gap_candidate( $e ) ) {
 				$published[ (int) $e['post_id'] ] = (int) get_post_time( 'U', true, (int) $e['post_id'] );
 			}
 		}
 	}
-	$property = null === $property ? ( function_exists( 'sn_setting' ) ? (string) sn_setting( 'search_console.property', '' ) : '' ) : (string) $property;
-	$bing     = null === $bing ? ( function_exists( 'sn_bing_url_info_data' ) ? sn_bing_url_info_data() : array() ) : (array) $bing;
+	$property = null === $property ? ( (string) sn_setting( 'search_console.property', '' ) ) : (string) $property;
+	$bing     = null === $bing ? sn_bing_url_info_data() : (array) $bing;
 	$stuck    = snt_gsc_index_stuck( $entries, $published, (int) $now, SNT_GSC_INDEX_WATCH_DAYS );
 	// A row marked requested, with no crawl since, waits quietly for 14 days.
-	$marks    = null === $marks ? ( function_exists( 'snt_gsc_requested_marks' ) ? snt_gsc_requested_marks() : array() ) : (array) $marks;
-	$quiet    = function_exists( 'snt_gsc_quiet_paths' ) ? snt_gsc_quiet_paths( $entries, $marks, (int) $now ) : array();
+	$marks    = null === $marks ? snt_gsc_requested_marks() : (array) $marks;
+	$quiet    = snt_gsc_quiet_paths( $entries, $marks, (int) $now );
 	$all      = count( $stuck );
 	$stuck    = array_values( array_filter( $stuck, static fn( $r ) => ! in_array( $r['path'], $quiet, true ) ) );
 	$waiting  = $all - count( $stuck );
@@ -125,7 +122,7 @@ function snt_watch_ripe_index_gap( $watch, $now, $data = false, $published = nul
 	}
 	$parts = array();
 	foreach ( $stuck as $r ) {
-		$b       = function_exists( 'sn_bing_url_info_label' ) ? sn_bing_url_info_label( $bing[ $r['path'] ] ?? null ) : null;
+		$b       = sn_bing_url_info_label( $bing[ $r['path'] ] ?? null );
 		$parts[] = sprintf( '%s (%s, %d days since publish; %s): %s', $r['path'], $r['state'], $r['days'], null === $b ? 'Bing not read yet' : $b, snt_gsc_inspect_link( $property, $r['url'] ) );
 	}
 	$paths = array_column( $stuck, 'path' );

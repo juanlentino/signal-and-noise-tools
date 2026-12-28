@@ -25,9 +25,6 @@ const SN_SHARE_ECHOES_KEEP   = 400;
  * @return array|null
  */
 function sn_share_echoes_read( $days = 14 ) {
-	if ( ! function_exists( 'snt_mr_fetch' ) ) {
-		return null;
-	}
 	$res = snt_mr_fetch( max( 1, min( 90, (int) $days ) ), 'echoes' );
 	// A read that reached its cap is not every share: never joined or stored as if it were.
 	if ( empty( $res['ok'] ) || ! empty( $res['truncated'] ) ) {
@@ -41,9 +38,9 @@ function sn_share_echoes_read( $days = 14 ) {
 	$rows = sn_share_echoes_rows( $raw );
 	// The site's own pages only: a scanner sending a preview agent at /.env is
 	// not a share. The sessions read's own test (inc/link-codes.php).
-	if ( function_exists( 'sn_path_is_served' ) && function_exists( 'snt_arows_real_paths' ) ) {
+	if ( function_exists( 'snt_arows_real_paths' ) ) {
 		$real = snt_arows_real_paths();
-		$rows = array_values( array_filter( $rows, static fn( $r ) => sn_path_is_served( function_exists( 'sn_analytics_canonical_path' ) ? sn_analytics_canonical_path( $r['path'] ) : $r['path'], $real ) ) );
+		$rows = array_values( array_filter( $rows, static fn( $r ) => sn_path_is_served( sn_analytics_canonical_path( $r['path'] ), $real ) ) );
 	}
 	return $rows;
 }
@@ -72,7 +69,7 @@ function sn_share_echoes_fold( array $rows, array $days, $tz = '' ) {
 /** Nightly: the last week's echoes into the durable counts. */
 function sn_share_echoes_refresh() {
 	$rows = sn_share_echoes_read( 8 );
-	if ( null === $rows || ! function_exists( 'sn_analytics_reads_today' ) ) {
+	if ( null === $rows ) {
 		return;
 	}
 	$today = sn_analytics_reads_today();

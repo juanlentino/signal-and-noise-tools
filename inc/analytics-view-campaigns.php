@@ -32,14 +32,8 @@ function snt_analytics_render_view_campaigns( $from, $to, $class, $granularity )
 		. esc_html__( 'Campaign attribution: visits whose landing URL carried utm_source / utm_medium / utm_campaign tags. Cookieless: only the five named utm_* params are read, never the raw query string.', 'signal-and-noise-tools' )
 		. '</p>';
 
-	// Guarded so a partial install (plugin without the UTM module) degrades to the
-	// empty state instead of fatalling.
-	$campaigns = function_exists( 'sn_analytics_top_utm_campaigns' )
-		? sn_analytics_top_utm_campaigns( $from, $to, $class, 25 )
-		: array();
-	$sources = function_exists( 'sn_analytics_top_utm_sources' )
-		? sn_analytics_top_utm_sources( $from, $to, $class, 25 )
-		: array();
+	$campaigns = sn_analytics_top_utm_campaigns( $from, $to, $class, 25 );
+	$sources   = sn_analytics_top_utm_sources( $from, $to, $class, 25 );
 
 	// Trend sparklines: one batched series query per panel, keyed by the rows
 	// above. v9.68.1: a FAILED top-N read (accessor null) keys NO series
@@ -47,12 +41,8 @@ function snt_analytics_render_view_campaigns( $from, $to, $class, $granularity )
 	// the panel), and a null series result degrades to no sparklines.
 	$camp_values = is_array( $campaigns ) ? array_map( static function ( $r ) { return (string) $r['value']; }, $campaigns ) : array();
 	$src_values  = is_array( $sources ) ? array_map( static function ( $r ) { return (string) $r['value']; }, $sources ) : array();
-	$camp_series = function_exists( 'sn_analytics_utm_series' )
-		? sn_analytics_utm_series( 'campaign', $camp_values, $from, $to, $class, $granularity )
-		: array();
-	$src_series = function_exists( 'sn_analytics_utm_series' )
-		? sn_analytics_utm_series( 'source_medium', $src_values, $from, $to, $class, $granularity )
-		: array();
+	$camp_series = sn_analytics_utm_series( 'campaign', $camp_values, $from, $to, $class, $granularity );
+	$src_series = sn_analytics_utm_series( 'source_medium', $src_values, $from, $to, $class, $granularity );
 	$camp_series = is_array( $camp_series ) ? $camp_series : array();
 	$src_series  = is_array( $src_series ) ? $src_series : array();
 

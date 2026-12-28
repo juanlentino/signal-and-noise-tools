@@ -96,7 +96,7 @@ function sn_bing_url_info_label( $a ) {
 
 /** The stored answers by join path ([] before the first run). */
 function sn_bing_url_info_data() {
-	$d = function_exists( 'get_option' ) ? get_option( SN_BING_URL_INFO_OPTION, array() ) : array();
+	$d = get_option( SN_BING_URL_INFO_OPTION, array() );
 	return is_array( $d ) ? $d : array();
 }
 
@@ -109,7 +109,7 @@ function sn_bing_url_info_data() {
  * @return int Calls made.
  */
 function sn_bing_url_info_sync( $coverage, $now = null ) {
-	if ( ! function_exists( 'sn_bing_is_ready' ) || ! sn_bing_is_ready() ) {
+	if ( ! sn_bing_is_ready() ) {
 		return 0;
 	}
 	$now   = null === $now ? time() : (int) $now;

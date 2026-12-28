@@ -49,7 +49,7 @@ function indexnow_status_html( array $d ) {
 		$title = __( 'Disabled', 'signal-and-noise-tools' );
 		$body  = \snt_kit_esc( \sn_indexnow_disabled_sentence() );
 		$pill  = __( 'Off', 'signal-and-noise-tools' );
-	} elseif ( '' !== ( $problem = function_exists( 'sn_indexnow_result_problem' ) ? sn_indexnow_result_problem( (array) $d['result'] ) : (string) ( $d['result']['error'] ?? '' ) ) ) {
+	} elseif ( '' !== ( $problem = sn_indexnow_result_problem( (array) $d['result'] ) ) ) {
 		$kind  = 'err';
 		$title = __( 'Last submission failed', 'signal-and-noise-tools' );
 		$body  = \snt_kit_esc( $problem );
@@ -142,7 +142,7 @@ function paint_connections_indexnow( array $ctx ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return \snt_kit_empty( __( 'This account cannot manage options.', 'signal-and-noise-tools' ) );
 	}
-	if ( ! function_exists( 'sn_indexnow_is_enabled' ) || ! defined( 'SN_INDEXNOW_RESULT_OPT' ) ) {
+	if ( ! defined( 'SN_INDEXNOW_RESULT_OPT' ) ) {
 		return \snt_kit_empty( __( 'IndexNow is not available.', 'signal-and-noise-tools' ) );
 	}
 	$d = indexnow_data();

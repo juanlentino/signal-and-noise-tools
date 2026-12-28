@@ -49,7 +49,7 @@ function front_end_state() {
 		'wpm'     => (int) \sn_setting( 'theme.reading_wpm', 225 ),
 		'nperp'   => (int) \sn_setting( 'theme.notes_per_page', 20 ),
 		'ralias'  => (string) \sn_setting( 'theme.note_reply_alias', 'research' ),
-		'aliases' => function_exists( 'sn_note_reply_aliases' ) ? (array) \sn_note_reply_aliases() : array( 'research' ),
+		'aliases' => (array) \sn_note_reply_aliases(),
 	);
 }
 
@@ -158,7 +158,7 @@ function paint_settings_front_end( array $ctx ) {
 			'class'   => 'snt-site-form',
 		)
 	);
-	return $form . front_end_reading_html( $state ) . ( function_exists( 'snt_speculative_loading_hint' ) ? front_end_speculative_html() : '' );
+	return $form . front_end_reading_html( $state ) . front_end_speculative_html();
 }
 
 add_filter(

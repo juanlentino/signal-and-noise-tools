@@ -94,7 +94,7 @@ function snt_gsc_render_property_picker() {
 function snt_accounts_render_search_console_box() {
 	$readable = null !== snt_gsc_credential_identity();
 	echo '<div class="sn-fieldset"><h2 class="sn-fieldset-h">' . esc_html__( 'Search Console', 'signal-and-noise-tools' ) . '</h2>';
-	snt_gsc_render_credential_form( function_exists( 'snt_gsc_credential_raw' ) && '' !== snt_gsc_credential_raw(), $readable );
+	snt_gsc_render_credential_form( '' !== snt_gsc_credential_raw(), $readable );
 	if ( $readable ) {
 		snt_gsc_render_property_picker();
 	}

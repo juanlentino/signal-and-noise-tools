@@ -318,9 +318,6 @@ function sn_ssrf_url_port( $url ) {
  * @return void
  */
 function sn_ssrf_record_unpinned( $host ) {
-	if ( ! function_exists( 'update_option' ) ) {
-		return;
-	}
 	update_option(
 		'sn_ssrf_unpinned_last',
 		array( 'host' => (string) $host, 'at' => time() ),
@@ -401,9 +398,6 @@ function sn_ssrf_pin_curl_handle( &$handle, $args = array(), $url = '' ) {
  * @return void
  */
 function sn_ssrf_register_pinning() {
-	if ( ! function_exists( 'add_action' ) ) {
-		return;
-	}
 	add_action( 'http_api_curl', 'sn_ssrf_pin_curl_handle', 10, 3 );
 	if ( ! sn_ssrf_pinning_available() ) {
 		// No cURL at all: every outbound request on this host is unpinned, and
@@ -482,7 +476,7 @@ if ( function_exists( 'add_filter' ) ) {
  * @return array
  */
 function sn_ssrf_site_health_result() {
-	$last    = function_exists( 'get_option' ) ? get_option( 'sn_ssrf_unpinned_last', null ) : null;
+	$last    = get_option( 'sn_ssrf_unpinned_last', null );
 	$verdict = sn_ssrf_pinning_health( sn_ssrf_pinning_available(), is_array( $last ) ? $last : null );
 
 	return array(

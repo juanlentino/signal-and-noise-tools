@@ -71,8 +71,8 @@ function snt_ml_inbound_by_path() {
 	$nodes    = array();
 	$keys     = array(); // lookup path => the join key the coverage map uses.
 	foreach ( $posts as $post ) {
-		$url = function_exists( 'get_permalink' ) ? (string) get_permalink( $post ) : '';
-		$key = '' !== $url && function_exists( 'sn_path_join_key' ) ? sn_path_join_key( $url ) : '/' . (string) ( $post->post_name ?? '' );
+		$url = (string) get_permalink( $post );
+		$key = '' !== $url ? sn_path_join_key( $url ) : '/' . (string) ( $post->post_name ?? '' );
 		if ( '' === $key ) {
 			continue;
 		}

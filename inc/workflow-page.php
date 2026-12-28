@@ -236,7 +236,7 @@ function sn_workflow_page_save( array $doc ) {
  * @return array{status:string,modified:int}
  */
 function sn_workflow_page_state() {
-	$page = function_exists( 'get_page_by_path' ) ? get_page_by_path( SN_WORKFLOW_SLUG ) : null;
+	$page = get_page_by_path( SN_WORKFLOW_SLUG );
 	if ( ! is_object( $page ) ) {
 		return array( 'status' => '', 'modified' => 0 );
 	}

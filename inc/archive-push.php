@@ -45,8 +45,8 @@ const SN_ARCHIVE_PUSH_MAX      = 8; // attempts: the first, one at 30 minutes, t
  * @return array{0:string,1:string}|null
  */
 function sn_archive_push_keys() {
-	$access = function_exists( 'sn_credential' ) ? sn_credential( 'archive_access_key' ) : '';
-	$secret = function_exists( 'sn_credential' ) ? sn_credential( 'archive_secret_key' ) : '';
+	$access = sn_credential( 'archive_access_key' );
+	$secret = sn_credential( 'archive_secret_key' );
 	return '' !== $access && '' !== $secret ? array( $access, $secret ) : null;
 }
 
@@ -154,7 +154,7 @@ function sn_archive_push_store( $post_id, array $record, $on_post = true ) {
 		update_post_meta( (int) $post_id, SN_ARCHIVE_PUSH_META, $record );
 		// A new request needs a new outcome: an earlier one (a failed first
 		// attempt) must not stand for this one (inc/archive-push-confirm.php).
-		if ( defined( 'SN_ARCHIVE_CAPTURE_META' ) && function_exists( 'delete_post_meta' ) ) {
+		if ( defined( 'SN_ARCHIVE_CAPTURE_META' ) ) {
 			delete_post_meta( (int) $post_id, SN_ARCHIVE_CAPTURE_META );
 		}
 	}

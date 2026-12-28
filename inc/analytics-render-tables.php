@@ -31,7 +31,7 @@ function snt_analytics_render_paths_table( $paths ) {
 	$gsc = $paths && function_exists( 'snt_gsc_data' ) && null !== snt_gsc_data();
 	// A page with no row: Google did not show it ("not shown"), unless the
 	// sync is capped at its row limit, where it may have ("not kept").
-	$tot  = $gsc && function_exists( 'snt_gsc_window_totals' ) ? snt_gsc_window_totals() : null;
+	$tot  = $gsc ? snt_gsc_window_totals() : null;
 	$none = is_array( $tot ) && ! empty( $tot['capped'] ) ? __( 'not kept', 'signal-and-noise-tools' ) : __( 'not shown', 'signal-and-noise-tools' );
 	$cols = array( __( 'Path', 'signal-and-noise-tools' ), __( 'Views', 'signal-and-noise-tools' ), __( 'Visits', 'signal-and-noise-tools' ), __( 'Scroll', 'signal-and-noise-tools' ), __( 'Time', 'signal-and-noise-tools' ) );
 	if ( $gsc ) {

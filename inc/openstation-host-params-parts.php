@@ -93,7 +93,7 @@ function snt_os_host_params( array $source ) {
  */
 function snt_os_host_notice( $flash ) {
 	$flash = (string) $flash;
-	if ( '' === $flash || ! function_exists( 'sn_admin_flash_to_notice' ) ) {
+	if ( '' === $flash ) {
 		return null;
 	}
 	$notice = sn_admin_flash_to_notice( $flash );
@@ -114,7 +114,7 @@ function snt_os_host_toast_text( $notice ) {
 	if ( ! is_array( $notice ) || ! isset( $notice[1] ) ) {
 		return '';
 	}
-	$text = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( (string) $notice[1] ) : (string) $notice[1];
+	$text = wp_strip_all_tags( (string) $notice[1] );
 	// 16.1.4: the flash strings carry entities (&rsquo;, &mdash;, &hellip;)
 	// for the HTML notice; a toast is text and printed "Zenodo&rsquo;s".
 	return trim( html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
@@ -133,9 +133,6 @@ function snt_os_host_toast_text( $notice ) {
  * @return string '' for a landing tab with no sub-tabs.
  */
 function snt_os_host_resolve_sub( $tab, $requested ) {
-	if ( ! function_exists( 'sn_admin_get_sub_tabs' ) ) {
-		return '';
-	}
 	$sub_tabs = sn_admin_get_sub_tabs( (string) $tab );
 	if ( empty( $sub_tabs ) ) {
 		return '';

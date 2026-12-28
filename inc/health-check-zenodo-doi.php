@@ -40,9 +40,9 @@ function sn_health_zenodo_doi_judge( $rows ) {
 		$findings[] = array(
 			'subject_type'  => 'post',
 			'subject_id'    => $id,
-			'subject_url'   => function_exists( 'get_permalink' ) ? (string) get_permalink( $id ) : '',
+			'subject_url'   => (string) get_permalink( $id ),
 			'subject_label' => (string) ( $r['title'] ?? '' ),
-			'edit_url'      => function_exists( 'admin_url' ) ? admin_url( 'post.php?post=' . $id . '&action=edit' ) : '',
+			'edit_url'      => admin_url( 'post.php?post=' . $id . '&action=edit' ),
 			'note'          => 'sandbox' === $state
 				? 'Carries a sandbox DOI only (' . (string) ( $r['doi'] ?? '' ) . '); the production deposit has not run.'
 				: ( '' !== (string) ( $r['error'] ?? '' )
@@ -60,9 +60,9 @@ function sn_health_zenodo_doi_judge( $rows ) {
  * @return array
  */
 function sn_health_check_zenodo_doi() {
-	$enabled = function_exists( 'sn_zenodo_is_enabled' ) && sn_zenodo_is_enabled();
-	$env     = function_exists( 'sn_zenodo_env' ) ? sn_zenodo_env() : 'sandbox';
-	$rows    = $enabled && function_exists( 'sn_zenodo_ledger' ) ? sn_zenodo_ledger() : array();
+	$enabled = sn_zenodo_is_enabled();
+	$env     = sn_zenodo_env();
+	$rows    = $enabled ? sn_zenodo_ledger() : array();
 	$skipped = null;
 	if ( ! $enabled ) {
 		$skipped = 'No Zenodo token for the current environment; nothing could have minted a DOI.';

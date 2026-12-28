@@ -33,10 +33,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/ai-alt-suggest', array(
 		'label'               => 'Suggest alt text for an attachment',
 		'description'         => 'Generate descriptive 80-125 character alt text for an image attachment via the WP AI Client, using attachment title + caption + filename + first referencing post as context. Does NOT write — returns the suggestion for review.',
@@ -453,9 +449,6 @@ add_action( 'wp_abilities_api_init', function() {
  * @since 4.0.0
  */
 function snt_ability_ai_alt_suggest( $input ) {
-	if ( ! function_exists( 'snt_ai_alt_suggest_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Alt-suggest helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_alt_suggest_impl( (int) $input['attachment_id'] );
 }
 
@@ -466,9 +459,6 @@ function snt_ability_ai_alt_suggest( $input ) {
  * @since 4.0.0
  */
 function snt_ability_ai_alt_apply( $input ) {
-	if ( ! function_exists( 'snt_ai_alt_apply_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Alt-apply helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_alt_apply_impl(
 		(int) $input['attachment_id'],
 		(string) $input['alt_text']
@@ -482,9 +472,6 @@ function snt_ability_ai_alt_apply( $input ) {
  * @since 4.0.0
  */
 function snt_ability_ai_drift_suggest( $input ) {
-	if ( ! function_exists( 'snt_ai_drift_suggest_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Drift-suggest helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_drift_suggest_impl(
 		(int) $input['post_id'],
 		(string) $input['phrase'],
@@ -500,9 +487,6 @@ function snt_ability_ai_drift_suggest( $input ) {
  * @since 4.0.0
  */
 function snt_ability_ai_drift_apply( $input ) {
-	if ( ! function_exists( 'snt_ai_drift_apply_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Drift-apply helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_drift_apply_impl(
 		(int) $input['post_id'],
 		(string) $input['phrase'],
@@ -520,9 +504,6 @@ function snt_ability_ai_drift_apply( $input ) {
  * @since 4.0.2
  */
 function snt_ability_ai_alt_inline_suggest( $input ) {
-	if ( ! function_exists( 'snt_ai_alt_inline_suggest_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Inline-alt suggest helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_alt_inline_suggest_impl(
 		(int) $input['post_id'],
 		(string) $input['image_src']
@@ -536,9 +517,6 @@ function snt_ability_ai_alt_inline_suggest( $input ) {
  * @since 4.1.0
  */
 function snt_ability_ai_orphan_suggest( $input ) {
-	if ( ! function_exists( 'snt_ai_orphan_suggest_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Orphan-suggest helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_orphan_suggest_impl( (int) $input['attachment_id'] );
 }
 
@@ -549,9 +527,6 @@ function snt_ability_ai_orphan_suggest( $input ) {
  * @since 4.1.0
  */
 function snt_ability_ai_orphan_apply( $input ) {
-	if ( ! function_exists( 'snt_ai_orphan_apply_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Orphan-apply helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_orphan_apply_impl( (int) $input['attachment_id'] );
 }
 
@@ -562,9 +537,6 @@ function snt_ability_ai_orphan_apply( $input ) {
  * @since 7.4.0
  */
 function snt_ability_ai_link_suggest( $input ) {
-	if ( ! function_exists( 'snt_ai_link_suggest_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Link-suggest helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_link_suggest_impl(
 		(int) $input['post_id'],
 		(int) $input['target_id']
@@ -606,8 +578,5 @@ function snt_ability_ai_link_apply( $input ) {
  * @since 8.1.0
  */
 function snt_ability_ai_pair_suggest( $input ) {
-	if ( ! function_exists( 'snt_ai_pair_suggest_impl' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'Pair-suggest helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_pair_suggest_impl( (int) $input['post_id'], (int) $input['target_id'] );
 }

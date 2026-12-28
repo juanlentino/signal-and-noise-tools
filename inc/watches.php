@@ -315,9 +315,6 @@ function snt_watch_ripe_ipv6_criterion( $watch, $now ) {
 	// The STORED reading, never the live gauge: that one runs an uncached
 	// analytics query, and a watch is read by the brief and by
 	// sn-status{watches}, which must stay cheap. inc/ipv6-criterion-store.php.
-	if ( ! function_exists( 'snt_ipv6_criterion_stored' ) ) {
-		return array( 'ripe' => false, 'note' => 'IPv6 criterion store unavailable' );
-	}
 	$v = snt_ipv6_criterion_stored();
 	if ( ! is_array( $v ) ) {
 		// Nothing stored is NOT "the criterion says no" — it means nothing has
@@ -336,20 +333,16 @@ function snt_watch_ripe_ipv6_criterion( $watch, $now ) {
 
 /**
  * Midnight of a YYYY-MM-DD due date in the site's timezone, as a Unix time.
- * UTC where WordPress's timezone is not loaded (tests, early boot).
  *
  * @param string $due YYYY-MM-DD.
  * @return int
  */
 function snt_watch_due_ts( $due ) {
-	if ( function_exists( 'wp_timezone' ) ) {
-		try {
-			return ( new DateTimeImmutable( $due . ' 00:00:00', wp_timezone() ) )->getTimestamp();
-		} catch ( Exception $e ) {
-			return PHP_INT_MAX; // an unreadable date never ripens
-		}
+	try {
+		return ( new DateTimeImmutable( $due . ' 00:00:00', wp_timezone() ) )->getTimestamp();
+	} catch ( Exception $e ) {
+		return PHP_INT_MAX; // an unreadable date never ripens
 	}
-	return (int) strtotime( $due . ' 00:00:00 UTC' );
 }
 
 /**

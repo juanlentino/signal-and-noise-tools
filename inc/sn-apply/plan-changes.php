@@ -170,9 +170,7 @@ function snt_sn_apply_plan_prose_claim( $content, $n, array $payload ) {
 		// refuse only when that still cannot separate the occurrences. Guessing
 		// here resurfaces later as a fingerprint 409 reading "the post changed"
 		// when nothing changed.
-		$located = function_exists( 'snt_ai_drift_locate_in_raw' )
-			? snt_ai_drift_locate_in_raw( $content, $phrase, $context )
-			: -1;
+		$located = snt_ai_drift_locate_in_raw( $content, $phrase, $context );
 		if ( -1 === $located ) {
 			return new WP_Error(
 				'snt_sn_apply_changes_ambiguous_phrase',
@@ -636,8 +634,6 @@ function snt_sn_apply_batch_changes_impl( $post_id, $changes, $fingerprint = '',
 		'old_content' => $current_content,
 		'new_content' => $plan['new_content'],
 		'changes'     => $plan['changes'],
-		'prose_delta' => function_exists( 'snt_sn_apply_block_edit_prose_delta' )
-			? snt_sn_apply_block_edit_prose_delta( $current_content, $plan['new_content'] )
-			: array(),
+		'prose_delta' => snt_sn_apply_block_edit_prose_delta( $current_content, $plan['new_content'] ),
 	);
 }

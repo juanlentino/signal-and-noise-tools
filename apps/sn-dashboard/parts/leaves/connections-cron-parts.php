@@ -41,7 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function cron_drift_html() {
-	$drift = function_exists( 'snt_config_drift_status' ) ? \snt_config_drift_status() : array( 'has_drift' => false );
+	$drift = \snt_config_drift_status();
 	if ( empty( $drift['has_drift'] ) ) {
 		$body = '<p class="snt-hint">' . \snt_kit_esc( __( 'No settings differ from the acknowledged snapshot.', 'signal-and-noise-tools' ) ) . '</p>';
 	} else {
@@ -70,7 +70,7 @@ function cron_drift_html() {
 function cron_scheduled_reads_html() {
 	$history = get_option( SNT_SCHEDULED_READS_HISTORY, array() );
 	$last    = is_array( $history ) && isset( $history[0] ) ? $history[0] : null;
-	$out     = function_exists( 'snt_scheduled_reads_about' ) ? '<p class="snt-hint">' . \snt_kit_esc( \snt_scheduled_reads_about() ) . '</p>' : '';
+	$out     = '<p class="snt-hint">' . \snt_kit_esc( \snt_scheduled_reads_about() ) . '</p>';
 	if ( $last ) {
 		$errors = 0;
 		foreach ( (array) $last['tools'] as $tool_outcome ) {
@@ -85,9 +85,7 @@ function cron_scheduled_reads_html() {
 		) . '</p>';
 	}
 	$out .= \snt_kit_tag( 'os-cluster', array( 'gap' => '8' ), \snt_kit_form( 'scheduled_reads_save', \snt_kit_field( 'hidden', 'snt_scheduled_reads_now', '', '1' ), array( 'submit' => __( 'Run now', 'signal-and-noise-tools' ), 'inline' => true ) ) );
-	if ( function_exists( 'snt_settings_ai_moved_text' ) ) {
-		$out .= '<p class="snt-hint">' . \snt_kit_esc( \snt_settings_ai_moved_text( 'reads' ) ) . ' ' . \snt_kit_go( __( 'Settings › AI', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'ai', 'current' => 'connections' ) ) . '.</p>';
-	}
+	$out .= '<p class="snt-hint">' . \snt_kit_esc( \snt_settings_ai_moved_text( 'reads' ) ) . ' ' . \snt_kit_go( __( 'Settings › AI', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'ai', 'current' => 'connections' ) ) . '.</p>';
 	return \snt_kit_section( __( 'Scheduled read-only runs', 'signal-and-noise-tools' ), $out );
 }
 
@@ -144,7 +142,7 @@ function cron_backlog_html() {
  * The boxes under the ledger, on one row (17.2.1: boxes share a row): the
  * drift box, the scheduled reads box and the Action Scheduler backlog, five short facts that stood
  * alone across the full width above them (2026-10-12 audit). Each settings
- * side paints only when its classic callback is loaded and only while not
+ * side paints only while not
  * watching (its checkboxes cannot ride a poll); a missing box leaves the rest
  * to share the row.
  *
@@ -152,8 +150,8 @@ function cron_backlog_html() {
  * @return string
  */
 function cron_settings_row_html( $watching = false ) {
-	$brief = ! $watching && function_exists( 'snt_config_drift_render_cron_box' ) ? cron_drift_html() : '';
-	$reads = ! $watching && function_exists( 'snt_scheduled_reads_render_cron_box' ) ? cron_scheduled_reads_html() : '';
+	$brief = ! $watching ? cron_drift_html() : '';
+	$reads = ! $watching ? cron_scheduled_reads_html() : '';
 	$boxes = array();
 	foreach ( array( $brief, $reads, cron_backlog_html() ) as $box ) {
 		if ( '' !== $box ) {

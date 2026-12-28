@@ -115,9 +115,6 @@ function snt_ability_perm_remote_analytics_fields() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$base = array(
 		'category'         => 'analytics',
 		'execute_callback' => 'snt_ability_analytics_fields',

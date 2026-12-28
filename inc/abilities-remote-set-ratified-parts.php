@@ -30,10 +30,6 @@ function snt_ability_perm_remote_cron_health() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	/* ── v13.52.0: the three ratified twins (owner rulings).
 	 * Each reads the output_schema function of its local ability.
 	 * anchor is deliberately ABSENT: RULED LOCAL (D1) — its payload can name

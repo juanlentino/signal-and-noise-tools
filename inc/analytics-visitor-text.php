@@ -51,7 +51,7 @@ function sn_analytics_label_source( $label ) {
 	if ( in_array( (string) $label, array_column( sn_analytics_source_rules(), 'label' ), true ) ) {
 		return (string) $label;
 	}
-	return function_exists( 'snt_arows_host' ) ? snt_arows_host( $label ) : '(invalid)';
+	return snt_arows_host( $label );
 }
 
 /**
@@ -62,7 +62,7 @@ function sn_analytics_label_source( $label ) {
  * @return string
  */
 function sn_analytics_label_path( $path ) {
-	if ( ! function_exists( 'snt_arows_clean' ) || ! function_exists( 'snt_arows_real_paths' ) ) {
+	if ( ! function_exists( 'snt_arows_clean' ) ) {
 		return '(unmatched)';
 	}
 	$shown = snt_arows_clean( 'path', $path, snt_arows_real_paths() );

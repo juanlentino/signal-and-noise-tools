@@ -75,8 +75,8 @@ function snt_settings_accounts_moved_line( $from ) {
 
 /**
  * The section: the Credentials box (the keyring's own two-column shell), then
- * one row of boxes, one per account. A box paints only when its module is
- * loaded. Every old leaf gated on manage_options; so does the pane.
+ * one row of boxes, one per account. Every old leaf gated on manage_options;
+ * so does the pane.
  *
  * @return void
  */
@@ -84,27 +84,24 @@ function sn_admin_render_settings_accounts_section() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	if ( function_exists( 'sn_admin_render_credentials_section' ) && function_exists( 'sn_keyring_models' ) ) {
-		echo '<h2 class="sn-section-h">' . esc_html__( 'Credentials', 'signal-and-noise-tools' ) . '</h2>';
-		sn_admin_render_credentials_section();
-	}
+	echo '<h2 class="sn-section-h">' . esc_html__( 'Credentials', 'signal-and-noise-tools' ) . '</h2>';
+	sn_admin_render_credentials_section();
 	// Rows by subject (owner, 2026-11-24): search engines, as Google Search
 	// Console and Bing Webmaster Tools treat submission and indexing; then
-	// records and profiles. Credentials keeps its own heading. A box paints
-	// when its module is loaded; a row with none paints nothing.
+	// records and profiles. Credentials keeps its own heading. A search box
+	// paints when its module is loaded; a row with none paints nothing.
 	$h    = snt_settings_accounts_rows();
 	$rows = array(
-		$h['search']  => array(
+		$h['search']  => array_keys( array_filter( array(
 			'snt_accounts_render_indexnow_box'       => function_exists( 'sn_indexnow_is_enabled' ),
-			'snt_accounts_render_search_console_box' => function_exists( 'snt_gsc_credential_identity' ) && function_exists( 'snt_gsc_copy' ),
-		),
+			'snt_accounts_render_search_console_box' => function_exists( 'snt_gsc_credential_identity' ),
+		) ) ),
 		$h['records'] => array(
-			'snt_accounts_render_zenodo_box' => function_exists( 'sn_zenodo_leaf_data' ) && function_exists( 'snt_prov_doi_settings' ), // Two boxes: Zenodo, then the downloads line.
-			'snt_accounts_render_muso_box'   => function_exists( 'sn_muso_profile_id' ),
+			'snt_accounts_render_zenodo_box', // Two boxes: Zenodo, then the downloads line.
+			'snt_accounts_render_muso_box',
 		),
 	);
 	foreach ( $rows as $heading => $boxes ) {
-		$boxes = array_keys( array_filter( $boxes ) );
 		if ( array() === $boxes ) {
 			continue;
 		}

@@ -424,13 +424,10 @@ function sn_mcp_allowlist_for_door( $door ) {
  * Every MCP lookup goes through here so an unknown name is a plain null.
  *
  * @param string $slug
- * @return object|null WP_Ability, or null when absent or the API is missing.
+ * @return object|null WP_Ability, or null when no such ability is registered.
  */
 function sn_mcp_get_ability( $slug ) {
 	$slug = (string) $slug;
-	if ( ! function_exists( 'wp_get_ability' ) ) {
-		return null;
-	}
 	if ( function_exists( 'wp_has_ability' ) && ! wp_has_ability( $slug ) ) {
 		return null;
 	}
@@ -458,9 +455,7 @@ function sn_mcp_server_info( $door = SN_MCP_DOOR_READ ) {
 	// serverInfo name (rather than the connection's own key) distinguishes them.
 	$site = function_exists( 'get_bloginfo' ) ? trim( (string) get_bloginfo( 'name' ) ) : '';
 	$base = '' !== $site ? $site : 'Signal & Noise';
-	if ( function_exists( 'apply_filters' ) ) {
-		$base = (string) apply_filters( 'sn_mcp_server_label', $base, $door );
-	}
+	$base = (string) apply_filters( 'sn_mcp_server_label', $base, $door );
 	$name = $base . ( SN_MCP_DOOR_RW === $door ? ' (Write)' : ' (Read)' );
 	return array(
 		'name'    => $name,

@@ -30,7 +30,7 @@ const SN_LANG_ES_TAG       = 'es-AR';
  */
 function sn_lang_effective_slug( $post ) {
 	$id = (int) ( $post->ID ?? 0 );
-	$en = function_exists( 'sn_lang_en_counterpart' ) ? sn_lang_en_counterpart( $id ) : 0;
+	$en = sn_lang_en_counterpart( $id );
 	return $en ? (string) get_post_field( 'post_name', $en ) : (string) ( $post->post_name ?? '' );
 }
 

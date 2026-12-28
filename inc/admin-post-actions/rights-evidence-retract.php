@@ -27,9 +27,6 @@ function sn_handle_rights_evidence_retract( $post ) {
 	$post   = (array) $post;
 	$month  = sanitize_text_field( wp_unslash( (string) ( $post['month'] ?? '' ) ) );
 	$family = sanitize_text_field( wp_unslash( (string) ( $post['family'] ?? '' ) ) );
-	if ( ! function_exists( 'sn_rights_evidence_retract' ) ) {
-		return 'rights_evidence_not_retractable';
-	}
 	if ( ! sn_rights_evidence_can_retract() ) {
 		return 'rights_evidence_retract_unconfigured';
 	}

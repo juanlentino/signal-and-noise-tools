@@ -49,6 +49,7 @@ parameters:
 	paths:
 		- signal-and-noise-tools.php
 		- inc
+		- apps
 	# One class implements an interface that exists only while the Core AI plugin
 	# is loaded (WordPress\AI\Stats\Stats_Provider_Interface), which PHPStan
 	# cannot discover and reports as a non-ignorable error. The file is
@@ -58,6 +59,10 @@ parameters:
 	excludePaths:
 		analyse:
 			- inc/ai-stats-provider-class.php
+	# apps/ builds on OpenStation, a separate plugin without stubs: its App, State
+	# and Os are declared in tools/, read for their names and signatures only.
+	scanFiles:
+		- tools/phpstan/openstation-app.stub.php
 	# Dompdf (lib/pdf, the resume PDF) is scanned for class discovery only, never analysed.
 	scanDirectories:
 		- lib/pdf/vendor/dompdf/dompdf/src

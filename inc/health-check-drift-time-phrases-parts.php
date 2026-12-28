@@ -58,7 +58,7 @@ function sn_health_drift_scrub_reason( $message ) {
 		$text = (string) preg_replace( $pattern, $with, $text );
 	}
 	$text = trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
-	return function_exists( 'mb_substr' ) ? mb_substr( $text, 0, 160 ) : substr( $text, 0, 160 );
+	return mb_substr( $text, 0, 160 );
 }
 
 /**

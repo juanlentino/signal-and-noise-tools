@@ -31,13 +31,6 @@ function sn_health_check_ml_cousins() {
 	$label    = __( 'Near-duplicate cousins', 'signal-and-noise-tools' );
 	$fix_hint = __( 'Two posts whose bodies rank as near-identical without being byte-identical: usually a duplicated-then-edited seed. Rework or retire one of the pair; byte-exact duplicates live in the duplicate-body scan instead.', 'signal-and-noise-tools' );
 
-	// Defensive only: the kernel module loads unconditionally with the plugin,
-	// so this branch is unreachable in practice — but a missing scanner must
-	// read as "no findings", never fatal the whole health scan.
-	if ( ! function_exists( 'snt_ml_cousin_pairs' ) ) {
-		return sn_health_pack_check( $label, array(), $fix_hint, 'The ML kernel module is not loaded, so nothing was scanned.' );
-	}
-
 	$scan     = snt_ml_cousin_pairs( 0.6 );
 	$findings = array();
 	foreach ( (array) ( is_array( $scan ) ? ( $scan['pairs'] ?? array() ) : array() ) as $pair ) {

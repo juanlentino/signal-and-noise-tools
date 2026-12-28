@@ -108,7 +108,7 @@ function snt_analytics_register_dashboard_page() {
 		81.1
 	);
 
-	if ( $hook && function_exists( 'sn_admin_page_hooks' ) ) {
+	if ( $hook ) {
 		sn_admin_page_hooks( array_merge( sn_admin_page_hooks(), array( $hook ) ) );
 	}
 }
@@ -153,7 +153,7 @@ function snt_analytics_dashboard_page() {
 	echo '<div class="wrap">';
 	echo '<h1>Analytics</h1>';
 
-	if ( isset( $_GET['sn_flash'] ) && function_exists( 'sn_admin_flash_to_notice' ) ) {
+	if ( isset( $_GET['sn_flash'] ) ) {
 		$notice = sn_admin_flash_to_notice( sanitize_text_field( wp_unslash( $_GET['sn_flash'] ) ) );
 		if ( is_array( $notice ) && isset( $notice[0], $notice[1] ) ) {
 			// nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- the request value is sanitize_text_field'd, mapped through sn_admin_flash_to_notice()'s fixed table, and wp_admin_notice() runs wp_kses_post on the whole at the sink. The rule cannot see the sink-side escaping.

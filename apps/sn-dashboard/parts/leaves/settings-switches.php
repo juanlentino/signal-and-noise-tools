@@ -17,16 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * One door's switch, its own form, for that door's box. '' when the switch
- * module is not loaded.
+ * One door's switch, its own form, for that door's box.
  *
  * @param string $door `read` or `rw`.
  * @return string
  */
 function switches_door_html( $door ) {
-	if ( ! function_exists( 'snt_switches_text' ) ) {
-		return '';
-	}
 	$t      = \snt_switches_text();
 	$locked = \snt_mcp_door_locked( $door );
 	$field  = \snt_kit_field( 'checkbox', 'sn_' . $door . '_door_enabled', $t[ $door . '_label' ], ! $locked && \snt_mcp_door_switch_on( $door ), array( 'value' => '1', 'disabled' => $locked, 'hint' => $locked ? \snt_switches_locked_text( $door ) : $t[ $door . '_hint' ] ) );
@@ -39,9 +35,6 @@ function switches_door_html( $door ) {
  * @return string
  */
 function switches_related_field_html() {
-	if ( ! function_exists( 'snt_switches_text' ) ) {
-		return '';
-	}
 	$t = \snt_switches_text();
 	return \snt_kit_field( 'select', 'sn_related_source', $t['related_lbl'], (string) \sn_setting( 'ml.related_source', 'embeddings' ), array( 'options' => array( 'embeddings' => $t['emb'], 'tfidf' => $t['tfidf'] ), 'hint' => $t['related_hint'] ) );
 }

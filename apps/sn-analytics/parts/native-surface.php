@@ -53,7 +53,7 @@ function native_stats( array $cards, array $opts ) {
  */
 function native_capture( array $get, callable $paint ) {
 	// Partial standalone hosts can exercise dispatch without loading the UI kit.
-	if ( ! function_exists( 'snt_kit_section' ) || ! function_exists( 'add_filter' ) ) {
+	if ( ! function_exists( 'snt_kit_section' ) ) {
 		return capture( $get, $paint );
 	}
 	$panels = array();

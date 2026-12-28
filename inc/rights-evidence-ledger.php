@@ -37,9 +37,6 @@ const SN_RIGHTS_EVIDENCE_REFRESH_CAP = 12;
  * @return array|null null when unreachable, not 200, or not a JSON object.
  */
 function sn_rights_evidence_ledger_json( $path ) {
-	if ( ! function_exists( 'sn_prov_integrity_ledger_base' ) || ! function_exists( 'sn_prov_integrity_http_fetch' ) ) {
-		return null;
-	}
 	$res = sn_prov_integrity_http_fetch( sn_prov_integrity_ledger_base() . ltrim( (string) $path, '/' ) );
 	if ( 200 !== (int) ( $res['code'] ?? 0 ) ) {
 		return null;
@@ -61,7 +58,7 @@ function sn_rights_evidence_block_time( $height ) {
 	if ( isset( $cache['blocks'][ $height ] ) ) {
 		return (string) $cache['blocks'][ $height ];
 	}
-	if ( $height <= 0 || ! function_exists( 'sn_prov_integrity_http_fetch' ) ) {
+	if ( $height <= 0 ) {
 		return '';
 	}
 	$hash = sn_prov_integrity_http_fetch( SN_RIGHTS_EVIDENCE_EXPLORER . 'block-height/' . $height );
@@ -109,7 +106,7 @@ function sn_rights_evidence_signal_history( array $index ) {
 	}
 	// Versions are cached per ledger (owner/repo, by its base URL): another
 	// ledger's v1 is another document. Block times are Bitcoin's, shared.
-	$ledger = function_exists( 'sn_prov_integrity_ledger_base' ) ? sn_prov_integrity_ledger_base() : '';
+	$ledger = sn_prov_integrity_ledger_base();
 	$cache  = (array) get_option( 'sn_rights_evidence_chain', array() );
 	$out    = array();
 	foreach ( $signals as $slug => $current ) {

@@ -213,9 +213,6 @@ function sn_content_items_normalize( $items ) {
 }
 
 function sn_handle_now_save( $post ) {
-	if ( ! function_exists( 'sn_now_page_save' ) ) {
-		return 'now_failed';
-	}
 	$groups = array();
 	foreach ( (array) ( $post['now']['groups'] ?? array() ) as $k => $g ) {
 		$g            = is_array( $g ) ? $g : array();
@@ -252,12 +249,9 @@ function sn_handle_now_save( $post ) {
 	// since the last save: still re-render (the resynced pattern the old resume save used from
 	// v10.33.2, where this exact gap stranded an engine fix). Idempotent and
 	// owner-triggered.
-	if ( function_exists( 'sn_now_sync_page' ) ) {
-		sn_now_sync_page();
-		sn_content_route_purge( '/now' );
-		return 'now_resynced';
-	}
-	return 'now_unchanged';
+	sn_now_sync_page();
+	sn_content_route_purge( '/now' );
+	return 'now_resynced';
 }
 
 /**
@@ -298,9 +292,6 @@ function sn_content_pairs_normalize( $items ) {
 }
 
 function sn_handle_uses_save( $post ) {
-	if ( ! function_exists( 'sn_uses_page_save' ) ) {
-		return 'uses_failed';
-	}
 	$groups = array();
 	foreach ( (array) ( $post['uses']['groups'] ?? array() ) as $k => $g ) {
 		$g            = is_array( $g ) ? $g : array();
@@ -329,12 +320,9 @@ function sn_handle_uses_save( $post ) {
 		return 'uses_saved';
 	}
 	// v10.33.3: mirror of the now_resynced path above.
-	if ( function_exists( 'sn_uses_sync_page' ) ) {
-		sn_uses_sync_page();
-		sn_content_route_purge( '/about/uses' );
-		return 'uses_resynced';
-	}
-	return 'uses_unchanged';
+	sn_uses_sync_page();
+	sn_content_route_purge( '/about/uses' );
+	return 'uses_resynced';
 }
 
 /**
@@ -346,9 +334,6 @@ function sn_handle_uses_save( $post ) {
  * @return string Flash key.
  */
 function sn_handle_resume_pdf_generate( $post ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- dispatcher signature.
-	if ( ! function_exists( 'sn_resume_pdf_generate' ) ) {
-		return 'resume_pdf_failed';
-	}
 	if ( sn_page_schedule_overdue( SN_RESUME_SLUG ) ) {
 		return 'page_schedule_overdue';
 	}

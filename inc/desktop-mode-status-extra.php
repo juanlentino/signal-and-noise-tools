@@ -104,8 +104,8 @@ function snt_desktop_edge_yesterday() {
 		$total = (int) ( $a['total'] ?? 0 );
 		// 2026-10-14: each plugin or theme install puts WordPress in maintenance
 		// for a few seconds, and the owner's open tabs get a 503 or two each.
-		$installs = function_exists( 'snt_deploy_history_get' ) ? snt_desktop_edge_installs_on( $d, (array) snt_deploy_history_get() ) : null;
-		$rows     = $total > 0 && function_exists( 'sn_edge_top_dim' ) ? sn_edge_top_dim( 'err_path_asker', $d, $d, 50 ) : null;
+		$installs = snt_desktop_edge_installs_on( $d, (array) snt_deploy_history_get() );
+		$rows     = $total > 0 ? sn_edge_top_dim( 'err_path_asker', $d, $d, 50 ) : null;
 		// Clamped: a day stored before 2026-11-09 has a Worker's rows in its
 		// paths, and its total no longer does.
 		$dash     = snt_desktop_edge_dashboard_count( $a['paths'] ?? null );

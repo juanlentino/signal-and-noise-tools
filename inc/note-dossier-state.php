@@ -59,12 +59,12 @@ function sn_note_dossier_state( $post_id ) {
 	}
 	$blocks = array();
 	$door   = static function ( $label, $slug, $sub ) {
-		return function_exists( 'snt_desktop_admin_url' ) ? sn_note_dossier_door( $label, snt_desktop_admin_url( $slug, $sub ) ) : null;
+		return sn_note_dossier_door( $label, snt_desktop_admin_url( $slug, $sub ) );
 	};
 
 	// ── Edge verdict ─────────────────────────────────────────────────────
 	$cf_door = $door( __( 'Open Cloudflare in S&N Dashboard', 'signal-and-noise-tools' ), 'sn-connections', 'cloudflare' );
-	if ( function_exists( 'sn_cf_is_configured' ) && ! sn_cf_is_configured() ) {
+	if ( ! sn_cf_is_configured() ) {
 		$blocks[] = sn_note_dossier_status( 'state', __( 'Edge', 'signal-and-noise-tools' ), 'neutral', __( 'Edge purge not configured.', 'signal-and-noise-tools' ), __( 'No probe is ever written without a Cloudflare token and zone.', 'signal-and-noise-tools' ), __( 'probe log', 'signal-and-noise-tools' ), $cf_door );
 	} else {
 		$probe = sn_note_dossier_last_probe( $post->ID );
@@ -72,8 +72,8 @@ function sn_note_dossier_state( $post_id ) {
 			$blocks[] = sn_note_dossier_status( 'state', __( 'Edge', 'signal-and-noise-tools' ), 'neutral', __( 'No probe in the last 20 site-wide.', 'signal-and-noise-tools' ), __( 'Each save probes the edge two minutes later; the log keeps the newest twenty across the site. Absence is a gap, never a pass.', 'signal-and-noise-tools' ), __( 'probe log', 'signal-and-noise-tools' ), $cf_door );
 		} else {
 			$tone = 'fresh' === $probe['result'] ? 'success' : ( 'stale' === $probe['result'] ? 'warning' : 'neutral' );
-			$text = function_exists( 'snt_cf_freshness_headline' ) ? snt_cf_freshness_headline( $probe['result'] ) : $probe['result'];
-			$meta = function_exists( 'snt_cf_freshness_phrase' ) ? snt_cf_freshness_phrase( $probe['result'], $probe['time'], time() ) : '';
+			$text = snt_cf_freshness_headline( $probe['result'] );
+			$meta = snt_cf_freshness_phrase( $probe['result'], $probe['time'], time() );
 			if ( $probe['escalated'] ) {
 				$meta .= ' ' . __( 'A zone purge was forced.', 'signal-and-noise-tools' );
 			}
@@ -83,11 +83,11 @@ function sn_note_dossier_state( $post_id ) {
 
 	// ── Coverage ─────────────────────────────────────────────────────────
 	$sc_door = $door( __( 'Open Search Console in S&N Dashboard', 'signal-and-noise-tools' ), 'sn-monitoring', 'search-console' );
-	$cov     = function_exists( 'snt_gsc_coverage_data' ) ? snt_gsc_coverage_data() : null;
+	$cov     = snt_gsc_coverage_data();
 	if ( ! is_array( $cov ) ) {
 		$blocks[] = sn_note_dossier_status( 'state', __( 'Search index', 'signal-and-noise-tools' ), 'neutral', __( 'Coverage inspection has never run.', 'signal-and-noise-tools' ), '', __( 'Search Console inspection', 'signal-and-noise-tools' ), $sc_door );
 	} else {
-		$e = function_exists( 'snt_gsc_coverage_for_path' ) ? snt_gsc_coverage_for_path( (string) get_permalink( $post ) ) : null;
+		$e = snt_gsc_coverage_for_path( (string) get_permalink( $post ) );
 		if ( ! is_array( $e ) ) {
 			$text = empty( $cov['complete'] ) ? __( 'Not yet inspected: a run is in progress or was interrupted.', 'signal-and-noise-tools' ) : __( 'Not inspected.', 'signal-and-noise-tools' );
 			$blocks[] = sn_note_dossier_status( 'state', __( 'Search index', 'signal-and-noise-tools' ), 'neutral', $text, '', __( 'Search Console inspection', 'signal-and-noise-tools' ), $sc_door );
@@ -115,8 +115,8 @@ function sn_note_dossier_state( $post_id ) {
 	// re-derives the rules; it never reads the sitemap, so it says what it
 	// applied, not "in the sitemap".
 	$rules = __( 'the sitemap rules', 'signal-and-noise-tools' );
-	$noindex = function_exists( 'sn_post_settings_get_noindex' ) && sn_post_settings_get_noindex( $post->ID );
-	$canon   = function_exists( 'sn_post_settings_get_canonical_url' ) ? (string) sn_post_settings_get_canonical_url( $post->ID ) : '';
+	$noindex = sn_post_settings_get_noindex( $post->ID );
+	$canon   = (string) sn_post_settings_get_canonical_url( $post->ID );
 	if ( $noindex ) {
 		$blocks[] = sn_note_dossier_status( 'state', __( 'Sitemap', 'signal-and-noise-tools' ), 'warning', __( 'Excluded from the sitemap', 'signal-and-noise-tools' ), __( 'The note is marked noindex, which the sitemap rules exclude.', 'signal-and-noise-tools' ), $rules );
 	} elseif ( '' !== $canon ) {
@@ -127,24 +127,22 @@ function sn_note_dossier_state( $post_id ) {
 
 	// ── Scheduled fragments ──────────────────────────────────────────────
 	$mine = array();
-	if ( function_exists( 'sn_schedule_all' ) ) {
-		foreach ( (array) sn_schedule_all() as $row ) {
-			if ( is_array( $row ) && 'fragment' === (string) ( $row['target_type'] ?? '' ) && (string) ( $row['target_ref'] ?? '' ) === (string) $post->ID ) {
-				$mine[] = $row;
-			}
+	foreach ( (array) sn_schedule_all() as $row ) {
+		if ( is_array( $row ) && 'fragment' === (string) ( $row['target_type'] ?? '' ) && (string) ( $row['target_ref'] ?? '' ) === (string) $post->ID ) {
+			$mine[] = $row;
 		}
 	}
 	$sched_door = $door( __( 'Open Scheduled in S&N Dashboard', 'signal-and-noise-tools' ), 'sn-connections', 'scheduled-content' );
 	if ( array() === $mine ) {
 		$blocks[] = sn_note_dossier_status( 'state', __( 'Scheduled fragments', 'signal-and-noise-tools' ), 'neutral', __( 'No scheduled fragments target this note.', 'signal-and-noise-tools' ), '', __( 'schedule', 'signal-and-noise-tools' ), $sched_door );
 	} else {
-		$now  = function_exists( 'current_time' ) ? (int) current_time( 'timestamp', true ) : time();
+		$now  = (int) current_time( 'timestamp', true );
 		$rows = array();
 		foreach ( $mine as $row ) {
-			$from   = function_exists( 'sn_admin_schedule_fmt_gmt' ) ? sn_admin_schedule_fmt_gmt( $row['starts_at'] ?? '' ) : (string) ( $row['starts_at'] ?? '' );
-			$until  = function_exists( 'sn_admin_schedule_fmt_gmt' ) ? sn_admin_schedule_fmt_gmt( $row['ends_at'] ?? '' ) : (string) ( $row['ends_at'] ?? '' );
+			$from   = sn_admin_schedule_fmt_gmt( $row['starts_at'] ?? '' );
+			$until  = sn_admin_schedule_fmt_gmt( $row['ends_at'] ?? '' );
 			$status = (string) ( $row['status'] ?? 'queued' );
-			$open   = function_exists( 'sn_schedule_is_open' ) ? (bool) sn_schedule_is_open( $row['starts_at'] ?? null, $row['ends_at'] ?? null, $now ) : false;
+			$open   = (bool) sn_schedule_is_open( $row['starts_at'] ?? null, $row['ends_at'] ?? null, $now );
 			$rows[] = array(
 				'window' => ( '' !== $from ? $from : __( 'always', 'signal-and-noise-tools' ) ) . ' → ' . ( '' !== $until ? $until : __( 'never', 'signal-and-noise-tools' ) ),
 				'status' => array( 'text' => $status, 'tone' => 'active' === $status ? 'success' : ( 'error' === $status ? 'warning' : 'neutral' ) ),

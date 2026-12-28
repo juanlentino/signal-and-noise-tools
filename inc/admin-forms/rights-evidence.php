@@ -139,10 +139,10 @@ function sn_rights_evidence_confirm( $what, $label ) {
  * The classic section.
  */
 function sn_admin_render_rights_evidence() {
-	if ( ! function_exists( 'sn_rights_evidence_held' ) || ! current_user_can( 'manage_options' ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-	$can    = function_exists( 'sn_rights_evidence_can_compose' ) && sn_rights_evidence_can_compose();
+	$can    = sn_rights_evidence_can_compose();
 	$months = sn_rights_evidence_control_months();
 	echo '<div class="sn-fieldset" id="sn-rights-evidence">';
 	echo '<h2 class="sn-fieldset-h">Rights evidence</h2>';
@@ -160,7 +160,7 @@ function sn_admin_render_rights_evidence() {
 		}
 		if ( 'review' === $state ) {
 			sn_admin_render_rights_evidence_button( 'sn_rights_evidence_hold', $ym, sprintf( 'Hold %s', $label ), sn_rights_evidence_confirm( 'hold', $label ) );
-			if ( function_exists( 'sn_rights_evidence_can_retract' ) && sn_rights_evidence_can_retract() ) {
+			if ( sn_rights_evidence_can_retract() ) {
 				sn_admin_render_rights_evidence_button( 'sn_rights_evidence_post_now', $ym, sprintf( 'Post %s now', $label ), sn_rights_evidence_confirm( 'post', $label ) );
 			}
 		}
@@ -194,7 +194,7 @@ function sn_admin_render_rights_evidence_button( $action, $ym, $text, $confirm )
  * one-button Retract form behind a confirm. Nothing when none is eligible.
  */
 function sn_admin_render_rights_evidence_retract() {
-	$rows = function_exists( 'sn_rights_evidence_can_retract' ) && sn_rights_evidence_can_retract() ? sn_rights_evidence_retractable() : array();
+	$rows = sn_rights_evidence_can_retract() ? sn_rights_evidence_retractable() : array();
 	if ( ! $rows ) {
 		return;
 	}

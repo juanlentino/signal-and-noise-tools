@@ -61,7 +61,7 @@ function sn_agent_skills_description( $markdown ) {
 			continue;
 		}
 		$block = (string) preg_replace( '/\s+/', ' ', $block );
-		return function_exists( 'mb_substr' ) ? mb_substr( $block, 0, 1024 ) : substr( $block, 0, 1024 );
+		return mb_substr( $block, 0, 1024 );
 	}
 	return '';
 }
@@ -110,7 +110,7 @@ function sn_agent_skills_registry() {
  * @return array<string,mixed>
  */
 function sn_agent_skills_index() {
-	$home   = function_exists( 'home_url' ) ? (string) home_url() : '';
+	$home   = (string) home_url();
 	$skills = array();
 
 	foreach ( sn_agent_skills_registry() as $slug => $entry ) {
@@ -170,9 +170,7 @@ function sn_agent_skills_send_artifact( $slug ) {
 	if ( ! isset( $registry[ $slug ] ) ) {
 		return;
 	}
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 );
-	}
+	status_header( 200 );
 	header( 'Content-Type: text/markdown; charset=utf-8' );
 	header( 'Cache-Control: public, max-age=3600' );
 	header( 'Access-Control-Allow-Origin: *' );
@@ -201,7 +199,7 @@ function sn_agent_skills_maybe_serve() {
  * @return array<int,array<string,string>>
  */
 function sn_agent_skills_advertise_surface( $surfaces ) {
-	$home       = function_exists( 'home_url' ) ? (string) home_url() : '';
+	$home       = (string) home_url();
 	$surfaces[] = array(
 		'type'        => 'agent-skills',
 		'url'         => $home . SN_AGENT_SKILLS_INDEX_PATH,

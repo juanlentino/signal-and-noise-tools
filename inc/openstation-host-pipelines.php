@@ -223,7 +223,7 @@ function snt_os_host_slug( $action ) {
  * @return array{ok:bool,flash:string,target:?array,reason:string,detail:string,pipeline:string,params:array,post:array}
  */
 function snt_os_host_replay( array $values, $page_slug, array $get = array(), $pipeline = '' ) {
-	if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_options' ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
 		return snt_os_host_result( array( 'reason' => 'capability' ) );
 	}
 
@@ -273,9 +273,7 @@ function snt_os_host_after_write( array $result ) {
 			$reset();
 		}
 	}
-	if ( function_exists( 'do_action' ) ) {
-		do_action( 'snt_os_host_wrote', $result );
-	}
+	do_action( 'snt_os_host_wrote', $result );
 	return $result;
 }
 
@@ -299,7 +297,7 @@ function snt_os_host_after_write( array $result ) {
  */
 function snt_os_host_replay_admin_post( array $values, $action, array $get, $page_slug ) {
 	$hook = 'admin_post_' . $action;
-	if ( ! function_exists( 'do_action' ) || ! function_exists( 'has_action' ) || ! has_action( $hook ) ) {
+	if ( ! has_action( $hook ) ) {
 		return snt_os_host_result(
 			array(
 				'reason'   => 'unknown',
@@ -308,7 +306,7 @@ function snt_os_host_replay_admin_post( array $values, $action, array $get, $pag
 			)
 		);
 	}
-	$handlers = function_exists( 'sn_admin_post_handlers' ) ? sn_admin_post_handlers() : array();
+	$handlers = sn_admin_post_handlers();
 	if ( 0 === strpos( $action, 'sn_' ) && isset( $handlers[ substr( $action, 3 ) ] ) ) {
 		$nonce = snt_os_host_last( isset( $values['_wpnonce'] ) ? $values['_wpnonce'] : null );
 		if ( ! function_exists( 'wp_verify_nonce' ) || ! wp_verify_nonce( $nonce, $action ) ) {
@@ -347,7 +345,7 @@ function snt_os_host_replay_admin_post( array $values, $action, array $get, $pag
  * @return array<string,mixed>
  */
 function snt_os_host_replay_inline( array $values, $action, $page_slug ) {
-	if ( function_exists( 'sn_admin_post_allowed_pages' ) && ! in_array( (string) $page_slug, sn_admin_post_allowed_pages(), true ) ) {
+	if ( ! in_array( (string) $page_slug, sn_admin_post_allowed_pages(), true ) ) {
 		return snt_os_host_result(
 			array(
 				'reason'   => 'page',
@@ -363,7 +361,7 @@ function snt_os_host_replay_inline( array $values, $action, $page_slug ) {
 			'pipeline' => 'inline',
 			// Slashed for the same reason snt_os_host_lend() slashes: a leaf
 			// reading $_POST wp_unslash()es it, and a real POST arrives slashed.
-			'post'     => function_exists( 'wp_slash' ) ? wp_slash( $values ) : $values,
+			'post'     => wp_slash( $values ),
 		)
 	);
 }
@@ -392,7 +390,7 @@ function snt_os_host_lend( array $values, array $get, $page_slug, callable $run 
 	// phpcs:enable WordPress.Security.NonceVerification
 	try {
 		$_GET     = $get;
-		$_POST    = function_exists( 'wp_slash' ) ? wp_slash( $values ) : $values;
+		$_POST    = wp_slash( $values );
 		$_REQUEST = array_merge( $get, $_POST, array( 'page' => (string) $page_slug ) );
 		return call_user_func( $run );
 	} finally {
@@ -437,15 +435,6 @@ function snt_os_host_borrowed( array $values, array $get, $page_slug, callable $
  * @return array{outcome:string,location:string,message:string} outcome: redirect|died|returned.
  */
 function snt_os_host_intercept( callable $run ) {
-	if ( ! function_exists( 'add_filter' ) || ! function_exists( 'remove_filter' ) ) {
-		call_user_func( $run );
-		return array(
-			'outcome'  => 'returned',
-			'location' => '',
-			'message'  => '',
-		);
-	}
-
 	// Both messages are DATA, never output: each signal is caught below, in this
 	// same function, and its message becomes a value in the result array. The
 	// escaping sniff assumes an exception message reaches a reader as HTML; the
@@ -508,10 +497,7 @@ function snt_os_host_die_text( $message, $title = '' ) {
 	}
 	$strip = static function ( $value ) {
 		$value = is_scalar( $value ) ? (string) $value : '';
-		// strip_tags() only where WordPress is absent (a standalone host, a
-		// suite): wp_strip_all_tags() is the same call plus script/style
-		// removal, and pretending it exists would be the wrong-guess class.
-		$value = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $value ) : strip_tags( $value );
+		$value = wp_strip_all_tags( $value );
 		return trim( (string) preg_replace( '/\s+/', ' ', $value ) );
 	};
 	$text = $strip( $message );
@@ -570,7 +556,7 @@ function snt_os_host_outcome_result( array $outcome, $pipeline ) {
  */
 function snt_os_host_landing( $location ) {
 	$query = array();
-	$raw   = function_exists( 'wp_parse_url' ) ? wp_parse_url( (string) $location, PHP_URL_QUERY ) : parse_url( (string) $location, PHP_URL_QUERY );
+	$raw   = wp_parse_url( (string) $location, PHP_URL_QUERY );
 	parse_str( (string) $raw, $query );
 
 	$flash = isset( $query['sn_flash'] ) && is_scalar( $query['sn_flash'] ) ? (string) $query['sn_flash'] : '';
@@ -579,7 +565,7 @@ function snt_os_host_landing( $location ) {
 	unset( $query['sn_flash'] );
 
 	$target = null;
-	if ( isset( $query['tab'] ) && is_scalar( $query['tab'] ) && function_exists( 'sn_admin_post_redirect_target' ) ) {
+	if ( isset( $query['tab'] ) && is_scalar( $query['tab'] ) ) {
 		$target = sn_admin_post_redirect_target(
 			sanitize_text_field( (string) $query['tab'] ),
 			isset( $query['sub'] ) && is_scalar( $query['sub'] ) ? sanitize_text_field( (string) $query['sub'] ) : ''

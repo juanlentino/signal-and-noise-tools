@@ -18,10 +18,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/watches', array(
 		'label'               => 'Watches Due',
 		'description'         => 'Returns the registered watches — decisions deferred to a later date or a later STATE — and which have come due. Call this when asked what is outstanding, before planning work, or when a session resumes and needs to know what the site has been waiting on. `ripe` lists only watches that have come due; an empty `ripe` list means nothing needs attention, which is the normal state and is NOT an error. Each row carries `label`, `note` (the evidence that ripened it, or the date), `read` (the exact call that answers it) and `why` (what acting on it means). `date_only` distinguishes the two kinds and matters: a state-tested watch ripened because something measurable changed, while a date-only watch ripened because a clock passed and NOTHING was measured — those warrant different confidence. A watch that cannot be tested (its module absent, its reader unavailable) is never reported ripe, on the same rule the rest of this plugin keeps: absence of evidence is not a finding. Every row carries `remedy`, who acts once it is ripe: `code` (a change in the plugin repository), `diagnose` (investigate and write a finding; the owner or a fixed rule decides) or `owner` (account security, never automated). A ripe row also carries `key`, a stable key for its current state (day and hour counters in the note do not change it), and `finding`: null, or {text, recommend, at} that an agent stored for this same state through signal-noise/watch-finding-set (AI-written; a finding for a state that has since changed is not shown), and `public_note`: true only for a code watch whose note and why are safe to copy into a public issue. Read-only; evaluates live state and stores nothing.',
@@ -73,10 +69,6 @@ add_action( 'wp_abilities_api_init', function() {
  */
 function snt_ability_watches( $input ) {
 	unset( $input );
-
-	if ( ! function_exists( 'snt_watches' ) || ! function_exists( 'snt_watches_ripe' ) ) {
-		return new WP_Error( 'snt_watches_unavailable', 'Watch registry not loaded.', array( 'status' => 500 ) );
-	}
 
 	$all  = snt_watches();
 	$ripe = snt_watches_ripe();

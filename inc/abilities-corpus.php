@@ -28,10 +28,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	// ─── 1c. Draft-time echoes — v10.77.0 ───────────────────────────
 	wp_register_ability( 'signal-noise/draft-echoes', array(
 		'label'               => 'Find the existing notes a draft echoes',
@@ -434,9 +430,6 @@ function snt_ability_corpus_link_candidates( $input ) {
  * @since 10.6.0
  */
 function snt_ability_corpus_list_posts( $input ) {
-	if ( ! function_exists( 'snt_corpus_list_posts' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	return snt_corpus_list_posts(
 		is_array( $input ) && isset( $input['status'] ) ? (string) $input['status'] : 'any',
 		is_array( $input ) && isset( $input['post_type'] ) ? (string) $input['post_type'] : 'post'
@@ -452,8 +445,5 @@ function snt_ability_corpus_list_posts( $input ) {
  * @since 10.6.0
  */
 function snt_ability_corpus_get_post_content( $input ) {
-	if ( ! function_exists( 'snt_corpus_get_post_content' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	return snt_corpus_get_post_content( is_array( $input ) ? ( $input['post_ids'] ?? array() ) : array() );
 }

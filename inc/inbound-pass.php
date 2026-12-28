@@ -168,11 +168,7 @@ function sn_inbound_pass_scheduled( $future ) {
 
 /** The cron body: gather, judge, store. */
 function sn_inbound_pass_run() {
-	$now = time();
-	if ( ! function_exists( 'snt_ai_pair_suggest_impl' ) || ! function_exists( 'snt_ml_related_for_post' ) || ! function_exists( 'snt_ml_inbound_by_path' ) || ! function_exists( 'sn_path_join_key' ) ) {
-		update_option( SN_INBOUND_PASS_STATUS, array( 'ran_at' => $now, 'state' => 'unavailable', 'reason' => 'module_missing', 'notes' => array(), 'counts' => array(), 'scheduled' => array() ), false );
-		return;
-	}
+	$now       = time();
 	$published = array();
 	$rel       = array();
 	foreach ( (array) get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => -1, 'fields' => 'ids' ) ) as $id ) {
@@ -238,7 +234,7 @@ function sn_inbound_pass_on_transition( $new_status, $old_status, $post ) {
 }
 
 add_action( 'init', function () {
-	if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SN_INBOUND_PASS_HOOK ) ) {
+	if ( ! wp_next_scheduled( SN_INBOUND_PASS_HOOK ) ) {
 		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', SN_INBOUND_PASS_HOOK );
 	}
 } );

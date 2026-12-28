@@ -15,10 +15,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/remote-get-analytics-events', array(
 		'label'               => 'Get custom events (remote)',
 		'description'         => 'Remote-scoped twin of signal-noise/get-analytics-events. '

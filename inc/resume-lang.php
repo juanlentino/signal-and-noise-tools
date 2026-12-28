@@ -13,29 +13,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! function_exists( 'sn_resume_lang' ) ) {
-	/**
-	 * The language being rendered: 'en' (default) or 'es'.
-	 *
-	 * @param string|null $set Pass 'es' or 'en' to switch.
-	 * @return string
-	 */
-	function sn_resume_lang( $set = null ) {
-		static $lang = 'en';
-		if ( null !== $set ) {
-			$lang = 'es' === $set ? 'es' : 'en';
-		}
-		return $lang;
+/**
+ * The language being rendered: 'en' (default) or 'es'.
+ *
+ * @param string|null $set Pass 'es' or 'en' to switch.
+ * @return string
+ */
+function sn_resume_lang( $set = null ) {
+	static $lang = 'en';
+	if ( null !== $set ) {
+		$lang = 'es' === $set ? 'es' : 'en';
 	}
+	return $lang;
+}
 
-	/**
-	 * A fixed heading in the render language.
-	 *
-	 * @param string $en English.
-	 * @param string $es Spanish (Argentine; owner, 2026-10-15).
-	 * @return string
-	 */
-	function sn_resume_l( $en, $es ) {
-		return 'es' === sn_resume_lang() ? $es : $en;
-	}
+/**
+ * A fixed heading in the render language.
+ *
+ * @param string $en English.
+ * @param string $es Spanish (Argentine; owner, 2026-10-15).
+ * @return string
+ */
+function sn_resume_l( $en, $es ) {
+	return 'es' === sn_resume_lang() ? $es : $en;
 }

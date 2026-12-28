@@ -63,7 +63,7 @@ function snt_os_analytics_defaults() {
 	return array(
 		// The landing view. `snt_analytics_resolve_view()` sends every unknown
 		// and every retired slug here too.
-		'view'       => function_exists( 'snt_analytics_resolve_view' ) ? snt_analytics_resolve_view( '' ) : 'overview',
+		'view'       => snt_analytics_resolve_view( '' ),
 		// A STRING, deliberately: the framework's State coerces every write onto
 		// the declared default's type and falls back to the default when the
 		// shapes disagree (desktop-mode app/class-state.php, accept()). Declared
@@ -72,8 +72,8 @@ function snt_os_analytics_defaults() {
 		'range'      => (string) snt_os_analytics_window( '', '', '' )[0],
 		'from'       => '',
 		'to'         => '',
-		'class'      => function_exists( 'snt_analytics_resolve_class' ) ? snt_analytics_resolve_class( '' ) : 'human',
-		'compare'    => function_exists( 'snt_analytics_resolve_compare' ) ? snt_analytics_resolve_compare( '' ) : 'off',
+		'class'      => snt_analytics_resolve_class( '' ),
+		'compare'    => snt_analytics_resolve_compare( '' ),
 		'drill'      => '',
 		'event_prop' => '',
 		'lg_range'   => snt_os_analytics_lg_range( '' ),
@@ -99,9 +99,6 @@ function snt_os_analytics_defaults() {
  * @return array{0:int|string,1:string,2:string}
  */
 function snt_os_analytics_window( $range_raw, $from_raw, $to_raw ) {
-	if ( ! function_exists( 'snt_analytics_resolve_window' ) ) {
-		return array( 7, '', '' );
-	}
 	list( $range, $from, $to ) = snt_analytics_resolve_window(
 		snt_os_host_last( $range_raw ),
 		snt_os_host_last( $from_raw ),
@@ -127,7 +124,7 @@ function snt_os_analytics_window( $range_raw, $from_raw, $to_raw ) {
  */
 function snt_os_analytics_drill( $raw ) {
 	$raw = snt_os_host_last( $raw );
-	if ( '' === $raw || ! function_exists( 'sn_analytics_drilldown_parse' ) ) {
+	if ( '' === $raw ) {
 		return '';
 	}
 	return null === sn_analytics_drilldown_parse( $raw ) ? '' : $raw;
@@ -146,11 +143,8 @@ function snt_os_analytics_drill( $raw ) {
  * @return int 7, 30 or 90.
  */
 function snt_os_analytics_lg_range( $raw ) {
-	if ( ! function_exists( 'sn_login_defense_resolve_days' ) ) {
-		return 7;
-	}
 	// phpcs:disable WordPress.Security.NonceVerification -- Reading the CURRENT superglobal only to restore it; nothing here is input.
-	$prev = isset( $_GET ) ? $_GET : array();
+	$prev = $_GET;
 	// phpcs:enable WordPress.Security.NonceVerification
 	$_GET = array( 'sn_lg_range' => snt_os_host_last( $raw ) );
 	try {
@@ -195,22 +189,18 @@ function snt_os_analytics_apply( $state, array $args ) {
 		return array_key_exists( $key, $args ) ? $args[ $key ] : ( $defaults[ substr( $key, 3 ) ] ?? '' );
 	};
 
-	$state->set( 'view', function_exists( 'snt_analytics_resolve_view' ) ? snt_analytics_resolve_view( snt_os_host_last( $read( 'sn_view' ) ) ) : (string) $read( 'sn_view' ) );
+	$state->set( 'view', snt_analytics_resolve_view( snt_os_host_last( $read( 'sn_view' ) ) ) );
 
 	list( $range, $from, $to ) = snt_os_analytics_window( $read( 'sn_range' ), $read( 'sn_from' ), $read( 'sn_to' ) );
 	$state->set( 'range', (string) $range )->set( 'from', (string) $from )->set( 'to', (string) $to );
 
-	if ( function_exists( 'snt_analytics_resolve_class' ) ) {
-		$state->set( 'class', snt_analytics_resolve_class( snt_os_host_last( $read( 'sn_class' ) ) ) );
-	}
-	if ( function_exists( 'snt_analytics_resolve_compare' ) ) {
-		$state->set( 'compare', snt_analytics_resolve_compare( snt_os_host_last( $read( 'sn_compare' ) ) ) );
-	}
+	$state->set( 'class', snt_analytics_resolve_class( snt_os_host_last( $read( 'sn_class' ) ) ) );
+	$state->set( 'compare', snt_analytics_resolve_compare( snt_os_host_last( $read( 'sn_compare' ) ) ) );
 	$state->set( 'drill', snt_os_analytics_drill( $read( 'sn_drill' ) ) );
 	$prop = snt_os_host_last( $read( 'sn_event_prop' ) );
 	// The Events view reads its own filter with sanitize_text_field(); the same
 	// call, at the same boundary.
-	$state->set( 'event_prop', function_exists( 'sanitize_text_field' ) ? sanitize_text_field( $prop ) : $prop );
+	$state->set( 'event_prop', sanitize_text_field( $prop ) );
 	$state->set( 'lg_range', snt_os_analytics_lg_range( $read( 'sn_lg_range' ) ) );
 	$slot = function_exists( 'sn_analytics_live_slot_param' ) ? sn_analytics_live_slot_param( snt_os_host_last( $read( 'sn_slot' ) ) ) : 0;
 	$state->set( 'slot', $slot > 0 ? (string) $slot : '' );
@@ -266,7 +256,7 @@ function snt_os_analytics_get( $state ) {
  * @return string A root-relative `/wp-admin/admin.php?…`, or '' when unbuildable.
  */
 function snt_os_analytics_request_uri( array $get ) {
-	if ( ! function_exists( 'snt_analytics_page_url' ) || ! function_exists( 'wp_parse_url' ) ) {
+	if ( ! function_exists( 'snt_analytics_page_url' ) ) {
 		return '';
 	}
 	$args = array();

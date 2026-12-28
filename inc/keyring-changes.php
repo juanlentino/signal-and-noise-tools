@@ -79,7 +79,7 @@ function sn_keyring_log_append( $row, $verb, $fp = '' ) {
 		'verb'   => (string) $verb,
 		'fp'     => (string) $fp,
 		'source' => sn_keyring_change_source(),
-		'user'   => function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0,
+		'user'   => (int) get_current_user_id(),
 	);
 	// The log's own option is not a row option, so this write returns at the
 	// isset() below and never logs itself.
@@ -150,8 +150,6 @@ function sn_keyring_changes() {
 	);
 }
 
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'added_option', static function ( $option, $value ) { sn_keyring_record_change( (string) $option, array(), $value ); }, 10, 2 );
-	add_action( 'updated_option', static function ( $option, $old, $value ) { sn_keyring_record_change( (string) $option, $old, $value ); }, 10, 3 );
-	add_action( 'deleted_option', static function ( $option ) { sn_keyring_record_change( (string) $option, null, '' ); }, 10, 1 );
-}
+add_action( 'added_option', static function ( $option, $value ) { sn_keyring_record_change( (string) $option, array(), $value ); }, 10, 2 );
+add_action( 'updated_option', static function ( $option, $old, $value ) { sn_keyring_record_change( (string) $option, $old, $value ); }, 10, 3 );
+add_action( 'deleted_option', static function ( $option ) { sn_keyring_record_change( (string) $option, null, '' ); }, 10, 1 );

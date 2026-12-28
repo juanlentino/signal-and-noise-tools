@@ -86,9 +86,6 @@ function sn_keyring_probe( $id, array $row ) {
  * @return array{status:string,detail:string,at:int}
  */
 function sn_keyring_probe_cloudflare( $token = null ) {
-	if ( ! function_exists( 'sn_cf_monitor_verify' ) ) {
-		return sn_keyring_verdict( 'none', __( 'The Cloudflare monitor is not loaded.', 'signal-and-noise-tools' ) );
-	}
 	$t = sn_cf_monitor_verify( '', $token );
 	if ( ! empty( $t['verified'] ) ) {
 		/* translators: 1: status, 2: token kind. */
@@ -104,7 +101,7 @@ function sn_keyring_probe_cloudflare( $token = null ) {
  * @return array{status:string,detail:string,at:int}
  */
 function sn_keyring_probe_sensor( array $row ) {
-	$url = defined( 'SN_MR_WORKER_URL' ) && '' !== (string) SN_MR_WORKER_URL ? (string) SN_MR_WORKER_URL : ( function_exists( 'sn_setting' ) ? (string) sn_setting( 'machine_readers.worker_url', '' ) : '' );
+	$url = defined( 'SN_MR_WORKER_URL' ) && '' !== (string) SN_MR_WORKER_URL ? (string) SN_MR_WORKER_URL : ( (string) sn_setting( 'machine_readers.worker_url', '' ) );
 	if ( '' === $url ) {
 		$url = defined( 'SN_MR_DEFAULT_ENDPOINT' ) ? (string) SN_MR_DEFAULT_ENDPOINT : '';
 	}
@@ -146,9 +143,6 @@ function sn_keyring_probe_sensor( array $row ) {
  * @return array{status:string,detail:string,at:int}
  */
 function sn_keyring_probe_srv( array $row ) {
-	if ( ! function_exists( 'sn_worker_version_get' ) ) {
-		return sn_keyring_verdict( 'error', __( 'The worker-version reader is not loaded.', 'signal-and-noise-tools' ) );
-	}
 	$r    = sn_worker_version_get( true );
 	$cron = is_array( $r['data']['cron'] ?? null ) ? $r['data']['cron'] : array();
 	$at   = strtotime( (string) ( $cron['at'] ?? '' ) );
@@ -172,9 +166,6 @@ function sn_keyring_probe_srv( array $row ) {
 
 /** @return array{status:string,detail:string,at:int} */
 function sn_keyring_probe_betterstack() {
-	if ( ! function_exists( 'sn_uptime_status_api_get' ) ) {
-		return sn_keyring_verdict( 'none', __( 'The Uptime module is not loaded.', 'signal-and-noise-tools' ) );
-	}
 	$r = sn_uptime_status_api_get( 'v2/monitors' );
 	if ( is_wp_error( $r ) ) {
 		$msg = $r->get_error_message();
@@ -186,9 +177,6 @@ function sn_keyring_probe_betterstack() {
 
 /** @return array{status:string,detail:string,at:int} */
 function sn_keyring_probe_spotify() {
-	if ( ! function_exists( 'sn_spotify_token' ) ) {
-		return sn_keyring_verdict( 'none', __( 'The Spotify module is not loaded.', 'signal-and-noise-tools' ) );
-	}
 	if ( defined( 'SN_SPOTIFY_TOKEN_KEY' ) ) {
 		delete_transient( SN_SPOTIFY_TOKEN_KEY ); // a cached token would pass a rotated secret.
 	}
@@ -222,9 +210,6 @@ function sn_keyring_probe_github() {
  */
 function sn_keyring_probe_zenodo( $id ) {
 	$env = 'zenodo_sandbox_token' === (string) $id ? 'sandbox' : 'production';
-	if ( ! function_exists( 'sn_zenodo_probe' ) ) {
-		return sn_keyring_verdict( 'error', __( 'The Zenodo module is not loaded.', 'signal-and-noise-tools' ) );
-	}
 	// 16.2.2: create a draft and delete it. Listing proved nothing about
 	// whether the account can write (16.1.x).
 	$p = sn_zenodo_probe( $env );
@@ -263,9 +248,6 @@ function sn_keyring_verdicts() {
  * @since 16.2.0
  */
 function sn_keyring_probe_bing() {
-	if ( ! function_exists( 'sn_bing_request' ) ) {
-		return sn_keyring_verdict( 'error', __( 'The Bing module is not loaded.', 'signal-and-noise-tools' ) );
-	}
 	$r = sn_bing_request( 'GetUserSites' );
 	if ( ! $r['ok'] ) {
 		$refused = in_array( (int) $r['code'], array( 401, 403 ), true ) || false !== stripos( (string) $r['error'], 'apikey' ) || false !== stripos( (string) $r['error'], 'api key' );

@@ -24,8 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string The body of the pane's Engine tuning box.
  */
 function analytics_tuning_html() {
-	$baseline = (int) ( function_exists( '\sn_setting' ) ? \sn_setting( 'analytics.signal_baseline_days', 30 ) : 30 );
-	$preset   = (string) ( function_exists( '\sn_setting' ) ? \sn_setting( 'analytics.anomaly_sensitivity', 'standard' ) : 'standard' );
+	$baseline = (int) \sn_setting( 'analytics.signal_baseline_days', 30 );
+	$preset   = (string) \sn_setting( 'analytics.anomaly_sensitivity', 'standard' );
 	$presets  = \snt_an_tuning_presets();
 	$preset   = isset( $presets[ $preset ] ) ? $preset : 'standard';
 
@@ -45,8 +45,8 @@ function analytics_tuning_html() {
  * @return string The body of the pane's Session funnels box.
  */
 function analytics_funnels_html() {
-	$funnels   = (array) ( function_exists( '\sn_setting' ) ? \sn_setting( 'analytics.funnels', array() ) : array() );
-	$text      = function_exists( '\sn_analytics_funnels_to_text' ) ? \sn_analytics_funnels_to_text( $funnels ) : '';
+	$funnels   = (array) \sn_setting( 'analytics.funnels', array() );
+	$text      = \sn_analytics_funnels_to_text( $funnels );
 
 	$copy   = \snt_an_funnels_copy();
 	$fields = \snt_kit_field(
@@ -75,7 +75,7 @@ function analytics_funnels_html() {
  * @return string
  */
 function analytics_worker_setup_html() {
-	if ( function_exists( '\sn_analytics_pipeline_complete' ) && \sn_analytics_pipeline_complete() ) {
+	if ( \sn_analytics_pipeline_complete() ) {
 		return '';
 	}
 	$steps = \snt_kit_steps(

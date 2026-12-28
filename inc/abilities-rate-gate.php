@@ -37,7 +37,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function snt_ability_rate_gate( $key, $max, $window ) {
 	// Fail open without the transient API — see file header.
-	if ( ! function_exists( 'get_transient' ) || ! function_exists( 'set_transient' ) ) {
+	if ( ! function_exists( 'get_transient' ) ) {
 		return true;
 	}
 
@@ -47,7 +47,7 @@ function snt_ability_rate_gate( $key, $max, $window ) {
 		return true; // A filter that zeroes either bound disables the gate for this key.
 	}
 
-	$uid   = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+	$uid   = (int) get_current_user_id();
 	$tkey  = 'snt_rate_' . $key . '_' . $uid;
 	$hits  = (int) get_transient( $tkey );
 

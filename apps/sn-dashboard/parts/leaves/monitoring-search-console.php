@@ -33,11 +33,11 @@ require_once __DIR__ . '/monitoring-search-console-unanswered.php'; // Unanswere
  * @return array<string,mixed>
  */
 function search_console_state() {
-	$identity = function_exists( 'snt_gsc_credential_identity' ) ? \snt_gsc_credential_identity() : null;
-	$stored   = function_exists( 'snt_gsc_credential_raw' ) ? '' !== \snt_gsc_credential_raw() : false;
+	$identity = \snt_gsc_credential_identity();
+	$stored   = '' !== \snt_gsc_credential_raw();
 	$last     = \get_transient( 'snt_gsc_last_test' );
 	$current  = (string) \sn_setting( 'search_console.property', '' );
-	$data     = function_exists( 'snt_gsc_data' ) ? \snt_gsc_data() : null;
+	$data     = \snt_gsc_data();
 	$sites    = ( is_array( $last ) && ! empty( $last['ok'] ) ) ? (array) ( $last['sites'] ?? array() ) : array();
 	$next     = \wp_next_scheduled( \SNT_GSC_SYNC_HOOK );
 	$status   = \snt_gsc_sync_last_status();

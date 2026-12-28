@@ -24,8 +24,8 @@
  * note names both and points at the sensor readout; the finding clears on the
  * next capture with hits.
  *
- * Skips (never a pass): the module absent, no measurement yet, a stale
- * measurement, or a snapshot from before `by_day` existed.
+ * Skips (never a pass): no measurement yet, a stale measurement, or a
+ * snapshot from before `by_day` existed.
  *
  * @package SignalNoiseTools
  */
@@ -48,15 +48,12 @@ function sn_health_check_machine_reader_liveness( $snap = null ) {
 	$fix_hint = 'Read /_sn/rights-signals/version (sensor.ae_bound, sensor.last_write_ok) and the sn_machine_readers dataset in Cloudflare. A dead sensor and a day with no crawlers look the same from here; the sensor readout is where they differ. The finding clears on the next capture that records hits.';
 
 	if ( null === $snap ) {
-		if ( ! function_exists( 'snt_mr_snapshot' ) ) {
-			return sn_health_pack_check( $label, array(), $fix_hint, 'The machine-readers module is not loaded, so nothing was read.' );
-		}
 		$snap = snt_mr_snapshot();
 	}
-	if ( ! function_exists( 'snt_mr_snapshot_has_measurement' ) || ! snt_mr_snapshot_has_measurement( $snap ) ) {
+	if ( ! snt_mr_snapshot_has_measurement( $snap ) ) {
 		return sn_health_pack_check( $label, array(), $fix_hint, 'No machine-reader snapshot has been captured yet (the read is not configured, or the cron has not run), so liveness could not be judged.' );
 	}
-	if ( function_exists( 'snt_mr_snapshot_is_stale' ) && true === snt_mr_snapshot_is_stale( $snap ) ) {
+	if ( true === snt_mr_snapshot_is_stale( $snap ) ) {
 		return sn_health_pack_check( $label, array(), $fix_hint, 'The machine-reader snapshot is stale, so liveness could not be judged from it. The snapshot cron is the thing to look at.' );
 	}
 	$by_day = $snap['by_day'] ?? null;

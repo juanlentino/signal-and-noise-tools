@@ -111,7 +111,7 @@ function snt_nsm_sweep_by_score( array $visits, array $cfg, array $verdicts ) {
  */
 function snt_nsm_calibration_by_score( array $visits, array $cfg, $days = 28 ) {
 	$out = array( 'basis' => 'inferred', 'subtracted' => false );
-	if ( ! function_exists( 'sn_analytics_stitched_rows' ) || ! function_exists( 'sn_bot_signals_by_day_sql' ) ) {
+	if ( ! function_exists( 'sn_bot_signals_by_day_sql' ) ) {
 		return $out + array( 'cohorts' => null, 'reason' => 'The bot-signal reader is not loaded.' );
 	}
 	$out['threshold'] = SNT_BOT_SIGNAL_THRESHOLD;

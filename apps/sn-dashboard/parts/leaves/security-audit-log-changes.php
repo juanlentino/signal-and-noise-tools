@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function audit_log_changes_html( array $rows ) {
 	$heading = __( 'Account and site changes (last 30 days)', 'signal-and-noise-tools' );
-	if ( array() === $rows || ! function_exists( 'snt_audit_log_change_cells' ) ) {
+	if ( array() === $rows ) {
 		return \snt_kit_section( $heading, '<p class="snt-prose">' . \snt_kit_esc( __( 'No account or setting changes recorded in this window.', 'signal-and-noise-tools' ) ) . '</p>' );
 	}
 	$data = array();

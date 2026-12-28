@@ -20,9 +20,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array<int,array<string,mixed>>
  */
 function top_tabs() {
-	if ( ! function_exists( 'sn_admin_top_tabs' ) ) {
-		return array();
-	}
 	$tabs = sn_admin_top_tabs();
 	return is_array( $tabs ) ? $tabs : array();
 }

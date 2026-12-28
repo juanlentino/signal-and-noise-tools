@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sn_handle_tag_merge( $post ) {
 	$from = array_filter( array_map( 'intval', explode( ',', isset( $post['sn_tag_from'] ) ? sanitize_text_field( wp_unslash( $post['sn_tag_from'] ) ) : '' ) ) );
 	$into = isset( $post['sn_tag_into'] ) ? (int) $post['sn_tag_into'] : 0;
-	if ( ! $from || ! $into || ! function_exists( 'sn_tag_merge' ) ) {
+	if ( ! $from || ! $into ) {
 		return 'tag_merge_error';
 	}
 	$res = sn_tag_merge( $from, $into );
@@ -45,7 +45,7 @@ function sn_handle_tag_merge( $post ) {
  */
 function sn_handle_tag_fit_run( $post ) {
 	unset( $post );
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! sn_jev_is_ready() || ! function_exists( 'sn_jev_tags_sync' ) ) {
+	if ( ! sn_jev_is_ready() ) {
 		return 'tag_fit_unavailable';
 	}
 	$r = sn_jev_tags_sync();
@@ -68,7 +68,7 @@ function sn_handle_tag_fit_run( $post ) {
  */
 function sn_handle_tag_fit_apply( $post ) {
 	$remove = isset( $post['remove'] ) && is_array( $post['remove'] ) ? wp_unslash( $post['remove'] ) : array();
-	$rows   = function_exists( 'sn_jev_tags_rows' ) && function_exists( 'sn_jev_tags_data' ) ? sn_jev_tags_rows( sn_jev_tags_data() ) : array();
+	$rows   = sn_jev_tags_rows( sn_jev_tags_data() );
 	$done   = array();
 	foreach ( $remove as $pid => $term_ids ) {
 		$pid = (int) $pid;
@@ -92,7 +92,7 @@ function sn_handle_tag_fit_apply( $post ) {
 		wp_remove_object_terms( $pid, array_values( $ids ), 'post_tag' );
 		$done[ $pid ] = array_values( $ids );
 	}
-	if ( function_exists( 'sn_jev_tags_forget' ) && $done ) {
+	if ( $done ) {
 		sn_jev_tags_forget( $done );
 	}
 	return $done ? 'tag_fit_applied' : 'tag_fit_nothing';
@@ -156,7 +156,7 @@ function sn_handle_tag_group_apply( $post ) {
  */
 function sn_handle_tag_prune_unused( $post ) {
 	$ids = isset( $post['sn_tag_unused'] ) ? array_filter( array_map( 'absint', (array) wp_unslash( $post['sn_tag_unused'] ) ) ) : array();
-	if ( ! $ids || ! function_exists( 'sn_tag_delete_unused' ) ) {
+	if ( ! $ids ) {
 		return 'tag_prune_error';
 	}
 	$res = sn_tag_delete_unused( $ids );

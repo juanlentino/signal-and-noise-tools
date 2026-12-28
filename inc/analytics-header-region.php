@@ -56,14 +56,14 @@ function snt_analytics_render_header_region( $view, $range, $class, $from, $to, 
 	// 'off' keeps the quiet prev basis (badges stay glanceable, no
 	// overlay/note); 'yoy' switches EVERYTHING.
 	$basis       = ( 'yoy' === (string) $compare && 'all' !== (string) $range ) ? 'yoy' : 'prev';
-	$cwin_basis  = ( 'all' === (string) $range || ! function_exists( 'snt_analytics_compare_window' ) )
+	$cwin_basis  = ( 'all' === (string) $range )
 		? null
 		: snt_analytics_compare_window( $from, $to, $basis );
 	$basis_label = ( 'yoy' === $basis )
 		? __( 'same period last year', 'signal-and-noise-tools' )
 		: __( 'previous period', 'signal-and-noise-tools' );
 	$cwin        = $cwin_basis ?? array( '', '' );
-	if ( 'off' !== (string) $compare && 'all' !== (string) $range && function_exists( 'snt_analytics_compare_window' ) ) {
+	if ( 'off' !== (string) $compare && 'all' !== (string) $range ) {
 		$cseries = sn_analytics_daily_series( $cwin[0], $cwin[1], $class, $granularity );
 		$ctotals = sn_analytics_range_totals( $cwin[0], $cwin[1], $class );
 	}
@@ -83,13 +83,11 @@ function snt_analytics_render_header_region( $view, $range, $class, $from, $to, 
 	snt_an_panel_open( __( 'Overview', 'signal-and-noise-tools' ), array(
 		'panel_class'  => 'sn-overview',
 		'inside_class' => 'inside inside-flush sn-overview-inside',
-		'header_meta'  => function_exists( 'snt_analytics_tier_badge' ) ? snt_analytics_tier_badge( 'descriptive' ) : '',
+		'header_meta'  => snt_analytics_tier_badge( 'descriptive' ),
 	) );
 	$annotations = static function () use ( $deltas, $engaged, $from, $to ) {
 		snt_an_annotation( sn_annotation_overview( $deltas, $engaged ) );
-		if ( function_exists( 'snt_an_deploys_annotation' ) ) {
-			snt_an_deploys_annotation( $from, $to );
-		}
+		snt_an_deploys_annotation( $from, $to );
 	};
 	if ( ! $annotations_after ) {
 		$annotations();
@@ -156,7 +154,7 @@ function snt_analytics_render_pulse_strip( $from, $to, $class, $series, $granula
 
 	// Scroll + time band micro-bars: proportional segments, dominant band named.
 	foreach ( array( 'scroll' => 'Scroll', 'time' => 'Read time' ) as $metric => $label ) {
-		$rows  = function_exists( 'sn_analytics_distribution' ) ? sn_analytics_distribution( $metric, $from, $to, $class ) : array();
+		$rows  = sn_analytics_distribution( $metric, $from, $to, $class );
 		$total = 0;
 		$top   = null;
 		foreach ( (array) $rows as $r ) {
@@ -185,8 +183,8 @@ function snt_analytics_render_pulse_strip( $from, $to, $class, $series, $granula
 	// Bot share: window average + a microspark of the per-bucket trend —
 	// smoothed via the shared bézier helper so even the 72px spark speaks the
 	// house chart vocabulary (no angular polylines anywhere on the page).
-	$class_series = function_exists( 'sn_analytics_class_series' ) ? sn_analytics_class_series( $from, $to, $granularity ) : array();
-	if ( ! empty( $class_series ) && function_exists( 'snt_analytics_smooth_path' ) ) {
+	$class_series = sn_analytics_class_series( $from, $to, $granularity );
+	if ( ! empty( $class_series ) ) {
 		$px   = array();
 		$py   = array();
 		$sum  = 0;
@@ -223,7 +221,7 @@ function snt_analytics_render_pulse_strip( $from, $to, $class, $series, $granula
 			// Worker 2.2.0: for the human figure, an exact fresh count replaces the estimate.
 			$exact      = 'human' === $class && function_exists( 'sn_analytics_exact_today' ) ? sn_analytics_exact_today() : null;
 			$today_n    = null !== $exact ? $exact['views'] : (int) $last['views'];
-			$today_unit = null === $exact && 'human' === $class && function_exists( 'sn_analytics_today_is_estimate' ) && sn_analytics_today_is_estimate()
+			$today_unit = null === $exact && 'human' === $class && sn_analytics_today_is_estimate()
 				? __( 'views, estimate', 'signal-and-noise-tools' )
 				: __( 'views', 'signal-and-noise-tools' );
 			$cells[] = '<span class="sn-an-pulse-cell"><span class="sn-an-pulse-k">' . esc_html__( 'Today so far', 'signal-and-noise-tools' ) . '</span>'

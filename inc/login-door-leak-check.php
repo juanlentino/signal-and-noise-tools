@@ -93,7 +93,7 @@ function sn_door_leak_fetch( $url, $headers = array() ) {
  */
 function sn_door_leak_run( $fetch = null, $now = null ) {
 	$fetch = is_callable( $fetch ) ? $fetch : 'sn_door_leak_fetch';
-	$slug  = function_exists( 'sn_login_get_slug' ) ? (string) sn_login_get_slug() : '';
+	$slug  = (string) sn_login_get_slug();
 	$out   = array( 'at' => null === $now ? time() : (int) $now, 'found' => array(), 'checked' => 0, 'errors' => 0 );
 	foreach ( sn_door_leak_surfaces() as $url ) {
 		$r = call_user_func( $fetch, $url );

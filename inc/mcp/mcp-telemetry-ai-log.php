@@ -71,7 +71,7 @@ function sn_mcp_telemetry_ai_log_row( $tool_name, $door, $outcome, $latency_ms )
  * @return void
  */
 function sn_mcp_telemetry_ai_log( $tool_name, $door, $outcome, $latency_ms ) {
-	if ( ! function_exists( 'WordPress\\AI\\log_ai_request' ) || ! function_exists( 'wp_has_ability' ) ) {
+	if ( ! function_exists( 'WordPress\\AI\\log_ai_request' ) ) {
 		return;
 	}
 	$row = sn_mcp_telemetry_ai_log_row( $tool_name, $door, $outcome, $latency_ms );

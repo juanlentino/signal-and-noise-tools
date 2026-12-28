@@ -138,7 +138,7 @@ const SN_HEALTH_SEARCH_TITLE_MAX = 65;
 /** Characters as a search engine counts them (multibyte aware). PURE. */
 function sn_health_search_title_length( $seo_title ) {
 	$t = trim( (string) $seo_title );
-	return function_exists( 'mb_strlen' ) ? mb_strlen( $t, 'UTF-8' ) : strlen( $t );
+	return mb_strlen( $t, 'UTF-8' );
 }
 
 /** PURE. */

@@ -200,7 +200,7 @@ function snt_sn_apply_restore_revision_precheck( $post_id, array $payload ) {
 	// "found, but not post_type=revision" (real 6.9 source,
 	// wp-includes/revision.php — verified, not recalled). Either way there
 	// is no revision to restore: 404.
-	$revision = function_exists( 'wp_get_post_revision' ) ? wp_get_post_revision( $revision_id ) : null;
+	$revision = wp_get_post_revision( $revision_id );
 	if ( ! $revision ) {
 		return new WP_Error(
 			'snt_sn_apply_revision_not_found',
@@ -263,11 +263,9 @@ function snt_sn_apply_gate2_restore_revision( array $resolved, array $change ) {
 
 	$post_id  = (int) ( $resolved['post_id'] ?? 0 );
 	$checks   = array( 'body' );
-	$findings = function_exists( 'snt_sn_validate_check_body' )
-		? snt_sn_validate_check_body( (string) $revision->post_content, $post_id )
-		: array();
+	$findings = snt_sn_validate_check_body( (string) $revision->post_content, $post_id );
 
-	if ( '' !== trim( (string) $revision->post_excerpt ) && function_exists( 'snt_sn_validate_check_excerpt' ) ) {
+	if ( '' !== trim( (string) $revision->post_excerpt ) ) {
 		$checks[]  = 'excerpt';
 		$findings  = array_merge( $findings, snt_sn_validate_check_excerpt( (string) $revision->post_excerpt, $post_id ) );
 	}
@@ -293,37 +291,35 @@ function snt_sn_apply_ensure_rollback_snapshot( $post_id ) {
 	}
 
 	$newest = null;
-	if ( function_exists( 'wp_get_post_revisions' ) ) {
-		// check_enabled:false — this is a read-only comparison to decide
-		// whether a reusable snapshot already exists, not a policy decision;
-		// snt_sn_apply_stage_revision() below still runs its OWN
-		// post_type_supports()/wp_revisions_to_keep() checks (loud, never
-		// silent) if a fresh snapshot turns out to be needed.
-		$revisions = wp_get_post_revisions( $post_id, array( 'check_enabled' => false ) );
-		$revisions = is_array( $revisions ) ? array_values( $revisions ) : array();
+	// check_enabled:false — this is a read-only comparison to decide
+	// whether a reusable snapshot already exists, not a policy decision;
+	// snt_sn_apply_stage_revision() below still runs its OWN
+	// post_type_supports()/wp_revisions_to_keep() checks (loud, never
+	// silent) if a fresh snapshot turns out to be needed.
+	$revisions = wp_get_post_revisions( $post_id, array( 'check_enabled' => false ) );
+	$revisions = is_array( $revisions ) ? array_values( $revisions ) : array();
 
-		// MEDIUM 1 fix (REJECT #10): "the newest revision" must skip
-		// autosaves, exactly as real core does — wp_save_post_revision()
-		// (wp-includes/revision.php:165, real 6.9 source read directly, not
-		// recalled) picks its own "latest revision, but not an autosave" via
-		// `str_contains( $revision->post_name, "{$revision->post_parent}-revision" )`,
-		// copied verbatim here rather than re-derived. Autosave rows are
-		// UPDATED IN PLACE by the next editor autosave
-		// (wp-admin/includes/post.php's wp_create_post_autosave() re-uses
-		// the SAME post ID rather than inserting a new row) — anchoring a
-		// rollback pointer to one would be silently rewritten out from under
-		// it the next time the owner's editor autosaves. wp_get_post_revisions()
-		// is already sorted newest-first ('date ID' DESC), so the first
-		// non-autosave row in iteration order IS "the newest revision, but
-		// not an autosave" — never a duplicate of core's own semantics.
-		foreach ( $revisions as $candidate ) {
-			$candidate   = (array) $candidate;
-			$post_name   = (string) ( $candidate['post_name'] ?? '' );
-			$is_autosave = ! str_contains( $post_name, $post_id . '-revision' );
-			if ( ! $is_autosave ) {
-				$newest = $candidate;
-				break;
-			}
+	// MEDIUM 1 fix (REJECT #10): "the newest revision" must skip
+	// autosaves, exactly as real core does — wp_save_post_revision()
+	// (wp-includes/revision.php:165, real 6.9 source read directly, not
+	// recalled) picks its own "latest revision, but not an autosave" via
+	// `str_contains( $revision->post_name, "{$revision->post_parent}-revision" )`,
+	// copied verbatim here rather than re-derived. Autosave rows are
+	// UPDATED IN PLACE by the next editor autosave
+	// (wp-admin/includes/post.php's wp_create_post_autosave() re-uses
+	// the SAME post ID rather than inserting a new row) — anchoring a
+	// rollback pointer to one would be silently rewritten out from under
+	// it the next time the owner's editor autosaves. wp_get_post_revisions()
+	// is already sorted newest-first ('date ID' DESC), so the first
+	// non-autosave row in iteration order IS "the newest revision, but
+	// not an autosave" — never a duplicate of core's own semantics.
+	foreach ( $revisions as $candidate ) {
+		$candidate   = (array) $candidate;
+		$post_name   = (string) ( $candidate['post_name'] ?? '' );
+		$is_autosave = ! str_contains( $post_name, $post_id . '-revision' );
+		if ( ! $is_autosave ) {
+			$newest = $candidate;
+			break;
 		}
 	}
 

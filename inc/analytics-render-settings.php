@@ -132,9 +132,9 @@ function snt_analytics_render_credentials() {
  * @since 10.46.0
  */
 function snt_analytics_render_collector() {
-	$rss       = function_exists( 'sn_rss_tracker_settings' ) ? (array) sn_rss_tracker_settings() : array();
+	$rss       = (array) sn_rss_tracker_settings();
 	$collector = (string) ( $rss['collector_url'] ?? '' );
-	$default   = function_exists( 'home_url' ) ? home_url( '/_sn/px' ) : '';
+	$default   = home_url( '/_sn/px' );
 
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-an-settings sn-an-collector">';
 	wp_nonce_field( 'sn_analytics_collector_save' );
@@ -167,7 +167,7 @@ function snt_analytics_render_collector() {
 function snt_an_credentials_snapshot() {
 	$locked = ( defined( 'SN_CF_ANALYTICS_TOKEN' ) && '' !== (string) SN_CF_ANALYTICS_TOKEN )
 		|| ( defined( 'SN_CF_ACCOUNT_ID' ) && '' !== (string) SN_CF_ACCOUNT_ID );
-	$configured = function_exists( 'sn_analytics_config' ) && sn_analytics_config();
+	$configured = (bool) sn_analytics_config();
 	if ( ! $configured ) {
 		return __( 'Not configured', 'signal-and-noise-tools' );
 	}
@@ -185,7 +185,7 @@ function snt_an_credentials_snapshot() {
  * @since 6.23.0
  */
 function snt_analytics_render_exclusion() {
-	$roles    = function_exists( 'sn_beacon_excludable_roles' ) ? sn_beacon_excludable_roles() : array();
+	$roles    = sn_beacon_excludable_roles();
 	$excluded = (array) sn_setting( 'analytics.exclude_roles', array() );
 
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-an-settings sn-an-exclude">';
@@ -204,7 +204,7 @@ function snt_analytics_render_exclusion() {
 	}
 	echo '</fieldset>';
 
-	if ( function_exists( 'sn_beacon_owner_current_user_excluded' ) && sn_beacon_owner_current_user_excluded() ) {
+	if ( sn_beacon_owner_current_user_excluded() ) {
 		echo '<p class="sn-an-status"><strong>' . esc_html__( 'Your role is selected: your logged-in visits are kept out, and this browser is marked as yours when you log in.', 'signal-and-noise-tools' ) . '</strong></p>';
 		$flagged = sn_owner_device_flagged();
 		$link    = wp_nonce_url( add_query_arg( 'sn_owner_device', $flagged ? 'forget' : 'mark' ), 'sn_owner_device' );

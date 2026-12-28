@@ -62,7 +62,7 @@ function sn_analytics_likely_automated( $from, $to, $class ) {
 	if ( 'human' !== (string) $class ) {
 		return null;
 	}
-	$by_day = function_exists( 'get_option' ) ? get_option( SNT_BOT_SIGNAL_BY_DAY_OPTION, array() ) : array();
+	$by_day = get_option( SNT_BOT_SIGNAL_BY_DAY_OPTION, array() );
 	return sn_bot_signals_likely_automated( is_array( $by_day ) ? $by_day : array(), (string) $from, (string) $to );
 }
 

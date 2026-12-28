@@ -49,9 +49,6 @@ function snt_health_check_gsc_history() {
 
 	// COULD NOT RUN is not PASSED. Four checks used to be counted as passes on
 	// days they never ran; $skipped is what keeps this one honest.
-	if ( ! function_exists( 'snt_gsc_data' ) || ! function_exists( 'snt_gsc_history' ) ) {
-		return sn_health_pack_check( $label, array(), $fix_hint, __( 'Search Console module not loaded.', 'signal-and-noise-tools' ) );
-	}
 
 	$data = snt_gsc_data();
 	if ( ! is_array( $data ) || empty( $data['synced_at'] ) ) {

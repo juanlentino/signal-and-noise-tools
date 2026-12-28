@@ -38,8 +38,7 @@ require_once __DIR__ . '/dash-week.php'; // Home's seven days, shared with the S
 function snt_dashboard_measurement_data() {
 	$data = array();
 
-	if ( function_exists( 'sn_analytics_config' ) && sn_analytics_config()
-		&& function_exists( 'sn_analytics_period_deltas' ) ) {
+	if ( function_exists( 'sn_analytics_config' ) && sn_analytics_config() ) {
 		list( $from, $to ) = snt_dashboard_week();
 		$deltas = sn_analytics_period_deltas( $from, $to, 'human' );
 		if ( is_array( $deltas ) && isset( $deltas['views'] ) ) {

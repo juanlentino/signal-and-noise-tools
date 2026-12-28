@@ -88,7 +88,7 @@ function sn_legacy_page_redirect_target( $slug ) {
 		return '';
 	}
 	$page = $pages[0];
-	if ( function_exists( 'is_post_publicly_viewable' ) && ! is_post_publicly_viewable( $page ) ) {
+	if ( ! is_post_publicly_viewable( $page ) ) {
 		return '';
 	}
 	return (string) get_permalink( $page );

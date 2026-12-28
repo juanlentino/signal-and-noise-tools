@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array<int,array<string,mixed>>
  */
 function album_entries() {
-	$store = function_exists( 'sn_discography_get' ) ? \sn_discography_get() : array();
+	$store = \sn_discography_get();
 	return isset( $store['entries'] ) && is_array( $store['entries'] ) ? array_values( array_filter( $store['entries'], 'is_array' ) ) : array();
 }
 

@@ -158,7 +158,7 @@ function sn_analytics_source_rules() {
 function sn_analytics_canonical_source( $host, $self_hosts = null ) {
 	$h = sn_analytics_normalize_host( $host );
 	if ( null === $self_hosts ) {
-		$self_hosts = function_exists( 'sn_analytics_self_hosts' ) ? sn_analytics_self_hosts() : array();
+		$self_hosts = sn_analytics_self_hosts();
 	}
 	// 20.8.0: an internal click (worker 1.23.0, double10 = 1) keeps its own
 	// label. It is not a source and it is not "(direct)"; the folds below skip it.
@@ -243,13 +243,11 @@ function sn_analytics_source_category_of_label( $label ) {
  * @return array<int, array{value:string, views:int, visits:int, hosts:array<int,string>}>|null
  */
 function sn_analytics_top_sources( $from, $to, $class = 'human', $limit = 10 ) {
-	$raw = function_exists( 'sn_analytics_top_dimension' )
-		? sn_analytics_top_dimension( 'referrer', $from, $to, $class, 500 )
-		: array();
+	$raw = sn_analytics_top_dimension( 'referrer', $from, $to, $class, 500 );
 	if ( null === $raw ) {
 		return null; // v9.68.1: the accessor's failed-read verdict propagates.
 	}
-	$self = function_exists( 'sn_analytics_self_hosts' ) ? sn_analytics_self_hosts() : array();
+	$self = sn_analytics_self_hosts();
 
 	$acc = array();
 	foreach ( (array) $raw as $row ) {
@@ -337,9 +335,6 @@ function sn_analytics_source_hosts( $label, $from, $to, $class = 'human' ) {
  * @return array<string, array<int, array{day:string, views:int}>>
  */
 function sn_analytics_top_sources_series( $rows, $from, $to, $class = 'human', $granularity = 'day' ) {
-	if ( ! function_exists( 'sn_analytics_dimension_series' ) ) {
-		return array();
-	}
 	$all_hosts   = array();
 	$label_hosts = array();
 	foreach ( (array) $rows as $row ) {

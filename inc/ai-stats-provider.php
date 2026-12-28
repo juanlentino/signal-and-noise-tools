@@ -121,6 +121,4 @@ function snt_ai_stats_register_provider( $classes ) {
 	}
 	return $classes;
 }
-if ( function_exists( 'add_filter' ) ) {
-	add_filter( 'wpai_stats_providers', 'snt_ai_stats_register_provider' );
-}
+add_filter( 'wpai_stats_providers', 'snt_ai_stats_register_provider' );

@@ -72,12 +72,12 @@ function rss_activity_html( array $stats ) {
 	$out   = \snt_kit_grid( $tiles, 160, 10 );
 	$reach = array();
 	// Feed reach: three separate numbers that measure different things; never add them up.
-	foreach ( function_exists( 'snt_feed_reach_tiles' ) ? snt_feed_reach_tiles() : array() as $r ) {
+	foreach ( snt_feed_reach_tiles() as $r ) {
 		/* translators: %s: what the figure is (a ceiling, a floor...). */
 		$reach[] = \snt_kit_stat( null === $r['value'] ? __( 'not read', 'signal-and-noise-tools' ) : number_format_i18n( (int) $r['value'] ), $r['label'], sprintf( __( '7 days · %s', 'signal-and-noise-tools' ), (string) ( $r['note'] ?? '' ) ) );
 	}
 	$out .= $reach ? \snt_kit_grid( $reach, 160, 10 ) : '';
-	$out .= function_exists( 'snt_feed_reach_sentence' ) ? '<p class="snt-hint">' . \snt_kit_esc( \snt_feed_reach_sentence() ) . '</p>' : '';
+	$out .= '<p class="snt-hint">' . \snt_kit_esc( \snt_feed_reach_sentence() ) . '</p>';
 	$out .= ! empty( $stats['most_recent'] )
 		? '<p class="snt-prose">' . \snt_kit_esc( __( 'Most recent feed request:', 'signal-and-noise-tools' ) ) . ' <os-code>' . \snt_kit_esc( rss_local_stamp( (string) $stats['most_recent'] ) ) . '</os-code></p>'
 		: '<p class="snt-hint">' . \snt_kit_esc( __( 'No feed requests logged yet.', 'signal-and-noise-tools' ) ) . '</p>';
@@ -97,7 +97,7 @@ function rss_activity_html( array $stats ) {
  * @return string
  */
 function rss_local_stamp( $utc ) {
-	return function_exists( 'sn_rss_tracker_local_time' ) ? \sn_rss_tracker_local_time( $utc ) : (string) $utc;
+	return \sn_rss_tracker_local_time( $utc );
 }
 
 /**

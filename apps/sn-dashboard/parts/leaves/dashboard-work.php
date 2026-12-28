@@ -27,9 +27,6 @@ const SNT_HOME_WORK_ROWS = 3;
  * @return int|null
  */
 function home_post_total() {
-	if ( ! function_exists( 'wp_count_posts' ) ) {
-		return null;
-	}
 	$counts = wp_count_posts( 'post' );
 	if ( ! is_object( $counts ) ) {
 		return null;
@@ -47,9 +44,6 @@ function home_post_total() {
  * @return array<int,array<string,mixed>>
  */
 function home_recent_work() {
-	if ( ! class_exists( 'WP_Query' ) ) {
-		return array();
-	}
 	$query = new \WP_Query(
 		array(
 			'post_type'              => array( 'post', 'page' ),

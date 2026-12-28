@@ -119,9 +119,7 @@ JS;
  * bug with new bytes.
  */
 function snt_tools_sw_send() {
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 ); // A postless path 404s by default at template_redirect.
-	}
+	status_header( 200 ); // A postless path 404s by default at template_redirect.
 	if ( ! headers_sent() ) {
 		header( 'Content-Type: application/javascript; charset=utf-8' );
 		header( 'Cache-Control: no-store, no-cache, must-revalidate, max-age=0' );

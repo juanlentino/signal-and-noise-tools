@@ -306,9 +306,6 @@ function sn_analytics_buckets_upsert( $rows ) {
  * No-ops when AE isn't configured; a per-metric query failure (null) is skipped.
  */
 function sn_analytics_buckets_run_rollup() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! function_exists( 'sn_analytics_query' ) ) {
-		return;
-	}
 	if ( ! sn_analytics_config() ) {
 		return;
 	}
@@ -337,7 +334,7 @@ function sn_analytics_buckets_run_rollup() {
 	// 2. Distributions — melt each wide (day,class,b0..bN) row into per-band rows.
 	foreach ( sn_analytics_buckets_metrics() as $metric => $m ) {
 		// Time is bucketed per view, not per `tm` delta (inc/analytics-buckets-time.php).
-		if ( 'time' === $metric && function_exists( 'sn_analytics_buckets_time_view_sql' ) ) {
+		if ( 'time' === $metric ) {
 			$views = sn_analytics_query( sn_analytics_buckets_time_view_sql( sn_analytics_rollup_window()['days'] ) );
 			if ( is_array( $views ) && count( $views ) < SN_ANALYTICS_BUCKETS_TIME_LIMIT && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ) ) {
 				$done['time'] = ! empty( $views );
@@ -372,7 +369,7 @@ function sn_analytics_buckets_run_rollup() {
 			sn_analytics_buckets_upsert( $rows );
 		}
 	};
-	function_exists( 'sn_analytics_rollup_replace' ) ? sn_analytics_rollup_replace( true, SN_ANALYTICS_BUCKETS_TABLE, '', $write, array( 'metric' => array_keys( array_filter( $done ) ) ) ) : $write();
+	sn_analytics_rollup_replace( true, SN_ANALYTICS_BUCKETS_TABLE, '', $write, array( 'metric' => array_keys( array_filter( $done ) ) ) );
 }
 
 /**

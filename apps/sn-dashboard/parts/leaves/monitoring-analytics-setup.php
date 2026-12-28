@@ -52,12 +52,12 @@ function analytics_setup_html( array $ctx, array $worker, $salt ) {
  * @return array<string,mixed> A Setup fold.
  */
 function analytics_credentials_html( $tab ) {
-	$configured = function_exists( '\sn_analytics_config' ) && \sn_analytics_config();
+	$configured = (bool) \sn_analytics_config();
 	$body       = \snt_kit_kv( analytics_reads_rows() )
 		. '<p class="snt-hint">' . \snt_kit_esc( __( 'The API token and the Account ID are set with every other key under', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_go( __( 'Settings › Accounts and connections', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'accounts', 'current' => $tab ) ) . '. ' . \snt_kit_esc( __( 'Analytics Engine reads use the Cloudflare API token (Account › Account Analytics › Read on it) unless an analytics token override is set there.', 'signal-and-noise-tools' ) ) . '</p>'
 		. '<footer>' . \snt_kit_action_button( __( 'Test connection', 'signal-and-noise-tools' ), 'analytics_test', array( 'disabled' => ! $configured ) ) . '</footer>';
-	$summary    = function_exists( '\snt_an_credentials_snapshot' ) ? \snt_an_credentials_snapshot() : ( $configured ? __( 'Configured', 'signal-and-noise-tools' ) : __( 'Not configured', 'signal-and-noise-tools' ) );
-	$open       = function_exists( '\sn_analytics_pipeline_complete' ) && ! \sn_analytics_pipeline_complete();
+	$summary    = \snt_an_credentials_snapshot();
+	$open       = ! \sn_analytics_pipeline_complete();
 	return array( 'title' => __( 'Credentials', 'signal-and-noise-tools' ), 'summary' => $summary, 'body' => $body, 'open' => $open );
 }
 

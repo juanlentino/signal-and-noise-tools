@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function accounts_go( $current ) {
-	$label = function_exists( 'snt_settings_accounts_label' ) ? \snt_settings_accounts_label() : __( 'Settings › Accounts and connections', 'signal-and-noise-tools' );
+	$label = \snt_settings_accounts_label();
 	return \snt_kit_go( $label, array( 'tab' => 'settings', 'sub' => 'accounts', 'current' => (string) $current ) );
 }
 
@@ -37,12 +37,9 @@ function accounts_go( $current ) {
  *
  * @param string $from    `indexnow`, `zenodo`, `muso` or `gsc`.
  * @param string $current The tab the line is painted on (`monitoring` for gsc).
- * @return string '' before the classic twin is loaded.
+ * @return string
  */
 function accounts_moved_html( $from, $current = 'connections' ) {
-	if ( ! function_exists( 'snt_settings_accounts_moved_text' ) ) {
-		return '';
-	}
 	return '<p class="snt-hint">' . \snt_kit_esc( \snt_settings_accounts_moved_text( $from ) ) . ' ' . accounts_go( $current ) . '.</p>';
 }
 
@@ -50,12 +47,9 @@ function accounts_moved_html( $from, $current = 'connections' ) {
  * The Zenodo boxes: the environment with the ledger concept DOI, then the
  * downloads line on /provenance as a box of its own, each with its own Save.
  *
- * @return array<int,string> Empty when Zenodo is not loaded.
+ * @return array<int,string>
  */
 function accounts_zenodo_boxes() {
-	if ( ! function_exists( 'sn_zenodo_leaf_data' ) || ! function_exists( 'snt_prov_doi_settings' ) || ! function_exists( 'snt_accounts_zenodo_env_hint' ) ) {
-		return array();
-	}
 	$d   = \sn_zenodo_leaf_data();
 	$env = \snt_kit_field(
 		'select',
@@ -111,10 +105,10 @@ function accounts_indexnow_html() {
  * The Muso.AI box: the profile ID. While SN_MUSO_PROFILE_ID sets it, the
  * value shows disabled with no name and no form (music_locked_field()).
  *
- * @return string '' when the Muso module or the Discography parts are not loaded.
+ * @return string '' when the Discography parts are not loaded.
  */
 function accounts_muso_html() {
-	if ( ! function_exists( 'sn_muso_profile_id' ) || ! function_exists( __NAMESPACE__ . '\\music_locked_field' ) ) {
+	if ( ! function_exists( __NAMESPACE__ . '\\music_locked_field' ) ) {
 		return '';
 	}
 	$id    = (string) \sn_muso_profile_id();

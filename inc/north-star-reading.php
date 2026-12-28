@@ -26,9 +26,7 @@ function snt_nsm_reading( $fresh = false ) {
 	$now  = time();
 	// One read for the whole trend; the four-week figures take its newest four.
 	$from = gmdate( 'Y-m-d', $now - ( 7 * SNT_NSM_TREND - 1 ) * DAY_IN_SECONDS );
-	$raw  = function_exists( 'sn_analytics_fetch_session_events' )
-		? sn_analytics_fetch_session_events( $from, gmdate( 'Y-m-d', $now ), 'human' )
-		: array( 'visits' => array(), 'capped' => false, 'configured' => false );
+	$raw  = sn_analytics_fetch_session_events( $from, gmdate( 'Y-m-d', $now ), 'human' );
 
 	$weeks = array();
 	foreach ( snt_nsm_weeks( (array) $raw['visits'], $now, SNT_NSM_TREND ) as $visits ) {
@@ -41,7 +39,7 @@ function snt_nsm_reading( $fresh = false ) {
 
 	// A failed read is not missing credentials (2026.10.4 audit): the session
 	// fetch says configured=false for both, so ask the config which it was.
-	$read_failed = ! $raw['configured'] && function_exists( 'sn_analytics_config' ) && (bool) sn_analytics_config();
+	$read_failed = ! $raw['configured'] && (bool) sn_analytics_config();
 
 	$cal = array_merge( ...snt_nsm_weeks( (array) $raw['visits'], $now ) ); // the calibration's four weeks.
 
@@ -222,9 +220,6 @@ function snt_ability_north_star() {
 add_action(
 	'wp_abilities_api_init',
 	function () {
-		if ( ! function_exists( 'wp_register_ability' ) ) {
-			return;
-		}
 		wp_register_ability(
 			'signal-noise/north-star',
 			array(

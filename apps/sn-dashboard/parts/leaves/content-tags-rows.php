@@ -29,10 +29,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function tags_fit_html() {
 	$heading = __( 'Jev: tag fit', 'signal-and-noise-tools' );
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! \sn_jev_is_ready() ) {
+	if ( ! \sn_jev_is_ready() ) {
 		return \snt_kit_section( $heading, '<p class="snt-prose">' . \snt_kit_esc( __( 'Install Tribar Connector for TypeSafe Jev and add the key under Settings › Connectors.', 'signal-and-noise-tools' ) ) . '</p>' );
 	}
-	$data  = function_exists( 'sn_jev_tags_data' ) ? \sn_jev_tags_data() : null;
+	$data  = \sn_jev_tags_data();
 	$rows  = null === $data ? array() : \sn_jev_tags_rows( $data );
 	// 2026-10-16: a lone button, so the compact inline form (docs/kit-leaf-anatomy.md).
 	$run   = \snt_kit_form( 'tag_fit_run', '', array( 'submit' => __( 'Read tags now', 'signal-and-noise-tools' ), 'inline' => true ) );
@@ -77,10 +77,10 @@ function tags_fit_html() {
  */
 function tags_by_tag_html() {
 	$heading = __( 'Jev: by tag', 'signal-and-noise-tools' );
-	if ( ! function_exists( 'sn_jev_is_ready' ) || ! \sn_jev_is_ready() ) {
+	if ( ! \sn_jev_is_ready() ) {
 		return '';
 	}
-	$data = function_exists( 'sn_jev_tags_data' ) ? \sn_jev_tags_data() : null;
+	$data = \sn_jev_tags_data();
 	if ( null === $data ) {
 		return '';
 	}

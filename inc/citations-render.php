@@ -74,9 +74,6 @@ function sn_cit_public_link_text( $tier, $title, $url ) {
  * @return string
  */
 function sn_cit_public_html( $post_id ) {
-	if ( ! function_exists( 'sn_cit_for_post' ) ) {
-		return '';
-	}
 	$rows = sn_cit_for_post( (int) $post_id, true );
 	if ( ! is_array( $rows ) || array() === $rows ) {
 		return '';
@@ -88,7 +85,7 @@ function sn_cit_public_html( $post_id ) {
 		// Belt and braces: the query already filters to the public tiers, but a
 		// render path must never be the only thing standing between an
 		// `asserted` claim and the page.
-		if ( ! function_exists( 'sn_cit_tier_is_public' ) || ! sn_cit_tier_is_public( $tier ) ) {
+		if ( ! sn_cit_tier_is_public( $tier ) ) {
 			continue;
 		}
 		// The same for the owner's approval: the query asks for approved = 1 at

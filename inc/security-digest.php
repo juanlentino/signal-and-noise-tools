@@ -40,9 +40,10 @@ function snt_security_digest_enabled() {
 }
 
 /**
- * Collect the 7-day digest data. Every source degrades to null (section) or 0
- * (counter) when its reader is unavailable — the composer renders truthful
- * "unavailable" lines rather than fictional zeros for null sections.
+ * Collect the 7-day digest data. The audit section is always read. The guard,
+ * status and breach sections stay null when their reader is not loaded or has
+ * no answer: the composer renders truthful "unavailable" lines rather than
+ * fictional zeros for null sections.
  *
  * @return array{window:array{days:int}, audit:?array, guard:?array, status:?array}
  */
@@ -59,44 +60,40 @@ function snt_security_digest_collect() {
 
 	// Audit side: 7d-vs-prior totals + per-type 7d sums. Lockouts are the login
 	// guard's (below); the retired lockout_triggered counter is not read.
-	if ( function_exists( 'snt_audit_get_summary_impl' ) && function_exists( 'snt_audit_get_counters_impl' ) ) {
-		$summary = snt_audit_get_summary_impl();
-		$days    = snt_audit_get_counters_impl( 7 );
-		$failed  = 0;
-		$recon   = 0;
-		$mfa     = array( 'mfa_failed' => 0, 'mfa_throttled' => 0, 'mfa_other' => 0 );
-		$apw     = array( 'ok' => 0, 'failed' => 0 );
-		foreach ( (array) $days as $row ) {
-			$apw['ok']     += (int) ( $row['app_password_ok'] ?? 0 );
-			$apw['failed'] += (int) ( $row['app_password_failed'] ?? 0 );
-			foreach ( $mfa as $key => $count ) {
-				$mfa[ $key ] += (int) ( $row[ $key ] ?? 0 );
-			}
-			$failed += (int) ( $row['login_failed'] ?? 0 );
-			$recon  += (int) ( $row['wp_login_404'] ?? 0 ) + (int) ( $row['wp_admin_unauth_404'] ?? 0 );
+	$summary = snt_audit_get_summary_impl();
+	$days    = snt_audit_get_counters_impl( 7 );
+	$failed  = 0;
+	$recon   = 0;
+	$mfa     = array( 'mfa_failed' => 0, 'mfa_throttled' => 0, 'mfa_other' => 0 );
+	$apw     = array( 'ok' => 0, 'failed' => 0 );
+	foreach ( (array) $days as $row ) {
+		$apw['ok']     += (int) ( $row['app_password_ok'] ?? 0 );
+		$apw['failed'] += (int) ( $row['app_password_failed'] ?? 0 );
+		foreach ( $mfa as $key => $count ) {
+			$mfa[ $key ] += (int) ( $row[ $key ] ?? 0 );
 		}
-		$trend = isset( $summary['last_7d_vs_prior'] ) && is_array( $summary['last_7d_vs_prior'] )
-			? $summary['last_7d_vs_prior']
-			: array();
-		$data['audit'] = array(
-			'events_7d'   => (int) ( $trend['current'] ?? 0 ),
-			'prior_7d'    => (int) ( $trend['prior'] ?? 0 ),
-			'pct_delta'   => (int) ( $trend['pct_delta'] ?? 0 ),
-			'failed_7d'   => $failed,
-			'mfa_7d'      => $mfa,
-			'recon_7d'    => $recon,
-			// 2026-10-24: app-password sign-ins (inc/audit-log-app-passwords.php).
-			'app_password_ok_7d'     => $apw['ok'],
-			'app_password_failed_7d' => $apw['failed'],
-		);
-		// 2026-10-18: account and site changes, the administrator ones counted out.
-		if ( function_exists( 'snt_audit_get_changes_impl' ) && function_exists( 'snt_audit_is_change_row' ) ) {
-			// A refused app-password sign-in is a row in the same list, not a change.
-			$changes                           = array_filter( (array) snt_audit_get_changes_impl( 7 ), 'snt_audit_is_change_row' );
-			$data['audit']['changes_7d']       = count( $changes );
-			$data['audit']['admin_changes_7d'] = count( array_filter( array_column( $changes, 'high' ) ) );
-		}
+		$failed += (int) ( $row['login_failed'] ?? 0 );
+		$recon  += (int) ( $row['wp_login_404'] ?? 0 ) + (int) ( $row['wp_admin_unauth_404'] ?? 0 );
 	}
+	$trend = isset( $summary['last_7d_vs_prior'] ) && is_array( $summary['last_7d_vs_prior'] )
+		? $summary['last_7d_vs_prior']
+		: array();
+	$data['audit'] = array(
+		'events_7d'   => (int) ( $trend['current'] ?? 0 ),
+		'prior_7d'    => (int) ( $trend['prior'] ?? 0 ),
+		'pct_delta'   => (int) ( $trend['pct_delta'] ?? 0 ),
+		'failed_7d'   => $failed,
+		'mfa_7d'      => $mfa,
+		'recon_7d'    => $recon,
+		// 2026-10-24: app-password sign-ins (inc/audit-log-app-passwords.php).
+		'app_password_ok_7d'     => $apw['ok'],
+		'app_password_failed_7d' => $apw['failed'],
+	);
+	// 2026-10-18: account and site changes, the administrator ones counted out.
+	// A refused app-password sign-in is a row in the same list, not a change.
+	$changes                           = array_filter( (array) snt_audit_get_changes_impl( 7 ), 'snt_audit_is_change_row' );
+	$data['audit']['changes_7d']       = count( $changes );
+	$data['audit']['admin_changes_7d'] = count( array_filter( array_column( $changes, 'high' ) ) );
 
 	// Guard side: the cached 7-day headline (+1 top-country query when active).
 	if ( function_exists( 'sn_login_defense_headline' ) ) {
@@ -113,7 +110,7 @@ function snt_security_digest_collect() {
 				'throttled'         => (int) ( $lg['throttled'] ?? 0 ),
 				'account_throttled' => (int) ( $lg['account_throttled'] ?? 0 ),
 			);
-			if ( $guard['blocked'] > 0 && function_exists( 'sn_analytics_query' ) && function_exists( 'sn_login_defense_top_country_sql' ) ) {
+			if ( $guard['blocked'] > 0 ) {
 				$rows                 = sn_analytics_query( sn_login_defense_top_country_sql( 7, 1 ) );
 				$guard['top_country'] = is_array( $rows ) ? (string) ( $rows[0]['country'] ?? '' ) : '';
 			}
@@ -137,7 +134,7 @@ function snt_security_digest_collect() {
 
 	// Breached-password check (v13.60.0): Mode A's counts + Mode B's memos, the
 	// same derivation the Site Health row reads. null when the module is absent.
-	if ( function_exists( 'sn_hibp_surface_data' ) && function_exists( 'sn_hibp_health' ) ) {
+	if ( function_exists( 'sn_hibp_surface_data' ) ) {
 		$sd = sn_hibp_surface_data();
 		$hv = sn_hibp_health( $sd, time() );
 		$data['breach'] = array(
@@ -152,18 +149,16 @@ function snt_security_digest_collect() {
 	}
 
 	// Mail (2026-10-24): core's wp_mail_failed, kept by inc/mail-outcome.php.
-	if ( function_exists( 'snt_mail_outcome_get' ) ) {
-		$mo = snt_mail_outcome_get();
-		$at = (int) ( $mo['last_failure']['at'] ?? 0 );
-		if ( $at >= time() - 7 * DAY_IN_SECONDS ) {
-			$data['mail'] = array(
-				'refused_at' => wp_date( 'Y-m-d H:i', $at ),
-				'code'       => (string) ( $mo['last_failure']['code'] ?? '' ),
-				'message'    => (string) ( $mo['last_failure']['message'] ?? '' ),
-				'accepted'   => (int) $mo['accepted'],
-				'since'      => $mo['since'] > 0 ? wp_date( 'Y-m-d', $mo['since'] ) : '',
-			);
-		}
+	$mo = snt_mail_outcome_get();
+	$at = (int) ( $mo['last_failure']['at'] ?? 0 );
+	if ( $at >= time() - 7 * DAY_IN_SECONDS ) {
+		$data['mail'] = array(
+			'refused_at' => wp_date( 'Y-m-d H:i', $at ),
+			'code'       => (string) ( $mo['last_failure']['code'] ?? '' ),
+			'message'    => (string) ( $mo['last_failure']['message'] ?? '' ),
+			'accepted'   => (int) $mo['accepted'],
+			'since'      => $mo['since'] > 0 ? wp_date( 'Y-m-d', $mo['since'] ) : '',
+		);
 	}
 
 	return $data;

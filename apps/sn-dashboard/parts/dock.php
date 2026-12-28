@@ -52,7 +52,7 @@ function landing( Os $os ) {
 		$anchor = ( '' === $anchor && ! empty( $dest['anchor'] ) ) ? 'sn-sec-' . $dest['anchor'] : $anchor;
 	}
 	// A tab the window does not have is the Dashboard, the classic page's fallback.
-	if ( function_exists( 'sn_admin_top_tabs' ) && ! in_array( $tab, array_column( \sn_admin_top_tabs(), 'tab' ), true ) ) {
+	if ( ! in_array( $tab, array_column( \sn_admin_top_tabs(), 'tab' ), true ) ) {
 		$tab = 'dashboard';
 	}
 	return array( $tab, $sub, $anchor );

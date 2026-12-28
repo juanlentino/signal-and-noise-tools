@@ -90,10 +90,6 @@ function snt_audit_log_cap_rows( array $rows, $cap ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	// v7.7.0: the consolidated audit read. One ability, three views — the
 	// output echoes `view` and fills exactly ONE of summary/counters/logins
 	// (the other two are null) so agent callers never guess which key holds
@@ -265,23 +261,14 @@ function snt_ability_get_audit_log( $input ) {
 
 	switch ( $view ) {
 		case 'summary':
-			if ( ! function_exists( 'snt_audit_get_summary_impl' ) ) {
-				return new WP_Error( 'snt_audit_unavailable', 'Audit log module not loaded.', array( 'status' => 500 ) );
-			}
 			$out['summary'] = snt_audit_get_summary_impl();
 			return $out;
 
 		case 'counters':
-			if ( ! function_exists( 'snt_audit_get_counters_impl' ) ) {
-				return new WP_Error( 'snt_audit_unavailable', 'Audit log module not loaded.', array( 'status' => 500 ) );
-			}
 			$out['counters'] = snt_audit_get_counters_impl( $days );
 			return $out;
 
 		case 'logins':
-			if ( ! function_exists( 'snt_audit_get_login_successes_impl' ) ) {
-				return new WP_Error( 'snt_audit_unavailable', 'Audit log module not loaded.', array( 'status' => 500 ) );
-			}
 			// R8 (v9.51.0): login rows carry plaintext usernames — the reason this
 			// ability is rw-door-only. Cap the page, then mask usernames unless the
 			// caller explicitly asks for PII (default-drop, mirroring export-audit-log).
@@ -299,8 +286,5 @@ function snt_ability_get_audit_log( $input ) {
  * @since 3.8.3
  */
 function snt_ability_run_audit_prune() {
-	if ( ! function_exists( 'snt_audit_prune_impl' ) ) {
-		return new WP_Error( 'snt_audit_unavailable', 'Audit log module not loaded.', array( 'status' => 500 ) );
-	}
 	return snt_audit_prune_impl();
 }

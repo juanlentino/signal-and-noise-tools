@@ -71,8 +71,8 @@ function sn_nuf_now_group_card( $prefix, $items_id, $section ) {
  * @since 7.5.0 (structured form since 10.41.0)
  */
 function sn_admin_render_now_section() {
-	$page     = function_exists( 'sn_now_page_get' ) ? sn_now_page_get() : null;
-	$sections = $page && function_exists( 'sn_now_parse_sections' ) ? sn_now_parse_sections( $page['raw'] ) : array();
+	$page     = sn_now_page_get();
+	$sections = $page ? sn_now_parse_sections( $page['raw'] ) : array();
 
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-rsm-form">';
 	wp_nonce_field( 'sn_now_save' );

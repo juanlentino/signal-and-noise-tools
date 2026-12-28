@@ -92,7 +92,7 @@ function snt_sn_apply_gate2_dismiss( $change ) {
 	}
 
 	$kind    = (string) ( $payload['candidate_type'] ?? '' );
-	$refused = 'corpus-integrity' === $surface && '' !== $kind && function_exists( 'snt_corpus_integrity_check_refusal' ) ? snt_corpus_integrity_check_refusal( $kind ) : null;
+	$refused = 'corpus-integrity' === $surface && '' !== $kind ? snt_corpus_integrity_check_refusal( $kind ) : null;
 	return snt_sn_apply_gate2_add_refusal( array( 'passed' => empty( $findings ), 'findings' => $findings ), 'dismiss', $refused );
 }
 

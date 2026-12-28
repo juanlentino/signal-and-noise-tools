@@ -181,7 +181,7 @@ function snt_an_annotation( $text ) {
  * @return void
  */
 function snt_an_deploys_annotation( $from, $to ) {
-	if ( ! function_exists( 'sn_annotation_deploys' ) || ! function_exists( 'snt_deploy_history_get' ) ) {
+	if ( ! function_exists( 'snt_deploy_history_get' ) ) {
 		return;
 	}
 	snt_an_annotation( sn_annotation_deploys( snt_deploy_history_get(), $from, $to ) );

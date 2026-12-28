@@ -159,14 +159,14 @@ function sn_health_analytics_ingest_findings( array $rows, $now, $canary = null,
 function sn_health_check_analytics_ingest() {
 	$label    = 'Analytics ingest';
 	$fix_hint = 'A dead analytics collector reads as a quiet day. This check flags when no human pageview has been recorded for 24 hours, or for 72 hours when the hourly canary (a SignalNoise- pageview of /_sn/canary, in none of the classes and left out of the own-tools figure) proves the collector writes. Look at the analytics worker (deploy, Analytics Engine binding, classifier) with `wrangler tail`.';
-	if ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() || ! function_exists( 'sn_analytics_query' ) ) {
+	if ( ! sn_analytics_config() ) {
 		return sn_health_pack_check( $label, array(), $fix_hint, 'Analytics is not configured, so ingest could not be checked.' );
 	}
 	$rows = sn_analytics_query( sn_health_analytics_ingest_sql() );
 	if ( ! is_array( $rows ) ) {
 		return sn_health_pack_check( $label, array(), $fix_hint, 'The analytics query failed, so ingest could not be checked. This is not a reading of zero.' );
 	}
-	$last_send = function_exists( 'get_option' ) ? get_option( SN_INGEST_CANARY_OPT, null ) : null;
+	$last_send = get_option( SN_INGEST_CANARY_OPT, null );
 	$c         = sn_analytics_query( sn_health_analytics_canary_sql( sn_health_analytics_canary_legacy( $last_send, time() ) ) );
 	$canary    = is_array( $c ) ? (int) ( $c[0]['last'] ?? 0 ) : null; // a failed read is unknown, never a canary
 	return sn_health_pack_check( $label, sn_health_analytics_ingest_findings( $rows, time(), $canary, $last_send ), $fix_hint );

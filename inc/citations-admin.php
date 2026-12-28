@@ -196,7 +196,7 @@ function sn_cit_render_row( $r ) {
 	// The cited page by its title when the row knows the post; the path is
 	// always printed, so a renamed Note still reads as the URL that was cited.
 	$cited = '';
-	if ( (int) $r->target_post_id > 0 && function_exists( 'get_the_title' ) ) {
+	if ( (int) $r->target_post_id > 0 ) {
 		$cited = (string) get_the_title( (int) $r->target_post_id );
 	}
 
@@ -227,9 +227,7 @@ function sn_admin_render_citations_section() {
 
 	// The hero: the four tiers at a glance, every one printed.
 	echo '<section aria-label="' . esc_attr__( 'Citations at a glance', 'signal-and-noise-tools' ) . '">';
-	if ( function_exists( 'sn_admin_glance_grid' ) ) {
-		sn_admin_glance_grid( sn_cit_glance_cards( $counts ) );
-	}
+	sn_admin_glance_grid( sn_cit_glance_cards( $counts ) );
 	echo '</section>';
 
 	echo '<div class="sn-fieldset sn-fieldset--wide">';
@@ -277,7 +275,7 @@ function sn_admin_render_citations_section() {
 	// One small form: forget a claim that is shown to nobody (a test, a link
 	// that never existed). A citation the site displays is not offered.
 	$forgettable = sn_cit_forgettable_all();
-	if ( $forgettable && function_exists( 'sn_admin_post_url' ) ) {
+	if ( $forgettable ) {
 		echo '<form method="post" action="' . esc_url( sn_admin_post_url( 'citation_forget' ) ) . '">';
 		echo '<input type="hidden" name="action" value="sn_citation_forget" />';
 		// No claim is preselected (2026-10-12): the newest one was, and the

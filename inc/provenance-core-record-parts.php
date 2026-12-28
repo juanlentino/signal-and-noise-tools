@@ -80,9 +80,7 @@ function sn_prov_record( $post, $author ) {
 	// that changed underneath them.
 	$supersede = false;
 	if ( $chain && function_exists( 'sn_prov_commit_is_supersedable' ) ) {
-		$dispatch_pending = function_exists( 'sn_prov_dispatch_pending' )
-			? sn_prov_dispatch_pending( $post->ID )
-			: false;
+		$dispatch_pending = sn_prov_dispatch_pending( $post->ID );
 		$supersede = sn_prov_commit_is_supersedable( $last, $dispatch_pending );
 	}
 
@@ -118,16 +116,14 @@ function sn_prov_record( $post, $author ) {
 	// 2026-10-17: the author's change class, held by sn-apply for this post,
 	// rides BESIDE the payload (never in it, so the hash is unmoved). Read and
 	// consumed here; absent means unclassified. See inc/provenance-change-class.php.
-	if ( function_exists( 'sn_prov_change_class_pending' ) ) {
-		$change_class = sn_prov_change_class_pending( $post->ID );
-		if ( '' !== $change_class ) {
-			$commit['change_class'] = $change_class;
-		}
-		sn_prov_change_class_clear_pending( $post->ID );
+	$change_class = sn_prov_change_class_pending( $post->ID );
+	if ( '' !== $change_class ) {
+		$commit['change_class'] = $change_class;
 	}
+	sn_prov_change_class_clear_pending( $post->ID );
 	// 2026-10-24: core's newest revision id, beside the payload the same way
 	// (inc/provenance-core-revision.php). It may dangle once core prunes it.
-	$core_revision = function_exists( 'sn_prov_core_revision_id' ) ? sn_prov_core_revision_id( $post->ID ) : 0;
+	$core_revision = sn_prov_core_revision_id( $post->ID );
 	if ( $core_revision > 0 ) {
 		$commit['core_revision_id'] = $core_revision;
 	}

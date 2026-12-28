@@ -201,42 +201,35 @@ add_action( 'admin_enqueue_scripts', function( $hook ) {
 	// site, AI configured or not. Mirroring the dispatcher keeps this guard correct
 	// as the IA evolves. (Tools kept working pre-fix only because `tab=tools` still
 	// happened to match.)
-	if ( function_exists( 'sn_admin_resolve_active_sub' ) ) {
-		if ( isset( $_GET['tab'] ) ) {
-			$active_tab = sanitize_text_field( wp_unslash( $_GET['tab'] ) );
-		} elseif ( function_exists( 'sn_admin_page_tab_for_slug' ) ) {
-			$current_slug = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'sn-theme-options';
-			$active_tab   = sn_admin_page_tab_for_slug( $current_slug );
-		} else {
-			$active_tab = '';
-		}
-		$active_sub = sn_admin_resolve_active_sub( $active_tab );
+	if ( isset( $_GET['tab'] ) ) {
+		$active_tab = sanitize_text_field( wp_unslash( $_GET['tab'] ) );
+	} else {
+		$current_slug = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : 'sn-theme-options';
+		$active_tab   = sn_admin_page_tab_for_slug( $current_slug );
+	}
+	$active_sub = sn_admin_resolve_active_sub( $active_tab );
 
-		$needs_suggest_js = in_array( $active_tab . '/' . $active_sub, sn_admin_suggest_js_leaves(), true );
+	$needs_suggest_js = in_array( $active_tab . '/' . $active_sub, sn_admin_suggest_js_leaves(), true );
 
-		if ( $needs_suggest_js ) {
-			wp_enqueue_script(
-				'snt-health-suggest-actions',
-				plugins_url( 'assets/health-suggest-actions.js', SNT_PATH . 'signal-and-noise-tools.php' ),
-				// v4.1.6 (U-15): snt-status provides window.sntSetStatus (replaces local setStatus copy).
-				// v7.7.2: snt-ability-run provides window.sntAbilityRun (annotation-derived verbs).
-				array( 'wp-api-fetch', 'wp-i18n', 'snt-status', 'snt-ability-run' ),
-				SNT_VERSION,
-				true
-			);
-			if ( function_exists( 'wp_set_script_translations' ) ) {
-				wp_set_script_translations( 'snt-health-suggest-actions', 'signal-and-noise-tools' );
-			}
-		}
+	if ( $needs_suggest_js ) {
+		wp_enqueue_script(
+			'snt-health-suggest-actions',
+			plugins_url( 'assets/health-suggest-actions.js', SNT_PATH . 'signal-and-noise-tools.php' ),
+			// v4.1.6 (U-15): snt-status provides window.sntSetStatus (replaces local setStatus copy).
+			// v7.7.2: snt-ability-run provides window.sntAbilityRun (annotation-derived verbs).
+			array( 'wp-api-fetch', 'wp-i18n', 'snt-status', 'snt-ability-run' ),
+			SNT_VERSION,
+			true
+		);
+		wp_set_script_translations( 'snt-health-suggest-actions', 'signal-and-noise-tools' );
+	}
 
-		// v8.2.0: Better Stack status panel on Connections → Webhooks (the rail
-		// mount). Same dispatcher-mirroring guard as above — never a raw
-		// $_GET['tab'] check. The dashboard-widget surface enqueues these same
-		// handles from inc/uptime-status-widget.php (index.php gate).
-		if ( 'connections' === $active_tab && 'webhooks' === $active_sub
-			&& function_exists( 'sn_uptime_status_enqueue_assets' )
-			&& function_exists( 'sn_uptime_status_configured' ) && sn_uptime_status_configured() ) {
-			sn_uptime_status_enqueue_assets();
-		}
+	// v8.2.0: Better Stack status panel on Connections → Webhooks (the rail
+	// mount). Same dispatcher-mirroring guard as above — never a raw
+	// $_GET['tab'] check. The dashboard-widget surface enqueues these same
+	// handles from inc/uptime-status-widget.php (index.php gate).
+	if ( 'connections' === $active_tab && 'webhooks' === $active_sub
+		&& sn_uptime_status_configured() ) {
+		sn_uptime_status_enqueue_assets();
 	}
 } );

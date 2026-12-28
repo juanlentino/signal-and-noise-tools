@@ -142,9 +142,6 @@ function snt_audit_log_glance_cards( $summary ) {
  * sn_admin_glance_grid, matching Dashboard / Cron / Health / Tags).
  */
 function snt_audit_log_render_hero( $summary ) {
-	if ( ! function_exists( 'sn_admin_glance_grid' ) ) {
-		return;
-	}
 	echo '<section aria-label="Audit log at a glance">';
 	sn_admin_glance_grid( snt_audit_log_glance_cards( $summary ) );
 	echo '</section>';
@@ -301,7 +298,7 @@ function snt_audit_log_register_style() {
 }
 
 add_action( 'admin_enqueue_scripts', function( $hook_suffix ) {
-	if ( ! function_exists( 'sn_admin_page_hooks' ) || ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
+	if ( ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
 		return;
 	}
 	snt_audit_log_register_style();

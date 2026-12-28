@@ -181,7 +181,7 @@ function snt_deploy_history_is_newest( $package_key, $version ) {
 function snt_deploy_history_update_purged() {
 	$now = time();
 	$at  = (int) strtotime( (string) ( snt_deploy_history_get( 1 )[0]['created_at'] ?? '' ) );
-	return $at > 0 && function_exists( 'snt_purge_ran_recently' ) && snt_purge_ran_recently( 'update', $now - $at, $now );
+	return $at > 0 && snt_purge_ran_recently( 'update', $now - $at, $now );
 }
 
 /**
@@ -196,9 +196,7 @@ function snt_deploy_history_update_purged() {
  * @return array Records in `$runs` shape.
  */
 function snt_deploy_history_merged( array $repos, $limit = 5 ) {
-	$gha_runs = function_exists( 'snt_gh_recent_runs_merged' )
-		? snt_gh_recent_runs_merged( $repos, $limit * 2 )
-		: array();
+	$gha_runs = snt_gh_recent_runs_merged( $repos, $limit * 2 );
 
 	$local = snt_deploy_history_get();
 
@@ -330,14 +328,12 @@ function snt_deploy_history_version_check() {
 	$current_plugin = defined( 'SNT_VERSION' ) ? (string) SNT_VERSION : '';
 
 	$current_theme = '';
-	if ( function_exists( 'wp_get_theme' ) ) {
-		$theme = wp_get_theme();
-		// Only treat the active theme as the SN theme if it actually IS
-		// 'signal-and-noise' — protects against attributing a different
-		// theme's version to the SN repo if the user has switched themes.
-		if ( $theme && method_exists( $theme, 'get_stylesheet' ) && 'signal-and-noise' === $theme->get_stylesheet() ) {
-			$current_theme = (string) $theme->get( 'Version' );
-		}
+	$theme = wp_get_theme();
+	// Only treat the active theme as the SN theme if it actually IS
+	// 'signal-and-noise' — protects against attributing a different
+	// theme's version to the SN repo if the user has switched themes.
+	if ( $theme && method_exists( $theme, 'get_stylesheet' ) && 'signal-and-noise' === $theme->get_stylesheet() ) {
+		$current_theme = (string) $theme->get( 'Version' );
 	}
 
 	if ( '' === $current_plugin && '' === $current_theme ) {
@@ -413,8 +409,8 @@ function snt_deploy_history_version_check() {
 		if ( ! $theme_changed && snt_release_skips_purge( $prior_plugin, $current_plugin ) ) {
 			$update_purged = true;
 		}
-		if ( ! $update_purged && has_filter( 'sn_purge_all_caches_result' ) && function_exists( 'wp_schedule_single_event' ) ) {
-			$already_scheduled = function_exists( 'wp_next_scheduled' ) && wp_next_scheduled( SNT_DEPLOY_HISTORY_PURGE_HOOK );
+		if ( ! $update_purged && has_filter( 'sn_purge_all_caches_result' ) ) {
+			$already_scheduled = (bool) wp_next_scheduled( SNT_DEPLOY_HISTORY_PURGE_HOOK );
 			if ( ! $via_updater ) {
 				update_option( 'snt_rollover_bypassed_updater', 1, false ); // The run must not skip.
 			}
@@ -436,7 +432,7 @@ add_action( 'admin_init', 'snt_deploy_history_version_check' );
  */
 function snt_release_front_end_change( $file = null ) {
 	$file = null === $file ? ( defined( 'SNT_PATH' ) ? SNT_PATH . 'signal-and-noise-tools.php' : '' ) : (string) $file;
-	if ( '' === $file || ! is_readable( $file ) || ! function_exists( 'get_file_data' ) ) {
+	if ( '' === $file || ! is_readable( $file ) ) {
 		return '';
 	}
 	$h = get_file_data( $file, array( 'front_end' => 'Front-End Change' ) );

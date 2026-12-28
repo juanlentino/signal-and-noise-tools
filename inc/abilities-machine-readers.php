@@ -213,10 +213,6 @@ function snt_machine_readers_output_schema() {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/get-machine-readers-summary', array(
 		'label'               => 'Get Machine Readers Summary',
 		// Every field's meaning stated here, because an agent picks fields from

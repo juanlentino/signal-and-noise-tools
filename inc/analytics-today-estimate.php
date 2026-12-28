@@ -28,13 +28,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{views:int,stored:int,at:int}|null
  */
 function sn_analytics_today_sampling_read() {
-	$cached = function_exists( 'get_transient' ) && defined( 'SN_ANALYTICS_REALTIME_KEY' ) ? get_transient( SN_ANALYTICS_REALTIME_KEY ) : false;
+	$cached = defined( 'SN_ANALYTICS_REALTIME_KEY' ) ? get_transient( SN_ANALYTICS_REALTIME_KEY ) : false;
 	if ( is_array( $cached ) && is_int( $cached['views_today'] ?? null ) && is_int( $cached['views_today_stored'] ?? null ) ) {
 		return array( 'views' => $cached['views_today'], 'stored' => $cached['views_today_stored'], 'at' => (int) ( $cached['fetched'] ?? 0 ) );
 	}
-	$lastgood = function_exists( 'get_option' ) && defined( 'SN_ANALYTICS_VIEWS_TODAY_LASTGOOD' ) ? get_option( SN_ANALYTICS_VIEWS_TODAY_LASTGOOD, array() ) : array();
+	$lastgood = defined( 'SN_ANALYTICS_VIEWS_TODAY_LASTGOOD' ) ? get_option( SN_ANALYTICS_VIEWS_TODAY_LASTGOOD, array() ) : array();
 	if ( is_array( $lastgood ) && is_int( $lastgood['views'] ?? null ) && is_int( $lastgood['stored'] ?? null )
-		&& function_exists( 'sn_analytics_local_day' ) && ( $lastgood['day'] ?? '' ) === sn_analytics_local_day() ) {
+		&& ( $lastgood['day'] ?? '' ) === sn_analytics_local_day() ) {
 		return array( 'views' => $lastgood['views'], 'stored' => $lastgood['stored'], 'at' => (int) ( $lastgood['at'] ?? 0 ) );
 	}
 	return null;

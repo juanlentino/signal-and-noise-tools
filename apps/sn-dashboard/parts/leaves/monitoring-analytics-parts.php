@@ -62,14 +62,11 @@ function analytics_recheck_requested( array $ctx ) {
  * @return array{0:array<int,array<string,mixed>>,1:string,2:string} Rows, note, state.
  */
 function analytics_worker_rows( $recheck ) {
-	if ( ! function_exists( '\sn_worker_version_get' ) ) {
-		return array( array( array( 'label' => __( 'Worker', 'signal-and-noise-tools' ), 'value' => __( 'not read: the version probe is not loaded', 'signal-and-noise-tools' ) ) ), '', 'unread' );
-	}
 	$result    = \sn_worker_version_get( $recheck );
 	$last_good = \get_option( defined( 'SN_WORKER_VERSION_LASTGOOD' ) ? constant( 'SN_WORKER_VERSION_LASTGOOD' ) : 'sn_worker_version_last_good', array() );
 	$stale     = empty( $result['ok'] ) && is_array( $last_good ) && ! empty( $last_good['ok'] );
 	if ( empty( $result['ok'] ) && ! $stale ) {
-		$note = \snt_kit_notice( 'warn', '<b>' . \snt_kit_esc( __( 'Worker version unknown.', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_esc( function_exists( '\sn_worker_version_unknown_text' ) ? \sn_worker_version_unknown_text( (string) ( $result['url'] ?? '' ) ) : '' ) );
+		$note = \snt_kit_notice( 'warn', '<b>' . \snt_kit_esc( __( 'Worker version unknown.', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_esc( \sn_worker_version_unknown_text( (string) ( $result['url'] ?? '' ) ) ) );
 		return array( array( array( 'label' => __( 'Worker', 'signal-and-noise-tools' ), 'value' => __( 'not read', 'signal-and-noise-tools' ), 'tone' => 'warn' ) ), $note, 'unread' );
 	}
 	$read     = $stale ? (array) $last_good : (array) $result;
@@ -77,9 +74,9 @@ function analytics_worker_rows( $recheck ) {
 	$version  = (string) ( $data['version'] ?? '' );
 	$cf_id    = (string) ( $data['cf_version_id'] ?? '' );
 	$cf_tag   = (string) ( $data['cf_version_tag'] ?? '' );
-	$deployed = function_exists( '\sn_worker_version_format_deployed' ) ? \sn_worker_version_format_deployed( $data['deployed_at'] ?? '' ) : '';
+	$deployed = \sn_worker_version_format_deployed( $data['deployed_at'] ?? '' );
 	$fetched  = (int) ( $read['fetched_at'] ?? 0 );
-	$rows     = array( array( 'label' => __( 'Worker', 'signal-and-noise-tools' ), 'value' => (string) ( $data['worker'] ?? 'sn-analytics' ) . ( '' !== $version ? ' v' . $version : ' (' . ( function_exists( '\sn_worker_version_unreported_text' ) ? \sn_worker_version_unreported_text() : '' ) . ')' ), 'tone' => $stale ? 'warn' : null ) );
+	$rows     = array( array( 'label' => __( 'Worker', 'signal-and-noise-tools' ), 'value' => (string) ( $data['worker'] ?? 'sn-analytics' ) . ( '' !== $version ? ' v' . $version : ' (' . \sn_worker_version_unreported_text() . ')' ), 'tone' => $stale ? 'warn' : null ) );
 	if ( '' !== $cf_id ) {
 		$rows[] = array( 'label' => __( 'Cloudflare version', 'signal-and-noise-tools' ), 'value' => $cf_id . ( '' !== $cf_tag ? ' · ' . $cf_tag : '' ) );
 	}
@@ -104,11 +101,11 @@ function analytics_worker_rows( $recheck ) {
  * The identity salt window as one facts row, in the classic card's words
  * (sn_salt_window_lines()).
  *
- * @param array<string,mixed>|null $salt sn_salt_window_get(), read once per paint; null when not loaded.
+ * @param array<string,mixed>|null $salt sn_salt_window_get(), read once per paint; null for no row.
  * @return array<int,array<string,mixed>>
  */
 function analytics_salt_rows( $salt ) {
-	if ( null === $salt || ! function_exists( '\sn_salt_window_lines' ) ) {
+	if ( null === $salt ) {
 		return array();
 	}
 	$said = \sn_salt_window_lines( $salt );
@@ -123,7 +120,7 @@ function analytics_salt_rows( $salt ) {
 function analytics_reads_rows() {
 	$acct_locked = defined( 'SN_CF_ACCOUNT_ID' ) && '' !== (string) constant( 'SN_CF_ACCOUNT_ID' );
 	$acct_opt    = (string) \get_option( defined( 'SN_CF_ACCOUNT_ID_OPT' ) ? constant( 'SN_CF_ACCOUNT_ID_OPT' ) : 'sn_cf_account_id', '' );
-	$override    = function_exists( '\sn_cf_analytics_override_source' ) ? (string) \sn_cf_analytics_override_source() : '';
+	$override    = (string) \sn_cf_analytics_override_source();
 	$central     = function_exists( '\sn_cf_get_token' ) && '' !== (string) \sn_cf_get_token();
 	return array(
 		array( 'label' => __( 'Reads with', 'signal-and-noise-tools' ), 'value' => '' !== $override ? __( 'the analytics token override', 'signal-and-noise-tools' ) : ( $central ? __( 'the Cloudflare API token', 'signal-and-noise-tools' ) : __( 'nothing', 'signal-and-noise-tools' ) ), 'tone' => '' !== $override ? 'warn' : ( $central ? null : 'err' ) ),
@@ -137,7 +134,7 @@ function analytics_reads_rows() {
  * @return string
  */
 function analytics_reads_notice() {
-	$override = function_exists( '\sn_cf_analytics_override_source' ) ? (string) \sn_cf_analytics_override_source() : '';
+	$override = (string) \sn_cf_analytics_override_source();
 	if ( '' !== $override ) {
 		return \snt_kit_notice( 'warning', \snt_kit_esc( __( 'An analytics token override is in force; the Cloudflare API token is not used for these reads. Clear the override on the keyring to use one token.', 'signal-and-noise-tools' ) ) );
 	}
@@ -156,11 +153,11 @@ function analytics_reads_notice() {
  * @return array<string,mixed> A Setup fold (snt_kit_setup_card()).
  */
 function analytics_mirrors_html( $tab ) {
-	$model  = (string) ( function_exists( '\sn_setting' ) ? \sn_setting( 'theme.ai_model', \sn_ai_default_model() ) : \sn_ai_default_model() );
-	$models = function_exists( '\sn_theme_ai_models' ) ? \sn_theme_ai_models() : array();
+	$model  = (string) \sn_setting( 'theme.ai_model', \sn_ai_default_model() );
+	$models = \sn_theme_ai_models();
 	$label  = isset( $models[ $model ] ) ? (string) $models[ $model ] : $model;
-	$budget = (float) ( function_exists( '\sn_setting' ) ? \sn_setting( 'theme.ai_monthly_budget', 0 ) : 0 );
-	$spent  = function_exists( '\snt_ai_spend_this_month' ) ? (float) \snt_ai_spend_this_month() : 0.0;
+	$budget = (float) \sn_setting( 'theme.ai_monthly_budget', 0 );
+	$spent  = (float) \snt_ai_spend_this_month();
 	$ai_value = $label;
 	$ai_meter = '';
 	if ( $budget > 0 ) {
@@ -180,8 +177,8 @@ function analytics_mirrors_html( $tab ) {
 		$ai_value .= ' · ' . __( 'no monthly budget cap', 'signal-and-noise-tools' );
 	}
 
-	$cron_on = function_exists( '\snt_insights_weekly_cron_enabled' ) && \snt_insights_weekly_cron_enabled();
-	$zone    = function_exists( '\sn_cf_get_zone' ) ? (string) \sn_cf_get_zone() : '';
+	$cron_on = (bool) \snt_insights_weekly_cron_enabled();
+	$zone    = (string) \sn_cf_get_zone();
 	$zone_locked = defined( 'SN_CLOUDFLARE_ZONE_ID' ) && '' !== (string) constant( 'SN_CLOUDFLARE_ZONE_ID' );
 
 	$rows = array(

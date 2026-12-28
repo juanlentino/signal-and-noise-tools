@@ -126,7 +126,7 @@ function snt_analytics_render_session_list( $from, $to, $class ) {
  * @return string
  */
 function snt_analytics_session_list_sampled_meta( $to ) {
-	$s = function_exists( 'sn_analytics_today_sampling' ) && function_exists( 'sn_analytics_local_day' ) && $to >= sn_analytics_local_day() ? sn_analytics_today_sampling() : null;
+	$s = function_exists( 'sn_analytics_today_sampling' ) && $to >= sn_analytics_local_day() ? sn_analytics_today_sampling() : null;
 	if ( null === $s || $s['stored'] >= $s['views'] ) {
 		return '';
 	}

@@ -30,7 +30,7 @@ function cloudflare_probe_row( array $row ) {
 	$time   = (int) ( $row['time'] ?? 0 );
 	$result = (string) ( $row['result'] ?? '' );
 	$label  = '' !== $result ? $result : __( 'unknown', 'signal-and-noise-tools' );
-	$esc = function_exists( 'snt_cf_probe_escalation_label' ) ? \snt_cf_probe_escalation_label( $row ) : '';
+	$esc = \snt_cf_probe_escalation_label( $row );
 	if ( '' !== $esc ) {
 		$label .= ' ' . $esc;
 	}
@@ -75,8 +75,8 @@ function cloudflare_probes_html( array $d ) {
 		}
 	}
 	$delay = defined( 'SN_CF_PROBE_DELAY' ) ? (int) SN_CF_PROBE_DELAY : 0;
-	$intro = function_exists( 'snt_cf_probe_intro' ) ? \snt_cf_probe_intro( $delay ) : '';
-	$retired = function_exists( 'snt_cf_probe_retired_note' ) ? snt_cf_probe_retired_note( $d['probe_log'] ) : '';
+	$intro = \snt_cf_probe_intro( $delay );
+	$retired = snt_cf_probe_retired_note( $d['probe_log'] );
 	if ( '' !== $retired ) {
 		$intro = $retired . ' ' . $intro;
 	}
@@ -117,18 +117,16 @@ function cloudflare_status_html( array $d ) {
 	$last = (array) $d['last_purge'];
 	$when = \snt_kit_esc( __( 'never', 'signal-and-noise-tools' ) );
 	if ( ! empty( $last['time'] ) ) {
-		$kind = function_exists( 'sn_cf_last_purge_kind' ) ? \sn_cf_last_purge_kind( $last ) : '';
+		$kind = \sn_cf_last_purge_kind( $last );
 		/* translators: 1: relative time element, 2: what was purged */
 		$when = sprintf( \snt_kit_esc( __( '%1$s (%2$s)', 'signal-and-noise-tools' ) ), \snt_kit_relative_time( (int) $last['time'] ), \snt_kit_esc( $kind ) );
 	}
 	$rows = array(
-		array( 'label' => __( 'Auto-purge', 'signal-and-noise-tools' ), 'html' => true, 'value' => \snt_kit_badge( 'ok', __( 'Active', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( function_exists( 'sn_cf_auto_purge_when' ) ? \sn_cf_auto_purge_when() : '' ) ),
+		array( 'label' => __( 'Auto-purge', 'signal-and-noise-tools' ), 'html' => true, 'value' => \snt_kit_badge( 'ok', __( 'Active', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( \sn_cf_auto_purge_when() ) ),
 		array( 'label' => __( 'Last purge', 'signal-and-noise-tools' ), 'html' => true, 'value' => $when ),
 	);
-	if ( function_exists( 'sn_cf_breeze_page_cache_words' ) ) {
-		$breeze = \sn_cf_breeze_page_cache_words( get_option( 'sn_last_purge_report', array() ) );
-		$rows[] = array( 'label' => __( 'Breeze page cache', 'signal-and-noise-tools' ), 'value' => $breeze, 'tone' => __( 'on', 'signal-and-noise-tools' ) === $breeze ? 'warn' : '' );
-	}
+	$breeze = \sn_cf_breeze_page_cache_words( get_option( 'sn_last_purge_report', array() ) );
+	$rows[] = array( 'label' => __( 'Breeze page cache', 'signal-and-noise-tools' ), 'value' => $breeze, 'tone' => __( 'on', 'signal-and-noise-tools' ) === $breeze ? 'warn' : '' );
 	$log = (array) ( $d['probe_log'] ?? array() );
 	if ( array() !== $log ) {
 		$stale = count( array_filter( $log, static function ( $r ) { return 'stale' === (string) ( $r['result'] ?? '' ); } ) );

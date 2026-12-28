@@ -53,9 +53,7 @@ function notifications_last_lines( $last_sent, $last_error ) {
  */
 function notifications_brief_html() {
 	$inner = \snt_kit_field( 'checkbox', 'snt_morning_brief_enabled', __( 'Email a daily morning brief to the admin address', 'signal-and-noise-tools' ), \snt_morning_brief_enabled(), array( 'value' => '1', 'hint' => __( 'A deterministic prose reading of the latest health scan, cron history, uptime status, deploy state, and any unacknowledged settings drift. Scheduled for 7:00 a.m. site time.', 'signal-and-noise-tools' ) ) );
-	if ( function_exists( 'snt_alerts_enabled' ) ) {
-		$inner .= \snt_kit_field( 'checkbox', 'snt_alerts_enabled', __( 'Email an alert when a page spikes or breaks', 'signal-and-noise-tools' ), \snt_alerts_enabled(), array( 'value' => '1', 'hint' => __( 'Checked hourly against stored data: a page or the whole site far above its 7-day mean, or a page with 3 or more server errors in a day. One email per alert per day, to the admin address.', 'signal-and-noise-tools' ) ) );
-	}
+	$inner .= \snt_kit_field( 'checkbox', 'snt_alerts_enabled', __( 'Email an alert when a page spikes or breaks', 'signal-and-noise-tools' ), \snt_alerts_enabled(), array( 'value' => '1', 'hint' => __( 'Checked hourly against stored data: a page or the whole site far above its 7-day mean, or a page with 3 or more server errors in a day. One email per alert per day, to the admin address.', 'signal-and-noise-tools' ) ) );
 	$inner .= notifications_last_lines( (int) get_option( SNT_MORNING_BRIEF_LAST_SENT, 0 ), get_option( SNT_MORNING_BRIEF_LAST_ERROR ) );
 	$test   = \snt_kit_form( 'morning_brief_save', \snt_kit_field( 'hidden', 'snt_morning_brief_test', '', '1' ), array( 'submit' => __( 'Send test brief', 'signal-and-noise-tools' ), 'inline' => true ) );
 	return \snt_kit_section(
@@ -73,7 +71,7 @@ function notifications_brief_html() {
  * @return string
  */
 function notifications_digest_html() {
-	$inner  = \snt_kit_field( 'checkbox', 'sn_digest_enabled', __( 'Email a weekly security digest to the admin address', 'signal-and-noise-tools' ), function_exists( 'snt_security_digest_enabled' ) && \snt_security_digest_enabled(), array( 'value' => '1' ) );
+	$inner  = \snt_kit_field( 'checkbox', 'sn_digest_enabled', __( 'Email a weekly security digest to the admin address', 'signal-and-noise-tools' ), (bool) \snt_security_digest_enabled(), array( 'value' => '1' ) );
 	$inner .= '<p class="snt-hint">' . \snt_kit_esc( __( 'Failed logins, recon probes, account and site changes, app-password sign-ins, lockouts, login-guard blocks, denylist freshness, and the last message the mail server refused, for the last 7 days. Sends every week, including quiet weeks: the quiet email is the heartbeat.', 'signal-and-noise-tools' ) ) . '</p>';
 	$inner .= notifications_last_lines( (int) get_option( SN_SECURITY_DIGEST_LAST_SENT, 0 ), get_option( SN_SECURITY_DIGEST_LAST_ERROR ) );
 	$test   = '<p class="snt-hint">' . \snt_kit_esc( __( 'Sends this week’s digest to the admin address now, whether or not the weekly email is on.', 'signal-and-noise-tools' ) ) . '</p>'

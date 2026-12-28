@@ -85,7 +85,7 @@ function snt_os_mio_prompt_base( $window ) {
  * @return array<string,mixed>
  */
 function snt_os_mio_client_bag() {
-	$prefs = function_exists( 'snt_os_native_window_preferences' ) ? snt_os_native_window_preferences() : array();
+	$prefs = snt_os_native_window_preferences();
 	$help  = ! empty( $prefs['mio_help'] );
 	return array(
 		'tips'      => ! empty( $prefs['mio_tips'] ),
@@ -106,7 +106,7 @@ function snt_os_mio_client_bag() {
  * @return void
  */
 function snt_os_mio_localize() {
-	if ( ! function_exists( 'wp_script_is' ) || ! wp_script_is( 'snt-os-settings-tab', 'registered' ) ) {
+	if ( ! wp_script_is( 'snt-os-settings-tab', 'registered' ) ) {
 		return;
 	}
 	// The handle is registered on window requests too; the documents below are
@@ -130,7 +130,7 @@ add_action( 'admin_enqueue_scripts', 'snt_os_mio_localize', 6 ); // after snt_os
  * @return array<string,mixed>
  */
 function snt_os_mio_config( $config ) {
-	$prefs = function_exists( 'snt_os_native_window_preferences' ) ? snt_os_native_window_preferences() : array();
+	$prefs = snt_os_native_window_preferences();
 	if ( empty( $prefs['mio_look'] ) || ! is_array( $config ) ) {
 		return $config;
 	}

@@ -49,7 +49,7 @@ function sn_prov_webfinger_subject() {
  * @return string[]
  */
 function sn_prov_webfinger_aliases() {
-	$home = function_exists( 'home_url' ) ? (string) home_url( '/' ) : '';
+	$home = (string) home_url( '/' );
 	return array(
 		sn_prov_did_id(),
 		untrailingslashit( $home ),
@@ -89,7 +89,7 @@ function sn_prov_webfinger_matches( $resource ) {
 		}
 	}
 	// http:// and https:// name the same identity; compare host-and-path only.
-	$home = sn_prov_webfinger_normalize( (string) ( function_exists( 'home_url' ) ? home_url( '/' ) : '' ) );
+	$home = sn_prov_webfinger_normalize( (string) home_url( '/' ) );
 	if ( '' !== $home ) {
 		$strip = static function ( $u ) {
 			return preg_replace( '#^https?://#', '', (string) $u );
@@ -109,7 +109,7 @@ function sn_prov_webfinger_matches( $resource ) {
  * @return array<int,array<string,string>>
  */
 function sn_prov_webfinger_links() {
-	$home  = function_exists( 'home_url' ) ? (string) home_url( '/' ) : '/';
+	$home  = (string) home_url( '/' );
 	$links = array(
 		array(
 			'rel'  => 'http://webfinger.net/rel/profile-page',
@@ -121,12 +121,12 @@ function sn_prov_webfinger_links() {
 		$links[] = array(
 			'rel'  => 'self',
 			'type' => 'application/did+json',
-			'href' => function_exists( 'home_url' ) ? home_url( '/.well-known/did.json' ) : '/.well-known/did.json',
+			'href' => home_url( '/.well-known/did.json' ),
 		);
 		$links[] = array(
 			'rel'  => 'describedby',
 			'type' => 'application/json',
-			'href' => function_exists( 'home_url' ) ? home_url( '/.well-known/provenance-keys.json' ) : '/.well-known/provenance-keys.json',
+			'href' => home_url( '/.well-known/provenance-keys.json' ),
 		);
 	}
 	return $links;
@@ -226,10 +226,8 @@ function sn_prov_webfinger_send( $uri ) {
 	header( 'Access-Control-Allow-Origin: *' );
 
 	if ( '' === $q['resource'] ) {
-		if ( function_exists( 'status_header' ) ) {
-			status_header( 400 );
-			nocache_headers(); // core sends none for this path any more (pre_handle_404)
-		}
+		status_header( 400 );
+		nocache_headers(); // core sends none for this path any more (pre_handle_404)
 		header( 'Content-Type: application/json; charset=utf-8' );
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON endpoint; HTML escaping would corrupt the payload.
 		echo wp_json_encode( array( 'error' => 'the resource parameter is required' ), JSON_UNESCAPED_SLASHES );
@@ -238,19 +236,15 @@ function sn_prov_webfinger_send( $uri ) {
 
 	$doc = sn_prov_webfinger_document( $q['resource'], $q['rels'] );
 	if ( null === $doc ) {
-		if ( function_exists( 'status_header' ) ) {
-			status_header( 404 );
-			nocache_headers(); // core sends none for this path any more (pre_handle_404)
-		}
+		status_header( 404 );
+		nocache_headers(); // core sends none for this path any more (pre_handle_404)
 		header( 'Content-Type: application/json; charset=utf-8' );
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON endpoint; HTML escaping would corrupt the payload.
 		echo wp_json_encode( array( 'error' => 'no such resource on this host' ), JSON_UNESCAPED_SLASHES );
 		return;
 	}
 
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 );
-	}
+	status_header( 200 );
 	header( 'Content-Type: application/jrd+json; charset=utf-8' );
 	header( 'Cache-Control: public, max-age=300' );
 	// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- application/jrd+json from wp_json_encode; HTML escaping would corrupt the JSON.

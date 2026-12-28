@@ -54,7 +54,7 @@ function sn_mcp_namespace() {
  * @return bool
  */
 function sn_mcp_permission() {
-	return function_exists( 'current_user_can' ) && current_user_can( 'manage_options' );
+	return current_user_can( 'manage_options' );
 }
 
 /**
@@ -127,7 +127,7 @@ function sn_mcp_adapter_public_floor( $args, $name ) {
  */
 function sn_mcp_adapter_follow_read_switch( $args, $name ) {
 	if ( is_array( $args ) && in_array( (string) $name, sn_mcp_allowlist(), true )
-		&& function_exists( 'sn_mcp_read_kill_switch_engaged' ) && sn_mcp_read_kill_switch_engaged() ) {
+		&& sn_mcp_read_kill_switch_engaged() ) {
 		$args['meta']['mcp']['public'] = false;
 	}
 	return $args;
@@ -319,7 +319,7 @@ function sn_mcp_register_rw_route() {
  */
 function sn_mcp_advertise_surface( $surfaces ) {
 	// rest_url() honors a customized rest_url_prefix (unlike a hand-built /wp-json/).
-	$url        = function_exists( 'rest_url' ) ? rest_url( sn_mcp_namespace() . '/mcp' ) : '';
+	$url        = rest_url( sn_mcp_namespace() . '/mcp' );
 	$surfaces[] = array(
 		'type'        => 'mcp',
 		'url'         => $url,

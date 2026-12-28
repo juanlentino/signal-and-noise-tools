@@ -162,7 +162,7 @@ function sn_mcp_read_rate_limit_store_available() {
 	if ( function_exists( 'wp_using_ext_object_cache' ) && wp_using_ext_object_cache() && function_exists( 'wp_cache_get' ) ) {
 		return true;
 	}
-	return function_exists( 'get_transient' ) && function_exists( 'set_transient' );
+	return function_exists( 'get_transient' );
 }
 
 /**
@@ -312,9 +312,6 @@ function sn_mcp_read_guard_is_read_path( $route ) {
 	if ( function_exists( 'sn_mcp_remote_slugs' ) && in_array( $slug, sn_mcp_remote_slugs(), true ) ) {
 		return true;
 	}
-	if ( ! function_exists( 'sn_mcp_allowlist' ) ) {
-		return false;
-	}
 	return in_array( $slug, sn_mcp_allowlist(), true );
 }
 
@@ -329,7 +326,7 @@ function sn_mcp_read_guard_is_read_path( $route ) {
  */
 function sn_mcp_read_rate_limit_current_identity() {
 	$uuid = '';
-	if ( function_exists( 'wp_get_current_user' ) && function_exists( 'get_current_user_id' ) ) {
+	if ( function_exists( 'wp_get_current_user' ) ) {
 		$uuid = (string) get_current_user_id();
 		$uuid = '0' === $uuid ? '' : 'user' . $uuid;
 	}
@@ -346,13 +343,13 @@ function sn_mcp_read_rate_limit_current_identity() {
  * @return bool
  */
 function sn_mcp_read_guard_machine_read( $slug ) {
-	if ( ! function_exists( 'rest_get_authenticated_app_password' ) || '' === (string) rest_get_authenticated_app_password() ) {
+	if ( '' === (string) rest_get_authenticated_app_password() ) {
 		return false;
 	}
 	if ( 0 !== strpos( $slug, 'signal-noise/' ) && 0 !== strpos( $slug, 'signal-and-noise/' ) ) {
 		return false;
 	}
-	if ( function_exists( 'sn_mcp_rw_allowlist' ) && in_array( $slug, sn_mcp_rw_allowlist(), true ) ) {
+	if ( in_array( $slug, sn_mcp_rw_allowlist(), true ) ) {
 		return false;
 	}
 	// The remote door's slugs answer to the remote guard's own switch on this
@@ -360,7 +357,7 @@ function sn_mcp_read_guard_machine_read( $slug ) {
 	if ( function_exists( 'sn_mcp_remote_slugs' ) && in_array( $slug, sn_mcp_remote_slugs(), true ) ) {
 		return false;
 	}
-	$ability = function_exists( 'wp_get_ability' ) ? wp_get_ability( $slug ) : null;
+	$ability = wp_get_ability( $slug );
 	if ( ! $ability || ! method_exists( $ability, 'get_meta' ) ) {
 		return false;
 	}
@@ -417,7 +414,7 @@ function sn_mcp_read_guard_run_route( $result, $server = null, $request = null )
 	}
 	$route = ( is_object( $request ) && method_exists( $request, 'get_route' ) ) ? (string) $request->get_route() : '';
 	$slug  = sn_mcp_read_guard_route_slug( $route );
-	if ( '' === $slug || ! function_exists( 'sn_mcp_allowlist' ) ) {
+	if ( '' === $slug ) {
 		return $result;
 	}
 	if ( ! in_array( $slug, sn_mcp_allowlist(), true ) && ! sn_mcp_read_guard_machine_read( $slug ) ) {
@@ -457,7 +454,7 @@ function sn_mcp_read_guard_rate_limit_dispatch( $result, $server = null, $reques
 	// engaged switch so the 403 wins over the 429, as on the run route (#1214).
 	// Only a caller at the manage_options floor is told 403 there; everyone
 	// else meets the ceiling the same way with the switch on or off.
-	$at_floor = function_exists( 'current_user_can' ) && current_user_can( 'manage_options' );
+	$at_floor = current_user_can( 'manage_options' );
 	if ( '' === sn_mcp_read_guard_route_slug( $route ) && $at_floor && sn_mcp_read_kill_switch_engaged() ) {
 		return $result;
 	}
@@ -505,9 +502,7 @@ function sn_mcp_read_kill_switch_decision( $constant_disabled, $option_enabled )
  */
 function sn_mcp_read_kill_switch_engaged() {
 	$constant_disabled = defined( 'SN_MCP_READ_DISABLED' ) && SN_MCP_READ_DISABLED;
-	$option_enabled    = function_exists( 'get_option' )
-		? (bool) get_option( SN_MCP_READ_ENABLED_OPTION, true )
-		: true;
+	$option_enabled    = (bool) get_option( SN_MCP_READ_ENABLED_OPTION, true );
 	return sn_mcp_read_kill_switch_decision( $constant_disabled, $option_enabled );
 }
 

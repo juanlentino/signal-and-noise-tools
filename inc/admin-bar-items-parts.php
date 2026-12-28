@@ -165,7 +165,7 @@ function sn_admin_bar_contextual_post_id() {
 		return $post_id > 0 ? $post_id : 0;
 	}
 
-	if ( function_exists( 'is_singular' ) && is_singular() ) {
+	if ( is_singular() ) {
 		return (int) get_queried_object_id();
 	}
 

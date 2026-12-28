@@ -55,12 +55,6 @@ function sn_health_check_wp_cron_request_path() {
 	$label    = 'WP-Cron in the request path';
 	$fix_hint = 'WordPress is spawning cron from ordinary page requests, so a visitor pays for whatever cron does. Define DISABLE_WP_CRON as true in wp-config.php and make sure something external hits wp-cron.php (Cloudways: the Cron Optimizer installs a 5-minute wget).';
 
-	if ( ! function_exists( 'snt_wp_cron_offload_state' ) ) {
-		// NOT a pass: the offload module is absent, so nothing was measured and
-		// cron may well be in the request path.
-		return sn_health_pack_check( $label, array(), $fix_hint, 'the wp-cron offload module is not loaded' );
-	}
-
 	$state = snt_wp_cron_offload_state();
 	if ( ! snt_wp_cron_still_in_request_path() ) {
 		return sn_health_pack_check( $label, array(), $fix_hint, null );

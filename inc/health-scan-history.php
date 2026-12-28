@@ -66,21 +66,19 @@ function sn_health_history_row( $scan ) {
 	}
 
 	$flagged = array();
-	if ( function_exists( 'sn_health_flagged_checks' ) ) {
-		foreach ( (array) sn_health_flagged_checks( $scan ) as $key => $check ) {
-			$n = (int) ( $check['count'] ?? 0 );
-			if ( $n > 0 ) {
-				$flagged[ (string) $key ] = $n;
-			}
+	foreach ( (array) sn_health_flagged_checks( $scan ) as $key => $check ) {
+		$n = (int) ( $check['count'] ?? 0 );
+		if ( $n > 0 ) {
+			$flagged[ (string) $key ] = $n;
 		}
 	}
 
 	return array(
 		'ts'         => (int) ( $scan['scanned_at'] ?? time() ),
 		'ms'         => (int) ( $scan['elapsed_ms'] ?? 0 ),
-		'findings'   => function_exists( 'sn_health_finding_total' ) ? (int) sn_health_finding_total( $scan ) : 0,
-		'advisories' => function_exists( 'sn_health_advisory_total' ) ? (int) sn_health_advisory_total( $scan ) : 0,
-		'checks'     => function_exists( 'sn_health_check_total' ) ? (int) sn_health_check_total( $scan ) : 0,
+		'findings'   => (int) sn_health_finding_total( $scan ),
+		'advisories' => (int) sn_health_advisory_total( $scan ),
+		'checks'     => (int) sn_health_check_total( $scan ),
 		'flagged'    => $flagged,
 	);
 }

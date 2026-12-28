@@ -132,7 +132,7 @@ function sn_schema_article() {
 
 	// timeRequired — ISO-8601 duration from the cached reading time. Reuse the
 	// theme/plugin reading-time helper; do NOT recompute.
-	if ( ! $locked && function_exists( 'sn_get_reading_time' ) ) {
+	if ( ! $locked ) {
 		$article['timeRequired'] = 'PT' . (int) sn_get_reading_time( $post ) . 'M';
 	}
 
@@ -259,7 +259,7 @@ function sn_schema_is_profile_post( $post ) {
  * @return array<string,mixed>|null
  */
 function sn_schema_professional_service() {
-	if ( ! ( function_exists( 'sn_lang_is_page' ) ? sn_lang_is_page( 'services' ) : is_page( 'services' ) ) ) {
+	if ( ! sn_lang_is_page( 'services' ) ) {
 		return null;
 	}
 	$home      = home_url( '/' );

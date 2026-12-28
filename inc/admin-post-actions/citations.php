@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_handle_citation_forget( $post ) {
 	$id = isset( ( (array) $post )['claim'] ) ? (int) ( (array) $post )['claim'] : 0;
-	if ( $id < 1 || ! function_exists( 'sn_cit_forget' ) ) {
+	if ( $id < 1 ) {
 		return 'citation_forget_none';
 	}
 	return sn_cit_forget( $id ) ? 'citation_forgotten' : 'citation_forget_none';
@@ -38,7 +38,7 @@ function sn_handle_citation_approval( $post ) {
 	$post   = (array) $post;
 	$id     = isset( $post['claim'] ) ? (int) $post['claim'] : 0;
 	$choice = isset( $post['approved'] ) ? (string) $post['approved'] : '';
-	if ( $id < 1 || ! in_array( $choice, array( '0', '1' ), true ) || ! function_exists( 'sn_cit_set_approved' ) ) {
+	if ( $id < 1 || ! in_array( $choice, array( '0', '1' ), true ) ) {
 		return 'citation_approval_none';
 	}
 	if ( ! sn_cit_set_approved( $id, '1' === $choice ) ) {

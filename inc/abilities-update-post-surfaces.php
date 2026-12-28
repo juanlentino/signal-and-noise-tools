@@ -40,10 +40,6 @@ const SNT_SURFACES_FIELD_CAPS      = array(
 );
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/update-post-surfaces', array(
 		'label'               => 'Write reviewed excerpt / meta description / OG card title to a post',
 		'description'         => 'Sets any combination of post_excerpt, _sn_meta_description, and _sn_og_card_title to caller-supplied (human-reviewed) text. NO AI: this is the apply step after a draft → review workflow. Writing the OG card title also regenerates the card PNG of a published post without a password; for any other post the title is saved and message says why no card was made. The excerpt write goes through wp_update_post, so a revision is created.',
@@ -166,8 +162,7 @@ function snt_ability_update_post_surfaces( $input ) {
 	// post types only (no attachments/internal CPTs). One definition of a
 	// valid target across both doors, via the shared corpus-inspect gates.
 	$status_ok = $post && in_array( (string) $post->post_status, SNT_CORPUS_STATUSES, true );
-	$type_ok   = $post && function_exists( 'snt_corpus_post_type_allowed' )
-		&& snt_corpus_post_type_allowed( (string) $post->post_type );
+	$type_ok   = $post && snt_corpus_post_type_allowed( (string) $post->post_type );
 	if ( ! $status_ok || ! $type_ok ) {
 		return new WP_Error(
 			'snt_surfaces_post_not_found',
@@ -213,10 +208,8 @@ function snt_ability_update_post_surfaces( $input ) {
 		// Same immediate-PNG-refresh behavior as the AI path in
 		// inc/ai-og-card-title.php: the title is saved either way, and message
 		// says why when no card was made.
-		if ( function_exists( 'sn_generate_og_card' ) ) {
-			$card_regenerated = (bool) sn_generate_og_card( $post_id );
-			$message          = $card_regenerated ? '' : sn_og_card_failure_message( $post );
-		}
+		$card_regenerated = (bool) sn_generate_og_card( $post_id );
+		$message          = $card_regenerated ? '' : sn_og_card_failure_message( $post );
 		$updated[] = 'og_card_title';
 	}
 

@@ -70,7 +70,7 @@ function snt_gsc_check_now_since() {
  * @return array{at:int,checked:int,errors:int,remaining:int,budget_hit:bool}|WP_Error
  */
 function snt_gsc_check_now( $now, array $targets, $inspect = null, $clock = null ) {
-	if ( ! function_exists( 'snt_gsc_sync_is_ready' ) || ! snt_gsc_sync_is_ready() ) {
+	if ( ! snt_gsc_sync_is_ready() ) {
 		return new WP_Error( 'snt_gsc_not_ready', 'Search Console is not configured.' );
 	}
 	$last = get_option( SNT_GSC_CHECK_NOW_LAST, array() );

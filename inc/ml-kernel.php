@@ -14,7 +14,7 @@
  * shipped behaviour — and tests/ml-kernel.php grep-pins this file's text free
  * of WP function names. Filterability (e.g. relatedness weights) is the
  * INTEGRATION layer's job: pure fns take overrides as plain arguments.
- * Declarations are function_exists-guarded so a double-require never fatals.
+ * Load it with require_once: the functions are declared plainly.
  *
  * @package SignalNoiseTools
  * @since 10.14.0

@@ -29,19 +29,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 function citations_row( $r ) {
 	$tiers = defined( 'SN_CIT_TIERS' ) ? SN_CIT_TIERS : array();
 	$tier  = in_array( (string) $r->tier, $tiers, true ) ? (string) $r->tier : 'unverified';
-	$kind  = function_exists( 'sn_cit_tier_pill_kind' ) ? sn_cit_tier_pill_kind( $tier ) : '';
+	$kind  = sn_cit_tier_pill_kind( $tier );
 	$host  = (string) wp_parse_url( (string) $r->source_url, PHP_URL_HOST );
 	$path  = (string) wp_parse_url( (string) $r->target_url, PHP_URL_PATH );
 	$name  = '' !== (string) $r->source_title ? (string) $r->source_title : ( '' !== $host ? $host : (string) $r->source_url );
 
 	$cited = '';
-	if ( (int) $r->target_post_id > 0 && function_exists( 'get_the_title' ) ) {
+	if ( (int) $r->target_post_id > 0 ) {
 		$cited = (string) get_the_title( (int) $r->target_post_id );
 	}
 
 	$tier_html = \snt_kit_tag(
 		'span',
-		array( 'title' => function_exists( 'sn_cit_tier_sentence' ) ? sn_cit_tier_sentence( $tier ) : '' ),
+		array( 'title' => sn_cit_tier_sentence( $tier ) ),
 		\snt_kit_badge( $kind, $tier )
 	);
 
@@ -55,8 +55,8 @@ function citations_row( $r ) {
 		$cites_html .= '<p class="snt-hint">' . \snt_kit_esc( $path ) . '</p>';
 	}
 
-	$first   = function_exists( 'sn_cit_ago_label' ) ? sn_cit_ago_label( $r->first_seen_gmt ) : '';
-	$checked = function_exists( 'sn_cit_last_checked_label' ) ? sn_cit_last_checked_label( $r->last_checked_gmt ) : '';
+	$first   = sn_cit_ago_label( $r->first_seen_gmt );
+	$checked = sn_cit_last_checked_label( $r->last_checked_gmt );
 	return array(
 		'_key'    => 'cit-' . (string) ( $r->id ?? ( $r->source_url . '|' . $r->target_url ) ),
 		'tier'    => array( 'html' => $tier_html, 'text' => $tier ),
@@ -68,7 +68,7 @@ function citations_row( $r ) {
 		// Words, not a dash: a screen reader skips or reads "dash" (WCAG 1.3.1).
 		'http'    => (int) $r->last_status ? (string) (int) $r->last_status : __( 'No response', 'signal-and-noise-tools' ),
 		// In words whether the owner has put it on the note; the buttons are under the table.
-		'note'    => function_exists( 'sn_cit_approval_state' ) ? \sn_cit_approval_state( $r ) : '',
+		'note'    => \sn_cit_approval_state( $r ),
 	);
 }
 
@@ -117,7 +117,7 @@ function citations_table( array $rows, $total = 0 ) {
  * @return string
  */
 function citations_forget_form() {
-	$options = function_exists( 'sn_cit_forgettable_all' ) ? \sn_cit_forgettable_all() : array();
+	$options = \sn_cit_forgettable_all();
 	if ( array() === $options ) {
 		return '';
 	}

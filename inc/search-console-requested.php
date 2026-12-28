@@ -120,7 +120,7 @@ function snt_gsc_requested_prune( array $marks, array $entries, $now ) {
  * @return bool
  */
 function snt_gsc_mark_requested( $path, $now ) {
-	$d       = function_exists( 'snt_gsc_coverage_data' ) ? snt_gsc_coverage_data() : null;
+	$d       = snt_gsc_coverage_data();
 	$entries = is_array( $d ) ? (array) ( $d['entries'] ?? array() ) : array();
 	$path    = (string) $path;
 	if ( ! isset( $entries[ $path ] ) || ! empty( $entries[ $path ]['indexed'] ) ) {

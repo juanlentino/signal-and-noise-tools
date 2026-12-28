@@ -89,7 +89,7 @@ function sn_indexing_blocks_html( $blocks, $render = false, $depth = 0 ) {
 		}
 		if ( in_array( $name, array( 'core/navigation-link', 'core/navigation-submenu' ), true ) && ! empty( $b['attrs']['url'] ) ) {
 			$html .= '<a href="' . esc_url( (string) $b['attrs']['url'] ) . '"></a>';
-		} elseif ( 'core/navigation' === $name && ! empty( $b['attrs']['ref'] ) && function_exists( 'get_post' ) ) {
+		} elseif ( 'core/navigation' === $name && ! empty( $b['attrs']['ref'] ) ) {
 			$nav   = get_post( (int) $b['attrs']['ref'] );
 			$html .= $nav ? sn_indexing_blocks_html( parse_blocks( (string) $nav->post_content ), $render, $depth + 1 ) : '';
 		} elseif ( $render && 0 === strpos( $name, 'signal-noise/' ) ) {
@@ -131,7 +131,7 @@ function sn_indexing_chrome_render( $parts ) {
  */
 function sn_indexing_site_links() {
 	$empty = array( 'chrome' => array(), 'template' => array( 'post' => array(), 'page' => array() ), 'home' => array() );
-	if ( ! function_exists( 'get_block_template' ) || ! function_exists( 'do_blocks' ) ) {
+	if ( ! function_exists( 'get_block_template' ) ) {
 		return $empty;
 	}
 	$parts = array();

@@ -40,7 +40,7 @@ function audit_log_logins_html( array $logins ) {
 			return (int) ( $b['ts'] ?? 0 ) <=> (int) ( $a['ts'] ?? 0 );
 		}
 	);
-	$finding = function_exists( 'snt_audit_log_logins_finding' ) ? snt_audit_log_logins_finding( $sorted ) : '';
+	$finding = snt_audit_log_logins_finding( $sorted );
 	$ledger  = \snt_kit_ledger(
 		$finding,
 		array(

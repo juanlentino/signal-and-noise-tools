@@ -20,16 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function sn_handle_pattern_adoption_scan( $post ) {
 	// v4.3.0: routes through the central dispatcher per the health_scan pattern.
-	if ( function_exists( 'snt_pattern_adoption_run_scan' ) ) {
-		snt_pattern_adoption_run_scan();
-	}
+	snt_pattern_adoption_run_scan();
 	return 'pattern_adoption_scanned';
 }
 
 function sn_handle_block_migrations_scan( $post ) {
 	// v4.5.0: mirrors the pattern_adoption_scan dispatcher.
-	if ( function_exists( 'snt_block_migrations_run_scan' ) ) {
-		snt_block_migrations_run_scan();
-	}
+	snt_block_migrations_run_scan();
 	return 'block_migrations_scanned';
 }

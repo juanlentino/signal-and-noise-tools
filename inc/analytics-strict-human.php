@@ -113,7 +113,7 @@ function sn_bot_signals_strict( array $by_day, $from, $to, array $human ) {
  * @return array|null
  */
 function sn_analytics_strict_human( $from, $to, array $human ) {
-	$by_day = function_exists( 'get_option' ) ? get_option( SNT_BOT_SIGNAL_BY_DAY_OPTION, array() ) : array();
+	$by_day = get_option( SNT_BOT_SIGNAL_BY_DAY_OPTION, array() );
 	return sn_bot_signals_strict( is_array( $by_day ) ? $by_day : array(), (string) $from, (string) $to, $human );
 }
 

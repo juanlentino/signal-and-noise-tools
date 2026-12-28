@@ -52,16 +52,14 @@ const SN_PROV_SETTLE_MAX = 1800;
  */
 function sn_prov_settle_seconds() {
 	$seconds = SN_PROV_SETTLE_DEFAULT;
-	if ( function_exists( 'apply_filters' ) ) {
-		/**
-		 * Filters the settle window before a commit is dispatched for signing.
-		 *
-		 * @since 11.10.0
-		 *
-		 * @param int $seconds Default SN_PROV_SETTLE_DEFAULT.
-		 */
-		$seconds = (int) apply_filters( 'sn_prov_settle_seconds', SN_PROV_SETTLE_DEFAULT );
-	}
+	/**
+	 * Filters the settle window before a commit is dispatched for signing.
+	 *
+	 * @since 11.10.0
+	 *
+	 * @param int $seconds Default SN_PROV_SETTLE_DEFAULT.
+	 */
+	$seconds = (int) apply_filters( 'sn_prov_settle_seconds', SN_PROV_SETTLE_DEFAULT );
 	if ( $seconds < 0 ) {
 		return 0;
 	}

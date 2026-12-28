@@ -31,14 +31,11 @@ require_once __DIR__ . '/ai-mcp-connect-steps.php';
 
 /**
  * The status the classic leaf reads: the state and its four cards (read,
- * write, adapter, remote). Empty when the classic builder is unavailable.
+ * write, adapter, remote).
  *
  * @return array{state:array,cards:array}
  */
 function mcp_connect_status() {
-	if ( ! function_exists( 'sn_admin_mcp_status_cards' ) || ! function_exists( 'sn_admin_mcp_status_state' ) ) {
-		return array( 'state' => array(), 'cards' => array() );
-	}
 	$state = sn_admin_mcp_status_state();
 	return array( 'state' => $state, 'cards' => sn_admin_mcp_status_cards( $state ) );
 }
@@ -56,7 +53,7 @@ function mcp_connect_tiles_html( array $state, array $cards ) {
 	list( $read, $write, $adapter, $remote ) = array_pad( $cards, 4, array() );
 	$tools = static fn( $n ) => is_int( $n ) ? sprintf( /* translators: %d: tools. */ _n( '%d tool: changes and AI-billed drafts', '%d tools: changes and AI-billed drafts', $n, 'signal-and-noise-tools' ), $n ) : __( 'tools not readable', 'signal-and-noise-tools' );
 	// The adapter tile says how many of our abilities its default server would serve, the classic card's line.
-	$served = ! empty( $state['adapter_active'] ) && function_exists( 'sn_admin_mcp_adapter_offered_line' ) ? sn_admin_mcp_adapter_offered_line( $state['adapter_offered'] ?? null ) : '';
+	$served = ! empty( $state['adapter_active'] ) ? sn_admin_mcp_adapter_offered_line( $state['adapter_offered'] ?? null ) : '';
 	$tile  = static fn( array $card, $label, $caption ) => \snt_kit_stat( (string) ( $card['value'] ?? '' ), $label, $caption, (string) ( $card['pill']['kind'] ?? '' ) );
 	return \snt_kit_grid(
 		array(
@@ -80,7 +77,7 @@ function mcp_connect_tiles_html( array $state, array $cards ) {
  */
 function mcp_connect_remote_html( array $card ) {
 	$constant_killed = defined( 'SN_MCP_REMOTE_DISABLED' ) && SN_MCP_REMOTE_DISABLED;
-	$door_open       = function_exists( 'sn_mcp_remote_kill_switch_engaged' ) && ! sn_mcp_remote_kill_switch_engaged();
+	$door_open       = ! sn_mcp_remote_kill_switch_engaged();
 	$field           = \snt_kit_field( 'checkbox', 'sn_remote_enabled', __( 'Remote door enabled', 'signal-and-noise-tools' ), $door_open, array( 'value' => '1', 'disabled' => $constant_killed ) );
 	// The card's meta is built escaped by the classic builder (it carries <code> and a <br>).
 	$meta = '' !== (string) ( $card['meta_html'] ?? '' ) ? '<p class="snt-prose">' . (string) $card['meta_html'] . '</p>' : '';
@@ -114,14 +111,12 @@ function mcp_connect_controls_html( array $status ) {
  * Remote card's meta, built escaped by the classic builder), then the one
  * line saying where this leaf's three controls went.
  *
- * @param array $cards The four cards, or fewer when the builder is unavailable.
+ * @param array $cards The four cards.
  * @return string
  */
 function mcp_connect_moved_html( array $cards ) {
 	$meta  = (string) ( $cards[3]['meta_html'] ?? '' );
-	$moved = function_exists( 'snt_settings_ai_moved_text' )
-		? '<p class="snt-hint">' . \snt_kit_esc( \snt_settings_ai_moved_text( 'doors' ) ) . ' ' . \snt_kit_go( __( 'Settings › AI', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'ai', 'current' => 'ai' ) ) . '.</p>'
-		: '';
+	$moved = '<p class="snt-hint">' . \snt_kit_esc( \snt_settings_ai_moved_text( 'doors' ) ) . ' ' . \snt_kit_go( __( 'Settings › AI', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'ai', 'current' => 'ai' ) ) . '.</p>';
 	return ( '' !== $meta ? \snt_kit_section( __( 'Remote door', 'signal-and-noise-tools' ), '<p class="snt-prose">' . $meta . '</p>', __( 'Whether this site answers the Cloudflare Worker', 'signal-and-noise-tools' ) ) : '' ) . $moved;
 }
 

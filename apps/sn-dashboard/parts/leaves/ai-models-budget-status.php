@@ -88,8 +88,5 @@ function models_budget_cap_chip( array $d ) {
  * @return string
  */
 function models_budget_reads_html() {
-	if ( ! function_exists( '\\sn_ai_models_status_line' ) || ! function_exists( '\\sn_ai_prices_status_line' ) ) {
-		return '';
-	}
 	return '<p class="snt-hint">' . \snt_kit_esc( \sn_ai_models_status_line() . ' ' . \sn_ai_prices_status_line() ) . '</p>';
 }

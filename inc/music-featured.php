@@ -139,16 +139,12 @@ function sn_music_featured_from_entry( $entry ) {
  * playable Spotify album is the newest release — a sensible zero-touch hero.
  *
  * Opt-out / override via the `sn_music_featured_autoderive` filter (default true).
- * Standalone-safe: store function absent / empty / no playable entry → array()
- * (no hero, no fatal).
+ * An empty store or no playable entry → array() (no hero).
  *
  * @return array The derived featured config (auto-flagged), or array().
  */
 function sn_music_featured_derive() {
 	if ( ! apply_filters( 'sn_music_featured_autoderive', true ) ) {
-		return array();
-	}
-	if ( ! function_exists( 'sn_discography_get' ) ) {
 		return array();
 	}
 	$store   = sn_discography_get();

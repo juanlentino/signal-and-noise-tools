@@ -25,7 +25,7 @@ function sn_bot_signals_flagged_read( $days ) {
 	$days = (int) $days;
 	$from = sn_analytics_trailing_from( $days );
 	$now  = gmdate( 'Y-m-d H:i:s', sn_analytics_clock() );
-	$tz   = function_exists( 'sn_analytics_site_tz_name' ) ? sn_analytics_site_tz_name() : '';
+	$tz   = sn_analytics_site_tz_name();
 	$main = sn_analytics_stitched_rows( static fn( $s, $r ) => sn_bot_signals_sql( $days, $s, $r ), $from, $now );
 	$det  = null === $main ? null : sn_analytics_stitched_rows( static fn( $s, $r ) => sn_bot_signals_flagged_details_sql( $days, $s, $r, $tz ), $from, $now );
 	$cnt  = null === $det ? null : sn_analytics_stitched_rows( static fn( $s, $r ) => sn_bot_signals_flagged_count_sql( $days, $s, $r ), $from, $now );
@@ -60,9 +60,6 @@ function snt_ability_bot_signals_flagged( $input = null ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$text = array( 'type' => 'string' );
 	$int  = array( 'type' => 'integer' );
 	$row  = array(

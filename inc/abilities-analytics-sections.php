@@ -62,9 +62,6 @@ function snt_metrics_vitals_output_schema() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$floor = ' Every row is named however small (no floor; floor is null and withheld {rows, views, visits} is always zero, kept for contract stability).';
 	$table = array(
 		'signal-noise/get-analytics-sources'   => array( 'Get traffic sources', 'snt_ability_get_analytics_sources', 'Referrer sources folded to labels, each with its category (search, ai, social, direct, other), views and visits.' . $floor ),

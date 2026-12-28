@@ -33,11 +33,9 @@ function sn_admin_render_provenance_section() {
 	$note_base  = '' !== $ledger_url ? $ledger_url . '/tree/main/notes/' : '';
 
 	// 1. First-glance hero: Worker / Genesis / Pending / Confirmed.
-	if ( function_exists( 'sn_admin_glance_grid' ) ) {
-		echo '<section aria-label="Provenance at a glance">';
-		sn_admin_glance_grid( sn_prov_admin_glance_cards( $sys ) );
-		echo '</section>';
-	}
+	echo '<section aria-label="Provenance at a glance">';
+	sn_admin_glance_grid( sn_prov_admin_glance_cards( $sys ) );
+	echo '</section>';
 
 	// 2. Two-column shell: the wide live Commits table in the main column, the
 	// compact System + Genesis readouts stacked in the rail. Between open() and
@@ -149,7 +147,7 @@ function sn_prov_admin_render_system_fieldset( array $sys ) {
 	// Deployed Worker version, from its /_sn/version endpoint (cached). Shown only
 	// when the Worker is configured; "unknown" when it can't be reached.
 	if ( ! empty( $sys['config']['worker_url'] ) ) {
-		$wver = function_exists( 'sn_prov_worker_version' ) ? sn_prov_worker_version() : '';
+		$wver = sn_prov_worker_version();
 		echo '<p class="sn-prov-worker-ver">' . esc_html__( 'Worker version', 'signal-and-noise-tools' ) . ' '
 			. ( '' !== $wver
 				? '<code>' . esc_html( $wver ) . '</code>'

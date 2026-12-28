@@ -216,19 +216,19 @@ function sn_prov_cred_register_route() {
  * Advertise the .json twin's credential from a Note's <head>.
  */
 function sn_prov_cred_head_link() {
-	if ( ! function_exists( 'is_singular' ) || ! is_singular( 'post' ) ) {
+	if ( ! is_singular( 'post' ) ) {
 		return;
 	}
 	$post_id = get_the_ID();
 	if ( ! $post_id || null === sn_prov_credential( (int) $post_id, null ) ) {
 		return; // no signed credential yet — nothing to advertise.
 	}
-	$uid = function_exists( 'sn_prov_note_uid' ) ? (string) sn_prov_note_uid( $post_id ) : '';
+	$uid = (string) sn_prov_note_uid( $post_id );
 	if ( '' === $uid ) {
 		return;
 	}
 	$ns  = defined( 'SN_REST_NAMESPACE' ) ? SN_REST_NAMESPACE : 'signal-noise/v1';
-	$url = function_exists( 'rest_url' ) ? rest_url( $ns . '/credential/' . rawurlencode( $uid ) ) : '';
+	$url = rest_url( $ns . '/credential/' . rawurlencode( $uid ) );
 	printf(
 		'<link rel="alternate" type="application/vc+ld+json" href="%s" title="Verifiable Credential">' . "\n",
 		esc_url( $url )
@@ -243,7 +243,7 @@ function sn_prov_cred_head_link() {
  * @return array<int,array<string,string>>
  */
 function sn_prov_cred_advertise_surface( $surfaces ) {
-	$home = function_exists( 'home_url' ) ? home_url() : '';
+	$home = home_url();
 	$ns   = defined( 'SN_REST_NAMESPACE' ) ? SN_REST_NAMESPACE : 'signal-noise/v1';
 	$surfaces[] = array(
 		'type'        => 'did-web',

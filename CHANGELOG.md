@@ -19,6 +19,8 @@ adds a bullet below. A release is a separate, deliberate act:
 - **The webmention inbox's limit counts the unverified claims that can still leave by themselves.** The other unverified claims no longer take a place, and claims that arrive at the same moment are counted one at a time. When it takes none, its 429 answer now reads "the citation inbox takes no new claim right now; try again later", and the answer is the same when the claims cannot be counted.
 - **A citing page is read as cURL hands it over, at most 512,000 bytes of it.** For these requests WordPress does not decode the page a second time.
 - **Integrity › Citations says of an empty list only that it was read and holds nothing.** It no longer says that nobody has sent a webmention.
+- **PHPStan analyzes `apps/` too.** A mistyped function or class name in a window's file fails the check, as it does in `inc/`.
+- **The code in `inc/` and `apps/` asks far less often whether a function exists.** 2,158 checks that always answered yes are gone: the function is in a file the plugin always loads, or in WordPress 7.2, the oldest version the plugin runs on. Another 45 stood around a function's own declaration, as if something else could declare it first, and nothing does. Nothing on the site or in the windows changes.
 
 ### Fixed
 - **The list of recent notes in the structured data of `/notes/` names only notes without a password.**

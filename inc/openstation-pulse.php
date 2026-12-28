@@ -89,7 +89,7 @@ function snt_pulse_request_kind( $kind ) {
  * @return bool
  */
 function snt_pulse_is_bot( $is_bot, $user_agent ) {
-	return (bool) $is_bot || ( function_exists( 'sn_rss_tracker_is_bot' ) && sn_rss_tracker_is_bot( (string) $user_agent ) );
+	return (bool) $is_bot || sn_rss_tracker_is_bot( (string) $user_agent );
 }
 
 /**
@@ -171,7 +171,7 @@ function snt_pulse_purge_failed( $confirmed, $send_last ) {
  * @return void
  */
 function snt_pulse_on_http( $response, $context, $class, $args, $url ) {
-	if ( 'response' !== $context || ! function_exists( 'sn_prov_worker_url' ) ) {
+	if ( 'response' !== $context ) {
 		return;
 	}
 	$hook = (string) sn_prov_worker_url();

@@ -30,12 +30,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function agent_tools_usage_html( $usage ) {
 	$hint = static fn( $text ) => '<p class="snt-hint">' . \snt_kit_esc( $text ) . '</p>';
-	if ( ! function_exists( 'sn_mcp_telemetry_usage' ) || ! function_exists( 'sn_admin_mcp_usage_rows' ) ) {
-		return $hint( __( 'Tool usage is not measured here: the MCP call log is not loaded on this site.', 'signal-and-noise-tools' ) );
-	}
 	if ( null === $usage ) {
 		return $hint(
-			function_exists( 'sn_mcp_telemetry_table_exists' ) && sn_mcp_telemetry_table_exists()
+			sn_mcp_telemetry_table_exists()
 				? __( 'The call log exists but could not be read: a database error, not an absence of calls. Nothing here should be treated as usage evidence.', 'signal-and-noise-tools' )
 				: __( 'The call log table is not installed yet. It is created on the first MCP call; until then there is no usage evidence either way.', 'signal-and-noise-tools' )
 		);

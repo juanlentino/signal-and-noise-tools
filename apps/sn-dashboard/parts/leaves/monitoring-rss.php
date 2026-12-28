@@ -37,12 +37,9 @@ require_once __DIR__ . '/monitoring-rss-setup.php'; // the status line and the S
  */
 function rss_state() {
 	return array(
-		'settings' => function_exists( 'sn_rss_tracker_settings' ) ? sn_rss_tracker_settings() : array(),
-		'stats'    => function_exists( 'sn_rss_tracker_window_stats_multi' ) ? sn_rss_tracker_window_stats_multi( array( 1, 7, 30 ) ) : array(
-			'most_recent' => null,
-			'windows'     => array(),
-		),
-		'recent'   => function_exists( 'sn_rss_tracker_recent' ) ? sn_rss_tracker_recent( 20 ) : array(),
+		'settings' => sn_rss_tracker_settings(),
+		'stats'    => sn_rss_tracker_window_stats_multi( array( 1, 7, 30 ) ),
+		'recent'   => sn_rss_tracker_recent( 20 ),
 	);
 }
 
@@ -53,11 +50,8 @@ function rss_state() {
  * @return string
  */
 function paint_monitoring_rss( array $ctx ) {
-	if ( function_exists( 'current_user_can' ) && ! current_user_can( 'manage_options' ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
 		return '';
-	}
-	if ( ! function_exists( 'sn_rss_tracker_settings' ) ) {
-		return \snt_kit_notice( 'warn', '<strong>' . \snt_kit_esc( __( 'RSS feed-request tracker not loaded.', 'signal-and-noise-tools' ) ) . '</strong>' );
 	}
 	$tab   = (string) ( $ctx['tab'] ?? 'monitoring' );
 	$state = rss_state();

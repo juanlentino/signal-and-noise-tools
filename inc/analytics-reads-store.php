@@ -38,9 +38,6 @@ function sn_analytics_reads_shift( $day, $n ) {
  * @return bool
  */
 function sn_analytics_reads_measure( $first, $end ) {
-	if ( ! function_exists( 'sn_analytics_stitched_rows' ) || ! function_exists( 'sn_analytics_rollup_class_select' ) ) {
-		return false;
-	}
 	$tz    = sn_analytics_site_tz_name();
 	$zone  = new DateTimeZone( '' !== $tz ? $tz : 'UTC' );
 	$utc   = static fn( $d ) => ( new DateTimeImmutable( $d . ' 00:00:00', $zone ) )->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );

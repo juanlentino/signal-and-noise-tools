@@ -63,7 +63,7 @@ function snt_alerts_is_real_page( $path ) {
  * @return array<string,mixed> The $in of snt_alerts_evaluate(), minus `sent`.
  */
 function snt_alerts_gather( $now ) {
-	$today = function_exists( 'sn_analytics_local_day' ) ? sn_analytics_local_day( $now ) : gmdate( 'Y-m-d', $now );
+	$today = sn_analytics_local_day( $now );
 	$back  = static fn( $days ) => gmdate( 'Y-m-d', strtotime( $today . ' UTC' ) - $days * DAY_IN_SECONDS );
 	// The readers answer a failed query with the same empty array as a quiet
 	// day. Read as zero traffic, a failed history read drops every baseline to
@@ -77,7 +77,7 @@ function snt_alerts_gather( $now ) {
 	};
 	$sum    = static function ( $from, $to, $what ) use ( $check ) {
 		$out = array();
-		foreach ( function_exists( 'sn_analytics_daily_range' ) ? sn_analytics_daily_range( $from, $to, 'human' ) : array() as $r ) {
+		foreach ( sn_analytics_daily_range( $from, $to, 'human' ) as $r ) {
 			$out[ $r['path'] ] = ( $out[ $r['path'] ] ?? 0 ) + (int) $r['views'];
 		}
 		$check( $what );
@@ -93,17 +93,17 @@ function snt_alerts_gather( $now ) {
 		// 100 is above the 50 path groups the edge query stores per day, so
 		// nothing is cut HERE before the junk and real-page filters run. A day
 		// that stored all 50 may have lost a quieter real page upstream: named.
-		$rows = function_exists( 'sn_edge_top_dim' ) ? sn_edge_top_dim( 'err_path', $day, $day, 100 ) : array();
+		$rows = sn_edge_top_dim( 'err_path', $day, $day, 100 );
 		$check( 'edge 5xx ' . $day );
 		foreach ( $rows as $r ) {
 			$errors[ $day ][ $r['value'] ] = (int) $r['requests'];
 		}
 		// Who asked, per path: the line counts visitors only. A day stored
 		// before err_path_asker existed keeps every error, and the mail says so.
-		$asker  = function_exists( 'sn_edge_top_dim' ) ? sn_edge_top_dim( 'err_path_asker', $day, $day, 300 ) : array();
+		$asker  = sn_edge_top_dim( 'err_path_asker', $day, $day, 300 );
 		$check( 'edge 5xx by asker ' . $day );
 		$status = array();
-		if ( ! $asker && $rows && function_exists( 'sn_edge_top_dim' ) ) {
+		if ( ! $asker && $rows ) {
 			$status = sn_edge_top_dim( 'err_path_status', $day, $day, 300 );
 			$check( 'edge 5xx by status ' . $day ); // only when read: a skipped read must not repeat the last one's error.
 		}
@@ -128,8 +128,8 @@ function snt_alerts_gather( $now ) {
 		'history'  => $history,
 		'errors'   => $errors,
 		'error_detail' => $detail,
-		'cache'    => function_exists( 'sn_cf_purge_failure' ) ? sn_cf_purge_failure() : null,
-		'excluded' => function_exists( 'sn_analytics_is_excluded_path' ) ? 'sn_analytics_is_excluded_path' : null,
+		'cache'    => sn_cf_purge_failure(),
+		'excluded' => 'sn_analytics_is_excluded_path',
 		'real'     => 'snt_alerts_is_real_page',
 	);
 }
@@ -163,14 +163,12 @@ function snt_alerts_run( $now = null ) {
 			$spike   = (bool) array_filter( $alerts, static fn( $a ) => ! in_array( $a['kind'], array( 'break', 'cache', 'hn_new', 'hn_front' ), true ) );
 			// null is the reader's failed-read verdict: kept, so the mail says
 			// "could not be read", never "none stored".
-			$sources = $spike && function_exists( 'sn_analytics_top_sources' ) ? sn_analytics_top_sources( $in['today'], $in['today'], 'human', 5 ) : array();
+			$sources = $spike ? sn_analytics_top_sources( $in['today'], $in['today'], 'human', 5 ) : array();
 			$last['sources'] = null === $sources ? 'read failed' : 'read';
 			$where   = function_exists( 'snt_analytics_page_url' ) ? snt_analytics_page_url() : admin_url();
 			$mail    = snt_alerts_compose( $alerts, $sources, (string) wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), $where );
 			// 20.9.0: the same headline for the open app, mailed or not.
-			if ( function_exists( 'snt_alerts_notice_build' ) ) {
-				snt_alerts_notice_store( snt_alerts_notice_build( $alerts, $mail[0], $mail[1], $now ) );
-			}
+			snt_alerts_notice_store( snt_alerts_notice_build( $alerts, $mail[0], $mail[1], $now ) );
 			if ( '' === $email || ! is_email( $email ) ) {
 				$last['error'] = 'admin_email missing or invalid';
 			} elseif ( sn_mail_send_text( $email, $mail[0], $mail[1] ) ) { // HTML plus this text (inc/mail-send.php).
@@ -188,11 +186,9 @@ function snt_alerts_run( $now = null ) {
 
 /** Keep the hourly evaluation scheduled. */
 function snt_alerts_schedule() {
-	if ( function_exists( 'wp_next_scheduled' ) && ! wp_next_scheduled( SNT_ALERTS_HOOK ) ) {
+	if ( ! wp_next_scheduled( SNT_ALERTS_HOOK ) ) {
 		wp_schedule_event( time() + 10 * MINUTE_IN_SECONDS, 'hourly', SNT_ALERTS_HOOK );
 	}
 }
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'init', 'snt_alerts_schedule' );
-	add_action( SNT_ALERTS_HOOK, 'snt_alerts_run', 10, 0 );
-}
+add_action( 'init', 'snt_alerts_schedule' );
+add_action( SNT_ALERTS_HOOK, 'snt_alerts_run', 10, 0 );

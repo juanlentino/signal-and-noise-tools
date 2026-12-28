@@ -40,7 +40,7 @@ function snt_arows_shape_unmatched( array $rows, array $q, array $real, callable
 		$stored = (string) ( $r['path'] ?? '' );
 		// The default answer's test (snt_arows_clean()), so the rows' views sum to its "(unmatched)" row.
 		$canon = sn_analytics_canonical_path( (string) strtok( strtok( $stored, '?' ), '#' ) );
-		if ( function_exists( 'sn_path_is_served' ) ? sn_path_is_served( $canon, $real ) : isset( $real[ $canon ] ) ) {
+		if ( sn_path_is_served( $canon, $real ) ) {
 			continue;
 		}
 		$c           = snt_unmatched_clean_path( $stored );
@@ -79,14 +79,14 @@ function snt_arows_shape_unmatched( array $rows, array $q, array $real, callable
  * @return array{rows:array,row_count:int,truncated:bool}
  */
 function snt_arows_unmatched( array $rows, array $q ) {
-	$candidates = function_exists( 'sn_404_published_paths' ) ? sn_404_published_paths() : array();
+	$candidates = sn_404_published_paths();
 	return snt_arows_shape_unmatched(
 		$rows,
 		$q,
 		snt_arows_real_paths(),
-		static fn( $c ) => function_exists( 'sn_404_suggest_target' ) ? sn_404_suggest_target( $c, $candidates ) : '',
-		static fn( $c ) => function_exists( 'sn_404_should_capture' ) && ! sn_404_should_capture( $c ),
-		function_exists( 'sn_404_log_all' ) ? sn_404_log_all() : array()
+		static fn( $c ) => sn_404_suggest_target( $c, $candidates ),
+		static fn( $c ) => ! sn_404_should_capture( $c ),
+		sn_404_log_all()
 	);
 }
 

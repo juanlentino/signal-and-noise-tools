@@ -11,8 +11,7 @@
  * is not good (danger for critical, warning otherwise), else as the hint
  * line. One derivation, exactly the reads the abilities and the Site Health
  * rows make; nothing is computed here. The two boxes are of a height, so
- * they share one os-grid row under the sensor hero; a side whose module
- * is absent leaves the other at full width (absent is not zero).
+ * they share one os-grid row under the sensor hero.
  *
  * @package SignalNoiseTools
  * @since 17.4.4
@@ -25,14 +24,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The "Crawler-family drift" box, or '' when the module is absent.
+ * The "Crawler-family drift" box.
  *
  * @return string
  */
 function machine_readers_drift_html() {
-	if ( ! function_exists( 'sn_family_drift_report' ) || ! function_exists( 'sn_family_drift_health' ) ) {
-		return '';
-	}
 	$v = \sn_family_drift_health( \sn_family_drift_report(), time() );
 	return \snt_kit_section(
 		__( 'Crawler-family drift', 'signal-and-noise-tools' ),
@@ -42,16 +38,13 @@ function machine_readers_drift_html() {
 }
 
 /**
- * The "Reader behavior" box, or '' when the module is absent.
+ * The "Reader behavior" box.
  *
  * @return string
  */
 function machine_readers_anomalies_html() {
-	if ( ! function_exists( 'snt_ml_reader_anomalies_health' ) ) {
-		return '';
-	}
 	// ponytail: snt_ml_reader_anomalies() runs the per-family series over the same 30-day sensor read the hero already made (the transient when it succeeded, snt_mr_fetch()'s per-request memo when it did not); the ceiling is the eligible-family count, as on Site Health.
-	$report = function_exists( 'snt_ml_reader_anomalies' ) ? \snt_ml_reader_anomalies() : null;
+	$report = \snt_ml_reader_anomalies();
 	$v      = \snt_ml_reader_anomalies_health( $report );
 	return \snt_kit_section(
 		__( 'Reader behavior', 'signal-and-noise-tools' ),
@@ -61,7 +54,7 @@ function machine_readers_anomalies_html() {
 }
 
 /**
- * The two verdict boxes on one row, or the one that paints at full width.
+ * The two verdict boxes on one row.
  *
  * @return string
  */

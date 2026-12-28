@@ -188,7 +188,7 @@ function sn_cf_posture_from( array $settings_res, array $dnssec_res, array $rule
  * @return array<string,mixed> The stored record.
  */
 function sn_cf_posture_refresh() {
-	if ( ! function_exists( 'sn_cf_is_configured' ) || ! sn_cf_is_configured() ) {
+	if ( ! sn_cf_is_configured() ) {
 		$record = array( 'fetched_at' => time(), 'configured' => false, 'settings' => null, 'dnssec' => null, 'rules' => null );
 		update_option( SN_CF_POSTURE_OPT, $record, false );
 		return $record;

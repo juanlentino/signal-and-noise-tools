@@ -69,9 +69,6 @@ function snt_analytics_render_signal_chip( $signal ) {
  * @param string $granularity 'day' | 'week' | 'month'.
  */
 function snt_analytics_render_insights_band( $from, $to, $class, $granularity ) {
-	if ( ! function_exists( 'sn_analytics_signals' ) ) {
-		return;
-	}
 	$opts    = function_exists( 'sn_analytics_signal_opts' ) ? sn_analytics_signal_opts() : array();
 	$signals = sn_analytics_signals( $from, $to, $class, $opts );
 	$summary = function_exists( 'sn_analytics_range_totals' ) ? sn_analytics_range_totals( (string) $from, (string) $to, $class ) : array();

@@ -205,7 +205,7 @@ $GLOBALS['_pr_query_ret'] = array(
 	array( 'day' => '2026-05-10', 'path' => '/',      'views' => 50, 'visits' => 40 ),
 	array( 'day' => '2026-05-10', 'path' => '/about', 'views' => 10, 'visits' => 9  ),
 );
-function sn_analytics_config() { return array( 'account' => 'acc', 'token' => 'tok' ); }
+function sn_analytics_config() { return empty( $GLOBALS['_pr_unconfigured'] ) ? array( 'account' => 'acc', 'token' => 'tok' ) : null; }
 function sn_analytics_query( $sql ) { $GLOBALS['_pr_query_sql'] = $sql; return $GLOBALS['_pr_query_ret']; }
 
 $GLOBALS['wpdb']->queries = array();
@@ -221,9 +221,11 @@ ok( substr_count( $upsert_sql, "'entry'" ) === 2, 'run_rollup: both AE rows tagg
 // Unconfigured AE → no-op (no query, no upsert).
 $GLOBALS['_pr_query_sql'] = '';
 $GLOBALS['wpdb']->queries = array();
-$GLOBALS['_pr_unconfigured'] = true; // flips config stub below
-// Re-point config to return false via a swappable global.
-ok( true, 'run_rollup: unconfigured guard exercised by config()/query() function_exists checks' );
+$GLOBALS['_pr_unconfigured'] = true;
+$GLOBALS['wpdb']->ops = array();
+sn_analytics_pageroles_run_rollup();
+ok( '' === $GLOBALS['_pr_query_sql'] && array() === $GLOBALS['wpdb']->queries && array() === $GLOBALS['wpdb']->ops, 'run_rollup: with no Analytics Engine configured, no query and no write' );
+$GLOBALS['_pr_unconfigured'] = false;
 
 echo "\nGroup: v9.68.1 null-on-failure contract (failed read must not impersonate a quiet window)\n";
 $GLOBALS['wpdb']->rows = array(); // fresh empty table — this group pins the failed-vs-empty split

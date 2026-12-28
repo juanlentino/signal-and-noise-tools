@@ -28,12 +28,12 @@ const SN_BING_TOP_QUERIES = 25;
 
 /** The key, from the keyring; '' when none. */
 function sn_bing_key() {
-	return function_exists( 'sn_credential' ) ? (string) sn_credential( 'bing_webmaster_key' ) : '';
+	return (string) sn_credential( 'bing_webmaster_key' );
 }
 
 /** The site as Bing names it: the home URL with its trailing slash. */
 function sn_bing_site_url() {
-	return function_exists( 'home_url' ) ? trailingslashit( home_url( '/' ) ) : '';
+	return trailingslashit( home_url( '/' ) );
 }
 
 /** Readiness: a key is stored. The sync keeps its schedule equal to this. */

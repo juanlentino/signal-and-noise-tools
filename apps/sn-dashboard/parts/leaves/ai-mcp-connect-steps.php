@@ -24,9 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function mcp_connect_owner_steps_html( array $state = array() ) {
-	$native_url  = (string) ( $state['read_url'] ?? ( ( function_exists( 'rest_url' ) && function_exists( 'sn_mcp_namespace' ) ) ? rest_url( sn_mcp_namespace() . '/mcp' ) : '' ) );
+	$native_url  = (string) ( $state['read_url'] ?? rest_url( sn_mcp_namespace() . '/mcp' ) );
 	$rw_url      = (string) ( $state['rw_url'] ?? '' );
-	$profile_url = function_exists( 'get_edit_profile_url' ) ? get_edit_profile_url() . '#application-passwords-section' : '';
+	$profile_url = get_edit_profile_url() . '#application-passwords-section';
 
 	$lead = '<p class="snt-prose">' . sprintf( /* translators: %s: a door to the Application Passwords section. */ \snt_kit_esc( __( 'Create an %s under your own WordPress user. MCP clients authenticate as you, over Basic auth, never with your normal password.', 'signal-and-noise-tools' ) ), \snt_kit_door( __( 'Application Password', 'signal-and-noise-tools' ), $profile_url ) )
 		. ' ' . \snt_kit_esc( __( 'Use the read door’s address for a client that only reads, and the write door’s for one you trust to change things.', 'signal-and-noise-tools' ) ) . '</p>';
@@ -68,7 +68,7 @@ function mcp_connect_owner_steps_html( array $state = array() ) {
 	// client. Closed, it says what is inside; it opens itself while this user
 	// has no Application Password, because then nothing can have connected.
 	$summary = __( 'Claude Code, the Claude desktop app, or any client through @automattic/mcp-wordpress-remote, with both door addresses', 'signal-and-noise-tools' );
-	$none    = class_exists( 'WP_Application_Passwords' ) && function_exists( 'get_current_user_id' ) && array() === (array) \WP_Application_Passwords::get_user_application_passwords( get_current_user_id() );
+	$none    = array() === (array) \WP_Application_Passwords::get_user_application_passwords( get_current_user_id() );
 	return \snt_kit_fold( __( 'Connect a client', 'signal-and-noise-tools' ), $summary, $body, $none );
 }
 

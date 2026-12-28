@@ -47,7 +47,7 @@ function snt_nsm_zenodo_with_site( array $sum, array $site_dois ) {
  * @return string[]
  */
 function snt_nsm_zenodo_site_dois() {
-	if ( ! function_exists( 'sn_zenodo_doi_for' ) || ! defined( 'SN_ZENODO_DOI_META' ) ) {
+	if ( ! defined( 'SN_ZENODO_DOI_META' ) ) {
 		return array();
 	}
 	$ids  = get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'meta_key' => SN_ZENODO_DOI_META, 'fields' => 'ids', 'numberposts' => -1, 'no_found_rows' => true ) );
@@ -172,7 +172,7 @@ add_filter( 'the_content', 'snt_prov_doi_append', 22 );
  * @param string $before The line before the change.
  */
 function snt_prov_doi_purge_if_changed( $before ) {
-	if ( $before !== snt_prov_doi_line() && defined( 'SN_PROVENANCE_SLUG' ) && function_exists( 'sn_cf_purge_urls' ) ) {
+	if ( $before !== snt_prov_doi_line() && defined( 'SN_PROVENANCE_SLUG' ) ) {
 		sn_cf_purge_urls( array( home_url( '/' . SN_PROVENANCE_SLUG . '/' ) ) );
 	}
 }

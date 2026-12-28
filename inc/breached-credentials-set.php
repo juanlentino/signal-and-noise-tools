@@ -99,9 +99,6 @@ function sn_hibp_set_time_decision( $result ) {
  * @param string $code sn_hibp_breached | sn_hibp_unavailable.
  */
 function sn_hibp_set_record( $code ) {
-	if ( ! function_exists( 'get_option' ) || ! function_exists( 'update_option' ) ) {
-		return;
-	}
 	$stats = get_option( SN_HIBP_SET_STATS_OPTION, array() );
 	$stats = is_array( $stats ) ? $stats : array();
 	if ( 'sn_hibp_breached' === $code ) {
@@ -121,7 +118,7 @@ function sn_hibp_set_record( $code ) {
  * @return array{breached_count:int,unavailable_count:int,last_breached_at:int,last_unavailable_at:int}
  */
 function sn_hibp_set_stats() {
-	$s = function_exists( 'get_option' ) ? get_option( SN_HIBP_SET_STATS_OPTION, array() ) : array();
+	$s = get_option( SN_HIBP_SET_STATS_OPTION, array() );
 	$s = is_array( $s ) ? $s : array();
 	return array(
 		'breached_count'      => (int) ( $s['breached_count'] ?? 0 ),
@@ -144,7 +141,7 @@ function sn_hibp_set_submitted_password() {
 	if ( ! isset( $_POST['pass1'] ) || ! is_string( $_POST['pass1'] ) ) {
 		return '';
 	}
-	return function_exists( 'wp_unslash' ) ? (string) wp_unslash( $_POST['pass1'] ) : (string) $_POST['pass1'];
+	return (string) wp_unslash( $_POST['pass1'] );
 	// phpcs:enable
 }
 
@@ -159,8 +156,8 @@ function sn_hibp_set_time_guard( $errors, $password ) {
 	if ( sn_hibp_set_disabled() || '' === $password ) {
 		return false;
 	}
-	if ( ! function_exists( 'sn_hibp_check_password' ) || ! is_object( $errors ) || ! method_exists( $errors, 'add' ) ) {
-		return false; // No client loaded: nothing to decide with. (The client file is required before this one.)
+	if ( ! is_object( $errors ) || ! method_exists( $errors, 'add' ) ) {
+		return false; // No errors object to add to.
 	}
 	$decision = sn_hibp_set_time_decision( sn_hibp_check_password( $password ) );
 	if ( null === $decision ) {

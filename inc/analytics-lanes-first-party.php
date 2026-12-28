@@ -75,7 +75,7 @@ function sn_lanes_first_party( array $rows, $from, $to ) {
  * @return array|null
  */
 function sn_lanes_first_party_figure( $from, $to ) {
-	return function_exists( 'sn_lanes_read_rows' ) ? sn_lanes_first_party( sn_lanes_read_rows( $from, $to ), $from, $to ) : null;
+	return sn_lanes_first_party( sn_lanes_read_rows( $from, $to ), $from, $to );
 }
 
 /**

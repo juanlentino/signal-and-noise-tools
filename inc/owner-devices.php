@@ -63,7 +63,7 @@ function sn_owner_this_device( $now ) {
  * @return bool
  */
 function sn_owner_dev_cookie_allowed() {
-	if ( function_exists( 'is_admin' ) && is_admin() ) {
+	if ( is_admin() ) {
 		return true;
 	}
 	$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_key( wp_unslash( (string) $_SERVER['REQUEST_METHOD'] ) ) ) : '';
@@ -129,7 +129,7 @@ function sn_owner_device_enroll( $label, $now ) {
 	$done = sn_owner_devices_locked( static function () use ( $key, $label, $now ) {
 		$id = bin2hex( random_bytes( 8 ) );
 		// Unconfirmed until the marker comes back on a wp-admin request (renewal).
-		$row    = array( 'id' => $id, 'label' => function_exists( 'mb_substr' ) ? mb_substr( $label, 0, SN_OWNER_LABEL_MAX ) : substr( $label, 0, SN_OWNER_LABEL_MAX ), 'enrolled' => (int) $now, 'last_seen' => (int) $now, 'confirmed' => false );
+		$row    = array( 'id' => $id, 'label' => mb_substr( $label, 0, SN_OWNER_LABEL_MAX ), 'enrolled' => (int) $now, 'last_seen' => (int) $now, 'confirmed' => false );
 		$stored = sn_owner_devices_change( static function ( array $devices ) use ( $row ) {
 			$devices[] = $row;
 			return $devices;
@@ -271,7 +271,7 @@ function sn_owner_device_renew( $now ) {
  * @return string
  */
 function sn_owner_local_day( $ts ) {
-	return function_exists( 'wp_date' ) ? (string) wp_date( 'Ymd', (int) $ts ) : gmdate( 'Ymd', (int) $ts );
+	return (string) wp_date( 'Ymd', (int) $ts );
 }
 
 /** admin_init only: wp-admin requests, never a front-end render. */

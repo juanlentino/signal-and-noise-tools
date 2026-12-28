@@ -51,10 +51,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array|null PropertyValue node, or null when unsigned.
  */
 function sn_prov_machine_pointers_identifier( $post_id ) {
-	if ( ! function_exists( 'sn_prov_note_uid' ) ) {
-		return null;
-	}
-	if ( function_exists( 'sn_prov_subject_kind' ) && '' === (string) sn_prov_subject_kind( get_post( (int) $post_id ) ) ) {
+	if ( '' === (string) sn_prov_subject_kind( get_post( (int) $post_id ) ) ) {
 		return null; // v13.69.1: not a subject — never mint a UID for something nobody opted in.
 	}
 	$uid = (string) sn_prov_note_uid( (int) $post_id );
@@ -76,11 +73,8 @@ function sn_prov_machine_pointers_identifier( $post_id ) {
  * @return array|null
  */
 function sn_prov_machine_pointers_manifest( $post_id ) {
-	if ( ! function_exists( 'sn_prov_note_uid' ) || ! function_exists( 'sn_prov_view_data' ) || ! function_exists( 'sn_prov_verify_endpoints' ) ) {
-		return null;
-	}
 	$post_id = (int) $post_id;
-	$kind    = function_exists( 'sn_prov_subject_kind' ) ? (string) sn_prov_subject_kind( get_post( $post_id ) ) : '';
+	$kind    = (string) sn_prov_subject_kind( get_post( $post_id ) );
 	if ( '' === $kind ) {
 		return null; // v13.69.1: not a subject — never mint a UID for something nobody opted in.
 	}
@@ -154,7 +148,7 @@ function sn_prov_machine_pointers_manifest( $post_id ) {
  * Emit the manifest on signed singular subjects (wp_head).
  */
 function sn_prov_machine_pointers_emit() {
-	if ( ! function_exists( 'is_singular' ) || ! is_singular() ) {
+	if ( ! is_singular() ) {
 		return;
 	}
 	$post_id = (int) get_the_ID();

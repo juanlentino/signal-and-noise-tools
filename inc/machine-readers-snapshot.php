@@ -58,9 +58,6 @@ const SN_MR_SNAPSHOT_STALE_AFTER = 6 * HOUR_IN_SECONDS;
  * rather than activation so an already-installed site self-heals a lost event.
  */
 function snt_mr_snapshot_schedule() {
-	if ( ! function_exists( 'wp_next_scheduled' ) || ! function_exists( 'wp_schedule_event' ) ) {
-		return;
-	}
 	if ( ! wp_next_scheduled( SN_MR_SNAPSHOT_HOOK ) ) {
 		wp_schedule_event( time() + HOUR_IN_SECONDS, 'hourly', SN_MR_SNAPSHOT_HOOK );
 	}
@@ -179,7 +176,7 @@ function snt_mr_snapshot_refresh() {
  * @return array<string,int>|null label => visits, or null when unmeasurable.
  */
 function snt_mr_snapshot_capture_referrals( $days ) {
-	if ( ! function_exists( 'sn_analytics_top_sources' ) || ! function_exists( 'snt_mr_ai_source_labels' ) ) {
+	if ( ! function_exists( 'snt_mr_ai_source_labels' ) ) {
 		return null;
 	}
 	$days = max( 1, (int) $days );

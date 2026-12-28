@@ -33,7 +33,7 @@ add_action( 'sn_admin_webhooks_tab', 'sn_webhooks_render_admin_tab' );
 function sn_webhooks_uptime_box() {
 	$rows = array();
 	$ring = function_exists( 'sn_keyring' ) ? sn_keyring() : array();
-	if ( isset( $ring['betterstack_token'] ) && function_exists( 'sn_keyring_source' ) && function_exists( 'sn_keyring_source_text' ) ) {
+	if ( isset( $ring['betterstack_token'] ) ) {
 		$src    = sn_keyring_source( 'betterstack_token' );
 		$rows[] = array( 'label' => (string) $ring['betterstack_token']['label'], 'value' => sn_keyring_source_text( $src, $ring['betterstack_token'] ), 'unset' => '' === $src );
 	}

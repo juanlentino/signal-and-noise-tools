@@ -123,7 +123,7 @@ function sn_hibp_on_authenticate( $user, $username = '', $password = '' ) {
 	if ( sn_hibp_login_disabled() || ! ( $user instanceof WP_User ) || '' === (string) $password ) {
 		return $user;
 	}
-	if ( ! function_exists( 'sn_hibp_check_password' ) || ! function_exists( 'wp_check_password' ) || ! function_exists( 'get_user_meta' ) ) {
+	if ( ! function_exists( 'wp_check_password' ) ) {
 		return $user;
 	}
 	$stored = (string) ( $user->user_pass ?? '' );
@@ -133,7 +133,7 @@ function sn_hibp_on_authenticate( $user, $username = '', $password = '' ) {
 
 	$digest  = sn_hibp_login_digest( $stored );
 	$memo    = get_user_meta( (int) $user->ID, SN_HIBP_LOGIN_MEMO_META, true );
-	$backoff = function_exists( 'get_transient' ) ? (bool) get_transient( SN_HIBP_LOGIN_BACKOFF_KEY ) : false;
+	$backoff = (bool) get_transient( SN_HIBP_LOGIN_BACKOFF_KEY );
 	if ( ! sn_hibp_login_should_check( is_array( $memo ) ? $memo : null, $digest, $backoff ) ) {
 		return $user;
 	}
@@ -143,14 +143,10 @@ function sn_hibp_on_authenticate( $user, $username = '', $password = '' ) {
 	if ( null === $record ) {
 		// Fail-OPEN, silently — and back off site-wide so an outage costs one
 		// round-trip per window, not one per login.
-		if ( function_exists( 'set_transient' ) ) {
-			set_transient( SN_HIBP_LOGIN_BACKOFF_KEY, 1, SN_HIBP_LOGIN_BACKOFF_SECS );
-		}
+		set_transient( SN_HIBP_LOGIN_BACKOFF_KEY, 1, SN_HIBP_LOGIN_BACKOFF_SECS );
 		return $user;
 	}
-	if ( function_exists( 'update_user_meta' ) ) {
-		update_user_meta( (int) $user->ID, SN_HIBP_LOGIN_MEMO_META, $record );
-	}
+	update_user_meta( (int) $user->ID, SN_HIBP_LOGIN_MEMO_META, $record );
 	return $user;
 }
 
@@ -161,9 +157,6 @@ function sn_hibp_on_authenticate( $user, $username = '', $password = '' ) {
  * @return array{digest:string,verdict:string,count:int,checked_at:int}|null null = never checked for the current password.
  */
 function sn_hibp_login_memo( $user_id ) {
-	if ( ! function_exists( 'get_user_meta' ) ) {
-		return null;
-	}
 	$memo = get_user_meta( (int) $user_id, SN_HIBP_LOGIN_MEMO_META, true );
 	return is_array( $memo ) && isset( $memo['verdict'] ) ? $memo : null;
 }
@@ -190,10 +183,7 @@ function sn_hibp_login_notice_html( $memo, $profile_url, $link_html = '' ) {
 
 /** admin_notices: only the user whose password it is ever sees it. */
 function sn_hibp_login_admin_notice() {
-	if ( ! function_exists( 'get_current_user_id' ) ) {
-		return;
-	}
-	$html = sn_hibp_login_notice_html( sn_hibp_login_memo( (int) get_current_user_id() ), function_exists( 'get_edit_profile_url' ) ? get_edit_profile_url() . '#password' : '' );
+	$html = sn_hibp_login_notice_html( sn_hibp_login_memo( (int) get_current_user_id() ), get_edit_profile_url() . '#password' );
 	if ( '' === $html ) {
 		return;
 	}

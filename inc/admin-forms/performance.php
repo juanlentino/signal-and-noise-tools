@@ -61,9 +61,7 @@ function sn_admin_render_performance_section() {
 	echo '<div><p class="sn-status-box-title">' . esc_html( $copy['state'] ) . '.</p></div>';
 	echo '<span class="sn-pill' . ( $spec_enabled ? ' sn-pill--ok' : '' ) . '">' . esc_html( $copy['pill'] ) . '</span>';
 	echo '</div>';
-	if ( function_exists( 'snt_settings_front_end_moved_line' ) ) {
-		snt_settings_front_end_moved_line();
-	}
+	snt_settings_front_end_moved_line();
 	echo '</div>'; // .sn-fieldset
 
 	// ── Rail: the profile in effect + exclusions + browser-support reference. ──

@@ -65,7 +65,7 @@ function snt_arows_plan( array $q, $from, $today ) {
 		return 'sessions'; // the sessions engine, over the same Analytics Engine days (inc/analytics-rows-sessions.php).
 	}
 	// Only the second generation stores the lane; while it is not verified the legacy dataset answers whole and would read every view as (unknown).
-	if ( in_array( 'resume_lane', $q['dims'], true ) && function_exists( 'sn_analytics_v2_clean_from' ) && '' === sn_analytics_v2_clean_from() ) {
+	if ( in_array( 'resume_lane', $q['dims'], true ) && '' === sn_analytics_v2_clean_from() ) {
 		return new WP_Error( 'ability_invalid_input', 'resume_lane is stored in the second-generation dataset only, which does not answer reads right now (not verified); ask again once it does.', array( 'status' => 400 ) );
 	}
 	if ( null !== $q['path'] && ! preg_match( '#^/[A-Za-z0-9/._~%@!$&()*+,;=:-]*$#', $q['path'] ) ) {
@@ -82,7 +82,7 @@ function snt_arows_plan( array $q, $from, $today ) {
  * @return array{0:string,1:string}
  */
 function snt_arows_utc_bounds( $from, $to ) {
-	$tz  = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+	$tz  = wp_timezone();
 	$utc = new DateTimeZone( 'UTC' );
 	return array(
 		( new DateTimeImmutable( $from . ' 00:00:00', $tz ) )->setTimezone( $utc )->format( 'Y-m-d H:i:s' ),
@@ -147,7 +147,7 @@ function snt_arows_events_sql( array $q, $lo, $hi, $tz, $pv_only, $source = '', 
  */
 function snt_arows_events_fetch( array $q, $from, $to ) {
 	list( $lo, $hi ) = snt_arows_utc_bounds( $from, $to );
-	$tz   = function_exists( 'sn_analytics_site_tz_name' ) ? sn_analytics_site_tz_name() : '';
+	$tz   = sn_analytics_site_tz_name();
 	$read = static fn( $pv ) => sn_analytics_stitched_rows( static fn( $s, $r ) => snt_arows_events_sql( $q, $lo, $hi, $tz, $pv, $s, $r ), substr( $lo, 0, 10 ), $hi );
 	$main = $read( false );
 	$pvs  = null === $main ? null : $read( true );

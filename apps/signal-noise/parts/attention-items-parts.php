@@ -147,9 +147,7 @@ function attention_ack( $key, $stamp ) {
 	}
 	$acks = array_intersect_key( $acks, $live );
 	$acks[ (string) $key ] = (string) $stamp;
-	if ( function_exists( 'update_option' ) ) {
-		update_option( ATTENTION_ACK_OPT, $acks, false );
-	}
+	update_option( ATTENTION_ACK_OPT, $acks, false );
 }
 
 /**
@@ -193,7 +191,7 @@ function attention_visible_rows() {
 			continue;
 		}
 		$requires = (string) ( $row['requires'] ?? '' );
-		if ( '' !== $requires && ! ( function_exists( 'current_user_can' ) && current_user_can( $requires ) ) ) {
+		if ( '' !== $requires && ! current_user_can( $requires ) ) {
 			continue;
 		}
 		// Acknowledged at this stamp: solved until the fact moves (v14.5.0).

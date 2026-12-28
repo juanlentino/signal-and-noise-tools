@@ -112,7 +112,7 @@ function sn_seo_image_dimensions( $url ) {
  */
 function sn_seo_is_tag_view() {
 	return ( function_exists( 'sn_notes_is_tags_request' ) && sn_notes_is_tags_request() )
-		|| ( function_exists( 'is_tag' ) && is_tag() );
+		|| is_tag();
 }
 
 /**
@@ -143,7 +143,7 @@ add_action( 'wp_head', function() {
 	list( $title, $description, $url ) = sn_seo_meta_for_current_view();
 	// The tag views leave the view title empty so WordPress (or the theme, for
 	// /notes/tags/) owns the <title>; the card takes that same title.
-	if ( ! $title && sn_seo_is_tag_view() && function_exists( 'wp_get_document_title' ) ) {
+	if ( ! $title && sn_seo_is_tag_view() ) {
 		$title = (string) wp_get_document_title();
 	}
 	if ( ! $title && ! $description ) {
@@ -235,7 +235,7 @@ function sn_seo_article_meta( $post ) {
 	// 2026-10-24: the same clock as the JSON-LD dateModified and the sitemap
 	// lastmod (the provenance commit, else post_modified). post_modified alone
 	// is untouched by a scheduled publish, so it read days BEFORE published.
-	$modified  = function_exists( 'sn_schema_date_modified' ) ? sn_schema_date_modified( $post ) : get_post_modified_time( 'c', true, $post );
+	$modified  = sn_schema_date_modified( $post );
 	if ( $published ) {
 		echo '<meta property="article:published_time" content="' . esc_attr( $published ) . '">' . "\n";
 	}

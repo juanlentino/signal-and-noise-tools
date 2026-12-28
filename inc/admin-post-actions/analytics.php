@@ -62,9 +62,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string Flash code.
  */
 function sn_handle_analytics_collector_save( $post ) {
-	if ( ! function_exists( 'sn_rss_tracker_settings' ) ) {
-		return 'analytics_collector_failed';
-	}
 	$url = isset( $post['sn_an_collector_url'] ) ? esc_url_raw( wp_unslash( $post['sn_an_collector_url'] ) ) : '';
 	if ( '' === $url ) {
 		return 'analytics_collector_invalid';
@@ -172,7 +169,7 @@ function sn_handle_analytics_exclude_save( $post ) {
  */
 function sn_handle_analytics_owner_device( $post ) {
 	$want = isset( $post['sn_owner_device'] ) ? sanitize_key( wp_unslash( $post['sn_owner_device'] ) ) : '';
-	if ( ! in_array( $want, array( 'mark', 'forget' ), true ) || ! function_exists( 'sn_owner_cookie_write' ) || ! sn_beacon_owner_current_user_excluded() ) {
+	if ( ! in_array( $want, array( 'mark', 'forget' ), true ) || ! sn_beacon_owner_current_user_excluded() ) {
 		return 'analytics_exclude_unchanged';
 	}
 	return null !== sn_owner_cookie_write( 'mark' === $want ? '1' : '0' ) ? 'analytics_exclude_saved' : 'analytics_exclude_unchanged';

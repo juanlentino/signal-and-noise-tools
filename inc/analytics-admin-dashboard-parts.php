@@ -187,7 +187,7 @@ function snt_analytics_render_dashboard() {
 	// its own dormant card here would just show an identical message under a
 	// different label — one generic gate for every tab keeps the empty state
 	// coherent while switching tabs pre-configuration.
-	if ( snt_analytics_view_needs_ae( $view ) && ( ! function_exists( 'sn_analytics_config' ) || ! sn_analytics_config() ) ) {
+	if ( snt_analytics_view_needs_ae( $view ) && ! sn_analytics_config() ) {
 		snt_analytics_render_view_tabs( $view, $range, $class, $from, $to );
 		snt_analytics_render_empty();
 		return;
@@ -215,8 +215,8 @@ function snt_analytics_render_dashboard() {
 
 	// The headline band (collapsed <details>) renders on shared-chrome,
 	// class-segmented views only: NOT on login-defense (owns chrome) and NOT
-	// on edge (not class-segmented). Guarded for partial installs.
-	if ( ! $owns_chrome && 'edge' !== $view && function_exists( 'snt_analytics_render_insights_band' ) ) {
+	// on edge (not class-segmented).
+	if ( ! $owns_chrome && 'edge' !== $view ) {
 		snt_analytics_render_insights_band( $from, $to, $class, $granularity );
 	}
 
@@ -227,7 +227,7 @@ function snt_analytics_render_dashboard() {
 	$totals = array();
 	if ( ! $owns_chrome ) {
 		$totals = snt_analytics_render_header_region( $view, $range, $class, $from, $to, $granularity, $compare );
-	} elseif ( 'login-defense' === $view && function_exists( 'sn_login_defense_render_header' ) ) {
+	} elseif ( 'login-defense' === $view ) {
 		// The chrome-owning view renders its OWN header (range + Overview +
 		// breakdown) below the shared tabs, in the same slot the pageview
 		// header occupies — the frame still matches (no tab-bar jump).

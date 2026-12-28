@@ -29,10 +29,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/sn-metrics', array(
 		'label'               => 'Batch-read readership metrics (consolidated)',
 		'description'         => 'One coherent answer to "how is the site being read?": a sectioned batch over the readership reads. analytics_summary (range totals with the honest-denominator semantics: prefer view_visit_ratio, engagement times are MILLISECONDS), analytics_events (top custom events), rss_stats (feed fetches; its own fixed 7d/30d windows), machine_readers, analytics_top_content (pages with visits, scroll, time, and Search Console impressions and position over search_window), 404_log, analytics_sources (labels with category), analytics_series (views and visits per day), analytics_geography (country), analytics_devices, analytics_journeys (entry and exit pages, human only), analytics_query (an allowlisted query: one or two dimensions, the second always day; see `query`), analytics_rows (counted rows by one to four of path, referrer, country, region, city, device, link_code, resume_lane, day and hour, the shape the remote door serves; see `rows`), analytics_fields (what analytics_rows accepts, before querying: every dimension and metric with its unit, meaning and store), analytics_sessions (sessions one by one, the Sessions tab\'s unit: start and end in site time, place, device, source, pages in order with time and scroll, returning, link code; see `sessions`), and analytics_vitals (field Core Web Vitals: p75 and the good, needs improvement and poor shares for LCP, INP and CLS, site-wide, per device and for the top `limit` paths; samples 0 reads as null figures, never 0, and small_sample flags thin cells), and bot_signals_flagged (owner-only: each presumed-human visitor-day of the last `range` days, 1 to 90, whose bot-signal score reaches the threshold, and apart the near misses one point below, with day, source, place, device, browser, OS, network, views, time, the signals that fired and the relay and intent flags; no visitor code, IP or user agent; nothing subtracted), and relay_networks (owner-only: page views of the last `range` days, 1 to 90, on networks whose name matches akamai or fastly, by ASN, network name, stored class, browser and OS, with a summary of the ASNs behind the Safari-on-Apple views the relay rule presumes human; no visitor code, IP or user agent; nothing changed or subtracted). Windows follow the site\'s own day. Sources, geography, devices, journeys and query name every row however small (no floor; withheld is always zero). `range` (default 30) and `class` (default human) apply as each section\'s description says. Each entry carries its source ability\'s exact payload. If a source refuses, that ONE section degrades to {error:"unavailable"}; the call fails as a whole only on invalid input (empty or unknown sections, or a bad query).',
@@ -185,7 +181,7 @@ function snt_ability_sn_metrics( $input ) {
 
 	// A bad query fails the call: the dispatch below folds every WP_Error into
 	// {error:"unavailable"}, which would read a typo as an outage.
-	if ( in_array( 'analytics_query', $sections, true ) && function_exists( 'snt_mq_validate' ) ) {
+	if ( in_array( 'analytics_query', $sections, true ) ) {
 		$valid = snt_mq_validate( $query );
 		if ( is_wp_error( $valid ) ) {
 			return $valid;
@@ -194,7 +190,7 @@ function snt_ability_sn_metrics( $input ) {
 	$rows_in = isset( $input['rows'] ) && is_array( $input['rows'] ) ? $input['rows'] : array();
 	// A custom window (rows.from and rows.to) replaces the top-level range; the read refuses both at once.
 	$rows = array_merge( $rows_in, isset( $rows_in['from'] ) || isset( $rows_in['to'] ) ? array( 'class' => $class ) : array( 'range' => $range, 'class' => $class ) );
-	if ( in_array( 'analytics_rows', $sections, true ) && function_exists( 'snt_arows_validate' ) ) {
+	if ( in_array( 'analytics_rows', $sections, true ) ) {
 		$valid = snt_arows_validate( $rows, true ); // The local door: the "(unmatched)" breakdown is allowed here.
 		$valid = is_wp_error( $valid ) ? $valid : snt_arows_resolve( $valid ); // a window it cannot answer, too.
 		if ( is_wp_error( $valid ) ) {

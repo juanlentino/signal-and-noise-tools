@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return int|false The number after the step; false without such a cache.
  */
 function sn_cit_rate_cached( $key, $window, $step ) {
-	if ( ! function_exists( 'wp_using_ext_object_cache' ) || ! wp_using_ext_object_cache() ) {
+	if ( ! wp_using_ext_object_cache() ) {
 		return false;
 	}
 	$now  = time();

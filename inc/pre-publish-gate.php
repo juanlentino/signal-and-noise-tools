@@ -78,7 +78,5 @@ add_action( 'admin_enqueue_scripts', function( $hook_suffix ) {
 	// 16.9.2: the nudge line, handed to the gate so no number lives in the JS.
 	wp_add_inline_script( 'snt-pre-publish-gate', 'window.sntPrePublishGateConfig = ' . wp_json_encode( array( 'tagCeiling' => (int) SN_TAG_CEILING ) ) . ';', 'before' );
 
-	if ( function_exists( 'wp_set_script_translations' ) ) {
-		wp_set_script_translations( 'snt-pre-publish-gate', 'signal-and-noise-tools' );
-	}
+	wp_set_script_translations( 'snt-pre-publish-gate', 'signal-and-noise-tools' );
 } );

@@ -102,7 +102,5 @@ function snt_ai_enqueue_editor_script( $hook_suffix, $handle, $file, $object_nam
 	wp_localize_script( $handle, $object_name, $data );
 	wp_enqueue_script( $handle );
 
-	if ( function_exists( 'wp_set_script_translations' ) ) {
-		wp_set_script_translations( $handle, 'signal-and-noise-tools' );
-	}
+	wp_set_script_translations( $handle, 'signal-and-noise-tools' );
 }

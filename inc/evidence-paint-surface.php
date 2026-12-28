@@ -84,7 +84,7 @@ function snt_ev_tiles( $surface, array $tiles ) {
 	// row the Overview paints, which S&N Analytics' native capture turns into
 	// os-stat tiles. Anything that is not a card passes through as markup.
 	$cards = array_values( array_filter( $tiles, 'is_array' ) );
-	if ( array() !== $cards && function_exists( 'snt_an_kpi_row' ) ) {
+	if ( array() !== $cards ) {
 		ob_start();
 		snt_an_kpi_row( $cards, array( 'empty_slot' => 'omit' ) );
 		return (string) ob_get_clean() . implode( '', array_filter( $tiles, 'is_string' ) );

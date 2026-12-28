@@ -94,7 +94,7 @@ function sn_agent_tools_documents() {
 
 	$latest = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 1, 'orderby' => 'date', 'order' => 'DESC', 'fields' => 'ids' ) );
 	$id     = (int) ( $latest[0] ?? 0 );
-	if ( $id > 0 && function_exists( 'sn_related_manifest' ) ) {
+	if ( $id > 0 ) {
 		$m     = sn_related_manifest( $id );
 		$out[] = array(
 			'label' => __( 'Related manifest', 'signal-and-noise-tools' ),
@@ -164,7 +164,7 @@ function sn_agent_tools_bridge_anchoring( $now ) {
  */
 function sn_agent_tools_bridge_model() {
 	$days   = SN_AGENT_TOOLS_DAYS;
-	$result = function_exists( 'snt_mr_fetch' ) ? snt_mr_fetch( $days ) : array( 'ok' => false, 'error' => 'sensor module not loaded' );
+	$result = snt_mr_fetch( $days );
 	$read   = ! empty( $result['ok'] );
 	$webmcp = $read && is_array( $result['webmcp'] ?? null ) ? $result['webmcp'] : array( 'calls' => 0, 'by_tool' => array(), 'outcomes' => array() );
 	$rows   = sn_agent_tools_bridge_rows( $webmcp );

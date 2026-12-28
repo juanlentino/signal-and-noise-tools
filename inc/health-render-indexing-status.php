@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** A day the owner reads, in the site's timezone: "Oct 31". */
 function sn_indexing_day( $ts ) {
-	return function_exists( 'wp_date' ) ? (string) wp_date( 'M j', (int) $ts ) : gmdate( 'M j', (int) $ts );
+	return (string) wp_date( 'M j', (int) $ts );
 }
 
 /**
@@ -73,7 +73,7 @@ function sn_indexing_checked_words( array $report ) {
 	if ( ! is_array( $c ) || empty( $c['at'] ) ) {
 		return __( 'Not checked live yet: the rows read the weekly inspection map.', 'signal-and-noise-tools' );
 	}
-	$when = function_exists( 'wp_date' ) ? (string) wp_date( 'M j, g:i a', (int) $c['at'] ) : gmdate( 'M j, H:i', (int) $c['at'] );
+	$when = (string) wp_date( 'M j, g:i a', (int) $c['at'] );
 	/* translators: 1: date and time, 2: pages checked. */
 	$line = sprintf( _n( 'Checked live with Google %1$s: %2$d page.', 'Checked live with Google %1$s: %2$d pages.', (int) $c['checked'], 'signal-and-noise-tools' ), $when, (int) $c['checked'] );
 	if ( (int) ( $c['errors'] ?? 0 ) > 0 ) {

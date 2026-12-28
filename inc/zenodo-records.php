@@ -44,9 +44,6 @@ function sn_zenodo_is_enabled() {
  * @return array{status:string,detail:string,at:int}|null
  */
 function sn_zenodo_token_verdict( $env = null ) {
-	if ( ! function_exists( 'sn_keyring_verdicts' ) ) {
-		return null;
-	}
 	$all = sn_keyring_verdicts();
 	$id  = sn_zenodo_token_id( null === $env ? sn_zenodo_env() : (string) $env );
 	return isset( $all[ $id ] ) && is_array( $all[ $id ] ) ? $all[ $id ] : null;
@@ -125,7 +122,7 @@ function sn_zenodo_draft_meta_key( $env ) {
  * @since 15.11.0
  */
 function sn_zenodo_head_commit( $post_id ) {
-	$chain = function_exists( 'sn_prov_get_chain' ) ? sn_prov_get_chain( (int) $post_id ) : array();
+	$chain = sn_prov_get_chain( (int) $post_id );
 	if ( array() === $chain ) {
 		return null;
 	}
@@ -145,7 +142,7 @@ function sn_zenodo_readiness( $post_id ) {
 	if ( ! sn_post_text_is_public( $post ) ) {
 		return array( 'ready' => false, 'reason' => 'not-published', 'commit' => null, 'kind' => '' );
 	}
-	$kind = function_exists( 'sn_prov_subject_kind' ) ? (string) sn_prov_subject_kind( $post ) : '';
+	$kind = (string) sn_prov_subject_kind( $post );
 	if ( '' === $kind ) {
 		return array( 'ready' => false, 'reason' => 'not-a-subject', 'commit' => null, 'kind' => '' );
 	}
@@ -158,7 +155,7 @@ function sn_zenodo_readiness( $post_id ) {
 	}
 	// A Scheduled block opened or closed since: the files would say one thing
 	// and the signed record another, so the next version comes first.
-	if ( function_exists( 'sn_prov_schedule_moved' ) && sn_prov_schedule_moved( $post ) ) {
+	if ( sn_prov_schedule_moved( $post ) ) {
 		return array( 'ready' => false, 'reason' => 'anchor-pending', 'commit' => $head, 'kind' => $kind );
 	}
 	return array( 'ready' => true, 'reason' => '', 'commit' => $head, 'kind' => $kind );
@@ -171,8 +168,8 @@ function sn_zenodo_readiness( $post_id ) {
  */
 function sn_zenodo_document( $post_id, array $commit ) {
 	$post   = get_post( (int) $post_id );
-	$tags   = function_exists( 'wp_get_post_tags' ) ? (array) wp_get_post_tags( (int) $post_id, array( 'fields' => 'names' ) ) : array();
-	$desc   = function_exists( 'sn_seo_resolve_singular_description' ) ? (string) sn_seo_resolve_singular_description( $post ) : (string) $post->post_excerpt;
+	$tags   = (array) wp_get_post_tags( (int) $post_id, array( 'fields' => 'names' ) );
+	$desc   = (string) sn_seo_resolve_singular_description( $post );
 	$pillar = '';
 	$map    = get_option( defined( 'SN_SITE_MAP_OPT' ) ? SN_SITE_MAP_OPT : 'sn_site_map', array() );
 	if ( is_array( $map ) && isset( $map['notes'] ) ) {
@@ -211,9 +208,9 @@ function sn_zenodo_document( $post_id, array $commit ) {
  */
 function sn_zenodo_bundle( $post_id, array $commit, $kind ) {
 	$post = get_post( (int) $post_id );
-	$uid  = function_exists( 'sn_prov_note_uid' ) ? (string) sn_prov_note_uid( (int) $post_id ) : '';
-	$dir  = function_exists( 'sn_prov_ledger_dir' ) ? (string) sn_prov_ledger_dir( $kind ) : 'notes';
-	$ends = function_exists( 'sn_prov_verify_endpoints' ) ? sn_prov_verify_endpoints() : array( 'ledger_base' => 'https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/' );
+	$uid  = (string) sn_prov_note_uid( (int) $post_id );
+	$dir  = (string) sn_prov_ledger_dir( $kind );
+	$ends = sn_prov_verify_endpoints();
 	if ( '' === $uid || '' === $dir ) {
 		return array( 'ok' => false, 'error' => 'no-uid', 'files' => array() );
 	}
@@ -368,7 +365,7 @@ function sn_zenodo_doi_version( $post_id ) {
 		return $recorded;
 	}
 	$at = strtotime( (string) get_post_meta( (int) $post_id, SN_ZENODO_AT_META, true ) );
-	if ( ! $at || ! function_exists( 'sn_prov_get_chain' ) ) {
+	if ( ! $at ) {
 		return 0;
 	}
 	$version = 0;
@@ -408,7 +405,7 @@ function sn_zenodo_subject_ids() {
 	foreach ( array( 'post', 'page' ) as $type ) {
 		$q = get_posts( array( 'post_type' => $type, 'post_status' => 'publish', 'has_password' => false, 'numberposts' => 500, 'fields' => 'ids', 'suppress_filters' => false ) );
 		foreach ( (array) $q as $id ) {
-			if ( function_exists( 'sn_prov_subject_kind' ) && '' !== (string) sn_prov_subject_kind( get_post( (int) $id ) ) ) {
+			if ( '' !== (string) sn_prov_subject_kind( get_post( (int) $id ) ) ) {
 				$ids[] = (int) $id;
 			}
 		}

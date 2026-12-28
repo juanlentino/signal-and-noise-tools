@@ -112,10 +112,6 @@ function snt_script_package_origin_for_src( $src ) {
  * @return array<string, string[]> `origin token => handles`, empty when clean.
  */
 function snt_script_package_overrides() {
-	if ( ! function_exists( 'wp_scripts' ) ) {
-		return array();
-	}
-
 	$scripts = wp_scripts();
 	if ( ! $scripts || empty( $scripts->registered ) ) {
 		return array();

@@ -122,10 +122,6 @@ function snt_ml_views_rhythm( $weeks, $current ) {
  * @return array{flag:array|null,skipped:bool}
  */
 function snt_ml_views_rhythm_section( $now ) {
-	if ( ! function_exists( 'sn_analytics_daily_range' ) ) {
-		return array( 'flag' => null, 'skipped' => true );
-	}
-
 	// The current complete week is the 7 days ending yesterday-inclusive —
 	// today is partial and would undercount (the public-stats window lesson).
 	$week_end = strtotime( gmdate( 'Y-m-d', $now ) . ' UTC' ); // start of today = exclusive end
@@ -286,7 +282,7 @@ function snt_ml_cadence_flags( $now = null ) {
 		// hook firing in daily clusters spans months while its median gap
 		// stays minutes, which is the poisoned window all over again. Watched,
 		// never flagged.
-		$interval = function_exists( 'snt_cron_interval_seconds' ) ? (int) snt_cron_interval_seconds( $hook ) : 0;
+		$interval = (int) snt_cron_interval_seconds( $hook );
 		if ( $interval <= 0 ) {
 			continue;
 		}

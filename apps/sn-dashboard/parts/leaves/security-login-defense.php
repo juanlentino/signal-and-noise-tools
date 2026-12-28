@@ -56,9 +56,9 @@ function login_defense_status_html( $status ) {
 function paint_security_login_defense( array $ctx ) {
 	unset( $ctx );
 
-	$status        = function_exists( 'sn_login_defense_status' ) ? sn_login_defense_status() : null;
-	$attribution   = function_exists( 'sn_login_defense_attribution' ) ? (string) sn_login_defense_attribution() : '';
-	$analytics_url = function_exists( 'snt_analytics_page_url' ) ? (string) snt_analytics_page_url( array( 'sn_view' => 'login-defense' ) ) : '';
+	$status        = sn_login_defense_status();
+	$attribution   = (string) sn_login_defense_attribution();
+	$analytics_url = (string) snt_analytics_page_url( array( 'sn_view' => 'login-defense' ) );
 
 	$status_inner = login_defense_status_html( $status );
 	if ( '' !== $attribution ) {
@@ -70,8 +70,7 @@ function paint_security_login_defense( array $ctx ) {
 	$status_box = \snt_kit_section( __( 'Login guard status', 'signal-and-noise-tools' ), $status_inner );
 	// 17.2.1: boxes share a row. 2026-10-12 audit: the digest's two forms sat
 	// alone at full width under them, half the window empty; the three boxes
-	// are of a height, so they share one row. A side that paints nothing
-	// (module absent) is dropped from the row.
+	// are of a height, so they share one row.
 	// The weekly digest's box shared this row until its switch moved to
 	// Settings > Notifications and reports; one line under the row says so.
 	$moved = '<p class="snt-hint">' . \snt_kit_esc( __( 'The weekly security digest switch moved to', 'signal-and-noise-tools' ) ) . ' '

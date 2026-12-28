@@ -181,31 +181,25 @@ function snt_search_crossexam_impl( $x, $reading ) {
 /** Execute callback: signal-noise/search-performance. */
 function snt_ability_search_performance( $input ) {
 	unset( $input );
-	if ( ! function_exists( 'snt_gsc_data' ) || ! function_exists( 'snt_gsc_window_totals' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Search Console store not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	return snt_search_performance_impl( snt_gsc_data(), snt_gsc_window_totals() );
 }
 
 /** Execute callback: signal-noise/search-drift. */
 function snt_ability_search_drift( $input ) {
 	unset( $input );
-	if ( ! function_exists( 'snt_gsc_position_drift' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Search Console derive not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	// Progress is computed even when drift CAN answer: the call is a couple of
 	// array reads over an option already in memory, and passing it
 	// unconditionally keeps the impl pure over its two inputs.
 	return snt_search_drift_impl(
 		snt_gsc_position_drift(),
-		function_exists( 'snt_gsc_drift_progress' ) ? snt_gsc_drift_progress() : array()
+		snt_gsc_drift_progress()
 	);
 }
 
 /** Execute callback: signal-noise/search-crossexam. */
 function snt_ability_search_crossexam( $input ) {
 	unset( $input );
-	if ( ! function_exists( 'snt_gsc_crossexam' ) || ! function_exists( 'snt_gsc_crossexam_reading' ) ) {
+	if ( ! function_exists( 'snt_gsc_crossexam' ) ) {
 		return new WP_Error( 'snt_helper_unavailable', __( 'Search Console cross-exam not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
 	}
 	$x = snt_gsc_crossexam();
@@ -215,9 +209,6 @@ function snt_ability_search_crossexam( $input ) {
 /** Execute callback: signal-noise/search-coverage (v13.63.0). Stored map only; never inspects. */
 function snt_ability_search_coverage( $input ) {
 	unset( $input );
-	if ( ! function_exists( 'snt_gsc_coverage_data' ) || ! function_exists( 'snt_gsc_coverage_summary' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Search Console coverage not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	$d = snt_gsc_coverage_data();
 	$s = snt_gsc_coverage_summary( $d, function_exists( 'snt_ml_inbound_by_path' ) ? snt_ml_inbound_by_path() : null, function_exists( 'sn_bing_url_info_data' ) ? sn_bing_url_info_data() : null ); // v13.65.0: inbound_links per not-indexed row; bing beside it.
 	return array_merge( array( 'ok' => true ), $s, array(
@@ -395,9 +386,6 @@ function snt_search_console_abilities() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	foreach ( snt_search_console_abilities() as $slug => $def ) {
 		wp_register_ability( $slug, array(
 			'label'               => $def['label'],

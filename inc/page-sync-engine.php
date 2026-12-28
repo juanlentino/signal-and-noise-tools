@@ -223,9 +223,6 @@ function sn_now_upsert_page( $body ) {
  * No-op (never blanks the page) when the text box has no usable sections.
  */
 function sn_now_sync_page() {
-	if ( ! function_exists( 'sn_now_page_sections' ) ) {
-		return;
-	}
 	$body = sn_now_build_body( sn_now_page_sections() );
 	if ( '' !== $body ) {
 		sn_now_upsert_page( $body );
@@ -299,9 +296,6 @@ function sn_uses_dossier_html( $groups ) {
  * @return string
  */
 function sn_uses_current_body() {
-	if ( ! function_exists( 'sn_uses_page_get' ) || ! function_exists( 'sn_uses_parse_groups' ) ) {
-		return '';
-	}
 	$page   = sn_uses_page_get();
 	$groups = $page ? sn_uses_parse_groups( $page['raw'] ) : array();
 	return sn_uses_dossier_html( $groups );

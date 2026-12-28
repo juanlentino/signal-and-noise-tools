@@ -42,9 +42,6 @@ const SN_UPTIME_HEARTBEAT_JANITOR_OPT  = 'sn_uptime_heartbeat_removed_at';
  * @return int Number of events cleared (0 when there was nothing to do).
  */
 function sn_uptime_heartbeat_unschedule_removed() {
-	if ( ! function_exists( 'wp_clear_scheduled_hook' ) ) {
-		return 0;
-	}
 	$cleared = wp_clear_scheduled_hook( SN_UPTIME_HEARTBEAT_REMOVED_HOOK );
 	return is_int( $cleared ) ? $cleared : 0;
 }
@@ -59,7 +56,7 @@ function sn_uptime_heartbeat_unschedule_removed() {
  * @return bool True when the option was actually rewritten.
  */
 function sn_uptime_heartbeat_prune_settings() {
-	if ( ! function_exists( 'get_option' ) || ! defined( 'SN_SETTINGS_OPTION' ) ) {
+	if ( ! defined( 'SN_SETTINGS_OPTION' ) ) {
 		return false;
 	}
 	$stored = get_option( SN_SETTINGS_OPTION, array() );
@@ -72,11 +69,9 @@ function sn_uptime_heartbeat_prune_settings() {
 		return false;
 	}
 	update_option( SN_SETTINGS_OPTION, $stored );
-	if ( function_exists( 'sn_setting_reset_cache' ) ) {
-		// sn_setting() static-caches the merged array for the request; without
-		// this the rest of THIS request would still see the deleted keys.
-		sn_setting_reset_cache();
-	}
+	// sn_setting() static-caches the merged array for the request; without
+	// this the rest of THIS request would still see the deleted keys.
+	sn_setting_reset_cache();
 	return true;
 }
 
@@ -86,7 +81,7 @@ function sn_uptime_heartbeat_prune_settings() {
  * @return void
  */
 function sn_uptime_heartbeat_janitor() {
-	$stamp = function_exists( 'get_option' ) ? (string) get_option( SN_UPTIME_HEARTBEAT_JANITOR_OPT, '' ) : '';
+	$stamp = (string) get_option( SN_UPTIME_HEARTBEAT_JANITOR_OPT, '' );
 	$version = defined( 'SNT_VERSION' ) ? (string) SNT_VERSION : '';
 	if ( '' !== $stamp && $stamp === $version ) {
 		return;
@@ -104,9 +99,7 @@ function sn_uptime_heartbeat_janitor() {
 	// already-stored array would strip a backslash layer that belongs to the data.
 	sn_uptime_heartbeat_prune_settings();
 
-	if ( function_exists( 'update_option' ) ) {
-		update_option( SN_UPTIME_HEARTBEAT_JANITOR_OPT, $version, false );
-	}
+	update_option( SN_UPTIME_HEARTBEAT_JANITOR_OPT, $version, false );
 }
 
 if ( ! defined( 'SN_UPTIME_HEARTBEAT_REMOVAL_TEST' ) || ! SN_UPTIME_HEARTBEAT_REMOVAL_TEST ) {

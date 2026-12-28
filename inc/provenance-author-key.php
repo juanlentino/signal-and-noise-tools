@@ -50,8 +50,8 @@ function sn_prov_author_key() {
 	// second base64 spelling cannot slip past: that would put both signatures
 	// in one hand, which is what the ledger refuses too. Nor may it reuse a
 	// publisher id, or a reader resolving by id could land on either row.
-	$publishers = array( array( 'id' => function_exists( 'sn_prov_key_id' ) ? sn_prov_key_id() : '', 'public_key_base64' => function_exists( 'sn_prov_pubkey_b64' ) ? (string) sn_prov_pubkey_b64() : '' ) );
-	foreach ( function_exists( 'sn_prov_key_history' ) ? sn_prov_key_history() : array() as $row ) {
+	$publishers = array( array( 'id' => sn_prov_key_id(), 'public_key_base64' => (string) sn_prov_pubkey_b64() ) );
+	foreach ( sn_prov_key_history() as $row ) {
 		$publishers[] = $row;
 	}
 	foreach ( $publishers as $row ) {

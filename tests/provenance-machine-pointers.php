@@ -208,13 +208,6 @@ require_once __DIR__ . '/lib/inc-population.php'; // snt_test_provenance_core_sr
 $core_src = snt_test_provenance_core_src();
 ok( 1 === preg_match( "/function sn_prov_subject_kind\\(.*?return '';/s", $core_src ), 'the real sn_prov_subject_kind CAN return the empty string (the stub is not inventing a shape)' );
 
-// The resolver-absent branch cannot be driven from a fixture — PHP will not let
-// a defined function be undefined — so it is pinned at SOURCE level instead.
-// Without this, a mutation changing that fallback to 'note' SURVIVES, which is
-// exactly what happened when these pins were first mutation-tested.
-$mp_src = file_get_contents( __DIR__ . '/../inc/provenance-machine-pointers.php' );
-ok( 1 === preg_match( "/\\?\s*\(string\) sn_prov_subject_kind\( get_post\( \\\$post_id \) \)\s*:\s*'';/", $mp_src ), "the resolver-absent fallback is '' — never a kind (source-level: this branch is unreachable from a fixture)" );
-
 // v13.69.1 — THE MINTER IS NEVER REACHED FOR A NON-SUBJECT. The real
 // sn_prov_note_uid() mints and persists a UID on first read, so calling it for a
 // page nobody opted in hands that page a ledger key it will never earn a chain

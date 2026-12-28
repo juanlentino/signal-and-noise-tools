@@ -91,7 +91,7 @@ function attention_row( array $row ) {
 }
 
 /**
- * The door to one S&N Dashboard leaf, or '' when the admin dock is absent.
+ * The door to one S&N Dashboard leaf.
  *
  * Resolved through snt_desktop_admin_url() rather than a literal slug: the
  * registry answers where a leaf lives, and a hardcoded query string is the
@@ -102,7 +102,7 @@ function attention_row( array $row ) {
  * @return string
  */
 function attention_door( $slug, $sub = '' ) {
-	return function_exists( 'snt_desktop_admin_url' ) ? (string) \snt_desktop_admin_url( $slug, $sub ) : '';
+	return (string) \snt_desktop_admin_url( $slug, $sub );
 }
 
 /**
@@ -114,7 +114,7 @@ function attention_door( $slug, $sub = '' ) {
  */
 function attention_health_door() {
 	$tab = attention_door( 'sn-monitoring' );
-	if ( '' === $tab || ! function_exists( 'add_query_arg' ) ) {
+	if ( '' === $tab ) {
 		return $tab;
 	}
 	return (string) add_query_arg( 'sub', 'health', $tab );
@@ -191,7 +191,7 @@ function attention_section_lists( $section, $post_id, $offered = null ) {
  */
 function attention_section_for_post( $post_id, $offered = null ) {
 	$post_id = (int) $post_id;
-	if ( $post_id <= 0 || ! function_exists( 'get_post' ) ) {
+	if ( $post_id <= 0 ) {
 		return '';
 	}
 	$post = get_post( $post_id );
@@ -210,7 +210,7 @@ function attention_section_for_post( $post_id, $offered = null ) {
  * @return string
  */
 function attention_post_title( $post_id, $fallback = '' ) {
-	$title = ( (int) $post_id > 0 && function_exists( 'get_the_title' ) ) ? (string) get_the_title( (int) $post_id ) : '';
+	$title = (int) $post_id > 0 ? (string) get_the_title( (int) $post_id ) : '';
 	if ( '' !== $title ) {
 		return $title;
 	}

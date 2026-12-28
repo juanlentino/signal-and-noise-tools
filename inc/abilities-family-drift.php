@@ -18,9 +18,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Execute callback: signal-noise/family-drift. */
 function snt_ability_family_drift( $input ) {
 	unset( $input );
-	if ( ! function_exists( 'sn_family_drift_report' ) || ! function_exists( 'sn_family_drift_health' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Family-drift module not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	$r = sn_family_drift_report();
 	$h = sn_family_drift_health( $r, time() );
 	return array(
@@ -81,9 +78,6 @@ function snt_family_drift_collapse_last_ok( $last, $last_ok ) {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/family-drift', array(
 		'label'               => 'Crawler-family enum drift (stored report)',
 		'description'         => 'Did the hand-maintained crawler-family enum drift? The plugin\'s snt_mr_valid_families() is mirrored by hand in the rights-signals worker, and nothing else checks that the two copies agree or that the enum still matches the world. A weekly run diffs the plugin enum against the DEPLOYED worker\'s (read at its source_commit), and both against two pinned MIT data corpora (monperrus/crawler-user-agents, ai-robots-txt/ai.robots.txt) re-fetched live. Rows: mirror_parity (unequal is CRITICAL), ours_unmatched (families classifying nothing upstream), unobservable (families that CANNOT classify anything by construction and are therefore exempt from ours_unmatched rather than reported as drift — apple-ai, because Applebot-Extended is a robots.txt token that never fetches), upstream_unmapped (upstream tags no family claims; counts, not hits — the ledger has no UA dimension), vendor_gap (AI operators absent from our families), respect_flips and vocabulary changes since the pin. status/summary are the Site Health verdict; last is the latest attempt (may be unavailable — fail-closed on any failed fetch, never an empty diff), last_ok the latest completed report with its computed_at - EXCEPT when the last attempt succeeded, in which case the two records are identical and last_ok collapses to {same_as_last:true, status, computed_at} rather than repeating the whole report. It is never null merely because it duplicates last; null still means no run has ever succeeded. Read-only over stored options; never fetches.',

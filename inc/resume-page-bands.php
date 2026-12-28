@@ -53,8 +53,8 @@ const SN_RESUME_CREDITS_SLUG_ES = 'musica';
  * @return string
  */
 function sn_resume_credits_url() {
-	$slug = function_exists( 'sn_resume_lang' ) && 'es' === sn_resume_lang() ? SN_RESUME_CREDITS_SLUG_ES : SN_RESUME_CREDITS_SLUG;
-	$page = function_exists( 'get_page_by_path' ) ? get_page_by_path( $slug ) : null;
+	$slug = 'es' === sn_resume_lang() ? SN_RESUME_CREDITS_SLUG_ES : SN_RESUME_CREDITS_SLUG;
+	$page = get_page_by_path( $slug );
 	return $page && 'publish' === get_post_status( $page ) ? (string) get_permalink( $page ) : '';
 }
 
@@ -69,5 +69,5 @@ function sn_resume_credits_html( $url ) {
 	if ( '' === $url ) {
 		return '';
 	}
-	return ( function_exists( 'sn_resume_l' ) ? sn_resume_l( 'Verified credits', 'Créditos verificados' ) : 'Verified credits' ) . ': <a href="' . esc_url( $url ) . '">' . esc_html( preg_replace( '~^https?://(www\.)?~i', '', rtrim( $url, '/' ) ) ) . '</a>';
+	return sn_resume_l( 'Verified credits', 'Créditos verificados' ) . ': <a href="' . esc_url( $url ) . '">' . esc_html( preg_replace( '~^https?://(www\.)?~i', '', rtrim( $url, '/' ) ) ) . '</a>';
 }

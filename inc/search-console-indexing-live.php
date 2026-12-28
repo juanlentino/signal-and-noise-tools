@@ -58,12 +58,10 @@ function sn_indexing_subjects() {
 function sn_indexing_report() {
 	$d       = function_exists( 'snt_gsc_coverage_data' ) ? snt_gsc_coverage_data() : null;
 	$entries = is_array( $d ) ? (array) $d['entries'] : array();
-	$inbound = function_exists( 'snt_ml_inbound_by_path' ) ? snt_ml_inbound_by_path() : null;
+	$inbound = snt_ml_inbound_by_path();
 	$prop    = function_exists( 'sn_setting' ) ? (string) sn_setting( 'search_console.property', '' ) : '';
 	$report  = sn_indexing_build( $entries, sn_indexing_subjects(), $inbound, time(), $prop, sn_indexing_site_links() );
-	if ( function_exists( 'snt_ml_render_stats' ) ) {
-		$report['publish_check']['graph_render'] = snt_ml_render_stats(); // the measured cost of reading rendered bodies.
-	}
+	$report['publish_check']['graph_render'] = snt_ml_render_stats(); // the measured cost of reading rendered bodies.
 	return array_merge(
 		$report,
 		array(

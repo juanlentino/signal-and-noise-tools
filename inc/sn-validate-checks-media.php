@@ -103,7 +103,7 @@ function snt_sn_validate_check_alt_text( array $items, $post_id ) {
  */
 function snt_sn_validate_check_links( array $items, $post_id, $body ) {
 	$findings = array();
-	$stripped = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( (string) $body ) : strip_tags( (string) $body );
+	$stripped = wp_strip_all_tags( (string) $body );
 
 	foreach ( $items as $item ) {
 		$item      = (array) $item;
@@ -166,7 +166,7 @@ function snt_sn_validate_check_body( $value, $post_id ) {
 	// drift_lexicon REUSES sn_health_drift_time_patterns() verbatim — never a
 	// second copy of the pattern set (inc/health-check-drift-time-phrases.php).
 	if ( function_exists( 'sn_health_drift_time_patterns' ) ) {
-		$stripped = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( (string) $value ) : strip_tags( (string) $value );
+		$stripped = wp_strip_all_tags( (string) $value );
 		foreach ( sn_health_drift_time_patterns() as $pattern ) {
 			if ( preg_match_all( $pattern, $stripped, $m ) && ! empty( $m[0] ) ) {
 				foreach ( array_unique( $m[0] ) as $phrase ) {
@@ -186,7 +186,7 @@ function snt_sn_validate_check_body( $value, $post_id ) {
 
 	// block_pattern_registered — only when the body references a core/pattern
 	// block (parse_blocks); registry existence check, WP core primitive.
-	if ( function_exists( 'parse_blocks' ) && class_exists( 'WP_Block_Patterns_Registry' ) ) {
+	if ( class_exists( 'WP_Block_Patterns_Registry' ) ) {
 		$slugs    = snt_sn_validate_pattern_slugs_in_blocks( parse_blocks( (string) $value ) );
 		$registry = WP_Block_Patterns_Registry::get_instance();
 		foreach ( array_unique( $slugs ) as $slug ) {
@@ -210,7 +210,7 @@ function snt_sn_validate_check_body( $value, $post_id ) {
 	// ONE detector, shared with sn-scan (inc/editorial-conventions-detect.php),
 	// over the THEME's registry; when the theme does not provide the registry
 	// the check says so as info rather than passing silently.
-	if ( function_exists( 'snt_editorial_conventions_detect' ) && function_exists( 'parse_blocks' ) ) {
+	if ( function_exists( 'snt_editorial_conventions_detect' ) ) {
 		$drift = snt_editorial_conventions_detect( parse_blocks( (string) $value ) );
 		if ( null === $drift ) {
 			$findings[] = snt_sn_validate_finding(

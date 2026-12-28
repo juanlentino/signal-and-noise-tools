@@ -78,7 +78,7 @@ if ( ! defined( 'SN_APPLY_IDEMPOTENCY_RETENTION_DAYS' ) ) {
  * @return bool
  */
 function snt_sn_apply_is_owner_credential() {
-	if ( ! function_exists( 'sn_mcp_rw_bound_uuid' ) || ! function_exists( 'sn_mcp_rw_authenticated_app_password_uuid' ) ) {
+	if ( ! function_exists( 'sn_mcp_rw_bound_uuid' ) ) {
 		return false;
 	}
 	$bound = (string) sn_mcp_rw_bound_uuid();

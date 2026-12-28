@@ -115,7 +115,7 @@ function snt_ability_analytics_rows( $input = null, $allow_unmatched = false ) {
 		'to'                  => $to,
 		'source'              => $source,
 		'class'               => $q['class'],
-		'exact_metrics_since' => function_exists( 'sn_analytics_exact_metrics_since' ) ? sn_analytics_exact_metrics_since() : null,
+		'exact_metrics_since' => sn_analytics_exact_metrics_since(),
 	);
 }
 
@@ -143,9 +143,6 @@ function snt_analytics_rows_description() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$base = array(
 		'category'         => 'analytics',
 		'execute_callback' => 'snt_ability_analytics_rows',

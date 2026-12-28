@@ -47,10 +47,10 @@ function snt_search_rank_notes( $term, $reset = false ) {
 	}
 
 	$ids   = array();
-	$index = function_exists( 'snt_ml_search_index' ) ? snt_ml_search_index() : null;
-	$query = function_exists( 'snt_ml_tokenize' ) ? array_values( array_unique( snt_ml_tokenize( $key ) ) ) : array();
+	$index = snt_ml_search_index();
+	$query = array_values( array_unique( snt_ml_tokenize( $key ) ) );
 
-	if ( is_array( $index ) && array() !== $query && function_exists( 'snt_ml_bm25_score_tf' ) ) {
+	if ( is_array( $index ) && array() !== $query ) {
 		$scores = array();
 		foreach ( (array) $index['docs'] as $id => $doc ) {
 			$score = snt_ml_bm25_score_tf( $query, (array) ( $doc['tf'] ?? array() ), (int) ( $doc['len'] ?? 0 ), (array) $index['stats'] );
@@ -132,9 +132,7 @@ function snt_search_posts_clauses( $clauses, $query = null ) {
 	return $clauses;
 }
 
-if ( function_exists( 'add_filter' ) ) {
-	add_filter( 'posts_clauses', 'snt_search_posts_clauses', 10, 2 );
-}
+add_filter( 'posts_clauses', 'snt_search_posts_clauses', 10, 2 );
 
 /**
  * The evidence snippet for one ranked note: the first sentence holding the
@@ -154,13 +152,13 @@ if ( function_exists( 'add_filter' ) ) {
 function snt_search_snippet( $excerpt, $post_id, $term ) {
 	$post_id = (int) $post_id;
 	$term    = trim( (string) $term );
-	if ( $post_id <= 0 || '' === $term || ! function_exists( 'snt_ml_tokenize' ) ) {
+	if ( $post_id <= 0 || '' === $term ) {
 		return $excerpt;
 	}
 	if ( ! in_array( $post_id, snt_search_rank_notes( $term ), true ) ) {
 		return $excerpt;
 	}
-	$post = function_exists( 'get_post' ) ? get_post( $post_id ) : null;
+	$post = get_post( $post_id );
 	if ( ! $post || '' === trim( (string) ( $post->post_content ?? '' ) ) ) {
 		return $excerpt;
 	}
@@ -178,7 +176,7 @@ function snt_search_snippet( $excerpt, $post_id, $term ) {
 	if ( array() === $tokens ) {
 		return $excerpt;
 	}
-	$index = function_exists( 'snt_ml_search_index' ) ? snt_ml_search_index() : null;
+	$index = snt_ml_search_index();
 	$idf   = is_array( $index ) && isset( $index['stats']['idf'] ) ? (array) $index['stats']['idf'] : array();
 	usort( $tokens, static function ( $a, $b ) use ( $idf ) {
 		return ( (float) ( $idf[ $b ] ?? 0 ) <=> (float) ( $idf[ $a ] ?? 0 ) ) ?: strcmp( $a, $b );
@@ -187,9 +185,7 @@ function snt_search_snippet( $excerpt, $post_id, $term ) {
 	$sentence = '';
 	foreach ( $tokens as $token ) {
 		if ( preg_match( '/(?<![\p{L}\p{N}])' . preg_quote( $token, '/' ) . '(?![\p{L}\p{N}])/iu', $prose, $m, PREG_OFFSET_CAPTURE ) ) {
-			$sentence = function_exists( 'snt_corpus_integrity_sentence_at' )
-				? snt_corpus_integrity_sentence_at( $prose, (int) $m[0][1] )
-				: $prose;
+			$sentence = snt_corpus_integrity_sentence_at( $prose, (int) $m[0][1] );
 			break;
 		}
 	}
@@ -223,6 +219,4 @@ function snt_search_snippet( $excerpt, $post_id, $term ) {
 	return wp_kses( (string) $safe, array( 'mark' => array() ) );
 }
 
-if ( function_exists( 'add_filter' ) ) {
-	add_filter( 'sn_notes_search_snippet', 'snt_search_snippet', 10, 3 );
-}
+add_filter( 'sn_notes_search_snippet', 'snt_search_snippet', 10, 3 );

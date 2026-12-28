@@ -75,7 +75,7 @@ function sn_wf_rule_row( $prefix, array $row ) {
  * for the Content tab's 'workflow' sub-tab.
  */
 function sn_admin_render_workflow_section() {
-	$doc = function_exists( 'sn_workflow_page_get' ) ? sn_workflow_page_get() : null;
+	$doc = sn_workflow_page_get();
 	$doc = is_array( $doc ) ? $doc : sn_workflow_normalize( array() );
 	$s   = $doc['sample'];
 

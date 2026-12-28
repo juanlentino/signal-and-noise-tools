@@ -70,9 +70,6 @@ const SNT_AI_OG_CARD_TITLE_MAX_TOKENS = 60;
  * ════════════════════════════════════════════════════════════════════════ */
 
 add_filter( 'sn_og_card_title', function( $default, $post_id ) {
-	if ( ! function_exists( 'sn_post_settings_get_og_card_title' ) ) {
-		return $default;
-	}
 	$override = sn_post_settings_get_og_card_title( (int) $post_id );
 	return ( '' !== $override ) ? $override : $default;
 }, 10, 2 );
@@ -171,12 +168,10 @@ function snt_ai_og_card_title_write( $post_id ) {
 	// saved either way; the message says why when no card was made.
 	$card_regenerated = false;
 	$message          = '';
-	if ( function_exists( 'sn_generate_og_card' ) ) {
-		$card_regenerated = (bool) sn_generate_og_card( $post_id );
-		$message          = $card_regenerated ? '' : sn_og_card_failure_message( $post );
-	}
+	$card_regenerated = (bool) sn_generate_og_card( $post_id );
+	$message          = $card_regenerated ? '' : sn_og_card_failure_message( $post );
 
-	$card_url = ( $card_regenerated && function_exists( 'sn_og_image_url_for_post' ) )
+	$card_url = ( $card_regenerated )
 		? sn_og_image_url_for_post( $post )
 		: null;
 

@@ -96,6 +96,4 @@ function snt_entity_fields_register() {
 		}
 	}
 }
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'wp_entity_fields_api_init', 'snt_entity_fields_register' );
-}
+add_action( 'wp_entity_fields_api_init', 'snt_entity_fields_register' );

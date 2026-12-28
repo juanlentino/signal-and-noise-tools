@@ -34,7 +34,7 @@ require_once __DIR__ . '/monitoring-search-console.php'; // the state reader and
  * @return string '' when Search Console is not loaded.
  */
 function accounts_search_console_html() {
-	if ( ! function_exists( 'snt_gsc_credential_identity' ) || ! function_exists( 'snt_gsc_copy' ) || ! function_exists( 'snt_gsc_sync_last_status' ) ) {
+	if ( ! function_exists( 'snt_gsc_credential_identity' ) ) {
 		return '';
 	}
 	$s    = search_console_state();

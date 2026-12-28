@@ -101,16 +101,10 @@ function snt_remote_watches_shape( $local ) {
  */
 function snt_ability_remote_watches( $input = null ) {
 	unset( $input );
-	if ( ! function_exists( 'snt_ability_watches' ) || ! function_exists( 'snt_watch_remedy' ) ) {
-		return new WP_Error( 'snt_watches_unavailable', 'Watch registry not loaded.', array( 'status' => 500 ) );
-	}
 	return snt_remote_watches_shape( snt_ability_watches( null ) );
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	$s   = array( 'type' => 'string' );
 	$b   = array( 'type' => 'boolean' );
 	$row = array( 'id' => $s, 'label' => $s, 'remedy' => array( 'type' => 'string', 'enum' => array( 'code', 'diagnose', 'owner' ) ) );

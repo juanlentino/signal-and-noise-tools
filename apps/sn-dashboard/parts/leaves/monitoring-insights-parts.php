@@ -123,8 +123,8 @@ function insights_recommendations_html( $last ) {
 			'<p class="snt-prose">' . \snt_kit_esc( __( 'The last scan found no unexplored question that clears the wall. That is an expected outcome, not a failure. Re-run after you publish or revise a note.', 'signal-and-noise-tools' ) ) . '</p>'
 		);
 	}
-	$state  = function_exists( 'snt_insights_state_read' ) ? snt_insights_state_read() : array( 'done_ids' => array() );
-	$active = function_exists( 'snt_insights_filter_active' ) ? snt_insights_filter_active( $recs ) : $recs;
+	$state  = snt_insights_state_read();
+	$active = snt_insights_filter_active( $recs );
 	if ( empty( $active ) ) {
 		return \snt_kit_section(
 			__( 'No active questions', 'signal-and-noise-tools' ),
@@ -150,9 +150,6 @@ function insights_recommendations_html( $last ) {
  * @return string
  */
 function insights_usage_html() {
-	if ( ! function_exists( 'snt_ai_usage_summary' ) ) {
-		return '';
-	}
 	$s30 = snt_ai_usage_summary( 30 );
 	$s7  = snt_ai_usage_summary( 7 );
 	$out = '<p class="snt-prose">' . \snt_kit_esc( __( "Estimated spend for this plugin's own AI features (Insights, meta descriptions, OG titles, alt text, tag suggestions…), computed from the tokens each call recorded, at Anthropic list pricing.", 'signal-and-noise-tools' ) )
@@ -167,8 +164,8 @@ function insights_usage_html() {
 		. '<b>' . \snt_kit_esc( __( 'Last 7 days:', 'signal-and-noise-tools' ) ) . '</b> '
 		. \snt_kit_esc( number_format_i18n( (int) ( $s7['total'] ?? 0 ) ) ) . ' ' . \snt_kit_esc( __( 'tokens, est.', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_esc( \snt_insights_fmt_cost( $s7['cost'] ?? 0 ) ) . '.</p>';
 
-	$budget = function_exists( 'sn_setting' ) ? (float) sn_setting( 'theme.ai_monthly_budget', 0 ) : 0.0;
-	$spent  = function_exists( 'snt_ai_spend_this_month' ) ? (float) snt_ai_spend_this_month() : 0.0;
+	$budget = (float) sn_setting( 'theme.ai_monthly_budget', 0 );
+	$spent  = (float) snt_ai_spend_this_month();
 	if ( $budget > 0 ) {
 		// The real share, past 100% too, as Analytics prints it (2026-10-12 audit).
 		$pct  = (int) round( ( $spent / $budget ) * 100 );
@@ -220,9 +217,6 @@ function insights_usage_html() {
  * @return string
  */
 function insights_cache_probe_html() {
-	if ( ! function_exists( 'snt_ai_cache_probe_verdict' ) ) {
-		return '';
-	}
 	$v       = snt_ai_cache_probe_verdict();
 	$summary = (array) ( $v['summary'] ?? array() );
 	$states  = array(
@@ -330,15 +324,15 @@ function insights_status_html( $last ) {
 	}
 	// 2026-10-12 audit: the counts describe the last scan (snt_insights_scan_counts()),
 	// and "All caught up" is good news, painted as information, not a warning.
-	$counts = function_exists( 'snt_insights_scan_counts' ) ? snt_insights_scan_counts( $last['recommendations'] ?? array() ) : array( 'total' => 0, 'open' => 0, 'done' => 0, 'dismissed' => 0, 'snoozed' => 0 );
+	$counts = snt_insights_scan_counts( $last['recommendations'] ?? array() );
 	$open   = $counts['open'] > 0;
 	$kind   = $open ? 'ok' : 'info';
 	$body   = sprintf(
 		/* translators: 1: relative time element, 2: the counts, 3: how long it ran and how long it is cached. */
 		\snt_kit_esc( __( 'Last scan %1$s. %2$s. %3$s', 'signal-and-noise-tools' ) ),
 		\snt_kit_relative_time( (int) $last['scanned_at'] ),
-		\snt_kit_esc( function_exists( 'snt_insights_scan_counts_text' ) ? snt_insights_scan_counts_text( $counts ) : '' ),
-		\snt_kit_esc( function_exists( 'snt_insights_scan_timing_text' ) ? snt_insights_scan_timing_text( (array) $last ) : '' )
+		\snt_kit_esc( snt_insights_scan_counts_text( $counts ) ),
+		\snt_kit_esc( snt_insights_scan_timing_text( (array) $last ) )
 	);
 	return \snt_kit_notice( $kind, \snt_kit_badge( $kind, $open ? __( 'Recommendations ready', 'signal-and-noise-tools' ) : __( 'All caught up', 'signal-and-noise-tools' ) ) . '<br>' . $body );
 }

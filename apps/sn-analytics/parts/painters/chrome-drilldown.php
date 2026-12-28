@@ -39,9 +39,7 @@ function paint_chrome_drilldown( array $ctx ) {
 		'tls'      => __( 'TLS', 'signal-and-noise-tools' ),
 	);
 	$label = $labels[ $dim ] ?? ucfirst( $dim );
-	$rows  = function_exists( 'sn_analytics_drilldown' )
-		? sn_analytics_drilldown( $dim, $value, (string) $ctx['from'], (string) $ctx['to'], (string) $ctx['class'] )
-		: array();
+	$rows  = sn_analytics_drilldown( $dim, $value, (string) $ctx['from'], (string) $ctx['to'], (string) $ctx['class'] );
 	$title = sprintf(
 		/* translators: 1: dimension label, 2: drilled value. */
 		__( 'Top pages · %1$s = %2$s', 'signal-and-noise-tools' ),

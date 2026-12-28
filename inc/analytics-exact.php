@@ -85,7 +85,7 @@ function sn_analytics_exact_pending( $set = null ) {
  */
 function sn_analytics_exact_ingest() {
 	$block = sn_analytics_exact_pending();
-	if ( null === $block || ! function_exists( 'sn_analytics_query' ) || ! function_exists( 'sn_analytics_overcap_vdays' ) ) {
+	if ( null === $block ) {
 		return;
 	}
 	$cap    = sn_analytics_overcap_vdays();
@@ -146,7 +146,7 @@ function sn_analytics_exact_capped( $now = null ) {
  */
 function sn_analytics_exact_today( $now = null ) {
 	$now = null === $now ? time() : (int) $now;
-	$d   = function_exists( 'sn_analytics_local_day' ) ? sn_analytics_exact_day( sn_analytics_local_day( $now ) ) : null;
+	$d   = sn_analytics_exact_day( sn_analytics_local_day( $now ) );
 	if ( null === $d || true !== $d['exact'] || $now - (int) $d['read_at'] > SN_ANALYTICS_EXACT_FRESH ) {
 		return null;
 	}

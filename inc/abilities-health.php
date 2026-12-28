@@ -98,10 +98,6 @@ function snt_health_scan_output_schema() {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/get-health-scan', array(
 		'label'               => 'Get Content-Health Scan Summary',
 		'description'         => 'Returns a compact summary of the last cached Content-Health scan: the total finding count, the flagged checks ranked by count (each with its label, count, and fix hint), the passed/total check tally, and every skipped check with the reason it could not run. Returns null when no scan has run yet. Read-only — never triggers a scan (a scan walks all posts and probes links).',
@@ -139,9 +135,6 @@ add_action( 'wp_abilities_api_init', function() {
  * @return array|null|WP_Error Summary object, null when no scan, or WP_Error.
  */
 function snt_ability_get_health_scan( $input ) {
-	if ( ! function_exists( 'sn_health_last_scan' ) || ! function_exists( 'sn_health_finding_total' ) ) {
-		return new WP_Error( 'snt_health_unavailable', 'Health module not loaded.', array( 'status' => 500 ) );
-	}
 	$scan = sn_health_last_scan();
 	if ( ! is_array( $scan ) ) {
 		return null;

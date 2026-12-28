@@ -132,10 +132,8 @@ add_filter( 'openstation_app_window_args', function( $window_args, $app_id ) {
  */
 function snt_desktop_dock_badge() {
 	$badge = 0;
-	if ( function_exists( 'snt_deploy_status_for' ) ) {
-		if ( 'available' === ( snt_deploy_status_for( 'theme' )['state']  ?? '' ) ) { $badge++; }
-		if ( 'available' === ( snt_deploy_status_for( 'plugin' )['state'] ?? '' ) ) { $badge++; }
-	}
+	if ( 'available' === ( snt_deploy_status_for( 'theme' )['state']  ?? '' ) ) { $badge++; }
+	if ( 'available' === ( snt_deploy_status_for( 'plugin' )['state'] ?? '' ) ) { $badge++; }
 	return $badge;
 }
 
@@ -190,7 +188,7 @@ function snt_desktop_admin_url( $slug, $sub = '' ) {
 	// Guarded because this file is loaded on every admin request and the tab
 	// data lives in a sibling module; a missing resolver must degrade to the
 	// one slug that is always registered, never to a fatal.
-	if ( ! function_exists( 'sn_admin_page_tab_for_slug' ) || ! function_exists( 'sn_admin_canonical_destination' ) ) {
+	if ( ! function_exists( 'sn_admin_page_tab_for_slug' ) ) {
 		return admin_url( 'admin.php?page=sn-theme-options' );
 	}
 

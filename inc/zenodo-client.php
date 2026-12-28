@@ -102,7 +102,7 @@ function sn_zenodo_token_id( $env ) {
  */
 function sn_zenodo_token( $env = null ) {
 	$env = null === $env ? sn_zenodo_env() : (string) $env;
-	return function_exists( 'sn_credential' ) ? (string) sn_credential( sn_zenodo_token_id( $env ) ) : '';
+	return (string) sn_credential( sn_zenodo_token_id( $env ) );
 }
 
 /**

@@ -448,9 +448,7 @@ function sn_uptime_status_warm_after_flush( $args = array() ) {
 	}
 	delete_transient( SN_UPTIME_STATUS_AVAIL_90D_WARMED ); // The 90d window refills too.
 	$queued = true === wp_schedule_single_event( time(), SN_UPTIME_STATUS_AVAIL_WARM_HOOK );
-	if ( function_exists( 'spawn_cron' ) ) {
-		spawn_cron();
-	}
+	spawn_cron();
 	return $queued;
 }
 add_action( 'sn_after_full_cache_flush', 'sn_uptime_status_warm_after_flush', 40, 1 );
@@ -578,9 +576,6 @@ function snt_uptime_status_output_schema() {
 }
 
 add_action( 'wp_abilities_api_init', function () {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
 	wp_register_ability( 'signal-noise/uptime-status', array(
 		'label'               => 'Get Better Stack uptime status',
 		'description'         => 'Returns the Better Stack monitor + heartbeat states (name, status, level) from a 90s server-side cache, plus 30d/90d availability and 30d incident counts when the warmer has the caches warm (never fetched on this path). Pass detail=true for the full monitor payload: 30d + 90d availability, incident counts, the 24h response time as a median plus the slowest single check (its ms, region and time), and the recent-incidents log (independently cached tiers: 1h/6h/15min/5min). Pass force_refresh=true to bypass the status cache. Read-only; safe to call anytime. configured=false means no API token is saved yet (not an error); null stats mean that summary tier was unavailable (statuses are still authoritative).',

@@ -45,7 +45,7 @@ function snt_nsm_sections() {
  * @return array{sections:string[],prefixes:string[],scroll:int,dwell_ms:int}
  */
 function snt_nsm_config() {
-	$raw  = function_exists( 'sn_setting' ) ? (array) sn_setting( 'north_star', array() ) : array();
+	$raw  = (array) sn_setting( 'north_star', array() );
 	$all  = snt_nsm_sections();
 	$keys = array_values( array_intersect( array_keys( $all ), (array) ( $raw['sections'] ?? array() ) ) );
 	if ( array() === $keys ) {

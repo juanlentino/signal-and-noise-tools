@@ -42,12 +42,9 @@ function snt_gsc_search_families() {
  * @return array
  */
 function snt_gsc_crossexam( $days = 28 ) {
-	$data = function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null;
+	$data = snt_gsc_data();
 	if ( null === $data ) {
 		return array( 'ok' => false, 'reason' => 'no_gsc' );
-	}
-	if ( ! function_exists( 'snt_mr_fetch' ) ) {
-		return array( 'ok' => false, 'reason' => 'no_ledger_module' );
 	}
 	// v13.62.1: read the AGGREGATE ROWS, not the summary payload. From R6b
 	// (v13.11.0) to v13.62.0 this iterated $ledger['rows'] on

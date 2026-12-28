@@ -42,7 +42,7 @@ function citations_legend() {
 	foreach ( ( defined( 'SN_CIT_TIERS' ) ? SN_CIT_TIERS : array() ) as $tier ) {
 		$rows[] = array(
 			'label' => $tier,
-			'value' => function_exists( 'sn_cit_tier_sentence' ) ? sn_cit_tier_sentence( $tier ) : '',
+			'value' => sn_cit_tier_sentence( $tier ),
 		);
 	}
 	return \snt_kit_section( __( 'What the tiers mean', 'signal-and-noise-tools' ), \snt_kit_kv( $rows ) );
@@ -61,7 +61,7 @@ function citations_legend() {
 function citations_approval_forms( array $rows ) {
 	$forms = '';
 	foreach ( $rows as $r ) {
-		$action = function_exists( 'sn_cit_approval_action' ) ? \sn_cit_approval_action( $r ) : null;
+		$action = \sn_cit_approval_action( $r );
 		if ( null === $action ) {
 			continue;
 		}
@@ -78,14 +78,14 @@ function citations_approval_forms( array $rows ) {
  */
 function paint_tools_citations( array $ctx ) {
 	unset( $ctx );
-	$counts = function_exists( 'sn_cit_counts' ) ? sn_cit_counts() : array();
-	$rows   = function_exists( 'sn_cit_all' ) ? sn_cit_all( 100 ) : array();
+	$counts = sn_cit_counts();
+	$rows   = sn_cit_all( 100 );
 
 	$out  = '<section aria-label="' . \snt_kit_esc( __( 'Citations at a glance', 'signal-and-noise-tools' ) ) . '">' . \snt_kit_glance( \sn_cit_glance_cards( $counts ) ) . '</section>'
 		. citations_legend();
-	$body = '<p class="snt-prose"><b>' . \snt_kit_esc( function_exists( 'sn_cit_summary_sentence' ) ? sn_cit_summary_sentence( $counts ) : '' ) . '</b></p>'
+	$body = '<p class="snt-prose"><b>' . \snt_kit_esc( sn_cit_summary_sentence( $counts ) ) . '</b></p>'
 		. '<p class="snt-prose">' . \snt_kit_esc( __( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is shown to nobody else. A claim that came in more than 30 days ago, was neither verified nor unattributed in three checks or more, and was not read at the last one leaves this list by itself; its source can send it again. A claim that was verified or unattributed once does not leave by itself, and neither does one stored before the update that added this rule.', 'signal-and-noise-tools' ) ) . '</p>'
-		. '<p class="snt-prose">' . \snt_kit_esc( __( 'Inbox:', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_code( function_exists( 'sn_cit_endpoint_url' ) ? sn_cit_endpoint_url() : '', false ) . '</p>'
+		. '<p class="snt-prose">' . \snt_kit_esc( __( 'Inbox:', 'signal-and-noise-tools' ) ) . ' ' . \snt_kit_code( sn_cit_endpoint_url(), false ) . '</p>'
 		. citations_table( $rows, (int) array_sum( array_intersect_key( $counts, array_flip( defined( 'SN_CIT_TIERS' ) ? SN_CIT_TIERS : array() ) ) ) )
 		. citations_approval_forms( $rows )
 		. citations_forget_form();

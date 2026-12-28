@@ -29,7 +29,7 @@ const SN_JEV_OPENING_MAX  = 600;
 
 /** Readiness: a key is stored. The sync keeps its schedule equal to this. */
 function sn_jev_is_ready() {
-	return function_exists( 'sn_jev_key' ) && '' !== sn_jev_key();
+	return '' !== sn_jev_key();
 }
 
 /**
@@ -103,16 +103,12 @@ function sn_jev_note_state( $post ) {
 		return trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( html_entity_decode( (string) $s, ENT_QUOTES, 'UTF-8' ) ) ) );
 	};
 	$title   = $plain( $post->post_title ?? '' );
-	$seo     = function_exists( 'sn_post_settings_get_seo_title' ) ? $plain( sn_post_settings_get_seo_title( (int) $post->ID ) ) : '';
-	$desc    = function_exists( 'sn_seo_resolve_singular_description' ) ? $plain( sn_seo_resolve_singular_description( $post ) ) : $plain( $post->post_excerpt ?? '' );
-	$content = function_exists( 'strip_shortcodes' ) ? strip_shortcodes( (string) ( $post->post_content ?? '' ) ) : (string) ( $post->post_content ?? '' );
+	$seo     = $plain( sn_post_settings_get_seo_title( (int) $post->ID ) );
+	$desc    = $plain( sn_seo_resolve_singular_description( $post ) );
+	$content = strip_shortcodes( (string) ( $post->post_content ?? '' ) );
 	$content = preg_replace( '/<!--.*?-->/s', '', $content );
 	$opening = $plain( $content );
-	if ( function_exists( 'mb_substr' ) ) {
-		$opening = mb_substr( $opening, 0, SN_JEV_OPENING_MAX, 'UTF-8' );
-	} else {
-		$opening = substr( $opening, 0, SN_JEV_OPENING_MAX );
-	}
+	$opening = mb_substr( $opening, 0, SN_JEV_OPENING_MAX, 'UTF-8' );
 	$search = '' !== $seo ? $seo : $title;
 	return array(
 		'title'        => $title,

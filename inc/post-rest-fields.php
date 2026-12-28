@@ -26,10 +26,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * REST field callback: summarize a Note's provenance chain for the Explorer.
  *
- * null — never a fabricated empty struct — when the post is not a Note, the
- * provenance subsystem is absent, or the chain has no commits: "unsigned" and
- * "signed zero times" are different facts and the bundle renders nothing for
- * null rather than an empty ledger.
+ * null — never a fabricated empty struct — when the post is not a Note or the
+ * chain has no commits: "unsigned" and "signed zero times" are different facts
+ * and the bundle renders nothing for null rather than an empty ledger.
  *
  * Reads the UID meta RAW instead of via sn_prov_note_uid(), which MINTS AND
  * PERSISTS a UUID on first read — a REST GET must not write post meta.
@@ -45,8 +44,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 function snt_post_provenance_field( $post_arr ) {
 	$post_id = (int) ( $post_arr['id'] ?? 0 );
 	if ( $post_id <= 0
-		|| ! function_exists( 'sn_prov_get_chain' )
-		|| ! function_exists( 'sn_prov_is_note' )
 		|| ! sn_prov_is_note( $post_id ) ) {
 		return null;
 	}
@@ -93,7 +90,7 @@ function snt_post_provenance_field( $post_arr ) {
 add_action( 'rest_api_init', function () {
 	// The provenance field registers regardless of shell presence: it is a
 	// statement about Notes, not about the Explorer, and other REST readers
-	// (the theme, the verifier) may use it. Guarded inside the callback.
+	// (the theme, the verifier) may use it.
 	register_rest_field( 'post', 'sn_provenance', array(
 		'get_callback' => 'snt_post_provenance_field',
 		'schema'       => array(

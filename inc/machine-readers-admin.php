@@ -65,15 +65,13 @@ function snt_mr_admin_register_style() {
  * @param string $hook_suffix Current admin page hook.
  */
 function snt_mr_admin_enqueue( $hook_suffix ) {
-	if ( ! function_exists( 'sn_admin_page_hooks' ) || ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
+	if ( ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
 		return;
 	}
 	snt_mr_admin_register_style();
 	wp_enqueue_style( 'sn-machine-readers' );
 }
-if ( function_exists( 'add_action' ) ) {
-	add_action( 'admin_enqueue_scripts', 'snt_mr_admin_enqueue' );
-}
+add_action( 'admin_enqueue_scripts', 'snt_mr_admin_enqueue' );
 
 /**
  * Registry callback: add the machine-readers leaf entry when the preview flag
@@ -183,7 +181,7 @@ function snt_mr_render_tab() {
 	ob_start();
 	snt_mr_render_token_status(
 		defined( 'SN_MR_READ_TOKEN' ) && '' !== (string) SN_MR_READ_TOKEN,
-		function_exists( 'sn_setting' ) && '' !== (string) sn_setting( 'machine_readers.read_token', '' )
+		'' !== (string) sn_setting( 'machine_readers.read_token', '' )
 	);
 	if ( function_exists( 'snt_settings_analytics_moved_line' ) ) {
 		snt_settings_analytics_moved_line( 'machine-readers' );
@@ -191,11 +189,11 @@ function snt_mr_render_tab() {
 	$settings_html = (string) ob_get_clean();
 
 	$verdicts = array();
-	if ( function_exists( 'sn_family_drift_health' ) && function_exists( 'sn_family_drift_report' ) ) {
+	if ( function_exists( 'sn_family_drift_health' ) ) {
 		$verdicts[ __( 'Crawler-family drift', 'signal-and-noise-tools' ) ] = sn_family_drift_health( sn_family_drift_report(), time() );
 	}
 	if ( function_exists( 'snt_ml_reader_anomalies_health' ) ) {
-		$verdicts[ __( 'Reader behavior', 'signal-and-noise-tools' ) ] = snt_ml_reader_anomalies_health( function_exists( 'snt_ml_reader_anomalies' ) ? snt_ml_reader_anomalies() : null );
+		$verdicts[ __( 'Reader behavior', 'signal-and-noise-tools' ) ] = snt_ml_reader_anomalies_health( snt_ml_reader_anomalies() );
 	}
 
 	echo snt_mr_compose_tab( array( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- pure composer; every fragment escapes its own values (fixture-pinned).

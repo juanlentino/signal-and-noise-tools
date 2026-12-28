@@ -68,10 +68,6 @@ function sn_agent_a2a_is_request( $uri ) {
  * @return array<int,array<string,string>>
  */
 function sn_agent_a2a_skills() {
-	if ( ! function_exists( 'wp_get_abilities' ) || ! function_exists( 'sn_mcp_is_allowed' ) ) {
-		return array();
-	}
-
 	$skills = array();
 	foreach ( wp_get_abilities() as $ability ) {
 		$name = (string) $ability->get_name();
@@ -116,14 +112,14 @@ function sn_agent_a2a_skills() {
  * @return array<string,mixed>
  */
 function sn_agent_a2a_card() {
-	$home = function_exists( 'home_url' ) ? (string) home_url() : '';
-	$name = function_exists( 'get_bloginfo' ) ? (string) get_bloginfo( 'name' ) : '';
+	$home = (string) home_url();
+	$name = (string) get_bloginfo( 'name' );
 
 	return array(
 		'id'                 => $home,
 		'name'               => '' !== $name ? $name : 'Signal & Noise',
 		'description'        => 'Read-only agent surface over this site: analytics, content health, provenance and deploy status. Speaks MCP, not A2A JSON-RPC — see preferredTransport before dispatching.',
-		'url'                => function_exists( 'sn_agent_mcp_endpoint_url' ) ? sn_agent_mcp_endpoint_url() : '',
+		'url'                => sn_agent_mcp_endpoint_url(),
 		'version'            => SN_AGENT_A2A_VERSION,
 		'preferredTransport' => 'MCP',
 		// supportedInterfaces, not additionalInterfaces. The A2A specification
@@ -137,7 +133,7 @@ function sn_agent_a2a_card() {
 		// still not to claim a JSON-RPC binding this site does not serve.
 		'supportedInterfaces' => array(
 			array(
-				'url'       => function_exists( 'sn_agent_mcp_endpoint_url' ) ? sn_agent_mcp_endpoint_url() : '',
+				'url'       => sn_agent_mcp_endpoint_url(),
 				'transport' => 'MCP',
 			),
 		),
@@ -176,7 +172,7 @@ function sn_agent_a2a_send() {
  * @return array<int,array<string,string>>
  */
 function sn_agent_a2a_advertise_surface( $surfaces ) {
-	$home       = function_exists( 'home_url' ) ? (string) home_url() : '';
+	$home       = (string) home_url();
 	$surfaces[] = array(
 		'type'        => 'a2a-agent-card',
 		'url'         => $home . SN_AGENT_A2A_PATH,

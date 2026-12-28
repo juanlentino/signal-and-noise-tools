@@ -35,8 +35,8 @@ require_once __DIR__ . '/content-cards-parts.php';
  * @return array{page:?array{raw:string,updated:string},sections:array<int,array{label:string,items:array<int,string>}>}
  */
 function now_state() {
-	$page     = function_exists( 'sn_now_page_get' ) ? \sn_now_page_get() : null;
-	$sections = $page && function_exists( 'sn_now_parse_sections' ) ? \sn_now_parse_sections( $page['raw'] ) : array();
+	$page     = \sn_now_page_get();
+	$sections = $page ? \sn_now_parse_sections( $page['raw'] ) : array();
 	return array(
 		'page'     => is_array( $page ) ? $page : null,
 		'sections' => is_array( $sections ) ? $sections : array(),

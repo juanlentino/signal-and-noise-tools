@@ -40,17 +40,14 @@ function sn_prov_view_data( $post_id ) {
 			'genesis'       => ! empty( $c['genesis'] ),
 			'committed_at'  => (string) ( $c['committed_at'] ?? '' ),
 			// 2026-10-17: the author's label for the edit, beside the signed payload.
-			'change_class'  => ( function_exists( 'sn_prov_change_class_storable' ) && sn_prov_change_class_storable( $c['change_class'] ?? '' ) ) ? (string) $c['change_class'] : '',
+			'change_class'  => sn_prov_change_class_storable( $c['change_class'] ?? '' ) ? (string) $c['change_class'] : '',
 		);
 	}
 	$genesis_only = ( 0 === (int) ( $latest['version'] ?? 0 ) );
 	// Resolve once: both the ledger links below and the verify link need it.
-	// Both guards, deliberately. sn_prov_subject_kind() may not be loaded in a
-	// partial include, and get_post() does not exist in the standalone test
-	// harnesses this module is driven from — five separate suites fatalled on
-	// exactly that shape today. In WordPress both always exist, so production
-	// behaviour is identical; this only keeps the module testable in isolation.
-	$subject_kind = ( function_exists( 'sn_prov_subject_kind' ) && function_exists( 'get_post' ) )
+	// get_post() does not exist in the standalone test harnesses this module is
+	// driven from; in WordPress it always does.
+	$subject_kind = function_exists( 'get_post' )
 		? sn_prov_subject_kind( get_post( (int) $post_id ) )
 		: 'note';
 	if ( '' === $subject_kind ) {
@@ -115,7 +112,7 @@ function sn_prov_ledger_note_url( $uid, $kind = 'note' ) {
 	// passes a real kind. A verification fetch that guesses turns its own 404
 	// into a false "the ledger is missing this record" claim; a link cannot
 	// manufacture evidence.
-	$root = function_exists( 'sn_prov_ledger_dir' ) ? sn_prov_ledger_dir( $kind ) : '';
+	$root = sn_prov_ledger_dir( $kind );
 	$root = '' !== $root ? $root : 'notes';
 	return "https://github.com/{$owner}/{$repo}/tree/main/{$root}/" . rawurlencode( $uid );
 }
@@ -552,8 +549,7 @@ function sn_prov_enqueue_front() {
 	if ( ! is_singular( sn_prov_subject_post_types() ) ) {
 		return;
 	}
-	if ( function_exists( 'sn_prov_subject_kind' ) && function_exists( 'get_post' )
-		&& '' === sn_prov_subject_kind( get_post( get_the_ID() ) ) ) {
+	if ( '' === sn_prov_subject_kind( get_post( get_the_ID() ) ) ) {
 		return;
 	}
 	wp_enqueue_style(
@@ -572,7 +568,7 @@ add_action( 'wp_enqueue_scripts', 'sn_prov_enqueue_front' );
  * @return string
  */
 function sn_prov_verify_shortcode( $atts ) {
-	$pub   = function_exists( 'sn_prov_pubkey_b64' ) ? sn_prov_pubkey_b64() : '';
+	$pub   = sn_prov_pubkey_b64();
 	$steps = array(
 		'Fetch the Note\'s <code>vN.json</code> from the git ledger.',
 		'Recompute the normalization the record names in <code>payload.algo</code> (<code>sn-normalize-v1</code> or <code>sn-normalize-v2</code>) on the published text, rebuild the canonical JSON, and SHA-256 it: it must equal <code>content_hash</code>.',
@@ -616,9 +612,6 @@ function sn_prov_verify_shortcode( $atts ) {
  */
 function sn_prov_append_page_panel( $content ) {
 	if ( ! is_singular( 'page' ) || ! is_main_query() || ! in_the_loop() ) {
-		return $content;
-	}
-	if ( ! function_exists( 'sn_prov_subject_kind' ) || ! function_exists( 'get_post' ) ) {
 		return $content;
 	}
 	if ( 'page' !== sn_prov_subject_kind( get_post( get_the_ID() ) ) ) {
@@ -701,7 +694,7 @@ function sn_prov_edl_time( $committed_at ) {
  * @return string A leading space and the label span, or ''.
  */
 function sn_prov_change_class_badge( $change_class ) {
-	$label = function_exists( 'sn_prov_change_class_label' ) ? sn_prov_change_class_label( $change_class ) : '';
+	$label = sn_prov_change_class_label( $change_class );
 	if ( '' === $label ) {
 		return '';
 	}

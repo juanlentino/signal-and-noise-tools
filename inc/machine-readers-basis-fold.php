@@ -24,8 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{impersonations:array|null,impostors:array|null,verification:array,basis:array}
  */
 function snt_mr_evidence( array $rows ) {
-	$has_tax  = function_exists( 'snt_mr_taxonomy_absent' ) && ! snt_mr_taxonomy_absent( $rows );
-	$ai_set   = function_exists( 'snt_mr_ai_training_families' ) ? snt_mr_ai_training_families() : array();
+	$has_tax  = ! snt_mr_taxonomy_absent( $rows );
+	$ai_set   = snt_mr_ai_training_families();
 	$credited = snt_mr_credited_rows( $rows );
 	$ai       = snt_mr_verification_zero();
 	foreach ( $credited as $row ) {

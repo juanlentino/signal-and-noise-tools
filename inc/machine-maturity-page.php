@@ -91,16 +91,13 @@ function sn_machine_maturity_principles() {
  * The rights-read count (R3 3B). The one non-static element on this page.
  *
  * Reads the durable snapshot and nothing else — no sensor call, no transient,
- * no query. If the snapshot module is not loaded (partial deploy), this section
- * is omitted entirely rather than rendered empty or guessed at: a page that
- * silently drops a claim is better than one that invents it.
+ * no query. When the snapshot has nothing to say, this section is omitted
+ * entirely rather than rendered empty or guessed at: a page that silently
+ * drops a claim is better than one that invents it.
  *
  * @return string
  */
 function sn_machine_maturity_reads_html() {
-	if ( ! function_exists( 'snt_mr_snapshot' ) || ! function_exists( 'snt_mr_rights_reads_sentence' ) ) {
-		return '';
-	}
 	$sentence = snt_mr_rights_reads_sentence( snt_mr_snapshot() );
 	if ( '' === trim( (string) $sentence ) ) {
 		return '';
@@ -123,9 +120,6 @@ function sn_machine_maturity_reads_html() {
  * @return string
  */
 function sn_machine_maturity_giveback_html() {
-	if ( ! function_exists( 'snt_mr_snapshot' ) || ! function_exists( 'snt_mr_giveback_table' ) ) {
-		return '';
-	}
 	$snap = snt_mr_snapshot();
 	$rows = snt_mr_giveback_table( $snap, snt_mr_snapshot_referrals( $snap ) );
 	if ( empty( $rows ) ) {

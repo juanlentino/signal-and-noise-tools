@@ -36,9 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_door_refusals_write_names() {
 	$slugs = sn_mcp_rw_allowlist(); // mcp-capabilities.php loads before this file.
-	if ( function_exists( 'sn_ability_guard_held_out_writes' ) ) {
-		$slugs = array_merge( $slugs, sn_ability_guard_held_out_writes() );
-	}
+	$slugs = array_merge( $slugs, sn_ability_guard_held_out_writes() );
 	$names = array();
 	foreach ( $slugs as $slug ) {
 		$names[] = (string) $slug;

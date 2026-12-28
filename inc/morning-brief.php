@@ -28,57 +28,51 @@ function snt_morning_brief_enabled() {
 /** Collect cached/local readers behind the health, cron, uptime and deploy abilities. */
 function snt_morning_brief_collect() {
 	$data = array( 'health' => null, 'trust' => null, 'cron' => null, 'uptime' => null, 'deploy' => null, 'drift' => null, 'search' => null, 'watches' => array() );
-	if ( function_exists( 'sn_health_last_scan' ) ) {
-		$scan = sn_health_last_scan();
-		// One read, both readings: the trust checks come out of the same scan.
-		$data['trust'] = snt_morning_brief_trust( $scan );
-		if ( is_array( $scan ) ) {
-			// v11.16.2: scoped accessor, so `checks` cannot outrun `findings` in an
-			// unattended email — the worst place for two numbers that disagree.
-			$data['health'] = array(
-				'scanned_at' => (int) ( $scan['scanned_at'] ?? 0 ),
-				'findings'   => function_exists( 'sn_health_finding_total' ) ? sn_health_finding_total( $scan ) : 0,
-				'advisories' => function_exists( 'sn_health_advisory_total' ) ? sn_health_advisory_total( $scan ) : 0,
-				'checks'     => function_exists( 'sn_health_check_total' ) ? sn_health_check_total( $scan ) : count( (array) ( $scan['checks'] ?? array() ) ),
-			);
+	$scan = sn_health_last_scan();
+	// One read, both readings: the trust checks come out of the same scan.
+	$data['trust'] = snt_morning_brief_trust( $scan );
+	if ( is_array( $scan ) ) {
+		// v11.16.2: scoped accessor, so `checks` cannot outrun `findings` in an
+		// unattended email — the worst place for two numbers that disagree.
+		$data['health'] = array(
+			'scanned_at' => (int) ( $scan['scanned_at'] ?? 0 ),
+			'findings'   => sn_health_finding_total( $scan ),
+			'advisories' => sn_health_advisory_total( $scan ),
+			'checks'     => function_exists( 'sn_health_check_total' ) ? sn_health_check_total( $scan ) : count( (array) ( $scan['checks'] ?? array() ) ),
+		);
+	}
+	$rows = (array) snt_cron_get_events_impl();
+	$owned = $orphans = $history = $failed = 0;
+	$seen = array();
+	foreach ( $rows as $row ) {
+		$owned   += ! empty( $row['is_sn_owned'] ) ? 1 : 0;
+		$orphans += empty( $row['has_handler'] ) ? 1 : 0;
+		$hook = (string) ( $row['hook'] ?? '' );
+		if ( ! empty( $row['is_sn_owned'] ) && '' !== $hook && empty( $seen[ $hook ] ) ) {
+			$seen[ $hook ] = true;
+			foreach ( snt_cron_history_for_hook( $hook, 5 ) as $firing ) { $history++; $failed += empty( $firing['success'] ) ? 1 : 0; }
 		}
 	}
-	if ( function_exists( 'snt_cron_get_events_impl' ) ) {
-		$rows = (array) snt_cron_get_events_impl();
-		$owned = $orphans = $history = $failed = 0;
-		$seen = array();
-		foreach ( $rows as $row ) {
-			$owned   += ! empty( $row['is_sn_owned'] ) ? 1 : 0;
-			$orphans += empty( $row['has_handler'] ) ? 1 : 0;
-			$hook = (string) ( $row['hook'] ?? '' );
-			if ( ! empty( $row['is_sn_owned'] ) && '' !== $hook && empty( $seen[ $hook ] ) && function_exists( 'snt_cron_history_for_hook' ) ) {
-				$seen[ $hook ] = true;
-				foreach ( snt_cron_history_for_hook( $hook, 5 ) as $firing ) { $history++; $failed += empty( $firing['success'] ) ? 1 : 0; }
-			}
-		}
-		$data['cron'] = compact( 'owned', 'orphans', 'history', 'failed' ) + array( 'total' => count( $rows ) );
-	}
-	if ( function_exists( 'sn_uptime_status_configured' ) && ! sn_uptime_status_configured() ) {
+	$data['cron'] = compact( 'owned', 'orphans', 'history', 'failed' ) + array( 'total' => count( $rows ) );
+	if ( ! sn_uptime_status_configured() ) {
 		$data['uptime'] = array( 'configured' => false, 'total' => 0, 'up' => 0, 'attention' => 0, 'error' => false );
-	} elseif ( function_exists( 'sn_uptime_status_fetch' ) ) {
+	} else {
 		$status = sn_uptime_status_fetch();
-		$is_error = function_exists( 'is_wp_error' ) && is_wp_error( $status );
+		$is_error = is_wp_error( $status );
 		$rows = ! $is_error && is_array( $status ) ? (array) ( $status['rows'] ?? array() ) : array();
 		$up = 0;
 		foreach ( $rows as $row ) { $up += 'up' === (string) ( $row['status'] ?? '' ) ? 1 : 0; }
 		$data['uptime'] = array( 'configured' => true, 'total' => count( $rows ), 'up' => $up, 'attention' => count( $rows ) - $up, 'error' => $is_error );
 	}
-	if ( function_exists( 'snt_deploy_status_for' ) ) {
-		$data['deploy'] = array( 'theme' => snt_deploy_status_for( 'theme' ), 'plugin' => snt_deploy_status_for( 'plugin' ), 'last_deploy' => '', 'last_deploy_component' => '' );
-		if ( function_exists( 'snt_deploy_history_merged' ) && function_exists( 'snt_deploy_runs_age_label' ) && defined( 'SNT_DEPLOY_REPOS' ) ) {
-			// v12.13.0: one read, both readings — same reason as the ability.
-			// Fetching the feed twice could name a different record than the
-			// age describes if a deploy lands between the two calls.
-			$newest                        = snt_deploy_history_merged( array_values( SNT_DEPLOY_REPOS ), 1 );
-			$data['deploy']['last_deploy'] = snt_deploy_runs_age_label( $newest );
-			if ( function_exists( 'snt_deploy_runs_source_label' ) ) {
-				$data['deploy']['last_deploy_component'] = snt_deploy_runs_source_label( $newest );
-			}
+	$data['deploy'] = array( 'theme' => snt_deploy_status_for( 'theme' ), 'plugin' => snt_deploy_status_for( 'plugin' ), 'last_deploy' => '', 'last_deploy_component' => '' );
+	if ( defined( 'SNT_DEPLOY_REPOS' ) ) {
+		// v12.13.0: one read, both readings — same reason as the ability.
+		// Fetching the feed twice could name a different record than the
+		// age describes if a deploy lands between the two calls.
+		$newest                        = snt_deploy_history_merged( array_values( SNT_DEPLOY_REPOS ), 1 );
+		$data['deploy']['last_deploy'] = snt_deploy_runs_age_label( $newest );
+		if ( function_exists( 'snt_deploy_runs_source_label' ) ) {
+			$data['deploy']['last_deploy_component'] = snt_deploy_runs_source_label( $newest );
 		}
 	}
 	// R6b: the search section. Reads the STORED window — the brief must never
@@ -107,10 +101,10 @@ function snt_morning_brief_collect() {
 			);
 		}
 	}
-	if ( function_exists( 'snt_config_drift_status' ) ) { $data['drift'] = snt_config_drift_status(); }
+	$data['drift'] = snt_config_drift_status();
 	// v13.90.0: watches that have COME DUE. Only ripe ones — see inc/watches.php
 	// for why silence is the default rather than a daily "nothing yet".
-	if ( function_exists( 'snt_watches_ripe' ) ) { $data['watches'] = snt_morning_brief_watch_rows( (array) snt_watches_ripe() ); }
+	$data['watches'] = snt_morning_brief_watch_rows( (array) snt_watches_ripe() );
 	return $data;
 }
 
@@ -235,8 +229,8 @@ function snt_morning_brief_send( $test = false ) {
 }
 
 function snt_morning_brief_next_run() {
-	$tz   = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
-	$now  = function_exists( 'current_datetime' ) ? current_datetime() : new DateTimeImmutable( 'now', $tz );
+	$tz   = wp_timezone();
+	$now  = current_datetime();
 	$next = $now->setTime( 7, 0 );
 	if ( $next <= $now ) {
 		$next = $next->modify( '+1 day' );
@@ -261,7 +255,7 @@ function snt_morning_brief_maybe_schedule_cron() {
 		// wp_schedule_event repeats at a fixed +86400s, so a DST transition
 		// walks the firing to 6:00 or 8:00 site time permanently. Re-anchor
 		// whenever the pending firing is no longer at 7:00 site time.
-		$tz   = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+		$tz   = wp_timezone();
 		$hour = (int) ( new DateTimeImmutable( '@' . $scheduled ) )->setTimezone( $tz )->format( 'G' );
 		if ( 7 !== $hour ) {
 			wp_unschedule_event( $scheduled, SNT_MORNING_BRIEF_CRON_HOOK );

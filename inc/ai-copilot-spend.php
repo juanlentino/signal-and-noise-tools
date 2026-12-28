@@ -189,7 +189,7 @@ add_action( 'wp_ai_client_after_generate_result', 'snt_ai_spend_record_call' );
 function snt_ai_station_price_run( array $run, $spend_opt, $unpriced_opt ) {
 	$cost  = 0.0;
 	$model = is_array( $run['model'] ?? null ) ? (string) ( $run['model']['id'] ?? '' ) : '';
-	if ( '' !== $model && is_array( $run['usage'] ?? null ) && function_exists( 'snt_ai_estimate_cost' ) ) {
+	if ( '' !== $model && is_array( $run['usage'] ?? null ) ) {
 		$cost = (float) snt_ai_estimate_cost(
 			$model,
 			(int) ( $run['usage']['prompt'] ?? 0 ),

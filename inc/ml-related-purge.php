@@ -64,7 +64,7 @@ function snt_ml_related_changed( array $before, array $after ) {
  */
 function snt_ml_related_purge_before() {
 	unset( $GLOBALS['snt_ml_related_before'] );
-	if ( function_exists( 'sn_cf_is_configured' ) && function_exists( 'sn_cf_tagged' ) && sn_cf_is_configured() && sn_cf_tagged() ) {
+	if ( sn_cf_is_configured() && sn_cf_tagged() ) {
 		$GLOBALS['snt_ml_related_before'] = snt_ml_related_lists();
 	}
 }
@@ -78,7 +78,7 @@ function snt_ml_related_purge_before() {
 function snt_ml_related_purge_after() {
 	$before = $GLOBALS['snt_ml_related_before'] ?? null;
 	unset( $GLOBALS['snt_ml_related_before'] );
-	if ( ! is_array( $before ) || ! function_exists( 'sn_cf_api_send' ) || ! function_exists( 'sn_cf_send_last' ) ) {
+	if ( ! is_array( $before ) ) {
 		return;
 	}
 	$changed = snt_ml_related_changed( $before, snt_ml_related_lists() );
@@ -97,7 +97,7 @@ function snt_ml_related_purge_after() {
 		}
 	}
 	$confirmed = sn_cf_api_send( 'purge_cache', array( 'tags' => $tags ) );
-	if ( ( $confirmed || 'queued' === sn_cf_send_last() ) && function_exists( 'snt_purge_ledger_add' ) ) {
+	if ( $confirmed || 'queued' === sn_cf_send_last() ) {
 		snt_purge_ledger_add( array( 'trigger' => 'related', 'scope' => $per_note ? 'note' : 'tag', 'redis' => false, 'pages' => false, 'edge' => $confirmed, 'cloudways' => 'not run' ) );
 	}
 }

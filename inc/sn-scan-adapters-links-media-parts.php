@@ -24,16 +24,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array|WP_Error
  */
 function snt_sn_scan_adapter_link_candidates( $allowed_ids ) {
-	if ( ! function_exists( 'snt_ml_link_candidates' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Candidate-generation module not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
-
 	if ( null !== $allowed_ids ) {
 		$source_ids = $allowed_ids;
 	} else {
-		if ( ! function_exists( 'snt_corpus_fetch_posts' ) ) {
-			return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-		}
 		$source_ids = array_map( static function ( $p ) { return (int) $p->ID; }, snt_corpus_fetch_posts( 'any', 'post' ) );
 	}
 
@@ -119,9 +112,6 @@ function snt_sn_scan_adapter_link_candidates( $allowed_ids ) {
  * @return array|WP_Error
  */
 function snt_sn_scan_adapter_orphan_media( $allowed_ids ) {
-	if ( ! function_exists( 'sn_health_check_orphaned_media' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Orphaned-media health check not loaded.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
-	}
 	$result   = sn_health_check_orphaned_media();
 	$findings = is_array( $result['findings'] ?? null ) ? $result['findings'] : array();
 

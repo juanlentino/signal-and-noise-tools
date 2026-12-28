@@ -108,7 +108,7 @@ function sn_resume_page_body( $raw, $pdf = null ) {
 		return ''; // the same "unusable document" rule as the single body.
 	}
 	if ( null === $pdf ) {
-		$pdf = function_exists( 'sn_resume_ops_pdf_link' ) ? sn_resume_ops_pdf_link( $cfg['pdf_file'] ) : ''; // with its ?v=; '' before it exists (no Download to a 404).
+		$pdf = sn_resume_ops_pdf_link( $cfg['pdf_file'] ); // with its ?v=; '' before it exists (no Download to a 404).
 	}
 	$bands = sn_resume_lane_bands( $doc, sn_resume_lane_hero_blocks( $doc, $cfg['links'], $pdf ) );
 	$keys  = sn_resume_lane_band_keys( $doc );

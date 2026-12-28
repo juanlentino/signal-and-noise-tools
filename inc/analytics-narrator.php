@@ -62,9 +62,6 @@ function sn_analytics_ai_cache_key( $namespace, $prompt, $system, $feature ) {
  * but the cache-miss branch of sn_analytics_digest_ai() below.
  */
 function sn_analytics_ai_schedule( $hook, $args ) {
-	if ( ! function_exists( 'wp_schedule_single_event' ) || ! function_exists( 'wp_next_scheduled' ) ) {
-		return;
-	}
 	if ( ! wp_next_scheduled( $hook, $args ) ) {
 		wp_schedule_single_event( time(), $hook, $args );
 	}
@@ -217,8 +214,8 @@ function sn_analytics_digest_ai_prompt( $summary, $signals, $top_action = '' ) {
 /**
  * AI weekly digest: CACHE-READER ONLY (see file docblock). Two short
  * paragraphs over the descriptive summary + every
- * signal's plain_label + the top action. Returns null on no-signals /
- * wrapper-absent, a cache miss, or an empty cached digest. Never calls
+ * signal's plain_label + the top action. Returns null on no signals, a
+ * cache miss, or an empty cached digest. Never calls
  * snt_ai_generate_with_constraints() itself.
  *
  * @param array  $summary    Descriptive summary (views/visits).
@@ -226,7 +223,7 @@ function sn_analytics_digest_ai_prompt( $summary, $signals, $top_action = '' ) {
  * @param string $top_action The top deterministic recommendation card's title; '' = omit (v9.38.0, D2).
  */
 function sn_analytics_digest_ai( $summary, $signals, $top_action = '' ) {
-	if ( empty( $signals ) || ! function_exists( 'snt_ai_generate_with_constraints' ) ) { return null; }
+	if ( empty( $signals ) ) { return null; }
 	list( $prompt, $system ) = sn_analytics_digest_ai_prompt( $summary, $signals, $top_action );
 	$feature = 'analytics_digest_weekly';
 	$key     = sn_analytics_ai_cache_key( 'digest', $prompt, $system, $feature );
@@ -251,7 +248,7 @@ function sn_analytics_digest_ai( $summary, $signals, $top_action = '' ) {
  * before this hardening.
  */
 function sn_analytics_digest_ai_run( $summary, $signals, $top_action = '' ) {
-	if ( empty( $signals ) || ! function_exists( 'snt_ai_generate_with_constraints' ) ) { return; }
+	if ( empty( $signals ) ) { return; }
 	list( $prompt, $system ) = sn_analytics_digest_ai_prompt( $summary, $signals, $top_action );
 	$feature = 'analytics_digest_weekly';
 	$key     = sn_analytics_ai_cache_key( 'digest', $prompt, $system, $feature );

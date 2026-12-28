@@ -66,7 +66,7 @@ function audit_log_counter_table_html( array $counters ) {
  * @return string
  */
 function audit_log_guard_html( array $guard ) {
-	$body = \snt_kit_kv( function_exists( 'snt_audit_log_guard_rows' ) ? snt_audit_log_guard_rows( $guard ) : array() )
+	$body = \snt_kit_kv( snt_audit_log_guard_rows( $guard ) )
 		. \snt_kit_go( __( 'Open Login defense', 'signal-and-noise-tools' ) . ' →', array( 'tab' => 'security', 'sub' => 'login-defense', 'current' => 'security' ) );
 	return \snt_kit_section( __( 'Login lockouts (login guard)', 'signal-and-noise-tools' ), $body );
 }
@@ -89,7 +89,7 @@ function audit_log_maintenance_html() {
 				'submit'   => __( 'Prune now', 'signal-and-noise-tools' ),
 				'pipeline' => 'inline',
 				// 2026-10-12 audit: it deletes rows, and asked nothing first on either twin.
-				'confirm'  => function_exists( 'snt_audit_prune_confirm_text' ) ? snt_audit_prune_confirm_text( $retention_days ) : null,
+				'confirm'  => snt_audit_prune_confirm_text( $retention_days ),
 				'danger'   => true,
 				'inline'   => true,
 			)
@@ -101,8 +101,8 @@ function audit_log_maintenance_html() {
 		. '<os-cluster gap="8">' . \snt_kit_door( __( 'Export JSON', 'signal-and-noise-tools' ), $export_json_url ) . \snt_kit_door( __( 'Export CSV', 'signal-and-noise-tools' ), $export_csv_url ) . '</os-cluster>';
 
 	// The window the prune reads is set on Settings > Security since 2026-11.
-	$moved = function_exists( 'snt_security_settings_moved_text' ) ? '<p class="snt-hint">' . \snt_kit_esc( \snt_security_settings_moved_text() ) . ' '
-		. \snt_kit_go( __( 'Settings › Security', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'security', 'current' => 'security' ) ) . '.</p>' : '';
+	$moved = '<p class="snt-hint">' . \snt_kit_esc( \snt_security_settings_moved_text() ) . ' '
+		. \snt_kit_go( __( 'Settings › Security', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'security', 'current' => 'security' ) ) . '.</p>';
 
 	return \snt_kit_section( __( 'Maintenance', 'signal-and-noise-tools' ), $form . $moved . $exports );
 }
@@ -137,7 +137,7 @@ function paint_security_audit_log( array $ctx ) {
 	// The "Prune now" action is handled INLINE by the leaf itself, mirroring
 	// the classic renderer's own pre-shell handling — the shared PRG never
 	// sees `audit_prune_now` (see the port map).
-	if ( isset( $post['sn_action'] ) && 'audit_prune_now' === $post['sn_action'] && function_exists( 'snt_audit_prune_impl' ) ) {
+	if ( isset( $post['sn_action'] ) && 'audit_prune_now' === $post['sn_action'] ) {
 		$stats = snt_audit_prune_impl();
 		$out  .= \snt_kit_notice(
 			'ok',
@@ -158,7 +158,7 @@ function paint_security_audit_log( array $ctx ) {
 	// box stood alone at full width with two rows in it; it shares one row
 	// with Maintenance (retention, the third box, left for Settings > Security).
 	$out .= audit_log_logins_html( $logins );
-	$out .= audit_log_changes_html( function_exists( 'snt_audit_get_changes_impl' ) ? snt_audit_get_changes_impl( 30 ) : array() );
+	$out .= audit_log_changes_html( snt_audit_get_changes_impl( 30 ) );
 	$out .= \snt_kit_grid( array( audit_log_guard_html( (array) ( $summary['guard'] ?? array() ) ), audit_log_maintenance_html() ), 260 );
 	return $out;
 }

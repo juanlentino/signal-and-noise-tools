@@ -497,8 +497,7 @@ require_once SNT_PATH . 'inc/rss-feed-tracker.php';
 // Analytics edge-Worker version readout (Monitoring → Analytics). Derives the
 // Worker's /_sn/version URL from the collector base above (rss-feed-tracker's
 // collector_url) and routes the probe through the shared SSRF guard, so it
-// must load AFTER both — and before the Phase-3 guard, since its render
-// consumer (inc/analytics-admin-render.php) is in this always-loaded prefix.
+// loads after both.
 require_once SNT_PATH . 'inc/worker-version.php';
 
 // Identity-salt window readout (v9.71.0): a passive date-window row in the

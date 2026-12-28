@@ -48,10 +48,8 @@ function snt_analytics_render_view_content( $from, $to, $class, $granularity ) {
 	snt_an_annotation( sn_annotation_maturity_migration( $paths, $from, $to ) );
 	snt_analytics_render_paths_table( $paths );
 	// v10.21.0: which ARGUMENTS moved — per-topic aggregation from the ML
-	// kernel's stored partition. Guarded so a partial install degrades cleanly.
-	if ( function_exists( 'snt_analytics_render_topics' ) ) {
-		snt_analytics_render_topics( $from, $to );
-	}
+	// kernel's stored partition.
+	snt_analytics_render_topics( $from, $to );
 	echo '</div>';
 
 	echo '<div class="sn-an-content-side">';
@@ -81,7 +79,7 @@ function snt_analytics_render_view_content( $from, $to, $class, $granularity ) {
 	// orphaned above nothing on the flagship view. In that case skip the
 	// label/grid markup entirely; the renderers still run and note their own
 	// folds (each owns its why copy).
-	$has_pageroles = function_exists( 'snt_analytics_render_pageroles_table' ) && function_exists( 'sn_analytics_top_entry_pages' );
+	$has_pageroles = function_exists( 'sn_analytics_top_entry_pages' );
 	$entry_rows    = $has_pageroles ? sn_analytics_top_entry_pages( $from, $to, 25 ) : array();
 	$exit_rows     = $has_pageroles ? sn_analytics_top_exit_pages( $from, $to, 25 ) : array();
 	$lowe_rows     = sn_analytics_low_engagement_paths( $from, $to, $class );

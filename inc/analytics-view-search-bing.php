@@ -16,14 +16,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The panel. Silent when the module is not loaded.
+ * The panel.
  *
  * @since 16.2.0
  */
 function snt_analytics_render_search_bing() {
-	if ( ! function_exists( 'sn_bing_data' ) || ! function_exists( 'snt_gsc_render_metrics_table' ) ) {
-		return;
-	}
 	// The band paints AFTER the view's empty fold has flushed, so its own
 	// empty states are visible panels, never collected notes (a note
 	// collected here would leak into the next view; see the flush contract).
@@ -63,16 +60,14 @@ function snt_analytics_render_search_bing() {
 	if ( ! empty( $data['last_error'] ) ) {
 		echo '<p class="description">' . esc_html( (string) $data['last_error'] ) . '</p>';
 	}
-	if ( function_exists( 'snt_an_kpi_row' ) ) {
-		$days = (int) ( $t['days'] ?? 0 );
-		snt_an_kpi_row( array(
-			/* translators: %d: days counted. */
-			array( 'l' => __( 'Impressions', 'signal-and-noise-tools' ), 'n' => number_format_i18n( (int) $t['impressions'] ), 'sub' => sprintf( __( '%d days', 'signal-and-noise-tools' ), $days ) ),
-			/* translators: %d: days counted. */
-			array( 'l' => __( 'Clicks', 'signal-and-noise-tools' ), 'n' => number_format_i18n( (int) $t['clicks'] ), 'sub' => sprintf( __( '%d days', 'signal-and-noise-tools' ), $days ) ),
-			array( 'l' => __( 'CTR', 'signal-and-noise-tools' ), 'n' => (int) $t['impressions'] > 0 ? number_format_i18n( 100 * (int) $t['clicks'] / (int) $t['impressions'], 1 ) . '%' : __( 'none', 'signal-and-noise-tools' ), 'sub' => __( 'clicks over impressions', 'signal-and-noise-tools' ) ),
-		) );
-	}
+	$days = (int) ( $t['days'] ?? 0 );
+	snt_an_kpi_row( array(
+		/* translators: %d: days counted. */
+		array( 'l' => __( 'Impressions', 'signal-and-noise-tools' ), 'n' => number_format_i18n( (int) $t['impressions'] ), 'sub' => sprintf( __( '%d days', 'signal-and-noise-tools' ), $days ) ),
+		/* translators: %d: days counted. */
+		array( 'l' => __( 'Clicks', 'signal-and-noise-tools' ), 'n' => number_format_i18n( (int) $t['clicks'] ), 'sub' => sprintf( __( '%d days', 'signal-and-noise-tools' ), $days ) ),
+		array( 'l' => __( 'CTR', 'signal-and-noise-tools' ), 'n' => (int) $t['impressions'] > 0 ? number_format_i18n( 100 * (int) $t['clicks'] / (int) $t['impressions'], 1 ) . '%' : __( 'none', 'signal-and-noise-tools' ), 'sub' => __( 'clicks over impressions', 'signal-and-noise-tools' ) ),
+	) );
 	echo '<p class="description">' . esc_html__( 'Bing counts impressions and clicks across web, chat, news, images and video. Traffic updates daily, query positions weekly; the window ends on the newest day Bing reports. Copilot and the engines that read Bing\'s index sit behind these numbers, which is why they are here beside Google\'s.', 'signal-and-noise-tools' ) . '</p>';
 	// 16.2.3: the queries live INSIDE the Bing panel (one band, one panel),
 	// clamped at ten like every other table in this view.

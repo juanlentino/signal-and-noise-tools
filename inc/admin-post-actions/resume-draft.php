@@ -28,9 +28,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string Flash code.
  */
 function sn_handle_resume_draft_save( $post ) {
-	if ( ! function_exists( 'sn_resume_draft_save' ) ) {
-		return 'resume_failed';
-	}
 	$resume = isset( $post['resume'] ) && is_array( $post['resume'] ) ? (array) wp_unslash( $post['resume'] ) : array();
 	$resume = sn_resume_draft_carry_over( $resume );
 	return sn_resume_draft_save( $resume ) ? 'resume_draft_saved' : sn_resume_draft_unsaved_code( $resume );
@@ -47,8 +44,8 @@ function sn_handle_resume_draft_save( $post ) {
  * @return array
  */
 function sn_resume_draft_carry_over( array $resume ) {
-	$base = function_exists( 'sn_resume_draft_get' ) ? sn_resume_draft_get() : null;
-	$base = is_array( $base ) ? $base : ( function_exists( 'sn_resume_doc_get_raw' ) ? sn_resume_doc_get_raw() : null );
+	$base = sn_resume_draft_get();
+	$base = is_array( $base ) ? $base : sn_resume_doc_get_raw();
 	if ( ! is_array( $base ) ) {
 		return $resume;
 	}
@@ -81,11 +78,11 @@ function sn_resume_draft_unsaved_code( $doc ) {
  * @return string Flash code on failure; redirects and exits on success.
  */
 function sn_handle_resume_preview_page( $post ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- dispatcher signature.
-	$draft = function_exists( 'sn_resume_draft_get' ) ? sn_resume_draft_get() : null;
+	$draft = sn_resume_draft_get();
 	if ( null === $draft ) {
 		return 'resume_no_draft';
 	}
-	$body = function_exists( 'sn_resume_page_body' ) ? sn_resume_page_body( $draft ) : ''; // the page as it would be: one lane or two.
+	$body = sn_resume_page_body( $draft ); // the page as it would be: one lane or two.
 	$page = get_page_by_path( defined( 'SN_RESUME_SLUG' ) ? SN_RESUME_SLUG : 'resume' );
 	if ( '' === $body || ! $page || ( function_exists( 'snt_generated_page_guard' ) && ! snt_generated_page_guard( 'resume', $body ) ) ) {
 		return 'resume_preview_failed';
@@ -122,12 +119,10 @@ function sn_handle_resume_preview_page( $post ) { // phpcs:ignore Generic.CodeAn
  * @return string Flash code on failure; streams and exits on success.
  */
 function sn_handle_resume_preview_pdf( $post ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- dispatcher signature.
-	if ( ! function_exists( 'sn_resume_draft_get' ) || null === sn_resume_draft_get() ) {
+	if ( null === sn_resume_draft_get() ) {
 		return 'resume_no_draft';
 	}
-	if ( function_exists( 'sn_resume_pdf_draft_stream' ) ) {
-		sn_resume_pdf_draft_stream();
-	}
+	sn_resume_pdf_draft_stream();
 	return 'resume_pdf_stream_failed';
 }
 
@@ -138,9 +133,6 @@ function sn_handle_resume_preview_pdf( $post ) { // phpcs:ignore Generic.CodeAna
  * @return string Flash code.
  */
 function sn_handle_resume_publish( $post ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- dispatcher signature.
-	if ( ! function_exists( 'sn_resume_draft_publish' ) ) {
-		return 'resume_failed';
-	}
 	if ( sn_page_schedule_overdue( SN_RESUME_SLUG ) ) {
 		return 'page_schedule_overdue';
 	}
@@ -161,9 +153,6 @@ function sn_handle_resume_publish( $post ) { // phpcs:ignore Generic.CodeAnalysi
  * @return string Flash code.
  */
 function sn_handle_resume_discard( $post ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- dispatcher signature.
-	if ( ! function_exists( 'sn_resume_draft_delete' ) ) {
-		return 'resume_failed';
-	}
 	sn_resume_draft_delete();
 	return 'resume_draft_discarded';
 }
@@ -175,9 +164,6 @@ function sn_handle_resume_discard( $post ) { // phpcs:ignore Generic.CodeAnalysi
  * @return string Flash code.
  */
 function sn_handle_resume_revert( $post ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- dispatcher signature.
-	if ( ! function_exists( 'sn_resume_revert' ) ) {
-		return 'resume_failed';
-	}
 	if ( sn_page_schedule_overdue( SN_RESUME_SLUG ) ) {
 		return 'page_schedule_overdue';
 	}

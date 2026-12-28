@@ -144,13 +144,11 @@ function cron_unschedule_button( array $row ) {
  */
 function cron_args_summary( $args ) {
 	$json = (string) wp_json_encode( $args );
-	$len  = function_exists( 'mb_strlen' ) ? mb_strlen( $json ) : strlen( $json );
+	$len  = mb_strlen( $json );
 	if ( $len <= SNT_CRON_ARGS_CELL_MAX ) {
 		return $json;
 	}
-	$cut = function_exists( 'mb_substr' )
-		? mb_substr( $json, 0, SNT_CRON_ARGS_CELL_MAX )
-		: substr( $json, 0, SNT_CRON_ARGS_CELL_MAX );
+	$cut = mb_substr( $json, 0, SNT_CRON_ARGS_CELL_MAX );
 	return rtrim( $cut ) . sprintf(
 		/* translators: %s: full length of the elided JSON payload, in characters. */
 		'… ' . __( '(%s chars)', 'signal-and-noise-tools' ),
@@ -353,7 +351,7 @@ function paint_connections_cron( array $ctx ) {
 		return \snt_kit_empty( __( 'You do not have permission to view this page.', 'signal-and-noise-tools' ) );
 	}
 
-	$rows     = function_exists( 'snt_cron_get_events_impl' ) ? snt_cron_get_events_impl() : array();
+	$rows     = snt_cron_get_events_impl();
 	$watching = \snt_kit_watching( $ctx );
 	// The live snapshot: the runtime's poll while watching, in place of the
 	// classic Heartbeat client (whose selectors the kit never paints).

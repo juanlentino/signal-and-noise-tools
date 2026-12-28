@@ -18,25 +18,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! function_exists( 'sn_prov_signed_headers' ) ) {
-	/**
-	 * @param string      $body   The exact bytes sent as the request body.
-	 * @param string      $secret The shared webhook secret.
-	 * @param int|null    $ts     Unix seconds; now when null (tests pin it).
-	 * @param string|null $nonce  Fresh random when null (tests pin it).
-	 * @return array<string,string>
-	 */
-	function sn_prov_signed_headers( $body, $secret, $ts = null, $nonce = null ) {
-		$body   = (string) $body;
-		$secret = (string) $secret;
-		$ts     = (string) ( null === $ts ? time() : (int) $ts );
-		$nonce  = null === $nonce ? bin2hex( random_bytes( 16 ) ) : (string) $nonce;
-		$signed = 'v2|' . $ts . '|' . $nonce . '|' . hash( 'sha256', $body );
-		return array(
-			'Content-Type'   => 'application/json',
-			'X-SN-Sig-Ts'    => $ts,
-			'X-SN-Sig-Nonce' => $nonce,
-			'X-SN-Sig'       => hash_hmac( 'sha256', $signed, $secret ),
-		);
-	}
+/**
+ * @param string      $body   The exact bytes sent as the request body.
+ * @param string      $secret The shared webhook secret.
+ * @param int|null    $ts     Unix seconds; now when null (tests pin it).
+ * @param string|null $nonce  Fresh random when null (tests pin it).
+ * @return array<string,string>
+ */
+function sn_prov_signed_headers( $body, $secret, $ts = null, $nonce = null ) {
+	$body   = (string) $body;
+	$secret = (string) $secret;
+	$ts     = (string) ( null === $ts ? time() : (int) $ts );
+	$nonce  = null === $nonce ? bin2hex( random_bytes( 16 ) ) : (string) $nonce;
+	$signed = 'v2|' . $ts . '|' . $nonce . '|' . hash( 'sha256', $body );
+	return array(
+		'Content-Type'   => 'application/json',
+		'X-SN-Sig-Ts'    => $ts,
+		'X-SN-Sig-Nonce' => $nonce,
+		'X-SN-Sig'       => hash_hmac( 'sha256', $signed, $secret ),
+	);
 }

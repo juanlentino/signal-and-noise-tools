@@ -53,10 +53,6 @@ function snt_ability_verb( $annotations ) {
  * @return array<string,string> e.g. [ 'signal-noise/get-audit-log' => 'GET' ].
  */
 function snt_ability_verb_map() {
-	if ( ! function_exists( 'wp_get_abilities' ) ) {
-		return array();
-	}
-
 	$map = array();
 	foreach ( wp_get_abilities() as $ability ) {
 		$name = $ability->get_name();

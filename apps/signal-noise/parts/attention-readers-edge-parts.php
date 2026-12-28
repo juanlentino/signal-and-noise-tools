@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{rows:array,stamp:string,unreadable:bool}
  */
 function attention_edge() {
-	if ( ! defined( 'SN_CF_PROBE_LOG_OPT' ) || ! defined( 'SN_CF_PROBE_ALGO' ) || ! function_exists( 'get_option' ) ) {
+	if ( ! defined( 'SN_CF_PROBE_LOG_OPT' ) || ! defined( 'SN_CF_PROBE_ALGO' ) ) {
 		return attention_read();
 	}
 	try {
@@ -77,12 +77,8 @@ function attention_edge() {
 				continue;
 			}
 			$stamp    = attention_stamp( $time );
-			$headline = function_exists( 'snt_cf_freshness_headline' )
-				? (string) \snt_cf_freshness_headline( 'stale' )
-				: __( 'Edge served a stale render', 'signal-and-noise-tools' );
-			$phrase   = function_exists( 'snt_cf_freshness_phrase' )
-				? (string) \snt_cf_freshness_phrase( 'stale', $time, $now )
-				: '';
+			$headline = (string) \snt_cf_freshness_headline( 'stale' );
+			$phrase   = (string) \snt_cf_freshness_phrase( 'stale', $time, $now );
 			$subtitle = '' !== $phrase ? $headline . ', ' . $phrase : $headline;
 			// The shared words (whole-site tag or zone); a row with no field is a zone purge.
 			$esc = function_exists( 'snt_cf_probe_escalation_sentence' )
@@ -109,7 +105,7 @@ function attention_edge() {
 		}
 		// A purge Cloudflare refused: the automation failed, which is the one
 		// time the cache earns a row without a stale reading behind it.
-		$failure = function_exists( 'sn_cf_purge_failure' ) ? \sn_cf_purge_failure() : null;
+		$failure = \sn_cf_purge_failure();
 		if ( is_array( $failure ) ) {
 			$stamp  = attention_stamp( (int) ( $failure['time'] ?? 0 ) );
 			$rows[] = attention_row( array(
@@ -167,7 +163,7 @@ function attention_edge_superseded( $reading_time, $zone_purge ) {
  * @return array{rows:array,stamp:string,unreadable:bool}
  */
 function attention_citations() {
-	if ( ! function_exists( 'sn_cit_counts' ) || ! function_exists( 'sn_cit_due_for_check' ) ) {
+	if ( ! function_exists( 'sn_cit_counts' ) ) {
 		return attention_read();
 	}
 	try {

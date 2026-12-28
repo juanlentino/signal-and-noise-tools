@@ -64,6 +64,4 @@ function snt_ai_workspace_declare( $args, $name ) {
 	$args['meta']['ai-workspace']['public']    = true;
 	return $args;
 }
-if ( function_exists( 'add_filter' ) ) {
-	add_filter( 'wp_register_ability_args', 'snt_ai_workspace_declare', 10, 2 );
-}
+add_filter( 'wp_register_ability_args', 'snt_ai_workspace_declare', 10, 2 );

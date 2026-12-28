@@ -56,9 +56,6 @@ function sn_posts_field( $value, $why = '' ) {
  * @return WP_Post[]
  */
 function sn_analytics_posts_catalogue() {
-	if ( ! function_exists( 'get_posts' ) ) {
-		return array();
-	}
 	$posts = get_posts( array(
 		'post_type'           => 'post',
 		'post_status'         => 'publish',
@@ -70,7 +67,7 @@ function sn_analytics_posts_catalogue() {
 	) );
 	$out = array();
 	foreach ( (array) $posts as $p ) {
-		if ( is_object( $p ) && ( ! function_exists( 'sn_prov_is_note' ) || sn_prov_is_note( (int) $p->ID ) ) ) {
+		if ( is_object( $p ) && sn_prov_is_note( (int) $p->ID ) ) {
 			$out[] = $p;
 		}
 	}
@@ -85,17 +82,17 @@ function sn_analytics_posts_catalogue() {
  * @return array<string,mixed>
  */
 function sn_analytics_posts_context() {
-	$gsc = function_exists( 'snt_gsc_data' ) ? snt_gsc_data() : null;
-	$cov = function_exists( 'snt_gsc_coverage_data' ) ? snt_gsc_coverage_data() : null;
-	$tot = function_exists( 'snt_gsc_window_totals' ) ? snt_gsc_window_totals() : null;
+	$gsc = snt_gsc_data();
+	$cov = snt_gsc_coverage_data();
+	$tot = snt_gsc_window_totals();
 	return array(
-		'now'          => function_exists( 'current_time' ) ? (int) current_time( 'timestamp', true ) : time(),
+		'now'          => (int) current_time( 'timestamp', true ),
 		'gsc'          => is_array( $gsc ) ? $gsc : null,
 		'gsc_capped'   => is_array( $tot ) && ! empty( $tot['capped'] ),
 		'coverage'     => is_array( $cov ) ? $cov : null,
-		'inbound'      => function_exists( 'snt_ml_inbound_by_path' ) ? snt_ml_inbound_by_path() : null,
-		'kernel_built' => function_exists( 'snt_ml_related_for_post' ) && is_array( get_option( defined( 'SNT_ML_CORPUS_META_OPT' ) ? SNT_ML_CORPUS_META_OPT : 'snt_ml_corpus_meta', false ) ),
-		'followed_key' => function_exists( 'sn_prov_key_id' ) ? (string) sn_prov_key_id() : '',
+		'inbound'      => snt_ml_inbound_by_path(),
+		'kernel_built' => is_array( get_option( defined( 'SNT_ML_CORPUS_META_OPT' ) ? SNT_ML_CORPUS_META_OPT : 'snt_ml_corpus_meta', false ) ),
+		'followed_key' => (string) sn_prov_key_id(),
 	);
 }
 
@@ -110,13 +107,13 @@ function sn_analytics_posts_context() {
 function sn_analytics_posts_row( $post, array $ctx ) {
 	$id        = (int) $post->ID;
 	$permalink = (string) get_permalink( $post );
-	$key       = function_exists( 'sn_path_join_key' ) ? (string) sn_path_join_key( $permalink ) : '';
+	$key       = (string) sn_path_join_key( $permalink );
 	$publish   = (int) get_post_time( 'U', true, $post );
 	$modified  = (int) get_post_modified_time( 'U', true, $post );
 	$now       = (int) $ctx['now'];
 
 	// ── Editorial ────────────────────────────────────────────────────────
-	$words = function_exists( 'snt_corpus_word_count' ) ? sn_posts_field( (int) snt_corpus_word_count( (string) $post->post_content ) ) : sn_posts_field( null, 'counter not loaded' );
+	$words = sn_posts_field( (int) snt_corpus_word_count( (string) $post->post_content ) );
 	$age   = sn_posts_field( $publish > 0 ? max( 0, (int) floor( ( $now - $publish ) / DAY_IN_SECONDS ) ) : null, 'no publish date' );
 
 	// ── Search Console metrics: the sync's own window ────────────────────
@@ -125,7 +122,7 @@ function sn_analytics_posts_row( $post, array $ctx ) {
 		$clicks = $impr;
 		$pos    = $impr;
 	} else {
-		$m = ( '' !== $key && function_exists( 'snt_gsc_metrics_for_path' ) ) ? snt_gsc_metrics_for_path( $key ) : null;
+		$m = ( '' !== $key ) ? snt_gsc_metrics_for_path( $key ) : null;
 		if ( ! is_array( $m ) ) {
 			$why    = $ctx['gsc_capped'] ? 'not among the rows the sync keeps' : 'not shown by Google in this window';
 			$impr   = sn_posts_field( null, $why );
@@ -171,19 +168,19 @@ function sn_analytics_posts_row( $post, array $ctx ) {
 		: sn_posts_field( null, 'link graph not built' );
 
 	// ── Provenance: the local chain ──────────────────────────────────────
-	$chain    = function_exists( 'sn_prov_get_chain' ) ? (array) sn_prov_get_chain( $id ) : array();
+	$chain    = (array) sn_prov_get_chain( $id );
 	// v14.6.1: WHEN DID THE BODY LAST CHANGE. post_modified moves on a tag
 	// edit, a surfaces save, a bulk migration; the chain commits only when the
 	// normalized prose changes. Seventeen "stale crawls" on 2026-09-13 were
 	// Sep 9 and Sep 12 bulk saves that never touched a word. A signed note's
 	// body-change time is its newest commit; an unsigned post falls back to
 	// post_modified, the only stamp it has.
-	$last_commit_gmt = function_exists( 'sn_prov_last_commit_gmt_from_chain' ) ? (string) sn_prov_last_commit_gmt_from_chain( $chain ) : '';
+	$last_commit_gmt = (string) sn_prov_last_commit_gmt_from_chain( $chain );
 	$body_changed    = '' !== $last_commit_gmt ? (int) strtotime( $last_commit_gmt . ' UTC' ) : 0;
 	if ( $body_changed <= 0 ) {
 		$body_changed = $modified;
 	}
-	$anchored = function_exists( 'sn_note_dossier_anchored_commit' ) ? sn_note_dossier_anchored_commit( $chain ) : null;
+	$anchored = sn_note_dossier_anchored_commit( $chain );
 	if ( array() === $chain ) {
 		$anchor = sn_posts_field( null, 'unsigned' );
 	} elseif ( null === $anchored ) {
@@ -198,7 +195,7 @@ function sn_analytics_posts_row( $post, array $ctx ) {
 	}
 
 	// ── ML kernel: related notes ─────────────────────────────────────────
-	if ( ! function_exists( 'snt_ml_related_for_post' ) || ! $ctx['kernel_built'] ) {
+	if ( ! $ctx['kernel_built'] ) {
 		$related = sn_posts_field( null, 'kernel not built' );
 	} else {
 		$rel = snt_ml_related_for_post( $id, defined( 'SNT_ML_TOP_N' ) ? SNT_ML_TOP_N : 10 );
@@ -216,8 +213,8 @@ function sn_analytics_posts_row( $post, array $ctx ) {
 	}
 
 	// ── Views: the durable daily table, raw ──────────────────────────────
-	$path  = function_exists( 'sn_analytics_post_path' ) ? (string) sn_analytics_post_path( $id ) : '';
-	$views = ( '' !== $path && function_exists( 'sn_analytics_path_lifetime' ) ) ? sn_posts_field( (int) sn_analytics_path_lifetime( $path ) ) : sn_posts_field( null, 'analytics table not read' );
+	$path  = (string) sn_analytics_post_path( $id );
+	$views = ( '' !== $path ) ? sn_posts_field( (int) sn_analytics_path_lifetime( $path ) ) : sn_posts_field( null, 'analytics table not read' );
 
 	$row = array(
 		'id'             => $id,
@@ -339,14 +336,14 @@ function sn_analytics_posts_counts( array $rows ) {
  * @return array<string,mixed>
  */
 function sn_analytics_posts_strip( array $ctx ) {
-	$snap  = function_exists( 'snt_mr_snapshot' ) ? snt_mr_snapshot() : null;
-	$total = function_exists( 'snt_mr_snapshot_total' ) ? snt_mr_snapshot_total( $snap ) : null;
+	$snap  = snt_mr_snapshot();
+	$total = snt_mr_snapshot_total( $snap );
 	$gw    = is_array( $ctx['gsc'] ) && is_array( $ctx['gsc']['window'] ?? null ) ? $ctx['gsc']['window'] : null;
 	$cs    = is_array( $ctx['coverage'] ) && is_array( $ctx['coverage']['status'] ?? null ) ? $ctx['coverage']['status'] : null;
 	return array(
 		'machine_reads'      => sn_posts_field( null === $total ? null : (int) $total, 'no site-wide measurement yet' ),
 		'machine_reads_days' => is_array( $snap ) && ! empty( $snap['days'] ) ? (int) $snap['days'] : 30,
-		'machine_reads_stale' => function_exists( 'snt_mr_snapshot_is_stale' ) ? (bool) snt_mr_snapshot_is_stale( $snap ) : false,
+		'machine_reads_stale' => (bool) snt_mr_snapshot_is_stale( $snap ),
 		'gsc_window'         => $gw ? array( 'start' => (string) ( $gw['start'] ?? '' ), 'end' => (string) ( $gw['end'] ?? '' ) ) : null,
 		'coverage_run'       => $cs ? array( 'finished_at' => (int) ( $cs['finished_at'] ?? 0 ), 'inspected' => (int) ( $cs['inspected'] ?? 0 ), 'errors' => (int) ( $cs['errors'] ?? 0 ) ) : null,
 	);

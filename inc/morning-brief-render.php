@@ -29,11 +29,11 @@ require_once __DIR__ . '/morning-brief-pointers.php';
 function snt_morning_brief_watch_rows( array $watches ) {
 	foreach ( $watches as $k => $w ) {
 		// What an agent found about this state (inc/watch-remedies.php), if anything.
-		$finding = function_exists( 'snt_watch_finding' ) ? snt_watch_finding( (array) $w ) : null;
+		$finding = snt_watch_finding( (array) $w );
 		if ( null !== $finding ) {
 			$watches[ $k ]['finding'] = $finding;
 		}
-		if ( 'index_gap' !== ( $w['id'] ?? '' ) || ! function_exists( 'sn_indexing_report' ) ) {
+		if ( 'index_gap' !== ( $w['id'] ?? '' ) ) {
 			continue;
 		}
 		// The brief always sends: a failing report leaves the watch's own note.
@@ -45,7 +45,7 @@ function snt_morning_brief_watch_rows( array $watches ) {
 		if ( ! is_array( $report ) ) {
 			continue;
 		}
-		$bing = function_exists( 'sn_bing_url_info_data' ) ? (array) sn_bing_url_info_data() : array();
+		$bing = (array) sn_bing_url_info_data();
 		$rows = array();
 		// 2026-10-31: a row the owner marked requested, not crawled since, waits quietly.
 		$cov   = function_exists( 'snt_gsc_coverage_data' ) ? snt_gsc_coverage_data() : null;
@@ -57,7 +57,7 @@ function snt_morning_brief_watch_rows( array $watches ) {
 				++$held;
 				continue;
 			}
-			$label  = function_exists( 'sn_bing_url_info_label' ) ? sn_bing_url_info_label( $bing[ $path ] ?? null ) : null;
+			$label  = sn_bing_url_info_label( $bing[ $path ] ?? null );
 			$rows[] = array(
 				'path'           => $path,
 				'coverage_state' => (string) ( $r['coverage_state'] ?? '' ),
@@ -109,7 +109,7 @@ function snt_morning_brief_watch_words( array $w ) {
 
 /** A watch's stored finding as lines (AI-written, dated, then the recommendation); none when there is no finding. */
 function snt_morning_brief_finding_lines( array $w ) {
-	return function_exists( 'snt_watch_finding_lines' ) ? snt_watch_finding_lines( $w['finding'] ?? null ) : array();
+	return snt_watch_finding_lines( $w['finding'] ?? null );
 }
 
 /** One page as words: path, Google's state, days since publish, Bing. */

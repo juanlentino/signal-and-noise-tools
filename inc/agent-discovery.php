@@ -91,15 +91,12 @@ function sn_agent_catalog_is_request( $uri ) {
  * @return string Empty string outside a WordPress request.
  */
 function sn_agent_mcp_endpoint_url() {
-	if ( ! function_exists( 'rest_url' ) || ! function_exists( 'sn_mcp_namespace' ) ) {
-		return '';
-	}
 	return (string) rest_url( sn_mcp_namespace() . '/mcp' );
 }
 
 /** @return string Absolute URL of this site's own server card. */
 function sn_agent_card_url() {
-	return function_exists( 'home_url' ) ? (string) home_url( SN_AGENT_CARD_PATH ) : '';
+	return (string) home_url( SN_AGENT_CARD_PATH );
 }
 
 /**
@@ -146,7 +143,7 @@ function sn_agent_mcp_server_card() {
  * @return array<string,mixed>
  */
 function sn_agent_api_catalog() {
-	$rest = function_exists( 'rest_url' ) ? (string) rest_url() : '';
+	$rest = (string) rest_url();
 	$mcp  = sn_agent_mcp_endpoint_url();
 
 	$linkset = array(
@@ -166,10 +163,10 @@ function sn_agent_api_catalog() {
 		// Abilities API — self-describing in the same way: each ability carries
 		// its own input/output JSON Schema. Authenticated; see the server card.
 		array(
-			'anchor'       => function_exists( 'rest_url' ) ? (string) rest_url( 'wp-abilities/v1/abilities' ) : '',
+			'anchor'       => (string) rest_url( 'wp-abilities/v1/abilities' ),
 			'service-desc' => array(
 				array(
-					'href' => function_exists( 'rest_url' ) ? (string) rest_url( 'wp-abilities/v1/abilities' ) : '',
+					'href' => (string) rest_url( 'wp-abilities/v1/abilities' ),
 					'type' => 'application/json',
 				),
 			),
@@ -199,9 +196,7 @@ function sn_agent_api_catalog() {
  * @return void
  */
 function sn_agent_send_document( $doc, $content_type ) {
-	if ( function_exists( 'status_header' ) ) {
-		status_header( 200 );
-	}
+	status_header( 200 );
 	header( 'Content-Type: ' . $content_type );
 	header( 'Cache-Control: public, max-age=3600' );
 	// CORS: a browser-resident agent reading a cross-origin discovery document
@@ -256,7 +251,7 @@ function sn_agent_discovery_maybe_serve() {
  * @return array<int,array<string,string>>
  */
 function sn_agent_advertise_discovery_surfaces( $surfaces ) {
-	$home = function_exists( 'home_url' ) ? (string) home_url() : '';
+	$home = (string) home_url();
 	$surfaces[] = array(
 		'type'        => 'mcp-server-card',
 		'url'         => $home . SN_AGENT_CARD_PATH,

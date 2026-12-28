@@ -22,7 +22,7 @@ const SN_SHARES_PANEL_DAYS = 14;
  * @return array<int,array<int,string>>
  */
 function snt_analytics_shares_rows( array $list ) {
-	$tz = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+	$tz = wp_timezone();
 	return array_map( static function ( $e ) use ( $tz ) {
 		$after = array_map( static fn( $v ) => sn_share_echo_follow_text( $v['gap_s'], $v['read'] ), $e['visits'] );
 		return array(

@@ -237,7 +237,7 @@ function publish_action( State $state, Os $os, array $args ) {
  * @return void
  */
 function purge_action( State $state, Os $os, array $args ) {
-	if ( ! function_exists( 'sn_cf_is_configured' ) || ! \sn_cf_is_configured() ) {
+	if ( ! \sn_cf_is_configured() ) {
 		$os->toast( __( 'Cloudflare is not configured.', 'signal-and-noise-tools' ) );
 		return;
 	}
@@ -248,9 +248,7 @@ function purge_action( State $state, Os $os, array $args ) {
 			continue;
 		}
 		$ids[] = $id;
-		if ( function_exists( 'sn_cf_post_purge_urls' ) ) {
-			$urls = array_merge( $urls, (array) \sn_cf_post_purge_urls( $id, get_post( $id ) ) );
-		}
+		$urls = array_merge( $urls, (array) \sn_cf_post_purge_urls( $id, get_post( $id ) ) );
 	}
 	$urls = array_values(
 		array_unique(
@@ -268,7 +266,7 @@ function purge_action( State $state, Os $os, array $args ) {
 	}
 	// sn_cf_purge_urls() is fire-and-forget: true means the request was SENT,
 	// never that the edge is clean. The toast says "dispatched" for that reason.
-	$sent = function_exists( 'sn_cf_purge_urls' ) && (bool) \sn_cf_purge_urls( $urls );
+	$sent = (bool) \sn_cf_purge_urls( $urls );
 	if ( ! $sent ) {
 		$os->toast( __( 'The purge was not dispatched.', 'signal-and-noise-tools' ) );
 		return;
@@ -320,10 +318,6 @@ function anchor_action( State $state, Os $os, array $args ) {
 		$os->toast( __( 'The anchor worker is not configured here.', 'signal-and-noise-tools' ) );
 		return;
 	}
-	if ( ! function_exists( 'sn_prov_get_chain' ) ) {
-		$os->toast( __( 'The chain could not be read.', 'signal-and-noise-tools' ) );
-		return;
-	}
 	// v14.4.2: a PENDING commit is also work for the reconcile — it asks the
 	// ledger whether the proof already confirmed and the callback was lost.
 	$unanchored = array();
@@ -343,7 +337,7 @@ function anchor_action( State $state, Os $os, array $args ) {
 		$os->toast( __( 'Nothing to do: every version is anchored.', 'signal-and-noise-tools' ) );
 		return;
 	}
-	if ( ! function_exists( 'sn_prov_reconcile_post' ) || false === \sn_prov_reconcile_post( $id ) ) {
+	if ( false === \sn_prov_reconcile_post( $id ) ) {
 		$os->toast( __( 'The dispatch could not be retried.', 'signal-and-noise-tools' ) );
 		return;
 	}
@@ -369,8 +363,8 @@ function anchor_action( State $state, Os $os, array $args ) {
  * @return bool
  */
 function anchor_worker_configured() {
-	return function_exists( 'sn_prov_worker_url' ) && '' !== (string) \sn_prov_worker_url()
-		&& function_exists( 'sn_prov_hmac_secret' ) && '' !== (string) \sn_prov_hmac_secret();
+	return '' !== (string) \sn_prov_worker_url()
+		&& '' !== (string) \sn_prov_hmac_secret();
 }
 
 /**

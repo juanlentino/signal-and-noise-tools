@@ -244,7 +244,7 @@ function sn_register_privacy_policy_content() {
 	$sentences[] = __( 'To estimate unique sources of suspicious activity, IP addresses are converted to salted, one-way hashes that expire within 25 hours; raw IP addresses are never stored long-term and the hashes cannot be reversed.', 'signal-and-noise-tools' );
 
 	// (b) Webhooks — only when at least one is configured.
-	$webhooks = function_exists( 'sn_webhooks_all' ) ? sn_webhooks_all() : array();
+	$webhooks = sn_webhooks_all();
 	if ( ! empty( $webhooks ) ) {
 		$sentences[] = __( 'When content is published, this site may send a signed webhook notification (including the post title, URL, author, and time) to the third-party endpoints you have configured.', 'signal-and-noise-tools' );
 	}

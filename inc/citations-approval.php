@@ -73,7 +73,7 @@ function sn_cit_approval_action( $r ) {
 function sn_cit_approval_cell( $r ) {
 	$html   = esc_html( sn_cit_approval_state( $r ) );
 	$action = sn_cit_approval_action( $r );
-	if ( null === $action || ! function_exists( 'sn_admin_post_url' ) ) {
+	if ( null === $action ) {
 		return $html;
 	}
 	return $html

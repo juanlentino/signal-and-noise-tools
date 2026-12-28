@@ -134,11 +134,9 @@ function sn_health_check_unlinked_mentions() {
 			// inline markup, or sitting inside an existing <a> to a third
 			// note — can only ever produce an advice-only panel. Suppress it
 			// without spending an AI call.
-			if ( function_exists( 'snt_ai_drift_locate_in_raw' ) && function_exists( 'snt_ai_link_position_inside_anchor' ) ) {
-				$raw_pos = snt_ai_drift_locate_in_raw( (string) $source['post_content'], $mention, $context );
-				if ( -1 === $raw_pos || snt_ai_link_position_inside_anchor( (string) $source['post_content'], $raw_pos ) ) {
-					continue;
-				}
+			$raw_pos = snt_ai_drift_locate_in_raw( (string) $source['post_content'], $mention, $context );
+			if ( -1 === $raw_pos || snt_ai_link_position_inside_anchor( (string) $source['post_content'], $raw_pos ) ) {
+				continue;
 			}
 			// (b) JUDGED: the Suggest verdict store doubles as the scan's
 			// memory — a stored skip/unsure means the AI already said no.
@@ -152,12 +150,10 @@ function sn_health_check_unlinked_mentions() {
 			// converged (same treadmill as link_opportunities).
 			// v8.4.5: ID-keyed lookup, stamp in the payload — Apply restamps
 			// its post's rows so judged siblings survive our own splice.
-			if ( function_exists( 'snt_ai_verdict_lookup_link' ) ) {
-				$judged = snt_ai_verdict_lookup_link( (int) $source['ID'], (int) $target['ID'], (string) ( $source['post_modified_gmt'] ?? '' ) );
-				if ( is_array( $judged ) && isset( $judged['verdict'] ) && 'link' !== (string) $judged['verdict'] ) {
-					$pairs++;
-					continue;
-				}
+			$judged = snt_ai_verdict_lookup_link( (int) $source['ID'], (int) $target['ID'], (string) ( $source['post_modified_gmt'] ?? '' ) );
+			if ( is_array( $judged ) && isset( $judged['verdict'] ) && 'link' !== (string) $judged['verdict'] ) {
+				$pairs++;
+				continue;
 			}
 
 			$findings[] = array(

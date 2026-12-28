@@ -33,7 +33,7 @@ function sn_prov_rotation_notice( $flag ) {
 		);
 	}
 	if ( 'rotated' === $flag ) {
-		$id = function_exists( 'sn_prov_key_id' ) ? trim( (string) sn_prov_key_id() ) : '';
+		$id = trim( (string) sn_prov_key_id() );
 		return array(
 			'kind'  => 'ok',
 			'title' => '' !== $id

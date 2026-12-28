@@ -51,7 +51,7 @@ function sn_cit_resolve_target( $target ) {
 	if ( ! $post_id ) {
 		return 0;
 	}
-	if ( function_exists( 'is_post_publicly_viewable' ) && ! is_post_publicly_viewable( $post_id ) ) {
+	if ( ! is_post_publicly_viewable( $post_id ) ) {
 		return 0;
 	}
 	return (int) $post_id;
@@ -202,7 +202,7 @@ function sn_cit_should_advertise() {
 		return false;
 	}
 	$id = get_queried_object_id();
-	return $id && ( ! function_exists( 'is_post_publicly_viewable' ) || is_post_publicly_viewable( $id ) );
+	return $id && is_post_publicly_viewable( $id );
 }
 
 /** The <link> half of discovery. */

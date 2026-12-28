@@ -201,9 +201,6 @@ function sn_analytics_dims_upsert( $rows ) {
  * when AE isn't configured; a per-dim query failure (null) is skipped, not fatal.
  */
 function sn_analytics_dims_run_rollup() {
-	if ( ! function_exists( 'sn_analytics_config' ) || ! function_exists( 'sn_analytics_query' ) ) {
-		return;
-	}
 	if ( ! sn_analytics_config() ) {
 		return;
 	}
@@ -241,7 +238,7 @@ function sn_analytics_dims_run_rollup() {
 			sn_analytics_dims_upsert( $all );
 		}
 	};
-	function_exists( 'sn_analytics_rollup_replace' ) ? sn_analytics_rollup_replace( true, SN_ANALYTICS_DIMS_TABLE, $tz, $write, array( 'dim' => $complete ) ) : $write();
+	sn_analytics_rollup_replace( true, SN_ANALYTICS_DIMS_TABLE, $tz, $write, array( 'dim' => $complete ) );
 }
 
 /**

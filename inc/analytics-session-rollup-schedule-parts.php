@@ -64,9 +64,6 @@ function sn_session_rollup_skipped_day( $next, $now ) {
  * @param int|null $now Unix time; empty reads the clock (init passes '').
  */
 function sn_session_rollup_schedule( $now = null ) {
-	if ( ! function_exists( 'wp_get_scheduled_event' ) ) {
-		return;
-	}
 	$now   = $now ? (int) $now : time();
 	$event = wp_get_scheduled_event( SN_SESSION_ROLLUP_HOOK );
 	// A one-off with no arguments (a "Run now" from a cron tool) sorts before

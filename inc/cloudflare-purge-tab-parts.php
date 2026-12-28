@@ -71,7 +71,7 @@ add_action( 'sn_admin_cloudflare_tab', function() {
 	$last_purge       = get_option( SN_CF_LAST_PURGE_OPT, array() );
 	$is_configured    = sn_cf_is_configured();
 	$acct_const_set   = defined( 'SN_CF_ACCOUNT_ID' ) && '' !== (string) constant( 'SN_CF_ACCOUNT_ID' );
-	$acct_value       = function_exists( 'sn_cf_get_account_id' ) ? (string) sn_cf_get_account_id() : '';
+	$acct_value       = (string) sn_cf_get_account_id();
 
 	echo '<p class="sn-prose">' . esc_html( sn_cf_caching_sentence() ) . '</p>';
 
@@ -96,13 +96,11 @@ add_action( 'sn_admin_cloudflare_tab', function() {
 	}
 	echo '</tbody></table>';
 	// 14.10.0: the grant list, one place to compare against the token summary.
-	if ( function_exists( 'sn_cf_required_grants' ) ) {
-		echo '<h3 class="sn-fieldset-h">Grants this token needs</h3><ul>';
-		foreach ( sn_cf_required_grants() as $g ) {
-			echo '<li><code>' . esc_html( $g['scope'] . ' › ' . $g['grant'] ) . '</code> · ' . esc_html( $g['for'] ) . ' <em>' . esc_html( $g['status'] ) . '</em></li>';
-		}
-		echo '</ul>';
+	echo '<h3 class="sn-fieldset-h">Grants this token needs</h3><ul>';
+	foreach ( sn_cf_required_grants() as $g ) {
+		echo '<li><code>' . esc_html( $g['scope'] . ' › ' . $g['grant'] ) . '</code> · ' . esc_html( $g['for'] ) . ' <em>' . esc_html( $g['status'] ) . '</em></li>';
 	}
+	echo '</ul>';
 	echo '</div>';
 
 	// ── POST-PURGE PROBES ────────────────────────────────────────────────
@@ -159,8 +157,8 @@ add_action( 'sn_admin_cloudflare_tab', function() {
 				_n( '%1$d retained, %2$d stale', '%1$d retained, %2$d stale', count( $probe_log ), 'signal-and-noise-tools' ),
 				count( $probe_log ),
 				$probe_stale
-			) . ( function_exists( 'snt_cf_probe_status' ) && snt_cf_probe_status( $probe_log )['retired'] ? ' · ' . __( 'no longer runs', 'signal-and-noise-tools' ) : '' ) ) . '</span></summary>';
-		$probe_retired = function_exists( 'snt_cf_probe_retired_note' ) ? snt_cf_probe_retired_note( $probe_log ) : '';
+			) . ( snt_cf_probe_status( $probe_log )['retired'] ? ' · ' . __( 'no longer runs', 'signal-and-noise-tools' ) : '' ) ) . '</span></summary>';
+		$probe_retired = snt_cf_probe_retired_note( $probe_log );
 		echo '<p class="sn-fieldset-intro">' . ( '' !== $probe_retired ? esc_html( $probe_retired ) . ' ' : '' ) . esc_html( snt_cf_probe_intro( (int) SN_CF_PROBE_DELAY ) ) . '</p>';
 		echo '<table class="widefat striped"><thead><tr>';
 		echo '<th scope="col" class="manage-column column-primary">When</th><th scope="col">Result</th><th scope="col">Page</th>';
@@ -232,15 +230,13 @@ add_action( 'sn_admin_cloudflare_tab', function() {
 	// The native leaf paints the full reading (connections-cloudflare-monitor.php);
 	// the classic page keeps the one-line summary and the same Refresh action,
 	// so the two leaves offer the same actions (the leaf suite pins parity).
-	if ( function_exists( 'sn_cf_monitor_api_row' ) ) {
-		$mon = sn_cf_monitor_api_row( sn_cf_monitor_read(), (array) get_option( SN_CF_LAST_PURGE_OPT, array() ), time() );
-		echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-card sn-card--narrow">';
-		wp_nonce_field( 'sn_cf_monitor_refresh' );
-		echo '<strong>Monitor</strong>';
-		echo '<p class="sn-helper">' . esc_html( $mon['value'] ) . '</p>';
-		echo '<button type="submit" name="action" value="sn_cf_monitor_refresh" class="button"' . ( $is_configured ? '' : ' disabled' ) . '>Refresh now</button>';
-		echo '</form>';
-	}
+	$mon = sn_cf_monitor_api_row( sn_cf_monitor_read(), (array) get_option( SN_CF_LAST_PURGE_OPT, array() ), time() );
+	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-card sn-card--narrow">';
+	wp_nonce_field( 'sn_cf_monitor_refresh' );
+	echo '<strong>Monitor</strong>';
+	echo '<p class="sn-helper">' . esc_html( $mon['value'] ) . '</p>';
+	echo '<button type="submit" name="action" value="sn_cf_monitor_refresh" class="button"' . ( $is_configured ? '' : ' disabled' ) . '>Refresh now</button>';
+	echo '</form>';
 
 	sn_admin_shell_close();
 } );

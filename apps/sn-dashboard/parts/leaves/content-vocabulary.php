@@ -155,7 +155,7 @@ function vocabulary_pairs_html( array $pairs ) {
 function paint_content_vocabulary( array $ctx ) {
 	unset( $ctx );
 	$heading = __( 'Vocabulary drift', 'signal-and-noise-tools' );
-	$intro   = function_exists( 'snt_ml_drift_copy' ) ? \snt_ml_drift_copy( 'intro' ) : '';
+	$intro   = \snt_ml_drift_copy( 'intro' );
 
 	if ( ! function_exists( 'snt_ml_drift_report' ) ) {
 		return \snt_kit_section( $heading, \snt_kit_empty( __( 'The drift module is not loaded.', 'signal-and-noise-tools' ) ), $intro );

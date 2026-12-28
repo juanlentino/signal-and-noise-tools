@@ -342,7 +342,7 @@ function sn_handle_redirect_404_clear_probes( $post ) {
 	}
 	$part = sn_404_log_partition(
 		$log,
-		function_exists( 'sn_404_published_paths' ) ? sn_404_published_paths() : array()
+		sn_404_published_paths()
 	);
 	if ( empty( $part['probes'] ) ) {
 		return 'redirect_404_probes_none';

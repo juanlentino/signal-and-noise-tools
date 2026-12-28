@@ -217,7 +217,7 @@ function sn_analytics_rec_seo_meta() {
 	// Kept OUTSIDE the transient envelope below: an install missing the SEO
 	// module must keep re-checking function_exists() every request, never lock
 	// itself into caching 'none' forever.
-	if ( ! function_exists( 'sn_seo_description_for_post' ) || ! function_exists( 'get_posts' ) ) {
+	if ( ! function_exists( 'sn_seo_description_for_post' ) ) {
 		return null;
 	}
 
@@ -245,9 +245,7 @@ function sn_analytics_rec_seo_meta() {
 		// A page the owner hides from search (noindex) doesn't need a meta
 		// description — a crawler will never use it — so don't flag it. Mirrors
 		// the noindex read in inc/seo.php.
-		$noindex = function_exists( 'sn_post_settings_get_noindex' )
-			? sn_post_settings_get_noindex( (int) ( $p->ID ?? 0 ) )
-			: ( '1' === (string) get_post_meta( (int) ( $p->ID ?? 0 ), '_sn_noindex', true ) );
+		$noindex = sn_post_settings_get_noindex( (int) ( $p->ID ?? 0 ) );
 		if ( $noindex ) {
 			continue;
 		}
@@ -302,9 +300,7 @@ function sn_analytics_rec_seo_meta() {
  * @return void
  */
 function snt_analytics_render_recommendations_panel() {
-	$rec   = function_exists( 'sn_analytics_recommend' )
-		? sn_analytics_recommend()
-		: array( 'cards' => function_exists( 'sn_analytics_recommendations' ) ? sn_analytics_recommendations() : array(), 'brief' => '', 'source' => 'fallback' );
+	$rec   = sn_analytics_recommend();
 	$cards = is_array( $rec['cards'] ?? null ) ? $rec['cards'] : array();
 
 	// v9.35.0 (maturity I6): the shared tier badge in the panel header. The

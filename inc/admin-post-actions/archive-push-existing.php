@@ -21,6 +21,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_handle_archive_push_existing( $post ) {
 	unset( $post );
-	$result = function_exists( 'sn_archive_existing_start' ) ? sn_archive_existing_start()['result'] : 'unconfigured';
+	$result = sn_archive_existing_start()['result'];
 	return 'archive_existing_' . $result;
 }

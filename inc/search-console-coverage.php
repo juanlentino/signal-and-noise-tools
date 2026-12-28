@@ -82,9 +82,6 @@ function snt_gsc_coverage_normalize( $resp, $now ) {
  * @return array|WP_Error
  */
 function snt_gsc_inspect_url( $url, $property ) {
-	if ( ! function_exists( 'snt_gsc_api_post' ) ) {
-		return new WP_Error( 'snt_gsc_no_client', 'Search Console client not loaded.' );
-	}
 	return snt_gsc_api_post( SNT_GSC_INSPECT_URL, array(
 		'inspectionUrl' => (string) $url,
 		'siteUrl'       => (string) $property,
@@ -123,22 +120,20 @@ function snt_gsc_inspect_url( $url, $property ) {
 function snt_gsc_coverage_targets() {
 	$out = array();
 
-	if ( function_exists( 'get_posts' ) ) {
-		// has_password => false: a protected page's coverage is not public
-		// business, and the same gate guards the pillar descriptors two files
-		// over.
-		$ids = (array) get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => SNT_GSC_COVERAGE_MAX_URLS, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids' ) );
-		foreach ( $ids as $id ) {
-			// 2026-10-22: a singular the site keeps out of the index (/verify,
-			// served noindex by its route; /call, _sn_noindex) spent quota
-			// every week. The same predicate the sitemap asks.
-			if ( ! sn_post_is_indexable( (int) $id ) ) {
-				continue;
-			}
-			$url = (string) get_permalink( (int) $id );
-			if ( '' !== $url ) {
-				$out[ 'post:' . (int) $id ] = $url;
-			}
+	// has_password => false: a protected page's coverage is not public
+	// business, and the same gate guards the pillar descriptors two files
+	// over.
+	$ids = (array) get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => SNT_GSC_COVERAGE_MAX_URLS, 'orderby' => 'ID', 'order' => 'ASC', 'fields' => 'ids' ) );
+	foreach ( $ids as $id ) {
+		// 2026-10-22: a singular the site keeps out of the index (/verify,
+		// served noindex by its route; /call, _sn_noindex) spent quota
+		// every week. The same predicate the sitemap asks.
+		if ( ! sn_post_is_indexable( (int) $id ) ) {
+			continue;
+		}
+		$url = (string) get_permalink( (int) $id );
+		if ( '' !== $url ) {
+			$out[ 'post:' . (int) $id ] = $url;
 		}
 	}
 
@@ -148,7 +143,7 @@ function snt_gsc_coverage_targets() {
 	// been inspected is exactly the blind spot this map exists to remove.
 	// hide_empty: an archive with no posts is a thin page nobody should spend
 	// quota on.
-	if ( function_exists( 'get_terms' ) && function_exists( 'get_term_link' ) ) {
+	if ( function_exists( 'get_terms' ) ) {
 		$terms = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => true, 'number' => SNT_GSC_COVERAGE_MAX_URLS ) );
 		if ( is_array( $terms ) ) {
 			foreach ( $terms as $term ) {
@@ -186,7 +181,7 @@ function snt_gsc_coverage_targets() {
  * @return array|WP_Error The stored payload.
  */
 function snt_gsc_coverage_sync( $force = false ) {
-	if ( ! function_exists( 'snt_gsc_sync_is_ready' ) || ! snt_gsc_sync_is_ready() ) {
+	if ( ! snt_gsc_sync_is_ready() ) {
 		return new WP_Error( 'snt_gsc_not_ready', 'Search Console is not configured.' );
 	}
 	$property = (string) sn_setting( 'search_console.property', '' );
@@ -225,7 +220,7 @@ function snt_gsc_coverage_sync( $force = false ) {
 
 	$payload = $write( false );
 	foreach ( $targets as $id => $url ) {
-		$key = function_exists( 'sn_path_join_key' ) ? sn_path_join_key( $url ) : $url;
+		$key = sn_path_join_key( $url );
 		if ( '' === $key ) {
 			continue;
 		}
@@ -267,13 +262,13 @@ function snt_gsc_coverage_sync( $force = false ) {
 
 /** The last run's status record, or null. */
 function snt_gsc_coverage_last_status() {
-	$s = function_exists( 'get_option' ) ? get_option( SNT_GSC_COVERAGE_STATUS, null ) : null;
+	$s = get_option( SNT_GSC_COVERAGE_STATUS, null );
 	return is_array( $s ) && isset( $s['started_at'] ) ? $s : null;
 }
 
 /** The stored map, or null when never synced. */
 function snt_gsc_coverage_data() {
-	$d = function_exists( 'get_option' ) ? get_option( SNT_GSC_COVERAGE_OPTION, null ) : null;
+	$d = get_option( SNT_GSC_COVERAGE_OPTION, null );
 	return is_array( $d ) && isset( $d['synced_at'], $d['entries'] ) ? $d : null;
 }
 
@@ -283,7 +278,7 @@ function snt_gsc_coverage_for_path( $path ) {
 	if ( null === $d ) {
 		return null;
 	}
-	$key = function_exists( 'sn_path_join_key' ) ? sn_path_join_key( (string) $path ) : (string) $path;
+	$key = sn_path_join_key( (string) $path );
 	return isset( $d['entries'][ $key ] ) && is_array( $d['entries'][ $key ] ) ? $d['entries'][ $key ] : null;
 }
 
@@ -354,7 +349,7 @@ function snt_gsc_coverage_summary( $d, $inbound = null, $bing = null ) {
 /** Schedule equals readiness — the same contract as the daily sync. */
 function snt_gsc_coverage_schedule() {
 	$next = wp_next_scheduled( SNT_GSC_COVERAGE_HOOK );
-	if ( function_exists( 'snt_gsc_sync_is_ready' ) && snt_gsc_sync_is_ready() ) {
+	if ( snt_gsc_sync_is_ready() ) {
 		if ( ! $next ) {
 			wp_schedule_event( time() + 2 * HOUR_IN_SECONDS, 'weekly', SNT_GSC_COVERAGE_HOOK );
 		}
@@ -394,7 +389,7 @@ function snt_gsc_coverage_on_publish( $new_status, $old_status, $post ) {
 	if ( 'publish' !== (string) $new_status || 'publish' === (string) $old_status || 'post' !== (string) ( $post->post_type ?? '' ) ) {
 		return;
 	}
-	if ( ! function_exists( 'snt_gsc_sync_is_ready' ) || ! snt_gsc_sync_is_ready() ) {
+	if ( ! snt_gsc_sync_is_ready() ) {
 		return;
 	}
 	$id = (int) $post->ID;
@@ -424,15 +419,15 @@ add_action( 'transition_post_status', 'snt_gsc_coverage_on_publish', 10, 3 );
  */
 function snt_gsc_inspect_one( $post_id, $days = 0, $force = false ) {
 	unset( $days );
-	if ( ! function_exists( 'snt_gsc_sync_is_ready' ) || ! snt_gsc_sync_is_ready() ) {
+	if ( ! snt_gsc_sync_is_ready() ) {
 		return new WP_Error( 'snt_gsc_not_ready', 'Search Console is not configured.' );
 	}
-	$post = function_exists( 'get_post' ) ? get_post( (int) $post_id ) : null;
+	$post = get_post( (int) $post_id );
 	if ( ! is_object( $post ) || ! sn_post_is_indexable( $post ) ) {
 		return null; // unpublished, protected, or kept out of the index on purpose.
 	}
 	$url = (string) get_permalink( $post );
-	$key = function_exists( 'sn_path_join_key' ) ? sn_path_join_key( $url ) : $url;
+	$key = sn_path_join_key( $url );
 	if ( '' === $url || '' === $key ) {
 		return null;
 	}

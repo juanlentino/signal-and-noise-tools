@@ -10,9 +10,6 @@
  *   - Bot breakdown        — per-class totals (sn_analytics_class_totals) plus
  *                            the top bot ASNs from the NEW network dimension.
  *
- * Every function degrades to zeros / empty when its upstream accessor is missing
- * (defence in depth — they're always loaded before this file in the manifest).
- *
  * @package SignalNoiseTools
  * @since 5.4.0
  */
@@ -33,9 +30,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string 'search' | 'ai' | 'social' | 'direct' | 'other', or 'internal' for the internal-click sentinel (no category; the fold skips it).
  */
 function sn_analytics_referrer_category( $host ) {
-	if ( ! function_exists( 'sn_analytics_canonical_source' ) ) {
-		return 'other';
-	}
 	return sn_analytics_source_category_of_label( sn_analytics_canonical_source( $host ) );
 }
 
@@ -53,9 +47,7 @@ function sn_analytics_referrer_category( $host ) {
  * @return array<int, array{category:string, label:string, views:int, visits:int}>|null
  */
 function sn_analytics_referrer_categories( $from, $to, $class = 'human' ) {
-	$rows = function_exists( 'sn_analytics_top_dimension' )
-		? sn_analytics_top_dimension( 'referrer', $from, $to, $class, 500 )
-		: array();
+	$rows = sn_analytics_top_dimension( 'referrer', $from, $to, $class, 500 );
 	if ( null === $rows ) {
 		return null; // v9.68.1: the accessor's failed-read verdict propagates.
 	}
@@ -170,18 +162,15 @@ const SN_ANALYTICS_ANOMALY_Z            = 2.0;    // |z| cutoff for an outlier; 
  * its whole scale sits proportionally lower: relaxed → 1.5σ, standard →
  * SN_ANALYTICS_ANOMALY_Z (2.0 — the const stays the single source of the
  * standard value, never a duplicated literal), strict → 2.5σ. The default
- * preset ('standard') is byte-identical to the pre-S2 behavior. Falls back to
- * the const when sn_setting() is absent (isolated CLI harnesses) — mirrors
- * sn_analytics_signal_opts()'s whitelist/fallback idiom exactly.
+ * preset ('standard') is byte-identical to the pre-S2 behavior. The whitelist
+ * is sn_analytics_signal_opts()'s own idiom.
  *
  * @since 9.42.0
  * @return float
  */
 function sn_analytics_derived_z() {
 	$preset = 'standard';
-	if ( function_exists( 'sn_setting' ) ) {
-		$preset = (string) sn_setting( 'analytics.anomaly_sensitivity', $preset );
-	}
+	$preset = (string) sn_setting( 'analytics.anomaly_sensitivity', $preset );
 	$z_map = array( 'relaxed' => 1.5, 'standard' => SN_ANALYTICS_ANOMALY_Z, 'strict' => 2.5 );
 	return $z_map[ $preset ] ?? $z_map['standard'];
 }
@@ -231,7 +220,7 @@ function sn_analytics_zscore( $x, $mean, $sd ) {
  * @return int|null 0–100, or null when there are no timed pageviews.
  */
 function sn_analytics_engaged_rate( $from, $to, $class = 'human' ) {
-	$dist  = function_exists( 'sn_analytics_distribution' ) ? sn_analytics_distribution( 'time', $from, $to, $class ) : array();
+	$dist  = sn_analytics_distribution( 'time', $from, $to, $class );
 	$bands = sn_analytics_buckets_metrics()['time']['buckets'] ?? array();
 	$total = 0;
 	$eng   = 0;
@@ -295,14 +284,10 @@ function sn_analytics_engaged_rate_delta( $from, $to, $class = 'human', $cwin = 
  * @return array<string, array{current:int|float|null, previous:int|float|null, pct:?int, dir:string}>
  */
 function sn_analytics_period_deltas( $from, $to, $class = 'human', $cwin = null ) {
-	$cur = function_exists( 'sn_analytics_range_totals' )
-		? sn_analytics_range_totals( $from, $to, $class )
-		: array();
+	$cur = sn_analytics_range_totals( $from, $to, $class );
 
 	list( $prior_from, $prior_to ) = sn_analytics_resolve_cwin( $cwin, $from, $to );
-	$prev = function_exists( 'sn_analytics_range_totals' )
-		? sn_analytics_range_totals( $prior_from, $prior_to, $class )
-		: array();
+	$prev = sn_analytics_range_totals( $prior_from, $prior_to, $class );
 
 	$int_metrics = array( 'views', 'visits' );
 	$out         = array();
@@ -358,17 +343,13 @@ function sn_analytics_period_deltas( $from, $to, $class = 'human', $cwin = null 
  * @return array{totals:array{human:int,suspect:int,bot:int,total:int}, top_bot_networks:array|null, first_party:array|null, strict:array|null}
  */
 function sn_analytics_bot_breakdown( $from, $to, $limit = 10 ) {
-	$class_totals = function_exists( 'sn_analytics_class_totals' )
-		? sn_analytics_class_totals( $from, $to )
-		: array();
+	$class_totals = sn_analytics_class_totals( $from, $to );
 
 	$human   = (int) ( $class_totals['human']['views'] ?? 0 );
 	$suspect = (int) ( $class_totals['suspect']['views'] ?? 0 );
 	$bot     = (int) ( $class_totals['bot']['views'] ?? 0 );
 
-	$networks = function_exists( 'sn_analytics_top_dimension' )
-		? sn_analytics_top_dimension( 'network', $from, $to, 'bot', max( 1, (int) $limit ) )
-		: array();
+	$networks = sn_analytics_top_dimension( 'network', $from, $to, 'bot', max( 1, (int) $limit ) );
 
 	return array(
 		'totals'           => array(
@@ -378,11 +359,11 @@ function sn_analytics_bot_breakdown( $from, $to, $limit = 10 ) {
 			'total'   => $human + $suspect + $bot,
 		),
 		// null (the accessor's failed-read verdict) passes through; any other
-		// non-array (accessor absent in a partial harness) degrades to [].
+		// non-array degrades to [].
 		'top_bot_networks' => ( is_array( $networks ) || null === $networks ) ? $networks : array(),
 		'first_party'      => function_exists( 'sn_lanes_first_party_figure' ) ? sn_lanes_first_party_figure( $from, $to ) : null,
 		// Presumed human less strict rule v2's two removals, beside human, never instead of it.
-		'strict'           => function_exists( 'sn_analytics_strict_human' ) && function_exists( 'sn_analytics_range_totals' ) ? sn_analytics_strict_human( $from, $to, (array) sn_analytics_range_totals( $from, $to, 'human' ) ) : null,
+		'strict'           => function_exists( 'sn_analytics_strict_human' ) ? sn_analytics_strict_human( $from, $to, (array) sn_analytics_range_totals( $from, $to, 'human' ) ) : null,
 	);
 }
 
@@ -400,9 +381,6 @@ function sn_analytics_bot_breakdown( $from, $to, $limit = 10 ) {
  * @return array{divergence:array<int,array>,outliers:array<int,array>}
  */
 function sn_analytics_engagement_anomalies( $from, $to, $class = 'human' ) {
-	if ( ! function_exists( 'sn_analytics_top_paths' ) ) {
-		return array( 'divergence' => array(), 'outliers' => array() );
-	}
 	$rows = array_values(
 		array_filter(
 			sn_analytics_top_paths( $from, $to, $class, 100 ),

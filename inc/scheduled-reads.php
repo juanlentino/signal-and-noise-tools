@@ -45,7 +45,7 @@ function snt_scheduled_reads_run() {
 	// sn_mcp_call_tool — an in-process call would sail straight past a
 	// darkened door. Honor it here explicitly so the owner's switch governs
 	// scheduled runs the same way it governs remote callers.
-	if ( function_exists( 'sn_mcp_read_kill_switch_engaged' ) && sn_mcp_read_kill_switch_engaged() ) {
+	if ( sn_mcp_read_kill_switch_engaged() ) {
 		$run     = array( 'ran_at' => time(), 'door' => $door, 'kill_switch' => true, 'tools' => array() );
 		$history = get_option( SNT_SCHEDULED_READS_HISTORY, array() );
 		$history = is_array( $history ) ? $history : array();

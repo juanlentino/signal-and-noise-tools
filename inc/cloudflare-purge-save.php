@@ -74,8 +74,8 @@ function sn_cf_listed_fields( $post, array $extra ) {
 	sort( $links );
 	// The link preview strips the body as is; the index excerpt drops blocks
 	// an excerpt never shows and shortcodes first. Both openings are compared.
-	$for_excerpt = function_exists( 'excerpt_remove_blocks' ) ? excerpt_remove_blocks( $content ) : $content;
-	$for_excerpt = function_exists( 'strip_shortcodes' ) ? strip_shortcodes( $for_excerpt ) : $for_excerpt;
+	$for_excerpt = excerpt_remove_blocks( $content );
+	$for_excerpt = strip_shortcodes( $for_excerpt );
 	return array(
 		'type'      => (string) ( $post->post_type ?? '' ),
 		'status'    => (string) ( $post->post_status ?? '' ),
@@ -87,7 +87,7 @@ function sn_cf_listed_fields( $post, array $extra ) {
 		'excerpt'   => (string) ( $post->post_excerpt ?? '' ),
 		'opening'   => sn_cf_listed_opening( $content ),
 		'opening_x' => sn_cf_listed_opening( $for_excerpt ),
-		'minutes'   => function_exists( 'sn_calculate_reading_time' ) ? (int) sn_calculate_reading_time( $post ) : str_word_count( strip_tags( $content ) ),
+		'minutes'   => (int) sn_calculate_reading_time( $post ),
 		'links'     => $links,
 	) + $extra;
 }
@@ -100,7 +100,7 @@ function sn_cf_listed_fields( $post, array $extra ) {
  * @return string
  */
 function sn_cf_listed_opening( $html ) {
-	$text  = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( (string) $html ) : strip_tags( (string) $html );
+	$text  = wp_strip_all_tags( (string) $html );
 	$words = preg_split( '/\s+/u', trim( $text ), SN_CF_LISTED_WORDS + 1, PREG_SPLIT_NO_EMPTY );
 	return implode( ' ', array_slice( (array) $words, 0, SN_CF_LISTED_WORDS ) );
 }
@@ -120,7 +120,7 @@ function sn_cf_listed_opening( $html ) {
  * @return array|null
  */
 function sn_cf_listed_snapshot( $post, $stored = false ) {
-	if ( ! is_object( $post ) || ! function_exists( 'wp_get_object_terms' ) || ! function_exists( 'get_post_meta' ) ) {
+	if ( ! is_object( $post ) ) {
 		return null;
 	}
 	$terms = wp_get_object_terms( (int) $post->ID, array( 'post_tag', 'category' ), array( 'fields' => 'ids' ) );
@@ -134,11 +134,11 @@ function sn_cf_listed_snapshot( $post, $stored = false ) {
 		array(
 			'terms'     => $terms,
 			'thumbnail' => (int) get_post_meta( (int) $post->ID, '_thumbnail_id', true ),
-			'sticky'    => function_exists( 'is_sticky' ) && is_sticky( (int) $post->ID ),
+			'sticky'    => (bool) is_sticky( (int) $post->ID ),
 		)
 	);
 	// The theme reads the stored minutes and counts afresh only when none are stored.
-	$minutes = $stored && function_exists( 'sn_calculate_reading_time' ) ? (int) get_post_meta( (int) $post->ID, '_sn_reading_time_minutes', true ) : 0;
+	$minutes = $stored ? (int) get_post_meta( (int) $post->ID, '_sn_reading_time_minutes', true ) : 0;
 	if ( $minutes > 0 ) {
 		$fields['minutes'] = $minutes;
 	}
@@ -157,7 +157,7 @@ function sn_cf_listed_snapshot( $post, $stored = false ) {
  */
 function sn_cf_listed_capture( $post_id ) {
 	$post_id = (int) $post_id;
-	$post    = function_exists( 'get_post' ) ? get_post( $post_id ) : null;
+	$post    = get_post( $post_id );
 	// Only a published note on a configured install whose theme tags notes can take the
 	// narrow path; anything else would read terms for nothing.
 	if ( is_object( $post ) && 'post' === $post->post_type && 'publish' === $post->post_status
@@ -205,10 +205,10 @@ function sn_cf_purge_note( $post_id, $post ) {
 	$handled   = $confirmed || 'queued' === sn_cf_send_last();
 	if ( ! $handled ) {
 		$handled = sn_cf_purge_tag();
-	} elseif ( function_exists( 'snt_purge_ledger_add' ) ) {
+	} else {
 		snt_purge_ledger_add( array( 'trigger' => 'save', 'scope' => 'note', 'redis' => false, 'pages' => false, 'edge' => $confirmed, 'cloudways' => 'not run' ) );
 	}
-	sn_cf_purge_urls( array_merge( sn_cf_sitemap_urls( (string) $post->post_type ), function_exists( 'sn_cf_markdown_twin_urls' ) ? sn_cf_markdown_twin_urls( $post ) : array() ) );
+	sn_cf_purge_urls( array_merge( sn_cf_sitemap_urls( (string) $post->post_type ), sn_cf_markdown_twin_urls( $post ) ) );
 	sn_cf_schedule_probe( $post_id );
 	return $handled;
 }

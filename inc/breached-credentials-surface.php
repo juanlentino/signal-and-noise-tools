@@ -49,9 +49,6 @@ const SN_HIBP_SURFACE_RECENT_SECS = 7 * DAY_IN_SECONDS;
  */
 function sn_hibp_flagged_users() {
 	$out = array( 'users' => 0, 'checked' => 0, 'breached' => 0, 'breached_ids' => array() );
-	if ( ! function_exists( 'get_users' ) || ! function_exists( 'sn_hibp_login_memo' ) ) {
-		return $out;
-	}
 	$ids = get_users( array( 'fields' => 'ID', 'number' => -1, 'orderby' => 'ID', 'order' => 'ASC' ) );
 	foreach ( (array) $ids as $id ) {
 		$out['users']++;
@@ -75,10 +72,10 @@ function sn_hibp_flagged_users() {
  */
 function sn_hibp_surface_data() {
 	return array(
-		'set'           => function_exists( 'sn_hibp_set_stats' ) ? sn_hibp_set_stats() : array( 'breached_count' => 0, 'unavailable_count' => 0, 'last_breached_at' => 0, 'last_unavailable_at' => 0 ),
+		'set'           => sn_hibp_set_stats(),
 		'login'         => sn_hibp_flagged_users(),
-		'set_enabled'   => function_exists( 'sn_hibp_set_disabled' ) ? ! sn_hibp_set_disabled() : false,
-		'login_enabled' => function_exists( 'sn_hibp_login_disabled' ) ? ! sn_hibp_login_disabled() : false,
+		'set_enabled'   => ! sn_hibp_set_disabled(),
+		'login_enabled' => ! sn_hibp_login_disabled(),
 	);
 }
 

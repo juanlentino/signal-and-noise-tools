@@ -21,10 +21,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 add_action( 'wp_abilities_api_init', function() {
-	if ( ! function_exists( 'wp_register_ability' ) ) {
-		return;
-	}
-
 	wp_register_ability( 'signal-noise/regenerate-og-card', array(
 		'label'               => 'Regenerate Open Graph card image',
 		'description'         => 'Rebuilds the social-share card image (/wp-content/uploads/sn-og/post-{ID}.png) for a single post. Use after editing post title or featured image. Only a published post without a password has a card; for any other post nothing is made and the error says why.',
@@ -332,10 +328,6 @@ function snt_ability_regenerate_og_card( $input ) {
 		return new WP_Error( 'snt_post_not_found', sprintf( 'Post %d not found.', $post_id ), array( 'status' => 404 ) );
 	}
 
-	if ( ! function_exists( 'sn_generate_og_card' ) ) {
-		return new WP_Error( 'snt_og_unavailable', 'OG card generator not available.', array( 'status' => 500 ) );
-	}
-
 	// sn_generate_og_card() returns true only when the PNG was written. The
 	// sentence says why it was not: a post that may not have a card is a
 	// conflict with the post's state (409), anything else a server fault (500).
@@ -344,7 +336,7 @@ function snt_ability_regenerate_og_card( $input ) {
 		return new WP_Error( 'snt_og_failed', sn_og_card_failure_message( $post ), array( 'status' => sn_og_card_allowed_for_post( $post ) ? 500 : 409 ) );
 	}
 
-	$image_url = function_exists( 'sn_og_image_url_for_post' ) ? sn_og_image_url_for_post( $post ) : '';
+	$image_url = sn_og_image_url_for_post( $post );
 
 	return array(
 		'ok'        => true,
@@ -360,9 +352,6 @@ function snt_ability_regenerate_og_card( $input ) {
  * @since 3.7.5
  */
 function snt_ability_get_rss_stats() {
-	if ( ! function_exists( 'snt_cmd_impl_rss_stats' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', 'RSS-stats helper unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_cmd_impl_rss_stats();
 }
 
@@ -412,7 +401,7 @@ function snt_ability_merge_tags( $input ) {
 		);
 	}
 	$into = get_term_by( 'slug', $into_slug, 'post_tag' );
-	if ( ! $into || ! $from_ids || ! function_exists( 'sn_tag_merge' ) ) {
+	if ( ! $into || ! $from_ids ) {
 		return array( 'ok' => false, 'posts_moved' => 0, 'into_slug' => $into_slug, 'message' => 'Unknown tag slug(s).' );
 	}
 	$res = sn_tag_merge( $from_ids, (int) $into->term_id );
@@ -429,9 +418,6 @@ function snt_ability_merge_tags( $input ) {
  * @return array|WP_Error
  */
 function snt_ability_prune_unused_tags() {
-	if ( ! function_exists( 'sn_tag_find_unused' ) || ! function_exists( 'sn_tag_delete_unused' ) ) {
-		return new WP_Error( 'snt_tag_prune_unavailable', 'Tag pruning is unavailable.', array( 'status' => 500 ) );
-	}
 	$ids = array_map( function ( $r ) { return (int) $r['term_id']; }, sn_tag_find_unused() );
 	if ( ! $ids ) {
 		return array( 'ok' => true, 'deleted' => array(), 'count' => 0 );
@@ -450,9 +436,6 @@ function snt_ability_prune_unused_tags() {
  * @since 13.25.0
  */
 function snt_ability_describe_tags( $input ) {
-	if ( ! function_exists( 'snt_ai_tag_describe_impl' ) ) {
-		return new WP_Error( 'snt_tag_describe_unavailable', 'Tag-description drafting is unavailable.', array( 'status' => 500 ) );
-	}
 	$tags = ( is_array( $input ) && isset( $input['tags'] ) && is_array( $input['tags'] ) ) ? $input['tags'] : array();
 	return snt_ai_tag_describe_impl( $tags );
 }
@@ -464,9 +447,6 @@ function snt_ability_describe_tags( $input ) {
  * @since 13.25.0
  */
 function snt_ability_apply_tag_description( $input ) {
-	if ( ! function_exists( 'snt_ai_tag_describe_apply_impl' ) ) {
-		return new WP_Error( 'snt_tag_describe_unavailable', 'Tag-description writing is unavailable.', array( 'status' => 500 ) );
-	}
 	return snt_ai_tag_describe_apply_impl(
 		isset( $input['name'] ) ? (string) $input['name'] : '',
 		isset( $input['description'] ) ? (string) $input['description'] : ''

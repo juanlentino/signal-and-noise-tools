@@ -107,9 +107,9 @@ function accounts_credentials_html() {
 }
 
 /**
- * The pane: the Credentials box, then one row of boxes, one per account. A
- * box paints only when its module is loaded. Every leaf these came from
- * gated on manage_options; so does the pane.
+ * The pane: the Credentials box, then one row of boxes, one per account. The
+ * IndexNow, Search Console and Muso boxes are '' when the part they use is not
+ * loaded. Every leaf these came from gated on manage_options; so does the pane.
  *
  * @param array<string,mixed> $ctx tab, sub, state, os.
  * @return string
@@ -119,10 +119,8 @@ function paint_settings_accounts( array $ctx ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return \snt_kit_empty( __( 'This account cannot manage options.', 'signal-and-noise-tools' ) );
 	}
-	$out = function_exists( 'sn_keyring_models' )
-		? '<h3 class="snt-h">' . \snt_kit_esc( __( 'Credentials', 'signal-and-noise-tools' ) ) . '</h3>' . accounts_credentials_html()
-		: \snt_kit_empty( __( 'The keyring module is not loaded.', 'signal-and-noise-tools' ) );
-	$h    = function_exists( 'snt_settings_accounts_rows' ) ? \snt_settings_accounts_rows() : array( 'search' => '', 'records' => '' );
+	$out = '<h3 class="snt-h">' . \snt_kit_esc( __( 'Credentials', 'signal-and-noise-tools' ) ) . '</h3>' . accounts_credentials_html();
+	$h    = \snt_settings_accounts_rows();
 	$rows = array(
 		$h['search']  => array( accounts_indexnow_html(), accounts_search_console_html() ),
 		$h['records'] => array_merge( accounts_zenodo_boxes(), array( accounts_muso_html() ) ),

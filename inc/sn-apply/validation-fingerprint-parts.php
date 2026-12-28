@@ -89,7 +89,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			'error_status' => 422,
 		)
 	);
-	$hash  = static fn( $post ) => function_exists( 'snt_corpus_content_hash' ) ? snt_corpus_content_hash( (string) $post->post_content ) : md5( trim( (string) $post->post_content ) );
+	$hash  = static fn( $post ) => snt_corpus_content_hash( (string) $post->post_content );
 	$stale = 'Live post content has changed since this fingerprint was observed (re-fetch sn_posts\' content_hash and retry: the stale-branch merge conflict).';
 
 	switch ( $type ) {
@@ -100,7 +100,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 				return $answer( false, null, 'post_not_found' );
 			}
 			$blocks = parse_blocks( (string) $post->post_content );
-			$found  = function_exists( 'snt_block_fp_find' ) ? snt_block_fp_find( $blocks, $fingerprint, (int) $resolved['post_id'] ) : null;
+			$found  = snt_block_fp_find( $blocks, $fingerprint, (int) $resolved['post_id'] );
 			if ( null === $found ) {
 				// Nothing observed: the fingerprint is one BLOCK's, so a whole post has no current one. Only a new scan gives it again.
 				return $answer( false, null, 'Block changed or removed since scan. Re-run sn_scan for a fresh block_fingerprint.' );
@@ -156,11 +156,11 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// replacement/context_snippet), so it shares this branch verbatim.
 			$phrase  = 'link_insert' === $type ? (string) ( $payload['anchor'] ?? '' ) : (string) ( $payload['phrase'] ?? '' );
 			$context = (string) ( $payload['context_snippet'] ?? '' );
-			$raw_pos = function_exists( 'snt_ai_drift_locate_in_raw' ) ? snt_ai_drift_locate_in_raw( $content, $phrase, $context ) : -1;
+			$raw_pos = snt_ai_drift_locate_in_raw( $content, $phrase, $context );
 			if ( -1 === $raw_pos ) {
 				return $answer( false, null, 'Phrase/anchor no longer present in post content. Re-run scan.' );
 			}
-			$observed = function_exists( 'snt_ai_drift_fingerprint' ) ? snt_ai_drift_fingerprint( $content, $phrase, $raw_pos ) : '';
+			$observed = snt_ai_drift_fingerprint( $content, $phrase, $raw_pos );
 			if ( '' === $fingerprint || $fingerprint !== $observed ) {
 				return $answer( false, $observed, 'Post changed since suggest/scan. Re-run scan to refresh.' );
 			}
@@ -210,7 +210,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			// The multi-edit form carries no top-level phrase/replacement — each
 			// edit is pair-checked inside the planner instead, below, once the
 			// whole-post fingerprint has been proven.
-			$pair = ( function_exists( 'snt_sn_apply_sentence_pair_error' ) && ! isset( $payload['edits'] ) )
+			$pair = ( ! isset( $payload['edits'] ) )
 				? snt_sn_apply_sentence_pair_error( (string) ( $payload['phrase'] ?? '' ), (string) ( $payload['replacement'] ?? '' ) )
 				: true;
 			if ( is_wp_error( $pair ) ) {
@@ -237,7 +237,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 				}
 				return $answer( true, $observed, sprintf( '%d edits verified against the live content.', (int) $plan['count'] ), $plan['new_content'] );
 			}
-			$raw_pos = function_exists( 'snt_ai_drift_locate_in_raw' ) ? snt_ai_drift_locate_in_raw( $content, (string) ( $payload['phrase'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ) ) : -1;
+			$raw_pos = snt_ai_drift_locate_in_raw( $content, (string) ( $payload['phrase'] ?? '' ), (string) ( $payload['context_snippet'] ?? '' ) );
 			if ( -1 === $raw_pos ) {
 				return $answer( false, $observed, 'Phrase not found in post content — the match is byte-exact, punctuation and quotes included. Copy the span verbatim from sn_posts\' content field.' );
 			}
@@ -255,9 +255,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			if ( ! $post ) {
 				return $answer( false, null, 'post_not_found' );
 			}
-			$pair = function_exists( 'snt_sn_apply_link_reshape_pair_error' )
-				? snt_sn_apply_link_reshape_pair_error( (string) ( $payload['current_anchor'] ?? '' ), (string) ( $payload['new_anchor'] ?? '' ) )
-				: true;
+			$pair = snt_sn_apply_link_reshape_pair_error( (string) ( $payload['current_anchor'] ?? '' ), (string) ( $payload['new_anchor'] ?? '' ) );
 			if ( is_wp_error( $pair ) ) {
 				return $refused( $pair, null );
 			}
@@ -287,9 +285,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			if ( ! $post ) {
 				return $answer( false, null, 'post_not_found' );
 			}
-			$anchor_ok = function_exists( 'snt_sn_apply_unlink_anchor_error' )
-				? snt_sn_apply_unlink_anchor_error( (string) ( $payload['anchor_text'] ?? '' ) )
-				: true;
+			$anchor_ok = snt_sn_apply_unlink_anchor_error( (string) ( $payload['anchor_text'] ?? '' ) );
 			if ( is_wp_error( $anchor_ok ) ) {
 				return $refused( $anchor_ok, null );
 			}
@@ -327,9 +323,7 @@ function snt_sn_apply_gate1_fingerprint( $type, array $resolved, array $change )
 			if ( ! $post ) {
 				return $answer( false, null, 'post_not_found' );
 			}
-			$payload_ok = function_exists( 'snt_sn_apply_block_edit_payload_error' )
-				? snt_sn_apply_block_edit_payload_error( $type, $payload )
-				: true;
+			$payload_ok = snt_sn_apply_block_edit_payload_error( $type, $payload );
 			if ( is_wp_error( $payload_ok ) ) {
 				return $refused( $payload_ok, null );
 			}

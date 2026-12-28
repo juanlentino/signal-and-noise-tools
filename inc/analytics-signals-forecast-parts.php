@@ -146,7 +146,7 @@ function sn_analytics_series_on_days( array $series, array $days ) {
  * census's refresh candidates (spec §8 reuse — the census picks the subjects, the
  * existing per-path series supplies the data). Engagement metrics are deferred:
  * no per-day engagement series accessor exists yet, and the engine adds no new
- * queries. Every dependency is function_exists-guarded.
+ * queries.
  * @return array Signal[]
  */
 function sn_analytics_signal_forecasts( $from, $to, $class = 'human', $opts = array() ) {
@@ -154,35 +154,29 @@ function sn_analytics_signal_forecasts( $from, $to, $class = 'human', $opts = ar
 	$history   = max( 1, (int) ( $opts['history_days'] ?? SN_ANALYTICS_FORECAST_HISTORY_DAYS ) );
 	$hist_from = gmdate( 'Y-m-d', strtotime( (string) $to . ' -' . ( $history - 1 ) . ' days' ) );
 	$site_days = array();
-	if ( function_exists( 'sn_analytics_daily_series' ) ) {
-		$series    = sn_analytics_daily_series( $hist_from, (string) $to, $class, 'day' );
-		$site_days = array_values( array_filter( array_map( static function ( $r ) { return (string) ( $r['day'] ?? '' ); }, (array) $series ) ) );
-		foreach ( array( 'views', 'visits' ) as $metric ) {
-			$ms  = array_map( static function ( $r ) use ( $metric ) { return array( 'views' => (float) ( $r[ $metric ] ?? 0 ) ); }, (array) $series );
-			$sig = sn_analytics_forecast_of( $metric, ucfirst( $metric ), $ms, $hist_from, $to, $opts );
-			if ( $sig ) { $out[] = $sig; }
-		}
+	$series    = sn_analytics_daily_series( $hist_from, (string) $to, $class, 'day' );
+	$site_days = array_values( array_filter( array_map( static function ( $r ) { return (string) ( $r['day'] ?? '' ); }, (array) $series ) ) );
+	foreach ( array( 'views', 'visits' ) as $metric ) {
+		$ms  = array_map( static function ( $r ) use ( $metric ) { return array( 'views' => (float) ( $r[ $metric ] ?? 0 ) ); }, (array) $series );
+		$sig = sn_analytics_forecast_of( $metric, ucfirst( $metric ), $ms, $hist_from, $to, $opts );
+		if ( $sig ) { $out[] = $sig; }
 	}
-	if ( function_exists( 'sn_analytics_top_utm_campaigns' ) && function_exists( 'sn_analytics_utm_series' ) ) {
-		$camps  = sn_analytics_top_utm_campaigns( (string) $from, (string) $to, $class, (int) ( $opts['campaigns'] ?? 3 ) );
-		$values = array_map( static function ( $r ) { return (string) $r['value']; }, (array) $camps );
-		$cser   = sn_analytics_utm_series( 'campaign', $values, $hist_from, (string) $to, $class, 'day' );
-		foreach ( $values as $v ) {
-			$sig = sn_analytics_forecast_of( 'campaign:' . $v, $v, sn_analytics_series_on_days( (array) ( $cser[ $v ] ?? array() ), $site_days ), $hist_from, $to, $opts );
-			if ( $sig ) { $out[] = $sig; }
-		}
+	$camps  = sn_analytics_top_utm_campaigns( (string) $from, (string) $to, $class, (int) ( $opts['campaigns'] ?? 3 ) );
+	$values = array_map( static function ( $r ) { return (string) $r['value']; }, (array) $camps );
+	$cser   = sn_analytics_utm_series( 'campaign', $values, $hist_from, (string) $to, $class, 'day' );
+	foreach ( $values as $v ) {
+		$sig = sn_analytics_forecast_of( 'campaign:' . $v, $v, sn_analytics_series_on_days( (array) ( $cser[ $v ] ?? array() ), $site_days ), $hist_from, $to, $opts );
+		if ( $sig ) { $out[] = $sig; }
 	}
-	if ( function_exists( 'sn_analytics_posts_lifecycle' ) && function_exists( 'sn_analytics_path_daily_series' ) && function_exists( 'wp_parse_url' ) ) {
-		$done = 0;
-		$cap  = (int) ( $opts['decay_paths'] ?? 3 );
-		foreach ( (array) sn_analytics_posts_lifecycle() as $r ) {
-			$path = (string) wp_parse_url( $r['permalink'], PHP_URL_PATH );
-			if ( '' === $path ) { continue; }
-			$sig = sn_analytics_forecast_of( 'path:' . $path, $path, sn_analytics_series_on_days( (array) sn_analytics_path_daily_series( $path, $hist_from, (string) $to ), $site_days ), $hist_from, $to, $opts );
-			if ( $sig ) {
-				$out[] = $sig;
-				if ( ++$done >= $cap ) { break; }
-			}
+	$done = 0;
+	$cap  = (int) ( $opts['decay_paths'] ?? 3 );
+	foreach ( (array) sn_analytics_posts_lifecycle() as $r ) {
+		$path = (string) wp_parse_url( $r['permalink'], PHP_URL_PATH );
+		if ( '' === $path ) { continue; }
+		$sig = sn_analytics_forecast_of( 'path:' . $path, $path, sn_analytics_series_on_days( (array) sn_analytics_path_daily_series( $path, $hist_from, (string) $to ), $site_days ), $hist_from, $to, $opts );
+		if ( $sig ) {
+			$out[] = $sig;
+			if ( ++$done >= $cap ) { break; }
 		}
 	}
 	return $out;

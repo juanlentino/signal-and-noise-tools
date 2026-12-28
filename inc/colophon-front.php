@@ -69,9 +69,6 @@ function sn_colophon_pick_record( array $chains ) {
  * @return string
  */
 function sn_colophon_record_html() {
-	if ( ! function_exists( 'sn_prov_get_chain' ) || ! function_exists( 'get_posts' ) ) {
-		return '';
-	}
 	// Newest first, a page at a time, until a note qualifies or none are left.
 	// Password-protected notes are left out: Verify refuses them (Codex on #1935).
 	$pick = null;
@@ -90,7 +87,7 @@ function sn_colophon_record_html() {
 	$hash = (string) $c['content_hash'];
 	// A legacy chain can lack committed_at; the note's own publish date stands in.
 	$date = substr( (string) ( $c['committed_at'] ?? '' ), 0, 10 );
-	if ( '' === $date && function_exists( 'get_post_time' ) ) {
+	if ( '' === $date ) {
 		$date = (string) get_post_time( 'Y-m-d', true, $pick['post_id'] );
 	}
 	$tile = static function ( $label, $value ) {

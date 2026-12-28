@@ -83,7 +83,7 @@ function sn_resume_credentials_doc() {
 	if ( function_exists( 'sn_resume_shown_doc' ) ) {
 		return sn_resume_shown_doc();
 	}
-	return function_exists( 'sn_resume_doc_get' ) ? sn_resume_doc_get() : null;
+	return sn_resume_doc_get();
 }
 
 /**
@@ -95,7 +95,7 @@ function sn_resume_credentials_doc() {
 function sn_resume_person_credentials( $creds ) {
 	// The Person node rides every page's graph; the degrees belong on the
 	// identity pages only (owner, 2026-10-22), not on every note.
-	if ( ! is_singular() || ! function_exists( 'sn_schema_is_profile_post' ) || ! sn_schema_is_profile_post( get_queried_object() ) ) {
+	if ( ! is_singular() || ! sn_schema_is_profile_post( get_queried_object() ) ) {
 		return $creds;
 	}
 	$list = sn_resume_credentials( sn_resume_credentials_doc() );

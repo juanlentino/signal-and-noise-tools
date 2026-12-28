@@ -35,18 +35,14 @@ function cloudflare_monitor_record() {
 }
 
 /**
- * sn_cf_monitor_refresh_sentence(), or its configured wording when the
- * monitor is not loaded.
+ * sn_cf_monitor_refresh_sentence(), told whether Cloudflare is configured.
  *
  * @param string              $when 'never_run' or 'changed'.
  * @param array<string,mixed> $d    From cloudflare_data().
  * @return string
  */
 function cloudflare_refresh_sentence( $when, array $d ) {
-	if ( function_exists( 'sn_cf_monitor_refresh_sentence' ) ) {
-		return sn_cf_monitor_refresh_sentence( $when, ! empty( $d['is_configured'] ) );
-	}
-	return __( 'The monitor has not run yet. It runs daily; press Refresh to run it now.', 'signal-and-noise-tools' );
+	return sn_cf_monitor_refresh_sentence( $when, ! empty( $d['is_configured'] ) );
 }
 
 /**
@@ -57,7 +53,7 @@ function cloudflare_refresh_sentence( $when, array $d ) {
  */
 function cloudflare_monitor_when( array $record ) {
 	// The site's own date and time format (2026-10-12 audit: one readable format).
-	return function_exists( 'wp_date' ) ? wp_date( get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format', 'g:i a' ), (int) $record['fetched_at'] ) : gmdate( 'Y-m-d H:i', (int) $record['fetched_at'] ) . ' UTC';
+	return wp_date( get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format', 'g:i a' ), (int) $record['fetched_at'] );
 }
 
 /**
@@ -82,7 +78,7 @@ function cloudflare_token_html( array $d = array() ) {
 	$t = is_array( $record['token'] ) ? $record['token'] : array();
 	if ( ! empty( $t['verified'] ) ) {
 		$exp_ts = '' !== (string) $t['expires_on'] ? strtotime( (string) $t['expires_on'] ) : 0;
-		$exp    = $exp_ts ? ( function_exists( 'wp_date' ) ? wp_date( get_option( 'date_format', 'F j, Y' ), $exp_ts ) : gmdate( 'Y-m-d', $exp_ts ) ) : __( 'never', 'signal-and-noise-tools' );
+		$exp    = $exp_ts ? wp_date( get_option( 'date_format', 'F j, Y' ), $exp_ts ) : __( 'never', 'signal-and-noise-tools' );
 		$soon   = 'active' === (string) $t['status'] && $exp_ts && $exp_ts < $now + 14 * DAY_IN_SECONDS;
 		$tone   = 'active' === (string) $t['status'] ? ( $soon ? 'warn' : 'ok' ) : 'err';
 		$kind   = (string) ( $t['kind'] ?? '' );
@@ -207,9 +203,6 @@ function cloudflare_firewall_html( array $d ) {
  * @return string
  */
 function cloudflare_posture_html() {
-	if ( ! function_exists( 'sn_cf_posture_model' ) ) {
-		return '';
-	}
 	$m = sn_cf_posture_model();
 	$h = __( 'Edge posture', 'signal-and-noise-tools' );
 	$d = __( 'What the edge is set to, read daily with the firewall.', 'signal-and-noise-tools' );
@@ -223,7 +216,7 @@ function cloudflare_posture_html() {
 	if ( array() !== $m['checks'] ) {
 		$rows = array();
 		foreach ( $m['checks'] as $c ) {
-			$rows[] = array( 'label' => $c['label'], 'value' => function_exists( 'sn_cf_posture_check_text' ) ? sn_cf_posture_check_text( $c ) : $c['value'], 'dot' => $c['ok'] ? 'ok' : 'warn', 'tone' => $c['ok'] ? '' : 'warn' );
+			$rows[] = array( 'label' => $c['label'], 'value' => sn_cf_posture_check_text( $c ), 'dot' => $c['ok'] ? 'ok' : 'warn', 'tone' => $c['ok'] ? '' : 'warn' );
 		}
 		$inner .= \snt_kit_list( $rows );
 	}
@@ -264,7 +257,7 @@ function cloudflare_firewall_parts( array $d ) {
 	if ( ! empty( $f['available'] ) ) {
 		$rows = array();
 		foreach ( (array) $f['by_action'] as $action => $n ) {
-			$rows[] = array( 'label' => function_exists( 'sn_cf_action_word' ) ? sn_cf_action_word( (string) $action ) : (string) $action, 'value' => number_format_i18n( (int) $n ), 'tone' => in_array( $action, array( 'block', 'managed_challenge', 'challenge', 'jschallenge' ), true ) ? 'warn' : '' );
+			$rows[] = array( 'label' => sn_cf_action_word( (string) $action ), 'value' => number_format_i18n( (int) $n ), 'tone' => in_array( $action, array( 'block', 'managed_challenge', 'challenge', 'jschallenge' ), true ) ? 'warn' : '' );
 		}
 		$parts['actions'] = '<h4 class="snt-h">' . \snt_kit_esc( sprintf( /* translators: %s: count. */ __( '%s events', 'signal-and-noise-tools' ), number_format_i18n( (int) $f['events'] ) ) ) . '</h4>'
 			. ( array() !== $rows ? \snt_kit_list( $rows ) : '<p class="snt-hint">' . \snt_kit_esc( __( 'No firewall events in the window.', 'signal-and-noise-tools' ) ) . '</p>' );
@@ -273,14 +266,14 @@ function cloudflare_firewall_parts( array $d ) {
 			foreach ( (array) $f['top_rules'] as $r ) {
 				// 15.4.0: the rule's name from the ruleset read when the posture has
 				// it; the source and id otherwise, as before.
-				$name        = function_exists( 'sn_cf_posture_rule_name' ) ? sn_cf_posture_rule_name( (string) $r['rule'] ) : '';
-				$rule_rows[] = array( 'label' => '' !== $name ? $name : ( trim( (string) $r['source'] . ' ' . (string) $r['rule'] ) ?: __( '(unnamed)', 'signal-and-noise-tools' ) ), 'value' => ( function_exists( 'sn_cf_action_word' ) ? sn_cf_action_word( (string) $r['action'] ) : (string) $r['action'] ) . ' × ' . number_format_i18n( (int) $r['count'] ), 'title' => '' !== $name ? trim( (string) $r['source'] . ' ' . (string) $r['rule'] ) : '' );
+				$name        = sn_cf_posture_rule_name( (string) $r['rule'] );
+				$rule_rows[] = array( 'label' => '' !== $name ? $name : ( trim( (string) $r['source'] . ' ' . (string) $r['rule'] ) ?: __( '(unnamed)', 'signal-and-noise-tools' ) ), 'value' => sn_cf_action_word( (string) $r['action'] ) . ' × ' . number_format_i18n( (int) $r['count'] ), 'title' => '' !== $name ? trim( (string) $r['source'] . ' ' . (string) $r['rule'] ) : '' );
 			}
 			$parts['rules'] = '<h4 class="snt-h">' . \snt_kit_esc( __( 'Top rules', 'signal-and-noise-tools' ) ) . '</h4>' . \snt_kit_list( $rule_rows );
 		}
 		// 15.1.0: from the event log, what the origin never saw: the paths
 		// and countries Cloudflare acted on. Weighted by sampleInterval.
-		$log = function_exists( 'sn_cf_firewall_events_read' ) ? sn_cf_firewall_events_read() : null;
+		$log = sn_cf_firewall_events_read();
 		if ( is_array( $log ) && ! empty( $log['available'] ) && array() !== (array) $log['rows'] ) {
 			foreach ( array( 'clientRequestPath' => __( 'Top paths acted on', 'signal-and-noise-tools' ), 'clientCountryName' => __( 'Top countries acted on', 'signal-and-noise-tools' ) ) as $field => $heading ) {
 				$top_rows = array();

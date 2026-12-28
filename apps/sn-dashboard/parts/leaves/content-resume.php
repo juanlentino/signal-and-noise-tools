@@ -89,7 +89,7 @@ function resume_pdf( array $pdf ) {
  */
 function resume_pdf_generate() {
 	$meta   = get_option( defined( 'SN_RESUME_PDF_OPTION' ) ? SN_RESUME_PDF_OPTION : 'sn_resume_pdf' );
-	$one    = function_exists( 'sn_resume_pdf_is_one' ) && \sn_resume_pdf_is_one(); // no music PDF: the résumé PDF is in the lines below.
+	$one    = \sn_resume_pdf_is_one(); // no music PDF: the résumé PDF is in the lines below.
 	$status = '';
 	if ( ! $one && is_array( $meta ) && ! empty( $meta['url'] ) ) {
 		// 2026-10-12 audit: the classic's facts (size, SHA-256, where the

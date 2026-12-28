@@ -155,6 +155,6 @@ add_filter(
 		}
 		$id   = (int) get_the_ID();
 		$body = snt_feed_safe_content( $content, untrailingslashit( home_url() ), get_permalink( $id ) );
-		return $body . snt_feed_item_tail( apply_filters( 'the_permalink_rss', get_permalink( $id ) ), function_exists( 'snt_feed_open_pixel_url' ) ? snt_feed_open_pixel_url( $id ) : '' );
+		return $body . snt_feed_item_tail( apply_filters( 'the_permalink_rss', get_permalink( $id ) ), snt_feed_open_pixel_url( $id ) );
 	}
 );

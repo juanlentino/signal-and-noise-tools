@@ -132,7 +132,7 @@ function sn_redirect_internal_target( $to ) {
 	$cut  = strcspn( $to, '?#' );
 	$path = substr( $to, 0, $cut );
 	$rest = substr( $to, $cut );
-	if ( '/' !== $path && '' === pathinfo( $path, PATHINFO_EXTENSION ) && function_exists( 'user_trailingslashit' ) ) {
+	if ( '/' !== $path && '' === pathinfo( $path, PATHINFO_EXTENSION ) ) {
 		$path = user_trailingslashit( $path );
 	}
 	return $path . $rest;

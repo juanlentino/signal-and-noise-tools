@@ -39,7 +39,7 @@ function sn_resume_description_first() {
 	}
 	$raw   = sn_resume_doc_get_raw();
 	$first = '';
-	if ( function_exists( 'sn_resume_variant_config' ) && null !== sn_resume_variant_config( $raw, 'operations' ) ) {
+	if ( null !== sn_resume_variant_config( $raw, 'operations' ) ) {
 		$summary = trim( (string) ( sn_resume_lane_doc( $raw, 'operations' )['hero']['summary'] ?? '' ) );
 		$first   = preg_match( '/^.+?[.!?][)"\'\x{201D}\x{2019}]*(?=\s+[\p{Lu}\p{N}]|$)/us', $summary, $s ) && mb_strlen( $s[0] ) <= SN_RESUME_LANE_DESCRIPTION_MAX ? $s[0] : '';
 	}

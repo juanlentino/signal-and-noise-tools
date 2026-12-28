@@ -189,12 +189,7 @@ add_action( 'sn_after_full_cache_flush', 'snt_core_refill_after_flush', 30, 1 );
  * @return void
  */
 function snt_core_version_refill() {
-	if ( ! function_exists( 'wp_version_check' ) && defined( 'ABSPATH' ) && defined( 'WPINC' ) ) {
-		require_once ABSPATH . WPINC . '/update.php';
-	}
-	if ( function_exists( 'wp_version_check' ) ) {
-		wp_version_check();
-	}
+	wp_version_check();
 }
 add_action( 'snt_core_version_refill', 'snt_core_version_refill' );
 

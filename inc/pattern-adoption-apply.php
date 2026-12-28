@@ -88,7 +88,7 @@ function snt_ai_pattern_adoption_apply_impl( $post_id, $block_fingerprint, $repl
 	// Suggest and Dismiss that then failed on a block no longer there. A live
 	// write drops it; a staged revision leaves the post, and so the row, as they
 	// were.
-	if ( $result['live'] && function_exists( 'snt_block_fp_cache_drop' ) ) {
+	if ( $result['live'] ) {
 		snt_block_fp_cache_drop( 'snt_pattern_adoption_candidates_' . (int) get_current_user_id(), $post_id, 'pattern_type', $pattern_type, (string) $block_fingerprint, defined( 'SNT_PATTERN_ADOPTION_TRANSIENT_TTL' ) ? SNT_PATTERN_ADOPTION_TRANSIENT_TTL : HOUR_IN_SECONDS );
 	}
 

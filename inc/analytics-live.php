@@ -61,9 +61,9 @@ function sn_analytics_live_payload( $all_classes ) {
 		// Admin only: the page-view records Analytics Engine kept today. Below
 		// `today`, today was sampled and `today` is its weighted estimate.
 		// 2026-11-22: beside the exact count, only stored rows read with it; null otherwise (no comparison).
-		$sampling            = function_exists( 'sn_analytics_today_sampling' ) ? sn_analytics_today_sampling() : null;
+		$sampling            = sn_analytics_today_sampling();
 		$out['today_stored'] = null !== $exact
-			? ( function_exists( 'sn_analytics_today_stored_beside' ) ? sn_analytics_today_stored_beside( $exact['read_at'] ) : null )
+			? sn_analytics_today_stored_beside( $exact['read_at'] )
 			: ( null !== $sampling ? $sampling['stored'] : null );
 		// Admin only: whether `today` above is the exact count.
 		$out['today_exact'] = null !== $exact;
@@ -72,7 +72,7 @@ function sn_analytics_live_payload( $all_classes ) {
 		// 2026-11-14: the owner's live figures count readers, not arrivals
 		// (inc/analytics-live-engaged.php); arrivals are counted apart and
 		// never listed in Top now. The public answer above keeps its count.
-		$split          = function_exists( 'sn_analytics_live_split' ) ? sn_analytics_live_split( is_array( $cached ) ? ( $cached['counts'] ?? null ) : null, is_array( $cached ) ? ( $cached['engaged'] ?? null ) : null ) : array( 'readers' => null, 'arrived' => null );
+		$split          = sn_analytics_live_split( is_array( $cached ) ? ( $cached['counts'] ?? null ) : null, is_array( $cached ) ? ( $cached['engaged'] ?? null ) : null );
 		$out['now']     = null === $split['readers'] ? null : $split['readers']['human'];
 		$out['arrived'] = null === $split['arrived'] ? null : $split['arrived']['human'];
 		$out['pages']   = is_array( $cached ) && is_array( $cached['pages_engaged'] ?? null ) ? array_values( $cached['pages_engaged'] ) : null;
@@ -129,7 +129,7 @@ function sn_analytics_live_touch( $may_spawn = false ) {
 		$next = wp_next_scheduled( SN_ANALYTICS_REALTIME_HOOK );
 		$due  = false !== $next && (int) $next <= time();
 	}
-	if ( $may_spawn && $due && function_exists( 'spawn_cron' ) ) {
+	if ( $may_spawn && $due ) {
 		// Run it now rather than on the next origin request: behind the edge
 		// cache the next request may be a whole bucket away. spawn_cron()
 		// keeps its own lock, so polls cannot stack runs.

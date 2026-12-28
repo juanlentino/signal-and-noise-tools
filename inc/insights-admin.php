@@ -28,7 +28,7 @@ function snt_insights_render_admin_tab() {
 	}
 
 	$last = function_exists( 'snt_insights_last_scan' ) ? snt_insights_last_scan() : null;
-	$ai_ready = function_exists( 'snt_ai_is_available' ) && snt_ai_is_available();
+	$ai_ready = snt_ai_is_available();
 
 	sn_admin_shell_open();
 
@@ -136,9 +136,6 @@ function snt_insights_fmt_cost( $c ) {
  * @since 6.41.0
  */
 function snt_insights_render_usage_section() {
-	if ( ! function_exists( 'snt_ai_usage_summary' ) ) {
-		return;
-	}
 	$s30 = snt_ai_usage_summary( 30 );
 	$s7  = snt_ai_usage_summary( 7 );
 
@@ -161,7 +158,7 @@ function snt_insights_render_usage_section() {
 	// "this month" figure reads the durable rollup, so it is exact regardless of
 	// the FIFO log window the trailing summaries above use.
 	$sn_budget = function_exists( 'sn_setting' ) ? (float) sn_setting( 'theme.ai_monthly_budget', 0 ) : 0.0;
-	$sn_spent  = function_exists( 'snt_ai_spend_this_month' ) ? (float) snt_ai_spend_this_month() : 0.0;
+	$sn_spent  = (float) snt_ai_spend_this_month();
 	if ( $sn_budget > 0 ) {
 		// The real share, past 100% too (2026-10-12 audit: Insights capped it, Analytics did not).
 		$sn_pct = (int) round( ( $sn_spent / $sn_budget ) * 100 );

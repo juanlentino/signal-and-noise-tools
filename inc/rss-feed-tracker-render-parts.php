@@ -16,22 +16,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 function sn_rss_tracker_render_stats( $stats ) {
 	echo '<h2 class="sn-section-h">Activity</h2>';
-	if ( function_exists( 'sn_admin_glance_grid' ) ) {
-		echo '<section aria-label="RSS activity at a glance">';
-		sn_admin_glance_grid( snt_rss_glance_cards( $stats ) );
-		echo '</section>';
-	}
+	echo '<section aria-label="RSS activity at a glance">';
+	sn_admin_glance_grid( snt_rss_glance_cards( $stats ) );
+	echo '</section>';
 	// 2026-10-12 audit: feed reach was on S&N Home only.
 	if ( function_exists( 'snt_feed_reach_tiles' ) ) {
-		if ( function_exists( 'sn_admin_glance_grid' ) ) {
-			$reach = array();
-			foreach ( snt_feed_reach_tiles() as $r ) {
-				$reach[] = array( 'label' => $r['label'], 'value' => null === $r['value'] ? 'not read' : number_format_i18n( (int) $r['value'] ), 'meta_html' => esc_html( '7 days · ' . $r['note'] ) );
-			}
-			echo '<section aria-label="Feed reach">';
-			sn_admin_glance_grid( $reach );
-			echo '</section>';
+		$reach = array();
+		foreach ( snt_feed_reach_tiles() as $r ) {
+			$reach[] = array( 'label' => $r['label'], 'value' => null === $r['value'] ? 'not read' : number_format_i18n( (int) $r['value'] ), 'meta_html' => esc_html( '7 days · ' . $r['note'] ) );
 		}
+		echo '<section aria-label="Feed reach">';
+		sn_admin_glance_grid( $reach );
+		echo '</section>';
 		echo '<p class="sn-field-helper">' . esc_html( snt_feed_reach_sentence() ) . '</p>';
 	}
 
@@ -97,9 +93,7 @@ function sn_rss_tracker_render_settings_kept( $settings ) {
 	echo '<p class="sn-field-helper"><code>' . esc_html( (string) $settings['collector_url'] ) . '</code><br>';
 	echo 'Where this tracker POSTs feed requests. Configured on <a href="' . esc_url( admin_url( 'admin.php?page=sn-theme-options&tab=settings&sub=analytics' ) ) . '">Settings › Analytics</a>.</p>';
 	echo '</div>';
-	if ( function_exists( 'snt_settings_analytics_moved_line' ) ) {
-		snt_settings_analytics_moved_line( 'rss' );
-	}
+	snt_settings_analytics_moved_line( 'rss' );
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-rss-settings"><p class="submit">';
 	// v4.1.1 (U-01): replaced onclick="return confirm(...)" with data-snt-confirm.
 	echo '<button type="submit"' . sn_admin_post_button( 'rss_' . SN_RSS_TRACKER_ACTION_RESET ) . ' class="button" data-snt-confirm="' . esc_attr__( 'Tracking, the event name and log retention return to their defaults. The collector endpoint on Settings › Analytics is kept.', 'signal-and-noise-tools' ) . '" data-snt-confirm-title="' . esc_attr__( 'Reset RSS tracker to defaults?', 'signal-and-noise-tools' ) . '" data-snt-confirm-label="' . esc_attr__( 'Reset', 'signal-and-noise-tools' ) . '">Reset to Defaults</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every attribute is escaped inside sn_admin_post_button().

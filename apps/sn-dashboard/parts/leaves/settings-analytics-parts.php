@@ -20,12 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @param string $from    `analytics-native`, `device`, `rss`, `machine-readers` or `insights`.
  * @param string $current The tab the line is painted on.
- * @return string '' before the classic twin is loaded.
+ * @return string
  */
 function settings_analytics_moved_html( $from, $current = 'monitoring' ) {
-	if ( ! function_exists( 'snt_settings_analytics_moved_text' ) ) {
-		return '';
-	}
 	return '<p class="snt-hint">' . \snt_kit_esc( \snt_settings_analytics_moved_text( $from ) ) . ' '
 		. \snt_kit_go( \snt_settings_analytics_label(), array( 'tab' => 'settings', 'sub' => 'analytics', 'current' => (string) $current ) ) . '.</p>';
 }

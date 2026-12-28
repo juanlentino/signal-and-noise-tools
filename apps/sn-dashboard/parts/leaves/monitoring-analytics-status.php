@@ -25,13 +25,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * (snt_kit_status_line(), inc/openstation-kit-anatomy.php).
  *
  * @param array{0:array<int,array<string,mixed>>,1:string,2:string} $worker analytics_worker_rows().
- * @param array<string,mixed>|null                                  $salt     sn_salt_window_get(), or null when not loaded.
+ * @param array<string,mixed>|null                                  $salt     sn_salt_window_get().
  * @return string
  */
 function analytics_status_html( array $worker, $salt ) {
 	list( $presence, $notes ) = analytics_presence_chips();
 	$chips = array_merge( $presence, array( analytics_worker_chip( $worker ), analytics_salt_chip( $salt ), analytics_devices_chip() ) );
-	$url   = function_exists( '\snt_analytics_page_url' ) ? (string) \snt_analytics_page_url() : '';
+	$url   = (string) \snt_analytics_page_url();
 	$row   = \snt_kit_status_line( $chips, '' !== $url ? \snt_kit_door( __( 'View dashboard →', 'signal-and-noise-tools' ), $url ) : '' );
 	return \snt_kit_section(
 		__( 'Pipeline', 'signal-and-noise-tools' ),
@@ -48,9 +48,6 @@ function analytics_status_html( array $worker, $salt ) {
  * @return array{0:array<int,array<string,string>>,1:string} Status-line chips, notices.
  */
 function analytics_presence_chips() {
-	if ( ! function_exists( '\snt_analytics_pipeline_pills' ) ) {
-		return array( array(), '' );
-	}
 	$pills   = \snt_analytics_pipeline_pills();
 	$ok      = 0;
 	$labels  = array();

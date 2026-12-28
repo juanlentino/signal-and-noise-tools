@@ -54,7 +54,7 @@ function sn_admin_mcp_rw_options( array $passwords, $bound_uuid, $resolved ) {
 			continue;
 		}
 		$label = isset( $pw['name'] ) ? (string) $pw['name'] : '';
-		if ( ! empty( $pw['created'] ) && function_exists( 'human_time_diff' ) ) {
+		if ( ! empty( $pw['created'] ) ) {
 			/* translators: 1: Application Password name, 2: relative time. */
 			$label = sprintf( __( '%1$s, created %2$s ago', 'signal-and-noise-tools' ), $label, human_time_diff( (int) $pw['created'], time() ) );
 		}
@@ -70,8 +70,8 @@ function sn_admin_mcp_rw_options( array $passwords, $bound_uuid, $resolved ) {
  * @return array{bound:string,passwords:array,bound_password:?array}
  */
 function sn_admin_mcp_rw_binding_state() {
-	$bound     = function_exists( 'sn_mcp_rw_bound_uuid' ) ? sn_mcp_rw_bound_uuid() : '';
-	$passwords = class_exists( 'WP_Application_Passwords' ) ? (array) WP_Application_Passwords::get_user_application_passwords( get_current_user_id() ) : array();
+	$bound     = sn_mcp_rw_bound_uuid();
+	$passwords = (array) WP_Application_Passwords::get_user_application_passwords( get_current_user_id() );
 	$match     = null;
 	foreach ( $passwords as $pw ) {
 		if ( '' !== $bound && is_array( $pw ) && ! empty( $pw['uuid'] ) && hash_equals( (string) $pw['uuid'], $bound ) ) {
@@ -86,10 +86,8 @@ function sn_admin_mcp_rw_binding_state() {
  * R9 (v9.51.0, lane SEC-C): the write-door credential-binding form, painted in
  * the MCP doors box of Settings > AI since 2026-11 (it was the one form on MCP
  * Clients' otherwise read-only classic leaf). Reads the bound state
- * through sn_mcp_rw_bound_uuid() (inc/mcp/mcp-rw-guard.php, lane SEC-A,
- * called through a function_exists() guard and never required directly, like
- * every other cross-lane call here) and cross-references it against the
- * CURRENT user's own Application Passwords
+ * through sn_mcp_rw_bound_uuid() (inc/mcp/mcp-rw-guard.php, lane SEC-A)
+ * and cross-references it against the CURRENT user's own Application Passwords
  * (WP_Application_Passwords::get_user_application_passwords()), so the owner
  * sees WHICH credential is bound, by name and last use, not a bare UUID.
  * The states are distinguished on purpose: off (the constant or the switch),
@@ -112,7 +110,7 @@ function sn_admin_render_mcp_rw_binding() {
 	// 2026-10-12 audit, the native box's states in the same words: an off door
 	// says binding does not open it; the select rests on the state, never on
 	// the action of unbinding, which is its own confirmed button.
-	$state = function_exists( 'sn_admin_mcp_status_state' ) ? sn_admin_mcp_status_state() : array();
+	$state = sn_admin_mcp_status_state();
 	if ( '' !== sn_admin_mcp_status_off_reason( $state ) ) {
 		echo '<p><strong>' . esc_html__( 'The write door is off.', 'signal-and-noise-tools' ) . '</strong> ' . sn_admin_mcp_status_off_reason( $state ) . ' ' . esc_html__( 'Binding a credential does not open it while it is off.', 'signal-and-noise-tools' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the reason is escaped where it is built (sn_admin_mcp_status_off_reason()).
 	} elseif ( '' === $bound_uuid ) {
@@ -124,7 +122,7 @@ function sn_admin_render_mcp_rw_binding() {
 			'<strong>' . esc_html( (string) ( $bound_password['name'] ?? '' ) ) . '</strong>'
 		) . '</p>';
 		$last_used = ! empty( $bound_password['last_used'] ) ? (int) $bound_password['last_used'] : 0;
-		if ( $last_used > 0 && function_exists( 'human_time_diff' ) ) {
+		if ( $last_used > 0 ) {
 			echo '<p>' . sprintf(
 				/* translators: %s: a human-readable relative time, e.g. "3 days". */
 				esc_html__( 'Last used %s ago.', 'signal-and-noise-tools' ),

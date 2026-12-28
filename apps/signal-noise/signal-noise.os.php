@@ -197,7 +197,7 @@ return App::define( APP_ID )
 		'verify',
 		static function ( State $state, Os $os, array $args ) {
 			$id = (int) ( $args['item'] ?? 0 );
-			if ( $id <= 0 || ! $os->can( 'edit_post', $id ) || ! function_exists( 'sn_note_dossier_verify' ) ) {
+			if ( $id <= 0 || ! $os->can( 'edit_post', $id ) ) {
 				$state->reset( 'verdict' );
 				return;
 			}

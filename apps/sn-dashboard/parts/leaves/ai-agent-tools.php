@@ -82,7 +82,7 @@ function agent_tools_bridge_html( array $m ) {
  * @return string
  */
 function agent_tools_mcp_html() {
-	$usage = function_exists( 'sn_mcp_telemetry_usage' ) ? sn_mcp_telemetry_usage() : null;
+	$usage = sn_mcp_telemetry_usage();
 	$setup = '<p>' . \snt_kit_go( __( 'Connect a client: MCP Clients', 'signal-and-noise-tools' ), array( 'sub' => 'mcp-connect' ) ) . '</p>';
 	return \snt_kit_section( __( 'Through MCP', 'signal-and-noise-tools' ), agent_tools_usage_html( $usage ) . $setup, __( 'The read and write doors behind an Application Password, the remote door behind the bridge secret; the call log records every call through them.', 'signal-and-noise-tools' ) )
 		. agent_tools_refusals_html()
@@ -122,9 +122,6 @@ function paint_ai_agent_tools( array $ctx ) {
 	unset( $ctx );
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return \snt_kit_empty( __( 'This account cannot manage options.', 'signal-and-noise-tools' ) );
-	}
-	if ( ! function_exists( 'sn_agent_tools_bridge_model' ) ) {
-		return \snt_kit_empty( __( 'The Agent tools module is not loaded.', 'signal-and-noise-tools' ) );
 	}
 	return agent_tools_bridge_html( sn_agent_tools_bridge_model() ) . agent_tools_mcp_html() . agent_tools_copilot_html();
 }

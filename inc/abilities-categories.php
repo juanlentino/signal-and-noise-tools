@@ -41,21 +41,21 @@ add_action( 'wp_abilities_api_categories_init', function() {
 		return;
 	}
 
-	if ( ! function_exists( 'wp_has_ability_category' ) || ! wp_has_ability_category( 'maintenance' ) ) {
+	if ( ! wp_has_ability_category( 'maintenance' ) ) {
 		wp_register_ability_category( 'maintenance', array(
 			'label'       => 'Maintenance',
 			'description' => 'Cache + template-override + update-detection housekeeping operations.',
 		) );
 	}
 
-	if ( ! function_exists( 'wp_has_ability_category' ) || ! wp_has_ability_category( 'diagnostics' ) ) {
+	if ( ! wp_has_ability_category( 'diagnostics' ) ) {
 		wp_register_ability_category( 'diagnostics', array(
 			'label'       => 'Diagnostics',
 			'description' => 'Read-only inspection of the theme + plugin pair\'s state.',
 		) );
 	}
 
-	if ( ! function_exists( 'wp_has_ability_category' ) || ! wp_has_ability_category( 'ai-generation' ) ) {
+	if ( ! wp_has_ability_category( 'ai-generation' ) ) {
 		wp_register_ability_category( 'ai-generation', array(
 			'label'       => 'AI Generation',
 			'description' => 'AI Client-backed content generation (meta descriptions, OG card titles, excerpts).',
@@ -66,7 +66,7 @@ add_action( 'wp_abilities_api_categories_init', function() {
 	// the 4 block-migrations abilities and the 2 pattern-adoption abilities
 	// cite it. Without this registration the registry's wp_has_ability_category()
 	// check fails: _doing_it_wrong() fires and wp_register_ability() returns null.
-	if ( ! function_exists( 'wp_has_ability_category' ) || ! wp_has_ability_category( 'tools' ) ) {
+	if ( ! wp_has_ability_category( 'tools' ) ) {
 		wp_register_ability_category( 'tools', array(
 			'label'       => 'Tools',
 			'description' => 'Structural/deterministic site tools — block migrations, pattern adoption.',
@@ -80,7 +80,7 @@ add_action( 'wp_abilities_api_categories_init', function() {
 	// WP 6.9.0 added a _doing_it_wrong in WP_Abilities_Registry::register()
 	// when an ability cites a category that was never registered; both
 	// analytics abilities were firing it on every request until now.
-	if ( ! function_exists( 'wp_has_ability_category' ) || ! wp_has_ability_category( 'analytics' ) ) {
+	if ( ! wp_has_ability_category( 'analytics' ) ) {
 		wp_register_ability_category( 'analytics', array(
 			'label'       => 'Analytics',
 			'description' => 'Read-only analytics reads (range totals, custom events) for AI agents.',

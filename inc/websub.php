@@ -106,7 +106,7 @@ function sn_websub_ping() {
 	}
 
 	$host = (string) wp_parse_url( $hub, PHP_URL_HOST );
-	if ( function_exists( 'sn_ssrf_host_blocked' ) && sn_ssrf_host_blocked( $host ) ) {
+	if ( sn_ssrf_host_blocked( $host ) ) {
 		error_log( '[sn-websub] the hub was not pinged: its address was refused' );
 		return;
 	}

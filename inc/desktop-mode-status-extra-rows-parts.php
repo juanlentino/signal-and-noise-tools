@@ -87,7 +87,7 @@ function snt_desktop_watches_shape( array $ripe ) {
 	foreach ( $ripe as $w ) {
 		if ( is_array( $w ) && '' !== (string) ( $w['label'] ?? '' ) ) {
 			$row     = array( 'id' => (string) ( $w['id'] ?? '' ), 'label' => (string) $w['label'] );
-			$finding = function_exists( 'snt_watch_finding_short' ) ? snt_watch_finding_short( $w ) : '';
+			$finding = snt_watch_finding_short( $w );
 			if ( '' !== $finding ) {
 				$row['finding'] = $finding;
 			}

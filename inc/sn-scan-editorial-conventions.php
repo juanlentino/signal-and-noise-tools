@@ -41,16 +41,10 @@ const SNT_EDITORIAL_CONVENTION_PAGE_CHECKS = array( 'svg-figure' );
  * @return array|WP_Error
  */
 function snt_sn_scan_adapter_editorial_conventions( $allowed_ids ) {
-	if ( ! function_exists( 'snt_editorial_conventions_detect' ) || ! function_exists( 'parse_blocks' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Editorial conventions detector not loaded.', 'signal-and-noise-tools' ), array( 'status' => 503 ) );
-	}
 	if ( null === snt_editorial_conventions_registry() ) {
 		// The theme owns the registry. Without it there is nothing to test
 		// against, and an empty candidate list would read as "all clean".
 		return new WP_Error( 'snt_registry_unavailable', __( 'The editorial convention registry is unavailable: the active theme does not provide sn_theme_editorial_conventions().', 'signal-and-noise-tools' ), array( 'status' => 503 ) );
-	}
-	if ( ! function_exists( 'snt_corpus_fetch_posts' ) ) {
-		return new WP_Error( 'snt_helper_unavailable', __( 'Corpus inspect helper not loaded.', 'signal-and-noise-tools' ), array( 'status' => 503 ) );
 	}
 
 	$ids_of     = static function ( $posts ) {
@@ -81,11 +75,11 @@ function snt_sn_scan_adapter_editorial_conventions( $allowed_ids ) {
 				return in_array( (string) $f['id'], SNT_EDITORIAL_CONVENTION_PAGE_CHECKS, true );
 			} ) );
 		}
-		$content_hash = function_exists( 'snt_corpus_content_hash' ) ? (string) snt_corpus_content_hash( $content ) : md5( $content );
+		$content_hash = (string) snt_corpus_content_hash( $content );
 		foreach ( $found as $f ) {
 			$idx   = (int) substr( (string) $f['block_path'], 2 );
 			$block = $tree[ $idx ] ?? null;
-			$fp    = is_array( $block ) && function_exists( 'snt_block_fp_fingerprint' ) ? snt_block_fp_fingerprint( $block, (int) $post->ID, (string) $f['block_path'] ) : md5( (int) $post->ID . '|' . $f['block_path'] . '|' . $f['id'] );
+			$fp    = is_array( $block ) ? snt_block_fp_fingerprint( $block, (int) $post->ID, (string) $f['block_path'] ) : md5( (int) $post->ID . '|' . $f['block_path'] . '|' . $f['id'] );
 			$is_class = 'class' === (string) $f['fix'];
 			$candidates[] = array(
 				'target_identity'     => (string) $post->ID,

@@ -226,7 +226,7 @@ function snt_analytics_range_dates( $range, $now = null ) {
 	$day = ( new DateTimeImmutable( '@' . $now ) )->setTimezone( $tz );
 	$to  = $day->format( 'Y-m-d' );
 	if ( 'all' === $range ) {
-		$from = function_exists( 'sn_analytics_min_day' ) ? sn_analytics_min_day() : $to;
+		$from = sn_analytics_min_day();
 		return array( $from, $to );
 	}
 	$days = max( 1, (int) $range );

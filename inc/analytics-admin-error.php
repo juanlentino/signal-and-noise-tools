@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array{code: string, message: string, detail: string}|null
  */
 function snt_analytics_render_error_data() {
-	if ( ! current_user_can( 'manage_options' ) || ! function_exists( 'sn_analytics_last_error' ) ) {
+	if ( ! current_user_can( 'manage_options' ) ) {
 		return null;
 	}
 	$err = sn_analytics_last_error();

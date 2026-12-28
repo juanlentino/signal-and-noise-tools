@@ -49,7 +49,7 @@ function snt_mr_view_window( $range ) {
  * @return array
  */
 function snt_mr_view_data( $days, $evidence = false ) {
-	$read = function_exists( 'snt_mr_fetch' ) ? snt_mr_fetch( $days ) : array( 'ok' => false, 'error' => 'unavailable' );
+	$read = snt_mr_fetch( $days );
 	$rows = ! empty( $read['ok'] ) && is_array( $read['rows'] ?? null ) ? $read['rows'] : array();
 	$d    = array( 'days' => (int) $days, 'ok' => ! empty( $read['ok'] ), 'error' => (string) ( $read['error'] ?? '' ), 'rows' => $rows, 'truncated' => ! empty( $read['truncated'] ) );
 	if ( ! $d['ok'] ) {
@@ -60,16 +60,16 @@ function snt_mr_view_data( $days, $evidence = false ) {
 		$d['unnamed'] = ! empty( $unknown['ok'] ) ? snt_mr_unnamed_fold( $unknown, PHP_INT_MAX ) : null;
 		// A floor, not a count: the read was truncated, or an older worker answered only its top 50.
 		$d['unnamed_floor'] = ! empty( $unknown['truncated'] ) || 'network' !== (string) ( $unknown['detail'] ?? '' );
-		$d['report']   = function_exists( 'snt_ml_reader_anomalies' ) ? snt_ml_reader_anomalies() : null;
+		$d['report']   = snt_ml_reader_anomalies();
 		return $d;
 	}
-	$feed         = function_exists( 'sn_rss_tracker_window_stats_multi' ) ? (array) sn_rss_tracker_window_stats_multi( array( 7, 30 ) ) : array();
+	$feed         = (array) sn_rss_tracker_window_stats_multi( array( 7, 30 ) );
 	$rights       = snt_mr_fetch( $days, 'rights' );
 	// Cards compare readers: this site's own tools, control tokens and impostors move none.
-	$win          = function_exists( 'snt_mr_split_windows' ) ? snt_mr_split_windows( snt_mr_credited_reader_rows( $rows ), max( 1, intdiv( $days, 2 ) ), gmdate( 'Y-m-d' ) ) : null;
+	$win          = snt_mr_split_windows( snt_mr_credited_reader_rows( $rows ), max( 1, intdiv( $days, 2 ) ), gmdate( 'Y-m-d' ) );
 	$d['feed']    = $feed;
 	$d['rights']  = ! empty( $rights['ok'] ) ? (array) $rights['rows'] : null;
-	$d['cards']   = null !== $win && function_exists( 'snt_mr_family_delta_cards' ) ? snt_mr_family_delta_cards( $win['current'] ?? array(), $win['prior'] ?? array(), max( 1, intdiv( $days, 2 ) ) ) : array();
+	$d['cards']   = null !== $win ? snt_mr_family_delta_cards( $win['current'] ?? array(), $win['prior'] ?? array(), max( 1, intdiv( $days, 2 ) ) ) : array();
 	// People beside the machines on the Résumé panel: the North Star's 7-day
 	// résumé PDF downloads (cached an hour), null when analytics is not read.
 	$nsm             = function_exists( 'snt_nsm_reading' ) ? snt_nsm_reading() : null;
@@ -77,7 +77,7 @@ function snt_mr_view_data( $days, $evidence = false ) {
 	// The hero's feed figure is for the view's own window (2026-10-25): it was
 	// the 30-day total under a "feed fetches, Nd" label at every window. The
 	// feeds panel keeps its 7- and 30-day rows; 14 and 90 are read on their own.
-	$feed_win     = isset( $feed['windows'][ $days ] ) || ! function_exists( 'sn_rss_tracker_window_stats_multi' ) ? $feed : (array) sn_rss_tracker_window_stats_multi( array( $days ) );
+	$feed_win     = isset( $feed['windows'][ $days ] ) ? $feed : (array) sn_rss_tracker_window_stats_multi( array( $days ) );
 	$d['hero']    = snt_mr_hero_figures( $rows, $days, isset( $feed_win['windows'][ $days ]['total'] ) ? (int) $feed_win['windows'][ $days ]['total'] : null, isset( $read['webmcp']['calls'] ) ? (int) $read['webmcp']['calls'] : null );
 	return $d;
 }

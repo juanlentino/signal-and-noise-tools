@@ -41,10 +41,10 @@ function snt_admin_heartbeat_received( $response, $data ) {
 
 	$want = (array) $data['sn_heartbeat'];
 
-	if ( in_array( 'cron', $want, true ) && function_exists( 'snt_cron_sn_owned_hooks' ) ) {
+	if ( in_array( 'cron', $want, true ) ) {
 		$map = array();
 		foreach ( snt_cron_sn_owned_hooks() as $hook ) {
-			$ts = function_exists( 'snt_cron_last_fired_for' ) ? snt_cron_last_fired_for( $hook ) : null;
+			$ts = snt_cron_last_fired_for( $hook );
 			$map[ $hook ] = array(
 				'ts'        => ( null === $ts ? null : (int) $ts ),
 				'formatted' => ( null === $ts ) ? '' : wp_date( 'Y-m-d H:i:s', (int) $ts ),
@@ -53,7 +53,7 @@ function snt_admin_heartbeat_received( $response, $data ) {
 		$response['sn_cron_last_fired'] = $map;
 	}
 
-	if ( in_array( 'webhooks', $want, true ) && function_exists( 'sn_webhooks_all' ) && function_exists( 'sn_webhook_log_read' ) ) {
+	if ( in_array( 'webhooks', $want, true ) ) {
 		$logs = array();
 		foreach ( sn_webhooks_all() as $wh ) {
 			if ( empty( $wh['id'] ) ) {
@@ -117,7 +117,7 @@ function snt_admin_heartbeat_register_script() {
  * @since 4.9.0
  */
 add_action( 'admin_enqueue_scripts', function( $hook_suffix ) {
-	if ( ! function_exists( 'sn_admin_page_hooks' ) || ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
+	if ( ! in_array( $hook_suffix, sn_admin_page_hooks(), true ) ) {
 		return;
 	}
 	snt_admin_heartbeat_register_script();

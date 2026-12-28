@@ -25,11 +25,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return string
  */
 function machine_readers_rights_evidence_html() {
-	if ( ! function_exists( 'sn_rights_evidence_held' ) || ! function_exists( 'sn_rights_evidence_status_line' ) || ! function_exists( 'sn_rights_evidence_pending' ) ) {
+	if ( ! function_exists( 'sn_rights_evidence_held' ) ) {
 		return '';
 	}
-	$can  = function_exists( 'sn_rights_evidence_can_compose' ) && \sn_rights_evidence_can_compose();
-	$post = function_exists( 'sn_rights_evidence_can_retract' ) && \sn_rights_evidence_can_retract();
+	$can  = \sn_rights_evidence_can_compose();
+	$post = (bool) \sn_rights_evidence_can_retract();
 	$out  = '<p class="snt-prose">' . \snt_kit_esc( \sn_rights_evidence_status_line() ) . '</p>';
 	foreach ( \sn_rights_evidence_control_months() as $ym => $state ) {
 		$label = gmdate( 'F Y', (int) strtotime( $ym . '-01T00:00:00Z' ) );
@@ -90,7 +90,7 @@ function machine_readers_rights_evidence_button( $action, $ym, $text, $confirm, 
  * @return string
  */
 function machine_readers_rights_evidence_retract_html() {
-	$rows = function_exists( 'sn_rights_evidence_can_retract' ) && function_exists( 'sn_rights_evidence_retract_confirm' ) && \sn_rights_evidence_can_retract() ? \sn_rights_evidence_retractable() : array();
+	$rows = \sn_rights_evidence_can_retract() ? \sn_rights_evidence_retractable() : array();
 	if ( ! $rows ) {
 		return '';
 	}

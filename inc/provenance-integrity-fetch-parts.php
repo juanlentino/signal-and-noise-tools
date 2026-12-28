@@ -196,8 +196,8 @@ function sn_prov_integrity_select_batch( array $ids, array $last_checked, $cap, 
  * @return array{verdict:string,code:int,published_ids:string[]|null}
  */
 function sn_prov_integrity_keys_probe( $fetcher ) {
-	$key_id  = function_exists( 'sn_prov_key_id' ) ? (string) sn_prov_key_id() : '';
-	$pub_b64 = function_exists( 'sn_prov_pubkey_b64' ) ? trim( (string) sn_prov_pubkey_b64() ) : '';
+	$key_id  = (string) sn_prov_key_id();
+	$pub_b64 = trim( (string) sn_prov_pubkey_b64() );
 	if ( '' === $key_id && '' === $pub_b64 ) {
 		// Nothing fetched, so nothing is known about what the document
 		// publishes: null, never an empty list. An empty list would read as
