@@ -87,6 +87,7 @@ $GLOBALS['__options']['sn_settings'] = array(
 	'og'       => array( 'default_image_url' => 'https://cdn.example/og.png' ),
 	'seo_copy' => array( 'home_title' => 'Home T' ),
 );
+sn_setting_reset_cache();
 sn_settings_save( array( 'identity_person_name' => 'Juan Example' ) );
 $after = (array) $GLOBALS['__options']['sn_settings'];
 ok( array( 'person_name' => 'Juan Example', 'availability' => '', 'availability_es' => 'Agenda' ) === $after['identity'] && array( 'twitter_handle' => '', 'same_as' => array() ) === $after['social'] && array( 'default_image_url' => '' ) === $after['og'] && '' === $after['seo_copy']['home_title'], 'why: a save carrying one field clears or resets the other fifteen (overrides, job title, topics, handle, profiles, OG image, SEO copy); only the Spanish availability line is kept, for a window opened before it existed' );
