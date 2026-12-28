@@ -12,7 +12,7 @@ if ( ! function_exists( 'home_url' ) ) { function home_url( $p = '' ) { return '
 if ( ! function_exists( 'wp_parse_url' ) ) { function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); } }
 if ( ! function_exists( 'get_the_title' ) ) { function get_the_title( $p ) { return 'Some Note'; } }
 if ( ! function_exists( 'get_permalink' ) ) { function get_permalink( $p ) { return 'https://juanlentino.com/notes/some-note/'; } }
-if ( ! function_exists( 'get_the_date' ) ) { function get_the_date( $f, $p ) { return '2026-07-01T14:32:00-04:00'; } }
+if ( ! function_exists( 'get_the_date' ) ) { function get_the_date( $f, $p ) { return '2026-07-01T13:32:00-05:00'; } } // the site's time zone today, never the signed value.
 if ( ! function_exists( 'wp_strip_all_tags' ) ) { function wp_strip_all_tags( $s ) { return trim( preg_replace( '/<[^>]*>/', '', (string) $s ) ); } }
 if ( ! function_exists( 'add_action' ) ) { function add_action() { return true; } }
 if ( ! function_exists( 'add_filter' ) ) { function add_filter() { return true; } }
@@ -27,7 +27,7 @@ if ( ! function_exists( 'sn_prov_content_hash' ) ) { function sn_prov_content_ha
 
 // A fake chain: build a signed, self-consistent commit (content_hash === sha256(canonical(payload))).
 function sn_test_commit( $version, $status, $overrides = array() ) {
-	$payload = array( 'title' => 'Some Note', 'version' => $version, 'published_at' => '2026-07-01T14:32:00-04:00' );
+	$payload = array( 'title' => 'Some Note', 'version' => $version, 'published_at' => '2026-07-01T18:32:00Z' );
 	$canon   = sn_prov_canonical_json( $payload );
 	return array_merge( array(
 		'version'       => $version,
@@ -102,6 +102,9 @@ $GLOBALS['__chain'] = $sn_chain_orig;
 
 // confirmed version
 $vc1 = sn_prov_credential( 7, 1 );
+// The whole document, byte for byte: the two dates are the signed published_at, every other field, the signed bytes and the proof are as they always were.
+$sn_whole = '{"@context":["https://www.w3.org/ns/credentials/v2","https://schema.org/"],"type":["VerifiableCredential","AuthorshipCredential"],"issuer":"did:web:juanlentino.com","validFrom":"@DATE@","credentialSubject":{"id":"https://juanlentino.com/notes/some-note/","type":"CreativeWork","name":"Some Note","url":"https://juanlentino.com/notes/some-note/","datePublished":"@DATE@","author":{"type":"Person","name":"Juan Lentino","url":"https://juanlentino.com/about/","identifier":"https://orcid.org/0009-0006-8151-5920"}},"evidence":[{"type":"BitcoinAnchor","contentHash":"sha256:ad1f5d0380f6829636624db7462724da10ebab455c6b4054db6f6ccbdeac2949","version":1,"anchor":{"chain":"bitcoin","txid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","block":861000,"status":"confirmed","explorer":"https://mempool.space/tx/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"proof":{"type":"DataIntegrityProof","cryptosuite":"sn-ed25519-canonical-2026","verificationMethod":"did:web:juanlentino.com#prov-key-1","proofPurpose":"assertionMethod","proofValue":"CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQ==","signedPayloadB64":"eyJwdWJsaXNoZWRfYXQiOiIyMDI2LTA3LTAxVDE4OjMyOjAwWiIsInRpdGxlIjoiU29tZSBOb3RlIiwidmVyc2lvbiI6MX0=","verificationProcedure":"https://juanlentino.com/verify","pubkey_id":"sn-2026"}}';
+ok( str_replace( '@DATE@', '2026-07-01T18:32:00Z', $sn_whole ) === json_encode( $vc1, JSON_UNESCAPED_SLASHES ), 'the credential, byte for byte: only its two dates follow the signed payload' );
 ok( ( $vc1['evidence'][0]['anchor']['status'] ?? '' ) === 'confirmed' && ( $vc1['evidence'][0]['anchor']['block'] ?? 0 ) === 861000, 'v=1 shows the confirmed block' );
 
 // unsigned commit → null (never emit a VC with an empty proof)

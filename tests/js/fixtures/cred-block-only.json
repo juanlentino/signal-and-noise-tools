@@ -8,13 +8,13 @@
 		"AuthorshipCredential"
 	],
 	"issuer": "did:web:juanlentino.com",
-	"validFrom": "2026-07-21T08:00:00-04:00",
+	"validFrom": "2026-07-21T12:00:00Z",
 	"credentialSubject": {
 		"id": "https://juanlentino.com/notes/fixture-docket-witness/",
 		"type": "CreativeWork",
 		"name": "Fixture: the docket witness",
 		"url": "https://juanlentino.com/notes/fixture-docket-witness/",
-		"datePublished": "2026-07-21T08:00:00-04:00",
+		"datePublished": "2026-07-21T12:00:00Z",
 		"author": {
 			"type": "Person",
 			"name": "Juan Lentino",
