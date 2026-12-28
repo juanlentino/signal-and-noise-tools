@@ -409,6 +409,15 @@ function sn_health_edge_worker_findings( $analytics_ok, $analytics_url, $lg, $no
 	if ( false === ( $lg_config['rate_limit_escalates'] ?? null ) ) {
 		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard throttle does NOT ESCALATE: repeat offenders are never locked out, because the escalation counter is not bound.' );
 	}
+	$account_limit = $lg_config['account_limit'] ?? null;
+	if ( 'observe' === $account_limit ) {
+		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard per-account limit only OBSERVES: the worker counts login attempts per account and refuses none. Check the worker\'s secrets.' );
+	} elseif ( 'off' === $account_limit ) {
+		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard per-account limit is OFF: the worker does not count login attempts per account. Check the worker\'s bindings.' );
+	}
+	if ( false === ( $lg_config['auth_outcomes_configured'] ?? null ) ) {
+		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard outcome channel is NOT CONFIGURED: the worker has no shared outcome secret, so it records no login outcomes and those figures stay empty.' );
+	}
 
 	return $findings;
 }

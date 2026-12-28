@@ -512,6 +512,18 @@ $f = $one( array( 'config' => array( 'rate_limit_global' => false ) ) );
 ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], 'NOT GLOBAL' ), 'lost Durable Object binding (rate_limit_global false) is flagged' );
 $f = $one( array( 'config' => array( 'rate_limit_escalates' => false ) ) );
 ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], 'NOT ESCALATE' ), 'rate_limit_escalates false is flagged' );
+foreach ( array( 'observe' => 'only OBSERVES', 'off' => 'is OFF' ) as $state => $needle ) {
+	$f = $one( array( 'config' => array( 'account_limit' => $state ) ) );
+	ok( 1 === count( $f ) && 'sn-login-guard' === $f[0]['subject_label'] && false !== strpos( $f[0]['note'], "per-account limit {$needle}" ), "account_limit '{$state}' is flagged" );
+}
+foreach ( array( 'enforce', null, '', false, 'something-new', array( 'off' ) ) as $state ) {
+	ok( 0 === count( $one( array( 'config' => array( 'account_limit' => $state ) ) ) ), 'account_limit ' . json_encode( $state ) . ' is not a finding: only the two known words are' );
+}
+$f = $one( array( 'config' => array( 'auth_outcomes_configured' => false ) ) );
+ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], 'outcome channel is NOT CONFIGURED' ), 'auth_outcomes_configured false is flagged' );
+foreach ( array( true, null, 0, '' ) as $state ) {
+	ok( 0 === count( $one( array( 'config' => array( 'auth_outcomes_configured' => $state ) ) ) ), 'auth_outcomes_configured ' . json_encode( $state ) . ' is not a finding: only exactly false is' );
+}
 ok( 0 === count( sn_health_edge_worker_findings( true, 'u', array( 'denylistCount' => 4586, 'compiledAt' => $fresh, 'config' => array() ), $NOW, $STALE ) ),
 	'an older worker that omits the enforcement fields raises nothing' );
 

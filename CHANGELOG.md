@@ -19,6 +19,7 @@ adds a bullet below. A release is a separate, deliberate act:
 - **The analytics keep reading the current dataset when the option that records the dataset check is missing.** The check's final answer is now in the code and is used only then; a stored answer, good or bad, still wins. The watch still comes due while the option is missing and says what the reads follow, and so does the "Cutover check" line of the SN Systems card.
 - **The credential of a note or page carries the publish date its record signed.** `validFrom` and `datePublished` are now the signed `published_at`, letter for letter, in UTC. They used to be written in the site's current time zone. The proof, the signed bytes and every other field are unchanged.
 - **Measurement › Analytics says when a visitor viewed more than 200 paths in a day.** The analytics worker (2.5.0) sends only the 200 most viewed paths of such a visitor-day and says how many there were, today and yesterday together. The line under "Views today" names that number when it is above zero. An older worker does not send it, and then nothing is said.
+- **Health reads two more settings from the login guard's status:** whether its per-account limit refuses or only counts, and whether its outcome channel is configured. A version of the worker that does not report them is unknown, never a finding.
 
 ### Fixed
 - **The commands on `/verify/` can be copied and run.** The last two stood on one line; each now has its own.
