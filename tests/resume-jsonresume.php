@@ -34,7 +34,7 @@ function get_page_by_path( $p, $o = OBJECT, $t = 'page' ) { return $GLOBALS['__p
 function get_bloginfo( $k = '' ) { return 'Juan Lentino'; }
 function home_url( $p = '' ) { return 'https://x.test' . $p; }
 function get_permalink( $p = 0 ) { return 'https://x.test/resume/'; }
-function get_post_modified_time( $f = 'U', $gmt = false, $p = null ) { return '2026-10-02T20:58:03-04:00'; }
+function get_post_modified_time( $f = 'U', $gmt = false, $p = null ) { return $gmt ? '2026-10-03T00:58:03+00:00' : '2026-10-02T20:58:03-04:00'; }
 function sn_prov_machine_pointers_manifest( $id ) { return 7 === $id ? array( 'subject' => array( 'uid' => 'u7' ) ) : null; }
 
 require_once __DIR__ . '/../inc/resume-jsonresume-route.php';
@@ -232,6 +232,7 @@ $GLOBALS['__page'] = (object) array( 'ID' => 7, 'post_status' => 'publish', 'pos
 $live = sn_jsonresume_for( 'resume' );
 ok( 'https://x.test/verify?note=u7' === ( $live['meta']['x-provenance']['verify_url'] ?? '' ) && 'https://x.test/resume/' === ( $live['meta']['canonical'] ?? '' ), 'published: the page canonical and its own proof' );
 ok( 'https://x.test/' === ( $live['basics']['url'] ?? '' ) && 'Juan Lentino' === ( $live['basics']['name'] ?? '' ), 'published: site URL and name' );
+ok( '2026-10-03T00:58:03+00:00' === ( $live['meta']['lastModified'] ?? '' ), 'published: lastModified is the stored GMT time, in UTC' );
 foreach ( array( 'resume', 'cv' ) as $slug ) {
 	$doc  = sn_jsonresume_for( $slug );
 	$json = (string) json_encode( $doc );
