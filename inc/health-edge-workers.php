@@ -403,18 +403,22 @@ function sn_health_edge_worker_findings( $analytics_ok, $analytics_url, $lg, $no
 		}
 	}
 	// The date each list gives itself, apart from when the worker fetched it. The
-	// worker decides what is old for each list; null or absent is unknown.
+	// worker decides what is old for each list; null or absent is unknown. The
+	// date is that of the list it holds, so it ages in a stalled refresh too: the
+	// finding speaks of the fetched file only after a recent, successful one.
 	foreach ( array(
-		'IPv4' => array( 'listOld', 'listDate' ),
-		'IPv6' => array( 'list6Old', 'list6Date' ),
+		'IPv4' => array( 'listOld', 'listDate', 'compiledAt', 'lastRefreshOk' ),
+		'IPv6' => array( 'list6Old', 'list6Date', 'compiled6At', 'last6RefreshOk' ),
 	) as $family => $keys ) {
 		if ( true !== ( $lg[ $keys[0] ] ?? null ) ) {
 			continue;
 		}
 		$date = $lg[ $keys[1] ] ?? null;
 		$at   = is_string( $date ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2}T[\d:.]{8,16}Z$/D', $date ) ? strtotime( $date ) : false;
-		$said = false === $at ? '' : sprintf( ': it is dated %1$s (%2$d days ago)', $date, (int) floor( ( $now - $at ) / DAY_IN_SECONDS ) );
-		$findings[] = $mk( 'sn-login-guard', '', "Login-guard {$family} denylist is OLD at its source{$said}. A refresh can succeed and still fetch the same file." );
+		$said = false === $at ? '' : sprintf( ': the list the worker holds is dated %1$s (%2$d days ago)', $date, (int) floor( ( $now - $at ) / DAY_IN_SECONDS ) );
+		$got  = is_string( $lg[ $keys[2] ] ?? null ) ? strtotime( $lg[ $keys[2] ] ) : false;
+		$from = true === ( $lg[ $keys[3] ] ?? null ) && false !== $got && ( $now - $got ) <= $stale_secs ? ' The last refresh succeeded: this is the file it fetched.' : '';
+		$findings[] = $mk( 'sn-login-guard', '', "Login-guard {$family} denylist is OLD by its own date{$said}.{$from}" );
 	}
 	$lg_config = is_array( $lg['config'] ?? null ) ? $lg['config'] : array();
 	if ( false === ( $lg_config['rate_limit_global'] ?? null ) ) {
@@ -430,7 +434,7 @@ function sn_health_edge_worker_findings( $analytics_ok, $analytics_url, $lg, $no
 		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard per-account limit is OFF: the worker does not count login attempts per account. Check the worker\'s bindings.' );
 	}
 	if ( false === ( $lg_config['auth_outcomes_configured'] ?? null ) ) {
-		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard outcome channel is NOT CONFIGURED: the worker has no shared outcome secret, so it records no login outcomes and those figures stay empty.' );
+		$findings[] = $mk( 'sn-login-guard', '', 'Login-guard outcome channel is NOT CONFIGURED: the worker has no usable shared outcome secret, so it records no login outcomes and those figures stay empty.' );
 	}
 
 	return $findings;
