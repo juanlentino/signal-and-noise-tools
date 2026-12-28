@@ -2,15 +2,14 @@
 /**
  * Signal & Noise — AI bootstrap: the model price table and cost estimation.
  *
- * Split out of inc/ai-bootstrap.php in v12.21.4, which had grown to 1,054
- * lines. Nothing about behaviour changed.
+ * Loaded by inc/ai-bootstrap.php.
  *
  * This layer has no registry and no dispatch map — other modules call these
  * functions DIRECTLY, so the public surface is the contract.
  * tests/ai-bootstrap-surface-coverage.php pins the layer's declaration count,
  * the SN_AI_* constants, the two load-time route registrations, and the single
  * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
- * rather than a silent behaviour change.
+ * rather than a silent behavior change.
  *
  * Provides: snt_ai_model_price_table(), snt_ai_model_pricing(),
  * snt_ai_model_rate(), snt_ai_estimate_cost()
@@ -128,7 +127,7 @@ function snt_ai_model_rate( $model, $rates ) {
  * Cached input does not bill at the input rate — reads bill at 0.1x and writes
  * at 1.25x — so pricing a flattened figure over-bills a cached span by up to
  * 10x. When $split is supplied it supersedes $prompt entirely; when it is null
- * the 3-arg behaviour is unchanged, which is what every caller got before and
+ * the 3-arg behavior is unchanged, which is what every caller got before and
  * what a caller still gets when no observation matched.
  *
  * @since 6.41.0

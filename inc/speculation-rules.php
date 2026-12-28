@@ -12,7 +12,7 @@
  * The switch chooses between that profile and core's own default. It never
  * turns core's speculative loading off (2026-11).
  *
- * Two core filters drive the behaviour:
+ * Two core filters drive the behavior:
  *   - wp_speculation_rules_configuration: switch on, we return mode=prerender /
  *     eagerness=moderate; switch off, the incoming configuration passes through
  *     unchanged, so core's own default applies. A null core passes in (a

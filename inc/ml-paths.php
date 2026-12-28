@@ -16,7 +16,7 @@
  *          Self-heals on the next rebuild (publish transition or the daily
  *          backstop).
  *   []   → a REAL "this note is on no path": the corpus built, the note is a
- *          singleton or unclustered. The chain-of-one rule travelling.
+ *          singleton or unclustered. The chain-of-one rule traveling.
  *   row  → {label, position (1-based), total, prev, next} — prev/next are
  *          post ids or null at the chain's ends.
  *

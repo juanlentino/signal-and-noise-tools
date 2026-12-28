@@ -2,14 +2,13 @@
 /**
  * S&N Dashboard: Content > Block Migrations, the review queue.
  *
- * Split out of content-block-migrations.php (2026-10-11, no folds). The queue
- * was an `<os-table>` inside a closed disclosure ("Review N candidates"); it
- * is an open ledger now: one finding sentence, the table capped at
- * SNT_CONTENT_SCAN_ROWS, and the rest counted. The rows are unchanged
- * (17.9.0, #1624): the post, the issue pill and the Suggest + Dismiss pair are
- * slot cells (OpenStation 1.1.11), keyed by the candidate's type:fingerprint
- * so a morph follows a row a dismissal moved, and the buttons stay light-DOM
- * children the shared assets/health-suggest-actions.js reaches.
+ * Loaded by content-block-migrations.php. The queue is an open ledger: one
+ * finding sentence, the table capped at SNT_CONTENT_SCAN_ROWS, and the rest
+ * counted. In each row the post, the issue pill and the Suggest + Dismiss
+ * pair are slot cells (OpenStation 1.1.11), keyed by the candidate's
+ * type:fingerprint so a morph follows a row a dismissal moved, and the
+ * buttons stay light-DOM children the shared assets/health-suggest-actions.js
+ * reaches.
  *
  * @package SignalNoiseTools
  */

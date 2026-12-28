@@ -2,9 +2,8 @@
 /**
  * Signal & Noise: contrast usage scan, the pairings (the surfaces, the selector containment test, the pairings, the color resolver, the palettes, the document background).
  *
- * Split from inc/health-contrast-usage.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/health-contrast-usage.php. The file header there describes
+ * the module.
  *
  * @package SignalNoiseTools
  */
@@ -14,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Selectors that paint a real surface, mapped to their background colour.
+ * Selectors that paint a real surface, mapped to their background color.
  *
  * TWO EXCLUSIONS, both bought with false positives on the theme-side original:
  *
@@ -25,15 +24,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  *    on top of it.
  *
  * 2. PSEUDO-CLASSES. An earlier cut stripped `:hover` so it could match more
- *    pairs, and promptly paired a hover BACKGROUND with a resting TEXT colour:
+ *    pairs, and promptly paired a hover BACKGROUND with a resting TEXT color:
  *    `.sn-cmdk-trigger` was reported as bone-on-blood when it is in fact
  *    bone-on-transparent, its blood arriving only on hover along with a
- *    different text colour. ~60 findings, all fictional. State matters, and
- *    modelling it properly is a CSS engine, not a health check. So: resting
+ *    different text color. ~60 findings, all fictional. State matters, and
+ *    modeling it properly is a CSS engine, not a health check. So: resting
  *    state only, and the coverage sentence says so.
  *
  * @param array<int,array{sel:string,body:string}> $rules Parsed rules.
- * @return array<string,array{kind:string,value:string}> selector => colour.
+ * @return array<string,array{kind:string,value:string}> selector => color.
  */
 function sn_health_contrast_usage_surfaces( $rules ) {
 	$surfaces = array();
@@ -46,7 +45,7 @@ function sn_health_contrast_usage_surfaces( $rules ) {
 			continue;
 		}
 		// The surface carries the at-rule context it was declared under, so a
-		// pairing can refuse a background that cannot co-occur with its colour.
+		// pairing can refuse a background that cannot co-occur with its color.
 		$bg['at'] = isset( $rule['at'] ) ? $rule['at'] : '';
 		foreach ( explode( ',', $rule['sel'] ) as $one ) {
 			$one = trim( $one );
@@ -121,7 +120,7 @@ function sn_health_contrast_usage_pairings( $rules, $surfaces, $document, $label
 					continue;
 				}
 				// An UNCONDITIONAL surface always applies, so it can back a
-				// conditional colour. A surface declared under a DIFFERENT
+				// conditional color. A surface declared under a DIFFERENT
 				// at-rule cannot: `@media (max-width:600px)` and
 				// `@media (min-width:601px)` never hold at once, and pairing
 				// across them invents a combination that renders nowhere.
@@ -160,13 +159,13 @@ function sn_health_contrast_usage_pairings( $rules, $surfaces, $document, $label
 }
 
 /**
- * Resolve a colour under one palette. Literals are palette-invariant, which is
+ * Resolve a color under one palette. Literals are palette-invariant, which is
  * itself worth seeing: a hardcoded hex renders identically under every
  * variation, so a monochrome variation still gets a red chip. That is a
  * fidelity bug wearing a contrast bug's clothes, and the `kind` column is
  * what makes it legible.
  *
- * @param array{kind:string,value:string} $colour  Colour.
+ * @param array{kind:string,value:string} $colour  Color.
  * @param array<string,string>            $palette slug => '#rrggbb'.
  * @return string|null '#rrggbb' or null when the token is absent.
  */
@@ -189,7 +188,7 @@ function sn_health_contrast_usage_resolve( $colour, $palette ) {
  *
  * Each variation is merged OVER the served palette: a variation that redefines
  * only `rust` inherits the rest, and reading it alone would give it a
- * one-colour palette that silently drops out of scoring.
+ * one-color palette that silently drops out of scoring.
  *
  * @return array<string,array<string,string>> label => (slug => '#rrggbb').
  */

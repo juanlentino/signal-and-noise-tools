@@ -41,12 +41,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sn_nuf_now_group_card( $prefix, $items_id, $section ) {
 	// v10.48.0: one TEXTAREA per section, not one <input> per item.
 	//
-	// The old card rendered a labelled input plus ↑ ↓ ✕ controls for every single
+	// The old card rendered a labeled input plus ↑ ↓ ✕ controls for every single
 	// line of content. On a /now page with a dozen items that is a dozen inputs
 	// and thirty-six buttons to say twelve short sentences — the chrome outweighed
 	// the content, which is what made the leaf an eyesore.
 	//
-	// It also modelled the data wrongly. The stored artifact is a TEXT DOCUMENT
+	// It also modeled the data wrongly. The stored artifact is a TEXT DOCUMENT
 	// whose items are lines; the nested repeatable was a tree pretending to be one.
 	// A textarea is the same edit affordance the storage already implies: reorder
 	// by moving a line, delete by deleting it, add by pressing Return. The section

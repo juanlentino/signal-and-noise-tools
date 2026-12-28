@@ -59,8 +59,8 @@ const APP_ID = 'sn-analytics';
 /**
  * The `page=` slug this window stands for.
  *
- * Read off `SNT_ANALYTICS_PAGE_SLUG` — the page's own one-literal-one-place
- * constant — rather than repeated here, so a link the rewrite has to recognise
+ * Read off `SNT_ANALYTICS_PAGE_SLUG`, the page's own one-literal-one-place
+ * constant, rather than repeated here, so a link the rewrite has to recognize
  * as OURS follows the page. The fallback is for a standalone host, where the
  * estate is not loaded at all.
  *

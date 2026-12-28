@@ -3,9 +3,8 @@
  * Signal & Noise Tools: mcp-tools.php, tool-name mapping, schema normalization
  * and projection, and the input and output schema checks.
  *
- * Split from inc/mcp/mcp-tools.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/mcp/mcp-tools.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -191,15 +190,14 @@ function sn_mcp_schema_for_core( $schema ) {
 }
 
 /**
- * First input-schema violation for a WRITE-door call, or null.
+ * First input-schema violation for a tools/call on any door, or null.
  *
- * The schemas already DECLARE `additionalProperties: false`; nothing enforced
- * it. An undeclared key was neither honoured nor rejected — it was dropped in
- * silence. Measured 2026-09-02: a `dry_run` key invented by the caller and
- * passed to signal-noise/apply-tag-description was accepted, ignored, and the
- * write happened anyway. The caller believed the call was constrained. That is
- * the harm, and it is specific to a door that MUTATES: on the read door a
- * dropped key yields a visibly wrong read, which the caller can see.
+ * The schemas DECLARE `additionalProperties: false`, and this check enforces it:
+ * a call with an undeclared key is refused, never run with the key dropped in
+ * silence. A caller that invents a `dry_run` key believes the call is
+ * constrained, so running it anyway is the harm. It is worst on a door that
+ * MUTATES: on the read door a dropped key would yield a visibly wrong read,
+ * which the caller can see.
  *
  * This adds NO rules. It makes each ability's own published declaration true;
  * a schema without `additionalProperties: false` stays permissive.
@@ -244,7 +242,7 @@ function sn_mcp_input_schema_violation( $args, $schema ) {
  * already returned success — so our telemetry records `ok` for a call whose
  * caller saw a failure. Schema drift ships as a silent success in the one
  * instrument that exists to catch it, which is the exact wrong-call-readout
- * shape the telemetry programme keeps closing.
+ * shape the telemetry program keeps closing.
  *
  * The fix is symmetry: validate the SAME value against the SAME projection,
  * server-side, before returning success. Core's REST validator is the engine —

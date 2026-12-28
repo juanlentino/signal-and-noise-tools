@@ -7,7 +7,7 @@
  * the kind in double10: 0 no referrer, 1 self (an internal click), 2 external.
  * Rows written before the release read 0 for everything (Analytics Engine
  * reads a missing double as 0), so they cannot be told apart and keep the old
- * behaviour: `double10 = 1` never matches one. The cutover in the predicate is
+ * behavior: `double10 = 1` never matches one. The cutover in the predicate is
  * the declared start of the era, so a reader of the SQL sees where it begins.
  *
  * Every builder that derives "entry" or "(direct)" from blob3 takes its clause
@@ -55,7 +55,7 @@ function sn_analytics_not_internal_click_sql() {
 }
 
 /**
- * SELECT form: the referrer column, with an internal click relabelled. The row
+ * SELECT form: the referrer column, with an internal click relabeled. The row
  * is kept, so the referrer dim still totals what country and device total. PURE.
  *
  * @param string $col The referrer column (a constant from SN_ANALYTICS_DIM_COLUMNS).

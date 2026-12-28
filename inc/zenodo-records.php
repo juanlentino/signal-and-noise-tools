@@ -1,12 +1,12 @@
 <?php
 /**
- * Signal & Noise Tools -- Zenodo records (15.11.0).
+ * Signal & Noise Tools: Zenodo records.
  *
  * What a document's Zenodo record IS (the metadata, pure), what goes in it
  * (the bundle: the Markdown, the signed ledger record, the Bitcoin proof),
  * and the flow that deposits it after the anchor confirms. The DOI flows
  * back through sn_zenodo_doi_for() into the schema, the citation tool, the
- * site map and llms-full.txt. The papers stay with SSRN (owner, 2026-09-17).
+ * site map and llms-full.txt. The papers stay with SSRN (owner's decision).
  *
  * @package SignalNoiseTools
  * @since 15.11.0
@@ -72,8 +72,8 @@ function sn_zenodo_metadata_for( array $doc ) {
 		$related[] = array( 'identifier' => (string) $doc['pillar_url'], 'relation' => 'isPartOf', 'resource_type' => 'publication-other' );
 	}
 	if ( '' !== (string) ( $doc['ledger_doi'] ?? '' ) ) {
-		// 16.1.1: the ledger itself has a concept DOI (a monthly snapshot
-		// release on the ledger repository); every document is part of it.
+		// The ledger itself has a concept DOI (a monthly snapshot release on the
+		// ledger repository); every document is part of it.
 		$related[] = array( 'identifier' => (string) $doc['ledger_doi'], 'relation' => 'isPartOf', 'resource_type' => 'dataset' );
 	}
 	$block = isset( $doc['bitcoin_block'] ) && (int) $doc['bitcoin_block'] > 0 ? (int) $doc['bitcoin_block'] : 0;
@@ -107,8 +107,8 @@ function sn_zenodo_metadata_for( array $doc ) {
 }
 
 /**
- * The draft slot for an environment: production keeps the original key (the
- * ids stored before 16.1.4 are production ids); sandbox has its own.
+ * The draft slot for an environment: production keeps the original key, whose
+ * stored ids are production ids; sandbox has its own.
  *
  * @since 16.1.4
  */
@@ -276,18 +276,15 @@ function sn_zenodo_deposit( $post_id ) {
 		return $fail( 'bundle', $bundle['error'] );
 	}
 
-	// Resume an interrupted flow rather than minting a duplicate. 16.1.4: the
-	// draft slot is per ENVIRONMENT. A production draft id read on sandbox
-	// answered "The persistent identifier does not exist" and, under the
-	// 16.1.3 rule, was forgotten: flipping the environment orphaned five
-	// production drafts. Now each environment keeps its own slot.
+	// Resume an interrupted flow rather than minting a duplicate. The draft slot
+	// is per ENVIRONMENT: a production draft id does not exist on sandbox, so one
+	// shared slot would forget it when the environment is switched.
 	$draft_key = sn_zenodo_draft_meta_key( $env );
 	$draft     = (string) get_post_meta( $post_id, $draft_key, true );
 	$dep   = '' !== $draft ? sn_zenodo_get_deposition( $draft, $env ) : sn_zenodo_create_deposition( $env );
 	if ( ! $dep['ok'] || ! is_array( $dep['body'] ) || empty( $dep['body']['id'] ) ) {
-		// 16.1.3: only a 404 means the draft is gone. Forgetting the id on a
-		// 5xx or a timeout made the next pass mint a fresh draft each time;
-		// ten orphan drafts on the first production day.
+		// Only a 404 means the draft is gone. Forgetting the id on a 5xx or a
+		// timeout would make the next pass mint another draft and orphan this one.
 		if ( '' !== $draft && 404 === (int) ( $dep['code'] ?? 0 ) ) {
 			delete_post_meta( $post_id, $draft_key );
 		}
@@ -491,8 +488,7 @@ function sn_zenodo_backfill_pass() {
 			}
 		}
 	}
-	// Every pass that ran says so, the hourly one too (2026-10-12 audit: only
-	// the manual button recorded one, so "Last pass" described the button).
+	// Every pass that ran says so, the hourly one and the manual one alike.
 	set_transient( 'sn_zenodo_last_batch', $out + array( 'at' => time() ), DAY_IN_SECONDS );
 	return $out;
 }

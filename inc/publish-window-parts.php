@@ -61,7 +61,7 @@ function sn_publish_window_paths( $path ) {
 
 /**
  * The scope the lanes builders take: this note's path from `$from`, each row
- * labelled by `$end`. Null when the path cannot be read safely. PURE.
+ * labeled by `$end`. Null when the path cannot be read safely. PURE.
  *
  * @param string $path Note path.
  * @param int    $from First instant read (published_at, or the window end once cached).

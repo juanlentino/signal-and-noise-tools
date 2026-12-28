@@ -2,7 +2,7 @@
 /**
  * S&N Dashboard — Integrity → Citations, per-row helpers.
  *
- * Split out of tools-citations.php to keep the leaf file under ~200 lines.
+ * Loaded by tools-citations.php.
  *
  * @package SignalNoiseTools
  * @since 13.106.0

@@ -26,7 +26,7 @@
  * tweak. Provenance only commits when the PROSE changes, so
  * `_sn_prov_last_commit_gmt` measures the thing the check is actually about.
  * The motivating case was block-migration tooling silently resetting the
- * staleness clock across the catalogue.
+ * staleness clock across the catalog.
  *
  * The fallback is deliberate: posts with no provenance commit (Pages, and posts
  * predating the chain) COALESCE back to post_modified_gmt rather than dropping
@@ -34,9 +34,7 @@
  * post permanently invisible to the check -- silence read as freshness, which is
  * the failure mode this check exists to prevent.
  *
- * Split VERBATIM out of inc/health-checks.php in v9.81.0 (mirroring the
- * analytics-render-*.php split); every function name is unchanged. Loaded
- * by the inc/health-checks.php orchestrator, which owns the shared
+ * Loaded by the inc/health-checks.php orchestrator, which owns the shared
  * constants and sn_health_pack_check().
  *
  * @package SignalNoiseTools

@@ -1,11 +1,10 @@
 <?php
 /**
- * Signal & Noise Tools — Analytics view: Technology (v8.5.0 extraction).
+ * Signal & Noise Tools: the Technology analytics view.
  *
  * Five dimension tables (browsers, OS, devices, protocols, TLS) with per-row
- * trend sparklines, in the shared 2-col grid. Moved verbatim from the
- * dispatcher's switch (inc/analytics-admin.php) — composition only; the
- * tables render through inc/analytics-admin-render.php.
+ * trend sparklines, in the shared 2-col grid. Composition only: the tables
+ * render through inc/analytics-admin-render.php.
  *
  * @package SignalNoiseTools
  * @since 8.5.0

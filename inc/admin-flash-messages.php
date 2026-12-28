@@ -277,14 +277,13 @@ function sn_admin_flash_messages() {
 }
 
 /**
- * Decode an 'analytics_funnels_invalid_<line>k<kind>[-…]' suffix
- * (reason-surfacing task) — already whitelisted to [0-9k-] and length-capped
- * by the caller — into a list of {line,text} reason lines, or null when the
- * suffix cannot be trusted at all: ANY malformed/out-of-range pair, or the
- * shared kind-message source (inc/analytics-sessions.php) not being loaded on
- * this page, degrades the WHOLE notice to the generic message rather than
- * mixing good and garbage lines — a partial decode of a hostile code is worse
- * than no detail.
+ * Decode an 'analytics_funnels_invalid_<line>k<kind>[-…]' suffix, already
+ * whitelisted to [0-9k-] and length-capped by the caller, into a list of
+ * {line,text} reason lines, or null when the suffix cannot be trusted at all:
+ * ANY malformed or out-of-range pair, or an undefined
+ * SN_ANALYTICS_FUNNELS_ERR_KINDS, degrades the WHOLE notice to the generic
+ * message rather than mixing good and garbage lines. A partial decode of a
+ * hostile code is worse than no detail.
  *
  * Range clamp (hostile-input hardening — a crafted ?sn_flash=… URL is
  * untrusted even after the character whitelist): a pair's line must be
@@ -306,7 +305,7 @@ function sn_admin_flash_messages() {
  */
 function sn_analytics_funnels_decode_pairs( $suffix ) {
 	if ( ! defined( 'SN_ANALYTICS_FUNNELS_ERR_KINDS' ) ) {
-		return null; // inc/analytics-sessions.php not loaded on this page — degrade, never fatal.
+		return null; // A suite without inc/analytics-sessions.php: degrade, never fatal.
 	}
 	$kinds = SN_ANALYTICS_FUNNELS_ERR_KINDS;
 	$out   = array();

@@ -72,7 +72,7 @@ function snt_config_drift_diff( $before, $after ) {
 	return array( 'added' => $added, 'removed' => $removed, 'changed' => $changed );
 }
 
-/** Replace the baseline after an explicit owner acknowledgement. */
+/** Replace the baseline after an explicit owner acknowledgment. */
 function snt_config_drift_acknowledge() {
 	$snapshot = array(
 		'version'     => defined( 'SNT_VERSION' ) ? (string) SNT_VERSION : '',

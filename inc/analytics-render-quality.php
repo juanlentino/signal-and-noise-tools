@@ -1,9 +1,9 @@
 <?php
 /**
- * Signal & Noise — Analytics traffic-quality panels: the stacked human/suspect/bot
- * bar with top bot networks, and the bot-share-over-time trend line. Native
- * wp-admin markup via the panel primitive; injected SVG coords are esc_attr'd.
- * Extracted from analytics-admin-render.php (v8.9.x split).
+ * Signal & Noise, Analytics traffic-quality panels: the stacked
+ * human/suspect/bot bar with top bot networks, and the bot-share-over-time
+ * trend line. Native wp-admin markup via the panel primitive; injected SVG
+ * coords are esc_attr'd.
  *
  * @package SignalNoiseTools
  * @since 5.0.1
@@ -83,7 +83,7 @@ function snt_analytics_render_bot_breakdown( $bb ) {
 
 /**
  * Bot-share trend panel: a smooth SVG line + gradient area of per-bucket bot% over
- * the window, scaled to the peak with the absolute peak labelled. Red accent to match
+ * the window, scaled to the peak with the absolute peak labeled. Red accent to match
  * the bot segment of the Quality-tab stacked bar. Data from sn_analytics_class_series()
  * (durable — no AE). Routes through the shared trend-SVG primitive (D5 §3); the
  * fold-on-empty stays here (it needs the caller's own diagnostic string). id_suffix
@@ -99,7 +99,7 @@ function snt_analytics_render_bot_trend( $rows ) {
 		snt_an_note_empty( __( 'Bot share over time', 'signal-and-noise-tools' ), __( 'No traffic recorded in this range yet.', 'signal-and-noise-tools' ) );
 		return;
 	}
-	// scale-to-peak so a typically-low rate is readable; absolute peak is labelled.
+	// scale-to-peak so a typically-low rate is readable; absolute peak is labeled.
 	// $peak stays UNCLAMPED (parity with the pre-D5 copy) while each plotted point is
 	// clamped to [0,100] — the primitive derives its own scale from this series.
 	$peak   = 0;

@@ -2,12 +2,11 @@
 /**
  * S&N Dashboard: Security > Audit log, the recent successful logins.
  *
- * Split out of security-audit-log.php (2026-10-11, no folds). The log was a
- * closed disclosure whose heading carried the count; it is an open ledger
- * now: the store cap as the section's context, one finding sentence (shared
- * with the classic tab through snt_audit_log_logins_finding(),
- * inc/audit-log-admin-logins.php), the newest SN_AUDIT_LOGIN_DISPLAY_MAX
- * rows, and the "+N more" line for the rest.
+ * Loaded by security-audit-log.php. The log is an open ledger: the store cap
+ * as the section's context, one finding sentence (shared with the classic tab
+ * through snt_audit_log_logins_finding(), inc/audit-log-admin-logins.php),
+ * the newest SN_AUDIT_LOGIN_DISPLAY_MAX rows, and the "+N more" line for the
+ * rest.
  *
  * @package SignalNoiseTools
  */

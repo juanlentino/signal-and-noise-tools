@@ -1,9 +1,7 @@
 <?php
 /**
  * S&N Dashboard — Monitoring → RSS helpers: flash, activity stats, the
- * recent-requests table, the settings form, the reset action and
- * maintenance (split out of monitoring-rss.php to stay under the leaf file
- * size guidance).
+ * recent-requests table, the settings form, the reset action and maintenance.
  *
  * @package SignalNoiseTools
  * @since 13.107.0

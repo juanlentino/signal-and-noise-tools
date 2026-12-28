@@ -2,7 +2,7 @@
 /**
  * Signal & Noise — the verified citation graph: storage.
  *
- * One row per (source, target) pair, keyed on a hash of the NORMALISED pair so a
+ * One row per (source, target) pair, keyed on a hash of the NORMALIZED pair so a
  * re-ping updates rather than duplicates.
  *
  * `last_checked_gmt` is NULLABLE ON PURPOSE. NULL means never measured; a
@@ -35,7 +35,7 @@ function sn_cit_table() {
 }
 
 /**
- * Stable identity for a (source, target) pair. Hashing the normalised pair means
+ * Stable identity for a (source, target) pair. Hashing the normalized pair means
  * https://x.com/a and https://X.com/a/ are the SAME citation, not two. Pure.
  *
  * @param string $source

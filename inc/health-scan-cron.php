@@ -25,7 +25,7 @@
  * a GitHub Actions cluster. 08:00 leaves an hour for a slow or retried verify to
  * settle before this reads its verdict. On the WordPress side the daily hooks
  * sit at 23:42, 01:43, 02:48, 11:44, 16:56 and 21:07 UTC — 03:00 to 11:00 is
- * empty, and 08:00 is three hours clear of the nearest neighbour on either
+ * empty, and 08:00 is three hours clear of the nearest neighbor on either
  * side. Locally it is 04:00 EDT, so a ~48s walk over every post plus external
  * link probes lands when nothing else wants the box.
  *

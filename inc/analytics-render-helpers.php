@@ -1,10 +1,10 @@
 <?php
 /**
- * Signal & Noise — Analytics render primitives shared across the panel partials.
- * Two pure, IO-free helpers the domain renderers lean on: a duration formatter
- * and the Catmull-Rom → bézier smoother behind every trend chart. Extracted from
- * the former analytics-admin-render.php monolith (v8.9.x) so each domain file can
- * require just this instead of the whole render surface.
+ * Signal & Noise: Analytics render primitives shared across the panel
+ * partials. Two pure, IO-free helpers the domain renderers lean on: a
+ * duration formatter and the Catmull-Rom → bézier smoother behind every trend
+ * chart. In a file of their own so each domain file can require just this
+ * instead of the whole render surface.
  *
  * @package SignalNoiseTools
  * @since 5.0.1

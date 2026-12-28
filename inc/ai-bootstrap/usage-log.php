@@ -2,15 +2,14 @@
 /**
  * Signal & Noise — AI bootstrap: the capped per-call usage log.
  *
- * Split out of inc/ai-bootstrap.php in v12.21.4, which had grown to 1,054
- * lines. Nothing about behaviour changed.
+ * Loaded by inc/ai-bootstrap.php.
  *
  * This layer has no registry and no dispatch map — other modules call these
  * functions DIRECTLY, so the public surface is the contract.
  * tests/ai-bootstrap-surface-coverage.php pins the layer's declaration count,
  * the SN_AI_* constants, the two load-time route registrations, and the single
  * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
- * rather than a silent behaviour change.
+ * rather than a silent behavior change.
  *
  * Provides: snt_ai_record_usage()
  *
@@ -78,8 +77,8 @@ function snt_ai_record_usage( $feature, $model, $result ) {
 	// v10.70.0: recover the TRUE cache split, which the provider flattened into
 	// $prompt_t before we ever saw it (WordPress/ai-provider-for-anthropic#33).
 	// The probe observed it at the HTTP layer earlier in this same request.
-	// A null result means "no matching observation" and we price exactly as
-	// before — a miss is never worse than the old behaviour.
+	// A null result means "no matching observation", and the call is priced
+	// with every prompt token at the full input rate.
 	$split = function_exists( 'snt_ai_cache_obs_take' )
 		? snt_ai_cache_obs_take( $prompt_t, $completion_t )
 		: null;

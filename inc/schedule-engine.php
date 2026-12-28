@@ -48,7 +48,7 @@ const SN_SCHEDULES_DB_VERSION_OPT  = 'sn_schedules_db_version';
  * default). A READER now needs the set too — the app's Scheduled section
  * paints one status pill per state — and a sixth copy is the point at which a
  * fifth state could ship and be shown by nobody. The engine's own literals are
- * deliberately left alone here: replacing them is a behaviour-free refactor
+ * deliberately left alone here: replacing them is a behavior-free refactor
  * that belongs in its own change, where its tests can say so.
  */
 const SN_SCHEDULE_STATUSES         = array( 'queued', 'active', 'done', 'error' );
@@ -81,8 +81,8 @@ const SN_SCHEDULE_FIRE_HOOK        = 'sn_schedule_fire';
  */
 const SN_SCHEDULE_RECONCILE_HOOK   = 'sn_schedule_reconcile';
 
-// The rest of the module lives in 3 parts files (house line cap, 2026-10-16),
-// loaded in the order it always ran so every hook keeps its place.
+// The rest of the module lives in 3 parts files, loaded in this order so
+// every hook keeps its place.
 require_once __DIR__ . '/schedule-engine-store-parts.php';
 require_once __DIR__ . '/schedule-engine-query-parts.php';
 require_once __DIR__ . '/schedule-engine-cron-parts.php';

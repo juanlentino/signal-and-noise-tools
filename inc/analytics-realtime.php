@@ -56,7 +56,7 @@ const SN_ANALYTICS_VIEWS_TODAY_LASTGOOD = 'sn_analytics_views_today_lastgood';
  * Build the AE SQL for the current-visitors count per traffic class: distinct
  * visitor-day hashes with any event in the trailing window, grouped by the
  * read-time class (human / suspect / bot, sn_analytics_class_select). The window is an internal integer
- * constant (cast + floored as defence in depth); no user input is interpolated.
+ * constant (cast + floored as defense in depth); no user input is interpolated.
  *
  * @return string AE SQL.
  */
@@ -117,7 +117,7 @@ function sn_analytics_local_day( $now = null ) {
  * an AE that predates the tz functions → HTTP 422 caught by the caller's fallback),
  * it uses the compatible relative window `now() - INTERVAL 'N' SECOND`, where N is
  * seconds-since-local-midnight computed in PHP. $tz is charset-guarded before
- * interpolation (defence in depth; the caller validates via sn_analytics_site_tz_name());
+ * interpolation (defense in depth; the caller validates via sn_analytics_site_tz_name());
  * $elapsed is an internal integer. No user input is interpolated.
  *
  * @param int    $elapsed Seconds since local midnight (from sn_analytics_seconds_since_wp_midnight()).

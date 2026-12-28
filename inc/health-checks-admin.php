@@ -2,12 +2,10 @@
 /**
  * Signal & Noise Tools — Health Checks admin tab.
  *
- * Render-only. The `health_scan` action routes through
- * sn_handle_admin_post in inc/admin-post-handler.php (matches cf_save /
- * pl_save). Per-action nonce (sn_health_scan) through admin-post.php.
- *
- * Uses the bespoke .sn-fieldset / .sn-field design system (matches
- * cloudflare-purge.php, plausible-admin.php).
+ * Render-only. The `sn_health_scan` action posts through admin-post.php with its
+ * own nonce (sn_health_scan) and is handled in
+ * inc/admin-post-actions/health-insights.php. Uses the .sn-fieldset / .sn-field
+ * design system.
  *
  * @package SignalNoiseTools
  * @since 3.5.0
@@ -18,10 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Hard cap on how many AI calls one "Suggest all" click may fire (v6.39.2).
- * A section can list dozens of findings; without a cap, one click would
- * sequentially fire one AI call per finding (cost + provider rate pressure).
- * The button label shows min(count, this) and the JS honors the same ceiling.
+ * Hard cap on how many AI calls one "Suggest all" click may fire. A section can
+ * list dozens of findings, and each one is an AI call (cost and provider rate
+ * pressure). The button label shows min(count, this) and the JS honors the same
+ * ceiling.
  */
 if ( ! defined( 'SNT_AI_SUGGEST_ALL_MAX' ) ) {
 	define( 'SNT_AI_SUGGEST_ALL_MAX', 50 );
@@ -57,14 +55,10 @@ function sn_health_suggest_supported_checks() {
 
 add_action( 'sn_admin_health_tab', 'sn_health_render_admin_tab' );
 
-// snt_health_format_elapsed() moved to inc/health-summary.php in v8.0.4
-// (Insights adopted it, so it lives with the other shared projections).
-
 /**
  * Build the first-glance hero cards for the Health tab, sourced ONLY from the
- * cached scan (no new accessor). Mirrors the dashboard's Health glance card
- * (inc/admin-tab-dashboard.php). Three cards when a scan exists — total findings,
- * checks-passed ratio, last-scan age — and a single "no scan" card otherwise.
+ * cached scan. Three cards when a scan exists (total findings, checks-passed
+ * ratio, last-scan age) and a single "no scan" card otherwise.
  *
  * @param array|null $scan sn_health_last_scan() result.
  * @return array<int,array<string,mixed>> Cards for sn_admin_glance_grid().
@@ -82,23 +76,19 @@ function snt_health_glance_cards( $scan ) {
 		);
 	}
 
-	// v11.16.2: use the scoping accessor, not a hand count. This was correct only
-	// because sn_health_render_admin_tab() pre-narrows the scan it passes in — a
-	// caller handing a RAW scan mixed a scoped numerator with a raw denominator.
+	// The scoping accessor, not a hand count, so the denominator is on the same
+	// surface as the numerator whatever scan the caller hands in.
 	$check_count = sn_health_check_total( $scan );
 	// Shared accessors (inc/health-summary.php) so this hero, the Dashboard-tab
 	// glance card + attention strip, and the Signal & Noise home widget never disagree.
 	$total = sn_health_finding_total( $scan );
-	// v8.0.4: the passed RATIO uses the RAW count split so it always agrees
-	// with the passing strip + findings section below (a check carrying
-	// advisories is not "passing"); the PILL keys off real findings only —
-	// advisories alone must not demand review.
+	// The passed RATIO comes from sn_health_passing_checks(), so it agrees with
+	// the passing strip and the findings section below. The PILL keys off real
+	// findings only: advisories alone must not demand review.
 	//
-	// v10.83.0: report-only checks leave the NUMERATOR but not the DENOMINATOR.
-	// They raise zero findings by design, so the raw split counted them as
-	// passing — a verdict they cannot earn. sn_health_passing_checks() drops
-	// them, sn_health_check_total() still counts every check the scan ran, and
-	// the meta line names the difference so 17/19 is never read as two failures.
+	// Report-only checks leave the NUMERATOR but not the DENOMINATOR: they raise
+	// zero findings by design, which is not a verdict. The meta line names the
+	// difference so 17/19 is never read as two failures.
 	$passed_raw   = count( sn_health_passing_checks( $scan ) );
 	$report_count = count( sn_health_report_checks( $scan ) );
 	$needs_review = count( sn_health_flagged_checks( $scan ) ) > 0;
@@ -106,11 +96,8 @@ function snt_health_glance_cards( $scan ) {
 
 	$findings_meta = sprintf( 'across %d check%s', $check_count, 1 === $check_count ? '' : 's' );
 
-	// v11.12.1: name EVERY bucket that is not in the numerator, not just the
-	// report-only one. "17 / 21 · 2 report-only not counted" left two checks
-	// unexplained and read as two failures, when one was a finding and one was
-	// an advisory the page elsewhere calls "never alarming". The line now closes
-	// the arithmetic: passed + what this names === total.
+	// Names EVERY bucket that is not in the numerator, so the arithmetic closes:
+	// passed + what this names === total.
 	$passed_meta = sn_health_passed_meta( $scan );
 
 	return array(
@@ -150,36 +137,23 @@ function sn_health_render_admin_tab() {
 
 	$last_scan = sn_health_last_scan();
 
-	// ── v11.13.0: HEALTH IS DEFECTS ONLY. ──
+	// ── HEALTH IS DEFECTS ONLY. ──
 	//
-	// The scan still runs every check and the envelope is untouched: every
-	// MCP consumer keeps its shape. What changed is that this TAB now renders
-	// one surface of it. The page had grown four kinds of thing under a single
-	// fraction (defects, worklists, measurements, scan meta) and seven
-	// disclaimers, four of which existed only to say the numbers above them do
-	// not mean what they look like. Ownership now lives in one map
-	// (inc/health-check-surfaces.php) instead of in prose on the page.
+	// The scan runs every check and its envelope holds them all; this tab renders
+	// one surface of it. inc/health-check-surfaces.php says which surface owns
+	// each check.
 	$health_scan = is_array( $last_scan ) ? $last_scan : null;
 	if ( is_array( $health_scan ) ) {
 		$health_scan['checks'] = sn_health_checks_for_surface( $last_scan, 'health' );
 	}
 
-	// ── First-glance hero (v6.44.0). Replaces the bare intro <p> + the v6.42.0
-	// rail status box: the headline numbers (findings, checks-passed, scan age)
-	// read better here than squeezed into a 300px rail. Full-width, no shell. ──
+	// ── First-glance hero: findings, checks passed, scan age. Full width. ──
 	echo '<section aria-label="Health at a glance">';
 	sn_admin_glance_grid( snt_health_glance_cards( $health_scan ) );
 	echo '</section>';
 
-	// ── Run scan (v10.46.0). The v8.0.1 .sn-health-actions grid paired this card
-	// with the pattern-adoption Opportunities card so neither sat 820px-capped
-	// with a dead right column. Opportunities has left for its own Content →
-	// Pattern Adoption leaf, so that grid would have exactly one child — and an
-	// auto-fit grid with one child stretches it edge to edge, which is precisely
-	// the bare-stretched lone form the Phase-4b width rule forbids. The wrapper
-	// goes with it and the card falls back to its own capped .sn-fieldset width.
-	// (.sn-health-actions rules removed from assets/admin.css in the same
-	// change — this was their only call site.) ──
+	// ── Run scan. A lone card keeps its own capped .sn-fieldset width: an auto-fit
+	// grid with one child would stretch it edge to edge. ──
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '">';
 	wp_nonce_field( 'sn_health_scan' );
 	echo '<div class="sn-fieldset">';
@@ -196,36 +170,23 @@ function sn_health_render_admin_tab() {
 		return;
 	}
 
-	// ── Split checks THREE ways (v10.83.0, was two). ──
+	// ── Split checks THREE ways. ──
 	//
 	//   findings  — count > 0. Demand action, so they come first and stay open.
 	//   reports   — carry a `report` payload. Measure and publish; they cannot
-	//               fail, so they are neither a finding nor a pass. Before this
-	//               split they fell into `passing` and rendered as a single
-	//               green chip, which is how contrast_tokens shipped a full
-	//               pair table that was invisible in admin.
+	//               fail, so they are neither a finding nor a pass.
 	//   passing   — zero findings, no report. Ask nothing; collapsed.
 	//
 	// The report test is STRUCTURAL (sn_health_check_has_report), never a key
-	// list, so the next report-only check has a home the day it ships.
-	//
-	// v11.13.0: all three read the HEALTH surface. `reports` is now always
-	// empty here by construction — contrast_tokens and motion_scan render on
-	// Integrity — but the split is kept rather than deleted, so a future
-	// report-only DEFECT still has a home and the structural test above keeps
-	// meaning something.
+	// list. `reports` is empty here today, because every report-only check renders
+	// on Integrity; the split stays so a report-only DEFECT would have a home.
 	$with_findings = array();
 	$reports       = sn_health_report_checks( $health_scan );
 	$passing       = sn_health_passing_checks( $health_scan );
 	foreach ( $health_scan['checks'] as $key => $check ) {
-		// A report check is excluded EXPLICITLY, not left to the invariant that
-		// report-only checks carry zero findings. That invariant is a
-		// convention of the current producer (sn_health_check_contrast_tokens
-		// hardcodes an empty findings array), not something sn_health_pack_check
-		// enforces — and if a future report ever reported count>0 it would
-		// render in Findings AND Reports at once, which is exactly the "neither
-		// a finding nor a pass" contract broken. Two lines now beat a
-		// contradiction later.
+		// Excluded EXPLICITLY: zero findings on a report check is a convention of
+		// the producers, not something sn_health_pack_check() enforces. A report
+		// with count > 0 would otherwise render in Findings AND Reports.
 		if ( sn_health_check_has_report( $check ) ) {
 			continue;
 		}
@@ -234,43 +195,32 @@ function sn_health_render_admin_tab() {
 		}
 	}
 
-	// ── Findings, grouped by family (IA H5). The section lives in
-	// inc/health-render-findings.php; this file keeps the glance, the run-scan
-	// card, and the three-way split. ──
+	// ── Findings, grouped by family (inc/health-render-findings.php). ──
 	sn_health_render_findings_section( $with_findings, $ai_available, $suggest_supported_checks );
 
-	// ── Reports: report-only payloads, between the findings that demand action
-	// and the passing disclosure that asks nothing (v10.83.0). ──
+	// ── Reports: between the findings that demand action and the passing
+	// disclosure that asks nothing. ──
 	sn_health_render_reports_section( $reports );
 
-	// ── Passing checks: ONE collapsed disclosure (v10.83.0; the v8.0.1 open
-	// strip before it, the v6.44.0 card-per-check grid before that). Nineteen
-	// name chips in an open row is a wall the eye cannot parse, and it sat
-	// between the reader and everything below it. The summary line carries the
-	// whole message a healthy site needs; the names are one click away, grouped
-	// by family. ──
+	// ── Passing checks: ONE collapsed disclosure. The summary line carries the
+	// whole message a healthy site needs; the names are one click away, grouped by
+	// family. ──
 	sn_health_render_passing_section( $passing, sn_health_check_total( $health_scan ), count( $reports ) );
-	// Directly after passing, because the two answer the same question — what
-	// did the scan conclude about the checks that are not flagged? — and the
-	// honest answer is now two answers, not one.
+	// Directly after passing: both say what the scan concluded about the checks
+	// that are not flagged.
 	sn_health_render_skipped_section( sn_health_skipped_checks( $health_scan ) );
 
-	// ── Where the rest went (v11.13.0). Relocating a check must never make it
-	// silently disappear — silence read as freshness is the exact failure this
-	// whole arc is about. Every check the scan still runs is named here with
-	// its new home, so a reader who remembers seeing it can find it. ──
+	// ── Where the rest is. Every check the scan runs is named with the screen that
+	// shows it, so none disappears silently. ──
 	sn_health_render_elsewhere_section( $last_scan );
 } // end function sn_health_render_admin_tab
 
 /**
  * A short, quiet index of the checks that run but render elsewhere.
  *
- * Deliberately not a table — but the counts DO show. The first draft omitted
- * them on the theory that any number here would compete with the defect count
- * above; that was over-correction. v11.12.0 exists precisely so a declared-
- * Evergreen post that is stale by measurement stops being invisible, and a bare
- * name with no number re-hides it one release later. A worklist count is not a
- * defect count, and the page says which is which.
+ * Not a table, but the counts DO show: a bare name would hide a declared-Evergreen
+ * post that is stale by measurement. A worklist count is not a defect count, and
+ * the page says which is which.
  *
  * @param array|null $scan
  * @return void Echoes.
@@ -305,10 +255,8 @@ function sn_health_elsewhere_intro() {
 
 /**
  * The checks that run but render on another screen, grouped by that screen,
- * with the screens to open (2026-10-12 audit: "the scan door" named no screen
- * the owner can open, "Deploy Status" is the classic name for Dashboard ›
- * Systems, and the strings were untranslated). Shared by both surfaces; a
- * link is `tab`/`sub` for S&N Home and a URL for the classic page.
+ * with the screens to open. Shared by both surfaces; a link is `tab`/`sub` for
+ * S&N Home and a URL for the classic page.
  *
  * @param array|null $scan The last health scan.
  * @return array<int,array{title:string,why:string,labels:string[],links:array<int,array{label:string,tab:string,sub:string,url:string}>}>
@@ -351,11 +299,13 @@ function sn_health_elsewhere_index( $scan ) {
  * Returns a Suggest button (with data-attributes that the shared JS module
  * assets/health-suggest-actions.js consumes) for every supported check key.
  *
- * Supported check keys (as of v4.1.0):
- *   - missing_alt              — attachment-alt Suggest+Apply (v4.0.0)
- *   - missing_alt (inline_img) — inline-<img> Suggest+Copy, apply:null (v4.0.2)
- *   - drift_time_phrases       — time-phrase Suggest+Apply (v4.0.0)
- *   - orphaned_media           — orphan-verdict Suggest+Apply, modal-confirmed (v4.1.0)
+ * Supported check keys (sn_health_suggest_supported_checks()):
+ *   - missing_alt:              attachment-alt Suggest+Apply
+ *   - missing_alt (inline_img): inline-<img> Suggest+Copy, apply:null
+ *   - drift_time_phrases:       time-phrase Suggest+Apply
+ *   - orphaned_media:           orphan-verdict Suggest+Apply, modal-confirmed
+ *   - unlinked_mentions:        link Suggest+Apply for one (source, target) pair
+ *   - link_opportunities:       the same, for a semantic pair
  *
  * @param string $check_key The Health check key.
  * @param array  $finding   One finding row from the scan result.
@@ -389,18 +339,14 @@ function sn_health_render_suggest_cell( $check_key, $finding ) {
  * @return array<string,string|int>
  */
 function sn_health_suggest_cell_attrs( $check_key, $finding ) {
-	// v4.0.2: inline-img findings now emit a Suggest button (was empty in v4.0.0).
-	// The button uses a distinct check key so the JS dispatch table can route to
-	// the sibling ability signal-noise/ai-alt-inline-suggest with apply: null.
+	// Inline images use a distinct check key so the JS dispatch table routes them
+	// to signal-noise/ai-alt-inline-suggest with apply: null.
 	$attrs = array( 'data-snt-suggest' => '1' );
 
 	if ( 'missing_alt' === $check_key ) {
-		// v10.77.0: this was a BINARY (inline_img ? inline : attachment). The
-		// check now emits inline_svg, attachment_alt_quality and
-		// inline_img_alt_quality too, and every one of them would have fallen
-		// into the attachment branch -- handing the vision-based alt suggester
-		// a POST id as an attachment id. Route by exact subject type, and
-		// return no button for the types that have no AI suggest path:
+		// Route by exact subject type: subject_id is an attachment id only for
+		// `attachment`, and the vision-based alt suggester must never get a POST
+		// id. No button for the types that have no AI suggest path:
 		//   - inline_svg: the fix is markup (<title>/aria-label), not a caption
 		//     derived from pixels, and there is no attachment to look at.
 		//   - *_alt_quality: alt already exists; replacing it is a human
@@ -427,10 +373,9 @@ function sn_health_suggest_cell_attrs( $check_key, $finding ) {
 		$attrs['data-check']         = 'orphaned_media';
 		$attrs['data-attachment-id'] = (int) ( $finding['subject_id'] ?? 0 );
 	} elseif ( 'unlinked_mentions' === $check_key || 'link_opportunities' === $check_key ) {
-		// v7.4.0 (mentions) / v8.1.0 (semantic pairs): one button per
-		// (source, target) pair. Suggest re-derives everything server-side
-		// from the two ids — no scan payload rides the button, so a stale
-		// finding degrades to a clean 409.
+		// One button per (source, target) pair. Suggest re-derives everything
+		// server-side from the two ids: no scan payload rides the button, so a
+		// stale finding degrades to a clean 409.
 		$attrs['data-check']     = $check_key;
 		$attrs['data-post-id']   = (int) ( $finding['subject_id'] ?? 0 );
 		$attrs['data-target-id'] = (int) ( $finding['target_id'] ?? 0 );

@@ -12,8 +12,6 @@
  * The export-audit-log execute callback (snt_ability_export_audit_log) lives
  * in inc/audit-log-export.php alongside the pure builders + download handler.
  *
- * Extracted from inc/abilities-registration.php by the v4.1.3 split (B-11).
- *
  * @package SignalNoiseTools
  * @since 4.1.3 (registrations from 3.8.3)
  */
@@ -269,8 +267,8 @@ function snt_ability_get_audit_log( $input ) {
 			return $out;
 
 		case 'logins':
-			// R8 (v9.51.0): login rows carry plaintext usernames — the reason this
-			// ability is rw-door-only. Cap the page, then mask usernames unless the
+			// Login rows carry plaintext usernames, which is why this ability is not
+			// on the MCP read door. Cap the page, then mask usernames unless the
 			// caller explicitly asks for PII (default-drop, mirroring export-audit-log).
 			$rows          = snt_audit_log_cap_rows( (array) snt_audit_get_login_successes_impl( $days ), SNT_AUDIT_LOG_LOGINS_PAGE_CAP );
 			$out['logins'] = snt_audit_log_redact_login_rows( $rows, ! empty( $input['include_pii'] ) );

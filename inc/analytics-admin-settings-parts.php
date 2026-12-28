@@ -3,9 +3,8 @@
  * Signal & Noise Tools: analytics-admin.php, the settings section renderer and
  * the empty state.
  *
- * Split from inc/analytics-admin.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-admin.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

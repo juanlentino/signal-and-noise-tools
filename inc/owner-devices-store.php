@@ -5,8 +5,8 @@
  * `sn_owner_devices` (id, label, enrolled, last_seen, confirmed; no secrets)
  * and `sn_owner_revoked` (ids, at), both autoload off, and the one way to
  * change them: under the device list's named lock (inc/mcp/mcp-rw-lock.php),
- * against a fresh read, by id (final review P3, no lost update). Split out of
- * inc/owner-devices.php, which holds the cookie and the actions.
+ * against a fresh read, by id (final review P3, no lost update).
+ * inc/owner-devices.php holds the cookie and the actions.
  *
  * @package SignalNoiseTools
  * @since 2026.10.18

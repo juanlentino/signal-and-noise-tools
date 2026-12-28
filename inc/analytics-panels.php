@@ -221,8 +221,8 @@ function snt_an_clamp_close( $total, $visible = 5 ) {
 	echo '</div>';
 }
 
-// The rest of the primitives live in three parts files (house line cap, 2026-10-14),
-// loaded in the order they always ran, after the panel chrome above.
+// The rest of the primitives live in three parts files, loaded in this order,
+// after the panel chrome above.
 require_once __DIR__ . '/analytics-panels-fold-parts.php';
 require_once __DIR__ . '/analytics-panels-trend-parts.php';
 require_once __DIR__ . '/analytics-panels-controls-parts.php';

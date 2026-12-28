@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools — Jev over the notes: the daily judgement pass.
+ * Signal & Noise Tools: Jev over the notes, the daily judgment pass.
  *
  * One request per note (a request evaluates ONE state; the fan-out is many
  * questions about that one note, answered in parallel), over every published
@@ -9,7 +9,7 @@
  * ability read the option, the same shape as the Search Console and Bing
  * syncs. No key, no schedule, no verdicts; the check reads skipped.
  *
- * The questions are the prose judgements the deterministic checks cannot
+ * The questions are the prose judgments the deterministic checks cannot
  * make. Check 28 accepts a search title by SHAPE ("Aphorism: two words");
  * Jev is asked whether a person would type it. The rubric levels are concrete
  * descriptions, not degrees (jev-1.13 reads literally), the state is four

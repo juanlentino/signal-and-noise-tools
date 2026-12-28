@@ -1,7 +1,7 @@
 <?php
 /**
  * S&N Dashboard, Integrity > Trust checks: the per-check sections and the
- * public side, split out of tools-trust.php (line cap) on 2026-10-11.
+ * public side.
  *
  * Owner rule (2026-10-11): no collapsible sections. Each check's findings sat
  * in an always-open `<os-disclosure>` inside the checks box. A check that

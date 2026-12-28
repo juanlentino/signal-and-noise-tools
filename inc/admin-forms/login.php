@@ -1,12 +1,11 @@
 <?php
 /**
- * Signal & Noise: the Login URL section. Since 2026-11 it is painted on
- * Settings > Security (inc/admin-forms/security-settings.php); it was the
- * Security tab's Login sub-tab until then.
+ * Signal & Noise: the Login URL section. Painted on Settings > Security
+ * (inc/admin-forms/security-settings.php).
  *
  * Renders the custom-login-URL module status (active / dormant-conflict /
  * bypassed / constant-locked), the slug form (sn_action=save_login), and the
- * emergency-unlock docs. Extracted verbatim from inc/admin-page.php in v4.5.4.
+ * emergency-unlock docs.
  *
  * @package SignalNoiseTools
  */
@@ -17,10 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The module's state, read the way inc/login-hide.php decides it: its three
- * early returns, in its order (2026-10-12 audit: both surfaces checked only
- * the bypass and wps-hide-login, so a site on rename-wp-login read "Module
- * active", and every dormant state still offered the custom slug's URL,
- * which 404s while the module is off). `login_url` is the URL that works now.
+ * early returns, in its order. `login_url` is the URL that works now: the
+ * custom slug's while the module is active, core's in every dormant state.
  *
  * @return array{state:string,slug:string,locked:bool,login_url:string}
  */
@@ -34,8 +31,8 @@ function sn_login_module_state() {
 	} elseif ( $genuine( 'rename-wp-login/rename-wp-login.php' ) ) {
 		$state = 'rename-wp-login';
 	}
-	// The constant first, as sn_login_get_slug() reads it: that function is
-	// not declared when login-hide.php stood down.
+	// The constant first, as sn_login_get_slug() reads it. A suite that loads
+	// this form without inc/login-hide.php reads the saved setting.
 	if ( defined( 'SN_LOGIN_SLUG' ) && SN_LOGIN_SLUG ) {
 		$slug = trim( (string) SN_LOGIN_SLUG, '/' );
 	} else {

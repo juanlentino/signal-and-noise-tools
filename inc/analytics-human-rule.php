@@ -409,7 +409,7 @@ function sn_analytics_rollup_window_exprs( $days, $tz = '' ) {
 	// "views today" measured in the same zone — instead of a UTC day that rolls
 	// mid-evening for western zones (the 8pm-ET reset). AE's formatDateTime() and
 	// toStartOfInterval() take an optional timezone arg (added 2025-11-12). The zone
-	// is charset-guarded before interpolation as defence in depth; the caller already
+	// is charset-guarded before interpolation as defense in depth; the caller already
 	// validates it via sn_analytics_site_tz_name(). Empty/invalid → the UTC path.
 	$tz      = ( '' !== $tz && preg_match( '#^[A-Za-z0-9_/+-]+$#', (string) $tz ) ) ? (string) $tz : '';
 	$day_col = '' !== $tz

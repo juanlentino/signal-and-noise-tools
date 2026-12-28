@@ -4,7 +4,7 @@
  *
  * One readonly ability over inc/corpus-integrity-scan.php. Mirrors the
  * pattern-adoption-scan registration (its structural sibling) — scan only,
- * deliberately: every finding is a judgement call the owner reviews, and
+ * deliberately: every finding is a judgment call the owner reviews, and
  * the correction path for a published Note is a signed supersede, so there
  * is no auto-apply surface here by design.
  *
@@ -41,7 +41,7 @@ add_action( 'wp_abilities_api_init', function() {
 						'splice_artifact'        => array( 'type' => 'integer' ),
 						'date_coherence'         => array( 'type' => 'integer' ),
 						'posts_affected'         => array( 'type' => 'integer' ),
-						'corrections'            => array( 'type' => 'integer' ), // v13.110.2: dated correction notices seen (the convention, practised — never a candidate).
+						'corrections'            => array( 'type' => 'integer' ), // Dated correction notices seen (the convention, practiced; never a candidate).
 					),
 				),
 				'scanned_at' => array( 'type' => 'integer' ),

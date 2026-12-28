@@ -2,9 +2,8 @@
 /**
  * S&N Dashboard, Monitoring > Health: the check card and its finding rows.
  *
- * Split out of monitoring-health-parts.php to keep that file under the house
- * line cap. Every function here is prefixed `health_` (unique across leaves,
- * per the port brief).
+ * Every function here is prefixed `health_` (unique across leaves, per the
+ * port brief).
  *
  * 17.9.0 (#1624): an `<os-table>`. It could not be one while the component
  * took cells as JSON only: the per-finding Suggest button could neither be

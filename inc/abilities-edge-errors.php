@@ -7,7 +7,7 @@
  * reading as `errors_5xx`: that section is RULED LOCAL (it describes the
  * perimeter: token, firewall, WAF rules), and a remote twin must copy its
  * admin schema byte-identically, so it cannot be narrowed to the one field a
- * phone needs. A 5xx is our own failure, not a description of the defences,
+ * phone needs. A 5xx is our own failure, not a description of the defenses,
  * so it earns a section, and a twin, of its own. Both read
  * sn_edge_errors_reading(), so the two surfaces cannot disagree.
  *

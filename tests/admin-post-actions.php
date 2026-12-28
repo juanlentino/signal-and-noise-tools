@@ -119,9 +119,9 @@ require_once __DIR__ . '/../inc/publish-window-settings.php'; // sn_handle_analy
 // bodies that live in inc/schedule-admin.php (kept there to keep the subsystem
 // cohesive). Require it so the map's "every handler is callable" assertion can
 // resolve them, the same pattern as requiring admin-post-actions.php above for
-// its own handlers. The file registers no hooks at load and guards its
-// sn_schedule_* dependencies with function_exists, so requiring it in isolation
-// is safe.
+// its own handlers. The file registers no hooks at load and calls its
+// sn_schedule_* dependencies only when a handler or a renderer runs, so
+// requiring it in isolation is safe.
 require_once __DIR__ . '/../inc/schedule-admin.php';
 // v8.10.0 Redirects arc: the redirect_* map entries point at handler bodies in
 // inc/redirects-admin.php (same subsystem-cohesion pattern as schedule-admin

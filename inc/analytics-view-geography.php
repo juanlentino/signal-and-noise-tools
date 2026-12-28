@@ -1,10 +1,9 @@
 <?php
 /**
- * Signal & Noise Tools — Analytics view: Geography (v8.5.0 extraction).
+ * Signal & Noise Tools: the Geography analytics view.
  *
  * Choropleth + countries split, then the tile grid (cities, regions,
- * networks, edge locations, time zones). Moved verbatim from the
- * dispatcher's switch (inc/analytics-admin.php).
+ * networks, edge locations, time zones).
  *
  * @package SignalNoiseTools
  * @since 8.5.0

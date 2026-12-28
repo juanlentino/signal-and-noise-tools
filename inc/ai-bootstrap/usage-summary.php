@@ -2,15 +2,14 @@
 /**
  * Signal & Noise — AI bootstrap: the aggregated usage readout.
  *
- * Split out of inc/ai-bootstrap.php in v12.21.4, which had grown to 1,054
- * lines. Nothing about behaviour changed.
+ * Loaded by inc/ai-bootstrap.php.
  *
  * This layer has no registry and no dispatch map — other modules call these
  * functions DIRECTLY, so the public surface is the contract.
  * tests/ai-bootstrap-surface-coverage.php pins the layer's declaration count,
  * the SN_AI_* constants, the two load-time route registrations, and the single
  * admin_enqueue_scripts hook, so a symbol lost in a move is a build failure
- * rather than a silent behaviour change.
+ * rather than a silent behavior change.
  *
  * Provides: snt_ai_usage_summary()
  *

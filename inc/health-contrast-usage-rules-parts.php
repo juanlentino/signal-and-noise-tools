@@ -2,9 +2,8 @@
 /**
  * Signal & Noise: contrast usage scan, the CSS reading (the at-rule spans, the print-only test, the rule parser, the color reader).
  *
- * Split from inc/health-contrast-usage.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/health-contrast-usage.php. The file header there describes
+ * the module.
  *
  * @package SignalNoiseTools
  */
@@ -78,7 +77,7 @@ function sn_health_contrast_usage_at_spans( $css ) {
 /**
  * Is this at-rule prelude PRINT-ONLY?
  *
- * This tier measures what a reader meets ON SCREEN. A print colour scored
+ * This tier measures what a reader meets ON SCREEN. A print color scored
  * against a screen surface is a failure nobody can encounter — demonstrated:
  * `@media print{.card{color:#cccccc}}` over a white card reads 1.61:1 and would
  * have been reported.
@@ -152,12 +151,12 @@ function sn_health_contrast_usage_rules( $css ) {
 }
 
 /**
- * Read one colour declaration as either a token slug or a literal hex.
+ * Read one color declaration as either a token slug or a literal hex.
  *
  * Returns array{kind:'token'|'literal', value:string} or null when the value
  * is not scoreable — `transparent`, `inherit`, `currentColor`, `color-mix()`
- * and friends. Skipping those is not laziness: a component whose colour is
- * `currentColor` has no colour of its own to score, and guessing one is how a
+ * and friends. Skipping those is not laziness: a component whose color is
+ * `currentColor` has no color of its own to score, and guessing one is how a
  * report starts inventing defects.
  *
  * @param string $body     Declaration block.
@@ -175,7 +174,7 @@ function sn_health_contrast_usage_read_color( $body, $property ) {
 	//
 	// The TOKEN wins, always. Every sheet sn_health_contrast_usage_sources()
 	// reads loads in theme context, where the presets ARE defined, so the
-	// fallback is the branch no reader takes — scoring it would report a colour
+	// fallback is the branch no reader takes: scoring it would report a color
 	// nobody sees. `[^;]*` is bounded by the declaration separator so the match
 	// can never run into the next declaration, and it backtracks correctly over
 	// a nested `var()` in the fallback.

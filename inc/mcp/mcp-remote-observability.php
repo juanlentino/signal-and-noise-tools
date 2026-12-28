@@ -237,7 +237,7 @@ function sn_mcp_remote_log_apply( $outcome, $slug = '' ) {
  * Add to one day's counter, creating the bucket if needed.
  *
  * Separated so the flush path can add several counts to a bucket without
- * repeating the initialisation, and so neither path can drift from the other.
+ * repeating the initialization, and so neither path can drift from the other.
  *
  * @param array  $blob
  * @param string $day     'Y-m-d'.
@@ -386,7 +386,7 @@ function sn_mcp_remote_pending_fold( $blob, $pending ) {
  * Best-effort under concurrency: read-modify-write races on the transient can
  * lose or duplicate a handful of counts; acceptable for a diagnostic counter.
  *
- * This function must never throw and must never alter the caller's behaviour.
+ * This function must never throw and must never alter the caller's behavior.
  *
  * @param string $outcome One of SN_MCP_REMOTE_OUTCOMES.
  * @param string $slug    The requested slug, or ''.

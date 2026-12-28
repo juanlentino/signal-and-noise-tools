@@ -3,9 +3,7 @@
  * Signal & Noise Tools: SEO, the head emission (the canonical, what core's
  * robots meta and canonical are fed, the description tag, the document title).
  *
- * Split from inc/seo.php (house line cap, 2026-10-14). The file header there
- * describes the module. Loaded by require_once at the end of that file, in the
- * order the code always ran.
+ * Loaded by inc/seo.php. The file header there describes the module.
  *
  * Wave 2 (2026-10-24): core prints the robots meta (wp_robots(), wp_head:1)
  * and the singular canonical (rel_canonical(), wp_head:10) again. The plugin

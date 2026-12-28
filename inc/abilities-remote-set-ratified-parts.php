@@ -2,10 +2,8 @@
 /**
  * Signal & Noise Tools: the remote set, the three ratified twins (v13.52.0).
  *
- * Split from inc/abilities-remote-set.php (house line cap, 2026-10-13); a pure
- * move, no code changed. The file header there carries the isolation rules every
- * twin here follows. Loaded by require_once at the end of that file, in the
- * order the registrations always ran.
+ * Loaded by inc/abilities-remote-set.php. The file header there carries the
+ * isolation rules every twin here follows.
  *
  * @package SignalNoiseTools
  */

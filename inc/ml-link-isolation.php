@@ -6,7 +6,7 @@
  * points (snt_ml_link_target_path()) and the links in and out of every post
  * (snt_ml_link_graph()). inc/ml-link-graph-paths.php reads it by path.
  *
- * Related but different neighbours, so nobody rebuilds one of these by accident:
+ * Related but different neighbors, so nobody rebuilds one of these by accident:
  *   - link-candidates  suggests links to ADD from one post (outbound, per-post).
  *   - unlinked_mentions finds one note naming another without linking it (pairs).
  *   - this            counts the links that exist, across the WHOLE graph.

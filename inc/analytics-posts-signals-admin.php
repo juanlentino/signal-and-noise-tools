@@ -332,7 +332,7 @@ function sn_posts_td_anchor( array $r ) {
 	return sn_posts_td( sn_posts_pill( $label, 'muted', __( 'Signer key not recorded on the local chain', 'signal-and-noise-tools' ) ), (string) $a['block'] );
 }
 
-/** @internal Related: count of kernel neighbours, top score as the title. */
+/** @internal Related: count of kernel neighbors, top score as the title. */
 function sn_posts_td_related( array $r ) {
 	$f = $r['related'];
 	if ( null === $f['value'] ) {

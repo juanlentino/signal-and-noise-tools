@@ -8,7 +8,7 @@
  * build ranks by shared words.
  *
  * WHY THERE IS NO VECTORIZE, despite the ticket naming it. Vectorize is an
- * APPROXIMATE nearest-neighbour index for large vector sets. The corpus is 55
+ * APPROXIMATE nearest-neighbor index for large vector sets. The corpus is 55
  * notes: exact cosine over 55 vectors is microseconds in PHP, and the whole set
  * is under a megabyte of post meta. Adding Vectorize would buy an index to keep
  * in sync, a new service dependency, and approximate answers where exact ones
@@ -112,7 +112,7 @@ function snt_ml_embed( $texts ) {
 /**
  * Cosine similarity between two vectors. PURE — no WP calls, like the kernel.
  *
- * Does NOT assume unit vectors. bge output is normalised in practice, but a
+ * Does NOT assume unit vectors. bge output is normalized in practice, but a
  * model swap that changed that would silently inflate every score, and the
  * denominator costs one pass.
  *
@@ -234,7 +234,7 @@ function snt_ml_vec_centroid( $vectors ) {
  *
  * WHY: on a corpus that is one argument restated, every vector shares a large
  * common component — the subject itself. Raw cosine therefore reports that a
- * note near the centre of that shared mass is the nearest neighbour of almost
+ * note near the center of that shared mass is the nearest neighbor of almost
  * everything, which is HUBNESS: measured live at 17 of 33 rows pairing with the
  * same note. Removing the common component leaves what actually distinguishes
  * one note from another, which is the question "related" is asking.

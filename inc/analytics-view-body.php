@@ -57,7 +57,7 @@ function snt_analytics_render_view_body( $view, $from, $to, $class, $granularity
 		case 'search':
 			// Takes NO range arguments on purpose: Search Console data is a stored
 			// rolling window, not a per-range query. Passing $from/$to would imply
-			// a filter this view cannot honour. inc/analytics-view-search.php
+			// a filter this view cannot honor. inc/analytics-view-search.php
 			snt_analytics_render_view_search();
 			break;
 

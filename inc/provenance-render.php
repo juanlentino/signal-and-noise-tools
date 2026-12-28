@@ -454,7 +454,7 @@ function sn_prov_render_panel( $post_id ) {
 		// escaped block link (sn_prov_block_link) or explicitly esc_html'd text.
 		if ( 'genesis' === $v['status'] ) {
 			// Founding-snapshot leaf: it's only verified once its root is on Bitcoin;
-			// then it shows the root's block, staying labelled "founding snapshot".
+			// then it shows the root's block, staying labeled "founding snapshot".
 			if ( $root_confirmed ) {
 				$meta = $root_block
 					? esc_html( 'founding snapshot' ) . ' · ' . sn_prov_block_meta( $root_block, $lead_href )

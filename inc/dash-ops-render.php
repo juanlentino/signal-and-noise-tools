@@ -2,9 +2,8 @@
 /**
  * Signal & Noise — the ops wall renderer (detail columns).
  *
- * Split out of inc/dash-console.php in v11.30.0: that file had grown past the
- * ~150-line ceiling this project holds itself to, and these renderers have no
- * dependency on the screen's composition.
+ * These renderers have no dependency on the screen's composition
+ * (inc/dash-console.php).
  *
  * @package SignalNoiseTools
  * @since 11.29.2

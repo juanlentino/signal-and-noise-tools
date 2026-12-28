@@ -19,8 +19,8 @@ const SN_DOOR_MASK = '/(login)';
 /**
  * Text with the custom sign-in address replaced. A longer name that only
  * starts the same way ("/<slug>-notes/") stays, as in sn_door_leak_contains().
- * The slug is read as sn_login_get_slug() reads it; that function is not
- * declared while inc/login-hide.php stands down.
+ * The slug is read here as sn_login_get_slug() reads it, so this file does not
+ * need inc/login-hide.php.
  *
  * @param string $text A path, or a stored value that ends in one.
  * @return string

@@ -1,8 +1,8 @@
 <?php
 /**
- * Signal & Noise app, the Attention composition: the item shape, the acknowledgements and the section descriptor.
+ * Signal & Noise app, the Attention composition: the item shape, the acknowledgments and the section descriptor.
  *
- * A pure move from parts/attention.php (house line cap, 2026-10-14), required at its end in source order.
+ * Loaded by parts/attention.php.
  *
  * @package SignalNoiseTools
  */
@@ -113,7 +113,7 @@ function attention_item( array $row, $offered = null ) {
 }
 
 /**
- * The acknowledgement store, sanitised on read.
+ * The acknowledgment store, sanitized on read.
  *
  * @return array<string,string> key => stamp.
  */
@@ -130,11 +130,11 @@ function attention_acks() {
 }
 
 /**
- * Record an acknowledgement, pruning keys the queue no longer holds so the
+ * Record an acknowledgment, pruning keys the queue no longer holds so the
  * store cannot grow past the queue's own size.
  *
- * @param string $key   Row key, sanitised.
- * @param string $stamp The row's stamp at acknowledgement ('' for an unstamped row).
+ * @param string $key   Row key, sanitized.
+ * @param string $stamp The row's stamp at acknowledgment ('' for an unstamped row).
  * @return void
  */
 function attention_ack( $key, $stamp ) {
@@ -151,7 +151,7 @@ function attention_ack( $key, $stamp ) {
 }
 
 /**
- * One row's key as the client will echo it back: kind + sanitised key.
+ * One row's key as the client will echo it back: kind + sanitized key.
  *
  * @param array<string,mixed> $row
  * @return string

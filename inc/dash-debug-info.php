@@ -3,7 +3,7 @@
  * Signal & Noise — Site Health debug information.
  *
  * Feeds the WordPress Site Health "Info" tab. Nothing here renders on the
- * Dashboard tab itself; it lived in that file only by history.
+ * Dashboard tab itself.
  *
  * @package SignalNoiseTools
  * @since 11.28.0

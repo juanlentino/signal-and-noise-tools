@@ -3,9 +3,8 @@
  * Signal & Noise Tools: provenance-admin.php, the section renderer, the
  * status label, the two notices and the system fieldset.
  *
- * Split from inc/provenance-admin.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/provenance-admin.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

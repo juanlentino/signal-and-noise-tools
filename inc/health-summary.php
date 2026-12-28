@@ -11,14 +11,14 @@
  *   - the Health-tab hero (inc/health-checks-admin.php),
  *   - the get-health-scan ability (inc/abilities-health.php).
  *
- * TIERS (v8.0.4). Most checks are FAULT checks: a check's `count` is a count of
- * this site's problems, and it feeds the finding/flagged alarm calculus. The
- * ADVISORY tier (sn_health_advisory_checks) is for counts that are real and
- * actionable but not this site's defect — external link rot is third-party
- * weather (a remote 500 self-clears when the host recovers), so it must not
- * flip the site off "all clear". Advisory checks are EXCLUDED from
- * finding_total/flagged_checks and counted separately in advisory_total. They
- * render on the worklist surface, not on the Health tab.
+ * TIERS. Most checks are FAULT checks: a check's `count` is a count of this
+ * site's problems, and it feeds the finding/flagged alarm calculus. The ADVISORY
+ * tier (sn_health_advisory_checks) is for counts that are real and actionable
+ * but not this site's defect: external link rot is third-party weather (a remote
+ * 500 clears itself when the host recovers), so it must not flip the site off
+ * "all clear". Advisory checks are EXCLUDED from finding_total/flagged_checks
+ * and counted separately in advisory_total. They render on the worklist surface,
+ * not on the Health tab.
  *
  * @package SignalNoiseTools
  * @since 7.0.0
@@ -29,23 +29,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Advisory-tier check keys (owner re-tier 2026-07-02): surfaced, never alarming.
+ * Advisory-tier check keys: surfaced, never alarming.
  *
  * @return string[]
  * @since 8.0.4
  */
 function sn_health_advisory_checks() {
-	// external_links stays ADVISORY, as it has since the 2026-07-02 re-tier.
-	// v11.13.2 briefly moved it to the defect tier on the theory that link rot
-	// is "wrong on the page today" — true, but it fails the second half of the
-	// Health test: a defect must be able to REACH ZERO and stay there, and the
-	// external web rots continuously and outside our control. An advisory that
-	// can never resolve is precisely what this tier is for. What changed is
-	// only WHERE it renders (the worklist surface), not what it is.
-	// tag_hygiene (v13.24.0): same reasoning — new tags keep arriving and a
-	// nudge that can re-open belongs in the advisory tier, not the fault tally.
-	// jev_tags (16.8.2): a tag a note should carry, or one attached for reach,
-	// as Jev reads it; re-opens as notes and tags arrive. Never a fault.
+	// A defect must be able to REACH ZERO and stay there. These cannot: the
+	// external web rots outside our control, and time, new notes and new tags
+	// keep re-opening the rest.
 	return array( 'external_links', 'link_opportunities', 'stale_posts_evergreen', 'tag_hygiene', 'jev_tags' );
 }
 
@@ -98,14 +90,13 @@ function sn_health_advisory_total( $scan ) {
 }
 
 /**
- * True when a check carries a REPORT payload — the report-only tier (v10.83.0).
+ * True when a check carries a REPORT payload: the report-only tier.
  *
  * A report-only check raises zero findings BY DESIGN and its whole output is
- * the `report` array (contrast_tokens is the first: an arithmetic pair table
- * plus the coverage sentence that says which tier it measured). The test is
- * STRUCTURAL, not a key allowlist, so the next report-only check gets a home
- * on the Health tab the moment it packs a report — the failure this tier was
- * introduced to fix was precisely that contrast_tokens had nowhere to render.
+ * the `report` array (contrast_tokens: an arithmetic pair table plus the
+ * coverage sentence that says which tier it measured). The test is STRUCTURAL,
+ * not a key allowlist, so a new report-only check is recognized the moment it
+ * packs a report.
  *
  * @param mixed $check One check envelope from a scan.
  * @return bool
@@ -138,13 +129,11 @@ function sn_health_report_checks( $scan ) {
 /**
  * The checks that genuinely PASSED: zero findings and no report payload.
  *
- * A report-only check has zero findings, so the raw `count === 0` split
- * counted it as passing and printed it as a green chip — the exact overclaim
- * inc/health-contrast-tokens.php warns about in its own docblock ("a clean
- * sweep here is not a clean site"). It is not a pass; it is a reading. Callers
- * pair this with sn_health_report_checks() and name the gap, rather than
- * shrinking the denominator: sn_health_check_total() still counts every check
- * the scan ran, so nothing downstream has to be re-derived.
+ * A report-only check also has zero findings, but it is a reading, not a pass
+ * ("a clean sweep here is not a clean site", inc/health-contrast-tokens.php).
+ * Callers pair this with sn_health_report_checks() and name the gap instead of
+ * shrinking the denominator: sn_health_check_total() counts every check on the
+ * health surface.
  *
  * @param array|null $scan A sn_health_last_scan() array (or null / non-array).
  * @return array<string,array> key => check envelope.
@@ -161,9 +150,8 @@ function sn_health_passing_checks( $scan ) {
 			continue;
 		}
 		// A check that could not run is not a passing check. This accessor feeds
-		// the "Checks passed N / M" card, the WP dashboard widget's numerator,
-		// AND the rendered list of passing checks — so leaving it here would
-		// have PRINTED a check that never executed under "passing".
+		// the "Checks passed N / M" card, the WP dashboard widget's numerator and
+		// the rendered list of passing checks.
 		if ( sn_health_check_is_skipped( $check ) ) {
 			continue;
 		}
@@ -178,8 +166,8 @@ function sn_health_passing_checks( $scan ) {
  * Is this check reporting that it could not run?
  *
  * One predicate, so the ordering rule (a skip only counts as a skip when the
- * check produced no findings — evidence outranks absence) lives in exactly one
- * place rather than being restated at each call site.
+ * check produced no findings: evidence outranks absence) lives in exactly one
+ * place.
  *
  * @since 11.33.0
  * @param array $check Packed check.
@@ -190,8 +178,8 @@ function sn_health_check_is_skipped( $check ) {
 		return false;
 	}
 	// array_key_exists, not isset: `skipped => null` is the producer SAYING the
-	// check ran, and a MISSING key is a scan cached before the field existed —
-	// both mean "ran", but for different reasons worth keeping distinguishable.
+	// check ran, a MISSING key is an older cached scan. Both mean "ran", for
+	// different reasons.
 	$reason = array_key_exists( 'skipped', $check ) ? $check['skipped'] : null;
 	return is_string( $reason ) && '' !== $reason && 0 === (int) ( $check['count'] ?? 0 );
 }
@@ -200,9 +188,8 @@ function sn_health_check_is_skipped( $check ) {
  * Why part of a check that DID produce findings was not judged, or ''.
  *
  * The other half of sn_health_check_is_skipped(): a check with findings and a
- * `skipped` reason ran partially (drift: some AI calls failed). That reason
- * used to reach no surface at all; the finding cards on both Health twins and
- * the MCP `flagged` rows now read it from here.
+ * `skipped` reason ran partially (drift: some AI calls failed). The finding
+ * cards on both Health twins and the MCP `flagged` rows read it from here.
  *
  * @param array $check Packed check.
  * @return string
@@ -242,13 +229,9 @@ function sn_health_skipped_checks( $scan ) {
 /**
  * A scan narrowed to one surface, for any readout that speaks about "health".
  *
- * v11.15.0. Filtering was applied per-consumer, and per-consumer meant missed
- * consumers: after v11.13.0 moved measurements and trust checks off the Health
- * surface, the desktop widget was fixed but the S&N Dashboard card, the WP
- * Site Health widget and the MCP ability all still counted the whole envelope.
- * They kept reporting `ledger_ci` as a Health finding while the Health tab —
- * correctly — did not. Every surface that says "health" now narrows the same
- * way, through here.
+ * Every surface that says "health" narrows the same way, through here, so the
+ * Health tab, the Dashboard card, the widgets and the MCP ability count the same
+ * checks.
  *
  * The scan itself is never mutated: callers get a copy, and the full envelope
  * stays available for anything that genuinely wants every check.
@@ -266,65 +249,37 @@ function sn_health_scan_for_surface( $scan, $surface = 'health' ) {
 }
 
 /**
- * WHY THE ACCESSORS BELOW NARROW THEMSELVES (v11.16.1).
- *
- * v11.13.0 moved measurements, trust checks and worklists off the Health
- * surface, and every readout that says "health" had to follow. That was done
- * caller by caller — and caller by caller is precisely how callers get missed.
- * It took three passes: the desktop widget, then the Dashboard card + Site
- * Health widget + MCP ability, and the Dashboard's own attention strip STILL
- * said "1 health finding" beside a card reading "0 findings · all clear". Two
- * readouts, one page, opposite answers. Five more consumers were still
- * unscoped: the attention strip, the desktop attention badge, the run-scan
- * ability, the morning brief, and the post-scan notice.
- *
- * So the scoping moved INTO the accessors. "How many findings" now means
- * "health findings" wherever it is asked, and a new consumer is correct
- * without having to know this history. Anything that genuinely wants the whole
- * envelope reads $scan['checks'] directly — sn_health_run_scan() still returns
- * every check and the MCP envelope is unchanged.
+ * THE COUNTING ACCESSORS NARROW THEMSELVES. "How many findings" means "health
+ * findings" wherever it is asked, so a new consumer is correct without scoping
+ * the scan first. The two exceptions count wherever a check renders:
+ * sn_health_advisory_total() and sn_health_report_checks(). Anything that wants
+ * the whole envelope reads $scan['checks'] directly.
  *
  * Narrowing is idempotent, so a caller that already scoped (the Health tab)
  * loses nothing by passing a scoped scan in.
  */
 
 /**
- * The COMPLETE partition of a scan's checks, in one place.
+ * The COMPLETE partition of the health surface's checks, in one place.
  *
- * WHY THIS EXISTS: the Health tab showed "17 / 21 passed · 2 report-only checks
- * not counted", which invites the reader to conclude 21-17-2 = two failures. In
- * fact only ONE was a finding; the other was `link_opportunities`, an ADVISORY —
- * a tier the same page describes as "surfaced, never alarming… a clean site can
- * carry them indefinitely". The fraction silently demoted an advisory into the
- * defect bucket, and that gap is most of the "Health feels unreliable" problem.
- *
- * v10.83.0 already fixed exactly this shape for the report-only tier by naming
- * it in a meta line. The bug was that the fix was specific to one tier instead
- * of general, so the NEXT tier to leave the numerator re-opened the hole —
- * which `stale_posts_evergreen` (v11.12.0) would have done the moment it
- * carried a row.
- *
- * The buckets are mutually exclusive and MUST sum to the total. That invariant
- * is asserted in tests/health-tally-partition.php: a future tier that forgets to
- * declare itself fails the suite instead of quietly vanishing from the tally.
+ * "17 / 21 passed" invites the reader to take the difference for failures, so
+ * every check outside the numerator is named by its tier. The buckets are
+ * mutually exclusive and MUST sum to the total, so a new tier has to be counted
+ * here. tests/health-skipped-checks.php asserts the sum.
  *
  * Precedence matches sn_health_passing_checks(): a report is a report first.
  *
  * @param array|null $scan
- * @return array{passed:int,findings:int,advisories:int,reports:int,total:int}
+ * @return array{passed:int,findings:int,advisories:int,reports:int,skipped:int,total:int}
  */
 function sn_health_check_partition( $scan ) {
 	$out = array( 'passed' => 0, 'findings' => 0, 'advisories' => 0, 'reports' => 0, 'skipped' => 0, 'total' => 0 );
 	if ( ! is_array( $scan ) ) {
 		return $out;
 	}
-	// v11.16.2: scope, like every sibling accessor. This partition feeds
-	// sn_health_passed_meta(), whose whole contract is that
-	// `passed + (what it names) === total`. Once the displayed total narrowed to
-	// the health surface, an unscoped partition named buckets that were not in
-	// the denominator and the arithmetic stopped closing. Same argument v11.16.1
-	// made for advisories: a relocated check is named by the tab's "Also
-	// scanned, shown elsewhere" block, never by the hero that no longer counts it.
+	// Scoped like the total it explains: sn_health_passed_meta() promises that
+	// `passed + (what it names) === total`. A check that renders on another
+	// surface is named by the tab's "Also scanned, shown elsewhere" block.
 	$scan          = sn_health_scan_for_surface( $scan );
 	$advisory_keys = sn_health_advisory_checks();
 	foreach ( (array) ( $scan['checks'] ?? array() ) as $key => $check ) {
@@ -333,19 +288,12 @@ function sn_health_check_partition( $scan ) {
 			++$out['reports'];
 			continue;
 		}
-		// v11.33.0: a check that COULD NOT RUN is not a check that passed.
-		// This is tested BEFORE the zero-count branch below, which is the whole
-		// fix — a skipped check has zero findings, so it used to fall straight
-		// into `passed` and the tab reported 7/7 while three of the seven had
-		// not run. Ordered after the count test would restore the bug exactly.
+		// Tested BEFORE the zero-count branch below: a skipped check also has
+		// zero findings, and after that branch it would count as passed.
 		//
 		// EVIDENCE OUTRANKS ABSENCE: a check that bailed out but had already
-		// found something is filed under its findings, not here. Reporting a
-		// live defect as "skipped" would discard it, which is worse than
-		// over-reporting a partial scan.
-		//
-		// array_key_exists, not isset: `skipped => null` is the producer SAYING
-		// the check ran, and isset() cannot tell that from a missing key.
+		// found something is filed under its findings. Reporting a live defect as
+		// "skipped" would discard it.
 		if ( sn_health_check_is_skipped( $check ) ) {
 			++$out['skipped'];
 			continue;
@@ -367,11 +315,9 @@ function sn_health_check_partition( $scan ) {
 /**
  * The one-line accounting for everything that is NOT in the passed numerator.
  *
- * Returns '' when every check passed — there is nothing to explain. Otherwise
- * it names each bucket, so `passed + (what this line lists) === total` always
- * closes on screen. Counts CHECKS, never items: `link_opportunities` is one
- * advisory-carrying check whatever its 18 rows say, and conflating the two is
- * how "18 advisories" started reading like eighteen missing checks.
+ * Returns '' when every check passed. Otherwise it names each bucket, so
+ * `passed + (what this line lists) === total` always closes on screen. Counts
+ * CHECKS, never items: a check with 18 findings is one check with findings.
  *
  * @param array|null $scan
  * @return string
@@ -400,12 +346,11 @@ function sn_health_passed_meta( $scan ) {
 }
 
 /**
- * Total number of checks in a scan (regardless of findings). Lets a surface show
- * a reassuring "M checks passed" (all-clear) or "F of M checks flagged" without
- * re-deriving the denominator inline. Single source of truth, like its siblings.
+ * Total number of checks on the health surface (regardless of findings): the
+ * denominator for "M checks passed" (all clear) and "F of M checks flagged".
  *
  * @param array|null $scan A sn_health_last_scan() array (or null / non-array).
- * @return int Count of every check the scan ran (0 when there is no scan).
+ * @return int Count of every health-surface check the scan ran (0 when there is no scan).
  * @since 7.1.0
  */
 function sn_health_check_total( $scan ) {
@@ -450,9 +395,7 @@ function sn_health_flagged_checks( $scan ) {
 /**
  * Humanize a scan-elapsed value: sub-second stays milliseconds ("412ms"),
  * one second and up reads as seconds with one decimal ("22.2s"). Shared by
- * the Health hero and the Insights rail status box
- * (relocated here from inc/health-checks-admin.php in v8.0.4 when Insights
- * adopted it — the v8.0.1 fix had only covered the Health hero).
+ * the Health hero and the Insights rail status box.
  *
  * @param int $ms Elapsed milliseconds.
  * @return string

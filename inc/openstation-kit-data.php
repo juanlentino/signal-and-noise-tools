@@ -214,7 +214,7 @@ function snt_kit_list( array $rows, array $opts = array() ) {
  * row `display: contents` so its `<dt>`/`<dd>` belong to it), so screen
  * readers read the same thing. The label is the row's `label` attribute; the
  * value stays in the light DOM inside `.snt-kv__v`, which is the hook the
- * tone colour, the inline-code wrap and the provenance leaf's rules read.
+ * tone color, the inline-code wrap and the provenance leaf's rules read.
  * `<os-facts>` has no tone of its own (no upstream painter used one), so the
  * tone rides the value span exactly as it rode the `<dd>`.
  *

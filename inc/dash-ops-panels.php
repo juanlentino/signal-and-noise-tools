@@ -109,9 +109,9 @@ function sn_dash_ops_panels( array $data ) {
 			function ( $row ) {
 				$row = is_array( $row ) ? $row : array();
 				return array(
-					// `value` — sn_analytics_top_sources() canonicalises the
-					// referrer into that key. `label`/`referrer` were invented
-					// by the first version of this file and rendered blank.
+					// `value`: sn_analytics_top_sources() canonicalizes the
+					// referrer into that key. Its rows have no `label` or
+					// `referrer` key; reading one renders blank.
 					'label' => (string) ( $row['value'] ?? '' ),
 					'value' => number_format_i18n( (int) ( $row['visits'] ?? 0 ) ),
 				);

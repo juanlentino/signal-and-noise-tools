@@ -15,11 +15,8 @@
  *      Rebuilt on `wp_after_insert_post` so edits update immediately.
  *
  * The theme's `inc/notes-index-helpers-display.php` reads the
- * `_sn_reading_time_minutes` post meta directly (stable contract: same meta
- * key as before the move).
- *
- * Moved from theme inc/reading-time.php in Phase 3 (2026-05-16). Function
- * names unchanged.
+ * `_sn_reading_time_minutes` post meta directly (stable contract: the key
+ * does not change).
  *
  * @package SignalNoiseTools
  * @since 1.3.0
@@ -102,7 +99,7 @@ add_action( 'wp_after_insert_post', function( $post_id, $post, $update, $post_be
  * Shortcode: [sn_reading_time] → "X min read".
  *
  * No-args form operates on the current post (the legacy pre-6.5.5
- * behaviour preserved unchanged). With `slug="path/to/page"` the
+ * behavior preserved unchanged). With `slug="path/to/page"` the
  * shortcode resolves a different post via `get_page_by_path()` and
  * reports its cached reading time — used by the /provenance pillar
  * index to surface the live read-time of each child long-form rather

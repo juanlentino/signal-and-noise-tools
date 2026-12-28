@@ -3,10 +3,8 @@
  * S&N Dashboard, Integrity > Reports: the contrast usage tier, mirroring the
  * classic `sn_health_render_contrast_usage()` (inc/health-render-contrast.php).
  *
- * In a file of its own (line cap) since 2026-10-11, when its
- * failing-pairings table came out of its fold (owner rule: no collapsible
- * sections): an open section, the headline as the finding, then a capped
- * ledger whose "+N more" line counts the cut.
+ * An open section, the headline as the finding, then a capped ledger whose
+ * "+N more" line counts the cut.
  *
  * @package SignalNoiseTools
  */

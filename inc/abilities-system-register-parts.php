@@ -3,9 +3,8 @@
  * Signal & Noise Tools: abilities-system.php, the wp_abilities_api_init
  * registrations.
  *
- * Split from inc/abilities-system.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/abilities-system.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

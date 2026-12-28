@@ -106,7 +106,7 @@ function sn_health_render_passing_section( $passing, $check_total, $report_count
  * Deliberately NOT styled as an error. A skipped check is a gap in evidence,
  * not a defect: the same principle health-check-ledger-ci.php words as "an
  * outage is a gap in evidence, not a red ledger". It renders in the neutral
- * register so the colour on this page keeps meaning "something is wrong".
+ * register so the color on this page keeps meaning "something is wrong".
  *
  * @since 11.33.0
  * @param array<string,array> $skipped From sn_health_skipped_checks().

@@ -1,6 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools — Notes provenance: WordPress ↔ Worker glue.
+ * Signal & Noise Tools: Notes provenance, WordPress ↔ Worker glue.
  *
  * Dispatches a signed webhook per commit, receives ed25519-verified
  * confirmations, and reconciles missed callbacks. No signing key lives here;
@@ -22,7 +22,7 @@ const SN_PROV_CONFIRM_TS_WINDOW = 600; // seconds a signed confirm ts may be off
  * Prefer a wp-config constant; fall back to an option. FOR SECRETS.
  *
  * wp-config.php is harder to tamper with than the database, so a secret should
- * take the constant first. That argument does NOT hold for values we publish —
+ * take the constant first. That argument does NOT hold for values we publish:
  * see sn_prov_public_config() below.
  */
 function sn_prov_config( $const, $option ) {
@@ -34,26 +34,23 @@ function sn_prov_config( $const, $option ) {
 
 /**
  * Prefer a USABLE option; fall back to the wp-config constant. FOR PUBLIC
- * VALUES — the signing key's public half, its id, its introduction date.
+ * VALUES: the signing key's public half, its id, its introduction date.
  *
- * WHY THE PRECEDENCE IS INVERTED HERE. Constant-first made these unwritable by
- * the plugin, so a rotation could not take effect until a human edited
- * wp-config.php — and the obvious instruction, "delete the line", resolves the
- * key to '' and 404s the site's published identity (fixed in v13.41.0, after
- * the panel had been giving exactly that advice). Inverting removes the edit,
- * and with it the footgun.
+ * WHY THE PRECEDENCE IS INVERTED HERE. Constant-first would make these
+ * unwritable by the plugin: a rotation could not take effect until a human
+ * edited wp-config.php, and deleting the line there resolves the key to '' and
+ * 404s the site's published identity.
  *
- * The security trade is deliberate and narrow. Constants beat options because
- * the database is easier to tamper with; that protects SECRETS. These are not
- * secrets — they are served at /.well-known/ for anyone to read — and a
- * substituted public key fails LOUDLY rather than silently: every existing
- * signature stops verifying and the ledger's key-pin check reds because the two
- * independent sources disagree. Compare a secret, where tampering is silent.
+ * The trade is deliberate and narrow. Constants beat options because the
+ * database is easier to tamper with; that protects SECRETS. These are not
+ * secrets (they are served at /.well-known/ for anyone to read), and a
+ * substituted public key fails LOUDLY: every existing signature stops verifying
+ * and the ledger's key-pin check reds because the two independent sources
+ * disagree. Tampering with a secret is silent.
  *
  * THE CONSTANT REMAINS THE FLOOR. An option only supersedes it when the option
  * is itself usable, which the optional $is_usable callback decides. A blank or
- * corrupt row must never take a published value to nothing — that is the very
- * outage this inversion exists to make impossible.
+ * corrupt row must never take a published value to nothing.
  *
  * @param string        $const     Constant name.
  * @param string        $option    Option name.
@@ -87,7 +84,7 @@ function sn_prov_worker_url() {
 	return sn_prov_config( 'SN_PROV_WORKER_URL', 'sn_prov_worker_url' );
 }
 function sn_prov_hmac_secret() {
-	// 15.2.0: the keyring fills an empty value (the site secret, when switched).
+	// The keyring fills an empty value (the site secret, when switched).
 	return (string) apply_filters( 'sn_prov_hmac_secret', sn_prov_config( 'SN_PROV_HMAC_SECRET', 'sn_prov_hmac_secret' ) );
 }
 function sn_prov_pubkey_b64() {
@@ -95,16 +92,16 @@ function sn_prov_pubkey_b64() {
 }
 
 /**
- * Shared outbound gate for every provenance probe + dispatcher (CMA LOW-1).
+ * Shared outbound gate for every provenance probe + dispatcher.
  *
  * Mirrors the sibling worker-version probe (inc/worker-version.php): an outbound
- * URL must be https, pass core URL validation, and resolve to a PUBLIC host — the
- * shared resolve-then-range-check catches the encoded-IP metadata bypasses a
- * literal string match misses. Fails CLOSED on an empty/malformed/internal URL.
+ * URL must be https, pass core URL validation, and resolve to a PUBLIC host. The
+ * shared resolve-then-range-check also catches encoded IPs, which a literal
+ * string match misses. Fails CLOSED on an empty/malformed/internal URL.
  * Callers still pass 'redirection' => 0 on the request itself: this gate only
  * sees the first hop, so redirection=0 is what stops a validated host bouncing to
  * an internal one. sn_ssrf_host_blocked() is function_exists-guarded because
- * ssrf-guard.php loads after this module — but at call time (a save or a cron
+ * ssrf-guard.php loads after this module; at call time (a save or a cron
  * event, long after every require) it is always present.
  *
  * @since 9.21.1
@@ -129,7 +126,7 @@ function sn_prov_url_allowed( $url ) {
 /**
  * POST an HMAC-signed webhook to the Worker for a new commit, then record the
  * returned signature + pending status on the chain entry. Silent on transport
- * failure — the reconcile cron (Task 5) catches up.
+ * failure: the reconcile cron catches up.
  *
  * @param int    $post_id
  * @param array  $commit
@@ -144,28 +141,18 @@ function sn_prov_dispatch( $post_id, $commit, $canonical ) {
 	if ( ! sn_prov_url_allowed( $url ) ) {
 		return; // outbound gate — never POST to a non-https / internal host.
 	}
-	// v10.84.0: the ledger path is built from `kind` by the Worker (>= v1.10.0).
-	// Absent means 'note' THERE too, so an older Worker keeps working — but a
-	// worker older than 1.10.0 REFUSES an unknown key, which is why this only
-	// ships after the deployed /_sn/version was confirmed.
+	// The Worker builds the ledger path from `kind` (Worker v1.10.0 and later; an
+	// older one refuses the key it does not know). An absent kind means 'note'
+	// there, so it is always sent.
 	//
-	// v12.6.5: '' IS NOT 'note'. sn_prov_subject_kind() returns '' for "this is
-	// not a provenance subject" — an unopted page, a post outside the notes
-	// category, a $post that would not load. That is the one honest non-answer,
-	// and the previous code coerced it into a confident directory choice.
-	//
-	// The ledger is append-only and Bitcoin-anchored: a record filed under the
-	// wrong root cannot be moved back. The Worker says so itself — it REFUSES an
-	// unrecognised kind rather than defaulting, because "silently filing a page
-	// under notes/ is the exact irreversible mistake this field exists to
-	// prevent". Coercing '' here defeated that refusal from the caller's side.
-	//
-	// It really happened: the About PAGE's v2 was filed to notes/ on 2026-08-19
-	// and the public ledger's coverage check has been red ever since, because a
-	// page can never earn a row in the notes index. The old reasoning — "dispatch
-	// is only ever reached for a real subject" — is false: sn_prov_reconcile_post()
-	// re-dispatches stored unanchored commits WITHOUT re-resolving the subject,
-	// so a page whose opt-in is not readable in that context resolved to ''.
+	// '' IS NOT 'note'. sn_prov_subject_kind() returns '' for "this is not a
+	// provenance subject": an unopted page, a post outside the notes category, a
+	// $post that would not load. The ledger is append-only and Bitcoin-anchored: a
+	// record filed under the wrong root cannot be moved back, and a page can never
+	// earn a row in the notes index. The Worker refuses an unrecognized kind for
+	// that reason, and a default here would defeat its refusal.
+	// sn_prov_reconcile_post() re-dispatches stored unanchored commits, so a
+	// subject can stop resolving between its record and this send.
 	//
 	// So: refuse. A missed dispatch is recoverable (the sweep retries, and this
 	// commit stays unanchored); a misfiled anchored record is not.
@@ -195,11 +182,10 @@ function sn_prov_dispatch( $post_id, $commit, $canonical ) {
 		'version'      => (int) $commit['version'],
 		'kind'         => $kind,
 	) );
-	// v11.10.0: mark BEFORE the POST, not after. A request whose response is
-	// lost still reached the Worker, which may already have signed and published
-	// this version — so a later save must never supersede it. Set afterwards, a
-	// dropped response would let the next save rewrite a version the ledger had
-	// already published under the same number with a different hash. Marking
+	// Mark BEFORE the POST, not after. A request whose response is lost still
+	// reached the Worker, which may already have signed and published this
+	// version, so a later save must never supersede it: it would rewrite a version
+	// the ledger has published under the same number with a different hash. Marking
 	// first costs at most a spare version; marking last risks contradicting a
 	// public record.
 	sn_prov_update_commit( (int) $post_id, (int) $commit['version'], array(
@@ -234,14 +220,12 @@ const SN_PROV_DISPATCH_ASYNC_HOOK = 'sn_prov_dispatch_async';
 
 /**
  * On a fresh commit, enqueue the Worker dispatch instead of POSTing synchronously
- * inside the editor save (CMA INFO-1). sn_prov_record() has already persisted the
- * commit as 'unanchored' before firing sn_prov_committed, so a near-term
- * single-event cron re-dispatches it through the SAME reconcile path the hourly
- * sweep uses — keeping a slow/unreachable Worker (a 15s POST timeout) off the
- * save's critical path. The hourly sn_prov_reconcile is the backstop; dedup by
- * post id coalesces rapid re-saves (reconcile catches every unanchored commit for
- * the post anyway). Registered for one arg — the async event re-reads the chain,
- * so it needs only the post id, not the commit/canonical.
+ * inside the editor save. sn_prov_record() has already persisted the commit as
+ * 'unanchored' before firing sn_prov_committed, so a single-event cron
+ * re-dispatches it through the SAME reconcile path the hourly sweep uses. That
+ * keeps a slow/unreachable Worker (a 15s POST timeout) off the save's critical
+ * path. The hourly sn_prov_reconcile is the backstop. Registered for one arg:
+ * the async event re-reads the chain, so it needs only the post id.
  *
  * @since 9.21.1
  * @param int $post_id
@@ -250,16 +234,10 @@ function sn_prov_enqueue_dispatch( $post_id ) {
 	$post_id = (int) $post_id;
 	$args    = array( $post_id );
 
-	// v11.10.0: DEBOUNCE, not dedupe. The old guard only skipped scheduling when
-	// an event was already pending, and the event was scheduled for time() — a
-	// window one page-load wide — so saves minutes apart each got their own
-	// version. Measured 2026-08-15: three saves in ten minutes minted v1, v2 and
-	// v3, all permanent and public.
-	//
-	// Now each save pushes the dispatch out again, so an editing pass signs once
-	// when it goes quiet. A revision tomorrow is still a new version, which is
-	// correct — the goal is to stop versions BLEEDING within one pass, not to
-	// have fewer of them.
+	// DEBOUNCE, not dedupe: each save pushes the dispatch out again, so an editing
+	// pass signs once when it goes quiet. Without that, saves minutes apart would
+	// each become a version, permanent and public. The point is one version per
+	// editing pass, not fewer versions: a revision tomorrow is still a new one.
 	$existing = wp_next_scheduled( SN_PROV_DISPATCH_ASYNC_HOOK, $args );
 	if ( $existing ) {
 		wp_unschedule_event( $existing, SN_PROV_DISPATCH_ASYNC_HOOK, $args );
@@ -269,7 +247,7 @@ function sn_prov_enqueue_dispatch( $post_id ) {
 }
 
 /**
- * Is a settle-window dispatch still pending for this post? (v11.10.0)
+ * Is a settle-window dispatch still pending for this post?
  *
  * The supersede gate's "still private" signal. Lives here because the hook
  * constant does.
@@ -286,7 +264,7 @@ add_action( SN_PROV_DISPATCH_ASYNC_HOOK, 'sn_prov_reconcile_post', 10, 1 );
 require_once __DIR__ . '/provenance-schedule.php'; // the record follows a Scheduled block.
 
 /**
- * Trigger the Worker's on-demand upgrade sweep (POST /sweep) — the hourly cron's
+ * Trigger the Worker's on-demand upgrade sweep (POST /sweep): the hourly cron's
  * work, run now. HMAC-signed with the SAME secret as sn_prov_dispatch() (the body
  * is signed, so no new secret), letting the admin flip Bitcoin-confirmed proofs
  * immediately from the Provenance panel instead of waiting for the top of the
@@ -422,9 +400,9 @@ function sn_prov_confirm_permission( $request ) {
  */
 function sn_prov_post_by_uid( $uid ) {
 	$ids = get_posts( array(
-		// v10.84.0: ONE uuid namespace across subject types — the ledger path
-		// carries the kind, so this resolver must span them all or a signed
-		// page's confirm callback would find nothing to attach itself to.
+		// ONE uuid namespace across subject types: the ledger path carries the
+		// kind, so this resolver must span them all or a signed page's confirm
+		// callback would find nothing to attach itself to.
 		'post_type'   => sn_prov_subject_post_types(),
 		'post_status' => 'publish',
 		'numberposts' => 1,
@@ -436,8 +414,9 @@ function sn_prov_post_by_uid( $uid ) {
 }
 
 /**
- * Apply a confirmation payload to the matching commit. Returns false if the
- * note or version is unknown.
+ * Apply a confirmation payload to the matching commit. Returns false when it
+ * wrote nothing: the note or version is unknown, the hash is another one, or
+ * the status is refused.
  *
  * @param string $uid
  * @param int    $version
@@ -451,18 +430,16 @@ function sn_prov_apply_confirmation( $uid, $version, array $data ) {
 	}
 
 	// Integrity belt: a confirm must never flip an entry whose hash doesn't
-	// match what's already on the chain — resolve + compare before mutating.
+	// match what's already on the chain: resolve + compare before mutating.
 	$current = '';
 	foreach ( sn_prov_get_chain( $post_id ) as $entry ) {
 		if ( (int) ( $entry['version'] ?? 0 ) !== (int) $version ) {
 			continue;
 		}
 		$current = (string) ( $entry['status'] ?? '' );
-		// v9.88.0: UNCONDITIONAL. The Worker signs ledger payloads and confirm
-		// callbacks with one key and no domain separation, and a signed ledger
-		// payload is PUBLISHED publicly — so a replayed one verifies here. A
-		// genuine callback always carries content_hash (sweep.mjs), so requiring
-		// it costs nothing and makes the published payload non-replayable.
+		// content_hash is REQUIRED, not optional. A genuine callback always
+		// carries it (sweep.mjs), and a signed ledger payload, which is public,
+		// must not pass for one.
 		if ( ! isset( $data['content_hash'] ) || ( $entry['content_hash'] ?? null ) !== $data['content_hash'] ) {
 			return false;
 		}
@@ -470,17 +447,16 @@ function sn_prov_apply_confirmation( $uid, $version, array $data ) {
 	}
 
 	// Whitelist status: never store an arbitrary caller-supplied string.
-	// v9.88.0: never DEFAULT to 'confirmed' — an absent status used to promote a
-	// pending commit to verified. Genuine callbacks always send one.
+	// An absent status is refused, never read as 'confirmed': genuine callbacks
+	// always send one.
 	$allowed_statuses = array( 'pending', 'confirmed', 'unanchored', 'genesis' );
 	$status           = (string) ( $data['status'] ?? '' );
 	if ( ! in_array( $status, $allowed_statuses, true ) ) {
 		return false;
 	}
-	// Monotonic (2026-10-16 audit): a Bitcoin confirmation is final, so a
-	// confirmed commit never moves back. Every confirm the Worker ever signed
-	// stays valid forever, and a replayed `pending` one would otherwise
-	// un-verify a note.
+	// Monotonic: a Bitcoin confirmation is final, so a confirmed commit never
+	// moves back. An earlier `pending` confirm sent again must not un-verify a
+	// note.
 	if ( 'confirmed' === $current && 'confirmed' !== $status ) {
 		return false;
 	}
@@ -503,7 +479,7 @@ function sn_prov_apply_confirmation( $uid, $version, array $data ) {
 	$written = sn_prov_update_commit( $post_id, (int) $version, $fields, $data['content_hash'] ?? null );
 	if ( $written && 'confirmed' === $status ) {
 		/**
-		 * Fires when a commit's anchor is Bitcoin-confirmed (15.11.0). The
+		 * Fires when a commit's anchor is Bitcoin-confirmed. The
 		 * Zenodo deposit hooks this: a record is minted only once the proof
 		 * it files is final.
 		 *
@@ -555,7 +531,7 @@ function sn_prov_confirm_handler( $request ) {
 	if ( ! sn_prov_confirm_ts_fresh( $data ) ) {
 		return new WP_Error( 'sn_prov_stale', 'Confirmation timestamp is outside the accepted window.', array( 'status' => 403 ) );
 	}
-	// Genesis is a sentinel, not a Note post — apply its confirmation to the
+	// Genesis is a sentinel, not a Note post: apply its confirmation to the
 	// persisted genesis option directly. Routing it through
 	// sn_prov_apply_confirmation() (which resolves a post by uid) would drop it,
 	// leaving the option stuck 'pending' forever.
@@ -607,25 +583,20 @@ function sn_prov_reconcile_post( $post_id ) {
 }
 
 /**
- * A `pending` commit: ask the LEDGER, the authoritative record. (v14.4.2)
+ * A `pending` commit: ask the LEDGER, the authoritative record.
  *
  * `pending` means the Worker accepted the dispatch and the OpenTimestamps
  * proof was in flight. The Worker's hourly sweep flips the ledger record to
- * confirmed and posts a signed confirm callback here — and if that callback
- * is lost or refused, the Worker drops its pending row (its v1.8.2 rule: a
- * definitive rejection would reject identically every hour). From then on
- * nothing on either side heals the row: the Worker has nothing pending, and
- * this reconcile only re-dispatched `unanchored`. Measured on 2026-09-13:
- * note 2584 v1 pending in WordPress for thirteen days while the public
- * ledger had it confirmed at Bitcoin block 964812, same hash.
+ * confirmed and posts a signed confirm callback here. If that callback is lost
+ * or refused, the Worker drops its pending row (a definitive rejection would
+ * reject identically every hour), so only this read can heal the row.
  *
- * So: read the record the whole verification story already trusts. If it
- * says confirmed with a matching hash, apply it through the SAME gate the
- * callback uses (sn_prov_apply_confirmation: hash must match, status
- * allowlisted). Anything else — 404, outage, a record still pending, a
- * hash that differs — changes nothing: absence of evidence is not a
- * confirmation. A pending commit costs one GET per reconcile pass and
- * pending commits are rare, so no age gate.
+ * If the record says confirmed with a matching hash, apply it through the SAME
+ * gate the callback uses (sn_prov_apply_confirmation: hash must match, status
+ * allowlisted). Anything else (404, outage, a record still pending, a hash that
+ * differs) changes nothing: absence of evidence is not a confirmation. A pending
+ * commit costs one GET per reconcile pass and pending commits are rare, so no
+ * age gate.
  *
  * @since 14.4.2
  * @param int                 $post_id
@@ -657,15 +628,16 @@ function sn_prov_reconcile_pending( $post_id, array $commit ) {
 }
 
 /**
- * Cron sweep: reconcile every Note that still has an unanchored commit.
+ * Cron sweep: reconcile every published subject that has a ledger id, except
+ * one whose newest version is still in its settle window.
  */
 function sn_prov_reconcile_sweep() {
 	$page       = 1;
 	$batch_size = 50;
 	do {
 		$ids = get_posts( array(
-			// v10.84.0: same widening as the UID resolver — a sweep that walked
-			// only posts would leave a signed page unanchored forever.
+			// The same span as the UID resolver: a sweep that walked only posts
+			// would leave a signed page unanchored forever.
 			'post_type'      => sn_prov_subject_post_types(),
 			'post_status'    => 'publish',
 			'posts_per_page' => $batch_size,

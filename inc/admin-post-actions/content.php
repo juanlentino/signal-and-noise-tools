@@ -1,12 +1,9 @@
 <?php
 /**
- * Signal & Noise — admin POST handlers: editable content surfaces: Now, Uses, Resume, and their row/text helpers.
+ * Signal & Noise: admin POST handlers for the editable content surfaces: Now, Uses, Resume, and their row/text helpers.
  *
- * Split out of inc/admin-post-actions.php in v12.21.2, which had grown to
- * 1,682 lines. Nothing about the
- * contract changed: each handler is still fn( array $post ): string returning
- * a ?sn_flash=… code, and sn_admin_post_handlers() in inc/admin-post-handler.php
- * still reaches it BY NAME, which is why the move is invisible to dispatch.
+ * Each handler is fn( array $post ): string returning a ?sn_flash=… code, and
+ * sn_admin_post_handlers() in inc/admin-post-handler.php reaches it BY NAME.
  *
  * Actions served: now_save, uses_save, resume_pdf_generate (the resume editor saves drafts: admin-post-actions/resume-draft.php)
  *
@@ -19,16 +16,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * v8.0.1: dispatch a targeted CF edge purge for a virtual content route.
+ * Dispatch a targeted CF edge purge for a content route.
  *
- * The /now + /uses editors persist the option, but the live HTML is edge-cached
- * (Cache Everything) — logged-out visitors kept the stale page until TTL while
- * the owner, riding the logged-in cache bypass, saw fresh content. Purge both
- * slash variants: the theme's route matcher accepts /now and /now/, so either
- * form may sit in the edge cache. Fire-and-forget via sn_cf_purge_urls, which
- * already no-ops when Cloudflare is unconfigured. The function_exists guard
- * covers isolated test bootstraps that load this module without
- * inc/cloudflare-purge.php.
+ * The live HTML of /now + /uses is edge-cached (Cache Everything), so without a
+ * purge logged-out visitors keep the stale page until TTL while the owner,
+ * riding the logged-in cache bypass, sees fresh content. Purge both slash
+ * variants: /now and /now/ both answer, so either form may sit in the edge
+ * cache. Fire-and-forget via sn_cf_purge_urls, which no-ops when Cloudflare is
+ * unconfigured. The function_exists guard covers isolated test bootstraps that
+ * load this module without inc/cloudflare-purge.php.
  *
  * @param string $path Route path, e.g. '/now' or '/about/uses'.
  * @return bool Whether a purge request was dispatched.
@@ -42,12 +38,12 @@ function sn_content_route_purge( $path ) {
 }
 
 /**
- * v10.41.0: one structured field → one clean text token. Unslash-then-sanitize
- * (update_option does NOT unslash — the apostrophe-backslash trap), then
- * collapse any embedded line break: in the `## Label` document every value is
- * one LINE, and a leaked newline would split an item or forge a header.
- * sanitize_text_field collapses breaks in real WP already — the explicit
- * \R pass keeps the guarantee independent of that implementation detail.
+ * One structured field → one clean text token. Unslash-then-sanitize
+ * (update_option does NOT unslash, so a slashed apostrophe would be stored),
+ * then collapse any embedded line break: in the `## Label` document every value
+ * is one LINE, and a leaked newline would split an item or forge a header.
+ * sanitize_text_field collapses breaks in real WP already; the explicit \R pass
+ * keeps the guarantee independent of that implementation detail.
  *
  * @param mixed $value Posted (slashed) scalar.
  * @return string
@@ -58,18 +54,17 @@ function sn_content_row_field( $value ) {
 }
 
 /**
- * v10.41.0: serialize the Now form's posted group rows back into the
- * canonical `## Label` / `- item` document (the stored format is unchanged —
- * it just became an internal detail nobody types).
+ * Serialize the Now form's posted group rows back into the canonical
+ * `## Label` / `- item` document. The stored format is an internal detail
+ * nobody types.
  *
  * Discipline mirrors the parser's:
  *   - fully blank rows are pruned (never refused);
  *   - items under a BLANK label refuse the whole save (null): in text form
  *     they would silently merge into the previous section or vanish;
- *   - a label with NO items refuses too (review-caught, v10.41.0): emitted
- *     bare beside a valid group the document still parses, the flash says
- *     saved — and the parser drops the bare header, so the section the owner
- *     just typed silently vanishes. Refused, never mis-filed;
+ *   - a label with NO items refuses too: emitted bare beside a valid group the
+ *     document still parses, but the parser drops the bare header, so the
+ *     section the owner just typed would vanish behind a "saved";
  *   - every item gets the `- ` prefix, which shields `#`-leading items from
  *     the header regex on the next parse.
  *
@@ -91,12 +86,12 @@ function sn_now_rows_to_text( $groups ) {
 		}
 		if ( '' === $label ) {
 			if ( ! empty( $items ) ) {
-				return null; // Orphan items — refuse rather than mis-file them.
+				return null; // Orphan items: refuse rather than mis-file them.
 			}
-			continue; // Fully blank row — pruned.
+			continue; // Fully blank row: pruned.
 		}
 		if ( empty( $items ) ) {
-			return null; // Label with no items — the parser would drop it silently.
+			return null; // Label with no items: the parser would drop it silently.
 		}
 		$out[] = '## ' . $label;
 		foreach ( $items as $line ) {
@@ -108,12 +103,12 @@ function sn_now_rows_to_text( $groups ) {
 }
 
 /**
- * v10.41.0: serialize the Uses form's posted group rows (name/note pairs)
- * back into the canonical `## Label` / `- name | note` document.
+ * Serialize the Uses form's posted group rows (name/note pairs) back into the
+ * canonical `## Label` / `- name | note` document.
  *
  * Same discipline as sn_now_rows_to_text, plus the pipe rule: `|` is the
- * FORMAT's name/note separator, so it is stripped from names (a piped name
- * cannot round-trip — the parser would split at it) and preserved in notes
+ * FORMAT's name/note separator, so it is removed from names (a piped name
+ * cannot round-trip: the parser would split at it) and preserved in notes
  * (the parser splits on the FIRST pipe only). A note with no name is refused
  * (null): the parser drops name-less lines, so a silent save would lose it.
  *
@@ -132,7 +127,7 @@ function sn_uses_rows_to_text( $groups ) {
 			$name = trim( str_replace( '|', '', sn_content_row_field( $item['name'] ?? '' ) ) );
 			$note = sn_content_row_field( $item['note'] ?? '' );
 			if ( '' === $name && '' === $note ) {
-				continue; // Blank pair — pruned.
+				continue; // Blank pair: pruned.
 			}
 			if ( '' === $name ) {
 				return null; // Note without a name cannot survive the format.
@@ -141,12 +136,12 @@ function sn_uses_rows_to_text( $groups ) {
 		}
 		if ( '' === $label ) {
 			if ( ! empty( $items ) ) {
-				return null; // Orphan pairs — refuse rather than mis-file them.
+				return null; // Orphan pairs: refuse rather than mis-file them.
 			}
-			continue; // Fully blank row — pruned.
+			continue; // Fully blank row: pruned.
 		}
 		if ( empty( $items ) ) {
-			return null; // Label with no rows — the parser would drop it silently.
+			return null; // Label with no rows: the parser would drop it silently.
 		}
 		$out[] = '## ' . $label;
 		foreach ( $items as $line ) {
@@ -158,34 +153,17 @@ function sn_uses_rows_to_text( $groups ) {
 }
 
 /**
- * v7.5.0: save (or clear) the /now page content (Content → Now Page).
- * Rows that are all blank, or no rows, clear the stored document and leave the
- * /now Page as it is. sn_content_row_field() keeps the document
- * plain text (the theme escapes every item at the render sink anyway).
- * v8.0.1: every mutation that changes the live page (save or clear) purges
- * the route from the edge; refused/unchanged inputs do not.
- * v10.41.0: the structured form (inc/admin-forms/now-page.php) posts
- * now[groups] rows; they serialize back into the SAME text document and ride
- * the same guards below.
- */
-/**
  * Normalize a group's `items` from either shape into the array the row
- * serializers expect. (v10.48.0)
+ * serializers expect.
  *
- * The Now / Uses editors stopped rendering one <input> per item and now render
- * ONE TEXTAREA per section, items separated by newlines. That is not just less
- * chrome — it is closer to the truth, because the STORED artifact has always
- * been a text document whose items are lines. The old form was a nested
- * repeatable pretending the storage was a tree.
+ * The Now / Uses editors render ONE TEXTAREA per section, items separated by
+ * newlines, which matches the stored artifact: a text document whose items are
+ * lines. An array of items is accepted too, so sn_now_rows_to_text() and
+ * sn_uses_rows_to_text() keep their array contract and a stale form (a tab left
+ * open, a cached page) still saves instead of silently posting nothing.
  *
- * The change is confined to this boundary on purpose: sn_now_rows_to_text() and
- * sn_uses_rows_to_text() keep their array contract and their tests untouched.
- * Both shapes are accepted, so a stale form (a tab left open across the update,
- * a cached page) still saves correctly instead of silently posting nothing.
- *
- * Blank lines are dropped rather than becoming empty items — an empty item would
- * make the serializer refuse the whole save, turning one stray newline into an
- * unexplained "could not parse".
+ * Blank lines are dropped rather than becoming empty items, so a stray newline
+ * never reaches the serializers.
  *
  * @since 10.48.0
  * @param mixed $items Either an array of item strings or a newline-separated string.
@@ -212,6 +190,16 @@ function sn_content_items_normalize( $items ) {
 	return $out;
 }
 
+/**
+ * Save (or clear) the /now page content (Content → Now Page).
+ *
+ * The structured form (inc/admin-forms/now-page.php) posts now[groups] rows,
+ * which serialize into the stored text document. Rows that are all blank, or no
+ * rows, clear the stored document and leave the /now Page as it is.
+ * sn_content_row_field() keeps the document plain text (the theme escapes every
+ * item at the render sink anyway). Every mutation that changes the live page
+ * (save or clear) purges the route from the edge; a refused input does not.
+ */
 function sn_handle_now_save( $post ) {
 	$groups = array();
 	foreach ( (array) ( $post['now']['groups'] ?? array() ) as $k => $g ) {
@@ -221,8 +209,7 @@ function sn_handle_now_save( $post ) {
 	}
 	$raw = sn_now_rows_to_text( $groups );
 	if ( null === $raw ) {
-		// A card editor refusal names the card problem, not the retired
-		// "## Label" textarea (2026-10-12 audit).
+		// The refusal names the card problem, in the terms of the card editor.
 		return 'now_incomplete';
 	}
 
@@ -245,32 +232,21 @@ function sn_handle_now_save( $post ) {
 		sn_content_route_purge( '/now' );
 		return 'now_saved';
 	}
-	// v10.33.3: unchanged DOCUMENT, but the page-sync ENGINE may have changed
-	// since the last save: still re-render (the resynced pattern the old resume save used from
-	// v10.33.2, where this exact gap stranded an engine fix). Idempotent and
-	// owner-triggered.
+	// Unchanged DOCUMENT, but the page-sync ENGINE may have changed since the last
+	// save, so still re-render. Idempotent and owner-triggered.
 	sn_now_sync_page();
 	sn_content_route_purge( '/now' );
 	return 'now_resynced';
 }
 
 /**
- * v7.6.0: save (or clear) the /uses page content (Content → Uses Page).
- * Mirrors sn_handle_now_save: blank or absent rows clear the stored
- * document, zero-group content is refused rather than silently saved, and
- * (v8.0.1) live-page mutations purge /about/uses from the edge.
- * v10.41.0: the structured form (inc/admin-forms/uses-page.php) posts
- * uses[groups] pair rows; same serialize-then-ride-the-guards pattern as
- * sn_handle_now_save above.
- */
-/**
  * The /uses counterpart of sn_content_items_normalize(): each line is
- * `name | note`, the exact shape the stored document already uses. (v10.48.0)
+ * `name | note`, the exact shape the stored document uses.
  *
  * A note with no name is preserved as a note with no name rather than being
- * dropped here — sn_uses_rows_to_text() refuses that case deliberately, and
- * silently discarding it at the boundary would turn an explicit "could not
- * parse" into invisible data loss.
+ * dropped here: sn_uses_rows_to_text() refuses that case deliberately, and
+ * discarding it at the boundary would turn an explicit refusal into invisible
+ * data loss.
  *
  * @since 10.48.0
  * @param mixed $items Either an array of {name,note} arrays or a newline string.
@@ -291,6 +267,14 @@ function sn_content_pairs_normalize( $items ) {
 	return $out;
 }
 
+/**
+ * Save (or clear) the /uses page content (Content → Uses Page).
+ *
+ * Mirrors sn_handle_now_save: the form (inc/admin-forms/uses-page.php) posts
+ * uses[groups] pair rows, blank or absent rows clear the stored document,
+ * content with no group is refused rather than silently saved, and a live-page
+ * mutation purges /about/uses from the edge.
+ */
 function sn_handle_uses_save( $post ) {
 	$groups = array();
 	foreach ( (array) ( $post['uses']['groups'] ?? array() ) as $k => $g ) {
@@ -319,7 +303,7 @@ function sn_handle_uses_save( $post ) {
 		sn_content_route_purge( '/about/uses' );
 		return 'uses_saved';
 	}
-	// v10.33.3: mirror of the now_resynced path above.
+	// The same re-render as the now_resynced path above.
 	sn_uses_sync_page();
 	sn_content_route_purge( '/about/uses' );
 	return 'uses_resynced';

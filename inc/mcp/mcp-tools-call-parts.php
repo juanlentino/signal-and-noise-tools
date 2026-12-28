@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: mcp-tools.php, sn_mcp_call_tool().
  *
- * Split from inc/mcp/mcp-tools.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/mcp/mcp-tools.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -112,22 +111,10 @@ function sn_mcp_call_tool( $tool_name, $arguments, $door = SN_MCP_DOOR_READ ) {
 	// try/finally: nothing has been mutated or logged as an attempt yet, and a
 	// rejected call must not consume the lifecycle bracket.
 	//
-	// v13.96.1 (#986): this ran on the WRITE door only, which left the estate
-	// enforcing one declaration three different ways:
-	//
-	//   REST /wp-abilities/v1/.../run  WP_Ability::validate_input()  -> enforced
-	//   MCP write door                 this check                    -> enforced
-	//   MCP read door                  nothing                       -> NOT enforced
-	//
-	// Upstream is explicit that execute() does not validate ("input is not
-	// automatically validated against the input schema" - class-wp-ability.php),
-	// so the read door's dispatch had no validation at any layer. Every read
-	// ability's docblock says "Validated against input_schema above"; on this
-	// door that was false.
-	//
-	// Enforcing it here is symmetry, not a new rule, and it uses the SAME engine
-	// as both other doors (rest_validate_value_from_schema), so the three cannot
-	// disagree about what a schema means.
+	// The check runs here for every door, against the schema the client was
+	// given, so a refusal is the -32602 it is told, and the rw door audits it. It
+	// uses rest_validate_value_from_schema, the engine of core's own
+	// WP_Ability::validate_input(), so a schema means the same on each path.
 	$sn_in_bad = sn_mcp_input_schema_violation(
 		$args,
 		sn_mcp_normalize_schema( $ability->get_input_schema() )

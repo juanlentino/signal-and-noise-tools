@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The label shown against a public tier. Only the two publishable tiers have one;
- * anything else returns '' so an unexpected tier cannot render an unlabelled row.
+ * anything else returns '' so an unexpected tier cannot render an unlabeled row.
  *
  * @param string $tier
  * @return string

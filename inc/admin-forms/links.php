@@ -2,8 +2,8 @@
 /**
  * Signal & Noise — Links admin section (Tools tab → Links sub-tab).
  *
- * Renders the external-shortcuts grid (source repos, releases, infrastructure).
- * Extracted verbatim from inc/admin-page.php in v4.5.4.
+ * Renders the external-shortcuts grid (source repos, releases,
+ * infrastructure).
  *
  * @package SignalNoiseTools
  */

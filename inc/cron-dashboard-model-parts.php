@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Cron Dashboard, the localize summary and the per-hook expectations (interval, opt-in gates, on-demand).
  *
- * Split from inc/cron-dashboard.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/cron-dashboard.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -160,9 +159,9 @@ function snt_cron_hook_is_expected( $hook ) {
 			continue;
 		}
 		// A module that is not loaded cannot say OFF, so its hook stays
-		// expected — the pre-v13.56.1 behaviour, and the safe direction: this
-		// branch can only REMOVE a false alarm, never hide a real gap, because
-		// a loaded module answering ON still yields expected.
+		// expected. That is the safe direction: this branch can only REMOVE a
+		// false alarm, never hide a real gap, because a loaded module answering
+		// ON still yields expected.
 		return function_exists( $gate ) ? (bool) call_user_func( $gate ) : true;
 	}
 	return true;

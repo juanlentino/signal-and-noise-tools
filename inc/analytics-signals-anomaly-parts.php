@@ -3,9 +3,8 @@
  * Signal & Noise Tools: analytics-signals.php, the options, the robust
  * statistics and the anomaly detector.
  *
- * Split from inc/analytics-signals.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-signals.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

@@ -1,10 +1,10 @@
 <?php
 /**
- * Signal & Noise Tools — front-end 404 capture log (B2, v8.10.0).
+ * Signal & Noise Tools: front-end 404 capture log.
  *
  * A capped, aggregating option (`sn_404_log`) of paths that hit a real front-end
  * 404, so the owner can spot broken inbound links and turn the worst offenders
- * into redirects (B1). Pure data layer — the template_redirect capture hook that
+ * into redirects. Pure data layer: the template_redirect capture hook that
  * feeds it lives in inc/redirects-handler.php.
  *
  * Aggregating (path-keyed with a hit count), not append-only: a link a bot
@@ -53,18 +53,15 @@ function sn_404_should_capture( $path ) {
 		return false;
 	}
 	$lower = strtolower( $path );
-	// Executable / config / dump extensions — never a legit content 404.
-	//
-	// v10.47.0: widened after a live audit found 200 of 200 log slots occupied and
-	// ~95% of them probes this list waved through. The additions are the families
-	// it had no rule for: key + certificate material (.key/.pem/.crt/…), archives
-	// (a dump by another name), and heap/log dumps. NOT added: .xml — /license.xml
-	// and the sitemaps are real surfaces here, and a genuine 404 on one is worth
-	// seeing; the two .xml probes observed live are caught by filename below.
+	// Executable / config / dump extensions, key and certificate material, archives
+	// (a dump by another name), and heap/log dumps: never a legit content 404.
+	// .xml is NOT here: /license.xml and the sitemaps are real surfaces, and a
+	// genuine 404 on one is worth seeing. Known .xml probes are caught by filename
+	// below.
 	if ( preg_match( '#\.(php|phtml|asp|aspx|jsp|cgi|env|git|sql|bak|old|ini|conf|config|sh|py|yml|yaml|json|lock|key|pem|crt|cer|p12|pfx|jks|asc|zip|gz|tgz|tar|rar|7z|dump|log|pwd|war|jar|sqlite|db3|swp|save|orig|rej)$#', $lower ) ) {
 		return false;
 	}
-	// v10.47.0: extensionless credential + client-config filenames. Matched on the
+	// Extensionless credential + client-config filenames. Matched on the
 	// BASENAME exactly, never as a substring, so /notes/my-ssh-key-workflow and
 	// /uses/keyboards are untouched.
 	$probe_files = array(
@@ -87,13 +84,8 @@ function sn_404_should_capture( $path ) {
 	if ( preg_match( '#^(?:/notes)?/author(?:/|$)#', $lower ) ) {
 		return false;
 	}
-	// Substrings that mark an infra path or a known probe campaign.
-	//
-	// v10.47.0 additions, each observed live: 'wp-config' (the substring list had
-	// wp-login and wp-admin but not the file that holds the DB password, so
-	// /wp-config-backup1.txt and /wp-config.dump both logged); version-control
-	// metadata beyond .git/.svn; process-introspection and path-traversal markers;
-	// and the framework/appliance endpoints that make up most scanner sweeps.
+	// Substrings that mark an infra path or a known probe campaign. 'wp-config' is
+	// a substring rule so that its renamed copies (/wp-config-backup1.txt) match.
 	$probes = array(
 		'wp-login', 'wp-admin', 'wp-config', 'xmlrpc', '/wp-json',
 		'/.git', '/.env', '/.svn', '/.hg', '/.bzr', '/cvs/',
@@ -111,7 +103,7 @@ function sn_404_should_capture( $path ) {
 		}
 	}
 	// Single-segment scanner guesses (CMS location, admin panels, backup/dump dirs).
-	// Matched EXACTLY — never as a substring — so a real path like /news, /renew, or
+	// Matched EXACTLY, never as a substring, so a real path like /news, /renew, or
 	// /database-design is never suppressed by /new or /db.
 	$guesses = array(
 		'/wp', '/wordpress', '/joomla', '/drupal', '/typo3', '/magento', '/cms', '/site',
@@ -119,21 +111,16 @@ function sn_404_should_capture( $path ) {
 		'/panel', '/dashboard', '/cpanel', '/phpmyadmin', '/pma', '/mysql', '/db', '/database', '/sql',
 		'/backup', '/backups', '/bak', '/old', '/new', '/dump', '/config', '/configuration',
 		'/setup', '/install', '/test', '/dev', '/staging', '/tmp', '/temp', '/shell', '/cmd', '/api',
-		// v13.109.7, each observed live in the 404 log with a wrong suggestion
-		// attached: /metrics was offered /services, /health and /status are the
-		// same shape, /graphql and /debug are scanner staples.
+		// Monitoring and framework endpoints.
 		'/metrics', '/health', '/status', '/graphql', '/debug', '/actuator', '/console', '/swagger',
 	);
 	if ( in_array( $lower, $guesses, true ) ) {
 		return false;
 	}
-	// v13.109.7: a path carrying a FILE EXTENSION this site never publishes is not
-	// a broken link. Observed live: /about.php7 was suggested -> /about and the
-	// suggestion was accepted, so a vulnerability-scanner probe is now a permanent
-	// 301 in site configuration. /apis/controllers/users.js was offered /about/uses.
-	// Content here is extensionless; the genuine exceptions (a real missing image,
-	// a moved PDF) are handled by the allowlist below rather than by letting every
-	// extension through.
+	// A path carrying a FILE EXTENSION this site never publishes is not a broken
+	// link. Content here is extensionless; the genuine exceptions (a real missing
+	// image, a moved PDF) are handled by the allowlist below rather than by letting
+	// every extension through.
 	$ext = strtolower( (string) pathinfo( $lower, PATHINFO_EXTENSION ) );
 	if ( '' !== $ext ) {
 		// Assets a human could genuinely have linked to and that we may want to fix.
@@ -142,47 +129,41 @@ function sn_404_should_capture( $path ) {
 			return false;
 		}
 	}
-	// Infrastructure namespaces. A 404 under these is worth knowing about, but it
-	// is never answered by redirecting to a content page -- and the basename-only
-	// matcher will happily offer one (/_sn/login-guard/version -> /contact/personal).
-	// v13.109.9: `_next`, `_nuxt` and `_vercel` join them. Observed live on the
-	// 404 log 2026-09-10 as /_next/static and /_vercel/routes -- a scanner
-	// fingerprinting the stack, offered a redirect to a content page each.
+	// Infrastructure namespaces. A 404 under these is never answered by redirecting
+	// to a content page, and the basename-only matcher would offer one. `_next`,
+	// `_nuxt` and `_vercel` are scanners fingerprinting the stack.
 	$infra_prefixes = array( '/api/', '/apis/', '/_sn/', '/v1/', '/v2/', '/graphql', '/rest/', '/oauth', '/.well-known/', '/_next/', '/_nuxt/', '/_vercel/', '/__' );
 	foreach ( $infra_prefixes as $prefix ) {
 		if ( 0 === strpos( $lower, $prefix ) ) {
 			return false;
 		}
 	}
-	// v13.109.9: a two-letter language prefix. This site publishes nothing
-	// under one (its Spanish pages live at their own slugs, /musica/ and the
-	// like, never under /es/: inc/bilingual.php), so /es/about is recon or a translation-plugin
-	// scan, never a link an owner fixes. Observed live 2026-09-10: eight of the
-	// twenty-five actionable rows were /es/, /en/ or /nl/ variants of real pages,
-	// each demanding its own redirect decision.
+	// A two-letter language prefix. This site publishes nothing under one (its
+	// Spanish pages live at their own slugs, /musica/ and the like, never under
+	// /es/: inc/bilingual.php), so /es/about is recon or a translation-plugin scan,
+	// never a link an owner fixes.
 	//
 	// Anchored to a two-letter FIRST SEGMENT followed by more path, so a real
 	// single-segment page keeps working: /es alone is not matched, and neither is
-	// /essays/… -- the segment must be exactly two letters. A regional form
+	// /essays/…, because the segment must be exactly two letters. A regional form
 	// (/en-gb/, /pt-br/) is matched too. /cv/ is the site's own: a mistyped coded
 	// link (inc/link-codes.php) is logged under it as it is under /r/.
 	if ( preg_match( '#^/(?!cv/)[a-z]{2}(-[a-z]{2})?/.+#', $lower ) ) {
 		return false;
 	}
 
-	// v13.109.9: a literal parenthesis. Next.js route groups serialise as
-	// /app/(group)/layout, which a scanner replays verbatim; no URL this site
-	// publishes contains one, and none is reachable by typing.
+	// A literal parenthesis. Next.js route groups serialize as /app/(group)/layout,
+	// which a scanner replays verbatim; no URL this site publishes contains one, and
+	// none is reachable by typing.
 	if ( false !== strpos( $lower, '(' ) || false !== strpos( $lower, ')' ) ) {
 		return false;
 	}
 
-	// v10.48.0: a path SEGMENT that is a bare run of 12+ digits. Observed live as
-	// real site paths with a random 19-digit suffix bolted on —
-	// /comments/3135222639369717147, /notes/feed/7303705357382288316 — which is
-	// crawler fuzzing, not a URL anyone typed or linked. The floor is 12 so that
-	// ordinary numbers in a URL (/notes/page/2, /2026/08/…, /top-10-tools) are
-	// untouched; nothing this site publishes uses a 12-digit identifier.
+	// A path SEGMENT that is a bare run of 12+ digits is crawler fuzzing (a real
+	// path with a random number bolted on), not a URL anyone typed or linked. The
+	// floor is 12 so that ordinary numbers in a URL (/notes/page/2, /2026/08/…,
+	// /top-10-tools) are untouched; nothing this site publishes uses a 12-digit
+	// identifier.
 	foreach ( explode( '/', $lower ) as $segment ) {
 		if ( '' !== $segment && preg_match( '/^\d{12,}$/', $segment ) ) {
 			return false;
@@ -192,11 +173,11 @@ function sn_404_should_capture( $path ) {
 }
 
 /**
- * The 404 log filtered to actionable broken links only — the raw store minus any
- * entry the current sn_404_should_capture() rejects. This lets a broadened filter
- * retroactively hide junk logged under an older, narrower ruleset WITHOUT mutating
- * the stored option on read. The admin surface + its "N broken paths" count read
- * through this; the raw sn_404_log_all() stays the source of truth for writes.
+ * The 404 log filtered to actionable broken links only: the raw store minus any
+ * entry the current sn_404_should_capture() rejects. A broadened filter hides junk
+ * logged under a narrower ruleset WITHOUT mutating the stored option on read. The
+ * admin surface + its "N broken paths" count read through this; the raw
+ * sn_404_log_all() stays the source of truth for writes.
  *
  * @return array<string,array{count:int,first_seen:int,last_seen:int,referer:string}>
  */
@@ -222,8 +203,9 @@ function sn_404_log_all() {
 
 /**
  * Record a 404 hit. Aggregates onto an existing path (bump count + last_seen +
- * latest referer) or inserts a new one; enforces the FIFO cap on distinct paths.
- * Junk paths (sn_404_should_capture) are silently ignored.
+ * latest referer) or inserts a new one; over SN_404_LOG_MAX distinct paths,
+ * sn_404_log_evict() drops probes first. Junk paths (sn_404_should_capture) are
+ * silently ignored.
  *
  * @param string $uri     Request URI (may include a query string).
  * @param string $referer Referring URL, if any.
@@ -238,8 +220,8 @@ function sn_404_log_record( $uri, $referer = '' ) {
 	$now     = time();
 	$log     = sn_404_log_all();
 
-	// Self-heal: drop any entry a since-broadened filter now rejects (logged under
-	// an older, narrower ruleset). Free — we are already rewriting the option below.
+	// Self-heal: drop any entry the current filter rejects (logged under a narrower
+	// ruleset). Free: we are already rewriting the option below.
 	foreach ( array_keys( $log ) as $stale ) {
 		if ( ! sn_404_should_capture( $stale ) ) {
 			unset( $log[ $stale ] );
@@ -261,14 +243,13 @@ function sn_404_log_record( $uri, $referer = '' ) {
 			'referer'    => $referer,
 		);
 	}
-	// v10.47.0: cap by CLASS, not arrival order. A plain FIFO let a scanner sweep
-	// evict genuine broken links before the owner saw them — the log was lossy in
-	// exactly the entries it exists to surface.
+	// Cap by CLASS, not arrival order: in a plain FIFO a scanner sweep evicts
+	// genuine broken links, exactly the entries this log exists to surface.
 	if ( count( $log ) > SN_404_LOG_MAX ) {
 		$log = sn_404_log_evict( $log, sn_404_published_paths() );
 	}
-	// Non-autoloaded: this log is read only in wp-admin and can hold 200 entries —
-	// it has no business in the autoload bundle loaded on every front-end request.
+	// Non-autoloaded: this log is read only in wp-admin and can hold 200 entries,
+	// so it has no business in the autoload bundle loaded on every front-end request.
 	update_option( SN_404_LOG_OPT, $log, false );
 	return true;
 }
@@ -299,33 +280,16 @@ function sn_404_log_clear() {
 	return delete_option( SN_404_LOG_OPT );
 }
 
-// The similar_text percent floor a published slug must clear before it is
-// offered as a redirect-target suggestion. Conservative: a weak match prefills
-// nothing (an empty box beats a wrong guess the owner rubber-stamps).
-//
-// v13.109.7: 65.0 -> 72.0. Measured on the live log 2026-09-10, EVERY wrong
-// suggestion scored exactly 66.7% -- `account`/`about`, `metrics`/`services`,
-// `falsifiability`/`accessibility`, `users.js`/`uses`. similar_text's percent is
-// 2*matched/(len1+len2), and weak pairs land on two thirds repeatedly, so the
-// old floor sat 1.7 points BELOW the value noise clusters at. The one genuinely
-// good suggestion in the same log scored 88.9% (`as-substrate.js` ->
-// `as-substrate`), so 72 clears the noise without touching the signal.
-//
-// The floor is the second line of defence. The first is sn_404_should_capture(),
-// which now refuses to log non-content paths at all -- a suggestion is only ever
-// as good as the question it answers, and "what should /api/account redirect to?"
-// has no right answer.
 /**
  * Longest broken-path list either admin surface paints before folding to a count.
  *
- * A 404 log grows without bound. Measured live 2026-09-10: 20 paths, each
- * painted as a full form section, made a 9,101px leaf -- nine screens to reach
- * the Clear button. Busiest first, so the cap drops the tail nobody acts on,
- * and the true total is always printed separately: the cap must never be able
- * to make the log look smaller than it is.
+ * Measured 2026-09-10: 20 paths, each painted as a full form section, made a
+ * 9,101px leaf, nine screens to reach the Clear button. Busiest first, so the
+ * cap drops the tail nobody acts on, and the true total is always printed
+ * separately: the cap must never be able to make the log look smaller than it is.
  *
  * Defined HERE, not in either surface, because the classic renderer and the
- * OpenStation leaf are parity-tested against each other -- two copies of this
+ * OpenStation leaf are parity-tested against each other: two copies of this
  * number would pass review and drift on the first edit.
  */
 if ( ! defined( 'SN_404_LIST_CAP' ) ) {
@@ -340,6 +304,21 @@ if ( ! defined( 'SN_REDIRECT_LIST_CAP' ) ) {
 	define( 'SN_REDIRECT_LIST_CAP', 50 );
 }
 
+// The similar_text percent floor a published slug must clear before it is
+// offered as a redirect-target suggestion. Conservative: a weak match prefills
+// nothing (an empty box beats a wrong guess the owner rubber-stamps).
+//
+// 72 rests on the log as measured 2026-09-10: EVERY wrong suggestion scored
+// exactly 66.7% (`account`/`about`, `metrics`/`services`,
+// `falsifiability`/`accessibility`, `users.js`/`uses`). similar_text's percent is
+// 2*matched/(len1+len2), and weak pairs land on two thirds repeatedly. The one
+// genuinely good suggestion in the same log scored 88.9% (`as-substrate.js` ->
+// `as-substrate`), so 72 clears the noise without touching the signal.
+//
+// The floor is the second line of defense. The first is sn_404_should_capture(),
+// which refuses to log non-content paths at all: a suggestion is only ever as
+// good as the question it answers, and "what should /api/account redirect to?"
+// has no right answer.
 if ( ! defined( 'SN_404_SUGGEST_MIN_PCT' ) ) {
 	define( 'SN_404_SUGGEST_MIN_PCT', 72.0 );
 }
@@ -351,11 +330,11 @@ if ( ! defined( 'SN_404_LOG_ABILITY_MAX' ) ) {
 
 /**
  * Suggest a redirect target for a 404'd path from the published slug set,
- * using classical string distance only (levenshtein rank, similar_text floor
- * — no AI, fully deterministic). PURE: takes the candidate paths, returns the
- * best candidate path or '' when nothing clears the similarity floor. The
- * WRITE path is untouched — this only prefills the existing audited admin
- * form; the owner still reviews and submits.
+ * using classical string distance only (levenshtein rank, similar_text floor:
+ * no AI, fully deterministic). PURE: takes the candidate paths, returns the
+ * best candidate path or '' when nothing clears the similarity floor. It writes
+ * nothing: it only prefills the audited admin form, which the owner reviews and
+ * submits.
  *
  * Comparison surface is the LAST path segment (the slug): '/notes/desing-tokens'
  * should suggest '/notes/design-tokens' even though the prefixes already match.
@@ -405,44 +384,26 @@ function sn_404_suggest_target( $path, array $candidates ) {
 }
 
 /**
- * Is this 404 worth an owner's attention? (v10.47.0)
+ * Is this 404 worth an owner's attention?
  *
- * The junk filter above is a BLOCKLIST: cheap, runs on every write, and always
- * one campaign behind — the live audit that prompted this release found it
- * waving through /server.key, /id_rsa and /actuator/heapdump because nobody had
- * added those shapes yet. A blocklist can only ever describe probes someone has
- * already seen.
+ * The junk filter above is a BLOCKLIST: cheap, runs on every write, and it can
+ * only ever describe probes someone has already seen.
  *
  * This is the structural complement, and it inverts the question: rather than
  * asking "does this look hostile", it asks "could a redirect for this path even
- * make sense". A redirect is meaningful in exactly two cases:
+ * make sense". A redirect is meaningful when the path resembles something
+ * published here: a typo, a renamed slug, a stale link. That is precisely what
+ * sn_404_suggest_target() computes (levenshtein rank + a similar_text floor), so
+ * the classifier is the suggester, not a second heuristic to keep in sync.
  *
- *   1. The path resembles something published here — a typo, a renamed slug, a
- *      stale link. That is precisely what sn_404_suggest_target() already
- *      computes (levenshtein rank + a similar_text floor), so the classifier is
- *      the SHIPPED suggester, not a second heuristic to keep in sync.
- * v10.48.0 — THE REFERER SIGNAL WAS WITHDRAWN AFTER ONE RELEASE.
+ * Similarity is the only signal. The Referer header is not one: it is
+ * CLIENT-controlled whatever host it names, and a crawler walking this site sends
+ * a same-site referer by definition.
  *
- * v10.47.0 also promoted any 404 arriving with a SAME-site referer, on the
- * reasoning that a real page here pointing at a dead path is worth fixing. It
- * shipped, and driving it on live disproved it immediately: 20 of the 26
- * "actionable" rows had been promoted by referer, and every one was machine
- * noise — /phpinfo, /_profiler/phpinfo, and real paths with a random 19-digit
- * suffix appended (/comments/3135222639369717147).
- *
- * The error is worth naming precisely, because the original comment came close
- * enough to be misleading: it said an OFF-site referer is attacker-controlled
- * and must not count, which is true, and then missed that the header is
- * CLIENT-controlled whatever host it names. Worse, a crawler walking this site
- * sends a same-site referer by definition — so the rule promoted everything a
- * bot happened to touch. Meanwhile similarity alone had already found every
- * genuine broken link in the same sample (/provenance/verify → /verify,
- * /es/about, /contact-us). The signal added noise and nothing else.
- *
- * PURE — takes its candidate set as an argument, so the whole classification is
+ * PURE: takes its candidate set as an argument, so the whole classification is
  * testable without a WP bootstrap.
  *
- * @since 10.47.0 (referer signal withdrawn 10.48.0)
+ * @since 10.47.0
  * @param string   $path       The 404'd path.
  * @param string[] $candidates Published candidate paths.
  * @return bool
@@ -454,10 +415,9 @@ function sn_404_is_actionable( $path, array $candidates ) {
 /**
  * Split a 404 log into the entries worth deciding about and the rest. PURE.
  *
- * The admin renders `actionable` as the per-path cards it always did, and
- * collapses `probes` into a single row with a count and one bulk dismiss —
- * turning 200 individual editorial decisions about traffic no human generated
- * back into zero.
+ * The admin renders `actionable` as per-path cards, and collapses `probes` into a
+ * single row with a count and one bulk dismiss, so traffic no human generated
+ * asks for no per-path decision.
  *
  * @since 10.47.0
  * @param array    $log        Path-keyed log.
@@ -476,14 +436,11 @@ function sn_404_log_partition( array $log, array $candidates ) {
 /**
  * Enforce SN_404_LOG_MAX, dropping PROBES before anything actionable. PURE.
  *
- * The bug this fixes is the quiet one. The cap was a plain FIFO, so a scanner
- * sweep — hundreds of distinct paths in minutes — pushed genuine broken links
- * out of the log before the owner ever saw them. The log was not merely noisy,
- * it was lossy, and the loss was invisible because what got evicted was exactly
- * what the feature exists to show.
+ * A scanner sweep is hundreds of distinct paths in minutes. Under a plain FIFO it
+ * would push genuine broken links out of the log before the owner sees them, and
+ * that loss is invisible.
  *
- * Order within each class is preserved, so the FIFO behaviour the tests already
- * pin still holds among probes.
+ * Order within each class is preserved, so among probes the oldest goes first.
  *
  * The answer stays in the entry as 'near', so a full log compares a new path and
  * not the other 200 again. It is kept only when there were published paths to
@@ -514,9 +471,9 @@ function sn_404_log_evict( array $log, array $candidates ) {
 		}
 	}
 
-	// Actionable entries never lose their slot to a probe. If they alone exceed
-	// the cap, fall back to FIFO among them — a real backlog is the owner's to
-	// clear, and silently hiding part of it would repeat this same bug.
+	// Actionable entries never lose their slot to a probe. If they alone reach
+	// the cap, fall back to FIFO among them: a real backlog is the owner's to
+	// clear.
 	if ( count( $actionable ) >= SN_404_LOG_MAX ) {
 		return array_slice( $actionable, -SN_404_LOG_MAX, null, true );
 	}

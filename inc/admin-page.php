@@ -9,9 +9,8 @@
  * keeps its UI colocated with its logic, plus the Identity & SEO / Login /
  * Links sections via inc/admin-forms/*.php.
  *
- * The surrounding concerns were split out of this file in v4.5.4 (it had grown
- * to ~1,468 lines) into sibling modules, all loaded via the flat require_once
- * manifest in signal-and-noise-tools.php:
+ * The surrounding concerns live in sibling modules, all loaded via the flat
+ * require_once manifest in signal-and-noise-tools.php:
  *   - inc/admin-tabs-data.php       — the 6-tab IA data (sn_admin_top_tabs).
  *   - inc/admin-tabs.php            — tab accessors + nav/section renderers.
  *   - inc/admin-legacy-redirect.php — legacy ?page=/?tab= → canonical 301s.
@@ -19,7 +18,7 @@
  *   - inc/admin-flash-messages.php  — ?sn_flash= → admin-notice resolver.
  *   - inc/admin-post-handler.php    — admin_init form dispatcher (PRG).
  *   - inc/admin-post-actions/       — the per-action handler functions,
- *                                    one file per domain (split in v12.21.2).
+ *                                    one file per domain.
  *
  * @package SignalNoiseTools
  */

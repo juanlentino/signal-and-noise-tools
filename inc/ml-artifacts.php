@@ -135,9 +135,9 @@ function snt_ml_build_corpus() {
 	 * them would be meaningless while every individual number still looked
 	 * plausible. If any vector is missing, the whole build stays lexical.
 	 *
-	 * CENTRED, per the 2026-08-19 measurement: raw cosine put one note in
+	 * CENTERED, per the 2026-08-19 measurement: raw cosine put one note in
 	 * 23 of 33 results (hub share 69.7%) because a corpus restating one
-	 * argument shares a large common component. Centring removes it and
+	 * argument shares a large common component. Centering removes it and
 	 * takes hub share to 30.3% while keeping the semantic pairs TF-IDF
 	 * cannot see.
 	 */
@@ -170,7 +170,7 @@ function snt_ml_build_corpus() {
 			$lexical = ( $use_embed && isset( $embed_vectors[ $a ], $embed_vectors[ $b ] ) )
 				? snt_ml_vec_cosine( $embed_vectors[ $a ], $embed_vectors[ $b ] )
 				: snt_ml_cosine( $vectors[ $a ], $vectors[ $b ] );
-			// Centred cosine is signed; a negative similarity is "less alike
+			// Centered cosine is signed; a negative similarity is "less alike
 			// than average", which the blend must read as zero rather than as
 			// a penalty that could drag a well-linked pair below zero.
 			$score = snt_ml_related_score(

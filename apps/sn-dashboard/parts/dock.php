@@ -3,12 +3,8 @@
  * S&N Dashboard host — the dock tile: its badge and the params a deep link
  * opens on.
  *
- * Both used to belong to the manual dock item in inc/desktop-mode-dock.php
- * — an entry with the same id, the same shield and an 8-tab submenu built from
- * the same registry. The app now registers that tile itself (one id names one
- * thing), so the badge moved here and reads from the same source it always
- * did: `snt_desktop_dock_badge()`. The 8-tab menu builder that came with it
- * had no caller and was removed.
+ * The app registers that tile itself (one id names one thing). The badge
+ * reads `snt_desktop_dock_badge()`.
  *
  * @package SignalNoiseTools
  */

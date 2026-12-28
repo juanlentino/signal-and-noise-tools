@@ -3,9 +3,8 @@
  * Signal & Noise Tools: deploy-workers.php, the live probe and the tag-
  * staleness and state verdicts.
  *
- * Split from inc/deploy-workers.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/deploy-workers.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

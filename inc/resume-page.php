@@ -196,7 +196,7 @@ function sn_resume_normalize_titled_lines( $entries ) {
 }
 
 /**
- * Canonicalise a resume document, or refuse it.
+ * Canonicalize a resume document, or refuse it.
  *
  * Unknown keys are dropped, every string trimmed, blank rows pruned and
  * reindexed, bullet HTML allowlisted, URLs restricted to http(s). Absent

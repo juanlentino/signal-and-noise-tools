@@ -1,8 +1,8 @@
 <?php
 /**
- * Signal & Noise Tools: the suggested slots' reads and the classic twin's box
- * (split from inc/abilities-content-queue-slot.php, 2026-10-13). The pure
- * function and its sentences live there.
+ * Signal & Noise Tools: the suggested slots' reads and the classic twin's
+ * box. The pure function and its sentences live in
+ * inc/abilities-content-queue-slot.php.
  *
  * @package SignalNoiseTools
  */

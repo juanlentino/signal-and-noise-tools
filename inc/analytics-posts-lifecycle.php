@@ -4,7 +4,7 @@
  *
  * sn_analytics_posts_decay() (inc/analytics-posts.php) classifies a single post's
  * decay shape from its early-life share of lifetime views. This module runs it
- * across the WHOLE published catalogue (capped for scale) and cross-references the B5 evergreen
+ * across the WHOLE published catalog (capped for scale) and cross-references the B5 evergreen
  * flag (inc/post-evergreen.php) to surface REFRESH CANDIDATES — posts the data
  * says are cooling that the editor has NOT marked evergreen. The recommendation
  * card names them and the forecast reads their addresses.
@@ -24,8 +24,8 @@ require_once __DIR__ . '/analytics-posts.php'; // decay/velocity/by-dol primitiv
 
 const SN_POSTS_LIFECYCLE_MAX = 200;
 /** Lifetime views below which no decay shape is claimed (v14.6.0). */
-const SN_POSTS_SHAPE_MIN_VIEWS = 15;  // catalogue scan ceiling (matches the health stale-scan cap).
-const SN_POSTS_LIFECYCLE_TTL = 21600; // 6h transient — a whole-catalogue read, refreshed a few times a day.
+const SN_POSTS_SHAPE_MIN_VIEWS = 15;  // catalog scan ceiling (matches the health stale-scan cap).
+const SN_POSTS_LIFECYCLE_TTL = 21600; // 6h transient: a whole-catalog read, refreshed a few times a day.
 
 /* ─────────────────────────────── pure logic ─────────────────────────────── */
 
@@ -162,8 +162,8 @@ function sn_analytics_paths_daily_series( $paths ) {
 }
 
 /**
- * The refresh candidates of the whole catalogue. Transient-cached (a
- * whole-catalogue read). Null when there are no published posts.
+ * The refresh candidates of the whole catalog. Transient-cached (a
+ * whole-catalog read). Null when there are no published posts.
  *
  * @param int $limit Scan ceiling.
  * @return array<int,array{id:int,permalink:string,lifetime:int}>|null
@@ -176,7 +176,7 @@ function sn_analytics_posts_lifecycle( $limit = SN_POSTS_LIFECYCLE_MAX ) {
 
 	$ids = wp_list_pluck( $catalogue, 'id' );
 	// Fold the evergreen flags into the key so ticking a post's "Evergreen" box (the
-	// B5 editorial override this whole arc exists to honour) busts this list
+	// B5 editorial override this whole arc exists to honor) busts this list
 	// immediately — otherwise a freshly-flagged post would keep reading as a refresh
 	// candidate for up to the 6h TTL, on the exact same-day traffic.
 	$evergreen_sig = implode( '', array_map(

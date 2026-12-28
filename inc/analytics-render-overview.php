@@ -1,9 +1,8 @@
 <?php
 /**
  * Signal & Noise — Analytics Overview panel partials: the daily/weekly trend
- * sparkline and the fused KPI strip. Native wp-admin markup; injected SVG coords
- * are numeric and esc_attr'd. Extracted from analytics-admin-render.php (v8.9.x
- * split).
+ * sparkline and the fused KPI strip. Native wp-admin markup; injected SVG
+ * coords are numeric and esc_attr'd.
  *
  * @package SignalNoiseTools
  * @since 5.0.1

@@ -3,8 +3,6 @@
  * Signal & Noise Tools: the Insights scan status in words, the same on the
  * classic tab (inc/insights-admin.php) and the native leaf: the last scan's
  * questions by what the owner did with each, and how long its answer is kept.
- * Split out of insights-admin.php (PR #2025 review: that file had grown past
- * 500 lines).
  *
  * @package SignalNoiseTools
  */

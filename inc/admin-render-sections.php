@@ -5,13 +5,10 @@
  * One named render function per do_action-backed / composite admin sub-tab, so
  * the registry (sn_admin_top_tabs) can reference render functions by NAME and a
  * contract test can verify each exists. Each wrapper is a RAW section-body
- * emitter (no .sn-fieldset wrapper of its own) — the dispatcher
+ * emitter (no .sn-fieldset wrapper of its own): the dispatcher
  * (sn_admin_render_active_tab) applies the single sn_admin_render_section()
- * wrapper uniformly, keyed by the sub-tab slug, reproducing the pre-refactor
- * arms in inc/admin-page.php verbatim. The Dashboard wrapper is the lone
- * exception: it is a tab-level (no-sub-tab) render the dispatcher calls bare,
- * exactly as the old switch did. Phase 1 — behaviour-preserving; Phase 3
- * normalizes these to the shared section standard.
+ * wrapper, keyed by the sub-tab slug. The Dashboard wrapper is the lone
+ * exception: it is a tab-level (no-sub-tab) render the dispatcher calls bare.
  *
  * @package SignalNoiseTools
  */

@@ -91,7 +91,7 @@ function sn_note_dossier_editorial( $post_id ) {
 		$related = snt_ml_related_for_post( $post->ID, 3 );
 		if ( is_array( $related ) ) {
 			// The kernel answers array() for two states: indexed with no
-			// neighbours, and not in its index at all (built before this note).
+			// neighbors, and not in its index at all (built before this note).
 			$indexed = ! defined( 'SNT_ML_RELATED_META' ) || is_array( get_post_meta( $post->ID, SNT_ML_RELATED_META, true ) );
 			if ( array() === $related && ! $indexed ) {
 				$blocks[] = sn_note_dossier_text( 'editorial', __( 'Related notes', 'signal-and-noise-tools' ), __( 'Not in the kernel\'s index yet: the kernel was built before this note.', 'signal-and-noise-tools' ), __( 'the ML kernel', 'signal-and-noise-tools' ) );

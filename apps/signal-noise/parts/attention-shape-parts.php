@@ -2,7 +2,7 @@
 /**
  * Signal & Noise app, the Attention composition: the signals list, the reader contract, the row shape and the doors.
  *
- * A pure move from parts/attention.php (house line cap, 2026-10-14), required at its end in source order.
+ * Loaded by parts/attention.php.
  *
  * @package SignalNoiseTools
  */

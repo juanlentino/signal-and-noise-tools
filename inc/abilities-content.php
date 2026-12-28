@@ -10,8 +10,6 @@
  * artifact, RSS stats expose feed-subscriber activity. Co-located here so
  * a future "content audit" reviewer reads one file to cover both.
  *
- * Extracted from inc/abilities-registration.php by the v4.1.3 split (B-11).
- *
  * @package SignalNoiseTools
  * @since 4.1.3 (registrations from 2.0.4 + 3.7.5)
  */

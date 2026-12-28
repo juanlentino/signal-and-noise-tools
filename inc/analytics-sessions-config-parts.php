@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Analytics Sessions, the config and funnel settings (the session config, the funnel list, the setting resolver, the parse error and its kind message).
  *
- * Split from inc/analytics-sessions.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-sessions.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

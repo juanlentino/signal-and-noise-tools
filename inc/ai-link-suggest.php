@@ -1,19 +1,18 @@
 <?php
 /**
- * Signal & Noise Tools — AI-assisted unlinked-mention linking (v7.4.0).
+ * Signal & Noise Tools: AI-assisted unlinked-mention linking.
  *
  * Suggest+Apply impls for the unlinked_mentions Health check
- * (sn_health_check_unlinked_mentions in inc/health-checks.php). Mirrors the
- * drift-phrase machinery exactly and REUSES its primitives:
- * snt_ai_drift_locate_in_raw() resolves the mention's RAW-content offset
- * (the v4.1.1 raw-vs-stripped lesson) and snt_ai_drift_fingerprint() gates
+ * (sn_health_check_unlinked_mentions in inc/health-check-unlinked-mentions.php).
+ * It reuses the drift-phrase primitives: snt_ai_drift_locate_in_raw() resolves
+ * the mention's offset in RAW content, and snt_ai_drift_fingerprint() gates
  * Apply against concurrent edits (409 on mismatch).
  *
- * Suggest is deliberately re-derived from (source_id, target_id) alone — it
- * never trusts scan-time data, so a stale finding self-heals into a 409
- * instead of a wrong splice. The AI verdict (link / skip / unsure) caches in
- * a transient keyed md5(source|target|source_post_modified); fingerprints
- * are always recomputed from CURRENT content, never cached.
+ * Suggest re-derives everything from (source_id, target_id) and never trusts
+ * scan-time data, so a stale finding ends in a 409 instead of a wrong splice.
+ * The AI verdict (link / skip / unsure) is kept in an option row per
+ * (source, target) pair and holds while the source's modified stamp matches;
+ * fingerprints are always recomputed from CURRENT content, never cached.
  *
  * Abilities: signal-noise/ai-link-suggest + signal-noise/ai-link-apply
  * (inc/abilities-ai-health.php). Surface convention follows
@@ -42,32 +41,25 @@ const SNT_AI_LINK_SUGGEST_SYSTEM = "You are an editor deciding whether a mention
 	"- \"unsure\" when the context is too thin to judge.\n" .
 	"- Output JSON only. No markdown, no preamble.";
 
-// v8.4.1: 120 → 200. A long two-field reason could still clip at 120; the
-// parser's truncation salvage (below) makes a clipped response survivable,
-// but headroom keeps reasons intact in the first place.
+// A long two-field reason can clip at 120 tokens, so this leaves headroom. A
+// response that is clipped anyway is salvaged by the parser below.
 const SNT_AI_LINK_SUGGEST_MAX_TOKENS = 200;
 const SNT_AI_LINK_ANCHOR_MAX_LENGTH  = 300;
 
-// v8.4.1: durable verdict memory — verdicts were 30-day TRANSIENTS, and the
-// v10.22.0 auto-purges flushed them on every release, resurrecting judged
-// pairs ("persistent entries") and re-billing the AI.
-// v8.4.3: one option row PER VERDICT. v8.4.1 consolidated verdicts into a
-// single map option, which reintroduced a race the transient era never
-// had: Suggest All fires OVERLAPPING requests (the JS throttle is 500ms,
-// the AI calls take seconds), and concurrent read-modify-writes of one
-// shared map lost each other's entries (live: 10 → 8 → 6 findings
-// resurrecting across scan cycles — last-writer-wins). Per-row writes have
-// no shared state to clobber. The verdict key IS the option name
-// (sn_link_verdict_… / sn_pair_verdict_…, autoload=no); the purge chain's
-// transient sweep only matches _transient_-prefixed rows, so these survive
-// every flush. Age/cap pruning walks the rows on write (the corpus is a
-// few dozen rows; no cron needed).
-const SNT_AI_VERDICT_STORE_OPT     = 'sn_ai_link_verdicts'; // legacy v8.4.1 map — migrated + dropped by the prune
+// Verdict memory: one option row PER VERDICT, and the verdict key IS the
+// option name (sn_link_verdict_… / sn_pair_verdict_…, autoload=no). Suggest All
+// fires OVERLAPPING requests (the JS throttle is 500ms, an AI call takes
+// seconds), so a read-modify-write of one shared map would lose entries;
+// separate rows have no shared state. They are options and not transients
+// because the purge chain sweeps _transient_ rows, and a lost verdict is billed
+// again. Age and cap pruning walks the rows on write (a few dozen rows, so no
+// cron).
+const SNT_AI_VERDICT_STORE_OPT     = 'sn_ai_link_verdicts'; // The old shared map: the prune moves it into rows and drops it.
 const SNT_AI_VERDICT_STORE_CAP     = 300;
 const SNT_AI_VERDICT_STORE_MAX_AGE = 180 * DAY_IN_SECONDS;
 
 /**
- * Read one stored verdict (its own option row since v8.4.3).
+ * Read one stored verdict from its own option row.
  *
  * @param string $key Full verdict key (sn_link_verdict_… / sn_pair_verdict_…).
  * @return array|null
@@ -82,8 +74,7 @@ function snt_ai_verdict_store_get( $key ) {
 /**
  * Write one verdict into ITS OWN option row (autoload=no), stamping ts,
  * then prune. The per-row shape is the concurrency contract: overlapping
- * Suggest All requests each write a different row and can never clobber
- * each other (the v8.4.3 fix).
+ * Suggest All requests each write a different row and never clobber each other.
  *
  * @param string $key  Full verdict key.
  * @param array  $data Verdict payload (verdict/reason/anchor…).
@@ -97,11 +88,11 @@ function snt_ai_verdict_store_set( $key, $data ) {
 }
 
 /**
- * Prune the verdict rows: migrate any v8.4.1 map remnant into rows first
- * (existing rows win, then the map is dropped), then delete rows past the
- * max age, then evict the oldest beyond the cap. Concurrent pruning is
- * harmless — deletes are idempotent, and a rare over-eviction just means
- * one future re-suggest.
+ * Prune the verdict rows: move what the old shared map still holds into rows
+ * (existing rows win, then the map is dropped), delete rows past the max age,
+ * then evict the oldest beyond the cap. Concurrent pruning is harmless:
+ * deletes are idempotent, and a rare over-eviction only means one more
+ * suggest later.
  *
  * @since 8.4.3
  */
@@ -112,7 +103,7 @@ function snt_ai_verdict_store_prune() {
 		return;
 	}
 
-	// One-time v8.4.1 → v8.4.3 migration.
+	// The old shared map, moved once.
 	$legacy = get_option( SNT_AI_VERDICT_STORE_OPT, null );
 	if ( is_array( $legacy ) ) {
 		foreach ( $legacy as $k => $entry ) {
@@ -153,14 +144,10 @@ function snt_ai_verdict_store_prune() {
 }
 
 /**
- * Canonical verdict keys: ID-only since v8.4.5. The modified stamps used to
- * be part of the key, which orphaned every sibling verdict the moment
- * Apply's own wp_update_post bumped the source's post_modified — judged
- * pairs resurrected on the next scan and re-billed on the next Suggest (the
- * owner's "still doing the same" on v8.4.4). The stamps now live INSIDE the
- * payload (src_mod / tgt_mod, with src_id / tgt_id for the restamp sweep);
- * lookups compare them there, so the invalidation semantics are unchanged
- * while the rows survive our own applies.
+ * Canonical verdict key: post IDs only. The modified stamps live INSIDE the
+ * payload (src_mod / tgt_mod, with src_id / tgt_id for the restamp sweep) and
+ * the lookups compare them there. A stamp in the key would orphan every sibling
+ * verdict when Apply's own wp_update_post bumps the source's post_modified.
  *
  * @param int $src_id Source post id.
  * @param int $tgt_id Target post id.
@@ -187,10 +174,9 @@ function snt_ai_link_verdict_key( $src_id, $tgt_id ) {
 
 /**
  * Look up a PAIR verdict for the current content generation: the ID-keyed
- * row suppresses only while BOTH payload stamps match. Falls back to the
- * pre-v8.4.5 stamp-embedded key (findable exactly while the stamps still
- * match, same semantics it always had) and migrates it forward on hit so a
- * pre-upgrade judgment is never re-billed.
+ * row suppresses only while BOTH payload stamps match. With no such row it
+ * tries the older key that carries the stamps (found only while they still
+ * match) and moves a hit to the ID key, so a judgment is never billed twice.
  *
  * @param int    $src_id  Source post id.
  * @param int    $tgt_id  Target post id.
@@ -226,8 +212,8 @@ function snt_ai_verdict_lookup_pair( $src_id, $tgt_id, $src_mod, $tgt_mod ) {
 }
 
 /**
- * Mention-verdict twin of snt_ai_verdict_lookup_pair() — single stamp (the
- * mentions check never needed the target's).
+ * Mention-verdict twin of snt_ai_verdict_lookup_pair(), with one stamp: the
+ * mentions check does not depend on the target's.
  *
  * @param int    $src_id  Source post id.
  * @param int    $tgt_id  Target post id.
@@ -261,12 +247,11 @@ function snt_ai_verdict_lookup_link( $src_id, $tgt_id, $src_mod ) {
 
 /**
  * Restamp every verdict row involving $post_id to its post-apply modified
- * stamp. Called ONLY from snt_ai_link_apply_impl after its own
- * wp_update_post: our splice is not an owner edit, so the AI's judgments of
- * this post's OTHER pairs still stand. A real editor save never restamps,
- * so it still re-nominates everything for the post. Legacy rows carry no
- * ids and are skipped (they orphan on apply exactly as before v8.4.5).
- * The ts is deliberately preserved — restamping is not a fresh judgment.
+ * stamp. Called ONLY from snt_ai_link_apply_impl after its own write: our
+ * splice is not an owner edit, so the AI's judgments of this post's OTHER
+ * pairs still stand. An editor save never restamps, so it re-nominates
+ * everything for the post. Rows without ids are skipped. The ts is
+ * preserved: restamping is not a fresh judgment.
  *
  * @param int    $post_id      The post Apply just wrote.
  * @param string $new_modified Its post_modified_gmt after the write.
@@ -366,7 +351,7 @@ function snt_ai_link_suggest_impl( $source_id, $target_id ) {
 	$context = trim( substr( $stripped, $start, 200 ) );
 
 	// RAW-content offset: the stripped offset cannot be used against raw
-	// content for any post with block markup (drift v4.1.1 lesson).
+	// content for any post with block markup.
 	$raw_position = snt_ai_drift_locate_in_raw( $raw, $mention, $context );
 	if ( -1 === $raw_position ) {
 		// Mention exists in prose but not contiguously in raw content (split
@@ -374,17 +359,15 @@ function snt_ai_link_suggest_impl( $source_id, $target_id ) {
 		return new WP_Error( 'snt_ai_mention_drifted', __( 'Mention is split by inline markup: link it manually in the editor.', 'signal-and-noise-tools' ), array( 'status' => 409 ) );
 	}
 
-	// v8.1.1: the mention can sit inside an EXISTING <a> to a third note —
-	// the AI judges stripped prose (links invisible), and apply refuses (400)
-	// anchors inside links. Run apply's own guard here so the UI never offers
-	// a "Link it" that is guaranteed to fail; the verdict still renders as
-	// advice-only (empty anchor, can_apply=false).
+	// The mention can sit inside an EXISTING <a> to a third note: the AI judges
+	// stripped prose, where links are invisible, and Apply refuses (400) an
+	// anchor inside a link. Apply's own guard runs here so the UI never offers a
+	// "Link it" that must fail; the verdict still renders as advice only (empty
+	// anchor, can_apply=false).
 	$inside_anchor = snt_ai_link_position_inside_anchor( $raw, $raw_position );
 
-	// Verdict memory: ID-keyed row, source stamp compared in the payload
-	// (v8.4.5 — stamp-keyed rows orphaned on every Apply). Content change =
-	// stamp mismatch = cache miss, so fingerprints stay honest below.
-	// Durable store since v8.4.1 (transients died on every purge).
+	// Verdict memory: ID-keyed row, source stamp compared in the payload. A
+	// content change is a stamp mismatch and so a miss.
 	$cached = snt_ai_verdict_lookup_link( $source_id, $target_id, (string) $source->post_modified_gmt );
 	if ( is_array( $cached ) && isset( $cached['verdict'], $cached['reason'] ) ) {
 		$verdict = (string) $cached['verdict'];
@@ -422,8 +405,8 @@ function snt_ai_link_suggest_impl( $source_id, $target_id ) {
 		) );
 	}
 
-	// v8.1.1: inside-anchor mentions degrade the splice contract to
-	// advice-only — verdict and reason stand, Apply is never offered.
+	// A mention inside an existing link is advice only: verdict and reason
+	// stand, Apply is never offered.
 	return array(
 		'ok'              => true,
 		'verdict'         => $verdict,
@@ -442,12 +425,10 @@ function snt_ai_link_suggest_impl( $source_id, $target_id ) {
 /**
  * Parse an AI verdict response into an array, defensively.
  *
- * v8.1.1, shared by ai-link-suggest + ai-pair-suggest. Handles the model
- * output shapes seen live: markdown fences (opener and/or closer,
- * independently) and prose preambles/trailers around the JSON object (the
- * outermost brace span is retried before giving up). An unparseable
- * response logs its head so the NEXT occurrence is diagnosable from the
- * error log — the 2026-07-02 live "unparseable verdict" left no evidence.
+ * Shared by ai-link-suggest + ai-pair-suggest. Handles markdown fences (opener
+ * and/or closer, independently) and prose around the JSON object (the outermost
+ * brace span is retried before giving up). An unparseable response logs its
+ * head, so it can be diagnosed from the error log.
  *
  * @param string $text Raw model output.
  * @return array|null Decoded array, or null when nothing parses.
@@ -468,13 +449,11 @@ function snt_ai_parse_verdict_json( $text ) {
 			return $parsed;
 		}
 	}
-	// Truncation salvage (v8.4.1): a response clipped by the token budget
-	// has no closing brace, so neither decode above can save it — the live
-	// "persistent unparseable verdict" class. verdict is the FIRST field by
+	// Truncation salvage: a response clipped by the token budget has no closing
+	// brace, so neither decode above can save it. verdict is the FIRST field by
 	// prompt design, so a field-level regex still rescues the decision;
-	// reason/anchor are taken only when their strings CLOSED (a half string
-	// is dropped, and a link verdict without an anchor already degrades to
-	// advice-only downstream by contract).
+	// reason/anchor are taken only when their strings CLOSED (a half string is
+	// dropped, and a link verdict without an anchor is advice only downstream).
 	if ( preg_match( '/"verdict"\s*:\s*"(link|skip|unsure)"/', $text, $m ) ) {
 		$out = array( 'verdict' => $m[1] );
 		if ( preg_match( '/"reason"\s*:\s*"((?:[^"\\\\]|\\\\.)*)"\s*[,}]/', $text, $m2 ) ) {
@@ -529,9 +508,8 @@ function snt_ai_link_position_inside_anchor( $content, $position ) {
  * @param string $context_snippet ~200 stripped chars around the mention (disambiguates occurrences).
  * @param string $fingerprint     md5 from the matching suggest call.
  * @param string        $target_url      Permalink to link to (same-host required).
- * @param callable|null $write_callback  (v10.40.0, sn_apply session 6b) Optional
- *                                       write-step override — same contract as
- *                                       snt_ai_drift_apply_impl()'s.
+ * @param callable|null $write_callback  Optional write-step override, same
+ *                                       contract as snt_ai_drift_apply_impl()'s.
  * @return array{ok:bool,post_id:int,anchor:string,target_url:string,old_content:string,new_content:string}|WP_Error
  *
  * WP_Error codes:
@@ -616,10 +594,8 @@ function snt_ai_link_apply_impl( $post_id, $anchor, $context_snippet, $fingerpri
 		return new WP_Error( 'snt_ai_write_failed', sprintf( __( 'wp_update_post failed: %s', 'signal-and-noise-tools' ), $result->get_error_message() ), array( 'status' => 500 ) );
 	}
 
-	// v8.4.5: OUR write just bumped this post's modified stamp — restamp its
-	// verdict rows so the judged siblings stay judged. Without this, one
-	// Apply resurrected every other judged pair on the source (and re-billed
-	// them), which is the owner-reported treadmill v8.4.4 did not close.
+	// OUR write just bumped this post's modified stamp: restamp its verdict rows
+	// so the judged siblings stay judged and are not billed again.
 	$updated = get_post( $post_id );
 	if ( $updated ) {
 		snt_ai_verdict_store_restamp( $post_id, (string) $updated->post_modified_gmt );

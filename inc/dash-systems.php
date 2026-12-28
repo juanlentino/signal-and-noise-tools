@@ -3,9 +3,9 @@
  * Signal & Noise — the systems grid.
  *
  * MONOCHROME FIRST (Few). Every check and every component holds a fixed cell,
- * always readable, and a healthy grid carries NO colour at all. v11.29.1 painted
+ * always readable, and a healthy grid carries NO color at all. v11.29.1 painted
  * a green dot on all seventeen rows, which made green mean nothing and left
- * amber competing with a field of colour on the day it mattered.
+ * amber competing with a field of color on the day it mattered.
  *
  * Cells are separated by hairlines rather than drawn boxes: at seventeen cells
  * a border each is seventeen rectangles of non-data pixels arguing for the same
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Render one labelled cell.
+ * Render one labeled cell.
  *
  * @since 11.30.0
  * @param array<string,mixed> $card A glance card.
@@ -42,7 +42,7 @@ function sn_dash_render_system_cell( array $card ) {
 	} else {
 		echo '<span class="sn-sys__v">' . esc_html( (string) ( $card['value'] ?? '' ) ) . '</span>';
 	}
-	// The state WORD, not just a tint. A cold probe paints no colour by design
+	// The state WORD, not just a tint. A cold probe paints no color by design
 	// (v11.16.0), so without this the reader has no way to tell "warming" from
 	// "current" — the honesty of not alarming cost the fact itself.
 	$pill_text = (string) ( $card['pill']['text'] ?? '' );
@@ -66,7 +66,7 @@ function sn_dash_render_system_cell( array $card ) {
 /**
  * Render the grid: checks first, then the fleet, in one continuous field.
  *
- * Deliberately NOT two labelled sections. The reader learns positions, and a
+ * Deliberately NOT two labeled sections. The reader learns positions, and a
  * heading between them would spend a row saying something the ordering already
  * says.
  *

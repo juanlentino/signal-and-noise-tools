@@ -1,25 +1,18 @@
 <?php
 /**
- * Signal & Noise Tools — AI-assisted drift-phrase replacement.
+ * Signal & Noise Tools: AI-assisted drift-phrase replacement.
  *
- * Two impl functions + two REST endpoints + two Abilities API
- * registrations (in inc/abilities-registration.php) that together
- * deliver Suggest+Apply UX for the drift_time_phrases Health check.
- *
- * The drift detection (sn_health_check_drift_time_phrases() in
- * inc/health-checks.php) already uses AI to flag stale phrases.
- * This module adds the suggest+apply layer that proposes a
- * replacement phrase and writes it to post_content on user
- * confirmation.
+ * The Suggest and Apply impls behind the signal-noise/ai-drift-suggest and
+ * signal-noise/ai-drift-apply abilities (inc/abilities-ai-health.php). The
+ * drift_time_phrases Health check (inc/health-check-drift-time-phrases.php)
+ * uses AI to flag stale phrases; this module proposes a replacement phrase
+ * and writes it to post_content on user confirmation.
  *
  * Concurrency safety: post_content can be edited between scan
  * and apply. Suggest returns a `fingerprint` (md5 of phrase +
  * 80-char context window). Apply rejects if the current
- * post_content's fingerprint at $position doesn't match.
+ * post_content's fingerprint at the phrase's position doesn't match.
  * Failure mode: snt_ai_apply_conflict → JS prompts "re-run scan".
- *
- * Surface convention follows ai-alt-text-suggest.php (and earlier
- * ai-meta-description.php): pure impl + REST + ability.
  *
  * @package SignalNoiseTools
  * @since 4.0.0
@@ -32,9 +25,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/public-text.php'; // sn_post_has_password().
 require_once __DIR__ . '/sn-apply/active-content.php'; // snt_sn_apply_splice_active_error(), used by the apply below.
 
-// v4.2.0 PROMPT DESIGN (D-09): paired with inc/health-checks.php's
-// SNT_AI_DRIFT_SYSTEM detection prompt. This prompt generates replacement
-// suggestions for positions identified by the detection pass.
+// Paired with SNT_AI_DRIFT_SYSTEM, the detection prompt in inc/health-checks.php:
+// that one flags phrases, this one proposes the replacement.
 const SNT_AI_DRIFT_SUGGEST_SYSTEM = 'Replace a time-relative phrase with a temporally-explicit equivalent. ' .
 	'Given the original phrase, the surrounding context, the post\'s last-modified date, and today\'s date, ' .
 	'output ONLY the replacement phrase. Rules: ' .
@@ -76,14 +68,10 @@ function snt_ai_drift_fingerprint( $post_content, $phrase, $position ) {
  * match $context_snippet.
  *
  * The extractor (`sn_health_extract_time_phrase_candidates`) operates on
- * STRIPPED content — `strip_shortcodes()` + `wp_strip_all_tags()`. Its
- * reported byte offsets do NOT line up with raw `post_content` byte offsets
- * for any post containing block markup or shortcodes. v4.0.0 through v4.1.0
- * mistakenly used the stored offsets directly against raw content, which
- * meant Suggest+Apply produced `snt_ai_phrase_drifted` (409) for every
- * Gutenberg post — silently broken since v4.0.0. v4.1.1 fix: resolve the
- * raw-content offset dynamically, treating the stored `position` as advisory
- * only.
+ * STRIPPED content (`strip_shortcodes()` + `wp_strip_all_tags()`). Its byte
+ * offsets do NOT line up with raw `post_content` offsets for any post with
+ * block markup or shortcodes, so the raw offset is resolved here and the
+ * stored `position` is advisory only.
  *
  * Algorithm:
  * - If $phrase occurs once in raw content → return that offset (fast path).
@@ -184,10 +172,9 @@ function snt_ai_drift_normalize_for_compare( $str ) {
  * Pure impl: generate a replacement phrase for a drifted time-phrase.
  *
  * Pre-flight: resolves the phrase's RAW-content position via
- * `snt_ai_drift_locate_in_raw()` (the stored `$position` from the extractor
- * is in STRIPPED-content coordinates and cannot be used directly — see the
- * locator's docblock for the v4.1.1 fix history). The returned response's
- * `position` field is the RAW-content offset, which Apply must use.
+ * `snt_ai_drift_locate_in_raw()` (the extractor's `$position` is in
+ * STRIPPED-content coordinates and cannot be used directly). The returned
+ * `position` is the RAW-content offset.
  *
  * @param int    $post_id
  * @param string $phrase          Original phrase (e.g., "recently")
@@ -203,12 +190,9 @@ function snt_ai_drift_normalize_for_compare( $str ) {
  *   snt_ai_runtime_error
  *   snt_ai_empty_response
  *
- * @since 4.0.0 (4.1.1 fix: dynamic raw-position resolution)
+ * @since 4.0.0
  */
 function snt_ai_drift_suggest_impl( $post_id, $phrase, $position, $context_snippet ) {
-	// v4.1.1 (D-03): shared AI-gate helper. Pre-v4.1.1 this file used a shorter
-	// error message ("AI text generation is not available.") which diverged from
-	// the six other AI impls — centralization eliminates the drift.
 	$gate = snt_ai_require_text_generation();
 	if ( $gate ) { return $gate; }
 
@@ -250,7 +234,7 @@ function snt_ai_drift_suggest_impl( $post_id, $phrase, $position, $context_snipp
 		return $result;
 	}
 
-	$suggestion = (string) $result;  // v4.1.6 (D-10): quote-strip now happens in snt_ai_generate_with_constraints().
+	$suggestion = (string) $result;  // snt_ai_generate_with_constraints() already stripped the quotes.
 
 	if ( 'PHRASE_NO_REPLACEMENT' === $suggestion ) {
 		return new WP_Error( 'snt_ai_no_replacement', __( 'AI could not generate a useful replacement for this phrase.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
@@ -266,66 +250,10 @@ function snt_ai_drift_suggest_impl( $post_id, $phrase, $position, $context_snipp
 }
 
 /**
- * Apply a drift-replacement to post_content. Validates the fingerprint
- * at the resolved position before splicing; returns a WP_Error if the
- * post has been modified since the suggestion was generated.
- *
- * Atomicity: loads current post_content, resolves the phrase's RAW-content
- * position via `snt_ai_drift_locate_in_raw()` (the client-passed `$position`
- * is the value returned by Suggest, which is also RAW-coords as of v4.1.1;
- * we re-resolve here for defense-in-depth against any future client drift).
- * Validates fingerprint at the resolved position, splices in $replacement,
- * calls wp_update_post() with the wp_error flag.
- *
- * KNOWN LIMITATION (audit B-06, 2026-05-25): this calls wp_update_post()
- * to splice the AI suggestion into post_content. That triggers downstream
- * WordPress hooks — post-save indexing, cache busts, revision creation,
- * any save_post listeners. The md5 fingerprint produced by
- * snt_ai_drift_fingerprint() (this file, line 59) and validated at the
- * splice site (lines 290-310 region) is the mitigation — if post_content
- * has shifted, we return WP_Error instead of writing.
- *
- * Acknowledged as a design tradeoff, not a bug. The hook fanout cost is
- * proportional to the number of phrases applied, which is small (handful
- * per post per scan cycle).
- *
- * @since 4.0.0 (4.1.1 fix: dynamic raw-position resolution via context_snippet)
- *
- * @param int    $post_id          Target post ID.
- * @param string $phrase           Original time-relative phrase from the detect pass.
- * @param int    $position         Byte offset returned by Suggest (raw coords; advisory — re-resolved here).
- * @param string $replacement      Proposed replacement phrase from the suggest pass (possibly user-edited; max length enforced).
- * @param string $fingerprint      md5 from snt_ai_drift_fingerprint() — required match.
- * @param string        $context_snippet  ~200 chars around phrase from scan — used to disambiguate phrase occurrences. Required since 4.1.1.
- * @param callable|null $write_callback   (v10.40.0, sn_apply session 6b) Optional
- *                                        write-step override: when set, called as
- *                                        $write_callback( $post_id, $new_content )
- *                                        INSTEAD of wp_update_post() — lets
- *                                        sn_apply's mode:"revision" route this
- *                                        surface's write through
- *                                        snt_sn_apply_stage_revision() without
- *                                        touching the live post. Must return the
- *                                        post ID (or any non-WP_Error truthy
- *                                        value) on success, WP_Error on failure.
- *                                        Default null writes with
- *                                        wp_update_post(), except to a scheduled
- *                                        post that is due (see the codes below).
- * @return array{ok:bool,post_id:int,replaced:string,with:string,old_content:string,new_content:string}|WP_Error Apply result on success; WP_Error on fingerprint mismatch or write failure.
- *
- * WP_Error codes:
- *   snt_ai_post_not_found      (404)
- *   snt_ai_apply_conflict      (409) — fingerprint mismatch (post changed) OR phrase gone
- *   snt_sn_apply_schedule_overdue (409): a scheduled post that is due, which a write would publish
- *   snt_ai_replacement_invalid (422) — empty / too-long / contains HTML
- *   snt_ai_capability          (403)
- *   snt_ai_write_failed        (500)
- */
-/**
  * Normalize a replacement for the requested whitespace posture.
  *
- * Extracted (v10.66.0) so the single-splice impl below and the batch planner
- * in inc/sn-apply/batch-edits.php share ONE rule instead of two that can
- * drift. Behaviour is byte-identical to the inline version it replaces.
+ * Shared by the single-splice impl below and the batch planner in
+ * inc/sn-apply/batch-edits.php, so both follow ONE rule.
  *
  * @param string $replacement
  * @param bool   $preserve_whitespace
@@ -339,9 +267,8 @@ function snt_ai_drift_normalize_replacement( $replacement, $preserve_whitespace 
  * Validate an already-normalized replacement: non-empty, within the length
  * ceiling, plain text.
  *
- * Extracted (v10.66.0) alongside the normalizer above, for the same reason:
- * the batch path must enforce EXACTLY these rules, and a copy would be a
- * second implementation waiting to diverge.
+ * Shared with the batch planner like the normalizer above: the batch path
+ * must enforce EXACTLY these rules.
  *
  * @param string $replacement         Already passed through snt_ai_drift_normalize_replacement().
  * @param bool   $preserve_whitespace
@@ -357,12 +284,9 @@ function snt_ai_drift_replacement_error( $replacement, $preserve_whitespace = fa
 	}
 	// Reject any HTML angle brackets — replacements should be plain text.
 	//
-	// v10.65.3: this guard compares against wp_strip_all_tags(), which ends with
-	// `return trim( $text );`. So under $preserve_whitespace it rejected ': ' — the
-	// replacement having a SPACE, not HTML — and every em-dash apply failed 422. The
-	// probe is therefore trimmed too when whitespace is preserved, which keeps the
-	// comparison about TAGS in both modes. Drift's own callers are byte-for-byte
-	// unaffected: with $preserve_whitespace false, $probe IS $replacement as before.
+	// wp_strip_all_tags() also trims. With $preserve_whitespace a replacement such
+	// as ': ' would then differ by its SPACE and not by a tag, so the probe is
+	// trimmed too and the comparison stays about TAGS in both modes.
 	$probe = $preserve_whitespace ? trim( (string) $replacement ) : $replacement;
 	if ( $probe !== wp_strip_all_tags( $replacement ) ) {
 		return new WP_Error( 'snt_ai_replacement_invalid', __( 'Replacement contains HTML: only plain text allowed.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );
@@ -370,15 +294,58 @@ function snt_ai_drift_replacement_error( $replacement, $preserve_whitespace = fa
 	return true;
 }
 
+/**
+ * Apply a drift-replacement to post_content. Validates the fingerprint
+ * at the resolved position before splicing; returns a WP_Error if the
+ * post has been modified since the suggestion was generated.
+ *
+ * Loads the current post_content and resolves the phrase's RAW-content
+ * position via `snt_ai_drift_locate_in_raw()`. The client-passed `$position`
+ * comes from Suggest, which is raw too; it is resolved again because the post
+ * may have been edited in between.
+ *
+ * Tradeoff: each applied phrase is one wp_update_post(), so it runs every save
+ * hook (indexing, cache busts, a revision, save_post listeners). That is a
+ * handful per post per scan cycle.
+ *
+ * @since 4.0.0
+ *
+ * @param int    $post_id          Target post ID.
+ * @param string $phrase           Original time-relative phrase from the detect pass.
+ * @param int    $position         Byte offset returned by Suggest (raw coords; advisory, resolved again here).
+ * @param string $replacement      Proposed replacement phrase from the suggest pass (possibly user-edited; max length enforced).
+ * @param string $fingerprint      md5 from snt_ai_drift_fingerprint(), required to match.
+ * @param string        $context_snippet  ~200 chars around phrase from scan, used to disambiguate phrase occurrences. Without it the first occurrence is taken.
+ * @param callable|null $write_callback   Optional write-step override: when set, called as
+ *                                        $write_callback( $post_id, $new_content )
+ *                                        INSTEAD of wp_update_post(), so sn_apply's
+ *                                        mode:"revision" can route this write through
+ *                                        snt_sn_apply_stage_revision() without
+ *                                        touching the live post. Must return the
+ *                                        post ID (or any non-WP_Error truthy
+ *                                        value) on success, WP_Error on failure.
+ *                                        Default null writes with
+ *                                        wp_update_post(), except to a scheduled
+ *                                        post that is due (see the codes below).
+ * @param bool          $preserve_whitespace Keep the replacement's edge whitespace.
+ * @return array{ok:bool,post_id:int,replaced:string,with:string,old_content:string,new_content:string}|WP_Error Apply result on success; WP_Error on fingerprint mismatch or write failure.
+ *
+ * WP_Error codes:
+ *   snt_ai_post_not_found      (404)
+ *   snt_ai_apply_conflict      (409): fingerprint mismatch (post changed) OR phrase gone
+ *   snt_sn_apply_schedule_overdue (409): a scheduled post that is due, which a write would publish
+ *   snt_ai_replacement_invalid (422): empty / too-long / contains HTML
+ *   snt_ai_capability          (403)
+ *   snt_ai_write_failed        (500)
+ */
 function snt_ai_drift_apply_impl( $post_id, $phrase, $position, $replacement, $fingerprint, $context_snippet = '', $write_callback = null, $preserve_whitespace = false ) {
 	$post_id         = (int) $post_id;
 	$position        = (int) $position; // Advisory — re-resolved below.
 	$phrase          = (string) $phrase;
 	// $preserve_whitespace: emdash_replace's replacements carry MEANINGFUL edge
-	// whitespace (': ', '. ', ', ', ' (', ') '), so trimming silently corrupts them —
-	// `reach for &mdash; the studio` shipped to a live page as `reach for:the studio`
-	// (v10.65.2). Drift's own callers pass false and keep trimming, which is right for
-	// a whole-phrase swap.
+	// whitespace (': ', '. ', ', ', ' (', ') '), and trimming it would join two words
+	// (`reach for:the studio`). Drift's own callers pass false and keep trimming,
+	// which is right for a whole-phrase swap.
 	$replacement     = snt_ai_drift_normalize_replacement( $replacement, $preserve_whitespace );
 	$fingerprint     = (string) $fingerprint;
 	$context_snippet = (string) $context_snippet;
@@ -398,9 +365,8 @@ function snt_ai_drift_apply_impl( $post_id, $phrase, $position, $replacement, $f
 
 	$current_content = (string) $post->post_content;
 
-	// Re-resolve the raw-content position. The client-passed $position should
-	// already be in raw coords (returned by v4.1.1+ Suggest), but we re-resolve
-	// for defense-in-depth (e.g., post edited between suggest and apply).
+	// Resolve the raw-content position again: the post may have been edited
+	// between suggest and apply.
 	$raw_position = snt_ai_drift_locate_in_raw( $current_content, $phrase, $context_snippet );
 	if ( -1 === $raw_position ) {
 		return new WP_Error( 'snt_ai_apply_conflict', __( 'Phrase no longer present in post content. Re-run scan.', 'signal-and-noise-tools' ), array( 'status' => 409 ) );
@@ -448,12 +414,3 @@ function snt_ai_drift_apply_impl( $post_id, $phrase, $position, $replacement, $f
 		'new_content' => $new_content,
 	);
 }
-
-/* ════════════════════════════════════════════════════════════════════════
- * v7.0.0: the /ai/drift-suggest + /ai/drift-apply back-compat REST routes
- * were removed — both are served by the signal-noise/ai-drift-suggest and
- * signal-noise/ai-drift-apply Abilities run-path (inc/abilities-ai-health.php),
- * which call the snt_ai_drift_suggest_impl() / snt_ai_drift_apply_impl()
- * impls above. The route-only snt_ai_drift_sanitize_prose() sanitizer went
- * with them.
- * ════════════════════════════════════════════════════════════════════════ */

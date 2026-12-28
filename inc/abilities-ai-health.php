@@ -2,30 +2,25 @@
 /**
  * Signal & Noise Tools — Abilities API: AI Suggest+Apply for Health checks.
  *
- * The abilities backing the Health-tab AI-assisted fix flows shipped
- * across v4.0.0–v7.4.0:
- *   - signal-noise/ai-alt-suggest          (alt text for attachment; v4.0.0)
- *   - signal-noise/ai-alt-apply             (write _wp_attachment_image_alt; v4.0.0)
- *   - signal-noise/ai-drift-suggest         (time-phrase replacement; v4.0.0; raw-pos fix v4.1.1)
- *   - signal-noise/ai-drift-apply           (post_content splice; v4.0.0; fingerprint gated)
- *   - signal-noise/ai-alt-inline-suggest    (inline <img> alt; v4.0.2; no-apply variant)
- *   - signal-noise/ai-orphan-suggest        (delete/keep/unsure verdict; v4.1.0)
- *   - signal-noise/ai-orphan-apply          (force-delete attachment; v4.1.0)
- *   - signal-noise/ai-link-suggest          (unlinked-mention verdict + splice contract; v7.4.0)
- *   - signal-noise/ai-link-apply            (wrap mention in <a>; v7.4.0; fingerprint gated)
- *   - signal-noise/ai-pair-suggest          (semantic-pair verdict + anchor nomination; v8.1.0; Apply rides ai-link-apply)
+ * The abilities backing the Health-tab AI-assisted fix flows:
+ *   - signal-noise/ai-alt-suggest          (alt text for attachment)
+ *   - signal-noise/ai-alt-apply            (write _wp_attachment_image_alt)
+ *   - signal-noise/ai-drift-suggest        (time-phrase replacement)
+ *   - signal-noise/ai-drift-apply          (post_content splice; fingerprint gated)
+ *   - signal-noise/ai-alt-inline-suggest   (inline <img> alt; no-apply variant)
+ *   - signal-noise/ai-orphan-suggest       (delete/keep/unsure verdict)
+ *   - signal-noise/ai-orphan-apply         (force-delete attachment)
+ *   - signal-noise/ai-link-suggest         (unlinked-mention verdict + splice contract)
+ *   - signal-noise/ai-link-apply           (wrap mention in <a>; fingerprint gated)
+ *   - signal-noise/ai-pair-suggest         (semantic-pair verdict + anchor nomination; Apply rides ai-link-apply)
  *
- * All in the 'ai-generation' category. File-level grouping is by feature
- * (Health-tab Suggest+Apply UX) so a future reviewer reads one file to
- * cover them all. Each impl wrapper delegates to its dedicated module in
+ * All in the 'ai-generation' category. Each wrapper delegates to its module:
  * inc/ai-alt-text-suggest.php / inc/ai-drift-phrase-suggest.php /
  * inc/ai-alt-inline-suggest.php / inc/ai-orphan-suggest.php /
- * inc/ai-link-suggest.php.
- *
- * Extracted from inc/abilities-registration.php by the v4.1.3 split (B-11).
+ * inc/ai-link-suggest.php / inc/ai-pair-suggest.php.
  *
  * @package SignalNoiseTools
- * @since 4.1.3 (registrations from 4.0.0 + 4.0.2 + 4.1.0)
+ * @since 4.1.3
  */
 
 if ( ! defined( 'ABSPATH' ) ) {

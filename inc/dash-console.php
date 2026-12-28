@@ -52,7 +52,7 @@ function sn_dash_render_toolbar( $check_updates_url = '' ) {
  * The screen: verdict, exceptions, signals, trend, systems, detail, actions.
  *
  * ONE PAGE, ONE DECISION (Google SRE). The order is strictly how fast you need
- * each thing, and scale contrast — not colour, not borders — carries the
+ * each thing, and scale contrast (not color, not borders) carries the
  * hierarchy: the verdict is the largest type on the page and the detail the
  * smallest, so the answer arrives before you have decided to read.
  *
@@ -72,7 +72,7 @@ function sn_dash_render_screen( array $checks, array $components, array $signals
 	$verdict = sn_dash_verdict( array_merge( array_values( $checks ), array_values( $components ) ) );
 	$state   = (string) $verdict['state'];
 
-	// A healthy screen carries NO state class, so colour keeps its meaning for
+	// A healthy screen carries NO state class, so color keeps its meaning for
 	// the day it appears.
 	echo '<div class="' . esc_attr( 'sn-scr' . ( 'ok' === $state ? '' : ' sn-scr--' . $state ) ) . '">';
 

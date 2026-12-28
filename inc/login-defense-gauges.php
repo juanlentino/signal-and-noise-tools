@@ -39,7 +39,7 @@
  *    date it) and NAMED in the copy, and "sustained" is withheld until
  *    the sensor has actually covered the span the rule is written over. A
  *    crossed line on an unfinished window is a real share and a decision
- *    nobody is authorised to make yet.
+ *    nobody is authorized to make yet.
  *
  *    TWO MEASURES OF THAT WINDOW, and they are not the same (2026-08-27).
  *    `measured_days` is min(30, now - first_seen): a SPAN. It was taken for
@@ -109,7 +109,7 @@ const SN_LG_IPV6_CRITERION_DAYS = 30;
  *     so a single-day v6 spike inside a month of steady IPv4 traffic cleared it
  *     untouched, and the docblock's own "refuses a burst" claim was false as
  *     shipped. At the reading that prompted the re-spec (46 of 72 v6 hits on
- *     one day, none in the six days before) the all-family floor authorised
+ *     one day, none in the six days before) the all-family floor authorized
  *     build_ranges on exactly the burst it claimed to refuse.
  *   - The observations floor stays on `$total`, ALL families, deliberately. It
  *     is not a presence test; it is denominator adequacy — a share of 44.7%

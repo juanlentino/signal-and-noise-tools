@@ -22,8 +22,8 @@
  *   1. Each impl re-reads get_post()->post_content, so edit 2 would splice the
  *      ORIGINAL string and silently clobber edit 1.
  *   2. drift/em-dash fingerprints are md5(phrase|window) over an 80-char window
- *      (SNT_AI_DRIFT_FINGERPRINT_WINDOW). An edit inside a neighbour's window
- *      changes the bytes that neighbour's fingerprint was minted over, so a
+ *      (SNT_AI_DRIFT_FINGERPRINT_WINDOW). An edit inside a neighbor's window
+ *      changes the bytes that neighbor's fingerprint was minted over, so a
  *      sequential batch can 409 against its own first write.
  *
  * So: validate and locate EVERY edit against the ORIGINAL content, then splice

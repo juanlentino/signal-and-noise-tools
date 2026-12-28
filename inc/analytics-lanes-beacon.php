@@ -81,7 +81,7 @@ function sn_lanes_feed_event() {
  *
  * `$scope` narrows the read for another caller of the same derivation (the
  * publish windows, inc/publish-window-parts.php): `where` replaces the
- * trailing-days window, `part` adds a labelled column the derive keys its
+ * trailing-days window, `part` adds a labeled column the derive keys its
  * cells on. Built by the caller from validated values only. Empty: the
  * nightly read, unchanged.
  *

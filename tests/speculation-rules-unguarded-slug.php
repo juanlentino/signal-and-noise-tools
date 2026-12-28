@@ -1,18 +1,15 @@
 <?php
 /**
- * Regression test (#1229): sn_speculation_href_exclude_paths() must not
- * fatal when sn_login_get_slug() is undeclared.
+ * Regression test (#1229): sn_speculation_href_exclude_paths() runs without
+ * sn_login_get_slug() and never lists the login slug.
  *
- * inc/login-hide.php declares sn_login_get_slug() only when it does NOT
- * return early (the SN_LOGIN_BYPASS constant, or wps-hide-login /
- * rename-wp-login still active). With perf.speculative_loading on by
- * default, an unguarded call here fataled every front-end render whenever
- * one of those conditions held.
+ * The callback runs on every public page. This suite loads
+ * inc/speculation-rules.php without inc/login-hide.php, so a call to
+ * sn_login_get_slug() from the callback is a fatal here.
  *
  * Separate file from tests/speculation-rules.php: that suite defines
- * sn_login_get_slug() unconditionally (a PHP function, once declared,
- * cannot be un-declared), so it can never exercise the missing-function
- * branch. This file deliberately does NOT define it.
+ * sn_login_get_slug(), and a PHP function, once declared, cannot be
+ * un-declared. This file deliberately does NOT define it.
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }

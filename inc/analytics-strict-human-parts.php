@@ -1,7 +1,7 @@
 <?php
 /**
- * Strictly human, the words: the one line every surface paints and the field's
- * schema. Split from inc/analytics-strict-human.php (house line cap, 2026-11-13).
+ * Strictly human, the words: the one line every surface paints and the
+ * field's schema. Loaded by inc/analytics-strict-human.php.
  *
  * @package SignalNoiseTools
  */

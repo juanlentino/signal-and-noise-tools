@@ -3,9 +3,8 @@
  * Signal & Noise Tools: mcp-tools.php, the annotations, the tool projection
  * and list, and the success and error results.
  *
- * Split from inc/mcp/mcp-tools.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/mcp/mcp-tools.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

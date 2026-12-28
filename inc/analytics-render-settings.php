@@ -1,27 +1,17 @@
 <?php
 /**
- * Signal & Noise — Analytics settings-hub partials (Measurement → Analytics):
- * the read-credentials form, the owner/role exclusion card, the read-only
- * Cloudflare Worker setup reference, and the v9.36.0 hub additions — pipeline
- * status strip, engine-tuning form, read-only shared-config mirrors, and the
- * developer filter reference. Native wp-admin forms; every dynamic value is
- * escaped at the point of output. Extracted from analytics-admin-render.php
- * (v8.9.x split); the one-time Plausible-CSV import panel it once held was
- * retired at v9.0.0 (see the note at the end of this file).
+ * Signal & Noise: the classic analytics settings partials: the credentials
+ * reading, the owner/role exclusion form, the Cloudflare Worker setup
+ * reference, the pipeline status strip, the engine-tuning and funnels forms,
+ * the read-only shared-config mirrors, and the link to the filter reference.
+ * Native wp-admin forms; every dynamic value is escaped at the point of output.
  *
- * v9.45.0 (settings-leaf prune): snt_an_settings_fold() wraps each writable
- * card behind a native <details> state-snapshot (§2); the worker-setup
- * reference and the credentials fold's open state both key off the shared
- * sn_analytics_pipeline_complete() seam (§3); the filter reference is now a
- * single deep link to docs/FILTERS.md instead of an inline 12-entry list (§4).
- *
- * 2026-11: four of these forms are painted on Settings > Analytics, not on the
+ * Four of these forms are painted on Settings > Analytics, not on the
  * Measurement leaf: the collector endpoint, the role exclusion, engine tuning
  * and the session funnels (inc/admin-forms/settings-analytics.php calls
  * snt_analytics_render_collector(), _exclusion(), _engine_tuning() and
  * _funnels() as they are, under a heading the pane prints from its one list
- * of box titles). The four snapshot functions that summarized their closed
- * folds are gone with the folds: a box on a pane is open.
+ * of box titles).
  *
  * @package SignalNoiseTools
  * @since 5.0.1
@@ -31,15 +21,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/ai-model-catalog.php'; // the model defaults and lists (21.0.0).
+require_once __DIR__ . '/ai-model-catalog.php'; // the model defaults and lists.
 
 /**
- * Native <details>/<summary> fold for a writable-column settings card (v9.45.0,
- * §2, MED#2): the summary always shows the fieldset's title plus a one-line
- * snapshot of its current state, so collapsing a card never hides whether
- * it's configured. Zero JS — the leaf's existing accordion idiom (worker-setup
- * / filter reference already use native <details>). Form INTERNALS (whatever
- * $render_cb echoes) are byte-identical to before; only this wrapper is new.
+ * Native <details>/<summary> fold for a card on the Measurement leaf: the
+ * summary always shows the card's title plus a one-line snapshot of its
+ * current state, so collapsing a card never hides whether it's configured.
+ * Zero JS. $render_cb echoes the form; this is only the wrapper.
  *
  * @param string   $title     Plain-text fieldset title (e.g. "Credentials").
  * @param string   $snapshot  One-line current-state summary shown beside the title.
@@ -56,10 +44,9 @@ function snt_an_settings_fold( $title, $snapshot, $open, $render_cb ) {
 }
 
 /**
- * The credentials fold's open-state decision (§2/§3's shared seam): open while
- * the pipeline is incomplete, closed once all five stages flow. Its own
- * function so the folds suite can pin BOTH states — the orchestrator wiring
- * alone proved unmutatable from the composition harness (review fold, v9.45.0).
+ * The credentials fold's open state: open while the pipeline is incomplete,
+ * closed once all five stages flow. Its own function so a test can pin BOTH
+ * states.
  *
  * @since 9.45.0
  * @return bool
@@ -69,14 +56,11 @@ function snt_an_credentials_fold_open() {
 }
 
 /**
- * The read-credentials form: Account ID + Account Analytics Read token, with
- * wp-config-constant precedence (a locked field when the constant is set) and the
- * Save / Test-connection actions. Extracted from the former composite
- * snt_analytics_render_settings() in v6.44.0 so the open-and-wide settings section
- * can place it in its own column (the active-settings card) independent of the
- * edge-worker reference column.
+ * The credentials reading: which token is in force, the Account ID, and the
+ * Test connection button. It has no fields: the token, the override and the
+ * account id are rows on the keyring (Settings › Accounts and connections).
  *
- * @since 6.44.0 (was inline in snt_analytics_render_settings since 3.x)
+ * @since 6.44.0
  */
 function snt_analytics_render_credentials() {
 	$acct_locked = defined( 'SN_CF_ACCOUNT_ID' ) && '' !== (string) SN_CF_ACCOUNT_ID;
@@ -86,9 +70,6 @@ function snt_analytics_render_credentials() {
 	$override    = function_exists( 'sn_cf_analytics_override_source' ) ? (string) sn_cf_analytics_override_source() : ( $token_locked ? 'constant' : ( '' !== (string) get_option( SN_CF_ANALYTICS_TOKEN_OPT, '' ) ? 'option' : '' ) );
 	$central     = function_exists( 'sn_cf_get_token' ) && '' !== (string) sn_cf_get_token();
 
-	// 15.2.0: no fields here. The token, the override and the account id are
-	// rows on the keyring (Settings › Accounts and connections); this fold reads them,
-	// says which token is in force, and keeps the connection test.
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-an-settings">';
 	wp_nonce_field( 'sn_analytics_test' );
 	echo '<h3 class="sn-fieldset-h">' . esc_html__( 'Credentials', 'signal-and-noise-tools' ) . '</h3>';
@@ -106,21 +87,11 @@ function snt_analytics_render_credentials() {
 }
 
 /**
- * The collector-endpoint form (v10.46.0).
- *
- * WHERE THIS CAME FROM. The URL every beacon on the site posts to was
- * configured under Content → RSS, because the RSS feed-request tracker was the
- * first caller to need it and the field was added where its first caller lived.
- * Its own helper text gave the game away — "First-party analytics collector —
- * the Cloudflare Worker's /_sn/px route" — on a leaf about feed subscribers. It
- * belongs on the leaf that owns the analytics pipeline, next to the credentials
- * that read what this URL collects, and beside the worker-version card that
- * probes this very origin.
+ * The collector-endpoint form: the URL every beacon on the site posts to.
  *
  * WHY IT IS NOT A MIRROR ROW. snt_analytics_render_mirrors() below has a hard
- * rule — no inputs, ever, one write surface per option. This is not a mirror of
- * a setting owned elsewhere; the write surface MOVED here, and Content → RSS
- * now shows the read-only pointer instead. Exactly one form writes the key.
+ * rule: no inputs, ever, one write surface per option. This form is the one
+ * that writes the key.
  *
  * WHY IT HAS ITS OWN ACTION. The value lives in the RSS tracker's option
  * (SN_RSS_TRACKER_SETTINGS_OPT), whose own save branch rebuilds the entire
@@ -155,12 +126,12 @@ function snt_analytics_render_collector() {
 }
 
 /**
- * The credentials fold's one-line snapshot (v9.45.0, §2): "Configured —
- * locked by wp-config" when analytics is configured AND at least one field is
- * locked by a wp-config constant, "Configured" when reachable via the options
- * table alone, else "Not configured". Ties the "locked" claim to the SAME
- * sn_analytics_config() the pipeline strip's read-credentials pill uses, so
- * it can never claim "Configured" when the pair isn't actually usable.
+ * The credentials fold's one-line snapshot: "Configured: locked by wp-config"
+ * when analytics is configured AND at least one value is a wp-config constant,
+ * "Configured" when it comes from the options table alone, else "Not
+ * configured". It asks the SAME sn_analytics_config() as the pipeline strip's
+ * read-credentials pill, so it never claims "Configured" when the pair isn't
+ * usable.
  *
  * @since 9.45.0
  */
@@ -177,10 +148,10 @@ function snt_an_credentials_snapshot() {
 }
 
 /**
- * The Measurement → Analytics "Exclude my own visits" card — a Plausible-style
- * role allow-list. Ticking a role gives its logged-in users the legacy owner
+ * The role exclusion form on Settings > Analytics: a role allow-list. Ticking a
+ * role gives its logged-in users the legacy owner
  * flag (inc/beacon-owner-exclusion.php); the edge keeps their views out of the
- * reader counts. Native wp-admin styling; one <form> POSTing analytics_exclude_save.
+ * reader counts. One <form> POSTing analytics_exclude_save.
  *
  * @since 6.23.0
  */
@@ -225,11 +196,9 @@ function snt_analytics_render_exclusion() {
  * Read-only Cloudflare Worker setup reference. The plugin can't run wrangler;
  * this shows the exact steps so the Cloudflare side is copy-paste, not guesswork.
  *
- * v9.45.0 (§3, MED#1a): renders ONLY while the pipeline is incomplete — the
- * same sn_analytics_pipeline_complete() seam the pipeline strip's pills and
- * the credentials fold's open state read. A fully wired site has no more use
- * for "how to set this up" instructions; the block disappears entirely
- * instead of sitting there as noise once every stage is green.
+ * Renders ONLY while the pipeline is incomplete, by the same
+ * sn_analytics_pipeline_complete() that sets the credentials fold's open state:
+ * a fully wired site has no use for setup instructions.
  */
 function snt_analytics_render_worker_setup() {
 	if ( sn_analytics_pipeline_complete() ) {
@@ -251,17 +220,15 @@ function snt_analytics_render_worker_setup() {
 }
 
 /**
- * Settings-hub pipeline-pill computation (v9.45.0 extraction, §3): the five
- * presence checks snt_analytics_render_pipeline_status() renders as pills —
- * pulled into its own function so sn_analytics_pipeline_complete() (the
- * worker-setup conditional + the credentials fold's open state, §2/§3) reads
- * the EXACT same seam instead of re-deriving "is everything configured" a
- * second way. Data-flow order — beacon → worker → read → cron → edge. Each
- * pill: array( state, label, warn-note ). States: ok | warn | unknown
- * (probe-miss only). Secrets are never echoed; every check is a presence
- * boolean resolved through the SAME helper the consuming feature uses, so the
- * pill can't drift from the real behavior. Missing helpers (isolated
- * harnesses / partial installs) degrade per-pill, never fatal.
+ * The five presence checks snt_analytics_render_pipeline_status() renders as
+ * pills. Its own function so sn_analytics_pipeline_complete() (the worker-setup
+ * condition + the credentials fold's open state) reads the SAME computation.
+ * Data-flow order: beacon → worker → read → cron → edge. Each pill:
+ * array( state, label, warn-note ). States: ok | warn | unknown (probe-miss
+ * only). Secrets are never echoed; every check is a presence boolean resolved
+ * through the SAME helper the consuming feature uses, so the pill can't drift
+ * from the real behavior. Missing helpers (isolated harnesses / partial
+ * installs) degrade per-pill, never fatal.
  */
 function snt_analytics_pipeline_pills() {
 	$pills = array(); // each: array( state, label, warn-note )
@@ -274,12 +241,10 @@ function snt_analytics_pipeline_pills() {
 		? array( 'ok', __( 'Beacon token set', 'signal-and-noise-tools' ), '' )
 		: array( 'warn', __( 'Beacon token missing', 'signal-and-noise-tools' ), __( 'The front-end beacon can’t authenticate to the collector: set SN_BEACON_TOKEN in wp-config.php (same value as the Worker’s SN_PX_TOKEN).', 'signal-and-noise-tools' ) );
 
-	// 2. Edge worker — the existing SWR probe; config booleans are presence-only.
-	// v9.45.0 (strip dedupe, MED#3): the label is a fixed "Edge worker" — the
-	// Edge-worker reference card (sn_worker_version_render_card(), right
-	// column) is the ONE place the deployed version string is shown; both
-	// read sn_worker_version_get(), so showing the version twice here was
-	// pure duplication.
+	// 2. Edge worker: the existing SWR probe; config booleans are presence-only.
+	// The label is a fixed "Edge worker": the Edge-worker reference card
+	// (sn_worker_version_render_card()) is the ONE place that shows the deployed
+	// version, and both read sn_worker_version_get().
 	if ( function_exists( 'sn_worker_version_get' ) ) {
 		$wv = sn_worker_version_get();
 		if ( ! empty( $wv['ok'] ) ) {
@@ -307,11 +272,11 @@ function snt_analytics_pipeline_pills() {
 		? array( 'ok', __( 'Read credentials', 'signal-and-noise-tools' ), '' )
 		: array( 'warn', __( 'Read credentials missing', 'signal-and-noise-tools' ), __( 'The dashboard can’t read Analytics Engine: set the Cloudflare API token and Account ID under Settings › Accounts and connections.', 'signal-and-noise-tools' ) );
 
-	// 4. Server token — the */15 cron-refresh auth (fails CLOSED when unset,
-	// which today is completely invisible; this pill is that failure's only UI).
-	// The RSS srv-trust clause resolves through its OWN filter seam
-	// (sn_server_token, inc/rss-feed-tracker.php), so it is checked separately —
-	// the two default to the same constant but can diverge under filters.
+	// 4. Server token: the 15-minute refresh's auth. The refresh does not run
+	// without it, and this pill is the only UI that says so. The RSS srv-trust
+	// clause resolves through its OWN filter (sn_server_token,
+	// inc/rss-feed-tracker-capture-parts.php), so it is checked separately: the
+	// two default to the same constant but can diverge under filters.
 	$srv = function_exists( 'sn_analytics_refresh_secret' )
 		? sn_analytics_refresh_secret()
 		: ( function_exists( 'sn_credential' ) ? sn_credential( 'srv_token' ) : '' );
@@ -328,12 +293,9 @@ function snt_analytics_pipeline_pills() {
 		$pills[] = array( 'warn', __( 'Server token missing', 'signal-and-noise-tools' ), $note );
 	}
 
-	// 5. Zone ID — gates the dashboard's Edge view. Resolved via sn_cf_get_zone()
-	// (inc/cloudflare-purge.php): SN_CLOUDFLARE_ZONE_ID constant > option — the
-	// SAME seam the zone's own tab and the purge module read. (Pre-v9.43.x this
-	// keyed on a dead SN_CF_ZONE constant no code defines, so a constant-locked
-	// site — where cf_save deliberately skips the option write — showed a false
-	// "Zone ID missing".)
+	// 5. Zone ID: gates the dashboard's Edge view. Resolved via sn_cf_get_zone()
+	// (inc/cloudflare-purge-api-parts.php): SN_CLOUDFLARE_ZONE_ID constant >
+	// option, the SAME helper the purge module reads.
 	$zone = function_exists( 'sn_cf_get_zone' )
 		? (string) sn_cf_get_zone()
 		: (string) get_option( 'sn_cf_zone_id', '' );
@@ -346,10 +308,9 @@ function snt_analytics_pipeline_pills() {
 
 /**
  * True iff every pipeline stage (beacon → worker → read → cron → edge) reads
- * 'ok' — the single completeness seam behind the credentials fold's open
- * state (§2) and the worker-setup conditional (§3). Reads the SAME pill
- * computation the strip renders, so this can never drift from what the owner
- * actually sees.
+ * 'ok': the one completeness test behind the credentials fold's open state and
+ * the worker-setup condition. Reads the SAME pill computation the strip
+ * renders, so it can't drift from what the owner sees.
  *
  * @since 9.45.0
  */
@@ -363,9 +324,8 @@ function sn_analytics_pipeline_complete() {
 }
 
 /**
- * Settings-hub pipeline status strip (v9.36.0): five presence pills in
- * data-flow order — beacon → worker → read → cron → edge. Renders the pills
- * computed by snt_analytics_pipeline_pills() (v9.45.0 extraction, §3).
+ * The pipeline status strip: the pills of snt_analytics_pipeline_pills() in
+ * data-flow order, and one line for each warning.
  */
 function snt_analytics_render_pipeline_status() {
 	$pills = snt_analytics_pipeline_pills();
@@ -375,11 +335,8 @@ function snt_analytics_render_pipeline_status() {
 		'warn'    => '!',
 		'unknown' => '?',
 	);
-	// v13.20.2: --wide, matching the Machine Readers hero (v13.20.1). This strip
-	// renders OUTSIDE the .sn-2up below it (`snt_analytics_render_settings_section()` calls it before
-	// opening the grid), so it was the only card on a 'wide' leaf still at
-	// .sn-fieldset's 820px cap while the two columns beneath ran full width via
-	// `.sn-2up .sn-fieldset { max-width: none }`. .sn-an-pipeline never capped it.
+	// --wide lifts .sn-fieldset's own width cap: this strip renders OUTSIDE the
+	// .sn-2up below it, whose two columns run the full width.
 	echo '<div class="sn-fieldset sn-fieldset--wide sn-an-pipeline">';
 	echo '<h3 class="sn-fieldset-h">' . esc_html__( 'Pipeline status', 'signal-and-noise-tools' ) . '</h3>';
 	echo '<p class="sn-an-settings-help">' . esc_html__( 'Beacon → worker → Analytics Engine → cron → edge. Presence checks only: secret values are never shown.', 'signal-and-noise-tools' ) . '</p>';
@@ -411,13 +368,13 @@ function snt_an_tuning_presets() {
 }
 
 /**
- * Settings-hub engine tuning (v9.36.0): the two owner-tunable predictive knobs
- * — baseline window (days of history behind the anomaly baseline, clamped
- * 14–90 server-side) and anomaly sensitivity as a preset (relaxed/standard/
- * strict → z 2.5/3.5/4.5 in sn_analytics_signal_opts()). Presets instead of a
- * raw σ field: the label explains the consequence, not the math. Everything
- * else stays filter- or const-tier (design spec §7). Saved by
- * sn_handle_analytics_tuning_save() via sn_action=analytics_tuning_save.
+ * The engine-tuning form: the two owner-tunable predictive knobs, the baseline
+ * window (days of history behind the anomaly baseline, clamped 14 to 90 on
+ * save) and anomaly sensitivity as a preset (relaxed/standard/strict → z
+ * 2.5/3.5/4.5 in sn_analytics_signal_opts()). Presets instead of a raw σ field:
+ * the label explains the consequence, not the math. Everything else stays a
+ * filter or a constant. Saved by sn_handle_analytics_tuning_save() via
+ * sn_action=analytics_tuning_save.
  */
 function snt_analytics_render_engine_tuning() {
 	$baseline = (int) sn_setting( 'analytics.signal_baseline_days', 30 );
@@ -435,8 +392,8 @@ function snt_analytics_render_engine_tuning() {
 	echo '<input type="number" id="sn_signal_baseline_days" name="sn_signal_baseline_days" value="' . esc_attr( (string) $baseline ) . '" min="14" max="90" step="1" class="small-text"> ' . esc_html__( 'days', 'signal-and-noise-tools' );
 	echo '<br><span class="sn-an-settings-help">' . esc_html__( 'Days of history behind the anomaly baseline. 14 to 90; shorter reacts faster, longer is steadier.', 'signal-and-noise-tools' ) . '</span></p>';
 
-	// T4-review a11y carry-over: the radios are a real <fieldset> with a <legend>
-	// (the exclusion card's grouping idiom), so screen readers announce the group.
+	// The radios are a real <fieldset> with a <legend>, so screen readers
+	// announce the group.
 	echo '<fieldset class="sn-an-tuning-radios"><legend><strong>' . esc_html__( 'Anomaly sensitivity', 'signal-and-noise-tools' ) . '</strong></legend>';
 	foreach ( $presets as $slug => $label ) {
 		echo '<label class="sn-an-radio"><input type="radio" name="sn_anomaly_sensitivity" value="' . esc_attr( $slug ) . '"' . checked( $preset, $slug, false ) . '> ' . esc_html( $label ) . '</label>';
@@ -450,12 +407,12 @@ function snt_analytics_render_engine_tuning() {
 }
 
 /**
- * Settings-hub session funnels card (S2 §3, Task 3): a zero-JS textarea, one
- * named conversion funnel per line ("Name: /entry > /step > /goal"), prefilled
- * from the CURRENT analytics.funnels setting via sn_analytics_funnels_to_text()
- * so the owner edits what is actually live. Saved by
- * sn_handle_analytics_funnels_save() via sn_action=analytics_funnels_save;
- * parsed by sn_analytics_parse_funnels() (both inc/analytics-sessions.php).
+ * The session funnels form: a zero-JS textarea, one named conversion funnel per
+ * line ("Name: /entry > /step > /goal"), prefilled from the CURRENT
+ * analytics.funnels setting via sn_analytics_funnels_to_text() so the owner
+ * edits what is actually live; parsed by sn_analytics_parse_funnels() (both in
+ * inc/analytics-sessions-funnel-parse-parts.php). Saved by
+ * sn_handle_analytics_funnels_save() via sn_action=analytics_funnels_save.
  *
  * Only funnels whose serialized line parses back to itself are expressible in
  * this textarea (see sn_analytics_funnels_to_text) — a funnel carrying a
@@ -472,10 +429,6 @@ function snt_analytics_render_funnels() {
 
 	echo '<form method="post" action="' . esc_url( sn_admin_post_url() ) . '" class="sn-an-settings sn-an-funnels">';
 	wp_nonce_field( 'sn_analytics_funnels_save' );
-	// Both clamps render from their constants (SN_ANALYTICS_FUNNELS_MAX_STEPS /
-	// SN_ANALYTICS_FUNNELS_MAX, inc/analytics-sessions.php) so the copy can't
-	// drift from the parser again (T3 review: it shipped saying "2–10 steps"
-	// while the real step clamp was 8).
 	$copy = snt_an_funnels_copy();
 	echo '<p class="sn-an-settings-help">' . esc_html( $copy['about'] ) . '</p>';
 	echo '<p><label for="sn_funnels" class="screen-reader-text">' . esc_html__( 'Session funnels, one per line', 'signal-and-noise-tools' ) . '</label>';
@@ -486,9 +439,9 @@ function snt_analytics_render_funnels() {
 }
 
 /**
- * The Session funnels box's words, the same on both surfaces (2026-10-12
- * audit: two paragraphs and a three-line hint, one sentence garbled by a
- * colon swap; "not shown above" pointed at a box under it).
+ * The Session funnels box's words, the same on both surfaces. Both limits come
+ * from their constants (inc/analytics-sessions.php), so the copy can't drift
+ * from the parser.
  *
  * @return array{about:string,hint:string}
  */
@@ -505,10 +458,9 @@ function snt_an_funnels_copy() {
 }
 
 /**
- * Settings-hub "Configured elsewhere" mirrors (v9.36.0): read-only rows for the
- * analytics-load-bearing settings that live on other tabs, each with a deep
- * link to its real home. HARD RULE: no inputs here, ever — one write surface
- * per option (single source of truth; the drift class the hub exists to avoid).
+ * The "Configured elsewhere" mirrors: read-only rows for the settings analytics
+ * depends on that live on other tabs, each with a deep link to its real home.
+ * HARD RULE: no inputs here, ever: one write surface per option.
  */
 function snt_analytics_render_mirrors() {
 	echo '<div class="sn-an-mirrors">';
@@ -536,28 +488,19 @@ function snt_analytics_render_mirrors() {
 	} else {
 		echo ' · ' . esc_html__( 'no monthly budget cap', 'signal-and-noise-tools' );
 	}
-	// v10.46.0: the AI settings left Content → Front-End for their own tab;
-	// 2026-11: the model and the budget are set on Settings > AI.
 	echo '<br><a href="' . esc_url( admin_url( 'admin.php?page=sn-theme-options&tab=settings&sub=ai' ) ) . '">' . esc_html__( 'Settings → AI →', 'signal-and-noise-tools' ) . '</a></div>';
 
 	// Weekly digest cron (the AI-insights sibling leaf).
 	$cron_on = function_exists( 'snt_insights_weekly_cron_enabled' ) && snt_insights_weekly_cron_enabled();
 	echo '<div class="sn-an-mirror-row"><strong>' . esc_html__( 'Weekly insights cron', 'signal-and-noise-tools' ) . ':</strong> '
 		. esc_html( $cron_on ? __( 'On', 'signal-and-noise-tools' ) : __( 'Off', 'signal-and-noise-tools' ) )
-		. '<br><a href="' . esc_url( admin_url( 'admin.php?page=sn-theme-options&tab=settings&sub=analytics' ) ) . '">' . esc_html__( 'Settings → Analytics →', 'signal-and-noise-tools' ) . '</a></div>'; // 2026-11: the weekly scan switch
+		. '<br><a href="' . esc_url( admin_url( 'admin.php?page=sn-theme-options&tab=settings&sub=analytics' ) ) . '">' . esc_html__( 'Settings → Analytics →', 'signal-and-noise-tools' ) . '</a></div>';
 
-	// v10.46.0: the Collector URL row is GONE from this block. It was the clearest
-	// evidence in the whole "Configured elsewhere" list — the pipeline's own
-	// ingest endpoint, described here as living on someone else's tab. The field
-	// now has a real write surface in the writable column of this same leaf
-	// (snt_analytics_render_collector), so a read-only mirror of it here would be
-	// a mirror pointing at itself.
+	// The Collector URL has no row here: snt_analytics_render_collector() is a
+	// form of the analytics settings themselves.
 
 	// Zone ID (cache purge target; also gates pipeline pill #5 above and the
-	// dashboard's Edge view — sn_cf_get_zone(), inc/cloudflare-purge.php). The
-	// one analytics-load-bearing dependency the original audit flagged as
-	// missing a deep-link row (rec #4). Renders in plaintext on its home tab
-	// too (not a secret), so this row may echo the value directly.
+	// dashboard's Edge view). Not a secret, so this row may echo the value.
 	$zone_locked = defined( 'SN_CLOUDFLARE_ZONE_ID' ) && '' !== (string) SN_CLOUDFLARE_ZONE_ID;
 	$zone        = function_exists( 'sn_cf_get_zone' ) ? (string) sn_cf_get_zone() : '';
 	echo '<div class="sn-an-mirror-row"><strong>' . esc_html__( 'Zone ID', 'signal-and-noise-tools' ) . ':</strong> '
@@ -567,27 +510,17 @@ function snt_analytics_render_mirrors() {
 		echo '<br><span class="sn-an-empty">' . sprintf( esc_html__( 'Locked by the %s constant.', 'signal-and-noise-tools' ), '<code>SN_CLOUDFLARE_ZONE_ID</code>' ) . '</span>';
 	}
 	echo '<br><span class="sn-an-settings-help">' . esc_html__( 'Also gates cache purge and the Edge view.', 'signal-and-noise-tools' ) . '</span>'
-		. '<br><a href="' . esc_url( admin_url( 'admin.php?page=sn-theme-options&tab=settings&sub=accounts' ) ) . '">' . esc_html__( 'Settings → Accounts and connections →', 'signal-and-noise-tools' ) . '</a></div>'; // 15.3.1: the zone id is a keyring row
+		. '<br><a href="' . esc_url( admin_url( 'admin.php?page=sn-theme-options&tab=settings&sub=accounts' ) ) . '">' . esc_html__( 'Settings → Accounts and connections →', 'signal-and-noise-tools' ) . '</a></div>'; // the zone id is a keyring row
 
 	echo '</div>';
 }
 
 /**
- * Settings-hub developer filter reference (v9.36.0): the filter-tier seams from
- * the knob-exposure policy (design spec §7).
- *
- * v9.45.0 (§4, MED#1b): the 12-entry inline list moved VERBATIM to
- * docs/FILTERS.md (repo doc, export-ignored — linked, not shipped in the
- * plugin zip). The leaf now renders one deep link instead of carrying the
- * whole reference itself; tests/analytics-filter-reference-parity.php keeps
- * the staleness-armor property by scanning docs/FILTERS.md instead of this
- * function's markup.
+ * One deep link to the developer filter reference, docs/FILTERS.md (a repo
+ * document, export-ignored, so it is linked and not shipped in the plugin zip).
+ * tests/analytics-filter-reference-parity.php scans that document against the
+ * filters in the code.
  */
 function snt_analytics_render_filter_reference() {
 	echo '<p class="sn-an-filters-link"><a href="' . esc_url( 'https://github.com/juanlentino/signal-and-noise-tools/blob/main/docs/FILTERS.md' ) . '">' . esc_html__( 'Developer filter seams →', 'signal-and-noise-tools' ) . '</a></p>';
 }
-
-// v9.0.0 (D1): the one-time Plausible-CSV history importer (snt_analytics_render_import
-// + inc/analytics-import.php) was retired here. Plausible itself was removed at v6.0.0;
-// the CSV back-fill it shipped alongside has had three major versions to run and is
-// no longer carried. See CHANGELOG "action required".

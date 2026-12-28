@@ -13,8 +13,6 @@
  * File-level grouping is by feature (cron dashboard) rather than category so
  * the impl wrappers stay co-located with their registrations.
  *
- * Extracted from inc/abilities-registration.php by the v4.1.3 split (B-11).
- *
  * @package SignalNoiseTools
  * @since 4.1.3 (registrations from 3.0.0 + 3.1.0 + 3.2.0)
  */

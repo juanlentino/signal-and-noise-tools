@@ -2,12 +2,10 @@
 /**
  * Signal & Noise — Analytics tab partials (barrel).
  *
- * The Analytics page's render functions used to live in this one ~1.3k-line
- * monolith. v8.9.x split them by panel/domain into the analytics-render-*.php
- * files this manifest loads — mirroring the v8.5.0 analytics-view-*.php
- * extraction. This file stays the single include point (the plugin and the
- * tests both `require` it), so nothing downstream had to change: pulling in this
- * barrel still defines every snt_analytics_render_* function exactly as before.
+ * The Analytics page's render functions live by panel/domain in the
+ * analytics-render-*.php files this manifest loads. This file is the single
+ * include point (the plugin and the tests both `require` it): pulling in this
+ * barrel defines their snt_analytics_render_* functions.
  *
  * Native wp-admin markup; every dynamic value is escaped at the point of output
  * (no PHPCS EscapeOutput exclusion needed). See inc/analytics-admin.php for the

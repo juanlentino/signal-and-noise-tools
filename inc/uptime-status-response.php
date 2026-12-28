@@ -1,7 +1,7 @@
 <?php
 /**
  * Signal & Noise Tools: the 24h response-time read for the Better Stack
- * monitors (split out of inc/uptime-status.php, 2026-10-13).
+ * monitors.
  *
  * Owner-approved 2026-10-13 ("Yes, show the median"): the figure was a plain
  * mean of every sample, so seven checks near the 30 s timeout out of ~510

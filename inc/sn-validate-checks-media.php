@@ -3,11 +3,10 @@
  * Signal & Noise Tools — sn_validate checks continued: alt_text, links,
  * body, brand_voice (MCP consolidation, session 5).
  *
- * Split out of inc/sn-validate-checks.php purely to hold each file under
- * the ~450-line house convention — same module, same constants (defined
- * in the sibling file, loaded first), same ZERO MODEL CALLS / ZERO WRITES
- * contract. See inc/sn-validate-checks.php's header for the shared
- * anti-drift discipline this file follows.
+ * The same module as inc/sn-validate-checks.php: same constants (defined in
+ * the sibling file, loaded first), same ZERO MODEL CALLS / ZERO WRITES
+ * contract. See inc/sn-validate-checks.php's header for the shared anti-drift
+ * discipline this file follows.
  *
  * @package SignalNoiseTools
  * @since 10.30.0

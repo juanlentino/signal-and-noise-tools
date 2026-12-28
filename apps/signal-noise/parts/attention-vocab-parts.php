@@ -2,7 +2,7 @@
 /**
  * Signal & Noise app, the Attention composition: the clock, the stamps and the kinds.
  *
- * A pure move from parts/attention.php (house line cap, 2026-10-14), required at its end in source order.
+ * Loaded by parts/attention.php.
  *
  * @package SignalNoiseTools
  */
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Now, in unix seconds.
  *
- * `$GLOBALS['__now']` is honoured so a fixture can hold the clock still: the
+ * `$GLOBALS['__now']` is honored so a fixture can hold the clock still: the
  * cache's own 60-second window is the thing under test, and a suite that has
  * to sleep for a minute to reach the second branch is a suite nobody runs.
  * Nothing in the plugin ever writes it.
@@ -40,7 +40,7 @@ function attention_now() {
  * kinds of fact. A bare MySQL string is read as UTC, which is what every
  * producer here writes.
  *
- * THIS IS A KEY, NOT A LABEL. Acknowledgements are held against it, rows
+ * THIS IS A KEY, NOT A LABEL. Acknowledgments are held against it, rows
  * sort by it, and the composer runs it over readers' own output, so it must
  * be idempotent: UTC in, the same UTC out. 14.7.4 tried to make it print in
  * the site timezone and every re-application shifted the instant another

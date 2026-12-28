@@ -9,7 +9,7 @@
  * unreachable for thirty releases; this ships the control FIRST, before the
  * client that consumes it.
  *
- * WHERE IT IS STORED, and why the scaffold's `autoload=false` is not honoured
+ * WHERE IT IS STORED, and why the scaffold's `autoload=false` is not honored
  * literally: the credential lives in the `search_console` settings subtree,
  * not its own option. The drift snapshot (inc/config-drift.php) reads ONLY
  * SN_SETTINGS_OPTION, so a dedicated option would be drift-INVISIBLE — a

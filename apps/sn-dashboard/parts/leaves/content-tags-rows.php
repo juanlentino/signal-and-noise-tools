@@ -1,8 +1,8 @@
 <?php
 /**
- * S&N Dashboard: Content → Tags, the Jev readings, the groups ledger and
- * the recent operations. Split from content-tags-parts.php (#1573) so each
- * file stays under three hundred lines; the forms and the clusters stay there.
+ * S&N Dashboard: Content → Tags, the Jev readings, the groups ledger and the
+ * recent operations. The forms are in content-tags-parts.php and the clusters
+ * in content-tags-clusters.php.
  *
  * The two ledgers ("Jev: by tag", "Recent tag operations") take their rows
  * from inc/tag-consolidation-rows.php, which the classic twin paints too:

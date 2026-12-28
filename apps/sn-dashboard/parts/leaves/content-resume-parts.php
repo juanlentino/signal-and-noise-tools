@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * One labelled text field, sn_rsm_input(). `$field` stamps `data-field` on the
+ * One labeled text field, sn_rsm_input(). `$field` stamps `data-field` on the
  * control: the name every row of a list shares, which the row's
  * `<os-repeater row-label-from>` matches (OpenStation 1.1.15, #946/#976). The
  * repeater matches name, data-field or id by exact value, and the classic

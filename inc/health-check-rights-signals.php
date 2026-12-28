@@ -208,7 +208,7 @@ function snt_health_check_rights_signals() {
 	// edge-bypass branch): every rights target is worker/edge-served on this
 	// deployment, so ALL checks failing at once with no Cloudflare marker on
 	// the HTML response means the probe most likely bypassed the edge
-	// (split-horizon DNS, hosts pin, grey-cloud). Flagging all five would be a
+	// (split-horizon DNS, hosts pin, gray-cloud). Flagging all five would be a
 	// false-positive attention chip: emit one advisory note with ZERO findings
 	// so a later scan re-attempts.
 	$failed = 0;

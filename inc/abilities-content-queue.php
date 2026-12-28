@@ -1,17 +1,17 @@
 <?php
 /**
- * Signal & Noise Tools — signal-noise/content-queue (readonly ability).
+ * Signal & Noise Tools: signal-noise/content-queue (readonly ability).
  *
  * One call answers "is the queue fed, and what goes out next": the next few
  * scheduled posts in date order, how deep the schedule runs and until when,
  * and the last few published. This is the reading behind the SN Queue desktop
- * widget (15.8.0). Core's Activity box frames the same data as "activity",
- * built for busy multi-author blogs; this site lives on a scheduled queue of
+ * widget. Core's Activity box frames the same data as "activity", built for
+ * busy multi-author blogs; this site lives on a scheduled queue of
  * notes, one every few days, so the number that matters is the depth.
  *
  * The shaper is PURE (rows + counts + a clock + a timezone in, the payload
  * out) so every label the widget paints is testable without WordPress.
- * Times are labelled here, in the SITE timezone, never in the browser's: a
+ * Times are labeled here, in the SITE timezone, never in the browser's: a
  * reader's laptop clock is not the clock the post is scheduled on.
  *
  * @package SignalNoiseTools
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/abilities-content-queue-gaps.php';
 require_once __DIR__ . '/abilities-content-queue-cadence.php';
-require_once __DIR__ . '/abilities-content-queue-weekdays.php'; // 2026-11-09 (item 4): weekday rules.
+require_once __DIR__ . '/abilities-content-queue-weekdays.php';
 require_once __DIR__ . '/abilities-content-queue-slot.php';
 require_once __DIR__ . '/abilities-content-queue-runway.php';
 require_once __DIR__ . '/abilities-content-queue-register.php';
@@ -42,10 +42,9 @@ const SN_CONTENT_QUEUE_DRAFTS = 3;
  * Label a scheduled time relative to now, in the given timezone. PURE.
  *
  * "Today 9:38 AM", "Tomorrow 9:38 AM", "Sat 11:38 AM" within the week (the
- * 12-hour clock every other card uses, since 2026-10-11), then
- * "Sep 20" and, past the year, "Dec 27, 2027". A past time (a scheduled post
- * whose cron has not fired yet) labels as "Overdue" so the widget says what
- * the Posts screen would.
+ * 12-hour clock every other card uses), then "Sep 20" and, past the year,
+ * "Dec 27, 2027". A past time (a scheduled post whose cron has not fired yet)
+ * labels as "Overdue" so the widget says what the Posts screen would.
  *
  * @since 15.8.0
  * @param int          $ts  Unix time of the event.
@@ -93,7 +92,7 @@ function sn_content_queue_day( DateTimeImmutable $at, DateTimeImmutable $today )
  * Read from their Y-m-d dates, never from the instants: where a DST switch
  * happens at midnight (Santiago, Havana, Beirut, Cairo, the Azores) the day
  * starts at 01:00, so setTime( 0, 0, 0 ) lands an hour late and an instant
- * diff came up a day short (review on #2058).
+ * diff comes up a day short.
  *
  * @since 2026.10.13 (runway)
  * @param DateTimeInterface $a One day, in the site timezone.
@@ -149,7 +148,7 @@ function sn_content_queue_ago( $ts, $now ) {
  * @param int|null     $draft_more Drafts left off the list, or null when not read for this user.
  * @since 2026.10.9 (cadence warnings): `cadence`, every cluster and unplanned gap.
  * @since 2026.10.13 (runway): `runway`, how far ahead the schedule covers, in one sentence.
- * @param string[]     $weekday_rules Weekday rules (2026-11-09): off days join `cadence`, and slots keep to the rules.
+ * @param string[]     $weekday_rules Weekday rules: off days join `cadence`, and slots keep to the rules.
  * @return array{next:array,scheduled_total:int,runs_to:?array,published:array,drafts:?int,scheduled:array,today:string,week_start:string,planned:array,draft_list:array,draft_more:?int,cadence:array,runway:array}
  */
 function sn_content_queue_shape( $future, $total, $published, $now, DateTimeZone $tz, $drafts = null, array $planned = array(), $draft_list = array(), $draft_more = null, array $weekday_rules = array() ) {
@@ -157,9 +156,8 @@ function sn_content_queue_shape( $future, $total, $published, $now, DateTimeZone
 	$published = is_array( $published ) ? array_values( $published ) : array();
 	$now       = (int) $now;
 
-	// 2026-10-12 (the calendar): day and time ride every row, in the SITE
-	// timezone, so the card never asks the browser's clock which day a note
-	// falls on.
+	// Day and time ride every row, in the SITE timezone, so the card never asks
+	// the browser's clock which day a note falls on.
 	$row = static function ( $r, $label ) use ( $tz ) {
 		if ( ! is_array( $r ) ) {
 			return null;
@@ -212,8 +210,7 @@ function sn_content_queue_shape( $future, $total, $published, $now, DateTimeZone
 		return $out;
 	};
 
-	// The calendar's rows: EVERY scheduled note, not the four of `next`
-	// (the 2026-10-12 sketch plotted only those and left real notes off).
+	// The calendar's rows: EVERY scheduled note, not the four of `next`.
 	$all = array();
 	foreach ( $future as $r ) {
 		$shaped = is_array( $r ) ? $row( $r, sn_content_queue_when( (int) ( $r['ts'] ?? 0 ), $now, $tz ) ) : null;
@@ -233,8 +230,8 @@ function sn_content_queue_shape( $future, $total, $published, $now, DateTimeZone
 			$draft_rows[] = array_intersect_key( $shaped, array_flip( array( 'id', 'title', 'edit_url' ) ) );
 		}
 	}
-	// Phase 2, item 2 (2026-10-13): a suggested slot per draft, never
-	// scheduled; the same sentence the Scheduled twins print.
+	// A suggested slot per draft, never scheduled; the same sentence the
+	// Scheduled twins print.
 	$newest = $stamps( array_slice( $published, 0, 1 ) )[0] ?? null;
 	foreach ( sn_content_queue_slots( $draft_rows, $stamps( $future ), $newest, $now, $tz, $planned, $weekday_rules ) as $i => $s ) {
 		$draft_rows[ $i ]['slot'] = array_intersect_key( $s, array_flip( array( 'day', 'time', 'label', 'reason', 'text' ) ) );
@@ -258,12 +255,12 @@ function sn_content_queue_shape( $future, $total, $published, $now, DateTimeZone
 		),
 		'draft_list'      => $draft_rows,
 		'draft_more'      => null === $draft_more ? null : max( 0, (int) $draft_more ),
-		// Phase 2 (2026-10-12): every cluster and gap by the owner's rule
-		// (under 2 days, over 7), planned gaps left out, one sentence each.
-		// 2026-11-09 (item 4): and every off day by the weekday rules.
+		// Every cluster and gap by the owner's rule (under 2 days, over 7),
+		// planned gaps left out, and every off day by the weekday rules, one
+		// sentence each.
 		'cadence'         => sn_content_queue_cadence( $stamps( $future ), $newest, $now, $tz, $planned, $weekday_rules ),
-		// Phase 2, item 6 (2026-10-14): "Covered through Jan 25, 2027 (103
-		// days)", the same sentence the Scheduled twins print.
+		// "Covered through Jan 25, 2027 (103 days)", the same sentence the
+		// Scheduled twins print.
 		'runway'          => sn_content_queue_runway( $stamps( $future ), $now, $tz ),
 	);
 }
@@ -301,8 +298,8 @@ function sn_content_queue_row( $post ) {
 		'id'       => (int) $post->ID,
 		'title'    => (string) get_the_title( $post ),
 		'ts'       => (int) $ts,
-		// Escaped for a URL here, where the row is made (review on #2031):
-		// a link a filter bent to another scheme never reaches the card.
+		// Escaped for a URL here, where the row is made: a link a filter bent to
+		// another scheme never reaches the card.
 		'edit_url' => esc_url_raw( (string) get_edit_post_link( $post, 'raw' ) ),
 	);
 }
@@ -335,8 +332,8 @@ function snt_ability_content_queue( $input = null ) {
 
 	$queue = get_posts( $base + array( 'post_status' => 'future', 'order' => 'ASC', 'numberposts' => -1 ) );
 	$done  = get_posts( $base + array( 'post_status' => 'publish', 'order' => 'DESC', 'numberposts' => SN_CONTENT_QUEUE_PUBLISHED ) );
-	// The drafts by title for the card's list (2026-10-12), only those this
-	// user can edit, read once for the card and the Scheduled twins.
+	// The drafts by title for the card's list, only those this user can edit,
+	// read once for the card and the Scheduled twins.
 	$draft = sn_content_queue_draft_read();
 
 	$future = array_values( array_filter( array_map( 'sn_content_queue_row', is_array( $queue ) ? $queue : array() ) ) );

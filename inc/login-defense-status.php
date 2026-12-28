@@ -1,8 +1,7 @@
 <?php
 /**
- * Signal & Noise Tools: Security › Login defense, the status lines both
- * twins print, split from inc/login-defense.php (house line cap, review on
- * #2022): the worker and the denylist, their times as how long ago, and the
+ * Signal & Noise Tools: Security › Login defense, the status lines both twins
+ * print: the worker and the denylist, their times as how long ago, and the
  * classic Breached passwords box.
  *
  * @package SignalNoiseTools

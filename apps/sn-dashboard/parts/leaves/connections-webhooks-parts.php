@@ -110,7 +110,7 @@ function webhooks_native_checkbox( $name, $value, $checked, $label_html ) {
 }
 
 /**
- * The four event checkboxes, as native `events[]` inputs, under one labelled
+ * The four event checkboxes, as native `events[]` inputs, under one labeled
  * row — see webhooks_native_form() for why these cannot be kit checkboxes.
  *
  * @param string[] $selected Subscribed event keys.

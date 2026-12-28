@@ -2,11 +2,8 @@
 /**
  * Signal & Noise — admin POST handlers: theme settings and AI provider configuration.
  *
- * Split out of inc/admin-post-actions.php in v12.21.2, which had grown to
- * 1,682 lines. Nothing about the
- * contract changed: each handler is still fn( array $post ): string returning
- * a ?sn_flash=… code, and sn_admin_post_handlers() in inc/admin-post-handler.php
- * still reaches it BY NAME, which is why the move is invisible to dispatch.
+ * Each handler is fn( array $post ): string returning a ?sn_flash=… code, and
+ * sn_admin_post_handlers() in inc/admin-post-handler.php reaches it BY NAME.
  *
  * Actions served: save_theme, ai_settings_save
  *

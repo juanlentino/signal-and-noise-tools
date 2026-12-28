@@ -1,7 +1,6 @@
 <?php
 /**
- * Signal & Noise Tools: the edge posture and the firewall in words, split
- * from inc/cloudflare-posture.php (house line cap, review on #2022). Both
+ * Signal & Noise Tools: the edge posture and the firewall in words. Both
  * painters (the Security › Firewall leaf and the classic card) read them, so
  * a drift says what was expected and an action reads as words on both.
  *

@@ -2,13 +2,10 @@
 /**
  * Signal & Noise Tools -- Health tab: the contrast report renderer.
  *
- * IA increment H2 (2026-08-12): a mechanical extraction from
- * inc/health-render-reports.php, moved so the motion renderer (H3) does not
- * push that file past the house line cap. Every function here is byte-for-byte
- * the v10.90.0-era renderer; the reports file keeps the registry, the section
- * chrome and the degrading fallback.
+ * inc/health-render-reports.php keeps the registry, the section chrome and
+ * the degrading fallback.
  *
- * INLINE STYLE, DELIBERATE AND BOUNDED: the colour swatches carry
+ * INLINE STYLE, DELIBERATE AND BOUNDED: the color swatches carry
  * `style="background-color:#rrggbb"` because the value IS the data -- a
  * palette hex cannot live in a stylesheet without the stylesheet knowing the
  * site's palette. Every hex is re-validated against /^#[0-9a-f]{6}$/ at the
@@ -32,15 +29,15 @@ if ( ! defined( 'SN_HEALTH_CONTRAST_MAX_ROWS' ) ) {
 	define( 'SN_HEALTH_CONTRAST_MAX_ROWS', 60 );
 }
 
-// The placement-dependent pairings (moved 2026-10-11, line cap).
+// The placement-dependent pairings.
 require_once __DIR__ . '/health-render-contrast-conditional.php';
 
 /**
  * A palette swatch, or an empty string when the hex is not a normalized
  * '#rrggbb'. Re-validating here (rather than trusting the producer) keeps the
- * only inline-style attribute on the page provably a colour literal.
+ * only inline-style attribute on the page provably a color literal.
  *
- * @param string $hex Candidate colour.
+ * @param string $hex Candidate color.
  * @return string Swatch markup, escaped.
  * @since 10.83.0
  */
@@ -55,12 +52,12 @@ function sn_health_contrast_swatch_html( $hex ) {
 /**
  * One AA verdict pill.
  *
- * THE VERDICT MUST NOT LIVE IN THE COLOUR ALONE. The first cut of this table
+ * THE VERDICT MUST NOT LIVE IN THE COLOR ALONE. The first cut of this table
  * distinguished pass from fail with .sn-pill--ok vs .sn-pill--warn and nothing
  * else — WCAG 1.4.1 (Use of Color), shipped inside the contrast report, which
  * would be a self-undermining surface. So the pill carries a glyph for sighted
  * readers who cannot separate the hues, and .screen-reader-text words for
- * anyone not seeing it at all. The colour is now the third channel, not the
+ * anyone not seeing it at all. The color is now the third channel, not the
  * only one.
  *
  * @param bool   $passes    Whether the pair clears this threshold.
@@ -250,7 +247,7 @@ function sn_health_render_contrast_report( $report ) {
  * headline is read, not only in the card's coverage sentence. A stylesheet scan
  * reads DECLARATIONS, not computed styles, so three things are invisible to it:
  * non-resting states (one example is a :hover link that
- * measured 3.29:1), colours inlined in block markup, and the computed cascade.
+ * measured 3.29:1), colors inlined in block markup, and the computed cascade.
  * This scan is the part answerable without a browser, and it found four real
  * defects on its own.
  *

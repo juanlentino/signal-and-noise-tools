@@ -171,5 +171,5 @@ function snt_trust_cards( $scan ) {
 	return $cards;
 }
 
-// The classic leaf's renderer (moved 2026-10-11, line cap).
+// The classic leaf's renderer.
 require_once __DIR__ . '/integrity-trust-render.php';

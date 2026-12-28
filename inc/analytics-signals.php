@@ -36,8 +36,7 @@ const SN_ANALYTICS_FORECAST_HIGH_CHECKS  = 50;   // ...over at least this many o
  */
 const SN_ANALYTICS_FORECAST_SKILL_MIN_REL = 0.01;
 
-// The rest of the module lives in 3 parts files (house line cap, 2026-10-16),
-// loaded in the order the code always ran.
+// The rest of the module lives in 3 parts files, loaded in this order.
 require_once __DIR__ . '/analytics-signals-anomaly-parts.php';
 require_once __DIR__ . '/analytics-signals-trend-parts.php';
 require_once __DIR__ . '/analytics-signals-forecast-parts.php';

@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: sn_scan adapters, adapters 1 to 4 (block_migrations, pattern_adoption, duplicate_body, near_duplicate).
  *
- * Split from inc/sn-scan-adapters.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/sn-scan-adapters.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

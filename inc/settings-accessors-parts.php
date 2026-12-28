@@ -1,10 +1,8 @@
 <?php
 /**
- * Signal & Noise Tools: settings storage + accessors, the registration and the accessors (register_setting on init, the whole-tree sanitiser, sn_setting, the cache reset, sn_setting_update).
+ * Signal & Noise Tools: settings storage + accessors, the registration and the accessors (register_setting on init, the whole-tree sanitizer, sn_setting, the cache reset, sn_setting_update).
  *
- * Split from inc/settings.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/settings.php. The file header there describes the module.
  *
  * @package SignalNoiseTools
  */
@@ -20,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * update_option() and add_option() both run through, so every writer (the
  * form handler, sn_setting_update(), the activation seed, the admin_init
  * prune, the Machine Readers save, WP-CLI, a migration, an ability) lands a
- * sanitised tree. On init, not admin_init: admin_init never fires for WP-CLI,
+ * sanitized tree. On init, not admin_init: admin_init never fires for WP-CLI,
  * cron or an ability call, and those are the writers this exists for.
  *
  * The group is private and no settings_fields( 'sn_private' ) exists anywhere:
@@ -49,12 +47,12 @@ function sn_settings_register() {
 add_action( 'init', 'sn_settings_register' );
 
 /**
- * Whole-array sanitiser for sn_settings, keyed on the defaults' types.
+ * Whole-array sanitizer for sn_settings, keyed on the defaults' types.
  *
  * Not a whitelist: identity.job_title, identity.knows_about, the whole
  * machine_readers subtree and everything under monitoring are absent from
  * sn_settings_defaults() on purpose, so an unknown key passes through as is.
- * Idempotent: sn_settings_save() sanitises first and update_option() runs this
+ * Idempotent: sn_settings_save() sanitizes first and update_option() runs this
  * on the result.
  *
  * @param mixed $value The tree a writer handed update_option().

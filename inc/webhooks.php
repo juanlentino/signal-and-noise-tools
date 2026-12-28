@@ -1,26 +1,26 @@
 <?php
 /**
- * Signal & Noise Tools — Personal automation webhooks.
+ * Signal & Noise Tools: personal automation webhooks.
  *
- * Fires HMAC-SHA256-signed POSTs to user-configured URLs on
- * post-publish events. Async dispatch via WP-Cron so the publish
- * request never blocks on slow webhook receivers. Three retries on
- * failure (network or HTTP 5xx), each delayed by 5 minutes.
+ * Fires HMAC-SHA256-signed POSTs to user-configured URLs on post
+ * lifecycle events (sn_webhook_events()). Async dispatch via WP-Cron so
+ * the publish request never blocks on slow webhook receivers. Three
+ * attempts in all: a failure (network or HTTP 5xx) is tried again after
+ * 5 minutes, up to SN_WEBHOOK_MAX_RETRIES.
  *
  * Storage:
  *   - sn_webhooks (autoload=false): array of webhook configs
- *     { id, name, url, secret, enabled, created_at }
+ *     { id, name, url, secret, enabled, events, created_at }
  *   - sn_webhook_log_<webhook_id> (autoload=false): rolling
  *     20-entry deliveries array per webhook
  *     { delivery_id, attempt, fired_at, response_code, response_excerpt, success }
  *
  * Surfaces:
- *   - wp-admin Webhooks tab — CRUD UI
- *   - WP-Cron hook 'sn_webhook_dispatch' — async worker (the only
+ *   - wp-admin Webhooks tab: CRUD UI
+ *   - WP-Cron hook 'sn_webhook_dispatch': async worker (the only
  *     thing that actually opens an HTTP connection)
- *   - transition_post_status — enqueues a dispatch per enabled webhook
- *     when a post transitions to 'publish' from any non-publish state
- *
+ *   - transition_post_status and before_delete_post: enqueue a dispatch per
+ *     enabled webhook subscribed to the event
  * @package SignalNoiseTools
  * @since 3.4.0
  */
@@ -41,8 +41,7 @@ define( 'SN_WEBHOOK_LOG_CAP',     20 );
  *
  * Ordered assoc: event key → human label. Order is canonical (used for
  * checkbox rendering + sanitizer ordering). `post.published` is the
- * original (and back-compat default) event; the other three were added
- * in v4.10.0.
+ * back-compat default event.
  *
  * @since 4.10.0
  * @return array<string,string>
@@ -59,9 +58,8 @@ function sn_webhook_events() {
 /**
  * Is a webhook subscribed to a given event?
  *
- * Back-compat: a webhook with no `events` key (every webhook created
- * before v4.10.0) is treated as subscribed to `post.published` only —
- * exactly the pre-v4.10.0 behaviour. A webhook with an explicit `events`
+ * Back-compat: a stored webhook with no `events` key is treated as
+ * subscribed to `post.published` only. A webhook with an explicit `events`
  * array is subscribed to precisely those events.
  *
  * @since 4.10.0
@@ -105,23 +103,16 @@ function sn_webhook_generate_id() {
 }
 
 function sn_webhook_generate_secret() {
-	// 48 chars of [A-Za-z0-9] — ~288 bits of entropy, plenty for HMAC.
+	// 48 chars of [A-Za-z0-9]: ~288 bits of entropy, plenty for HMAC.
 	return wp_generate_password( 48, false, false );
 }
 
-/**
- * Create a new webhook. Returns the new entry (including its
- * generated id + secret) so the admin UI can show the secret once.
- *
- * @param array $input Sanitized form input.
- * @return array|WP_Error
- */
 /**
  * Sanitize a submitted `events[]` list against the registry.
  *
  * Drops any value not in sn_webhook_events(), preserves the registry's
  * canonical order, and falls back to `['post.published']` when the result
- * is empty — so a webhook always subscribes to at least one event.
+ * is empty, so a webhook always subscribes to at least one event.
  *
  * @since 4.10.0
  * @param mixed $input Raw `events` input (expected array of strings).
@@ -136,6 +127,13 @@ function sn_webhook_sanitize_events( $input ) {
 	return $cleaned;
 }
 
+/**
+ * Create a new webhook. Returns the new entry (including its
+ * generated id + secret) so the admin UI can show the secret once.
+ *
+ * @param array $input Sanitized form input.
+ * @return array|WP_Error
+ */
 function sn_webhook_create( $input ) {
 	$name = isset( $input['name'] ) ? trim( (string) $input['name'] ) : '';
 	$url  = isset( $input['url'] ) ? esc_url_raw( trim( (string) $input['url'] ) ) : '';
@@ -143,17 +141,15 @@ function sn_webhook_create( $input ) {
 	if ( '' === $name ) {
 		return new WP_Error( 'sn_webhook_invalid_name', 'Name is required.' );
 	}
-	// T4 (Fix C): the error copy promises "https://" but the check accepted any
-	// scheme wp_http_validate_url() allows (http included), leaking the signed
-	// payload over plaintext. Enforce https to match the contract.
+	// https only: the signed payload never travels in plaintext, and the error copy
+	// promises "https://".
 	// wp_http_validate_url() (core 7.1.4) rejects 169.254.0.0/16 (link-local /
 	// cloud metadata) and CGNAT, checking the one address gethostbyname() returns.
-	// sn_ssrf_host_blocked() (v6.13.1) checks every A record. Unlike the prior literal
-	// `^169\.254\.` match, it RESOLVES the host first so the encoded-IP bypasses
-	// (decimal http://2852039166/, hex/octal) of the metadata IP are caught too,
-	// plus loopback/RFC-1918/CGNAT/IPv6 ranges, failing closed on unresolvable.
-	// (redirection=0 on the send still blocks the redirect-to-metadata case; this
-	// covers a directly-configured internal host.)
+	// sn_ssrf_host_blocked() checks every A record. It RESOLVES the host first, so
+	// the encoded forms of the metadata IP (decimal http://2852039166/, hex/octal)
+	// are blocked, plus loopback/RFC-1918/CGNAT/IPv6 ranges, failing closed on
+	// unresolvable. (redirection=0 on the send blocks the redirect-to-metadata
+	// case; this covers a directly-configured internal host.)
 	if ( '' === $url || ! wp_http_validate_url( $url ) || 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) || sn_ssrf_host_blocked( wp_parse_url( $url, PHP_URL_HOST ) ) ) {
 		return new WP_Error( 'sn_webhook_invalid_url', 'A valid https:// URL is required.' );
 	}
@@ -191,11 +187,8 @@ function sn_webhook_update( $id, $input ) {
 		}
 		if ( isset( $input['url'] ) ) {
 			$candidate = esc_url_raw( trim( (string) $input['url'] ) );
-			// T4 (Fix C): only accept https updates — an http candidate is
-			// ignored (the existing URL is preserved), mirroring create's
-			// https-only contract. sn_ssrf_host_blocked() (v6.13.1) applies the
-			// same resolve-then-range-check guard as create, so an encoded-IP
-			// metadata candidate is rejected (existing URL preserved) here too.
+			// The same https-only and resolve-then-range-check contract as create: a
+			// candidate that fails it is ignored and the existing URL is preserved.
 			if ( '' !== $candidate && wp_http_validate_url( $candidate ) && 'https' === wp_parse_url( $candidate, PHP_URL_SCHEME ) && ! sn_ssrf_host_blocked( wp_parse_url( $candidate, PHP_URL_HOST ) ) ) {
 				$wh['url'] = $candidate;
 			}
@@ -240,13 +233,12 @@ function sn_webhook_delete( $id ) {
 }
 
 /**
- * One-time migration (v4.14.2): pull the sn_webhooks config option out of the
- * autoload set. It holds per-webhook HMAC signing secrets but is read only in
- * admin/cron contexts (sn_webhooks_all), so autoloading it placed every secret
- * into the alloptions cache on EVERY front-end request — needless at-rest
- * exposure. New writes already pass autoload=false; this re-saves an existing
- * option once. Gated by admin_init + a sentinel (install-time hooks can't
- * self-observe — see the v4.1.5 lesson) and uses the canonical WP 6.4+ API.
+ * One-time migration: pull the sn_webhooks config option out of the
+ * autoload set. It holds per-webhook HMAC signing secrets and is read only in
+ * admin/cron contexts (sn_webhooks_all), so it does not belong in the alloptions
+ * cache of every front-end request. New writes already pass autoload=false; this
+ * re-saves an existing option once. Gated by admin_init + a sentinel
+ * (install-time hooks can't self-observe).
  *
  * @since 4.14.2
  * @return void
@@ -266,7 +258,7 @@ add_action( 'admin_init', 'sn_webhooks_migrate_autoload' );
  * Compute the HMAC-SHA256 signature for a payload.
  *
  * Returns the canonical header value: "sha256=<hex>".
- * Pure function — no I/O — so tests can verify against known fixtures.
+ * Pure function, no I/O, so tests can verify against known fixtures.
  */
 function sn_webhook_compute_signature( $secret, $body ) {
 	return 'sha256=' . hash_hmac( 'sha256', (string) $body, (string) $secret );
@@ -284,10 +276,10 @@ function sn_webhook_compute_signature( $secret, $body ) {
  *    longer published) by dispatch time, so build from the $snapshot
  *    captured at TRIGGER time. Returns null if the snapshot is empty.
  *
- * @since 4.10.0 generalized from sn_webhook_build_post_published_payload().
+ * @since 4.10.0
  * @param string $event        Event key (see sn_webhook_events()).
  * @param int    $post_id      Post ID.
- * @param string $delivery_id  Unique-per-attempt id for receiver dedupe.
+ * @param string $delivery_id  Stable across retries, for receiver dedupe.
  * @param array  $snapshot     Trigger-time snapshot (id/title/slug/url/type/author_id)
  *                             for unpublish/delete events.
  * @return string|null         JSON-encoded body, or null if it can't be built.
@@ -376,12 +368,12 @@ function sn_webhook_log_read( $webhook_id ) {
 /**
  * Enqueue a webhook dispatch as a one-off WP-Cron event.
  *
- * Args (v4.10.0 order): [ webhook_id, event, post_id, snapshot, attempt,
+ * Args: [ webhook_id, event, post_id, snapshot, attempt,
  * delivery_id ]. Attempt is 1-indexed; retries increment it. `$snapshot`
  * carries the trigger-time post identity for unpublish/delete events
  * whose post may be gone by dispatch.
  *
- * @since 4.10.0 widened from ( webhook_id, post_id, attempt, delivery_id ).
+ * @since 4.10.0
  * @param string $webhook_id
  * @param string $event       Event key (see sn_webhook_events()).
  * @param int    $post_id
@@ -393,12 +385,11 @@ function sn_webhook_enqueue( $webhook_id, $event = 'post.published', $post_id = 
 	if ( ! $delivery_id ) {
 		$delivery_id = 'del_' . wp_generate_password( 16, false, false );
 	}
-	// #1228: wp_schedule_single_event() DOES dedupe on (timestamp, hook,
-	// args), but $delivery_id is part of args and is freshly randomized on
-	// every call that doesn't pass one explicitly — so two enqueues of the
-	// "same" event never carry identical args, and this dedupe never
-	// actually fires for a double-firing publish. A caller that wants real
-	// dedup must pass the SAME $delivery_id across both calls.
+	// wp_schedule_single_event() DOES dedupe on (timestamp, hook, args), but
+	// $delivery_id is part of args and is freshly randomized on every call that
+	// doesn't pass one explicitly, so two enqueues of the "same" event never carry
+	// identical args and never dedupe. A caller that wants real dedup must pass the
+	// SAME $delivery_id across both calls.
 	wp_schedule_single_event(
 		time(),
 		SN_WEBHOOK_DISPATCH_HOOK,
@@ -412,10 +403,10 @@ function sn_webhook_enqueue( $webhook_id, $event = 'post.published', $post_id = 
  * signs + POSTs + records the delivery in the per-webhook log.
  *
  * On failure (network error OR HTTP 5xx), schedules a retry +5 min
- * with attempt+1, up to SN_WEBHOOK_MAX_RETRIES. 4xx responses are
- * treated as receiver-side rejections (no retry).
+ * with attempt+1, until SN_WEBHOOK_MAX_RETRIES attempts are made. 4xx
+ * responses are treated as receiver-side rejections (no retry).
  *
- * @since 4.10.0 widened from ( webhook_id, post_id, attempt, delivery_id ).
+ * @since 4.10.0
  * @param string $webhook_id
  * @param string $event       Event key (see sn_webhook_events()).
  * @param int    $post_id
@@ -431,7 +422,7 @@ function sn_webhook_dispatch( $webhook_id, $event = 'post.published', $post_id =
 	$attempt = max( 1, (int) $attempt );
 	$webhook = sn_webhook_find( $webhook_id );
 	if ( ! $webhook || empty( $webhook['enabled'] ) ) {
-		// Webhook was deleted or disabled between enqueue and dispatch — drop silently.
+		// Webhook was deleted or disabled between enqueue and dispatch: drop silently.
 		return;
 	}
 
@@ -453,12 +444,11 @@ function sn_webhook_dispatch( $webhook_id, $event = 'post.published', $post_id =
 	$response = wp_remote_post( $webhook['url'], array(
 		'method'      => 'POST',
 		'timeout'     => 10,
-		// v4.5.2: do NOT follow redirects. The webhook URL is validated with
-		// wp_http_validate_url() at config time, but WP's HTTP layer does not
-		// re-validate redirect targets — a receiver returning 30x → an internal
-		// host / cloud-metadata endpoint (169.254.169.254) would be followed and
-		// its response body recorded in the admin-visible delivery log (SSRF +
-		// exfil). Webhook receivers expose a stable endpoint; they don't redirect.
+		// Do NOT follow redirects. The webhook URL is validated at config time, and
+		// a 30x could point at an internal host / cloud-metadata endpoint
+		// (169.254.169.254) whose response body would land in the admin-visible
+		// delivery log. Webhook receivers expose a stable endpoint; they don't
+		// redirect.
 		'redirection' => 0,
 		// Core's own send-time check (wp_http_validate_url() on this request),
 		// beside sn_ssrf_host_blocked() at save time and the cURL pin.
@@ -513,10 +503,10 @@ add_action( SN_WEBHOOK_DISPATCH_HOOK, 'sn_webhook_dispatch', 10, 6 );
  * The post types eligible for webhook events. Filterable; defaults to
  * post + page. The type gate excludes revisions, attachments, and
  * nav-menu-items (each a distinct post_type). It does NOT exclude
- * auto-drafts — 'auto-draft' is a post STATUS on a post_type='post'/'page'
- * row — those are excluded by the status guard in sn_webhook_on_delete().
+ * auto-drafts: 'auto-draft' is a post STATUS on a post_type='post'/'page'
+ * row, and those are excluded by the status guard in sn_webhook_on_delete().
  *
- * @since 4.10.0 extracted so every trigger branch shares one gate.
+ * @since 4.10.0
  * @return string[]
  */
 function sn_webhook_allowed_post_types() {
@@ -549,10 +539,10 @@ function sn_webhook_fan_out( $event, $post_id, $snapshot = array() ) {
  *  - non-publish → publish (old ≠ publish): post.published (first publish)
  *  - publish → publish:                     post.updated (re-saved live)
  *  - publish → draft/pending/private:       post.unpublished (snapshot)
- *  - publish → trash:                       post.deleted (snapshot) ONLY —
+ *  - publish → trash:                       post.deleted (snapshot) ONLY:
  *    trashing a published post is one event, not unpublished + deleted.
  *
- * `transition_post_status` is the canonical hook here — `publish_post`
+ * `transition_post_status` is the canonical hook here: `publish_post`
  * alone fires too eagerly on already-published meta updates. Permanent
  * deletion does NOT pass through here (no transition); see
  * sn_webhook_on_delete().
@@ -585,7 +575,7 @@ function sn_webhook_on_transition( $new_status, $old_status, $post ) {
 			return;
 		}
 		if ( in_array( $new_status, array( 'draft', 'pending', 'private' ), true ) ) {
-			// Unpublished: snapshot now — the live post may bounce again before dispatch.
+			// Unpublished: snapshot now, the live post may bounce again before dispatch.
 			$live = get_post( $post->ID );
 			sn_webhook_fan_out( 'post.unpublished', (int) $post->ID, sn_webhook_snapshot_post( $live ? $live : $post ) );
 			return;
@@ -597,7 +587,7 @@ add_action( 'transition_post_status', 'sn_webhook_on_transition', 10, 3 );
 /**
  * Permanent-deletion trigger: before_delete_post fires from wp_delete_post()
  * (not wp_trash_post()), covering force-deletes and EMPTY_TRASH_DAYS-off sites.
- * Build the snapshot NOW — by dispatch the row is gone.
+ * Build the snapshot NOW: by dispatch the row is gone.
  *
  * Fires post.deleted ONLY for a row that is still 'publish' at deletion time.
  * This deliberately suppresses two non-events: (1) emptying the trash, where the

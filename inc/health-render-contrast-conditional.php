@@ -3,11 +3,9 @@
  * Signal & Noise Tools, Health tab: the contrast report's placement-dependent
  * pairings (classic renderer).
  *
- * Moved out of inc/health-render-contrast.php on 2026-10-11 (that file was
- * over the house line cap) when the table stopped capping silently: it cut at
- * SN_HEALTH_CONTRAST_USAGE_MAX_ROWS with no line saying so, and the live site
- * carries hundreds of these rows. The remainder is counted now, the same line
- * S&N Home's Integrity > Reports paints
+ * The table is capped at SN_HEALTH_CONTRAST_USAGE_MAX_ROWS, because a site
+ * can carry hundreds of these rows, and the remainder is counted, the same
+ * line S&N Home's Integrity > Reports paints
  * (apps/sn-dashboard/parts/leaves/tools-reports-usage.php).
  *
  * @package SignalNoiseTools

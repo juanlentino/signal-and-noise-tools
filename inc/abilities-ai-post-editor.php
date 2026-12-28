@@ -11,8 +11,6 @@
  * Co-located here because they share auth (edit_post on $input.post_id) and
  * a similar shape (single post_id input, text output).
  *
- * Extracted from inc/abilities-registration.php by the v4.1.3 split (B-11).
- *
  * @package SignalNoiseTools
  * @since 4.1.3 (registrations from 2.5.0)
  */

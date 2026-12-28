@@ -10,8 +10,8 @@
  * ── PURE MODULE — the load-bearing constraint ────────────────────────────────
  *
  * ZERO WordPress calls, zero globals, zero I/O (model: inc/analytics-derive.php).
- * Tests require() this real file directly, so the asserted behaviour IS the
- * shipped behaviour — and tests/ml-kernel.php grep-pins this file's text free
+ * Tests require() this real file directly, so the asserted behavior IS the
+ * shipped behavior, and tests/ml-kernel.php grep-pins this file's text free
  * of WP function names. Filterability (e.g. relatedness weights) is the
  * INTEGRATION layer's job: pure fns take overrides as plain arguments.
  * Load it with require_once: the functions are declared plainly.
@@ -24,8 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// The kernel's functions live in four parts files (house line cap, 2026-10-14),
-// loaded in the order they always ran. tests/ml-kernel.php pins all five files' text.
+// The kernel's functions live in four parts files, loaded in this order.
+// tests/ml-kernel.php pins all five files' text.
 require_once __DIR__ . '/ml-kernel-text-parts.php';
 require_once __DIR__ . '/ml-kernel-graph-parts.php';
 require_once __DIR__ . '/ml-kernel-cadence-parts.php';

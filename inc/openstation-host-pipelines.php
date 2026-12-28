@@ -256,7 +256,7 @@ function snt_os_host_replay( array $values, $page_slug, array $get = array(), $p
  * empty. In a window the replay and the repaint share one request, and a
  * memo filled before the write answers after it: measured 2026-09-06, the
  * Identity & SEO save persisted `social_same_as[]` and the same response
- * painted the field empty, because sn_setting() memoises the merged
+ * painted the field empty, because sn_setting() memoizes the merged
  * settings once per request and sn_settings_save() never resets it. The
  * resetters the estate already exposes are called by name; any other owner
  * of a request memo that a write can invalidate hooks `snt_os_host_wrote`.

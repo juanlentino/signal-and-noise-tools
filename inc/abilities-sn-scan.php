@@ -23,7 +23,7 @@
  * THIN WRAPPER, not an ability-to-ability proxy: every adapter in
  * inc/sn-scan-adapters.php calls the internal PHP functions above — never
  * wp_get_ability() — so reshaping
- * output into the sn_scan envelope costs no double-marshalling. Two of the
+ * output into the sn_scan envelope costs no double-marshaling. Two of the
  * six sources (near_duplicate, link_candidates) share inc/ml-kernel.php's
  * TF-IDF/cosine primitives (the ML-kernel family); the other four are pure
  * structural detectors that never touch the kernel — the "two scan

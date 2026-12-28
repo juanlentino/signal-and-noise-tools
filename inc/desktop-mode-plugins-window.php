@@ -11,9 +11,8 @@
  * it documents WHY a document-scoped querySelector can never work here (open
  * shadow root), not as future work.
  *
- * Split out of inc/desktop-mode-integration.php in v10.87.2; the code is
- * unchanged. That file is now the loader and still carries the architectural
- * notes covering all seven modules — read it first.
+ * Loaded by inc/desktop-mode-integration.php, which carries the architectural
+ * notes that span the modules: read it first.
  *
  * @package SignalNoiseTools
  * @since 2.1.3

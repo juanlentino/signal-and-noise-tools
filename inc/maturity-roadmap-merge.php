@@ -18,7 +18,7 @@
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
- * The stored override, normalised to an envelope.
+ * The stored override, normalized to an envelope.
  *
  * @return array{v:int,board:array,base:array|null}|null Null when nothing is stored.
  */

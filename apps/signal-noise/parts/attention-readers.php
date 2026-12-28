@@ -49,8 +49,8 @@ const ATTENTION_CITATIONS_STALE_DAYS = 7;
 const ATTENTION_EDGE_ESCALATION_S = 60;
 
 
-// The readers live in four parts files (house line cap, 2026-10-14), loaded
-// in the order they always ran, after these four constants.
+// The readers live in four parts files, loaded in this order, after these four
+// constants.
 require_once __DIR__ . '/attention-readers-integrity-parts.php';
 require_once __DIR__ . '/attention-readers-edge-parts.php';
 require_once __DIR__ . '/attention-readers-schedule-parts.php';

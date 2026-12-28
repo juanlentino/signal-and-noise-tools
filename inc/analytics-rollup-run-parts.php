@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Analytics Rollup, the runs and the reads (the rollup runs and their cron hooks, the range and class reads, the admin warmer and the daily schedule).
  *
- * Split from inc/analytics-rollup.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-rollup.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -97,7 +96,7 @@ function sn_analytics_pageviews_run_rollup() {
 	// zoned query fails (an AE that predates the timezone functions → HTTP 422 →
 	// null), fall back to the UTC rollup WITHIN THE SAME RUN so the durable table
 	// never goes stale on account of the zone syntax alone — it degrades to the
-	// pre-v9.26.4 behaviour, no worse. A successful-but-empty zoned result is []
+	// pre-v9.26.4 behavior, no worse. A successful-but-empty zoned result is []
 	// (is_array), so the fallback only fires on a real failure.
 	$tz   = sn_analytics_site_tz_name();
 	$days = sn_analytics_rollup_window()['days'];

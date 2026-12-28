@@ -2,9 +2,7 @@
 /**
  * Signal & Noise: edge-analytics rollup, the 5xx reads (the errors reading and range, the paths by day, the asker, the days shape and totals, the read marks and annotations, the errors days, the machine split).
  *
- * Split from inc/edge-rollup.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/edge-rollup.php. The file header there describes the module.
  *
  * @package SignalNoiseTools
  */

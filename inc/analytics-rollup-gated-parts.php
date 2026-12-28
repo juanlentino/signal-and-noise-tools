@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Analytics Rollup, the gated visits query and the row helpers (the gated SQL and read, the merge, the row key, the nullable and legacy averages).
  *
- * Split from inc/analytics-rollup.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-rollup.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

@@ -80,7 +80,7 @@ function snt_script_package_origin_for_src( $src ) {
 	$content = (string) wp_parse_url( content_url(), PHP_URL_PATH );
 	if ( '' === $content || false === strpos( $path, $content . '/' ) ) {
 		// Core does not ship every wp-* handle from wp-includes: the editor,
-		// the colour picker and friends are served from /wp-admin/js/. Treating
+		// the color picker and friends are served from /wp-admin/js/. Treating
 		// only wp-includes as core made a HEALTHY site report
 		// "unknown — 2 handles", which is a diagnostic surface crying wolf.
 		// Found by the field itself, an hour after it shipped.

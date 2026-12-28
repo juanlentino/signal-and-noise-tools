@@ -40,7 +40,7 @@ require_once __DIR__ . '/mcp-telemetry-read-parts.php'; // the table's first row
  * proxy accepts the projected schema. Proxy `-32602` schema refusals never
  * reach `sn_mcp_telemetry_record()`, so they are invisible from inside the
  * plugin at any cost. `true` therefore means "reachable as far as we can see",
- * which is why retirement stays a human judgement on top of this number.
+ * which is why retirement stays a human judgment on top of this number.
  *
  * @param string $slug Ability slug.
  * @return bool|null True projected, false unresolvable, null cannot tell.

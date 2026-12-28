@@ -178,7 +178,7 @@ function snt_sn_site_facts_map() {
 		// v11.9.0 — PLUGIN-INTERNAL, same pattern as scan_telemetry above.
 		// The sn_tool_call (Layer B) rollup. v11.8.0 added the change_type
 		// dimension and the conflict outcome to that table and left it with no
-		// read path, so the evidence the consolidation programme retires
+		// read path, so the evidence the consolidation program retires
 		// surfaces on was collected and unreachable. This is that path.
 		'tool_telemetry'     => 'internal:tool-telemetry-summary',
 		'configuration_drift' => 'internal:configuration-drift-status',

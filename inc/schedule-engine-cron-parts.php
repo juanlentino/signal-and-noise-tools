@@ -3,9 +3,8 @@
  * Signal & Noise Tools: schedule-engine.php, the fire and reconcile
  * callbacks, their hooks and the cron schedule.
  *
- * Split from inc/schedule-engine.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/schedule-engine.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

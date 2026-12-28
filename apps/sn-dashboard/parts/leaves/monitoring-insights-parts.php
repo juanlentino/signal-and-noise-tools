@@ -2,12 +2,11 @@
 /**
  * S&N Dashboard — Monitoring → Insights, section builders.
  *
- * One function per section of the classic leaf (inc/insights-admin.php):
- * the Run-Analysis form, the recommendation cards, the AI usage & spend
- * readout, the prompt-cache probe, the scan-status box, and the weekly-cron
- * settings form. Split out of monitoring-insights.php to keep that file
- * under ~200 lines. Every helper is prefixed `insights_` (this leaf's slug)
- * so its names stay unique across the leaves directory.
+ * One function per section of the classic leaf (inc/insights-admin.php): the
+ * Run-Analysis form, the recommendation cards, the AI usage & spend readout,
+ * the prompt-cache probe, the scan-status box, and the weekly-cron settings
+ * form. Every helper is prefixed `insights_` (this leaf's slug) so its names
+ * stay unique across the leaves directory.
  *
  * @package SignalNoiseTools
  * @since 13.106.0

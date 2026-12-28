@@ -2,23 +2,16 @@
 /**
  * Signal & Noise Tools — Abilities API permission callbacks.
  *
- * Named-function replacements for the closure-based permission checks
- * that used to live as `$permission_*` local variables inside the
- * `wp_abilities_api_init` action callback in inc/abilities-registration.php.
+ * An ability's permission_callback references one of the named functions
+ * below as a string callable, so a single permission-rule audit reads from
+ * one place.
  *
- * The v4.1.3 abilities-registration split (audit B-11) moved the 26+
- * `wp_register_ability()` calls out of one 1660-line monolith into 8
- * per-feature files. Each ability's permission_callback now references
- * one of the named functions below as a string callable, so a single
- * permission-rule audit reads from one place.
- *
- * The helpers preserve byte-identical semantics to the closures they
- * replaced. The `isset()` checks on `$input` are intentional: the
- * input_schema fires *before* the permission_callback (verified against
- * WordPress/abilities-api `includes/abilities-api.php` trunk 2026-05-17).
- * Core hands the permission stage the normalized input, so a bodyless
- * DELETE/GET call arrives as the schema's top-level default; a caller that
- * invokes a callback directly can still pass null, which is why they stay.
+ * The `isset()` checks on `$input` are intentional: the input_schema fires
+ * *before* the permission_callback (verified against WordPress/abilities-api
+ * `includes/abilities-api.php` trunk 2026-05-17). Core hands the permission
+ * stage the normalized input, so a bodyless DELETE/GET call arrives as the
+ * schema's top-level default; a caller that invokes a callback directly can
+ * still pass null, which is why they stay.
  *
  * @package SignalNoiseTools
  * @since 4.1.3

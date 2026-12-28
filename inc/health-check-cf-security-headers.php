@@ -4,9 +4,7 @@
  *
  * Cloudflare security-header drift probe (v4.9.0 T1) -- verifies the 5 edge-delegated security headers are still being delivered.
  *
- * Split VERBATIM out of inc/health-checks.php in v9.81.0 (mirroring the
- * analytics-render-*.php split); every function name is unchanged. Loaded
- * by the inc/health-checks.php orchestrator, which owns the shared
+ * Loaded by the inc/health-checks.php orchestrator, which owns the shared
  * constants and sn_health_pack_check().
  *
  * @package SignalNoiseTools
@@ -91,7 +89,7 @@ function sn_health_check_cf_security_headers() {
 
 		// Edge detection: a CF-served response carries a cf-ray header and a
 		// server: cloudflare. If the probe hit the origin directly (split-horizon
-		// DNS, hosts pin, grey-cloud on Cloudways), none of that is present.
+		// DNS, hosts pin, gray-cloud), none of that is present.
 		$server  = implode( ' ', (array) wp_remote_retrieve_header( $resp, 'server' ) ); // An array when the header repeats.
 		$is_edge = '' !== wp_remote_retrieve_header( $resp, 'cf-ray' ) || false !== stripos( $server, 'cloudflare' );
 

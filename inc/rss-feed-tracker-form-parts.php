@@ -4,9 +4,8 @@
  * reads, the settings form handler and its hook, the flash, the glance cards
  * and the local time.
  *
- * Split from inc/rss-feed-tracker.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/rss-feed-tracker.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -130,7 +129,7 @@ function sn_rss_tracker_handle_form( $action ) {
 			// screen is about. The fallback had to change from $defaults to
 			// $current at the same time: this branch rebuilds the WHOLE settings
 			// array from $_POST, so a defaults fallback would silently reset a
-			// customised collector back to home_url('/_sn/px') on EVERY RSS save.
+			// customized collector back to home_url('/_sn/px') on EVERY RSS save.
 			// Falling back to the stored value keeps the two write surfaces
 			// disjoint. Pinned by tests/rss-collector-move.php.
 			'collector_url'      => esc_url_raw( wp_unslash( $_POST['collector_url'] ?? ( $current['collector_url'] ?? $defaults['collector_url'] ) ) ),

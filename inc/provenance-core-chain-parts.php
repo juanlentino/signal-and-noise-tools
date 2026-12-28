@@ -2,9 +2,8 @@
 /**
  * Signal & Noise Tools: Notes provenance commit-chain core, the payload and the chain (the publish time, the bearing fields, the payload builder, the content hash, the chain reads and writes, the freshness stamp, the genesis parent).
  *
- * Split from inc/provenance-core.php (house line cap, 2026-10-15); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/provenance-core.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */

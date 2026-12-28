@@ -15,7 +15,7 @@
  * ── PURE MODULE — the load-bearing constraint ────────────────────────────────
  *
  * ZERO WordPress calls, zero globals, zero I/O. Tests require() this real file
- * directly (never a stub), so the asserted behaviour IS the shipped behaviour.
+ * directly (never a stub), so the asserted behavior IS the shipped behavior.
  * Load it with require_once: its functions are declared plainly, so a second load
  * stops PHP. Only sn_analytics_canonical_path_sql() lets a test declare its own first.
  *
@@ -69,7 +69,7 @@ if ( ! defined( 'SN_ANALYTICS_SCROLL_MILESTONE_STEP' ) ) {
 }
 
 /**
- * Read one numeric input from a daily row, honouring absent-vs-null.
+ * Read one numeric input from a daily row, honoring absent-vs-null.
  *
  * @param array  $daily Daily-aggregate row (or range total).
  * @param string $key   Input key (rollup column spelling).
@@ -159,7 +159,7 @@ function sn_analytics_derive_metrics( array $daily ) {
 /**
  * Canonical form of a stored request path.
  *
- * A trailing slash is a SPELLING, not a page. Ingestion never normalises one
+ * A trailing slash is a SPELLING, not a page. Ingestion never normalizes one
  * (inc/analytics-rollup.php stores `path` verbatim under the (day, path, class)
  * key), so `/notes` and `/notes/` are two stored rows for one page and every
  * read that groups by the raw column reports them as two pages — which is what
@@ -190,7 +190,7 @@ function sn_analytics_canonical_path( $path ) {
 }
 
 /**
- * The SQL expression that canonicalises a path column, for use in GROUP BY.
+ * The SQL expression that canonicalizes a path column, for use in GROUP BY.
  *
  * This belongs in the GROUP BY and NOT in PHP after the query. The reads that
  * use it all end in `ORDER BY views DESC LIMIT n`, so the database ranks and

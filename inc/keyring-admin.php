@@ -151,7 +151,7 @@ function sn_keyring_refusals() {
 
 /**
  * The select's options: every row a value can be set on (not constant-locked,
- * not wp-config-only), labelled by group.
+ * not wp-config-only), labeled by group.
  *
  * @return array<string,string> id => label.
  */

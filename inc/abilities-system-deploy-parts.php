@@ -3,9 +3,8 @@
  * Signal & Noise Tools: abilities-system.php, the deploy-status callback,
  * its labels, and the template-override callbacks.
  *
- * Split from inc/abilities-system.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/abilities-system.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -49,7 +48,7 @@ function snt_ability_get_deploy_status( $input = null ) {
 	// string. The newest record already knows its repo; discarding that is what
 	// left the widget saying "Last deploy: 40 minutes ago" under seven
 	// independently versioned rows, with no way to tell which one it meant.
-	// Reading the feed a second time to recover the name would risk labelling a
+	// Reading the feed a second time to recover the name would risk labeling a
 	// different record than the age describes, if a deploy landed in between.
 	$repos         = array( 'juanlentino/signal-and-noise', 'juanlentino/signal-and-noise-tools' );
 	$last_gha_run  = '';
@@ -65,8 +64,8 @@ function snt_ability_get_deploy_status( $input = null ) {
 		$last_deploy_component = snt_deploy_runs_source_label( $newest );
 		$last_deploy_at        = snt_deploy_runs_at( $newest );
 	} else {
-		// Degraded fallback (deploy-history module absent): the pre-v9.63.3
-		// GHA-only reading — stale-prone but better than nothing. It is labelled
+		// Degraded fallback (deploy-history module absent): the GHA-only
+		// reading, stale-prone but better than nothing. It is labeled
 		// from its own rows, so the degraded path is named as precisely as the
 		// healthy one rather than falling back to an anonymous age.
 		$last_deploy           = $last_gha_run;
@@ -114,7 +113,7 @@ function snt_ability_get_deploy_status( $input = null ) {
  *
  * @since 12.13.0
  * @param array $runs Records in the snt_gh_recent_runs_merged() shape, newest first.
- * @return string Capitalised package handle ('Theme', 'Plugin'), or '' when the
+ * @return string Capitalized package handle ('Theme', 'Plugin'), or '' when the
  *                row carries no repo or the repo maps to no known package.
  */
 function snt_deploy_runs_source_label( $runs ) {

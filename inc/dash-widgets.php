@@ -29,7 +29,7 @@
  * so every render here prints an instant shell with em-dash placeholders and the
  * live reads happen client-side through readonly abilities — the same discipline
  * assets/uptime-status.js has followed since v8.2.0. A box therefore degrades to
- * labelled em dashes plus working deep links if the hydrator never runs.
+ * labeled em dashes plus working deep links if the hydrator never runs.
  *
  * @package SignalNoiseTools
  * @since 13.30.0

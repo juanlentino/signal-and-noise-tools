@@ -88,8 +88,7 @@ function snt_sn_scan_in_scope( $post_id, $allowed_ids ) {
 	return null === $allowed_ids || in_array( (int) $post_id, $allowed_ids, true );
 }
 
-// The adapters live in three parts files (house line cap, 2026-10-15), loaded
-// in the order they always ran.
+// The adapters live in three parts files, loaded in this order.
 require_once __DIR__ . '/sn-scan-adapters-structure-parts.php';
 require_once __DIR__ . '/sn-scan-adapters-links-media-parts.php';
 require_once __DIR__ . '/sn-scan-adapters-emdash-tags-parts.php';

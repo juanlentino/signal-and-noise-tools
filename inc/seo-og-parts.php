@@ -2,9 +2,7 @@
 /**
  * Signal & Noise Tools: SEO, Open Graph and Twitter (the image alt, local path and dimensions, the head-view gate, the emitter, the article meta).
  *
- * Split from inc/seo.php (house line cap, 2026-10-14); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/seo.php. The file header there describes the module.
  *
  * @package SignalNoise
  */

@@ -90,7 +90,7 @@ function sn_cit_fetch( $url ) {
 			if ( '' === (string) $loc ) {
 				return $out;
 			}
-			// Re-normalise, which also rejects a relative or non-http(s) Location.
+			// Re-normalize, which also rejects a relative or non-http(s) Location.
 			$next = sn_cit_normalize_url( $loc );
 			if ( ! sn_host_same_site( $site, wp_parse_url( $next, PHP_URL_HOST ) ) ) {
 				return $out; // another site: its page is not this one's.

@@ -128,7 +128,7 @@ function sn_dash_freshness_label( array $freshness ) {
  * separately is how you get a green widget above a red screen.
  *
  * The pill is `warn`, never `err`: an overdue reading is UNMEASURED, not
- * proven bad, and painting it red would spend the colour that is supposed to
+ * proven bad, and painting it red would spend the color that is supposed to
  * mean something is actually broken.
  *
  * @since 11.32.0

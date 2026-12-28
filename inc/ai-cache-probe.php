@@ -12,7 +12,7 @@
  * `cache_creation_input_tokens` and `cache_read_input_tokens` and then SUMS
  * them into a single `inputTokens` figure. The split is destroyed before any
  * caller sees it — so snt_ai_record_usage() structurally cannot report cache
- * behaviour, and (if caching were ever enabled) would price cache reads at
+ * behavior, and (if caching were ever enabled) would price cache reads at
  * the full input rate, over-reporting spend and mis-firing the budget cap.
  *
  * The split survives one layer lower. Verified against WordPress/wp-ai-client
@@ -56,7 +56,7 @@ define( 'SN_AI_CACHE_PROBE_OPT', 'sn_ai_cache_probe' );
 
 /**
  * Per-model content-free sample rows retained by snt_ai_cache_probe_verdict()
- * (v11.8.0). Five is enough to recognise a caller from its timestamps without
+ * (v11.8.0). Five is enough to recognize a caller from its timestamps without
  * turning a rolling 200-entry log into a 200-row panel.
  */
 const SN_AI_CACHE_PROBE_SAMPLES = 5;
@@ -287,7 +287,7 @@ function snt_ai_cache_obs_reset() {
  * Returns null — never a guess — when nothing matches, when the cache fields
  * were not measured, or when the queue is empty. The caller then prices the
  * flattened figure exactly as it did before, so a miss is never worse than
- * the pre-v10.70.0 behaviour.
+ * the pre-v10.70.0 behavior.
  *
  * The unmeasured case is deliberately a miss rather than a zero split: the
  * probe records null for an ABSENT key and 0 for a present-and-zero one, and
@@ -333,7 +333,7 @@ function snt_ai_cache_obs_take( $prompt_tokens, $completion_tokens ) {
 }
 
 /**
- * Summarise the probe log into the four numbers the caching decision needs.
+ * Summarize the probe log into the four numbers the caching decision needs.
  *
  * `repeatable` is the verdict field: calls whose prefix had already been seen
  * within SN_AI_CACHE_PROBE_TTL, i.e. calls that WOULD have read from cache had
@@ -583,7 +583,7 @@ function snt_ai_cache_probe_verdict( $log = null ) {
 	}
 
 	// Most recent first, capped — a rolling 200-entry log must not turn into a
-	// 200-row panel, and the newest calls are the ones worth recognising.
+	// 200-row panel, and the newest calls are the ones worth recognizing.
 	foreach ( $models as $m_key => $m_val ) {
 		$s = isset( $m_val['samples'] ) && is_array( $m_val['samples'] ) ? $m_val['samples'] : array();
 		usort(

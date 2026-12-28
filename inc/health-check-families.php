@@ -9,7 +9,7 @@
  *
  * TOTALITY IS THE CONTRACT. A check key with no entry in the map does not
  * disappear -- it lands in the `other` family, which always sorts last. That
- * fallback is a safety net for the RUNTIME, never a licence to skip the map:
+ * fallback is a safety net for the RUNTIME, never a license to skip the map:
  * tests/health-check-families.php reads the check keys straight out of
  * sn_health_run_scan()'s source and fails if any of them resolves to `other`.
  * (This repo has been bitten by a hand-maintained list that under-covered

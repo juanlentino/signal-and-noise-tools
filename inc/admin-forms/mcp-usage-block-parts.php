@@ -1,8 +1,7 @@
 <?php
 /**
  * AI › Agent tools: the tools no door call reached, each door tool's own
- * reading, and the classic block. Split from mcp-usage-block.php (house line
- * cap); both twins read every helper here.
+ * reading, and the classic block. Both twins read every helper here.
  *
  * Zero calls means either nobody used a tool or nobody could: opposite
  * conclusions from identical evidence, so the verdict is counted in one

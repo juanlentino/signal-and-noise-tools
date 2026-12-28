@@ -13,7 +13,7 @@
  * #1604 finding; the ledger grid gives each cell its header's column), the SAME
  * list vocabulary content-tags-parts.php's `tags_cluster_html()` uses for a
  * multi-column row (radio + checkbox + label + count), reusing only
- * `snt-list__label` (the one flexible, ellipsising cell — here the Target)
+ * `snt-list__label` (the one flexible, ellipsizing cell, here the Target)
  * and `snt-list__value` (fixed-width cells) rather than inventing new
  * classes; a leading header `<li>` of the same shape (no modifier class —
  * that file's own comment explains why `snt-list__row--head` /

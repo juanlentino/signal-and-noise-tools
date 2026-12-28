@@ -107,7 +107,7 @@ function sn_prov_backfill_candidates() {
 		// those made the panel say "25 published Notes cannot be verified" and
 		// the run skip all 25 as kind_unresolved with "run this again": advice
 		// that could never work (measured live 2026-09-01: 25 of 25). Only a
-		// resolved subject kind is a candidate; the skip below stays as defence.
+		// resolved subject kind is a candidate; the skip below stays as defense.
 		if ( '' === (string) sn_prov_subject_kind( get_post( (int) $id ) ) ) {
 			continue;
 		}

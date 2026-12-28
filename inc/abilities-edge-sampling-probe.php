@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/edge-errors-agent-paths.php'; // snt_edge_agent_path().
 
 /**
- * Summarise GraphQL groups: rows, total count, count × sampleInterval, and the
+ * Summarize GraphQL groups: rows, total count, count × sampleInterval, and the
  * sampleInterval range. PURE.
  *
  * @param array $groups Rows with count, avg.sampleInterval, dimensions.

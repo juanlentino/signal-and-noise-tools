@@ -5,15 +5,10 @@
  * OpenStation Posts window reads as its Provenance column
  * (SNT_OS_POSTS_FIELDS, inc/openstation-preferences.php).
  *
- * The sn_edge field (the post's last edge-cache probe, the Edge column) was
- * removed the same day: since #1850 no per-post probe runs, so it could only
- * report verdicts from before 2026-10-03.
+ * There is no field for the post's edge-cache state: no per-post probe runs.
  *
- * Moved verbatim on 2026-10-06 from inc/desktop-mode-explorer.php, the
- * v12.4.0 WP Explorer integration (#751, contributed by Daniel López
- * Sánchez). OpenStation 1.1.6 retired the Explorer hooks that module rode,
- * so its folder, its script and its /desktop/discography route had done
- * nothing since; its REST fields were the only part still read.
+ * The field comes from the WP Explorer integration contributed by Daniel
+ * López Sánchez (#751).
  *
  * @package SignalNoiseTools
  * @since 12.4.0

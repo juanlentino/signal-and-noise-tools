@@ -385,7 +385,7 @@ function snt_sn_posts_attach_surfaces( array $row, $include_checks ) {
 }
 
 /**
- * Validate and normalise the `fields` selector.
+ * Validate and normalize the `fields` selector.
  *
  * post_id is forced in. A caller asking for a narrower row still needs to know
  * which post each row IS; returning anonymous rows would be a smaller payload
@@ -397,7 +397,7 @@ function snt_sn_posts_attach_surfaces( array $row, $include_checks ) {
  */
 function snt_sn_posts_resolve_fields( $raw, $include_content, $include_dossier = false, $include_surface_checks = false ) {
 	if ( null === $raw || ( is_array( $raw ) && array() === $raw ) ) {
-		return null; // unset - full row, unchanged behaviour
+		return null; // unset - full row, unchanged behavior
 	}
 	if ( ! is_array( $raw ) ) {
 		return new WP_Error( 'snt_posts_bad_fields', __( 'fields must be an array of row key names.', 'signal-and-noise-tools' ), array( 'status' => 422 ) );

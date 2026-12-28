@@ -62,11 +62,10 @@ function sn_mcp_read_guard_route_slug( $route ) {
  * stay isolated, and sharing the limiter would couple them at exactly the layer
  * the read/write split exists to keep apart.
  *
- * Four times the write cap. Reads are cheap and bursty — a scan-then-read loop
- * is normal agent behaviour — and the number that matters for the threat model
- * is not its exact value but that a ceiling EXISTS at all: before this, the read
- * door had none, and §8 of the agent-surface threat model records why that stops
- * being harmless the moment the caller is not the owner's laptop.
+ * Four times the write cap. Reads are cheap and bursty (a scan-then-read loop
+ * is normal agent behavior), and what matters for the threat model is not the
+ * exact value but that a ceiling EXISTS at all: the caller is not always the
+ * owner's laptop (§8 of the agent-surface threat model).
  */
 const SN_MCP_READ_RATE_LIMIT_PER_MINUTE     = 120;
 const SN_MCP_READ_RATE_LIMIT_WINDOW_SECONDS = 60;

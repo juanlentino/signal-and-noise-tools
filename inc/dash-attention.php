@@ -7,9 +7,8 @@
  * from the database, cron events with no handler, and a failed deploy. Each
  * carries the system it is about (`label`, the same word as that system's
  * card), so S&N Home lists a problem once (2026.10.4 audit: "Health, 3
- * findings" sat over "3 health findings"), and its `text` is the problem as
- * a sentence, which the classic strip prints too. Split out of
- * admin-tab-dashboard.php (2026.10.4 audit, batch 4).
+ * findings" sat over "3 health findings"), and its `text` is the problem as a
+ * sentence, which the classic strip prints too.
  *
  * @package SignalNoiseTools
  */

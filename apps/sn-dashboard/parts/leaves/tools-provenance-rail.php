@@ -1,8 +1,8 @@
 <?php
 /**
  * S&N Dashboard, Integrity > Provenance: the three status boxes (System, Key
- * rotation, Genesis anchor), split out of tools-provenance.php (line cap) on
- * 2026-10-12. Twins of `sn_prov_admin_render_system_fieldset()`,
+ * rotation, Genesis anchor). Twins of
+ * `sn_prov_admin_render_system_fieldset()`,
  * `sn_prov_admin_render_rotation_fieldset()` and
  * `sn_prov_admin_render_genesis_fieldset()`, from the same readers.
  *

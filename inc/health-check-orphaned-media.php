@@ -4,9 +4,7 @@
  *
  * Check 2: orphaned media -- image attachments not used as a featured image and not referenced in any post body or site chrome. AI verdict + force-delete.
  *
- * Split VERBATIM out of inc/health-checks.php in v9.81.0 (mirroring the
- * analytics-render-*.php split); every function name is unchanged. Loaded
- * by the inc/health-checks.php orchestrator, which owns the shared
+ * Loaded by the inc/health-checks.php orchestrator, which owns the shared
  * constants and sn_health_pack_check().
  *
  * @package SignalNoiseTools

@@ -144,7 +144,7 @@ function sn_audit_export_build_json( array $view ) {
  * PHP 8.4 deprecates calling fputcsv() without the 5th `$escape` argument
  * (the default changes in PHP 9.0). Passing '' also disables the legacy
  * backslash-escape mechanism, leaving pure RFC-4180 double-quote quoting —
- * which is exactly the round-trippable behaviour we want for usernames that
+ * which is exactly the round-trippable behavior we want for usernames that
  * contain commas or quotes.
  *
  * @since 4.10.0

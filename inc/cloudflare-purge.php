@@ -60,8 +60,8 @@ require_once __DIR__ . '/cloudflare-purge-words.php'; // the Cache box's shared 
 require_once __DIR__ . '/cloudflare-purge-tags.php'; // the tags and the no-store rule for pages, feeds, files and REST answers.
 require_once __DIR__ . '/cloudflare-purge-site-editor.php'; // a menu, template, template part or synced pattern save purges the whole-site tag (2026-10-13).
 
-// The rest of the module lives in three parts files (house line cap, 2026-10-15),
-// loaded in the order it always ran so every hook registration keeps its place.
+// The rest of the module lives in three parts files, loaded in this order so
+// every hook registration keeps its place.
 require_once __DIR__ . '/cloudflare-purge-api-parts.php';
 require_once __DIR__ . '/cloudflare-purge-post-parts.php';
 require_once __DIR__ . '/cloudflare-purge-tab-parts.php';

@@ -6,7 +6,7 @@
  * 2026.10.4 audit (batch 4): "View all (164)" counted every post AND page in
  * five statuses, then opened Posts, which lists no pages. The link now says
  * "All posts" and counts the posts the Posts list's own All view counts.
- * Split out of dashboard.php.
+ * Loaded by dashboard.php.
  *
  * @package SignalNoiseTools
  */

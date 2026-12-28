@@ -1,20 +1,18 @@
 <?php
 /**
- * Signal & Noise Tools: the posture's blind spots, split from
- * inc/cloudflare-posture.php (house line cap). Two more reads, both on the
- * scope the custom rules read already needs (Zone › Zone WAF › Read):
+ * Signal & Noise Tools: two more reads of the edge posture
+ * (inc/cloudflare-posture.php), both on the scope the custom rules read
+ * already needs (Zone › Zone WAF › Read):
  *   - rate limit      GET /zones/{id}/rulesets/phases/http_ratelimit/entrypoint
  *   - leaked creds    GET /zones/{id}/leaked-credential-checks
  * A 404 entrypoint means nothing is deployed in that phase (missing, a
  * finding), never a failed read. The rate-limit rule's expression is judged
- * for being non-empty (it silently matched nothing until 2026-09-27) and is
- * NEVER stored: it can carry the masked login path. Its description is not
- * stored either, for the same reason. Read-only.
+ * for being non-empty and is NEVER stored: it can carry a private path. Its
+ * description is not stored either, for the same reason. Read-only.
  *
- * No managed-rules read (removed 2026-10-19): on the Free plan Cloudflare
- * runs the Free Managed Ruleset itself, it never appears in the zone's
- * managed entrypoint and the dashboard offers no deploy, so the read could
- * only report "not deployed", a false finding, and could never catch drift.
+ * There is no read of the managed rules: Cloudflare runs its Free Managed
+ * Ruleset itself and it never appears in the zone's managed entrypoint, so
+ * such a read could only report "not deployed", a false finding.
  *
  * @package SignalNoiseTools
  */

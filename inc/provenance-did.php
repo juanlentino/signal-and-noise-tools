@@ -73,7 +73,7 @@ function sn_prov_did_document() {
 	//
 	// The two lists below are not redundant, and the split is the entire
 	// mechanism: `verificationMethod` is the key MATERIAL this DID vouches
-	// for; `assertionMethod` is the subset authorised to assert RIGHT NOW.
+	// for; `assertionMethod` is the subset authorized to assert RIGHT NOW.
 	// A retired key belongs in the first and must never enter the second —
 	// listing it as an assertion method would publish, as fact, that a key
 	// we deliberately rotated away from may still sign for us today.
@@ -283,7 +283,7 @@ function sn_prov_key_history_raw() {
 }
 
 /**
- * Retired keys, validated and normalised.
+ * Retired keys, validated and normalized.
  *
  * A retired key is NOT dropped on rotation: anchors signed under it must keep
  * verifying, which they cannot do if the verifier can no longer find its bytes.

@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Changed
+- **The notes in the code say what the code does today and are shorter.** The code is the same.
+
 ## [2026.12.25] - 2026-12-28 — Old webmention claims leave by themselves, top pages count viewed visits, and the code is about 1,750 lines shorter
 
 ### Added

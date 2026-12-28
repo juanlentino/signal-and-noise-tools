@@ -7,7 +7,7 @@
  * ungated `visits`, and the ratio is views per visit, the desktop widget's
  * "Views / visit". With analytics off the tiles say "not measured"; with a
  * failed read (`pageview_visits` null, while `views` reads 0 by design) they
- * say "not read". Never 0, never a dash. Split out of dashboard.php.
+ * say "not read". Never 0, never a dash. Loaded by dashboard.php.
  *
  * @package SignalNoiseTools
  */

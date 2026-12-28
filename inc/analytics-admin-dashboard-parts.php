@@ -3,9 +3,8 @@
  * Signal & Noise Tools: analytics-admin.php, the custom and compare windows,
  * the settings URL and the dashboard renderer.
  *
- * Split from inc/analytics-admin.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/analytics-admin.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -194,7 +193,7 @@ function snt_analytics_render_dashboard() {
 	}
 
 	// Granularity from the resolved window day-count — works for every range incl.
-	// presets/custom, and is behaviour-identical to the old (int)$range for fixed ranges.
+	// presets/custom, and is behavior-identical to the old (int)$range for fixed ranges.
 	$gran_days   = (int) floor( ( strtotime( $to . ' 00:00:00 UTC' ) - strtotime( $from . ' 00:00:00 UTC' ) ) / DAY_IN_SECONDS ) + 1;
 	$granularity = sn_analytics_granularity( $gran_days );
 

@@ -9,7 +9,7 @@
  * (inc/dash-attention.php, "3 health findings in the last scan.") are its
  * description; an item with no card of its own (database overrides, a failed
  * deploy) is its own row. The headline counts those rows, so it can never say
- * the site is healthy over a list of problems. Split out of dashboard.php.
+ * the site is healthy over a list of problems. Loaded by dashboard.php.
  *
  * @package SignalNoiseTools
  */

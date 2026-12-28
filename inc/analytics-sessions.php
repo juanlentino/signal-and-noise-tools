@@ -43,8 +43,7 @@ const SN_ANALYTICS_FUNNELS_MAX_STEPS = 8;  // max steps per funnel.
 // already-redirected flash code would decode to the WRONG reason.
 const SN_ANALYTICS_FUNNELS_ERR_KINDS = array( 'colon', 'name', 'long', 'step', 'few', 'many' );
 
-// The rest of the engine lives in four parts files (house line cap, 2026-10-14),
-// loaded in the order it always ran.
+// The rest of the engine lives in four parts files, loaded in this order.
 require_once __DIR__ . '/analytics-sessions-config-parts.php';
 require_once __DIR__ . '/analytics-sessions-funnel-parse-parts.php';
 require_once __DIR__ . '/analytics-sessions-visits-parts.php';

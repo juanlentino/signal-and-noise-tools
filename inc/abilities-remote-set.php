@@ -124,8 +124,8 @@ function snt_ability_perm_remote_deploy_status() {
 }
 
 
-// The registrations live in four parts files (house line cap, 2026-10-13), loaded
-// in the order they always ran so every wp_abilities_api_init callback keeps its place.
+// The registrations live in the parts files below, loaded in this order
+// so every wp_abilities_api_init callback keeps its place.
 require_once __DIR__ . '/abilities-remote-set-parts.php';
 require_once __DIR__ . '/abilities-remote-set-search-parts.php';
 require_once __DIR__ . '/abilities-remote-set-ratified-parts.php';

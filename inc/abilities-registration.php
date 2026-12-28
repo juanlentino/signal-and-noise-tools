@@ -1,10 +1,8 @@
 <?php
 /**
- * Signal & Noise Tools — Abilities API orchestrator (Phase 14 → v4.1.3 split).
+ * Signal & Noise Tools: Abilities API orchestrator.
  *
- * Loads the per-feature ability registration files. Was a 1660-line monolith
- * before the v4.1.3 split (audit B-11) — now a thin loader that requires the
- * feature-scoped files below.
+ * A thin loader: it requires the per-feature ability registration files below.
  *
  * Architecture:
  *   - inc/abilities-permission-helpers.php   — named permission callbacks
@@ -49,11 +47,10 @@
  * `add_action( 'wp_abilities_api_init', ... )` registration block plus the
  * thin impl wrappers that delegate to the underlying module helpers.
  *
- * Bootstrap requires this file from signal-and-noise-tools.php: keeping
- * the filename ensures a drop-in swap. Load order doesn't affect hook firing
- * (WordPress queues all `add_action` callbacks for a hook regardless of file
- * order), but permission helpers are required first so `permission_callback`
- * string callables resolve at invocation time.
+ * signal-and-noise-tools.php requires this file. Load order doesn't affect
+ * hook firing (WordPress queues all `add_action` callbacks for a hook
+ * regardless of file order), but permission helpers are required first so
+ * `permission_callback` string callables resolve at invocation time.
  *
  * @package SignalNoiseTools
  * @since 2.0.4 (split in 4.1.3)

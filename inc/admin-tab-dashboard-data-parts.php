@@ -3,9 +3,8 @@
  * Signal & Noise Tools: admin-tab-dashboard.php, the deploy status, the
  * override counts, the tab hook and the tab data.
  *
- * Split from inc/admin-tab-dashboard.php (house line cap, 2026-10-16); a pure
- * move, no code changed. The file header there describes the module. Loaded
- * by require_once at the end of that file, in the order the code always ran.
+ * Loaded by inc/admin-tab-dashboard.php. The file header there describes the
+ * module.
  *
  * @package SignalNoiseTools
  */
@@ -142,9 +141,9 @@ function snt_dashboard_tab_data() {
 	);
 
 	// ── THE OPS WALL ── "everything without bloating" (owner, 2026-08-19).
-	// A source with no reading passes NULL rather than an empty array: the panel still renders, saying it is
-	// not measured. A wall that quietly shrinks when a source dies looks
-	// complete on the one day it is not.
+	// A source with no reading passes NULL rather than an empty array: the panel
+	// still renders, saying it is not measured. A wall that quietly shrinks when
+	// a source dies looks complete on the one day it is not.
 	// 2026.10.4 audit: the same seven days as the Audience tiles and the
 	// "Audience detail, 7 days" eyebrow; a 30-day top page could outnumber the
 	// site's 7-day views painted over it.

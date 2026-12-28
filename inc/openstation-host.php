@@ -30,7 +30,7 @@
  *      required below. The two pure resolvers
  *      (`sn_admin_post_redirect_target()`, `sn_admin_flash_to_notice()`) are
  *      CALLED, never copied.
- *   4. ASSETS. Every leaf behaviour is a script that self-gates on a DOM
+ *   4. ASSETS. Every leaf behavior is a script that self-gates on a DOM
  *      marker, enqueued today on the classic hook suffixes. The window-args
  *      seam registers the same handles, with the same data, from the same
  *      builders; it lives in inc/openstation-host-assets.php.
@@ -72,8 +72,8 @@ if ( ! defined( 'SNT_OS_HOST_PARAM_CAP' ) ) {
 	define( 'SNT_OS_HOST_PARAM_CAP', 20 );
 }
 
-// The rest of the module lives in 3 parts files (house line cap, 2026-10-16),
-// loaded in the order it always ran so every hook keeps its place.
+// The rest of the module lives in 3 parts files, loaded in this order so
+// every hook keeps its place.
 require_once __DIR__ . '/openstation-host-rewrite-parts.php';
 require_once __DIR__ . '/openstation-host-tags-parts.php';
 require_once __DIR__ . '/openstation-host-params-parts.php';

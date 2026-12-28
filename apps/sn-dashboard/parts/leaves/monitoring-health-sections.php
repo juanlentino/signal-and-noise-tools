@@ -2,11 +2,9 @@
 /**
  * S&N Dashboard, Monitoring > Health: the check sections, open.
  *
- * Moved out of monitoring-health-parts.php when the folds came out
- * (2026-10-11, owner rule: no collapsible sections). Each section reads top
- * down: the finding sentence, then the cards, the facts or the chips. The
- * passing checks and the checks that could not run used to sit behind a
- * disclosure; every figure they carried is painted here, open. The check card
+ * Each section reads top down: the finding sentence, then the cards, the
+ * facts or the chips. The passing checks and the checks that could not run
+ * are painted here too, open, with every figure they carry. The check card
  * lives with its rows in monitoring-health-rows.php.
  *
  * @package SignalNoiseTools

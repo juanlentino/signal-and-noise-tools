@@ -2,9 +2,8 @@
 /**
  * Signal & Noise — the 30-day trend chart.
  *
- * Split out of inc/dash-console.php in v11.30.0: that file had grown past the
- * ~150-line ceiling this project holds itself to, and these renderers have no
- * dependency on the screen's composition.
+ * These renderers have no dependency on the screen's composition
+ * (inc/dash-console.php).
  *
  * @package SignalNoiseTools
  * @since 11.29.1
@@ -20,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * NOT snt_analytics_sparkline() stretched. That helper is a 72x18 inline mark
  * for a table cell; blown up to full width it is a bare line with no baseline
  * to read against. The stage chart the mockup approved has two grid lines, an
- * area fill and an emphasised endpoint — the same treatment as the Analytics
+ * area fill and an emphasized endpoint, the same treatment as the Analytics
  * Overview chart, at the size the stage gives it.
  *
  * @since 11.29.1

@@ -43,7 +43,7 @@ function sn_rsm_controls() {
 		. '</span>';
 }
 
-/** One labelled text input. @param string $name @param string $value @param string $label @param string $ph */
+/** One labeled text input. @param string $name @param string $value @param string $label @param string $ph */
 function sn_rsm_input( $name, $value, $label, $ph = '', $hint = '' ) {
 	$hid = '' !== $hint ? sn_rsm_hint_id( $name ) : '';
 	// A hinted field and its hint share one wrapper, so in a flex row head
@@ -227,7 +227,7 @@ function sn_admin_render_resume_section() {
 	echo '<label class="sn-rsm-field"><span class="sn-rsm-label">Summary</span><textarea rows="3" class="large-text" name="resume[hero][summary]">' . esc_textarea( $doc['hero']['summary'] ) . '</textarea></label>';
 	sn_rsm_lines( 'resume[hero][chips]', (array) ( $doc['hero']['chips'] ?? array() ), 'Credential chips: one per line', 'Credential or membership', 4 );
 	// The contact/LinkedIn pair opens its own two-up row; the chips list used to
-	// sit above it and this open tag travelled with the block that was replaced.
+	// sit above it and this open tag traveled with the block that was replaced.
 	echo '<div class="sn-rsm-pair">';
 	sn_rsm_input( 'resume[hero][contact_line]', $doc['hero']['contact_line'], 'Contact line', 'City, State' );
 	sn_rsm_input( 'resume[hero][linkedin]', $doc['hero']['linkedin'], 'LinkedIn URL', 'https://www.linkedin.com/in/…' );

@@ -16,7 +16,7 @@
  * the failure mode being fixed here, so it must not be reintroduced one tier
  * down.
  *
- * INLINE STYLE, DELIBERATE AND BOUNDED: the colour swatches carry
+ * INLINE STYLE, DELIBERATE AND BOUNDED: the color swatches carry
  * `style="background-color:#rrggbb"` because the value IS the data -- a
  * palette hex cannot live in a stylesheet without the stylesheet knowing the
  * site's palette. Every hex is re-validated against /^#[0-9a-f]{6}$/ at the
@@ -31,11 +31,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// IA increment H2: the contrast renderer (swatch, verdict pill, threshold
-// format, report + usage + conditional) moved to its own module so the motion
-// renderer does not push this file past the house line cap. Required from
-// here — not only from the plugin loader — so every existing load site of
-// this file (tests included) keeps getting the whole renderer set.
+// The renderers live in their own modules. Required from here, not only from
+// the plugin loader, so every load site of this file (tests included) gets the
+// whole renderer set.
 require_once __DIR__ . '/health-report-coverage.php';
 require_once __DIR__ . '/health-render-contrast.php';
 require_once __DIR__ . '/health-contrast-rendered.php';
@@ -91,7 +89,7 @@ function sn_health_render_reports_section( $reports ) {
 		echo '<h2 class="sn-fieldset-h sn-fieldset-h--row">';
 		echo esc_html( (string) ( $check['label'] ?? $key ) );
 		// Base .sn-pill is the NEUTRAL gray chip — the correct semantic here.
-		// A report is neither ok nor warn; colouring it green would restate the
+		// A report is neither ok nor warn; coloring it green would restate the
 		// exact overclaim this section exists to refuse.
 		echo '<span class="sn-pill">report</span>';
 		echo '</h2>';

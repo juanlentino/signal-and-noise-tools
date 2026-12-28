@@ -1,11 +1,10 @@
 <?php
 /**
- * Signal & Noise: the link graph by PATH (2026-10-22).
+ * Signal & Noise: the link graph by PATH.
  *
- * Split from inc/ml-link-isolation.php, which requires it. Pages joined the
- * graph as sources and targets, matched by their whole path so a tag archive
- * (/tag/uses/) never counts as a link to a page (/about/uses/). No hooks, no
- * network.
+ * Loaded by inc/ml-link-isolation.php. Pages are in the graph as sources and
+ * targets, matched by their whole path so a tag archive (/tag/uses/) never
+ * counts as a link to a page (/about/uses/). No hooks, no network.
  *
  * @package SignalNoiseTools
  */

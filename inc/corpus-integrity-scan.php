@@ -32,7 +32,7 @@
  *                               already catches the observed class.
  *
  * Every finding is severity warning or info, NEVER error — these are
- * judgement calls for the owner, and the correction path for a published
+ * judgment calls for the owner, and the correction path for a published
  * Note is a signed supersede, not a silent fix.
  *
  * Candidates carry the block-fingerprint shape the sibling scans use
@@ -366,7 +366,7 @@ function snt_corpus_integrity_detect_candidates( &$notices = null ) {
 
 			foreach ( snt_corpus_integrity_find_date_issues( $row['text'], (string) ( $post->post_date ?? '' ) ) as $issue ) {
 				if ( ! empty( $issue['notice'] ) ) {
-					// The correction convention, practised. Counted, never a candidate.
+					// The correction convention, practiced. Counted, never a candidate.
 					$notices[] = array( 'post_id' => (int) $post->ID, 'sentence' => $issue['sentence'] );
 					continue;
 				}
@@ -431,7 +431,7 @@ function snt_corpus_integrity_compute() {
 	}
 	$counts['posts_affected'] = count( $post_ids );
 	// v13.110.2: dated correction notices — the post-publish convention,
-	// practised. A count so the practice is visible; not a finding, because
+	// practiced. A count so the practice is visible; not a finding, because
 	// a correction line carrying a later date is the convention working.
 	$counts['corrections'] = count( $notices );
 

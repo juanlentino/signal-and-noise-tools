@@ -162,7 +162,7 @@ function snt_ability_get_machine_readers_crosstab( $input, $with_unnamed = true 
  * request memo as the admin page's own read of this view: an ability call is
  * never an uncached worker fetch. Best-effort like the rights pair: a failed
  * read is null (not measured), never [] (which says every read matched).
- * Each sample is sanitised again here; one that sanitises to '' is dropped.
+ * Each sample is sanitized again here; one that sanitizes to '' is dropped.
  *
  * 2026.10.1: each sample also carries verified_hits, not_measured and its top
  * networks, the agent_networks shape. The read asks for the unknown view with
