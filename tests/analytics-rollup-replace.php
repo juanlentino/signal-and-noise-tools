@@ -90,6 +90,7 @@ require_once dirname( __DIR__ ) . '/inc/cloudflare-credentials.php';
 foreach ( array( 'session-rollup', 'api', 'human-rule', 'rollup', 'dims', 'utm', 'buckets', 'pageroles', 'events', 'events-rollup' ) as $f ) {
 	require_once dirname( __DIR__ ) . "/inc/analytics-{$f}.php";
 }
+sn_analytics_v2_clean_from( '' ); // this suite reads the legacy dataset's statements.
 $ny   = new DateTimeZone( 'America/New_York' );
 $day  = function ( $ago, $zone = null ) use ( $ny ) { return ( new DateTimeImmutable( 'now', $zone ?? $ny ) )->modify( "-{$ago} days" )->format( 'Y-m-d' ); };
 $D    = $day( 2 ); // inside the nightly 7-day window

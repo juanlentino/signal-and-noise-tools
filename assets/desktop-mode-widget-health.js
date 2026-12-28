@@ -349,20 +349,20 @@
 	}
 
 	/**
-	 * The stored analytics 2.0 verdict.
+	 * The analytics 2.0 verdict the reads follow: the stored one, or the one in
+	 * the plugin's code when none is stored (the watch asks for it back).
 	 * A reset waiting for an exact day is said, never amber: nothing on the
 	 * site fixes it. Only the legacy write stopping on a bad verdict is.
 	 */
 	function readAnalytics2( a, tally ) {
-		if ( ! a ) { return { rows: [ { label: 'Cutover check', value: 'no verdict stored yet' } ] }; }
-		if ( a.bad ) {
+		if ( ! a || a.bad ) {
 			lookAt( tally, 'Cutover check' );
 			return { rows: [ { label: 'Cutover check', value: 'legacy write stopped on a bad verdict', tone: WARN_FG } ] };
 		}
 		// "clean since Oct 7 · last exact day Oct 8" (2026-10-10): a count of
 		// days read as if every day since were checked, but a sampled day is
 		// neither counted nor a reset, so the card says the two dates instead.
-		var value = a.ok ? 'clean since ' + String( a.since ) + ( a.last ? ' · last exact day ' + String( a.last ) : '' ) + ( a.frozen ? ' · frozen' : '' )
+		var value = a.ok ? 'clean since ' + String( a.since ) + ( a.last ? ' · last exact day ' + String( a.last ) : '' ) + ( a.frozen ? ' · frozen' : '' ) + ( a.builtin ? ' · from the plugin, none stored' : '' )
 			: a.reset ? 'reset ' + String( a.reset ) + ' · no exact day since'
 			: 'not verified yet · no exact day so far';
 		return { rows: [ { label: 'Cutover check', value: value } ] };

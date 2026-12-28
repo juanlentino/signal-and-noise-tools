@@ -35,7 +35,7 @@ function snt_desktop_status_extra() {
 			'edge'  => snt_desktop_edge_yesterday(),
 			'cron'  => snt_desktop_cron_24h(),
 			'cache' => snt_desktop_cache_state(),
-			// 2026-10-10: the analytics 2.0 verdict as stored, the
+			// 2026-10-10: the analytics 2.0 verdict the reads follow, the
 			// watches due now, and a credential that is failing.
 			'analytics2'  => snt_desktop_analytics2_shape( get_option( defined( 'SN_ANALYTICS_V2_VERIFIED_OPT' ) ? SN_ANALYTICS_V2_VERIFIED_OPT : 'sn_analytics_v2_verified', null ) ),
 			'watches'     => function_exists( 'snt_watches_ripe' ) ? snt_desktop_watches_shape( snt_watches_ripe() ) : null,

@@ -90,6 +90,7 @@ class AD_Stub_wpdb {
 $GLOBALS['wpdb'] = new AD_Stub_wpdb();
 
 require_once __DIR__ . '/../inc/analytics-dims.php';
+sn_analytics_v2_clean_from( '' ); // this suite reads the legacy dataset's statements.
 
 $pass = 0; $fail = 0;
 function ok( $cond, $msg ) { global $pass, $fail; if ( $cond ) { ++$pass; echo "PASS: $msg\n"; } else { ++$fail; echo "FAIL: $msg\n"; } }

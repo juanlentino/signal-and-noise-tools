@@ -59,6 +59,7 @@ require $root . '/inc/analytics-reads.php';
 require $root . '/inc/analytics-sessions-list.php';
 require $root . '/inc/abilities-analytics-sessions.php';
 require $root . '/inc/analytics-view-sessions-list.php';
+sn_analytics_v2_clean_from( '' ); // this suite reads the legacy dataset's statements.
 foreach ( $GLOBALS['init'] as $cb ) { $cb(); }
 
 // A fixed mid-day clock (13:00 in New York): "today" never straddles midnight,

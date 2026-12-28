@@ -4,15 +4,17 @@
  *
  * The analytics worker wrote two generations until its 2.0.0, which writes only
  * the second. A read uses the second generation when BOTH hold:
- *   - the stored verdict of the comparison between the two is good
- *     (SN_ANALYTICS_V2_VERIFIED_OPT);
+ *   - the verdict of the comparison between the two is good
+ *     (sn_analytics_v2_verdict(): the stored one, SN_ANALYTICS_V2_VERIFIED_OPT,
+ *     or the final one below when none is stored);
  *   - the read's window starts on or after the clean day: the first full UTC
  *     day both generations hold (SN_ANALYTICS_V2_FROM), or the day after the
  *     latest mismatch the comparison found. A window reaching further back is
  *     split at that day (sn_analytics_stitch()) or stays on the legacy dataset.
- * The comparison is over and no code writes the verdict. Without a good one
- * the reads fall back to the legacy dataset, which receives nothing new, and
- * the analytics_v2_frozen_bad watch ripens.
+ * The comparison is over and no code writes the verdict. With a stored one that
+ * is not good the reads fall back to the legacy dataset, which receives nothing
+ * new. With none stored they follow the final verdict below. The
+ * analytics_v2_frozen_bad watch ripens in both cases and says which.
  *
  * Column map. In `sn_pageviews_v2` blobs 1..15 and doubles 1..10 are where the
  * legacy row has them; the visitor timezone moved from blob19 to blob16, and
@@ -34,6 +36,22 @@ const SN_ANALYTICS_V2_FROM         = '2026-10-05';
 // is the same today, so its rollup day does not straddle the split either.
 const SN_ANALYTICS_SPLIT_TZ        = 'America/New_York';
 const SN_ANALYTICS_V2_VERIFIED_OPT = 'sn_analytics_v2_verified'; // { ok, day, clean_from, events_ok, at, why, frozen }.
+// The comparison's final answer, used only when the option is missing.
+const SN_ANALYTICS_V2_FINAL        = array( 'ok' => true, 'clean_from' => '2026-10-17', 'events_ok' => true, 'frozen' => true );
+
+/**
+ * The verdict the reads follow. A stored option always wins, good or bad (one
+ * that is not an array is a bad one); a missing option is the final verdict.
+ *
+ * @return array
+ */
+function sn_analytics_v2_verdict() {
+	if ( ! function_exists( 'get_option' ) ) {
+		return array(); // nothing to ask: not the same as a missing option.
+	}
+	$v = get_option( SN_ANALYTICS_V2_VERIFIED_OPT, null );
+	return null === $v ? SN_ANALYTICS_V2_FINAL : ( is_array( $v ) ? $v : array() );
+}
 
 /**
  * Whether the second generation is verified. Request-scoped; `$set` is the
@@ -60,8 +78,8 @@ function sn_analytics_v2_clean_from( $set = null ) {
 		$memo = (string) $set;
 	}
 	if ( null === $memo ) {
-		$v    = function_exists( 'get_option' ) ? get_option( SN_ANALYTICS_V2_VERIFIED_OPT, array() ) : array();
-		$memo = is_array( $v ) && ! empty( $v['ok'] ) ? max( SN_ANALYTICS_V2_FROM, (string) ( $v['clean_from'] ?? '' ) ) : '';
+		$v    = sn_analytics_v2_verdict();
+		$memo = ! empty( $v['ok'] ) ? max( SN_ANALYTICS_V2_FROM, (string) ( $v['clean_from'] ?? '' ) ) : '';
 	}
 	return $memo;
 }
@@ -79,8 +97,8 @@ function sn_analytics_v2_events_proven( $set = null ) {
 		$memo = (bool) $set;
 	}
 	if ( null === $memo ) {
-		$v    = function_exists( 'get_option' ) ? get_option( SN_ANALYTICS_V2_VERIFIED_OPT, array() ) : array();
-		$memo = is_array( $v ) && ! empty( $v['ok'] ) && ! empty( $v['events_ok'] );
+		$v    = sn_analytics_v2_verdict();
+		$memo = ! empty( $v['ok'] ) && ! empty( $v['events_ok'] );
 	}
 	return $memo;
 }
@@ -266,8 +284,9 @@ function sn_analytics_col( $col, $dataset ) {
 }
 
 /**
- * Watch: ripe while a read falls back to the legacy dataset, which receives
- * nothing new: the stored verdict is missing or not ok (every read), or its
+ * Watch: ripe while the option is missing (the reads follow the final verdict
+ * in the code), or while a read falls back to the legacy dataset, which
+ * receives nothing new: the stored verdict is not ok (every read), or its
  * events dataset is not proven (the custom-event reads).
  *
  * @param array      $watch The watch row.
@@ -276,11 +295,14 @@ function sn_analytics_col( $col, $dataset ) {
  * @return array{ripe:bool,note:string}
  */
 function snt_watch_ripe_analytics_v2_freeze( $watch, $now, $state = null ) {
-	$v = null === $state ? (array) get_option( SN_ANALYTICS_V2_VERIFIED_OPT, array() ) : (array) $state;
+	if ( null === $state && null === get_option( SN_ANALYTICS_V2_VERIFIED_OPT, null ) ) {
+		return array( 'ripe' => true, 'note' => 'the stored verdict is missing: the reads follow the final verdict in the plugin\'s code, the second generation from ' . SN_ANALYTICS_V2_FINAL['clean_from'] );
+	}
+	$v = null === $state ? sn_analytics_v2_verdict() : (array) $state;
 	if ( ! empty( $v['ok'] ) && ! empty( $v['events_ok'] ) ) {
 		return array( 'ripe' => false, 'note' => '' );
 	}
 	return array( 'ripe' => true, 'note' => empty( $v['ok'] )
-		? 'the stored verdict is missing or not ok: every read uses the legacy dataset, which receives nothing new'
+		? 'the stored verdict is not ok: every read uses the legacy dataset, which receives nothing new'
 		: 'the stored verdict does not hold the events dataset as proven: custom-event reads use the legacy dataset, which receives nothing new' );
 }

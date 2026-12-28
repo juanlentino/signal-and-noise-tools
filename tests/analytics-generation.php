@@ -35,7 +35,14 @@ $ripe = static fn( $v ) => snt_watch_ripe_analytics_v2_freeze( array(), 0, $v );
 ok( array( 'ripe' => false, 'note' => '' ) === snt_watch_ripe_analytics_v2_freeze( array(), 0 ) && false === $ripe( array_diff_key( $good, array( 'frozen' => 1 ) ) )['ripe'], 'the watch is quiet while the reads use the second generation' );
 unset( $GLOBALS['opt'][ SN_ANALYTICS_V2_VERIFIED_OPT ] );
 $lost = snt_watch_ripe_analytics_v2_freeze( array(), 0 );
-ok( true === $lost['ripe'] && false !== strpos( $lost['note'], 'every read uses the legacy dataset' ), 'the verdict is lost: the watch ripens and names what falls back' );
+ok( true === $lost['ripe'] && false !== strpos( $lost['note'], 'the stored verdict is missing' ) && false !== strpos( $lost['note'], 'the second generation from 2026-10-17' ) && false === strpos( $lost['note'], 'legacy' ), 'the verdict is lost: the watch ripens and says what the reads follow' );
+ok( array( 'ok' => true, 'clean_from' => '2026-10-17', 'events_ok' => true, 'frozen' => true ) === sn_analytics_v2_verdict(), 'the option is missing: the final verdict, in code' );
+foreach ( array( 'not ok' => array( 'ok' => false ) + $good, 'an empty list' => array(), 'not a list' => 'x', 'an empty string' => '' ) as $what => $bad ) {
+	$GLOBALS['opt'][ SN_ANALYTICS_V2_VERIFIED_OPT ] = $bad;
+	$w = snt_watch_ripe_analytics_v2_freeze( array(), 0 );
+	ok( empty( sn_analytics_v2_verdict()['ok'] ) && true === $w['ripe'] && false !== strpos( $w['note'], 'is not ok: every read uses the legacy dataset' ), "a stored verdict that is bad ({$what}) still wins, and the watch says the reads fall back" );
+}
+unset( $GLOBALS['opt'][ SN_ANALYTICS_V2_VERIFIED_OPT ] );
 ok( true === $ripe( array( 'ok' => false ) + $good )['ripe'], 'a verdict that is not ok ripens it' );
 $ev = $ripe( array( 'events_ok' => false ) + $good );
 ok( true === $ev['ripe'] && false !== strpos( $ev['note'], 'custom-event reads use the legacy dataset' ), 'events not proven: only the custom-event reads fall back, and the note says so' );

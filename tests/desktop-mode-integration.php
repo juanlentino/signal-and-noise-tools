@@ -45,6 +45,7 @@ define( 'SNT_PATH', __DIR__ . '/../' );
 define( 'SNT_URL', 'https://example.test/wp-content/plugins/signal-and-noise-tools/' );
 define( 'SNT_VERSION', '9.52.0-test' );
 define( 'MINUTE_IN_SECONDS', 60 ); // WP core constant, absent from a standalone CLI run.
+define( 'DAY_IN_SECONDS', 86400 );
 
 // ── WP stubs ─────────────────────────────────────────────────────────
 $GLOBALS['__actions'] = array();

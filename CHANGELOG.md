@@ -16,11 +16,13 @@ adds a bullet below. A release is a separate, deliberate act:
 - **Settings › Analytics: the explanations use the full width of their card,** as on Measurement › Analytics.
 - **The Cron tab keeps the row of an unscheduled event for five seconds,** so its result can be read before the row leaves.
 - **Two notes beside the firewall readings say only what the plugin reads today.**
+- **The analytics keep reading the current dataset when the option that records the dataset check is missing.** The check's final answer is now in the code and is used only then; a stored answer, good or bad, still wins. The watch still comes due while the option is missing and says what the reads follow, and so does the "Cutover check" line of the SN Systems card.
 
 ### Fixed
 - **The commands on `/verify/` can be copied and run.** The last two stood on one line; each now has its own.
 - **The small labels on `/stats/` stay small on a phone.** "Being read now", "Sources", "Countries" and "Who the machines are" showed there at almost twice their size.
 - **Analytics, Posts: the column header the keyboard is on has an outline.**
+- **The stored reads survive an answer with no rows.** When Analytics Engine answers the nightly or hourly read with no rows at all, the days that already hold reads stay as they are and the log names them. A quiet day with none stored is still recorded as measured with none.
 
 ## [2026.12.23] - 2026-12-27 — /verify/ follows the theme's design, and link and keyword suggestions are back in the post editor
 

@@ -276,6 +276,7 @@ function sn_analytics_dims_run_rollup() { $GLOBALS['__ar_dims_called']++; }
 
 // ── Load the module under test ───────────────────────────────────────────────
 require_once __DIR__ . '/../inc/analytics-rollup.php';
+sn_analytics_v2_clean_from( '' ); // this suite reads the legacy dataset's statements.
 
 // ── Harness ──────────────────────────────────────────────────────────────────
 $pass = 0;
