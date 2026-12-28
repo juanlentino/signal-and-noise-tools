@@ -111,8 +111,13 @@ foreach ( array(
 	ok( false === strpos( sn_lang_links_in_spanish( $in ), 'sn-en-tag' ) && 'en' === links( sn_lang_links_in_spanish( $in ) )[0][1], $what );
 }
 
+$h = sn_lang_links_in_spanish( '<a href="/notes/" aria-label="Notas: todas"><svg></svg></a><a href="/notes/" aria-label="Notas: todas">Notas</a>' );
+ok( 2 === substr_count( $h, 'aria-label="Notas: todas (en inglés)"' ) && 1 === substr_count( $h, 'sn-en-tag' ), 'a link with a name of its own says it in the name too' );
+$long = '<a href="/notes/">acá</a> (en inglés) ' . str_repeat( 'ñ', 60 );
+ok( false === strpos( sn_lang_links_in_spanish( $long ) . sn_lang_links_in_spanish( str_replace( 'ñ ', '', $long . 'x' ) ), 'sn-en-tag' ) && false === strpos( sn_lang_links_in_spanish( '<a href="/notes/">acá</a>  (en inglés)' . str_repeat( 'ñ', 60 ) ), 'sn-en-tag' ), 'whatever letters follow' );
+
 echo "\nGroup: what is left alone\n";
-foreach ( array( 'https://other.test/about/', 'mailto:a@example.com', 'tel:+1', '#top', '', '/wp-content/uploads/a.pdf', '/resume.pdf', '?p=1', 'javascript:void(0)', '//other.test/music/' ) as $href ) {
+foreach ( array( 'https://other.test/about/', 'mailto:a@example.com', 'tel:+1', '#top', '', '/wp-content/uploads/a.pdf', '/resume.pdf', '?p=1', 'javascript:void(0)', '//other.test/music/', '/?s=mix', '/?p=5', 'https://x.test/?a=1&page_id=9' ) as $href ) {
 	$in = '<a href="' . $href . '">x</a>';
 	ok( $in === sn_lang_links_in_spanish( $in ), '' === $href ? 'an empty address' : $href );
 }
@@ -120,9 +125,14 @@ $switch = '<a class="sn-lang-switch__seg" href="https://x.test/about/" hreflang=
 ok( $switch === sn_lang_links_in_spanish( $switch ), 'the EN | ES switch still leads to English' );
 $es = '<a href="/musica/">Música</a>';
 ok( $es === sn_lang_links_in_spanish( $es ), 'a Spanish link' );
+$es = '<a href="/musica/" hreflang="es">Música</a>';
+ok( $es === sn_lang_links_in_spanish( $es ), 'and one that says it is Spanish' );
+$en = '<a href="/music/" hreflang="en">Music</a>';
+ok( '/music/' === links( sn_lang_links_in_spanish( $en ) )[0][0] && false !== strpos( sn_lang_links_in_spanish( $en ), 'sn-en-tag' ), 'a link typed as English keeps its address and says so' );
 
 echo "\nGroup: the contact page is not loaded ahead of a click\n";
 ok( 'no-prerender no-prefetch' === links( sn_lang_links_in_spanish( '<a href="/contact/">x</a>' ) )[0][2] && 'no-prerender no-prefetch' === links( sn_lang_links_in_spanish( '<a href="/contacto/">x</a>' ) )[0][2], 'core\'s two classes, whichever address was typed' );
+ok( 'no-prerender no-prefetch' === links( sn_lang_links_in_spanish( '<a href="/contact/personal/">x</a>' ) )[0][2], 'nor the page under it' );
 ok( '' === links( sn_lang_links_in_spanish( '<a href="/music/">x</a>' ) )[0][2], 'other links have none' );
 
 echo "\nGroup: a draft is not a counterpart\n";

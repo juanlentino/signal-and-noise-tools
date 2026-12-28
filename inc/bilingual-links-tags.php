@@ -43,7 +43,7 @@ class SN_Lang_Link_Tags extends WP_HTML_Tag_Processor {
 			return;
 		}
 		$at    = $this->bookmarks['link-end']->start;
-		$after = substr( $this->html, $at + $this->bookmarks['link-end']->length, 80 );
+		$after = mb_strcut( $this->html, $at + $this->bookmarks['link-end']->length, 80 );
 		$this->release_bookmark( 'link-end' );
 		if ( '' === trim( $text ) || false !== mb_stripos( $text, 'en inglés' ) || 1 === preg_match( '~^(?:\s|&nbsp;)*\(en inglés~iu', $after ) ) {
 			return;

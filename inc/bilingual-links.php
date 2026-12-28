@@ -63,6 +63,10 @@ function sn_lang_link_target( $href ) {
 	if ( null === $path ) {
 		return null;
 	}
+	$query = (string) wp_parse_url( $href, PHP_URL_QUERY );
+	if ( '/' === $path && preg_match( '~(?:^|&)(?:s|p|page_id)=~', $query ) ) {
+		return null; // A search or a post by its number, not the front page.
+	}
 	$id = '/' === $path ? (int) get_option( 'page_on_front' ) : (int) ( get_page_by_path( trim( $path, '/' ) )->ID ?? 0 );
 	if ( $id && sn_lang_en_counterpart( $id ) ) {
 		return array( 'lang' => 'es', 'url' => (string) $href );
@@ -71,7 +75,6 @@ function sn_lang_link_target( $href ) {
 	if ( ! $es ) {
 		return array( 'lang' => 'en', 'url' => (string) $href );
 	}
-	$query    = (string) wp_parse_url( $href, PHP_URL_QUERY );
 	$fragment = (string) wp_parse_url( $href, PHP_URL_FRAGMENT );
 	return array(
 		'lang' => 'es',
@@ -80,15 +83,16 @@ function sn_lang_link_target( $href ) {
 }
 
 /**
- * Is this the address of the Spanish contact page? It is a form page, so the
- * browser is told not to load it ahead of a click (core's own class for that;
- * /contact/* is in the site's list, inc/speculation-rules.php).
+ * Is this the address of the Spanish contact page or a page under it? The
+ * browser is told not to load those ahead of a click (core's own classes for
+ * that), as inc/speculation-rules.php asks for /contact/*. The theme's
+ * EN | ES switch asks too.
  *
  * @param string $url An address on this site.
  * @return bool
  */
 function sn_lang_link_is_form( $url ) {
-	$page = get_page_by_path( trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) );
+	$page = get_page_by_path( explode( '/', trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) )[0] );
 	return $page && 'contact' === sn_lang_effective_slug( $page );
 }
 
@@ -107,9 +111,9 @@ function sn_lang_links_in_spanish( $html ) {
 		if ( null === $target || $tags->has_class( 'sn-lang-switch__seg' ) ) {
 			continue;
 		}
-		$says = null !== $tags->get_attribute( 'hreflang' );
-		if ( 'es' === $target['lang'] && ! $says ) {
-			if ( $target['url'] !== $href ) {
+		$says = $tags->get_attribute( 'hreflang' );
+		if ( 'es' === $target['lang'] && 'en' !== $says ) {
+			if ( null === $says && $target['url'] !== $href ) {
 				$tags->set_attribute( 'href', $target['url'] );
 			}
 			if ( sn_lang_link_is_form( $target['url'] ) ) {
@@ -118,8 +122,12 @@ function sn_lang_links_in_spanish( $html ) {
 			}
 			continue;
 		}
-		if ( ! $says ) {
+		if ( null === $says ) {
 			$tags->set_attribute( 'hreflang', 'en' );
+		}
+		$name = $tags->get_attribute( 'aria-label' );
+		if ( is_string( $name ) && '' !== trim( $name ) && false === mb_stripos( $name, 'en inglés' ) ) {
+			$tags->set_attribute( 'aria-label', $name . ' ' . SN_LANG_EN_LABEL );
 		}
 		$tags->say_english( SN_LANG_EN_LABEL );
 	}

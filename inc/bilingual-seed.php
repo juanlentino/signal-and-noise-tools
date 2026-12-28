@@ -6,9 +6,8 @@
  * is ready. Until its body is written, a published Spanish page shows the
  * English body.
  *
- * The two contact pages come written and published, with the text the owner
- * reviewed in the pull request that added them (inc/seed-content/contacto*.html):
- * the Spanish menu and the service pages lead there.
+ * The two contact pages come written (inc/seed-content/contacto*.html) and
+ * published: the Spanish menu and the service pages lead there.
  *
  * A slug already taken (by any page, or by an entry in the redirect map) is
  * skipped, never overwritten; the skips are kept in the flag option.

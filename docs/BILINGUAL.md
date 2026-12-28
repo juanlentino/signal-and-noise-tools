@@ -71,7 +71,7 @@ The toggle is the `signal-noise/lang-toggle` block in the theme's header. It ren
 
 - **The page has a Spanish version:** the link goes there, with its query and fragment (`/contact/?topic=Consulting` becomes `/contacto/?topic=Consulting`).
 - **The page is only in English:** the link gets `hreflang="en"` and a small visible "(en inglés)" (`.sn-en-tag`, styled by the theme). It is not added when the text says it already, in the link or right after it, or when the link is an icon: an icon says it in its name.
-- **Left alone:** the EN | ES switch, other sites, files, mail, and places on the same page. A link with its own `hreflang` keeps its address.
+- **Left alone:** the EN | ES switch, other sites, files, mail, and places on the same page. A search (`/?s=`) is left alone too. A link with its own `hreflang` keeps its address, and one marked `en` says so.
 
 So type the English or the Spanish address in a Spanish page: both arrive. Nothing is needed when a page gains a translation.
 
