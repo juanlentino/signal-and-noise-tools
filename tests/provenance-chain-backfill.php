@@ -95,7 +95,6 @@ function has_term( $term = '', $taxonomy = '', $post = null ) {
 }
 function get_permalink( $id ) { return 'https://juanlentino.com/notes/n-' . (int) $id . '/'; }
 function get_the_title( $id ) { return 'Note ' . (int) $id; }
-function get_the_date( $f, $id ) { return '2026-05-09T22:33:32-04:00'; }
 function wp_strip_all_tags( $s, $b = false ) { return trim( strip_tags( (string) $s ) ); }
 function home_url( $p = '' ) { return 'https://juanlentino.com' . $p; }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }

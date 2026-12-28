@@ -54,6 +54,7 @@ require_once dirname( __DIR__ ) . '/inc/cloudflare-credentials.php';
 foreach ( array( 'api', 'human-rule', 'rollup', 'dims', 'utm', 'buckets', 'pageroles', 'events-rollup', 'session-rollup', 'recompute', 'recompute-status' ) as $f ) {
 	require_once dirname( __DIR__ ) . "/inc/analytics-{$f}.php";
 }
+sn_analytics_v2_clean_from( '' ); // this suite reads the legacy dataset's statements.
 // Fake clock: time moves only while a unit runs, unit_secs per unit. 41 s keeps
 // the legacy sections at one unit per tick (41 + 41 > the 40 s budget).
 $GLOBALS['unit_secs'] = 41; $GLOBALS['clock'] = 0.0;

@@ -33,6 +33,7 @@ ok( false !== strpos( $a['description'], 'sn-metrics{analytics_summary}' ) && fa
 $GLOBALS['opt'] = array();
 $o = call_user_func( $a['execute_callback'], array() );
 ok( '{}' === json_encode( $o['verdict'] ) && 'never_ran' === $o['sampled_days']['last_run']['outcome'], 'nothing stored: an empty verdict object, and a run that never ran' );
+ok( false !== strpos( $a['description'], 'ok with clean_from ' . SN_ANALYTICS_V2_FINAL['clean_from'] . ' and events_ok' ), 'and the description says what the reads follow then' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

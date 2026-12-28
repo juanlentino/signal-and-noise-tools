@@ -29,7 +29,9 @@ function sn_analytics_reads_shift( $day, $n ) {
 
 /**
  * Read site days [$first, $end) and merge them into the store. False when the
- * read failed or reached its cap: nothing is stored, so no day reads measured.
+ * read failed or reached its cap, or answered no rows at all for a window whose
+ * stored days hold reads (a day with a read has rows): nothing is stored, so no
+ * day of that answer reads measured.
  *
  * @param string $first First site day.
  * @param string $end   Exclusive end site day.
@@ -55,7 +57,14 @@ function sn_analytics_reads_measure( $first, $end ) {
 		$days[] = $d;
 	}
 	$stored = get_option( SN_ANALYTICS_READS_OPTION, array() );
-	$out    = array_merge( is_array( $stored ) ? $stored : array(), sn_analytics_reads_fold( array_merge( ...$sets ), $days ) );
+	$stored = is_array( $stored ) ? $stored : array();
+	$rows   = array_merge( ...$sets );
+	$held   = array() === $rows ? array_values( array_filter( $days, static fn( $d ) => ! empty( $stored[ $d ] ) ) ) : array();
+	if ( array() !== $held ) {
+		error_log( '[sn-analytics] reads: the read of ' . $first . ' to ' . $end . ' answered no rows; nothing is stored from it, because these days hold reads: ' . implode( ', ', $held ) );
+		return false;
+	}
+	$out = array_merge( $stored, sn_analytics_reads_fold( $rows, $days ) );
 	ksort( $out );
 	update_option( SN_ANALYTICS_READS_OPTION, array_slice( $out, -SN_ANALYTICS_READS_KEEP, null, true ), false );
 	return true;

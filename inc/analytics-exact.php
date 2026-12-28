@@ -27,9 +27,12 @@ const SN_ANALYTICS_EXACT_FRESH    = 45 * MINUTE_IN_SECONDS; // a today figure ol
 /**
  * The pushed block, validated; null when absent or malformed in any part.
  * The sender is authenticated, but nothing it sends is trusted unchecked. PURE.
+ * `capped_visitors` (worker 2.5.0) is how many visitor-days in the pushed days
+ * viewed more than 200 paths, so only their 200 most viewed came; null when the
+ * worker does not send it or sends anything but a whole number from 0.
  *
  * @param mixed $x The `exact` member of the refresh body.
- * @return array{first_full_day:?string,read_at:int,truncated:bool,days:array<string,array>}|null
+ * @return array{first_full_day:?string,read_at:int,truncated:bool,capped_visitors:?int,days:array<string,array>}|null
  */
 function sn_analytics_exact_validate( $x ) {
 	$date = static fn( $d ) => is_string( $d ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $d );
@@ -56,7 +59,8 @@ function sn_analytics_exact_validate( $x ) {
 		}
 		$days[ $day ] = array_values( $rows );
 	}
-	return array( 'first_full_day' => $ffd, 'read_at' => $x['read_at'], 'truncated' => true === ( $x['truncated'] ?? false ), 'days' => $days );
+	$capped = $x['capped_visitors'] ?? null;
+	return array( 'first_full_day' => $ffd, 'read_at' => $x['read_at'], 'truncated' => true === ( $x['truncated'] ?? false ), 'capped_visitors' => is_int( $capped ) && $capped >= 0 ? $capped : null, 'days' => $days );
 }
 
 /**
@@ -99,6 +103,12 @@ function sn_analytics_exact_ingest() {
 	ksort( $store['days'] );
 	$store['days']           = array_slice( $store['days'], -SN_ANALYTICS_EXACT_KEEP, null, true );
 	$store['first_full_day'] = $block['first_full_day'];
+	// About the push, not one day: the last one's, or nothing when it did not say.
+	unset( $store['capped_visitors'], $store['read_at'] );
+	if ( null !== $block['capped_visitors'] ) {
+		$store['capped_visitors'] = $block['capped_visitors'];
+		$store['read_at']         = $block['read_at'];
+	}
 	update_option( SN_ANALYTICS_EXACT_OPT, $store, false );
 }
 
@@ -112,6 +122,20 @@ function sn_analytics_exact_day( $day ) {
 	$store = get_option( SN_ANALYTICS_EXACT_OPT, array() );
 	$d     = is_array( $store ) ? ( $store['days'][ (string) $day ] ?? null ) : null;
 	return is_array( $d ) && isset( $d['exact'], $d['views'], $d['read_at'] ) ? $d : null;
+}
+
+/**
+ * How many visitor-days in the last push (today and yesterday) viewed more
+ * paths than the worker sends for one; 0 when none did, when the worker did not
+ * say, or when that push is no longer fresh. For the private admin panel only.
+ *
+ * @param int|null $now Unix time.
+ * @return int
+ */
+function sn_analytics_exact_capped( $now = null ) {
+	$store = get_option( SN_ANALYTICS_EXACT_OPT, array() );
+	$fresh = is_array( $store ) && ( null === $now ? time() : (int) $now ) - (int) ( $store['read_at'] ?? 0 ) <= SN_ANALYTICS_EXACT_FRESH;
+	return $fresh ? (int) ( $store['capped_visitors'] ?? 0 ) : 0;
 }
 
 /**

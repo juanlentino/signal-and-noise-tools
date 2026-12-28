@@ -658,7 +658,10 @@ async function run() {
     assert.ok(m.links.includes('Open Analytics|/an'), 'its amber line links to where it is read');
     m.stop();
     m = await mount({analytics2: null});
-    assert.match(m.t, /Cutover check no verdict stored yet/, 'no verdict stored: said, never a 0');
+    assert.match(m.t, /Cutover check legacy write stopped on a bad verdict/, 'something stored that is not a verdict: the same line, never a 0');
+    m.stop();
+    m = await mount({analytics2: {ok: true, days: 0, since: 'Oct 17', last: '', reset: '', frozen: true, bad: false, builtin: true, why: ''}});
+    assert.match(m.t, /Cutover check clean since Oct 17 · frozen · from the plugin, none stored/, 'no verdict stored: the one in the code, and the card says which');
     m.stop();
     m = await mount({});
     assert.doesNotMatch(m.t, /Analytics 2.0/, 'an older payload without the key paints no line');

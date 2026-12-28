@@ -75,6 +75,14 @@ function sn_prov_credential( $post_id, $version = null ) {
 		return null; // payload drift — refuse to emit an unverifiable credential.
 	}
 
+	// Both dates are the instant this version signed, letter for letter; without
+	// one, the post's GMT time. Never the local time, which moves with the site's
+	// time zone setting.
+	$published = $payload['published_at'] ?? null;
+	if ( ! is_string( $published ) || 1 !== preg_match( '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/D', $published ) ) {
+		$published = sn_prov_published_at( $post );
+	}
+
 	$url    = get_permalink( $post_id );
 	$title  = wp_strip_all_tags( get_the_title( $post_id ) );
 	$block  = (int) ( $commit['bitcoin_block'] ?? 0 );
@@ -95,13 +103,13 @@ function sn_prov_credential( $post_id, $version = null ) {
 		'@context'          => array( 'https://www.w3.org/ns/credentials/v2', 'https://schema.org/' ),
 		'type'              => array( 'VerifiableCredential', 'AuthorshipCredential' ),
 		'issuer'            => sn_prov_did_id(),
-		'validFrom'         => get_the_date( 'c', $post_id ),
+		'validFrom'         => $published,
 		'credentialSubject' => array(
 			'id'            => $url,
 			'type'          => 'CreativeWork',
 			'name'          => $title,
 			'url'           => $url,
-			'datePublished' => get_the_date( 'c', $post_id ),
+			'datePublished' => $published,
 			'author'        => array(
 				'type'       => 'Person',
 				'name'       => 'Juan Lentino',

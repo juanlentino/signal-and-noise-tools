@@ -13,7 +13,6 @@ class WP_REST_Request { public function __construct( private string $body ) {} p
 class WP_REST_Response { public function __construct( public $data = null, public $status = 200 ) {} }
 function home_url( $p = '' ) { return 'https://site.example' . $p; }
 function get_permalink( $p ) { return 'https://site.example/n/'; }
-function get_the_date( $f, $p ) { return '2026-07-01T14:32:00-04:00'; }
 function add_shortcode() { return true; }
 function esc_html( $t ) { return htmlspecialchars( (string) $t, ENT_QUOTES ); }
 function esc_attr( $t ) { return esc_html( $t ); }

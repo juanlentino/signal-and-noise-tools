@@ -78,7 +78,7 @@ function sn_jsonresume_for( $slug ) {
 			'name'          => function_exists( 'sn_setting' ) ? (string) sn_identity_person_name() : (string) get_bloginfo( 'name' ),
 			'url'           => '' !== (string) ( $doc['pdf']['website'] ?? '' ) ? (string) $doc['pdf']['website'] : home_url( '/' ),
 			'canonical'     => sn_resume_format_canonical( $slug ),
-			'last_modified' => (string) get_post_modified_time( 'c', false, $page ),
+			'last_modified' => (string) get_post_modified_time( 'c', true, $page ),
 			'profiles'      => array_merge( function_exists( 'sn_schema_person' ) ? (array) ( sn_schema_person()['sameAs'] ?? array() ) : array(), $extra ),
 			'projects'      => (array) ( $doc['built']['items'] ?? array() ),
 			'provenance'    => sn_resume_proof( $page ),

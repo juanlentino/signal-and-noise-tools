@@ -39,11 +39,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  * becomes the only statement of the position, and it is the worst possible
  * moment for it to state a different one.
  *
- * The fourth term, use=reference, is a NON-NORMATIVE local extension — it is
- * not in the Cloudflare Content Signals vocabulary. It is carried here so the
- * origin and the edge cannot disagree; it is disclaimed where a reader meets
- * it, in robots.txt and in section 3 / the appendix of the TDM policy. Nothing
- * depends on it and a parser may ignore it.
+ * The fourth term, use=reference, is an optional extension to Content Signals.
+ * Cloudflare documents the `use` field, with `reference` as one of its values,
+ * for robots.txt and says it is testing it. It is carried here so the origin
+ * and the edge cannot disagree; it is described where a reader meets it, in
+ * robots.txt and in section 3 / the appendix of the TDM policy. Nothing depends
+ * on it and a parser may ignore it.
  *
  * If the edge string changes, change this one in the same release.
  */

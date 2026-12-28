@@ -49,6 +49,7 @@ if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false )
 function sn_analytics_site_tz_name() { return $GLOBALS['__er_tz'] ?? 'America/Sao_Paulo'; }
 require_once __DIR__ . '/../inc/analytics-rollup.php';
 require_once __DIR__ . '/../inc/analytics-events-rollup.php';
+sn_analytics_v2_clean_from( '' ); // this suite reads the legacy dataset's statements.
 
 $pass = 0; $fail = 0;
 function ok( $cond, $msg ) { global $pass, $fail; if ( $cond ) { ++$pass; echo "PASS: $msg\n"; } else { ++$fail; echo "FAIL: $msg\n"; } }

@@ -24,6 +24,7 @@ require __DIR__ . '/../inc/analytics-bot-signals.php';
 require __DIR__ . '/../inc/abilities-bot-signals.php';
 require __DIR__ . '/../inc/analytics-render-signals.php';
 require __DIR__ . '/../inc/watches.php';
+sn_analytics_v2_clean_from( '' ); // this suite reads the legacy dataset's statements.
 
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "PASS: $m\n"; } else { ++$fail; echo "FAIL: $m\n"; } }

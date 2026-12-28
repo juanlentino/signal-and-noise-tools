@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/analytics-generation.php'; // the verdict in code, for a missing option.
 
 /**
  * Zenodo DOIs: production DOIs minted out of the subjects that should have one,
@@ -32,19 +33,26 @@ function snt_desktop_zenodo() {
 }
 
 /**
- * The stored analytics 2.0 verdict (inc/analytics-generation.php),
- * in the card's terms. Days are 'M j' labels. PURE.
+ * The analytics 2.0 verdict (inc/analytics-generation.php), in the card's
+ * terms. Days are 'M j' labels. PURE.
  *
  * ok: `days` clean days (the clean day through the last day that matched)
  * since `since`. Not ok: `reset` names the day that did not match, '' when
  * the second generation has never been verified. `frozen` once the legacy
- * write stopped; `bad` when it stopped on a verdict that was not good.
+ * write stopped; `bad` when the verdict is not ok or holds no proven events,
+ * the rule of the analytics_v2_frozen_bad watch.
+ * `builtin` when the option is missing and the reads follow the final verdict
+ * in the code.
  *
- * @param mixed $v The stored option.
- * @return array{ok:bool,days:int,since:string,last:string,reset:string,frozen:bool,bad:bool,why:string}|null Null when no verdict is stored yet.
+ * @param mixed $v The stored option; null when it is missing.
+ * @return array{ok:bool,days:int,since:string,last:string,reset:string,frozen:bool,bad:bool,builtin:bool,why:string}|null Null when what is stored is not a verdict.
  */
 function snt_desktop_analytics2_shape( $v ) {
-	if ( ! is_array( $v ) || ! isset( $v['at'] ) ) {
+	$builtin = null === $v;
+	if ( $builtin ) {
+		$v = SN_ANALYTICS_V2_FINAL;
+	}
+	if ( ! is_array( $v ) || array() === $v ) {
 		return null;
 	}
 	$from  = defined( 'SN_ANALYTICS_V2_FROM' ) ? SN_ANALYTICS_V2_FROM : '2026-10-05';
@@ -60,7 +68,8 @@ function snt_desktop_analytics2_shape( $v ) {
 		'last'   => $ok && $last > 0 ? gmdate( 'M j', $last ) : '', // the last exact day; a sampled day after it is neither counted nor a reset.
 		'reset'  => $clean > $from ? gmdate( 'M j', $ts( $clean ) - DAY_IN_SECONDS ) : '',
 		'frozen' => $frozen,
-		'bad'    => $frozen && ( ! $ok || empty( $v['events_ok'] ) ),
+		'bad'    => ! $ok || empty( $v['events_ok'] ),
+		'builtin' => $builtin,
 		'why'    => (string) ( $v['why'] ?? '' ),
 	);
 }

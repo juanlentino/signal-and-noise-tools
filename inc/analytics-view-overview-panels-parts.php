@@ -226,16 +226,20 @@ function snt_analytics_render_overview_rightnow( $now, $today, $class = 'human' 
 }
 
 /**
- * The Views today card's sub-line: exact, an estimate, or plain.
+ * The Views today card's sub-line: exact, an estimate, or plain, and the
+ * visitor-days whose paths did not all reach the exact count, when there are any.
  *
  * @return string
  */
 function snt_analytics_today_sub() {
+	$capped = function_exists( 'sn_analytics_exact_capped' ) ? sn_analytics_exact_capped() : 0;
+	/* translators: %s: a number of visitor-days. */
+	$note = $capped > 0 ? ' · ' . sprintf( _n( 'today and yesterday, %s visitor-day viewed more than 200 paths: the exact count holds its 200 most viewed', 'today and yesterday, %s visitor-days viewed more than 200 paths: the exact count holds the 200 most viewed of each', $capped, 'signal-and-noise-tools' ), number_format_i18n( $capped ) ) : '';
 	if ( function_exists( 'sn_analytics_exact_today' ) && null !== sn_analytics_exact_today() ) {
-		return __( 'human pageviews · site-local day · exact count', 'signal-and-noise-tools' );
+		return __( 'human pageviews · site-local day · exact count', 'signal-and-noise-tools' ) . $note;
 	}
 	if ( function_exists( 'sn_analytics_today_is_estimate' ) && sn_analytics_today_is_estimate() ) {
-		return __( 'human pageviews · site-local day · sampled, an estimate', 'signal-and-noise-tools' );
+		return __( 'human pageviews · site-local day · sampled, an estimate', 'signal-and-noise-tools' ) . $note;
 	}
-	return __( 'human pageviews · site-local day', 'signal-and-noise-tools' );
+	return __( 'human pageviews · site-local day', 'signal-and-noise-tools' ) . $note;
 }

@@ -512,6 +512,42 @@ $f = $one( array( 'config' => array( 'rate_limit_global' => false ) ) );
 ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], 'NOT GLOBAL' ), 'lost Durable Object binding (rate_limit_global false) is flagged' );
 $f = $one( array( 'config' => array( 'rate_limit_escalates' => false ) ) );
 ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], 'NOT ESCALATE' ), 'rate_limit_escalates false is flagged' );
+$listed = gmdate( 'Y-m-d\TH:i:s.000\Z', $NOW - 9 * DAY_IN_SECONDS );
+$stalled = gmdate( 'c', $NOW - 5 * DAY_IN_SECONDS );
+$brought = 'The last refresh succeeded: this is the file it fetched.';
+foreach ( array( 'IPv4' => array( 'listOld', 'listDate', 'compiledAt', 'lastRefreshOk' ), 'IPv6' => array( 'list6Old', 'list6Date', 'compiled6At', 'last6RefreshOk' ) ) as $family => list( $old_key, $date_key, $at_key, $ok_key ) ) {
+	$f = $one( array( $old_key => true, $date_key => $listed ) );
+	ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], "{$family} denylist is OLD by its own date: the list the worker holds is dated {$listed}" ) && false !== strpos( $f[0]['note'], $listed . ' (9 days ago)' ), "{$old_key} true is flagged for {$family}, with the list's own date" );
+	ok( 1 === count( $f ) && false === strpos( $f[0]['note'], $brought ), "{$family}: a refresh that is not reported says nothing of the source" );
+	$f = $one( array( $old_key => true, $date_key => $listed, $ok_key => true ) );
+	ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], $brought ), "{$family}: a recent, successful refresh brought that same file, and the finding says so" );
+	foreach ( array( 'failing' => false, 'not running' => true ) as $how => $refresh_ok ) {
+		$f = $one( array( $old_key => true, $date_key => $listed, $at_key => $stalled, $ok_key => $refresh_ok ) );
+		ok( 2 === count( $f ) && false !== strpos( $f[0]['note'], 'STALE' ) && false !== strpos( $f[1]['note'], "{$family} denylist is OLD by its own date" ) && false === strpos( $f[1]['note'], 'source' ) && false === strpos( $f[1]['note'], $brought ), "{$family}: with the refresh {$how}, the old date is stated and the source is not named" );
+	}
+	$f = $one( array( $old_key => true, $date_key => $listed, $ok_key => false ) );
+	ok( 1 === count( $f ) && false === strpos( $f[0]['note'], $brought ), "{$family}: a recent list whose last refresh failed says nothing of the source" );
+	foreach ( array( false, null, 0, 'true' ) as $state ) {
+		ok( 0 === count( $one( array( $old_key => $state, $date_key => $listed ) ) ), "{$old_key} " . json_encode( $state ) . ' is not a finding: only exactly true is' );
+	}
+	foreach ( array( null, '', '<script>', 7, array( 'x' ), '2026-99-99T00:00:00.000Z' ) as $state ) {
+		$f = $one( array( $old_key => true, $date_key => $state ) );
+		ok( 1 === count( $f ) && false === strpos( $f[0]['note'], '<script' ) && false !== strpos( $f[0]['note'], 'is OLD by its own date.' ), "{$date_key} " . json_encode( $state ) . ' is no date: the finding stands without one' );
+	}
+}
+ok( 0 === count( $one( array( 'listDate' => $listed ) ) ), 'a date alone is not a finding: the worker decides what is old' );
+foreach ( array( 'observe' => 'only OBSERVES', 'off' => 'is OFF' ) as $state => $needle ) {
+	$f = $one( array( 'config' => array( 'account_limit' => $state ) ) );
+	ok( 1 === count( $f ) && 'sn-login-guard' === $f[0]['subject_label'] && false !== strpos( $f[0]['note'], "per-account limit {$needle}" ), "account_limit '{$state}' is flagged" );
+}
+foreach ( array( 'enforce', null, '', false, 'something-new', array( 'off' ) ) as $state ) {
+	ok( 0 === count( $one( array( 'config' => array( 'account_limit' => $state ) ) ) ), 'account_limit ' . json_encode( $state ) . ' is not a finding: only the two known words are' );
+}
+$f = $one( array( 'config' => array( 'auth_outcomes_configured' => false ) ) );
+ok( 1 === count( $f ) && false !== strpos( $f[0]['note'], 'outcome channel is NOT CONFIGURED: the worker has no usable shared outcome secret' ), 'auth_outcomes_configured false is flagged' );
+foreach ( array( true, null, 0, '' ) as $state ) {
+	ok( 0 === count( $one( array( 'config' => array( 'auth_outcomes_configured' => $state ) ) ) ), 'auth_outcomes_configured ' . json_encode( $state ) . ' is not a finding: only exactly false is' );
+}
 ok( 0 === count( sn_health_edge_worker_findings( true, 'u', array( 'denylistCount' => 4586, 'compiledAt' => $fresh, 'config' => array() ), $NOW, $STALE ) ),
 	'an older worker that omits the enforcement fields raises nothing' );
 
