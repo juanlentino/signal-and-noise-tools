@@ -175,6 +175,7 @@ The plugin coordinates with the theme through WordPress hooks rather than shared
 | `sn_music_featured` | Plugin → Theme | Supply the featured Spotify embed config for the `/music` hero (`[sn_music_featured]`) |
 | `sn_websub_hub` | Plugin ↔ Theme | Shared hub value — the theme advertises it in feeds, the plugin pings it on publish |
 | `identity.availability` (setting) | Plugin → Theme | Availability string the theme surfaces via `[sn_availability]` on `/contact` + `/services` |
+| `identity.availability_es` (setting) | Plugin → Theme | The same line in Spanish, shown on `/contacto` |
 | `sn_prov_render_chip` / `sn_prov_render_panel` | Plugin → Theme | The plugin renders the byline chip and the record panel; the theme places them in the byline and closing parts (`[sn_prov_chip]`, `[sn_prov_panel]`). `sn_note_provenance` is the plugin-side view-model filter behind both |
 
 ## Requirements

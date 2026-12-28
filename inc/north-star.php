@@ -143,7 +143,7 @@ function snt_nsm_tally( array $visits, array $cfg ) {
 		$out['readers'] += $read > 0 ? 1 : 0;
 		$out['deep']    += $read > 1 ? 1 : 0;
 		foreach ( array_keys( $row['pages'] ) as $p ) {
-			if ( 1 === preg_match( '#^/(resume|contact)(/|$)#', $p ) ) {
+			if ( 1 === preg_match( '#^/(resume|cv|contact|contacto)(/|$)#', $p ) ) {
 				++$out['career'];
 				break;
 			}

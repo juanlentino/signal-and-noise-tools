@@ -65,6 +65,8 @@ const SN_ORPHAN_CLASS_BASELINE = array(
 	// (.sn-aw-insight .sn-an-signal-dir in analytics-widget.css); the chip prints it
 	// elsewhere unstyled, as before.
 	'sn-an-signal-dir',
+	// sn-en-tag is on the public Spanish pages; the theme styles it.
+	'sn-en-tag',
 	'sn-an-tuning-radios', 'sn-cron-dashboard',
 	'sn-geo', 'sn-health-contrast-arithmetic', 'sn-health-contrast-conditional',
 	'sn-health-contrast-usage', 'sn-health-elsewhere', 'sn-health-motion-uncovered', 'sn-health-skipped',

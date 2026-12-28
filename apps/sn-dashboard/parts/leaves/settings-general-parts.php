@@ -87,6 +87,14 @@ function identity_seo_identity_panel() {
 		)
 		. identity_seo_field(
 			'text',
+			'identity_availability_es',
+			__( 'Availability line in Spanish', 'signal-and-noise-tools' ),
+			(string) \sn_setting( 'identity.availability_es', '' ),
+			array( 'placeholder' => 'Disponible para mezclas' ),
+			\snt_kit_esc( __( 'The same line on ', 'signal-and-noise-tools' ) ) . \snt_kit_code( '/contacto', false ) . \snt_kit_esc( __( '. Leave empty to show the English one there.', 'signal-and-noise-tools' ) )
+		)
+		. identity_seo_field(
+			'text',
 			'identity_locale',
 			__( 'Locale', 'signal-and-noise-tools' ),
 			\sn_settings_identity_override( 'locale' ),

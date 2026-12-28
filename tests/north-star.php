@@ -55,6 +55,8 @@ $t = snt_nsm_tally( $visits, $cfg );
 ok( 1 === $t['readers'], 'readers counts visitor-days with a core read by scroll OR dwell (a only; b below floors, c no pageview, d a listing)' );
 ok( 1 === $t['deep'], 'deep: a read two notes across two visits of one day' );
 ok( 1 === $t['career'], 'career: b reached /contact' );
+$es = snt_nsm_tally( array( array( $ev( 'e', 'pv', '/cv/' ) ), array( $ev( 'f', 'pv', '/contacto/' ) ), array( $ev( 'g', 'pv', '/cvs/' ) ) ), $cfg );
+ok( 2 === $es['career'], 'career: /cv and /contacto count as /resume and /contact do; /cvs is another page' );
 ok( 1 === $t['intent'], 'intent: only download/outbound count, once per visitor-day' );
 ok( array( 'readers' => 0, 'deep' => 0, 'career' => 0, 'intent' => 0, 'resume_downloads' => 0, 'subscribes' => 0, 'shares' => 0, 'verifies' => 0 ) === snt_nsm_tally( array(), $cfg ), 'no visits: all zero' );
 

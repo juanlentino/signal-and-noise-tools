@@ -34,6 +34,7 @@ function is_front_page() { return false; }
 function is_home() { return false; }
 function is_tag() { return false; }
 function is_page( $slug = '' ) { return false; }
+function sn_lang_current() { return $GLOBALS['__lang'] ?? 'en'; }
 function is_404() { return '404' === $GLOBALS['__view']; }
 function is_singular() { return in_array( $GLOBALS['__view'], array( 'page', 'note' ), true ); }
 function get_queried_object() { return (object) array( 'ID' => 5, 'post_type' => 'note' === $GLOBALS['__view'] ? 'post' : 'page', 'post_excerpt' => 'An excerpt.' ); }
@@ -65,6 +66,9 @@ ok( 'Real Title — Juan Lentino' === title_for( 'page' ), 'a page: "Page — Si
 ok( 'A written search title' === title_for( 'page', '', 'A written search title' ), 'a page with a written title: that title alone' );
 ok( 'Real Title' === title_for( 'note' ), 'a note: its title alone' );
 ok( 'Page not found — Juan Lentino' === title_for( '404' ), 'the 404: "Page not found — Site"' );
+$GLOBALS['__lang'] = 'es';
+ok( 'Página no encontrada — Juan Lentino' === title_for( '404' ), 'the 404 under a Spanish page: in Spanish' );
+$GLOBALS['__lang'] = 'en';
 ok( 'Search Results - Juan Lentino' === title_for( 'search' ), "a view the plugin titles nothing on: core's parts and core's separator, untouched" );
 
 echo "Paged views gain core's page part\n";

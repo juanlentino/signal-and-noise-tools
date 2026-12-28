@@ -63,6 +63,12 @@ function sn_admin_render_identity_and_seo_form() {
 		echo '</div>';
 
 		echo '<div class="sn-field sn-field-w-xl">';
+		echo '<label class="sn-field-label" for="sn_identity_availability_es">Availability line in Spanish</label>';
+		echo '<input type="text" id="sn_identity_availability_es" name="identity_availability_es" lang="es" value="' . esc_attr( (string) sn_setting( 'identity.availability_es', '' ) ) . '" placeholder="Disponible para mezclas">';
+		echo '<p class="sn-field-helper">The same line on <code>/contacto</code>. Leave empty to show the English one there.</p>';
+		echo '</div>';
+
+		echo '<div class="sn-field sn-field-w-xl">';
 		echo '<label class="sn-field-label" for="sn_identity_knows_about">Knows about</label>';
 		$knows_about_value = (array) sn_setting(
 			'identity.knows_about',

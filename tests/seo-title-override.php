@@ -73,7 +73,7 @@ $sn_site_needle = <<<'SNSEP'
 $base . ' — ' . $site
 SNSEP;
 $sn_404_needle = <<<'SN404'
-'Page not found — ' . get_bloginfo
+'Página no encontrada — ' : 'Page not found — ' ) . get_bloginfo
 SN404;
 $sn_404_swept = <<<'SNBAD'
 'Page not found. ' . get_bloginfo

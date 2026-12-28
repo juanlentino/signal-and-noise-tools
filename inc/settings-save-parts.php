@@ -43,6 +43,9 @@ function sn_settings_save( $raw ) {
 		// v6.17.0 (D5): availability line. Part of the Identity form payload, so
 		// it persists directly with the rest of the identity subtree.
 		'availability' => sanitize_text_field( (string) ( $raw['identity_availability'] ?? '' ) ),
+		// A form without the Spanish field (a window opened before the update)
+		// keeps the stored line.
+		'availability_es' => sanitize_text_field( (string) ( $raw['identity_availability_es'] ?? sn_setting( 'identity.availability_es', '' ) ) ),
 	);
 
 	// Site name, tagline and locale override core's Settings > General. A field
