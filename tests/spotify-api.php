@@ -45,6 +45,9 @@ class WP_Error {
 		return $this->message;
 	}
 }
+function sanitize_text_field( $s ) {
+	return trim( strip_tags( (string) $s ) );
+}
 function is_wp_error( $t ) {
 	return $t instanceof WP_Error;
 }

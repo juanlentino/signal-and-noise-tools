@@ -20,8 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SN_DISCO_NOTES_OPT = 'sn_discography_notes';
-const SN_DISCO_NOTE_MAX  = 200;
+const SN_DISCO_NOTES_OPT     = 'sn_discography_notes';
+const SN_DISCO_NOTES_RICHTER = 'sn_discography_notes_richter_v2';
+const SN_DISCO_NOTE_MAX      = 200;
 
 /**
  * @return array<string,array{en:string,es:string}> Release id => notes.
@@ -109,5 +110,27 @@ function sn_discography_notes_save( $post ) {
 	sn_cf_purge_tag( 'discography_notes' );
 	return true;
 }
+
+/**
+ * Once: every Richter release without a note gets the stage-manager line, in
+ * both languages. Waits for a store that has a Richter release.
+ */
+function sn_discography_notes_write_richter() {
+	if ( get_option( SN_DISCO_NOTES_RICHTER ) ) {
+		return;
+	}
+	$notes   = sn_discography_notes_get();
+	$richter = array_filter( (array) sn_discography_get()['entries'], static fn( $e ) => 0 === strcasecmp( trim( (string) ( $e['artist'] ?? '' ) ), 'Richter' ) && ! empty( $e['id'] ) );
+	if ( ! $richter ) {
+		return;
+	}
+	foreach ( $richter as $entry ) {
+		$notes[ (string) $entry['id'] ] ??= array( 'en' => 'Stage manager (listed on Muso.AI as Manager).', 'es' => 'Stage manager (figura como Manager en Muso.AI).' );
+	}
+	update_option( SN_DISCO_NOTES_OPT, $notes, false );
+	update_option( SN_DISCO_NOTES_RICHTER, time(), true );
+	sn_cf_purge_tag( 'discography_notes' );
+}
+add_action( 'admin_init', 'sn_discography_notes_write_richter' );
 
 require_once __DIR__ . '/discography-notes-form.php';
