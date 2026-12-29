@@ -33,6 +33,7 @@ const SN_SPOTIFY_ID_OPT     = 'sn_spotify_client_id';
 const SN_SPOTIFY_SECRET_OPT = 'sn_spotify_client_secret';
 const SN_SPOTIFY_TOKEN_KEY  = 'sn_spotify_token';
 const SN_SPOTIFY_ERR_KEY    = 'sn_spotify_last_error';
+const SN_SPOTIFY_REASON_MAX = 200;
 const SN_SPOTIFY_TOKEN_URL  = 'https://accounts.spotify.com/api/token';
 const SN_SPOTIFY_API_BASE   = 'https://api.spotify.com/v1';
 
@@ -65,7 +66,7 @@ function sn_spotify_config() {
  *
  * @param string $url     Requested URL.
  * @param int    $code    HTTP status (0 = transport).
- * @param string $message Excerpt.
+ * @param string $message What went wrong, plain text ('' = no reason given).
  * @return void
  */
 function sn_spotify_record_error( $url, $code, $message ) {
@@ -82,6 +83,24 @@ function sn_spotify_record_error( $url, $code, $message ) {
 }
 
 /**
+ * The reason Spotify gives in an error answer, as plain text: the Web API's
+ * `error.message`, the sign-in's `error_description`, or a plain sentence.
+ *
+ * @param string $body Response body.
+ * @return string '' when the answer gives none.
+ */
+function sn_spotify_reason( $body ) {
+	$body = trim( (string) $body );
+	$data = json_decode( $body, true );
+	if ( is_array( $data ) ) {
+		$said = $data['error']['message'] ?? $data['error_description'] ?? '';
+	} else {
+		$said = str_starts_with( $body, '<' ) ? '' : $body; // A web page is not a reason.
+	}
+	return is_string( $said ) ? mb_substr( sanitize_text_field( $said ), 0, SN_SPOTIFY_REASON_MAX ) : '';
+}
+
+/**
  * The most recent recorded failure as a WP_Error, in words the music screen shows.
  *
  * @return WP_Error
@@ -92,7 +111,11 @@ function sn_spotify_failure() {
 		return new WP_Error( 'sn_spotify_failed', 'Spotify gave no usable answer.' );
 	}
 	$what = SN_SPOTIFY_TOKEN_URL === $err['url'] ? 'Spotify sign-in' : 'Spotify API';
-	return new WP_Error( 'sn_spotify_failed', 0 === $err['code'] ? $what . ' did not answer: ' . $err['message'] : $what . ' returned HTTP ' . $err['code'] . ( 200 === $err['code'] ? ' with an unexpected body' : '' ) );
+	if ( 0 === $err['code'] ) {
+		return new WP_Error( 'sn_spotify_failed', $what . ' did not answer: ' . $err['message'] );
+	}
+	$said = $what . ' returned HTTP ' . $err['code'] . ( 200 === $err['code'] ? ' with an unexpected body' : '' );
+	return new WP_Error( 'sn_spotify_failed', $said . ( '' !== $err['message'] ? ': ' . $err['message'] : '' ) );
 }
 
 /**
@@ -145,7 +168,7 @@ function sn_spotify_token() {
 	$code = (int) wp_remote_retrieve_response_code( $response );
 	$body = (string) wp_remote_retrieve_body( $response );
 	if ( 200 !== $code ) {
-		sn_spotify_record_error( SN_SPOTIFY_TOKEN_URL, $code, substr( $body, 0, 240 ) );
+		sn_spotify_record_error( SN_SPOTIFY_TOKEN_URL, $code, sn_spotify_reason( $body ) );
 		return '';
 	}
 	$data    = json_decode( $body, true );
@@ -200,7 +223,7 @@ function sn_spotify_album_for_track( $track_spotify_id ) {
 	$data = json_decode( $body, true );
 	// A track always carries its own id; a 200 without one is not an answer.
 	if ( 200 !== $code || ! is_array( $data ) || empty( $data['id'] ) ) {
-		sn_spotify_record_error( $url, $code, substr( $body, 0, 240 ) );
+		sn_spotify_record_error( $url, $code, sn_spotify_reason( $body ) );
 		return 404 === $code ? null : sn_spotify_failure();
 	}
 	delete_transient( SN_SPOTIFY_ERR_KEY ); // success clears any stale diagnostic.

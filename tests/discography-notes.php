@@ -45,6 +45,22 @@ ok( 'Keep' === $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ]['a']['en'], '...and the st
 ok( true === sn_discography_notes_save( array( 'sn_disco_notes_form' => '1', 'sn_disco_note_id' => array( 'a' ), 'sn_disco_note_en' => array( 'New' ), 'sn_disco_note_es' => array( '' ) ) ) && 1 === $GLOBALS['purged'], 'a change saves and purges the page cache' );
 ok( false === sn_discography_notes_save( array( 'sn_disco_notes_form' => '1', 'sn_disco_note_id' => array( 'a' ), 'sn_disco_note_en' => array( 'New' ), 'sn_disco_note_es' => array( '' ) ) ) && 1 === $GLOBALS['purged'], 'an unchanged save neither writes nor purges' );
 
+echo "\nGroup: the Richter notes are written once\n";
+$GLOBALS['opts'] = array(); $GLOBALS['purged'] = 0; $GLOBALS['store'] = array( 'entries' => array() );
+sn_discography_notes_write_richter();
+ok( array() === $GLOBALS['opts'], 'a store without a Richter release: nothing is written, and it is asked again later' );
+$GLOBALS['store'] = array( 'entries' => array( array( 'id' => 'r1', 'artist' => 'Richter' ), array( 'id' => 'r2', 'artist' => 'richter ' ), array( 'id' => 'o', 'artist' => 'Other' ), array( 'id' => 'r3', 'artist' => 'Richter' ) ) );
+$GLOBALS['opts']  = array( SN_DISCO_NOTES_OPT => array( 'r2' => array( 'en' => 'Mine', 'es' => '' ), 'o' => array( 'en' => 'Also mine', 'es' => '' ) ), 'sn_discography_notes_richter_seeded_v1' => 1 );
+sn_discography_notes_write_richter();
+$notes = $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ];
+ok( array( 'r2', 'o', 'r1', 'r3' ) === array_keys( $notes ), 'every Richter release has a note, no other release gets one, and the October flag does not stop it' );
+ok( 'Stage manager (listed on Muso.AI as Manager).' === $notes['r1']['en'] && 'Stage manager (figura como Manager en Muso.AI).' === $notes['r1']['es'], 'in English and in Spanish' );
+ok( array( 'en' => 'Mine', 'es' => '' ) === $notes['r2'] && 'Also mine' === $notes['o']['en'], 'a note that is there already is left alone' );
+ok( 1 === $GLOBALS['purged'], 'the page cache is purged, so the notes show' );
+$GLOBALS['opts'][ SN_DISCO_NOTES_OPT ] = array();
+sn_discography_notes_write_richter();
+ok( array() === $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ] && 1 === $GLOBALS['purged'], 'it runs once: a removed note stays removed' );
+
 echo "\nGroup: the form keeps a note whose release left the sync\n";
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }

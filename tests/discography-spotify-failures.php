@@ -120,6 +120,24 @@ $GLOBALS['muso'][1]       = release( 'r2', array( 'year' => 0, 'image' => '' ) )
 $after                    = sync();
 ok( '' === $after['r4']['spotify_id'] && '' === $after['r2']['spotify_id'], 'a release with no earlier Spotify data gets none from a failure' );
 
+foreach ( array(
+	'the Web API shape'   => array( '{"error":{"status":403,"message":"Reason <b>one</b>."}}', 'returned HTTP 403: Reason one.' ),
+	'a plain sentence'    => array( 'Reason two.', 'returned HTTP 403: Reason two.' ),
+	'a web page'          => array( '<html><title>No</title></html>', 'returned HTTP 403' ),
+	'JSON with no reason' => array( '{"error":{"status":403}}', 'returned HTTP 403' ),
+	'a long answer'       => array( str_repeat( 'é', 500 ), 'returned HTTP 403: ' . str_repeat( 'é', SN_SPOTIFY_REASON_MAX ) ),
+) as $name => list( $body, $end ) ) {
+	good_day();
+	$GLOBALS['spotify'] = array( 'r1' => answer( 403, $body ) );
+	sync();
+	ok( str_ends_with( sn_discography_get()['last_error'], $end ), "Spotify's own reason, $name" );
+}
+good_day();
+delete_transient( SN_SPOTIFY_TOKEN_KEY );
+$GLOBALS['token'] = answer( 400, '{"error":"invalid_client","error_description":"Invalid client"}' );
+sync();
+ok( str_ends_with( sn_discography_get()['last_error'], 'Spotify sign-in returned HTTP 400: Invalid client' ), "Spotify's own reason, the sign-in shape" );
+
 good_day();
 $GLOBALS['spotify'] = array( 'r1' => answer( 429, '' ) );
 sync();
