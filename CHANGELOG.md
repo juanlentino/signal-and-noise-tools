@@ -12,12 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+## [2026.12.28] - 2026-12-29 — The Richter notes are back on the music pages, and Last error gives Spotify's own reason
+
 ### Fixed
 - **The Richter releases on `/music/` and `/musica/` have their stage-manager note again, in English and in Spanish.** The first admin load after the update writes it once, on each Richter release that has no note.
 - **Last error on S&N › Connections › Discography gives Spotify's own reason after the HTTP number,** when its answer has one.
-
-## [2026.12.27] - 2026-12-29 — The Release notes box keeps every row when it is saved in the S&N window
-
-### Fixed
-- **Release notes on S&N › Connections › Discography are all kept when the box is saved in the S&N window.** Its form keeps one value for each field name, so a save kept only the last row. Each row now has names of its own. A note that was lost has to be typed again.
 
