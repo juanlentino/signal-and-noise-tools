@@ -55,10 +55,23 @@ function selected( $a, $b, $echo ) { return $a === $b ? ' selected="selected"' :
 $GLOBALS['store'] = array( 'entries' => array( array( 'id' => 'live', 'title' => 'T', 'artist' => 'A' ) ) );
 $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ] = array( 'gone' => array( 'en' => 'Old note', 'es' => '' ) );
 $html = sn_discography_notes_fields_html();
-ok( false !== strpos( $html, '<input type="hidden" name="sn_disco_note_id[]" value="gone">(not in the current sync)' ), 'an orphaned note keeps its id, so the next save does not drop it' );
+ok( false !== strpos( $html, '<input type="hidden" name="sn_disco_note_id[0]" value="gone">(not in the current sync)' ), 'an orphaned note keeps its id, so the next save does not drop it' );
 ok( 1 === substr_count( $html, '<details>' ) && 1 === substr_count( $html, '<select' ), 'compact: saved notes are one line each; the add row is the one picker, folded in <details>' );
 ok( false === strpos( $html, '<fieldset' ), 'no fieldset per note any more' );
 ok( substr_count( $html, 'value="live"' ) >= 1, 'live releases are still listed' );
+
+echo "\nGroup: every note arrives when the box is saved from the S&N window\n";
+// Its form keeps one value per literal field name, the last one (os-form.ts getValues()).
+$GLOBALS['opts'][ SN_DISCO_NOTES_OPT ] = array( 'one' => array( 'en' => 'First', 'es' => 'Primera' ), 'two' => array( 'en' => 'Second', 'es' => '' ) );
+preg_match_all( '~<input[^>]* name="([^"]+)"[^>]* value="([^"]*)"~', sn_discography_notes_fields_html(), $f );
+$values = array_combine( $f[1], $f[2] );
+parse_str( http_build_query( $values ), $post );
+$post['sn_disco_note_id'][] = 'live'; // The picker: a third release, with its two texts.
+$last = array_key_last( $post['sn_disco_note_en'] );
+$post['sn_disco_note_en'][ $last ] = 'Third';
+sn_discography_notes_save( $post );
+ok( array( 'one', 'two', 'live' ) === array_keys( $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ] ), 'adding a third note keeps the first two' );
+ok( 'Primera' === ( $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ]['one']['es'] ?? '' ) && 'Third' === ( $GLOBALS['opts'][ SN_DISCO_NOTES_OPT ]['live']['en'] ?? '' ), 'each with its own texts' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );
