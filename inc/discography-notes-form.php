@@ -24,19 +24,22 @@ function sn_discography_notes_intro() {
 /**
  * One compact row: what the release is, then the two notes side by side.
  * Labels are aria-labels so the row stays one line. Every value escaped.
+ * The names carry the row's number: the S&N window's form keeps one value per
+ * literal name, so a repeated `[]` name would save the last row only.
  *
+ * @param int    $row     The row's number, the same in its three fields.
  * @param string $release The release cell (a name, or the picker for the add row).
  * @param string $name    Accessible name of the release, for the inputs' labels.
  * @param array  $note    {en, es}.
  * @return string
  */
-function sn_discography_notes_row_html( $release, $name, $note ) {
+function sn_discography_notes_row_html( $row, $release, $name, $note ) {
 	$grid = 'display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin:0 0 8px';
 	return '<div style="' . $grid . '">' . $release
 		/* translators: %s: release title */
-		. '<input type="text" name="sn_disco_note_en[]" maxlength="' . (int) SN_DISCO_NOTE_MAX . '" placeholder="' . esc_attr__( 'English', 'signal-and-noise-tools' ) . '" aria-label="' . esc_attr( sprintf( __( 'English note for %s', 'signal-and-noise-tools' ), $name ) ) . '" value="' . esc_attr( (string) ( $note['en'] ?? '' ) ) . '">'
+		. '<input type="text" name="sn_disco_note_en[' . (int) $row . ']" maxlength="' . (int) SN_DISCO_NOTE_MAX . '" placeholder="' . esc_attr__( 'English', 'signal-and-noise-tools' ) . '" aria-label="' . esc_attr( sprintf( __( 'English note for %s', 'signal-and-noise-tools' ), $name ) ) . '" value="' . esc_attr( (string) ( $note['en'] ?? '' ) ) . '">'
 		/* translators: %s: release title */
-		. '<input type="text" name="sn_disco_note_es[]" lang="es" maxlength="' . (int) SN_DISCO_NOTE_MAX . '" placeholder="' . esc_attr__( 'Español', 'signal-and-noise-tools' ) . '" aria-label="' . esc_attr( sprintf( __( 'Spanish note for %s', 'signal-and-noise-tools' ), $name ) ) . '" value="' . esc_attr( (string) ( $note['es'] ?? '' ) ) . '">'
+		. '<input type="text" name="sn_disco_note_es[' . (int) $row . ']" lang="es" maxlength="' . (int) SN_DISCO_NOTE_MAX . '" placeholder="' . esc_attr__( 'Español', 'signal-and-noise-tools' ) . '" aria-label="' . esc_attr( sprintf( __( 'Spanish note for %s', 'signal-and-noise-tools' ), $name ) ) . '" value="' . esc_attr( (string) ( $note['es'] ?? '' ) ) . '">'
 		. '</div>';
 }
 
@@ -57,20 +60,22 @@ function sn_discography_notes_fields_html() {
 	}
 
 	$out = '<input type="hidden" name="sn_disco_notes_form" value="1">';
+	$row = 0;
 	foreach ( sn_discography_notes_get() as $id => $note ) {
 		// A note whose release left the latest sync keeps its row and its id.
 		$name    = $titles[ (string) $id ] ?? __( '(not in the current sync)', 'signal-and-noise-tools' );
-		$release = '<span><input type="hidden" name="sn_disco_note_id[]" value="' . esc_attr( (string) $id ) . '">' . esc_html( $name ) . '</span>';
-		$out    .= sn_discography_notes_row_html( $release, $name, $note );
+		$release = '<span><input type="hidden" name="sn_disco_note_id[' . $row . ']" value="' . esc_attr( (string) $id ) . '">' . esc_html( $name ) . '</span>';
+		$out    .= sn_discography_notes_row_html( $row, $release, $name, $note );
+		++$row;
 	}
 
 	$opts = '<option value="">' . esc_html__( 'Choose a release…', 'signal-and-noise-tools' ) . '</option>';
 	foreach ( $titles as $id => $title ) {
 		$opts .= '<option value="' . esc_attr( (string) $id ) . '">' . esc_html( $title ) . '</option>';
 	}
-	$picker = '<select name="sn_disco_note_id[]" aria-label="' . esc_attr__( 'Release', 'signal-and-noise-tools' ) . '" style="max-width:100%">' . $opts . '</select>';
+	$picker = '<select name="sn_disco_note_id[' . $row . ']" aria-label="' . esc_attr__( 'Release', 'signal-and-noise-tools' ) . '" style="max-width:100%">' . $opts . '</select>';
 	$out   .= '<details><summary>' . esc_html__( 'Add a note', 'signal-and-noise-tools' ) . '</summary><div style="margin-top:8px">'
-		. sn_discography_notes_row_html( $picker, __( 'the chosen release', 'signal-and-noise-tools' ), array() )
+		. sn_discography_notes_row_html( $row, $picker, __( 'the chosen release', 'signal-and-noise-tools' ), array() )
 		. '</div></details>';
 	return $out;
 }

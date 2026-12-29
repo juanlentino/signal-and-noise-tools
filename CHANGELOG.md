@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Fixed
+- **Release notes on S&N › Connections › Discography are all kept when the box is saved in the S&N window.** Its form keeps one value for each field name, so a save kept only the last row. Each row now has names of its own. A note that was lost has to be typed again.
+
 ## [2026.12.26] - 2026-12-28 — A link on a Spanish page leads to the Spanish page when there is one, and the contact page is in Spanish too
 
 ### Added
