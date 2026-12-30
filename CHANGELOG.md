@@ -12,6 +12,8 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+## [2026.12.29] - 2026-12-30 — The notes can be in Spanish, and a check or a job says what it could not do
+
 ### Added
 - **The notes can be in Spanish.** Each one is a post under **Posts › Notes in Spanish**, at `/notas/<slug>/`, paired with its English note. The EN | ES switch goes both ways, and a link to a note on a Spanish page leads to the Spanish one when it is published.
 - **`/notas/`, the list of notes in Spanish.** It is made and published once, when the installed theme can draw it. `/es/notes/` and `/es/notas/` lead there.
@@ -91,10 +93,4 @@ adds a bullet below. A release is a separate, deliberate act:
 - **A month of rights evidence is read in pieces when one read of the sensor does not reach its end.** Each piece goes on from the last day of the one before, up to eight, and every day is counted from one piece. A month the pieces do not cover is held with the reason, as before.
 - **The audit log keeps each day's count of each event in a row of its own,** and the database adds one to it. Requests that arrive together are each counted. Counts from before the update are added in and leave with the usual retention.
 - **A stored day names up to 500 paths, sources and campaigns, its most viewed ones.** On a day that was read whole, the site's own pages are always named, and the rest is one row, "(other)", so its totals are the same. It is not listed as a page and gets no trend or forecast; the local `analytics-rows` ability names it as a referrer. On a day that an analytics answer was cut at by its row limit, the stored names get their newer figures, and new ones are added while the day has fewer than 500 and no "(other)" row.
-
-## [2026.12.28] - 2026-12-29 — The Richter notes are back on the music pages, and Last error gives Spotify's own reason
-
-### Fixed
-- **The Richter releases on `/music/` and `/musica/` have their stage-manager note again, in English and in Spanish.** The first admin load after the update writes it once, on each Richter release that has no note.
-- **Last error on S&N › Connections › Discography gives Spotify's own reason after the HTTP number,** when its answer has one.
 
