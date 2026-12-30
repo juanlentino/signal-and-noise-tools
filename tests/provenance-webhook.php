@@ -636,5 +636,20 @@ wh_eq( 'confirmed', $st, 'a fresh ISO ts is accepted' );
 list( $r, $st ) = $confirm( array() );
 wh_eq( 'confirmed', $st, 'an older Worker that sends no ts still works' );
 
+// The page prints the status, the block and the count: a change refreshes it (inc/cloudflare-purge-record.php).
+$GLOBALS['__wh_refreshed'] = array();
+function sn_cf_refresh_record( $id, $trigger, $purge = true ) { $GLOBALS['__wh_refreshed'][] = array( $id, $trigger, $purge, get_post_meta( $id, SN_PROV_CHAIN_META, true )[0]['status'] ); }
+$moves = static function ( array $entry, array $fields ) {
+	update_post_meta( 42, SN_PROV_CHAIN_META, array( array( 'version' => 1, 'content_hash' => 'aa' ) + $entry ) );
+	$GLOBALS['__wh_refreshed'] = array();
+	sn_prov_update_commit( 42, 1, $fields, 'aa' );
+	return $GLOBALS['__wh_refreshed'];
+};
+wh_eq( array( array( 42, 'provenance', true, 'pending' ) ), $moves( array( 'status' => 'unanchored' ), array( 'status' => 'pending', 'signature' => 'S' ) ), 'a signature refreshes the page, after the new status is stored' );
+wh_eq( array( array( 42, 'provenance', true, 'confirmed' ) ), $moves( array( 'status' => 'pending' ), array( 'status' => 'confirmed', 'bitcoin_block' => 902417 ) ), 'so does a Bitcoin confirmation' );
+wh_eq( array( array( 42, 'provenance', false, 'pending' ) ), $moves( array( 'status' => 'pending', 'bitcoin_txid' => 'x', 'confirmations' => 2 ), array( 'status' => 'pending', 'bitcoin_txid' => 'x', 'confirmations' => 3 ) ), 'a step in the count moves the date and purges nothing' );
+wh_eq( array(), $moves( array( 'status' => 'confirmed', 'bitcoin_block' => 902417 ), array( 'status' => 'confirmed', 'bitcoin_block' => 902417 ) ), 'the same answer again refreshes nothing' );
+wh_eq( array(), $moves( array( 'status' => 'unanchored' ), array( 'dispatch_attempted' => 5 ) ), 'nor does a dispatch being tried: the page does not print it' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

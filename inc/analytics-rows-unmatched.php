@@ -43,7 +43,8 @@ function snt_arows_shape_unmatched( array $rows, array $q, array $real, callable
 		if ( sn_path_is_served( $canon, $real ) ) {
 			continue;
 		}
-		$c           = snt_unmatched_clean_path( $stored );
+		// "(other)" is the rest of a stored day (inc/rollup-cap.php), not an address to clean.
+		$c           = '(other)' === $stored ? $stored : snt_unmatched_clean_path( $stored );
 		$clean[ $c ] = true;
 		$kept[]      = array( 'path' => $c ) + $r;
 	}
@@ -56,8 +57,9 @@ function snt_arows_shape_unmatched( array $rows, array $q, array $real, callable
 	$info = array_column( snt_unmatched_join_404( $info, $log ), null, 'path' );
 	foreach ( $out['rows'] as $i => $row ) {
 		$c     = (string) $row['path'];
-		$probe = (bool) $is_probe( $c );
-		$hit   = $probe ? '' : (string) $suggest( $c );
+		$rest  = '(other)' === $c;
+		$probe = ! $rest && $is_probe( $c );
+		$hit   = $rest || $probe ? '' : (string) $suggest( $c );
 		$out['rows'][ $i ] = array(
 			'path'             => '(unmatched)',
 			'visitor_path'     => $c,

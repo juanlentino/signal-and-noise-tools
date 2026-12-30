@@ -205,10 +205,23 @@ function sn_indexnow_result_problem( array $result ) {
 
 /**
  * The URL set to submit when a published post/page changes: its permalink
- * plus the /notes/ listing (which re-orders on any note change).
+ * plus the /notes/ listing (which re-orders on any note change), or /notas/
+ * for a note in Spanish.
  */
-function sn_indexnow_urls_for_post( $post_or_id ) {
-	return array( get_permalink( $post_or_id ), home_url( '/notes/' ) );
+function sn_indexnow_urls_for_post( $post_or_id, $type = 'post' ) {
+	return array( get_permalink( $post_or_id ), home_url( 'sn_note_es' === $type ? '/notas/' : '/notes/' ) );
+}
+
+/**
+ * Is a change to this post IndexNow's business? A note in Spanish is only once
+ * the owner has read it.
+ *
+ * @param WP_Post|object $post
+ * @return bool
+ */
+function sn_indexnow_covers( $post ) {
+	return in_array( $post->post_type, SN_INDEXABLE_TYPES, true )
+		&& ( 'sn_note_es' !== $post->post_type || sn_note_es_is_read( (int) $post->ID ) );
 }
 
 /**
@@ -219,7 +232,7 @@ function sn_indexnow_on_insert( $post_id, $post, $update, $post_before ) {
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 		return;
 	}
-	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+	if ( ! sn_indexnow_covers( $post ) ) {
 		return;
 	}
 	if ( 'publish' !== $post->post_status ) {
@@ -230,7 +243,7 @@ function sn_indexnow_on_insert( $post_id, $post, $update, $post_before ) {
 	if ( ! sn_post_is_indexable( $post ) ) {
 		return;
 	}
-	$urls = sn_indexnow_urls_for_post( $post_id );
+	$urls = sn_indexnow_urls_for_post( $post_id, $post->post_type );
 	// A slug or parent change on a post that was already live: the old URL is
 	// the one engines hold, so it is pinged too and recrawled into its redirect.
 	if ( is_object( $post_before ) && 'publish' === (string) ( $post_before->post_status ?? '' ) ) {
@@ -251,7 +264,7 @@ add_action( 'wp_after_insert_post', 'sn_indexnow_on_insert', 30, 4 );
  * draft→publish is also excluded (old≠publish) → no overlap.
  */
 function sn_indexnow_on_transition( $new_status, $old_status, $post ) {
-	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+	if ( ! sn_indexnow_covers( $post ) ) {
 		return;
 	}
 	if ( 'publish' !== $old_status || 'publish' === $new_status ) {
@@ -266,7 +279,7 @@ function sn_indexnow_on_transition( $new_status, $old_status, $post ) {
 	$as_published              = clone $post;
 	$as_published->post_status = 'publish';
 	$as_published->post_name   = (string) preg_replace( '/__trashed$/', '', (string) $post->post_name );
-	sn_indexnow_enqueue( sn_indexnow_urls_for_post( $as_published ) );
+	sn_indexnow_enqueue( sn_indexnow_urls_for_post( $as_published, $post->post_type ) );
 }
 add_action( 'transition_post_status', 'sn_indexnow_on_transition', 10, 3 );
 
@@ -276,12 +289,12 @@ add_action( 'transition_post_status', 'sn_indexnow_on_transition', 10, 3 );
  * get_permalink() is still resolvable here.
  */
 function sn_indexnow_on_delete( $post_id, $post ) {
-	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+	if ( ! sn_indexnow_covers( $post ) ) {
 		return;
 	}
 	if ( 'publish' !== $post->post_status ) {
 		return;
 	}
-	sn_indexnow_enqueue( sn_indexnow_urls_for_post( $post ) );
+	sn_indexnow_enqueue( sn_indexnow_urls_for_post( $post, $post->post_type ) );
 }
 add_action( 'before_delete_post', 'sn_indexnow_on_delete', 10, 2 );

@@ -76,6 +76,30 @@ function snt_mr_normalize_ua_sample( $ua ) {
 }
 
 /**
+ * The product names of a sampled user agent, for an answer an agent reads: the
+ * words with a version ("FooBot/1.2") or a crawler's name ("Barbot"), the last
+ * four of them, since the client's own comes last. A sample that is one short
+ * name ("curl") is that name. A name joins three words at most ("Go-http-client",
+ * "OAI-SearchBot"): a capital, a digit or a sign starts the next one. A sample with
+ * a longer name, or with no product name, is "(invalid)". PURE.
+ *
+ * @param string $ua From snt_mr_normalize_ua_sample().
+ * @return string
+ */
+function snt_mr_ua_products( $ua ) {
+	$words = explode( ' ', (string) $ua );
+	$names = 1 === count( $words ) && preg_match( '#^[A-Za-z][\w.+-]{0,31}(/\d[\w.]{0,15})?$#D', $words[0] )
+		? $words
+		: preg_grep( '#^([A-Za-z][\w.+-]{0,31}/\d[\w.]{0,15}|[A-Za-z][\w.-]{0,24}(bot|crawler|spider))$#iD', $words );
+	foreach ( $names as $name ) {
+		if ( preg_match_all( '/[A-Z]?[a-z]+|[A-Z]+(?![a-z\d])/', $name ) > 3 ) { // the E of a build like 20E252 is no word.
+			return '(invalid)';
+		}
+	}
+	return $names ? implode( ' ', array_slice( $names, -4 ) ) : '(invalid)';
+}
+
+/**
  * Normalize the Web Bot Auth signature state to a bounded vocabulary.
  *
  * NOT-MEASURED IS NOT UNSIGNED, and this is the whole point of the function.

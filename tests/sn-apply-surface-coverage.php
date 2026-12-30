@@ -126,6 +126,7 @@ $expected_surface = array(
 	'snt_sn_apply_idempotency_get_blob',
 	'snt_sn_apply_idempotency_prune_rows',
 	'snt_sn_apply_idempotency_record',
+	'snt_sn_apply_idempotency_row_is_over',   // How long an answer covers a repeat of its call.
 	'snt_sn_apply_idempotency_store_key',
 	'snt_sn_apply_is_batch_target',
 	'snt_sn_apply_target_props',     // 2026-10-26: one target property list for the schema and the batch check
@@ -143,6 +144,7 @@ $expected_surface = array(
 	'snt_sn_apply_plan_changes',
 	'snt_sn_apply_plan_one_change',
 	'snt_sn_apply_plan_prose_claim',
+	'snt_sn_apply_redraw_card',               // The share card, once staged settings it prints are stored.
 	'snt_sn_apply_resolve_tag_ids',
 	'snt_sn_apply_resolve_target',
 	'snt_sn_apply_restore_revision_precheck',
@@ -167,6 +169,17 @@ $expected_surface = array(
 	'snt_sn_apply_field_label_findings',
 	'snt_sn_apply_stored_words',              // What the gates read, for the write to find again.
 	'snt_sn_apply_write_alone',               // The write, alone on its post.
+	// What a staged change proposes, kept with its revision.
+	'snt_sn_apply_carried_fields',
+	'snt_sn_apply_is_saved_revision',
+	'snt_sn_apply_keep_staged_note',
+	'snt_sn_apply_revision_fields',
+	'snt_sn_apply_revisions_newest_first',
+	'snt_sn_apply_staged_change_error',
+	'snt_sn_apply_staged_note',
+	'snt_sn_apply_staged_note_for',
+	'snt_sn_apply_waiting_changes',
+	'snt_sn_apply_mark_accepted',
 );
 
 /* ── layout detection ──────────────────────────────────────────────────── */

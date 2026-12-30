@@ -15,6 +15,7 @@ function esc_html__( $s, $d = null ) { return esc_html( $s ); }
 function esc_url( $s ) { return str_replace( '&', '&amp;', (string) $s ); }
 function number_format_i18n( $n, $dec = 0 ) { return number_format( (float) $n, $dec ); }
 function human_time_diff( $a, $b ) { return '1 hour'; }
+function wp_date( $f, $ts = null ) { return gmdate( $f, $ts ?? time() ); }
 function get_edit_post_link( $id ) { return "https://x.test/wp-admin/post.php?post=$id&action=edit"; }
 function add_action( $t, $c, $p = 10, $a = 1 ) { $GLOBALS['__f']['actions'][ $t ][] = $c; return true; }
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__f']['opt'] ) ? $GLOBALS['__f']['opt'][ $k ] : $d; }
@@ -35,6 +36,7 @@ function is_wp_error( $x ) { return $x instanceof WP_Error; }
 function sn_jev_is_ready() { return $GLOBALS['__f']['ready']; }
 function snt_gsc_sync_is_ready() { return $GLOBALS['__f']['ready']; }
 function snt_gsc_window( $d = 28, $l = 3 ) { return array( 'start' => '2026-08-21', 'end' => '2026-09-15' ); }
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
 function snt_gsc_query( $property, $dims, $window, $limit = 250 ) { $GLOBALS['__f']['gsc_call'] = compact( 'property', 'dims', 'limit' ); return $GLOBALS['__f']['gsc']; }
 function sn_jev_note_ids() { return array_keys( $GLOBALS['__f']['posts'] ); }
 function sn_jev_ask( $state, array $questions, $key = null ) { $GLOBALS['__f']['calls'][] = compact( 'state', 'questions' ); $a = $GLOBALS['__f']['answer']; return is_callable( $a ) ? $a( $state, $questions ) : $a; }
@@ -103,6 +105,25 @@ ok( 6000 === $d['usage']['input_tokens'] && '/notes/n1' === $d['notes'][1]['path
 $GLOBALS['__f']['gsc'] = new WP_Error( 'x', 'quota' );
 $s2 = sn_jev_fit_sync();
 ok( ! $s2['ok'] && 'quota' === $s2['error'] && 2 === count( sn_jev_fit_data()['notes'] ) && str_contains( sn_jev_fit_data()['last_error'], 'quota' ), 'D4 a failed GSC read keeps the previous pass and records the error' );
+ok( array( 'Search Console did not answer: quota' ) === ( $GLOBALS['__reported'] ?? null ), 'D4b the job that asked is stored as failed, with the reason' );
+// A refused Jev read keeps the previous pass too.
+$GLOBALS['__f']['gsc'] = $rows; $good = $GLOBALS['__f']['answer'];
+$GLOBALS['__f']['opt'][ SN_JEV_FIT_OPTION ]['synced_at'] = 500; $GLOBALS['__f']['opt'][ SN_JEV_FIT_OPTION ]['window'] = array( 'start' => 'a', 'end' => 'b' );
+$had = sn_jev_fit_data()['notes'];
+$no  = static fn( $code ) => array( 'ok' => false, 'code' => $code, 'answers' => array(), 'usage' => array(), 'error' => "HTTP $code refused" );
+$GLOBALS['__f']['answer'] = $no( 529 );
+$s3 = sn_jev_fit_sync(); $d = sn_jev_fit_data();
+ok( ! $s3['ok'] && 2 === $s3['failed'] && $had === $d['notes'] && 500 === $d['synced_at'] && array( 'start' => 'a', 'end' => 'b' ) === $d['window'] && str_contains( $d['last_error'], 'HTTP 529' ), 'D6 nothing judged: the previous pass, its date and its window stay, the refusal beside them' );
+$GLOBALS['__f']['answer'] = static fn( $state, $q ) => 'Two' === $state['note']['title'] ? $no( 401 ) : $good( $state, $q );
+sn_jev_fit_sync(); $d = sn_jev_fit_data();
+ok( $had[2] === $d['notes'][2] && $d['synced_at'] > 500 && str_contains( $d['last_error'], 'HTTP 401' ), 'D7 one judged, one refused: the refused note keeps its earlier rows' );
+$GLOBALS['__f']['answer'] = $good; sn_jev_fit_sync();
+ok( '' === sn_jev_fit_data()['last_error'], 'D8 the next good pass clears it' );
+$kept = $GLOBALS['__f']['opt'][ SN_JEV_FIT_OPTION ];
+$GLOBALS['__f']['opt'][ SN_JEV_FIT_OPTION ] = array( 'synced_at' => 0, 'notes' => array(), 'last_error' => '2026-12-28 HTTP 529' );
+$o = snt_ability_jev_query_fit();
+ok( false === $o['judged'] && str_contains( (string) ( $o['error'] ?? '' ), 'HTTP 529' ), 'D9 a first pass Jev refused: nothing judged, and the reason' );
+$GLOBALS['__f']['opt'][ SN_JEV_FIT_OPTION ] = $kept;
 $GLOBALS['__f']['ready'] = false;
 ok( 'not-ready' === sn_jev_fit_sync()['error'], 'D5 not ready, no read' );
 $GLOBALS['__f']['ready'] = true;
@@ -124,6 +145,12 @@ $GLOBALS['__f']['opt'][ SN_JEV_FIT_OPTION ] = array_merge( $data, array( 'synced
 band(); $o = $GLOBALS['__f']['out'];
 ok( str_contains( $o, '<panel:Query fit (Jev)>' ) && str_contains( $o, 'Gaps: seen, not answered' ) && str_contains( $o, '<code>gap big</code>' ) && str_contains( $o, 'Stray traffic' ) && 2 === substr_count( $o, '<code>stray</code></td>' . '<td><a href="https://x.test/wp-admin/post.php?post=1&amp;action=edit">One</a>' ) , 'F3 one panel, two tables (stray sits in both), the note links to its editor' );
 ok( str_contains( $o, '2 notes, 4 queries' ), 'F4 the summary counts notes and queries' );
+
+$fine = array( 'synced_at' => time(), 'usage' => array(), 'notes' => array( 1 => array( 'title' => 'One', 'path' => '/notes/n1', 'rows' => array( array( 'query' => 'fine', 'clicks' => 9, 'impressions' => 900, 'score' => 1.9, 'confidence' => 0.9 ) ) ) ) );
+$GLOBALS['__f']['opt'][ SN_JEV_FIT_OPTION ] = $fine + array( 'last_error' => '' ); band();
+ok( str_contains( $GLOBALS['__f']['out'], 'Every query with impressions is answered' ) && str_contains( $GLOBALS['__f']['out'], 'No clicks land' ), 'F5 a whole pass with nothing listed says so' );
+$GLOBALS['__f']['opt'][ SN_JEV_FIT_OPTION ] = $fine + array( 'last_error' => '2026-12-28T03:00:00+00:00 HTTP 529' ); band(); $o = $GLOBALS['__f']['out'];
+ok( ! str_contains( $o, 'Every query with impressions is answered' ) && ! str_contains( $o, 'No clicks land' ) && 2 === substr_count( $o, 'None among the queries Jev has read.' ) && str_contains( $o, 'December 28, 2026 3:00 am: HTTP 529' ), 'F6 after a refused pass neither list claims an all-clear' );
 
 echo "Result: $pass passed, $fail failed.\n";
 exit( $fail ? 1 : 0 );

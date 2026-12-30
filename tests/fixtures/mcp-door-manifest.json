@@ -47,6 +47,7 @@
         "signal-noise/sn-site-facts",
         "signal-noise/sn-status",
         "signal-noise/sn-validate",
+        "signal-noise/spanish-notes-status",
         "signal-noise/topic-clusters",
         "signal-noise/uptime-status",
         "signal-noise/watches",
@@ -71,6 +72,7 @@
         "signal-noise/resume-es-apply",
         "signal-noise/rights-evidence-now",
         "signal-noise/sn-apply",
+        "signal-noise/spanish-notes",
         "signal-noise/unschedule-cron-event",
         "signal-noise/watch-finding-set"
     ],

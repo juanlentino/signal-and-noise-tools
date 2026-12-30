@@ -105,17 +105,28 @@ function sn_tag_fit_about() {
 
 /**
  * The last pass in one sentence, with `%s` left for when it ran (each
- * surface paints its own time: an os-relative-time, or "2 hours ago").
+ * surface paints its own time: an os-relative-time, or "2 hours ago"). A pass
+ * that has read nothing yet has no time to give.
  *
  * @param array $data    The stored pass (sn_jev_tags_data()).
  * @param int   $flagged Notes with a misfit (count of sn_jev_tags_rows()).
- * @return string A sprintf format with one %s.
+ * @return string A sprintf format with one %s, or none.
  */
 function sn_tag_fit_read_format( array $data, $flagged ) {
 	$read = count( (array) ( $data['notes'] ?? array() ) );
+	if ( 0 === $read ) { // nothing read is never an all-clear.
+		return empty( $data['last_error'] )
+			/* translators: %s: when the pass ran. */
+			? __( 'No note carried a tag to read (last pass %s).', 'signal-and-noise-tools' )
+			: __( 'Jev has read no note yet.', 'signal-and-noise-tools' );
+	}
 	if ( (int) $flagged > 0 ) {
 		/* translators: 1: notes flagged, 2: notes read; %%s stays for the time. */
 		return sprintf( _n( 'Jev flagged %1$s of %2$s note (read %%s).', 'Jev flagged %1$s of %2$s notes (read %%s).', $read, 'signal-and-noise-tools' ), number_format_i18n( (int) $flagged ), number_format_i18n( $read ) );
+	}
+	if ( ! empty( $data['last_error'] ) ) { // the notes it did not read are not cleared.
+		/* translators: 1: notes read; %%s stays for the time. */
+		return sprintf( _n( 'Jev flagged nothing on the %1$s note it has read (newest reading %%s).', 'Jev flagged nothing on the %1$s notes it has read (newest reading %%s).', $read, 'signal-and-noise-tools' ), number_format_i18n( $read ) );
 	}
 	/* translators: 1: notes read; %%s stays for the time. */
 	return sprintf( _n( 'Jev read %1$s note %%s: every tag on it touches its subject.', 'Jev read %1$s notes %%s: every tag on every note touches its subject.', $read, 'signal-and-noise-tools' ), number_format_i18n( $read ) );

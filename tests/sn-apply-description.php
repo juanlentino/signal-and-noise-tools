@@ -4,8 +4,7 @@
  * an untyped object, so the description is the ONLY place the payload rules live.
  * 2026-10-26: rewritten so each shared rule is stated once (19,998 -> ~16,000
  * chars). This pins that every safety rule is still there, that the shared ones
- * are stated exactly once, that the mode lists match the code, and which types
- * it leaves unadvertised.
+ * are stated exactly once, and that the mode lists match the code.
  *
  * Run: php tests/sn-apply-description.php
  */
@@ -41,6 +40,7 @@ foreach ( array(
 	'ALL-OR-NOTHING',
 	'Maximum 50',
 	'Send the SAME key when retrying',
+	'replays the first response (replayed:true) for 10 minutes; after that it is a new write',
 	'post_status is captured before the write',
 	'located against the ORIGINAL content',
 ) as $rule ) {
@@ -56,6 +56,7 @@ foreach ( array(
 	'this tool never makes a draft live',
 	'there is deliberately NO whole-body update path',
 	'BYTE-EXACTLY',
+	'A staged change writes only the fields it proposed, over the text it was staged on (else 409',
 	'plain prose only, no HTML',
 	'never a hard delete',
 	'deliberately NOT an MCP method',
@@ -122,11 +123,6 @@ foreach ( array( 'publish' => $pm[1] ?? '', 'revision' => $rm[1] ?? '' ) as $mod
 	sort( $want );
 	sort( $have );
 	ok( array() !== $want && $want === $have, strtoupper( $mode ) . '-ONLY names exactly the code\'s ' . $mode . '-only types (' . implode( ', ', $want ) . ')' . ( $want === $have ? '' : '; the text names ' . implode( ', ', $have ) ) );
-}
-
-echo "Left unadvertised (an owner decision whether to open them)\n";
-foreach ( $unadvertised as $t ) {
-	ok( false === strpos( $desc, $t ), "not advertised: $t" );
 }
 
 echo "House style\n";

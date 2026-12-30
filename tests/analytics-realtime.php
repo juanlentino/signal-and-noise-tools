@@ -57,7 +57,7 @@ function update_option( $key, $value, $autoload = null ) {
 $GLOBALS['__rt_scheduled']     = array();
 $GLOBALS['__rt_single_events'] = array();
 function wp_next_scheduled( $hook ) {
-	return in_array( $hook, $GLOBALS['__rt_scheduled'], true ) ? ( time() + 100 ) : false;
+	return in_array( $hook, $GLOBALS['__rt_scheduled'], true ) ? time() : false;
 }
 function wp_schedule_single_event( $ts, $hook ) {
 	$GLOBALS['__rt_single_events'][] = array( 'ts' => $ts, 'hook' => $hook );

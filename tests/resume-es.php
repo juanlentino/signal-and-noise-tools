@@ -23,7 +23,9 @@ function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; 
 function add_action( $h, $cb, $p = 10, $n = 1 ) { $GLOBALS['__hooks'][ $h ][] = array( $cb, $p, $n ); }
 function apply_filters( $t, $v ) { return $v; }
 $GLOBALS['__page'] = null; $GLOBALS['__updates'] = array();
-function get_page_by_path( $p ) { return $GLOBALS['__page']; }
+function get_page_by_path( $p ) { return empty( $GLOBALS['__missed'] ) ? $GLOBALS['__page'] : null; } // `__missed`: the lookup remembers no page.
+require_once __DIR__ . '/lib/resume-pages-table.php';
+$GLOBALS['wpdb']->pages = static fn() => $GLOBALS['__page'] ? array( array( 'cv', $GLOBALS['__page']->post_status, $GLOBALS['__page']->post_password ) ) : array();
 function wp_slash( $v ) { return $v; }
 function wp_update_post( $a ) { $GLOBALS['__updates'][] = $a; return $a['ID']; }
 function is_wp_error( $x ) { return $x instanceof WP_Error; }
@@ -42,6 +44,7 @@ require_once __DIR__ . '/../inc/resume-page.php';
 require_once __DIR__ . '/../inc/resume-sync-engine.php';
 require_once __DIR__ . '/../inc/resume-es.php';
 require_once __DIR__ . '/../inc/resume-jsonresume-route.php'; // sn_jsonresume_page(): is /cv/ public?
+require_once __DIR__ . '/../inc/resume-pdf/withdraw.php'; // sn_resume_page_state(): the same, asked of the database.
 require_once __DIR__ . '/../inc/resume-engine-rev.php'; // The real SN_RESUME_ENGINE_REV.
 
 echo "\nTest: the Spanish file\n";
@@ -145,6 +148,16 @@ foreach ( array( 'a draft' => array( 'draft', '' ), 'behind a password' => array
 	sn_resume_es_maybe_sync();
 	ok( file_exists( $file ) && $public === $GLOBALS['__options'][ SN_RESUME_ES_SYNC_OPT ], 'published again at once: the next admin load builds it' );
 }
+$GLOBALS['__prefixes'] = array();
+$facts                 = $GLOBALS['__options'];
+$GLOBALS['__missed']   = true;
+foreach ( array( 'the database answers with an error' => 'Lost connection', 'the database does not answer' => '', 'the lookup remembers no page, and the page is there' => null ) as $how => $down ) {
+	$GLOBALS['wpdb']->down = $down;
+	$check();
+	ok( file_exists( $file ) && $facts === $GLOBALS['__options'] && array() === $GLOBALS['__prefixes'], "$how: the file, its facts and its link stay, and nothing is purged" );
+	if ( ! file_exists( $file ) ) { touch( $file ); $GLOBALS['__options'] = $facts; $GLOBALS['__prefixes'] = array(); }
+}
+$GLOBALS['__missed'] = false;
 unlink( $file );
 foreach ( array( 'wp_after_insert_post' => 'every save', 'after_delete_post' => 'every deletion', 'sn_schedule_reconcile' => 'every tick' ) as $hook => $when ) {
 	ok( in_array( 'sn_resume_es_pdf_check', array_column( $GLOBALS['__hooks'][ $hook ] ?? array(), 0 ), true ), "it is asked after $when" );

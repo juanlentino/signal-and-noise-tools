@@ -16,6 +16,8 @@ require_once __DIR__ . '/analytics-vid.php'; // SN_AE_VID: the visitor-day hash,
 
 /**
  * Does one compact event (from a summary 'events' list) satisfy a funnel step?
+ * A step on /notes counts the notes in Spanish too: /notas is read as /notes,
+ * as well as by its own name.
  *
  * @param array $step  array{match:string,value:string,prefix?:bool}.
  * @param array $event array{ev:string,path:string,ce:string}.
@@ -31,7 +33,12 @@ function sn_funnel_step_matches( array $step, array $event ) {
 			return false;
 		}
 		$path = (string) ( $event['path'] ?? '' );
-		return $prefix ? ( 0 === strncmp( $path, $value, strlen( $value ) ) ) : ( $path === $value );
+		foreach ( array( $path, preg_replace( '#^/notas(?=/|$)#', '/notes', $path ) ) as $p ) {
+			if ( $prefix ? 0 === strncmp( $p, $value, strlen( $value ) ) : $p === $value ) {
+				return true;
+			}
+		}
+		return false;
 	}
 	if ( 'ce' === $match ) {
 		if ( 'ce' !== (string) ( $event['ev'] ?? '' ) ) {

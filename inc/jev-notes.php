@@ -188,6 +188,7 @@ function sn_jev_note_ids() {
  * One request per note, every note, one option. A note whose request fails
  * keeps its previous verdict with the error beside it; the pass records its
  * own usage (Jev's tokens are not Anthropic's and do not enter that budget).
+ * `synced_at` is the last pass that got an answer.
  *
  * @since 16.3.0
  * @return array{ok:bool,judged:int,failed:int,error:string}
@@ -225,7 +226,7 @@ function sn_jev_sync() {
 		$notes[ $id ] = array( 'title' => (string) $post->post_title, 'verdict' => sn_jev_verdict_shape( $r['answers'] ), 'previous' => $prev_verdict, 'at' => time(), 'error' => '' );
 	}
 	update_option( SN_JEV_DATA_OPTION, array(
-		'synced_at'  => time(),
+		'synced_at'  => $judged > 0 || 0 === $failed ? time() : (int) ( $prev['synced_at'] ?? 0 ),
 		'model'      => SN_JEV_MODEL,
 		'notes'      => $notes,
 		'usage'      => array( 'requests' => $judged + $failed, 'input_tokens' => $tokens ),

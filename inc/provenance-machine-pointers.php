@@ -44,14 +44,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public().
+
 /**
  * The schema.org identifier node for a signed subject ('' uid → null).
  *
  * @param int $post_id Post id.
- * @return array|null PropertyValue node, or null when unsigned.
+ * @return array|null PropertyValue node, or null when unsigned or not public.
  */
 function sn_prov_machine_pointers_identifier( $post_id ) {
-	if ( '' === (string) sn_prov_subject_kind( get_post( (int) $post_id ) ) ) {
+	$post = get_post( (int) $post_id );
+	if ( ! sn_post_text_is_public( $post ) ) {
+		return null; // Only for a post that is published without a password.
+	}
+	if ( '' === (string) sn_prov_subject_kind( $post ) ) {
 		return null; // v13.69.1: not a subject — never mint a UID for something nobody opted in.
 	}
 	$uid = (string) sn_prov_note_uid( (int) $post_id );
@@ -67,14 +73,19 @@ function sn_prov_machine_pointers_identifier( $post_id ) {
 
 /**
  * Build the verification manifest for a subject, or null when there is
- * nothing honest to publish (no uid, or no anchored version yet).
+ * nothing honest to publish (no uid, no anchored version yet, or a post that is
+ * not published or has a password).
  *
  * @param int $post_id Post id.
  * @return array|null
  */
 function sn_prov_machine_pointers_manifest( $post_id ) {
 	$post_id = (int) $post_id;
-	$kind    = (string) sn_prov_subject_kind( get_post( $post_id ) );
+	$post    = get_post( $post_id );
+	if ( ! sn_post_text_is_public( $post ) ) {
+		return null; // As above.
+	}
+	$kind    = (string) sn_prov_subject_kind( $post );
 	if ( '' === $kind ) {
 		return null; // v13.69.1: not a subject — never mint a UID for something nobody opted in.
 	}

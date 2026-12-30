@@ -262,21 +262,6 @@
 					originatingButton: btn,
 				} ).then( function ( confirmed ) {
 					if ( ! confirmed ) { return; }
-					// Parse args off the data attribute so we send the exact
-					// signature the server scheduled. Falls back to [] on any
-					// parse error (matches the unschedule impl's default).
-					var args = [];
-					try {
-						var raw = btn.getAttribute( 'data-args' );
-						if ( raw ) {
-							args = JSON.parse( raw );
-							if ( ! Array.isArray( args ) ) {
-								args = [];
-							}
-						}
-					} catch ( err ) {
-						args = [];
-					}
 					btn.disabled = true;
 					btn.textContent = __( 'Unscheduling…' );
 					// Also disable the Run-now button on the same row during
@@ -284,22 +269,26 @@
 					var runBtn = tr.querySelector( '.sn-cron-run-now' );
 					if ( runBtn ) { runBtn.disabled = true; }
 
+					// Nothing left the schedule: the row stays and both buttons work again.
+					function ready() {
+						btn.disabled = false;
+						btn.textContent = __( 'Unschedule' );
+						if ( runBtn ) { runBtn.disabled = false; }
+					}
+
 					// v6.55.0: unschedule via the unschedule-cron-event ability
 					// run-path. Output shape { success, hook, args, cleared } is
 					// unchanged from the legacy route (same shared impl).
 					// v7.7.2: destructive+idempotent → DELETE via the runner (the
-					// old POST 405'd). Bracket transport carries args values as
-					// strings; non-string cron args therefore no-match (cleared:0)
-					// rather than mis-target — acceptable for the orphan-cleanup
-					// use case this button serves.
-					window.sntAbilityRun( 'unschedule-cron-event', { hook: hook, args: args } ).then( function( res ) {
-					if ( res && res.success ) {
-						if ( res.cleared > 0 ) {
-							/* translators: 1: hook name, 2: number of events cleared */
-							report( tr, sprintf( __( '%1$s unscheduled (%2$d event(s) cleared)' ), hook, res.cleared ), 'ok' );
-						} else {
-							report( tr, __( 'No matching scheduled event found: likely already gone.' ), 'info' );
-						}
+					// old POST 405'd). A DELETE carries every value as a string, so
+					// the row's signature names the event, not its args.
+					window.sntAbilityRun( 'unschedule-cron-event', { hook: hook, args_signature: tr.getAttribute( 'data-sig' ) } ).then( function( res ) {
+					if ( res && res.success && ! ( res.cleared > 0 ) ) {
+						report( tr, __( 'Nothing was removed: the schedule no longer holds this event. Reload the page to see what it holds now.' ), 'info' );
+						ready();
+					} else if ( res && res.success ) {
+						/* translators: 1: hook name, 2: number of events cleared */
+						report( tr, sprintf( __( '%1$s unscheduled (%2$d event(s) cleared)' ), hook, res.cleared ), 'ok' );
 						// The row stays long enough to read the result, with both
 						// buttons off, then fades and leaves the table.
 						tr.setAttribute( 'data-unscheduled', '' );
@@ -317,15 +306,11 @@
 					} else {
 						/* translators: %s is the error message returned by the ability */
 						report( tr, sprintf( __( 'Unschedule failed: %s' ), ( res && res.error ) || __( 'unknown error' ) ), 'err' );
-						btn.disabled = false;
-						btn.textContent = __( 'Unschedule' );
-						if ( runBtn ) { runBtn.disabled = false; }
+						ready();
 					}
 				} ).catch( function( err ) {
 					report( tr, sprintf( __( 'Unschedule failed: %s' ), err.message || err ), 'err' );
-					btn.disabled = false;
-					btn.textContent = __( 'Unschedule' );
-					if ( runBtn ) { runBtn.disabled = false; }
+					ready();
 				} );
 				} ); // close prompt.then
 			} );

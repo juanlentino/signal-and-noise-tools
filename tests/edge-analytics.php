@@ -88,7 +88,8 @@ $GLOBALS['__http']['code']     = 200;
 $GLOBALS['__http']['body']     = json_encode( array( 'data' => null, 'errors' => array( array( 'message' => 'filter is required' ) ) ) );
 ok( null === sn_edge_query( 'q', array() ), 'query: HTTP 200 WITH errors[] → null (GraphQL soft-fail)' );
 $GLOBALS['__http']['body']     = json_encode( array( 'data' => array( 'viewer' => array( 'zones' => array() ) ) ) );
-ok( null === sn_edge_query( 'q', array() ), 'query: empty zones (bad zoneTag / no access) → null' );
+$why = null;
+ok( null === sn_edge_query( 'q', array(), $why ) && '' !== (string) $why, 'query: empty zones (bad zoneTag / no access) → null, with a reason: ' . $why );
 $GLOBALS['__http']['body']     = 'not json';
 ok( null === sn_edge_query( 'q', array() ), 'query: unparseable body → null' );
 // Dormant: no config → no HTTP call at all.

@@ -5,13 +5,15 @@
  * 2026-10-24. wp_mail() reports its outcome on two core actions and nothing
  * kept it: wp_mail_failed carries a WP_Error, wp_mail_succeeded fires once
  * PHPMailer hands the message over. This keeps the last refusal (the time, the
- * error code, the message trimmed with any address taken out) and counts the
- * acceptances, in one small option with autoload off. Never the recipient,
+ * error code, the message trimmed with any address taken out), since when mail
+ * is refused with nothing accepted after it, and counts the acceptances, in one
+ * small option with autoload off. Never the recipient,
  * the subject, the body or the headers: core puts them in the error data,
  * which is never read here.
  *
  * Accepted means the mail server took the message, not that it reached an
- * inbox; the weekly security digest words it that way.
+ * inbox; the weekly security digest words it that way. The Dashboard's Needs
+ * attention list says it while mail is refused (inc/dash-attention.php).
  *
  * @package SignalNoiseTools
  */
@@ -25,16 +27,27 @@ const SN_MAIL_OUTCOME_OPTION = 'sn_mail_outcome_v1';
 /**
  * The stored outcome.
  *
- * @return array{accepted:int,since:int,last_failure:?array{at:int,code:string,message:string}}
+ * @return array{accepted:int,since:int,refused_since:int,last_failure:?array{at:int,code:string,message:string}}
  */
 function snt_mail_outcome_get() {
 	$o = get_option( SN_MAIL_OUTCOME_OPTION, array() );
-	$o = ( is_array( $o ) ? $o : array() ) + array( 'accepted' => 0, 'since' => 0, 'last_failure' => null );
+	$o = ( is_array( $o ) ? $o : array() ) + array( 'accepted' => 0, 'since' => 0, 'refused_since' => 0, 'last_failure' => null );
 	return array(
-		'accepted'     => (int) $o['accepted'],
-		'since'        => (int) $o['since'],
-		'last_failure' => is_array( $o['last_failure'] ) ? $o['last_failure'] : null,
+		'accepted'      => (int) $o['accepted'],
+		'since'         => (int) $o['since'],
+		'refused_since' => (int) $o['refused_since'],
+		'last_failure'  => is_array( $o['last_failure'] ) ? $o['last_failure'] : null,
 	);
+}
+
+/**
+ * Whether mail is refused right now: a refusal with nothing accepted after it.
+ *
+ * @return array{since:int,message:string}|null Null when the last send was accepted, or none was refused.
+ */
+function snt_mail_outcome_refused() {
+	$o = snt_mail_outcome_get();
+	return $o['refused_since'] > 0 ? array( 'since' => $o['refused_since'], 'message' => (string) ( $o['last_failure']['message'] ?? '' ) ) : null;
 }
 
 /**
@@ -69,6 +82,7 @@ function snt_mail_outcome_failed_cb( $error ) {
 		'code'    => substr( (string) preg_replace( '/[^a-z0-9_-]/i', '', (string) $error->get_error_code() ), 0, 64 ),
 		'message' => snt_mail_outcome_clean_message( $error->get_error_message() ),
 	);
+	$o['refused_since'] = $o['refused_since'] > 0 ? $o['refused_since'] : time();
 	update_option( SN_MAIL_OUTCOME_OPTION, $o, false );
 }
 add_action( 'wp_mail_failed', 'snt_mail_outcome_failed_cb', 10, 1 );
@@ -77,9 +91,10 @@ add_action( 'wp_mail_failed', 'snt_mail_outcome_failed_cb', 10, 1 );
  * wp_mail_succeeded: count it. No arguments, so the mail data never arrives.
  */
 function snt_mail_outcome_succeeded_cb() {
-	$o              = snt_mail_outcome_get();
-	$o['accepted'] += 1;
-	$o['since']     = $o['since'] > 0 ? $o['since'] : time();
+	$o                  = snt_mail_outcome_get();
+	$o['accepted']     += 1;
+	$o['since']         = $o['since'] > 0 ? $o['since'] : time();
+	$o['refused_since'] = 0;
 	update_option( SN_MAIL_OUTCOME_OPTION, $o, false );
 }
 add_action( 'wp_mail_succeeded', 'snt_mail_outcome_succeeded_cb', 10, 0 );

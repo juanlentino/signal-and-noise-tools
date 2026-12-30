@@ -75,18 +75,21 @@ function sn_handle_music_save( $post ) {
 	}
 
 	// Featured release — apply (validated above).
+	$featured_changed = false;
 	if ( defined( 'SN_MUSIC_FEATURED_OPT' ) ) {
-		if ( 'clear' === $raw_featured ) {
-			delete_option( SN_MUSIC_FEATURED_OPT );
-			$changed = true;
-		} elseif ( is_array( $featured_parsed ) && update_option( SN_MUSIC_FEATURED_OPT, $featured_parsed, false ) ) {
-			$changed = true;
-		}
+		$featured_changed = 'clear' === $raw_featured
+			? delete_option( SN_MUSIC_FEATURED_OPT )
+			: is_array( $featured_parsed ) && update_option( SN_MUSIC_FEATURED_OPT, $featured_parsed, false );
+		$changed          = $changed || $featured_changed;
 	}
 
 	// The release-notes box (inc/discography-notes.php) posts here too; it
 	// acts only when its own marker is present.
 	$notes_changed = function_exists( 'sn_discography_notes_save' ) && sn_discography_notes_save( $post );
+	// The player on /music shows the release: refresh the cached pages. Changed notes have just done it.
+	if ( $featured_changed && ! $notes_changed ) {
+		sn_cf_purge_tag( 'discography' );
+	}
 
 	if ( $changed ) {
 		sn_spotify_invalidate_token(); // creds changed → force re-auth next sync.

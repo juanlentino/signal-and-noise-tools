@@ -87,7 +87,6 @@ function snt_mr_operators() {
 		// that could send a reader back. "Never sent a reader" is the TRUE and
 		// meaningful answer for these, not a missing one.
 		'amazon'      => array( 'label' => 'Amazon',            'families' => array( 'amazon-ai' ),   'sources' => array() ),
-		'apple'       => array( 'label' => 'Apple',             'families' => array( 'apple-ai' ),    'sources' => array() ),
 		'bytedance'   => array( 'label' => 'ByteDance',         'families' => array( 'bytedance' ),   'sources' => array() ),
 		'cohere'      => array( 'label' => 'Cohere',            'families' => array( 'cohere' ),      'sources' => array() ),
 		'allen-ai'    => array( 'label' => 'Allen Institute',   'families' => array( 'allen-ai' ),    'sources' => array() ),
@@ -109,6 +108,7 @@ function snt_mr_operators() {
  */
 function snt_mr_unmapped_families() {
 	return array(
+		'apple-ai'             => 'Applebot-Extended is a name for robots.txt and never fetches, so a read under it is not Apple\'s',
 		'search'               => 'a search-engine crawler; indexing is not AI consumption, and its operator may also run an assistant under a different family',
 		'seo'                  => 'a third-party SEO tool crawling on somebody else\'s behalf, not an AI company reading for itself',
 		'feed'                 => 'a feed reader fetching syndication, which is the site working as intended',

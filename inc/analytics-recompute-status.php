@@ -89,13 +89,14 @@ function snt_ability_analytics_recompute_status() {
 		'started'   => (int) $st['started'],
 		'last_tick' => (int) $st['last_tick'],
 		'line'      => sn_analytics_recompute_line( $st ),
+		'not_read'  => sn_analytics_not_read_figure(),
 	);
 }
 
 add_action( 'wp_abilities_api_init', function () {
 	wp_register_ability( 'signal-noise/analytics-recompute-status', array(
 		'label'               => 'Analytics Recompute Status',
-		'description'         => 'The owner-run 90-day analytics history recompute as data: state (idle | running | partial | done), stalled (running but no tick within 15 minutes), done/total days, the cursor (step inside the current 7-day batch and the unit it names: a rollup family or session:<days-ago>), through, error (a partial run names the unit and why, including a fatal or timeout caught at shutdown), started, last_tick, and the status line the button shows. Read-only. Read it through sn-status{recompute}.',
+		'description'         => 'The owner-run 90-day analytics history recompute as data: state (idle | running | partial | done), stalled (running but no tick within 15 minutes), done/total days, the cursor (step inside the current 7-day batch and the unit it names: a rollup family or session:<days-ago>), through, error (a partial run names the unit and why, including a fatal or timeout caught at shutdown), started, last_tick, and the status line the button shows. `not_read` says which days of the last 90 the source did not answer for, so a low or empty day is not taken for a quiet one: page_views.days (site days, Y-m-d; what is stored for them is partial or nothing, and the summaries count it as it is), last_read (Unix time of the last good read, null before the first on record) and last_failure ({at, why}, null once a read was good); sessions.days (UTC days with no session figures, null when the stored rows could not be read) and sessions.failures ({day, at, why}). The trailing week of page views refills by itself and the nightly run reads up to 7 missing session days again; an older day of page views needs this recompute. Read-only. Read it through sn-status{recompute}.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),

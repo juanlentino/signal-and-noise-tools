@@ -4,10 +4,9 @@
  * (inc/pre-publish-gate.php), plugin v4.11.0 Task 2.
  *
  * The user-visible behaviour lives in assets/pre-publish-gate.js (a
- * PluginPrePublishPanel that lists advisory warnings). JavaScript has no
- * test harness in this project, so this suite covers the PHP enqueue
- * contract ONLY — the JS logic is kept trivial + pure and validated by
- * `node --check` + a manual-UAT checklist (see the v4.11.0 verify gate).
+ * PluginPrePublishPanel that lists advisory warnings). This suite covers the
+ * PHP enqueue contract, and runs the panel's two Jev readers under node
+ * (tests/js/pre-publish-readings.cjs).
  *
  * Asserts the admin_enqueue_scripts callback:
  *   - registers + enqueues `snt-pre-publish-gate` ONLY on post.php /
@@ -193,6 +192,14 @@ pg_true( false !== strpos( $gate_js, "getEditedPostAttribute( 'excerpt' )" ), 'e
 pg_true( false !== strpos( $gate_js, 'No excerpt set' ), 'the empty-excerpt advisory copy exists' );
 pg_true( false === strpos( $gate_js, 'lockPostSaving(' ), 'the gate NEVER calls lockPostSaving — advisory only, forever (the docblock may name it, code may not)' );
 pg_true( false === strpos( $gate_js, 'apiFetch' ), 'the gate makes zero network calls (wp.data only)' );
+
+echo "\nTest: a stored Jev reading that cannot be read is said, never passed over\n";
+$read = json_decode( (string) shell_exec( 'node ' . escapeshellarg( __DIR__ . '/js/pre-publish-readings.cjs' ) ), true );
+foreach ( array( 'collision', 'tells' ) as $which ) {
+	pg_eq( array( array(), array() ), array( $read[ $which ]['none'] ?? null, $read[ $which ]['clean'] ?? null ), "$which: no reading yet and a clean one warn of nothing" );
+	pg_eq( 1, count( (array) ( $read[ $which ]['broken'] ?? array() ) ), "$which: one that cannot be read is one warning" );
+	pg_true( false !== strpos( (string) ( $read[ $which ]['broken'][0] ?? '' ), 'Save the draft again' ), "$which: and it says what to do" );
+}
 
 echo "\nTest: 16.9.2 the tag ceiling reaches the gate from PHP\n";
 $GLOBALS['__test_caps'] = array( 'edit_posts' => true );

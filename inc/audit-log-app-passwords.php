@@ -15,8 +15,8 @@
  *   - creating, renaming and revoking a password are change rows on the
  *     account (an administrator account is high: the password signs in past 2FA).
  *
- * The day counts live in their own small option, autoload off, so the hot path
- * never rewrites the autoloaded audit blob. Never stored: the attempted
+ * The day counts are rows of their own like every count of the log
+ * (inc/audit-log-counts.php). Never stored: the attempted
  * username, any password or hash, the uuid, an IP address, core's error text.
  *
  * The two auth hooks run inside determine_current_user, where
@@ -35,7 +35,8 @@ const SN_AUDIT_APP_PW_OPTION = 'sn_audit_app_passwords_v1';
 require_once __DIR__ . '/audit-log-app-passwords-lifecycle.php'; // created, renamed, revoked: change rows.
 
 /**
- * The day counts: { 'Y-m-d' => { ok:int, failed:int, codes:{ code:int } } }.
+ * The day counts an earlier version kept in one option:
+ * { 'Y-m-d' => { ok:int, failed:int, codes:{ code:int } } }.
  *
  * @return array<string,array>
  */
@@ -46,29 +47,14 @@ function snt_audit_app_pw_days() {
 
 /**
  * Add one to today's count.
- * ponytail: read-modify-write, like the login counters; two sign-ins in the
- * same instant can drop one count. An atomic counter is the upgrade if exact
- * numbers ever matter.
  *
  * @param string $field ok or failed.
  * @param string $code  The refusal reason, for failed.
- * @return int Today's count for that code (failed), else for the field.
+ * @return bool True when it is the day's first for that code (failed), else for the field.
  */
 function snt_audit_app_pw_bump( $field, $code = '' ) {
-	$days  = snt_audit_app_pw_days();
-	$today = snt_audit_today_key();
-	$row   = isset( $days[ $today ] ) && is_array( $days[ $today ] ) ? $days[ $today ] : array();
-	$row  += array( 'ok' => 0, 'failed' => 0, 'codes' => array() );
-
-	$row[ $field ] = (int) $row[ $field ] + 1;
-	$count         = $row[ $field ];
-	if ( '' !== $code ) {
-		$row['codes'][ $code ] = (int) ( $row['codes'][ $code ] ?? 0 ) + 1;
-		$count                 = $row['codes'][ $code ];
-	}
-	$days[ $today ] = $row;
-	update_option( SN_AUDIT_APP_PW_OPTION, $days, false );
-	return $count;
+	$first = snt_audit_count_add( 'app_password_' . $field );
+	return '' === $code ? $first : snt_audit_count_add( 'app_code_' . $code );
 }
 
 /**
@@ -101,7 +87,7 @@ function snt_audit_app_pw_failed_cb( $error ) {
 	$code = '' !== $code ? $code : 'unknown';
 	snt_audit_app_pw_once(
 		static function () use ( $code ) {
-			if ( 1 === snt_audit_app_pw_bump( 'failed', $code ) ) {
+			if ( snt_audit_app_pw_bump( 'failed', $code ) ) {
 				snt_audit_record_change_impl( 'app_password_failed', $code, '', false, '' );
 			}
 		}

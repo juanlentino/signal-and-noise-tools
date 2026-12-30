@@ -228,7 +228,7 @@ function sn_jev_tells_check( $post_id, $force = false ) {
 	$hash       = md5( wp_json_encode( $paragraphs ) );
 	$prev       = json_decode( (string) get_post_meta( (int) $post_id, SN_JEV_TELLS_META, true ), true );
 	$store      = static function ( array $record ) use ( $post_id ) {
-		update_post_meta( (int) $post_id, SN_JEV_TELLS_META, wp_json_encode( $record ) );
+		update_post_meta( (int) $post_id, SN_JEV_TELLS_META, wp_slash( wp_json_encode( $record, JSON_HEX_TAG ) ) ); // slashed: core unslashes it; brackets escaped: the meta's sanitizer strips tags.
 		return $record;
 	};
 	if ( array() === $paragraphs ) {

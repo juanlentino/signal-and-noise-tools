@@ -215,7 +215,6 @@ echo "Group: PARITY, output — every twin's output_schema copies the admin's by
 $pairs_output = array(
 	array( $REMOTE_EVENTS, $ADMIN_EVENTS ),
 	array( $REMOTE_UPTIME, $ADMIN_UPTIME ),
-	array( $REMOTE_HEALTH, $ADMIN_HEALTH ),
 	array( $REMOTE_PROV, $ADMIN_PROV ),
 	array( $REMOTE_MR, $ADMIN_MR ),
 	array( $REMOTE_CRON, $ADMIN_CRON ),
@@ -249,7 +248,7 @@ ok( 'snt_ability_remote_get_deploy_status' === $GLOBALS['__abilities'][ $REMOTE_
 // itself (cells, total, families, taxonomy_absent), and runs a wrapper that
 // keeps only agent_networks and its envelope. Pinned as a strip.
 $sn_admin_an_out = $GLOBALS['__abilities'][ $ADMIN_AN ]['output_schema'];
-foreach ( array( 'cells', 'total', 'families', 'taxonomy_absent', 'unnamed' ) as $k ) {
+foreach ( array( 'cells', 'total', 'families', 'taxonomy_absent', 'unnamed', 'unnamed_note' ) as $k ) {
 	ok( isset( $sn_admin_an_out['properties'][ $k ] ), "THE STRIP PIN: get-machine-readers-crosstab declares $k" );
 	unset( $sn_admin_an_out['properties'][ $k ] );
 }
@@ -352,7 +351,6 @@ echo "Group: EXECUTE SHARING — each twin dispatches to the SAME reader as its 
 $execute_pairs = array(
 	array( $REMOTE_EVENTS, $ADMIN_EVENTS ),
 	array( $REMOTE_UPTIME, $ADMIN_UPTIME ),
-	array( $REMOTE_HEALTH, $ADMIN_HEALTH ),
 	array( $REMOTE_PROV, $ADMIN_PROV ),
 	array( $REMOTE_MR, $ADMIN_MR ),
 	array( $REMOTE_CRON, $ADMIN_CRON ),
@@ -386,6 +384,13 @@ ok( isset( $sn_admin_rss_out['properties']['data']['properties']['counts_304_sin
 unset( $sn_admin_rss_out['properties']['data']['properties']['counts_304_since'] );
 ok( $GLOBALS['__abilities'][ $REMOTE_RSS ]['output_schema'] === $sn_admin_rss_out, "$REMOTE_RSS output_schema === $ADMIN_RSS's minus counts_304_since" );
 ok( 'snt_ability_get_rss_stats' === $GLOBALS['__abilities'][ $REMOTE_RSS ]['execute_callback'] && 'snt_ability_get_rss_stats_local' === $GLOBALS['__abilities'][ $ADMIN_RSS ]['execute_callback'], "$REMOTE_RSS runs the shared callback; $ADMIN_RSS runs the local wrapper over it" );
+// 2026-12-29: get-health-scan's skipped_elsewhere (the checks other screens
+// show) is local-door only, the same strip, so the remote contract stays.
+$sn_admin_health_out = $GLOBALS['__abilities'][ $ADMIN_HEALTH ]['output_schema'];
+ok( isset( $sn_admin_health_out['properties']['skipped_elsewhere'] ) && ! isset( $GLOBALS['__abilities'][ $REMOTE_HEALTH ]['output_schema']['properties']['skipped_elsewhere'] ), 'skipped_elsewhere is local-door only: the remote contract shape does not move' );
+unset( $sn_admin_health_out['properties']['skipped_elsewhere'] );
+ok( $GLOBALS['__abilities'][ $REMOTE_HEALTH ]['output_schema'] === $sn_admin_health_out, "$REMOTE_HEALTH output_schema === $ADMIN_HEALTH's minus skipped_elsewhere" );
+ok( 'snt_ability_get_health_scan' === $GLOBALS['__abilities'][ $REMOTE_HEALTH ]['execute_callback'] && 'snt_ability_get_health_scan_local' === $GLOBALS['__abilities'][ $ADMIN_HEALTH ]['execute_callback'], "$REMOTE_HEALTH runs the shared callback; $ADMIN_HEALTH runs the local wrapper over it" );
 foreach ( $execute_pairs as $pair ) {
 	list( $remote, $admin ) = $pair;
 	ok(

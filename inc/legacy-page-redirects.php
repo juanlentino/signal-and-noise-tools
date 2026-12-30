@@ -23,8 +23,9 @@
  * (one segment or several), matched exactly, so a deeper path under a mapped
  * one is still a 404. The Spanish targets are the slugs the bilingual
  * pairing seeds for the English pages (inc/bilingual-seed.php), the same
- * pages hreflang es names. The notes have no Spanish page, so /notas/,
- * /es/notes/ and /es/notas/ go to the English /notes/ (owner, 2026-10-18).
+ * pages hreflang es names. /es/notes/ and /es/notas/ go to the Spanish list,
+ * /notas/ (2026-12-29); until that page is published they go to /notes/, and
+ * so does /notas/ itself.
  *
  * @package SignalNoiseTools
  * @since 10.12.0
@@ -53,11 +54,11 @@ function sn_legacy_page_redirect_map() {
 		'provenance/verify'   => 'verify',
 		'es'                  => 'inicio',   // the home page's hreflang es
 		'es/about'            => 'sobre-mi', // /about/'s hreflang es
-		// 2026-10-18 (owner): the notes are only in English, and a Spanish
-		// reader goes to them anyway (a browser translator covers the rest).
-		'notas'               => 'notes',
-		'es/notes'            => 'notes',
-		'es/notas'            => 'notes',
+		// /notes/'s hreflang es. The first row leads to /notes/ until the page at
+		// that address is published, and nowhere from then on.
+		'notas'               => 'notas',
+		'es/notes'            => 'notas',
+		'es/notas'            => 'notas',
 	);
 	/**
 	 * Filter the legacy-redirect map. Keys are whole paths without the outer
@@ -112,6 +113,12 @@ function sn_legacy_page_redirect_decision( $request_path, $is_404 ) {
 		return ''; // Exact paths only: a deeper path under a mapped one was never shared.
 	}
 	$target = sn_legacy_page_redirect_target( (string) $map[ $key ] );
+	if ( '' === $target && 'notas' === $map[ $key ] ) {
+		$target = sn_legacy_page_redirect_target( 'notes' ); // The Spanish list is not published yet.
+	}
+	if ( trim( (string) wp_parse_url( $target, PHP_URL_PATH ), '/' ) === $key ) {
+		return ''; // The page is at the address that was asked for: its 404 stands.
+	}
 	// 2026-10: the query rides along, so an old /provenance/verify?note=&v=
 	// link still verifies that note. Parsed and re-encoded, never raw.
 	$query = (string) wp_parse_url( $request_path, PHP_URL_QUERY );

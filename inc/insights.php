@@ -34,10 +34,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 define( 'SN_INSIGHTS_CACHE_KEY',         'sn_insights_last_scan_v2' );
 define( 'SN_INSIGHTS_CACHE_TTL',         7 * DAY_IN_SECONDS );
 define( 'SN_INSIGHTS_STATE_OPT',         'sn_insights_state' );
-// v7.0.1: ephemeral diagnostic — the code + message of the most recent scan
-// FAILURE, so the admin surface can report the REAL error instead of a blanket
-// "configure AI". Consumed by the very next admin render (Post/Redirect/Get),
-// so a short TTL is right; it is never durable state.
+// v7.0.1: the code + message of the most recent scan FAILURE, so the admin
+// surface can report the REAL error instead of a blanket "configure AI". An
+// option, kept until a fresh scan is stored.
 define( 'SN_INSIGHTS_LAST_ERROR_KEY',    'sn_insights_last_error' );
 define( 'SN_INSIGHTS_CRON_HOOK',         'sn_insights_weekly_scan' );
 define( 'SN_INSIGHTS_POST_CAP',          100 );

@@ -37,6 +37,7 @@ function snt_gsc_credential_is_configured() { return $GLOBALS['__ready_credentia
 function __( $s, $d = null ) { return $s; }
 class WP_Error { private $c; private $m; public function __construct( $c = '', $m = '' ) { $this->c = $c; $this->m = $m; } public function get_error_code() { return $this->c; } public function get_error_message() { return $this->m; } }
 function is_wp_error( $t ) { return $t instanceof WP_Error; }
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
 // The ONE producer, stubbed to observe spending — the store is NOT loaded.
 function snt_gsc_sync( $force = false ) { $GLOBALS['__producer_calls']++; return $GLOBALS['__producer_result']; }
 
@@ -74,10 +75,12 @@ snt_gsc_sync_cron();
 $s = snt_gsc_sync_last_status();
 ok( is_array( $s ) && true === $s['ok'] && ! isset( $s['code'] ), 'ran ok: ok=true, no error residue' );
 ok( 1 === $GLOBALS['__producer_calls'], 'the producer was spent exactly once' );
+ok( empty( $GLOBALS['__reported'] ), 'ran ok: the job reports no failure' );
 $GLOBALS['__producer_result'] = new WP_Error( 'snt_gsc_http_403', 'Google Search Console API has not been used in project X' );
 snt_gsc_sync_cron();
 $s = snt_gsc_sync_last_status();
 ok( is_array( $s ) && false === $s['ok'] && 'snt_gsc_http_403' === $s['code'] && false !== strpos( $s['message'], 'has not been used' ), "ran failed: Google's own words recorded, code for machines, message for the human" );
+ok( array( 'Search Console did not answer: Google Search Console API has not been used in project X' ) === ( $GLOBALS['__reported'] ?? null ), 'ran failed: the job is stored as failed, with the reason' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

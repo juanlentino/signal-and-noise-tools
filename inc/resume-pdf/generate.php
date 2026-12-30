@@ -199,6 +199,11 @@ function sn_resume_pdf_build() {
 	if ( sn_resume_pdf_is_one() ) {
 		return sn_resume_pdf_build_one( $loc );
 	}
+	if ( null === sn_jsonresume_page( 'resume' ) ) {
+		return new WP_Error( 'sn_resume_pdf_page', in_array( sn_resume_page_state( 'resume' ), array( 'hidden', 'none' ), true )
+			? '/resume is not published, or has a password, and its PDF is a public file. Publish the page, then press Generate.'
+			: 'Could not check whether /resume is public, so no file was written. Save the page, then press Generate.' );
+	}
 
 	$name   = (string) apply_filters( 'sn_resume_pdf_name', get_bloginfo( 'name' ) );
 	// The music variant's layout ("What I've Built" only when switched on).

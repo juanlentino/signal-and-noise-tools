@@ -64,6 +64,8 @@ function snt_mr_snapshot() { return $GLOBALS['__mr']; }
 function snt_mr_snapshot_total( $s ) { return is_array( $s ) ? (int) $s['total'] : null; }
 function snt_mr_snapshot_is_stale( $s ) { return is_array( $s ) && ! empty( $s['stale'] ); }
 
+function __( $s, $d = null ) { return $s; }
+require_once __DIR__ . '/../inc/search-console-coverage-keep.php';
 require_once __DIR__ . '/../inc/analytics-posts-signals.php';
 
 function note( $id, $slug, $title, $pub_days_ago, $mod_days_ago ) {
@@ -114,6 +116,9 @@ $c = row_for( 3 );
 ok( null === $c['index']['value'] && 'not inspected in the last run' === $c['index']['why'] && false === $c['flags']['not_indexed'], 'a note missing from a COMPLETE run: "not inspected", and not flagged' );
 $GLOBALS['__cov']['entries']['/notes/c'] = array( 'coverage_state' => '', 'indexed' => null, 'last_crawl_time' => '' );
 ok( null === row_for( 3 )['index']['value'] && 'Google gave no coverage state' === row_for( 3 )['index']['why'], 'indexed:null in the store stays null: Google gave no state, and that is not a guess either way' );
+$GLOBALS['__cov']['entries']['/notes/c'] = array( 'coverage_state' => 'Submitted and indexed', 'indexed' => true, 'last_crawl_time' => '', 'inspected_at' => $NOW - 9 * DAY_IN_SECONDS, 'last_error' => 'quota', 'last_error_message' => 'Quota exceeded', 'last_error_at' => $NOW );
+$c = row_for( 3 );
+ok( true === $c['index']['value'] && false !== strpos( (string) ( $c['coverage_note'] ?? '' ), 'Quota exceeded' ) && false !== strpos( (string) ( $c['coverage_note'] ?? '' ), gmdate( 'Y-m-d', $NOW - 9 * DAY_IN_SECONDS ) ) && '' === ( row_for( 1 )['coverage_note'] ?? null ), 'an answer kept from an earlier check says so, with its date and why; an answered page carries no note' );
 $GLOBALS['__cov']['entries']['/notes/c'] = array( 'error' => 'quota', 'message' => 'Quota exceeded' );
 ok( 'inspection failed' === row_for( 3 )['index']['why'], 'an inspection error is a gap, not a verdict' );
 

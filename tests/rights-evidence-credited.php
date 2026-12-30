@@ -58,7 +58,7 @@ $boot( $old, $read( array( $real( '2026-11-11', 241 ) ) ), array( 71 => $read( $
 sn_rights_evidence_run( $now );
 ok( 'openai credited crawling.train moved from 60 in 2026-10 to 241, more than 3x; the 2026-10 count was re-read from the sensor, its record carries the claimed count 2275' === ( $record()['crawling']['train_swing'] ?? null ), 'D2 a re-read count says it was re-read: ' . json_encode( $record()['crawling']['train_swing'] ?? null ) );
 $cut = $read( array_merge( re_rotator( '2026-10-12', 2215 ), array( $real( '2026-10-31', 60 ) ) ), true );
-$boot( $old, $read( array( $real( '2026-11-11', 241 ) ) ), array( 71 => $cut ) );
+$boot( $old, $read( array( $real( '2026-11-11', 241 ) ) ), array( 71 => $cut, 41 => $cut ) ); // 41: the read from October 31 on.
 sn_rights_evidence_run( $now );
 ok( 'openai claimed crawling.train moved from 2275 in 2026-10 to 241, more than 3x; no credited count for 2026-10 was kept or could be re-read, so the claimed counts are compared' === ( $record()['crawling']['train_swing'] ?? null ), 'D3 a re-read cut off inside October is not used: claimed against claimed, and the record says so: ' . json_encode( $record()['crawling']['train_swing'] ?? null ) );
 
@@ -131,6 +131,32 @@ $boot( array(), $read( array( $real( '2026-11-11', 70 ), $real( '2026-11-30', 5 
 $r = sn_rights_evidence_run( $now );
 ok( 1 === $r['composed'] && array() === sn_rights_evidence_held() && true === $record()['crawling']['complete'] && 75 === $record()['crawling']['train'], 'E6 a truncated read whose last row is after the month\'s last day composes the month as complete (E1 is the other side: a last row ON that day holds)' );
 
+// G: a read cut off inside the month goes on from its last day, in shorter windows (40 days, then 27 from 14 November, then 17 from the 24th).
+$aggs   = static fn() => array_values( array_filter( $GLOBALS['__k']['fetch'], static fn( $f ) => 'aggregate' === $f[1] ) );
+$pieces = array(
+	40 => $read( array( $real( '2026-10-31', 1000 ), $real( '2026-11-01', 10 ), $real( '2026-11-14', 3 ) ), true ),
+	27 => $read( array( $real( '2026-11-12', 900 ), $real( '2026-11-14', 20 ), $real( '2026-11-24', 4 ) ), true ),
+	17 => $read( array( $real( '2026-11-23', 800 ), $real( '2026-11-24', 40 ), $real( '2026-11-30', 5 ) ) ),
+);
+$boot( array(), array(), $pieces );
+$r = sn_rights_evidence_run( $now );
+ok( 1 === $r['composed'] && array( array( 40, 'aggregate' ), array( 27, 'aggregate' ), array( 17, 'aggregate' ) ) === $aggs() && true === $record()['crawling']['complete'], 'G1 three pieces cover the month and it composes as complete: ' . json_encode( array( $r['error'], $aggs() ) ) );
+ok( 75 === ( $record()['crawling']['train'] ?? null ), 'G2 each day is counted once, from the piece that holds all of it (10 + 20 + 40 + 5): ' . json_encode( $record()['crawling']['train'] ?? null ) );
+$boot( array(), array(), array( 27 => array( 'ok' => false, 'error' => 'http_503' ) ) + $pieces );
+$r = sn_rights_evidence_run( $now );
+ok( 0 === $r['composed'] && str_contains( $r['error'], 'http_503' ) && array( '2026-11' ) === sn_rights_evidence_held(), 'G3 a piece that fails composes nothing and gives its reason' );
+$boot( array(), array(), array( 17 => $read( array( $real( '2026-11-24', 4 ) ), true ) ) + $pieces );
+$r = sn_rights_evidence_run( $now );
+ok( 0 === $r['composed'] && 3 === count( $aggs() ) && str_contains( $r['error'], 'truncated' ), 'G4 a day too long for one read ends it: the month is held, with the reason' );
+$days = array();
+for ( $d = 1; $d <= 30; $d++ ) { $days[ sn_rights_evidence_read_days( sprintf( '2026-11-%02d', $d ), $now ) ] = $read( array( $real( sprintf( '2026-11-%02d', $d ), 1 ), $real( sprintf( '2026-11-%02d', min( 30, $d + 1 ) ), 1 ) ), true ); }
+$boot( array(), array(), $days );
+$r = sn_rights_evidence_run( $now );
+ok( 0 === $r['composed'] && 8 === count( $aggs() ), 'G5 eight pieces at most in one pass: ' . count( $aggs() ) );
+$boot( $old, $read( array( $real( '2026-11-11', 241 ) ) ), array( 71 => $read( array_merge( re_rotator( '2026-10-12', 2215 ), array( $real( '2026-10-13', 5 ) ) ), true ), 59 => $read( array( $real( '2026-10-13', 60 ), $real( '2026-11-02', 1 ) ), true ) ) );
+sn_rights_evidence_run( $now );
+ok( str_starts_with( (string) ( $record()['crawling']['train_swing'] ?? '' ), 'openai credited crawling.train moved from 60 in 2026-10 to 241' ), 'G6 the previous month is re-read in pieces too: ' . json_encode( $record()['crawling']['train_swing'] ?? null ) );
+
 // H: the swap survives an interruption, and the owner's Hold landing mid-pass.
 $two   = static fn() => $with( $held( array( $jump ) ), array( 'openai', 'anthropic' ) );
 $fresh = $read( array( $real( '2026-11-11', 70 ), re_row( 'anthropic', '2026-11-12', 30, array( 'verified_bot' => 'AI Crawler', 'network' => 'Anthropic' ) ) ) );
@@ -177,3 +203,4 @@ $r2 = sn_rights_evidence_run( $now + $W + DAY_IN_SECONDS );
 ok( 1 === $r['refused'] && 'worker' === sn_rights_evidence_hold_by( '2026-11' ) && 1 === $r2['composed'] && array( '2026-11' ) === sn_rights_evidence_held() && 1 === count( $GLOBALS['__k']['posts'] ), 'G2 a worker refusal holds as the worker: the family is recomposed, and no pass releases the hold or sends again: ' . json_encode( $r2 ) );
 
 echo "Result: $pass passed, $fail failed.\n";
+exit( $fail > 0 ? 1 : 0 );

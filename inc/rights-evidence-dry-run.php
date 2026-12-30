@@ -4,9 +4,10 @@
  * nowhere.
  *
  * sn_rights_evidence_compose_month() is the one composition the daily pass
- * and the dry run share: the aggregate once, the ledger's rights-signal
- * history once, the rights stream once per family (filtered at the sensor to
- * that family, our own ops and dev traffic left out). This file never sends:
+ * and the dry run share: the aggregate once (in pieces when the sensor cuts
+ * it, inc/rights-evidence-read.php), the ledger's rights-signal history once,
+ * the rights stream once per family (filtered at the sensor to that family,
+ * our own ops and dev traffic left out). This file never sends:
  * no POST, no option of record written. The daily pass in
  * inc/rights-evidence.php is the only caller that stores and posts.
  *
@@ -17,6 +18,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/rights-evidence-read.php'; // the month's aggregate, in pieces when one read is cut.
 
 /**
  * The sensor's taxonomy for a read: the envelope's, else the first row that
@@ -53,17 +56,6 @@ function sn_rights_evidence_read_fault( array $payload ) {
 }
 
 /**
- * How many days a read from a month's first day to now asks the sensor for.
- *
- * @param string $start YYYY-MM-DD.
- * @param int    $now   Unix time.
- * @return int
- */
-function sn_rights_evidence_read_days( $start, $now ) {
-	return min( 90, (int) ceil( ( $now - strtotime( $start . 'T00:00:00Z' ) ) / DAY_IN_SECONDS ) + 1 );
-}
-
-/**
  * Payloads for one month: every AI-training family the aggregate saw in it,
  * minus $skip, each with its credited train count and its swing
  * (inc/rights-evidence-credited.php). An aggregate read that does not cover
@@ -77,7 +69,7 @@ function sn_rights_evidence_read_days( $start, $now ) {
 function sn_rights_evidence_compose_month( array $month, $now, array $skip = array() ) {
 	$none      = array( 'error' => '', 'payloads' => array() );
 	$days      = sn_rights_evidence_read_days( $month['start'], $now );
-	$aggregate = snt_mr_fetch( $days );
+	$aggregate = sn_rights_evidence_read( $month['start'], $month['end'], $now );
 	if ( empty( $aggregate['ok'] ) ) {
 		return array( 'error' => 'sensor: ' . (string) ( $aggregate['error'] ?? 'unknown' ) ) + $none;
 	}

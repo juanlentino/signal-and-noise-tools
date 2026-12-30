@@ -141,7 +141,9 @@ function sn_jev_collision_judge( array $answers, array $corpus ) {
 /**
  * Judge one post now and store the reading on it. Returns the stored
  * record or {error}. Skips the request when the state hash is unchanged.
- * The text of a post with a password is not sent.
+ * The text of a post with a password is not sent. The record is slashed, as
+ * update_post_meta() unslashes it, and its angle brackets are escaped, as the
+ * meta's sanitizer strips tags: it reads back as it was written.
  *
  * @since 16.4.0
  */
@@ -166,12 +168,12 @@ function sn_jev_collision_check( $post_id, $force = false ) {
 	$r = sn_jev_ask( $state, sn_jev_collision_questions( $corpus ), 'collision' );
 	if ( ! $r['ok'] ) {
 		$record = array_merge( is_array( $prev ) ? $prev : array( 'rows' => array(), 'collisions' => 0, 'at' => 0, 'hash' => '' ), array( 'error' => gmdate( 'c' ) . ' ' . $r['error'] ) );
-		update_post_meta( (int) $post_id, SN_JEV_COLLISION_META, wp_json_encode( $record ) );
+		update_post_meta( (int) $post_id, SN_JEV_COLLISION_META, wp_slash( wp_json_encode( $record, JSON_HEX_TAG ) ) );
 		return $record;
 	}
 	$j      = sn_jev_collision_judge( $r['answers'], $corpus );
 	$record = array( 'rows' => $j['rows'], 'collisions' => $j['collisions'], 'against' => count( $corpus ), 'at' => time(), 'hash' => $hash, 'error' => '', 'input_tokens' => (int) ( $r['usage']['input_tokens'] ?? 0 ) );
-	update_post_meta( (int) $post_id, SN_JEV_COLLISION_META, wp_json_encode( $record ) );
+	update_post_meta( (int) $post_id, SN_JEV_COLLISION_META, wp_slash( wp_json_encode( $record, JSON_HEX_TAG ) ) );
 	return $record;
 }
 

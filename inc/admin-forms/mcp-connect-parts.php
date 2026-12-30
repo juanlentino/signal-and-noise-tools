@@ -136,6 +136,7 @@ function sn_admin_render_mcp_rw_binding() {
 		echo '<p>' . esc_html__( 'A write-door credential is bound, but it no longer matches any of your own Application Passwords: it may have been revoked, or belongs to a different user. Bind a current one.', 'signal-and-noise-tools' ) . '</p>';
 	}
 
+	sn_admin_render_mcp_retired( 'rw' );
 	if ( empty( $passwords ) ) {
 		echo '<p>' . sprintf(
 			/* translators: %s: a link to the current user's Application Passwords section. */
@@ -157,7 +158,7 @@ function sn_admin_render_mcp_rw_binding() {
 		echo '<option value="' . esc_attr( (string) $uuid ) . '"' . selected( $resting, (string) $uuid, false ) . '>' . esc_html( $label ) . '</option>';
 	}
 	echo '</select>';
-	echo '<p class="sn-field-helper">' . esc_html__( 'The same list as your profile’s Application Passwords: this only scopes one of them to the write door.', 'signal-and-noise-tools' ) . '</p>';
+	echo '<p class="sn-field-helper">' . esc_html( __( 'The same list as your profile’s Application Passwords.', 'signal-and-noise-tools' ) . ' ' . sn_admin_mcp_pick_note() ) . '</p>';
 	echo '</div>';
 
 	// Live check on #2022: Unbind sits in Save's row, still its own form
@@ -166,7 +167,7 @@ function sn_admin_render_mcp_rw_binding() {
 	echo '<div class="sn-fieldset-actions">';
 	echo '<button type="submit" class="button button-primary">' . esc_html__( 'Save write-door credential', 'signal-and-noise-tools' ) . '</button>';
 	if ( '' !== $bound_uuid ) {
-		echo ' <button type="submit" form="sn-mcp-rw-unbind" class="button button-link-delete" data-snt-confirm="' . esc_attr__( 'Unbind the write-door credential? Every write-door call is denied until you bind one again.', 'signal-and-noise-tools' ) . '" data-snt-confirm-danger="1">' . esc_html__( 'Unbind', 'signal-and-noise-tools' ) . '</button>';
+		echo ' <button type="submit" form="sn-mcp-rw-unbind" class="button button-link-delete" data-snt-confirm="' . esc_attr__( 'Unbind the write-door credential? Every write-door call is denied until you bind one again, and the REST API no longer accepts that Application Password.', 'signal-and-noise-tools' ) . '" data-snt-confirm-danger="1">' . esc_html__( 'Unbind', 'signal-and-noise-tools' ) . '</button>';
 	}
 	echo '</div>';
 	echo '</form>';

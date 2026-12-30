@@ -321,7 +321,7 @@ function snt_search_console_abilities() {
 					'indexed'            => array( 'type' => 'integer' ),
 					'not_indexed'        => array( 'type' => 'integer' ),
 					'unknown'            => array( 'type' => 'integer' ),
-					'errors'             => array( 'type' => 'integer' ),
+					'errors'             => array( 'type' => 'integer', 'description' => 'Pages Google did not answer about when last asked. One it answered before is counted here AND under its earlier answer; its entry then carries last_error, last_error_message and last_error_at beside the answer, whose own date is inspected_at.' ),
 					// v13.63.1: a PHP map with no keys serializes as [] — the schema must
 					// admit both, or the door refuses the never-synced answer itself.
 					'by_coverage_state'  => array( 'type' => array( 'object', 'array' ) ),

@@ -18,6 +18,7 @@
 
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) )       { define( 'ABSPATH', '/' ); }
+require_once __DIR__ . '/lib/revision-meta.php';
 
 // v13.109.6: the write door now hands core SLASHED data, per WP's own contract.
 // These fakes must therefore behave like core: wp_slash() on the way in,

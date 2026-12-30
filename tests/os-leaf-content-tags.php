@@ -195,6 +195,21 @@ $kit = kit_tags();
 ok( false !== strpos( $kit, 'Jev read 1 note <os-relative-time datetime="' ) && false !== strpos( $kit, '>2 hours ago</os-relative-time>: every tag on it touches its subject.' ) && false !== strpos( $kit, 'submit-label="Read tags now"' ) && false === strpos( $kit, 'tag_fit_apply' ), '16.9.0: a clean pass says so, counting the notes read, and still offers Read tags now; no apply form' );
 ok( false !== strpos( $kit, 'at most 70 now.' ) && false !== strpos( classic_tags(), 'Jev read 1 note 2 hours ago: every tag on it touches its subject.' ), 'a clean pass keeps the explainer, so the box says what it does (2026-10-12: one sentence and a button); the classic twin reads the same' );
 
+// ── The last pass was refused: both surfaces give the reason, and neither claims an all-clear with nothing read.
+$sn_fit = $GLOBALS['__options'][ SN_JEV_TAGS_OPTION ];
+$GLOBALS['__options'][ SN_JEV_TAGS_OPTION ]['last_error'] = '2026-12-28T03:00:00+00:00 HTTP 529 <busy>';
+foreach ( array( 'native' => kit_tags(), 'classic' => classic_tags() ) as $sn_where => $sn_html ) {
+	ok( false !== strpos( $sn_html, 'HTTP 529 &lt;busy&gt;' ) && false !== strpos( $sn_html, 'keeps its earlier reading, if it had one' ), "$sn_where: a refused pass is on the screen, with its reason" );
+	ok( false === strpos( $sn_html, 'touches its subject' ) && false !== strpos( $sn_html, 'Jev flagged nothing on the 1 note it has read (newest reading ' ), "$sn_where: and with nothing flagged it speaks only for the notes Jev has read" );
+}
+$GLOBALS['__options'][ SN_JEV_TAGS_OPTION ] = array( 'synced_at' => 0, 'tags' => 3, 'notes' => array(), 'usage' => array(), 'last_error' => '2026-12-28T03:00:00+00:00 HTTP 529 <busy>' );
+foreach ( array( 'native' => kit_tags(), 'classic' => classic_tags() ) as $sn_where => $sn_html ) {
+	ok( false === strpos( $sn_html, 'touches its subject' ) && false === strpos( $sn_html, 'read 0 notes' ) && false !== strpos( $sn_html, 'Jev has read no note yet.' ) && false !== strpos( $sn_html, 'HTTP 529 &lt;busy&gt;' ), "$sn_where: a first pass refused says nothing was read, and why" );
+}
+$GLOBALS['__options'][ SN_JEV_TAGS_OPTION ]['last_error'] = '';
+ok( false !== strpos( classic_tags(), 'No note carried a tag to read (last pass 2 hours ago).' ) && false === strpos( classic_tags(), 'touches its subject' ), 'a pass that found no tagged note says that' );
+$GLOBALS['__options'][ SN_JEV_TAGS_OPTION ] = $sn_fit;
+
 // ── A pass with rows: the review form with per-post Remove checkboxes (16.9.2: remove only).
 $GLOBALS['__options'][ SN_JEV_TAGS_OPTION ] = array( 'synced_at' => 1, 'tags' => 3, 'notes' => array(
 	7 => array( 'title' => 'Untagged Note', 'attached' => array( array( 'id' => 9, 'name' => 'Empty', 'score' => 0.3, 'confidence' => 0.7 ), array( 'id' => 2, 'name' => 'Jazz', 'score' => 1.8, 'confidence' => 0.9 ) ), 'missing' => array( array( 'id' => 5, 'name' => 'Blues', 'noul' => 0.9 ) ) ),

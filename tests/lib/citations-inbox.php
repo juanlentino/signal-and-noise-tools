@@ -20,14 +20,18 @@ function add_action( $hook, $call ) { $GLOBALS['hooks'][ $hook ] = $call; return
 function remove_action( $hook ) { unset( $GLOBALS['hooks'][ $hook ] ); return true; }
 class No_Answer {}
 function is_wp_error( $t ) { return $t instanceof No_Answer; }
-function sn_ssrf_host_blocked( $h ) { return false; }
+$GLOBALS['guard'] = null; // a closure that answers for the guard: true refuses the host. Without one every host passes.
+function sn_ssrf_host_blocked( $h ) { return $GLOBALS['guard'] ? ( $GLOBALS['guard'] )( $h ) : false; }
 $GLOBALS['pin'] = true;
 function sn_ssrf_pinning_available() { return $GLOBALS['pin']; }
+$GLOBALS['cleaned'] = array(); // each call of core's cleanup of old transients: true asks it to run beside a persistent object cache too.
+function delete_expired_transients( $force_db = false ) { $GLOBALS['cleaned'][] = $force_db; }
 
-// The web: address => array( status, body, Location ), or a closure that returns one. An address that is not here does not answer.
+// The web: address => array( status, body, Location ), or a closure that is given the request's arguments and returns one. An address that is not here does not answer.
 $GLOBALS['web']   = array();
 $GLOBALS['asked'] = array();
-function wp_safe_remote_get( $url, $args = array() ) { $GLOBALS['asked'][] = $url; $page = $GLOBALS['web'][ $url ] ?? new No_Answer(); return $page instanceof Closure ? $page() : $page; }
+$GLOBALS['limits'] = array(); // the seconds each request may take.
+function wp_safe_remote_get( $url, $args = array() ) { $GLOBALS['asked'][] = $url; $GLOBALS['limits'][] = $args['timeout']; $page = $GLOBALS['web'][ $url ] ?? new No_Answer(); return $page instanceof Closure ? $page( $args ) : $page; }
 function wp_remote_retrieve_response_code( $r ) { return $r[0] ?? 0; }
 function wp_remote_retrieve_body( $r ) { return $r[1] ?? ''; }
 function wp_remote_retrieve_header( $r, $h ) { return $r[2] ?? ''; }
@@ -46,8 +50,11 @@ class Inbox_WPDB extends wpdb {
 		$this->db->exec( "CREATE TABLE wp_sn_citations ( id INTEGER PRIMARY KEY, pair_hash TEXT UNIQUE, source_url TEXT DEFAULT '', target_url TEXT DEFAULT '', target_post_id INT DEFAULT 0, source_title TEXT DEFAULT '', tier TEXT DEFAULT 'unverified', first_seen_gmt TEXT, last_checked_gmt TEXT DEFAULT NULL, last_status INT DEFAULT 0, approved INT DEFAULT 0, approved_tier TEXT DEFAULT '', failed_checks INT DEFAULT NULL )" );
 	}
 	public function prepare( $sql, ...$args ) { return preg_replace_callback( '/%[sd]/', function ( $m ) use ( &$args ) { $v = array_shift( $args ); return '%d' === $m[0] ? (int) $v : $this->db->quote( (string) $v ); }, $sql ); }
-	// Every write is timed by the database's clock: its cutoffs, as SQLite writes them.
-	private function run( $sql ) { return $this->db->query( preg_replace( '/\( UTC_TIMESTAMP\(\) - INTERVAL (\d+) DAY \)/', "datetime( 'now', '-$1 days' )", $sql ) ); }
+	// Every write is timed by the database's clock: its cutoffs, as SQLite writes them. So is a DELETE of the first row in an order.
+	private function run( $sql ) {
+		$sql = preg_replace( '/\( UTC_TIMESTAMP\(\) - INTERVAL (\d+) (DAY|HOUR) \)/', "datetime( 'now', '-$1 $2' )", $sql );
+		return $this->db->query( preg_replace( '/^DELETE FROM (\w+)\s+(WHERE .*ORDER BY .* LIMIT \d+)$/s', 'DELETE FROM $1 WHERE id IN ( SELECT id FROM $1 $2 )', $sql ) );
+	}
 	public function query( $sql ) { return $this->run( $sql )->rowCount(); }
 	public function get_var( $sql ) {
 		if ( '//' !== $this->silent && preg_match( $this->silent, $sql ) ) { return null; }
@@ -62,7 +69,11 @@ class Inbox_WPDB extends wpdb {
 		return false === $v ? null : $v;
 	}
 	public function get_results( $sql ) { return $this->run( $sql )->fetchAll( PDO::FETCH_OBJ ); }
-	public function insert( $table, $row ) { return $this->run( "INSERT INTO $table (" . implode( ',', array_keys( $row ) ) . ') VALUES (' . implode( ',', array_map( fn( $v ) => $this->db->quote( (string) $v ), $row ) ) . ')' )->rowCount(); }
+	public function insert( $table, $row ) {
+		try {
+			return $this->run( "INSERT INTO $table (" . implode( ',', array_keys( $row ) ) . ') VALUES (' . implode( ',', array_map( fn( $v ) => $this->db->quote( (string) $v ), $row ) ) . ')' )->rowCount();
+		} catch ( PDOException $e ) { return false; } // the pair is there already.
+	}
 	public function update( $table, $data, $where ) {
 		$title = (string) ( $data['source_title'] ?? '' );
 		if ( ! mb_check_encoding( $title, 'UTF-8' ) || mb_strlen( $title, 'UTF-8' ) > 255 || ( $this->refuse && ( $this->refuse )( $data ) ) ) { return false; }
@@ -75,12 +86,18 @@ class Inbox_WPDB extends wpdb {
 require_once __DIR__ . '/wp-html-api.php'; // core's real HTML API: titles and links are read through it.
 require __DIR__ . '/../../inc/citations-core.php';
 require __DIR__ . '/../../inc/citations-store.php';
-require __DIR__ . '/../../inc/citations-verify.php';
+$verify = __DIR__ . '/../../inc/citations-verify.php';
+if ( ! isset( $GLOBALS['clock'] ) ) {
+	require $verify;
+} else { // a suite about time sets its own clock first: the same file, reading that one, so no test has to wait.
+	eval( '?>' . str_replace( 'microtime( true )', "\$GLOBALS['clock']", (string) file_get_contents( $verify ), $clock_reads ) );
+	ok( $clock_reads > 2, 'the check reads the time of this suite' );
+}
 
 const NOTE = 'https://site.example/notes/x';
 const LINK = '<a href="https://site.example/notes/x/">cited</a><link rel="me" href="#">';
 /** An empty inbox and an empty web. */
-function fresh() { $GLOBALS['wpdb'] = new Inbox_WPDB(); $GLOBALS['web'] = array(); $GLOBALS['asked'] = array(); $GLOBALS['pin'] = true; }
+function fresh() { $GLOBALS['wpdb'] = new Inbox_WPDB(); $GLOBALS['web'] = array(); $GLOBALS['asked'] = array(); $GLOBALS['limits'] = array(); $GLOBALS['pin'] = true; $GLOBALS['guard'] = null; }
 /** One stored claim. $days ago it came in; $checked days ago it was last read, null for never. */
 function claim( $name, $days, $checked, $more = array() ) {
 	$row = $more + array( 'pair_hash' => $name, 'source_url' => "https://$name.example/p", 'target_url' => NOTE, 'first_seen_gmt' => gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ) );

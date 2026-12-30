@@ -103,6 +103,7 @@ ok( $r['applied'] && array( 'post_excerpt' => $fields['excerpt'] ) + $before == 
 echo "\nGroup: restore_revision\n";
 $back = array( 'post_title' => 'The title before', 'post_content' => str_replace( $text, 'The sentence as it was before.', $body ), 'post_excerpt' => 'The excerpt before.' );
 snt_door_post( 9, '', array( 'post_type' => 'revision', 'post_status' => 'inherit', 'post_parent' => 7 ) + $back );
+update_metadata( 'post', 9, SNT_SN_APPLY_STAGED_NOTE, array( 'whole' => true ) ); // A way back: it restores all three.
 foreach ( array( 'whose time passed five minutes ago' => -300, 'due in half a minute' => 30, 'for next month' => 30 * DAY_IN_SECONDS ) as $when => $seconds ) {
 	$GLOBALS['db']['meta'] = $GLOBALS['transients'] = array();
 	$before = scheduled( $seconds );

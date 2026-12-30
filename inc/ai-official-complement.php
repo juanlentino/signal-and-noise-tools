@@ -93,3 +93,20 @@ function snt_ai_markdown_feed_link() {
 		esc_url( get_feed_link( 'markdown' ) )
 	);
 }
+
+/**
+ * Content Translation's editor button writes the translation over the text on
+ * screen. A note's text is the signed original, and its Spanish version is a
+ * post of its own (inc/note-es-translate.php), so the button's script is left
+ * out of the editor of an English note or page. A Spanish page and every other
+ * type keep it, and the feature itself stays on: the same ability translates
+ * the notes.
+ */
+function snt_ai_no_translate_button_on_originals() {
+	$post = get_post();
+	if ( ! $post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) || ( function_exists( 'sn_lang_en_counterpart' ) && sn_lang_en_counterpart( (int) $post->ID ) ) ) {
+		return;
+	}
+	snt_ai_unhook_official( 'admin_enqueue_scripts', 'WordPress\\AI\\Experiments\\Content_Translation\\Content_Translation', 'enqueue_assets' );
+}
+add_action( 'admin_enqueue_scripts', 'snt_ai_no_translate_button_on_originals', 1 ); // Before the AI plugin's own (10).

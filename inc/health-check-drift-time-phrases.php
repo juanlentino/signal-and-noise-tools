@@ -140,7 +140,7 @@ function sn_health_check_drift_time_phrases() {
 		 LIMIT 500",
 		ARRAY_A
 	);
-	if ( ! is_array( $rows ) ) {
+	if ( ! is_array( $rows ) || '' !== (string) ( $wpdb->last_error ?? '' ) ) {
 		return sn_health_pack_check( $label, array(), $fix_hint, 'The post query failed, so nothing was scanned. The check retries on the next scan.' );
 	}
 

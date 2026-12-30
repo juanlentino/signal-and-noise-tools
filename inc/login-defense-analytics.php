@@ -269,12 +269,18 @@ function sn_login_defense_render_body() {
 		$ctry_e = sn_edge_top_dim( 'atk_country', $from_d, $to_d, 1 );
 		// D5 §2: routes through snt_an_panel_open()/close() — picks up sn-an-postbox.
 		snt_an_panel_open( __( 'Door-knock pressure (CF edge)', 'signal-and-noise-tools' ) );
-		echo '<p>' . esc_html( number_format_i18n( $total ) ) . ' '
-			. esc_html__( 'hits on /wp-login.php + /xmlrpc.php', 'signal-and-noise-tools' );
-		if ( ! empty( $ctry_e[0]['value'] ) ) {
-			echo ' &middot; ' . esc_html__( 'top country', 'signal-and-noise-tools' ) . ' ' . esc_html( (string) $ctry_e[0]['value'] );
+		$not_read = function_exists( 'sn_edge_not_read' ) ? sn_edge_not_read( 'doors', $from_d, $to_d ) : '';
+		if ( $total > 0 || '' === $not_read ) { // a 0 with a day not read is not a count.
+			echo '<p>' . esc_html( number_format_i18n( $total ) ) . ' '
+				. esc_html__( 'hits on /wp-login.php + /xmlrpc.php', 'signal-and-noise-tools' );
+			if ( ! empty( $ctry_e[0]['value'] ) ) {
+				echo ' &middot; ' . esc_html__( 'top country', 'signal-and-noise-tools' ) . ' ' . esc_html( (string) $ctry_e[0]['value'] );
+			}
+			echo '</p>';
 		}
-		echo '</p>';
+		if ( '' !== $not_read ) {
+			echo '<p>' . esc_html( $not_read ) . '</p>';
+		}
 		echo '<p><a href="' . esc_url( snt_analytics_page_url( array( 'sn_view' => 'edge' ) ) ) . '">'
 			. esc_html__( 'Full breakdown in Traffic & edge', 'signal-and-noise-tools' ) . ' &rarr;</a></p>';
 		snt_an_panel_close();

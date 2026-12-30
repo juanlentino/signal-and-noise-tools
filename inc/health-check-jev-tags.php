@@ -68,5 +68,5 @@ function sn_health_check_jev_tags() {
 		return sn_health_pack_check( $label, array(), $hint, 'A key is stored but the first tag-fit pass has not run yet.' );
 	}
 	$j = sn_health_jev_tags_judge( $data['notes'] ?? array() );
-	return sn_health_pack_check( $label, $j['findings'], $hint, null );
+	return sn_health_pack_check( $label, $j['findings'], $hint, sn_jev_tags_unread_words( $data ) ?: null );
 }

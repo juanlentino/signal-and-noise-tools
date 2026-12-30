@@ -105,7 +105,7 @@ function snt_ability_get_analytics_sources( $input ) {
 		return $a;
 	}
 	list( $win, $class, $limit ) = $a;
-	$raw  = sn_analytics_relabel_rows( sn_analytics_top_sources( $win['from'], $win['to'], $class, SNT_METRICS_WIDE ), 'value', 'sn_analytics_label_source' );
+	$raw  = sn_analytics_relabel_rows( sn_analytics_top_sources( $win['from'], $win['to'], $class, SNT_METRICS_WIDE ), 'value', 'sn_analytics_label_stored_source' );
 	$rows = null === $raw ? null : array_map(
 		static fn( $r ) => array( 'value' => (string) $r['value'], 'category' => sn_analytics_source_category_of_label( (string) $r['value'] ), 'views' => (int) $r['views'], 'visits' => (int) $r['visits'] ),
 		(array) $raw

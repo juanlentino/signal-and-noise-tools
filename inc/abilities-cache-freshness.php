@@ -68,9 +68,13 @@ add_action( 'wp_abilities_api_init', function() {
 					'type'        => 'object',
 					'description' => 'probes / stale / escalated over POST-SAVE probes only. Manual purges never write here, so pressing Purge cannot move them. READ `retired` FIRST: true means a save now purges the theme\'s cache tag and no probe runs, so these counts are the old per-URL path\'s history, last written at `last_run` (2026-10-05).',
 				),
+				'refused'   => array(
+					'type'        => array( 'object', 'null' ),
+					'description' => 'The last page refresh Cloudflare refused or did not answer, retries included, that no later call has covered: time, iso, http (0 = no answer), what (tags, everything, or how many addresses) and attempts. The pages it was for can still be served from an older copy until it is refreshed again or the copy runs out. Null when none is waiting. A refresh still being retried is a purges row with no confirmation, not this.',
+				),
 				'purges'    => array(
 					'type'        => 'object',
-					'description' => '20.7.0: the purge ledger. last_7_days and by_trigger (a floor when last_7_days_is_floor: the 50-row ring filled inside the week) (manual, update, rollover, styles, save, related, site-editor (a menu, template, template part or synced pattern save), schedule (a scheduled block opened or closed), probe (a stale post-save probe escalating), cron:<hook>), by_scope (the same rows split by what they emptied: save:tag empties every tagged page, save:note purges only the tag of one note and the list tag because the save changed nothing another page lists; related:note purges the tags of the notes whose related list a rebuild changed, related:tag the whole tag when over 100 changed or the theme has no per-note tags; site-editor:tag, schedule:tag and probe:tag empty every tagged page and keep images, styles and scripts, probe:zone is the zone purge a probe falls back to when Cloudflare refuses the tag call, update:invalidate and rollover:invalidate mark the whole zone stale instead of deleting it, so each page refreshes on its next request and the old copy serves meanwhile), redis_flushes_7d (purges that emptied the whole object cache), whether Breeze\'s own update purge is hooked (should read removed; Breeze is deactivated, and the breeze_active health check goes red if it returns) and whether its nightly purge is scheduled (should read off), and the last 20 rows, each with trigger, scope when it has one, redis, pages, edge and the Cloudways answer ("retired: Varnish is off for this app" since 2026-10-13; the app purge was removed 2026-10-14, and older rows keep the words they were written with). A note save writes a save row and, when the related-notes rebuild it schedules changes a related list, a related row after it, so a busy week of edits fills the 50-row ring before the week ends: last_7_days_is_floor reading true is then expected, not a fault, and the counts are floors. A healthy week has zero redis flushes outside manual.',
+					'description' => '20.7.0: the purge ledger. last_7_days and by_trigger (a floor when last_7_days_is_floor: the 50-row ring filled inside the week) (manual, update, rollover, styles, save, related, site-editor (a menu, template, template part or synced pattern save), schedule (a scheduled block opened or closed), probe (a stale post-save probe escalating), provenance (a signature or a Bitcoin confirmation arrived), zenodo (a DOI was issued), discography (a sync changed the credits on /music, or the featured release changed), discography_notes (its release notes changed), cron:<hook>), by_scope (the same rows split by what they emptied: save:tag empties every tagged page, save:note purges only the tag of one note and the list tag because the save changed nothing another page lists; related:note purges the tags of the notes whose related list a rebuild changed, related:tag the whole tag when over 100 changed or the theme has no per-note tags; provenance:note and zenodo:note purge only the page whose record changed; site-editor:tag, schedule:tag and probe:tag empty every tagged page and keep images, styles and scripts, probe:zone is the zone purge a probe falls back to when Cloudflare refuses the tag call, update:invalidate and rollover:invalidate mark the whole zone stale instead of deleting it, so each page refreshes on its next request and the old copy serves meanwhile), redis_flushes_7d (purges that emptied the whole object cache), whether Breeze\'s own update purge is hooked (should read removed; Breeze is deactivated, and the breeze_active health check goes red if it returns) and whether its nightly purge is scheduled (should read off), and the last 20 rows, each with trigger, scope when it has one, redis, pages, edge and the Cloudways answer ("retired: Varnish is off for this app" since 2026-10-13; the app purge was removed 2026-10-14, and older rows keep the words they were written with). A note save writes a save row and, when the related-notes rebuild it schedules changes a related list, a related row after it, so a busy week of edits fills the 50-row ring before the week ends: last_7_days_is_floor reading true is then expected, not a fault, and the counts are floors. A healthy week has zero redis flushes outside manual.',
 				),
 			),
 		),
@@ -86,6 +90,22 @@ add_action( 'wp_abilities_api_init', function() {
 		),
 	) );
 } );
+
+/**
+ * The refresh that did not go out, from the record the alerts read.
+ *
+ * @return array{time:int,iso:string,http:int,what:string,attempts:int}|null
+ */
+function snt_cache_freshness_refused() {
+	$f = function_exists( 'sn_cf_purge_failure' ) ? sn_cf_purge_failure() : null;
+	return is_array( $f ) ? array(
+		'time'     => (int) $f['time'],
+		'iso'      => gmdate( 'c', (int) $f['time'] ),
+		'http'     => (int) ( $f['http'] ?? 0 ),
+		'what'     => (string) ( $f['what'] ?? '' ),
+		'attempts' => (int) ( $f['attempts'] ?? 0 ),
+	) : null;
+}
 
 /**
  * Ability execute callback: signal-noise/cache-freshness.
@@ -111,6 +131,7 @@ function snt_ability_cache_freshness( $input ) {
 			'phrase'    => '',
 			'post_save' => array_merge( array( 'probes' => 0, 'stale' => 0, 'escalated' => 0 ), function_exists( 'snt_cf_probe_status' ) ? snt_cf_probe_status() : array() ),
 			'probe_scope' => 'permalink',
+			'refused'   => snt_cache_freshness_refused(),
 			'purges'    => function_exists( 'snt_purge_ledger_summary' ) ? snt_purge_ledger_summary() : array(),
 		);
 	}
@@ -138,6 +159,7 @@ function snt_ability_cache_freshness( $input ) {
 			'stale'     => (int) ( $sum['stale'] ?? 0 ),
 			'escalated' => (int) ( $sum['escalated'] ?? 0 ),
 		) + ( function_exists( 'snt_cf_probe_status' ) ? snt_cf_probe_status() : array() ),
+		'refused'   => snt_cache_freshness_refused(),
 		'purges'    => function_exists( 'snt_purge_ledger_summary' ) ? snt_purge_ledger_summary() : array(),
 	);
 }

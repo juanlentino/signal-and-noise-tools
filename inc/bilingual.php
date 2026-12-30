@@ -7,7 +7,10 @@
  * naming the English Page it translates. That row is the whole model: it marks
  * the page Spanish and pairs it. Everything else (hreflang, <html lang>,
  * og:locale, the EN/ES toggle, the template, the English fallback) is read off
- * it by the helpers here. No rewrite rules, no cookies, no plugin.
+ * it by the helpers here. No cookies, no plugin.
+ *
+ * The notes in Spanish are a post type of their own at /notas/<slug>/, paired
+ * by the same row (note-es.php).
  *
  * The parts files: bilingual-head.php (hreflang, lang, locale), bilingual-
  * render.php (template + English fallback), bilingual-links.php (links stay in
@@ -26,57 +29,65 @@ const SN_LANG_PAIR_META = '_sn_en_counterpart';
 add_action( 'init', 'sn_lang_register_meta' );
 
 /**
- * The pairing row, Pages only, editable in the block editor sidebar.
+ * The pairing row, on Pages (editable in the block editor sidebar) and on the
+ * notes in Spanish, where only the translation sets it.
  */
 function sn_lang_register_meta() {
-	register_post_meta(
-		'page',
-		SN_LANG_PAIR_META,
-		array(
-			'type'              => 'integer',
-			'single'            => true,
-			'default'           => 0,
-			'show_in_rest'      => true,
-			'sanitize_callback' => 'absint',
-			'auth_callback'     => function ( $allowed, $meta_key, $object_id ) {
-				return current_user_can( 'edit_post', $object_id );
-			},
-		)
-	);
+	foreach ( array( 'page', SN_NOTE_ES_TYPE ) as $type ) {
+		register_post_meta(
+			$type,
+			SN_LANG_PAIR_META,
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'default'           => 0,
+				'show_in_rest'      => true,
+				'sanitize_callback' => 'absint',
+				'auth_callback'     => function ( $allowed, $meta_key, $object_id ) use ( $type ) {
+					return SN_NOTE_ES_TYPE !== $type && current_user_can( 'edit_post', $object_id );
+				},
+			)
+		);
+	}
 }
 
 /**
- * The English Page a Spanish Page translates, or 0 when $page_id is not a
- * Spanish page (no row, or the row names something that is not a page).
+ * The English Page a Spanish Page translates, or the English note a Spanish
+ * note does. 0 when $page_id is neither (no row, or the row names something of
+ * another type: a page pairs with a page, a note with a note).
  *
- * @param int $page_id A Page id.
- * @return int English Page id, or 0.
+ * @param int $page_id A Page or Spanish note id.
+ * @return int English Page or note id, or 0.
  */
 function sn_lang_en_counterpart( $page_id ) {
 	$page_id = (int) $page_id;
 	if ( $page_id < 1 ) {
 		return 0;
 	}
-	$en = (int) get_post_meta( $page_id, SN_LANG_PAIR_META, true );
-	if ( $en < 1 || $en === $page_id || 'page' !== get_post_type( $en ) ) {
+	$en   = (int) get_post_meta( $page_id, SN_LANG_PAIR_META, true );
+	$type = SN_NOTE_ES_TYPE === get_post_type( $page_id ) ? 'post' : 'page';
+	if ( $en < 1 || $en === $page_id || $type !== get_post_type( $en ) ) {
 		return 0;
 	}
 	return $en;
 }
 
 /**
- * The PUBLISHED Spanish Page that translates an English Page, or 0. A draft
- * translation is not a counterpart: the toggle and hreflang must never point
- * a reader at a page they cannot open.
+ * The PUBLISHED Spanish Page or note that translates an English one, or 0. A
+ * draft translation is not a counterpart: the toggle and hreflang must never
+ * point a reader at a page they cannot open.
  *
- * @param int $en_id English Page id.
- * @return int Spanish Page id, or 0.
+ * @param int $en_id English Page or note id.
+ * @return int Spanish Page or note id, or 0.
  */
 function sn_lang_es_counterpart( $en_id ) {
 	static $memo = array();
 	$en_id = (int) $en_id;
 	if ( $en_id < 1 ) {
 		return 0;
+	}
+	if ( 'post' === get_post_type( $en_id ) ) {
+		return sn_note_es_for( $en_id );
 	}
 	if ( ! array_key_exists( $en_id, $memo ) ) {
 		$ids            = get_posts(
@@ -97,8 +108,18 @@ function sn_lang_es_counterpart( $en_id ) {
 }
 
 /**
- * The language of the page being viewed: 'es' on a Spanish page and on a "not
- * found" under one, else 'en'.
+ * Is this post written in Spanish? A paired Page, or any note in Spanish.
+ *
+ * @param int $post_id Any post id.
+ * @return bool
+ */
+function sn_lang_is_spanish_post( $post_id ) {
+	return SN_NOTE_ES_TYPE === get_post_type( $post_id ) || sn_lang_en_counterpart( $post_id ) > 0;
+}
+
+/**
+ * The language of the page being viewed: 'es' on a Spanish page, on a Spanish
+ * note and on a "not found" under one, else 'en'.
  *
  * @return string
  */
@@ -107,10 +128,10 @@ function sn_lang_current() {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only its first part is read, and only compared.
 		return sn_lang_path_is_spanish( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '' ) ? 'es' : 'en';
 	}
-	if ( ! is_singular( 'page' ) ) {
+	if ( ! is_singular( array( 'page', SN_NOTE_ES_TYPE ) ) ) {
 		return 'en';
 	}
-	return sn_lang_en_counterpart( get_queried_object_id() ) ? 'es' : 'en';
+	return sn_lang_is_spanish_post( get_queried_object_id() ) ? 'es' : 'en';
 }
 
 /**
@@ -150,7 +171,7 @@ function sn_lang_page_url( $page_id ) {
  * @return array{en?:string,es?:string}
  */
 function sn_lang_pair_urls() {
-	if ( ! is_singular( 'page' ) ) {
+	if ( ! is_singular( array( 'page', 'post', SN_NOTE_ES_TYPE ) ) ) {
 		return array();
 	}
 	$id = (int) get_queried_object_id();
@@ -173,6 +194,7 @@ function sn_lang_pair_urls() {
 	);
 }
 
+require_once __DIR__ . '/note-es.php';
 require_once __DIR__ . '/bilingual-head.php';
 require_once __DIR__ . '/bilingual-render.php';
 require_once __DIR__ . '/bilingual-links.php';

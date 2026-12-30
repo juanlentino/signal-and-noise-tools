@@ -38,6 +38,9 @@ class WP_Error {
 	public function __construct( private array $codes ) {}
 	public function get_error_codes() { return $this->codes; }
 }
+require __DIR__ . '/lib/audit-counts-db.php';
+$GLOBALS['wpdb'] = new Audit_Counts_DB();
+$GLOBALS['wpdb']->store = 'options';
 require __DIR__ . '/../inc/audit-log.php';
 require __DIR__ . '/../inc/security-digest.php';
 require __DIR__ . '/../inc/login-auth-outcomes.php';
@@ -74,7 +77,7 @@ do_action( 'two_factor_user_revalidated', $user, new stdClass() );
 do_action( 'two_factor_webauthn_authentication_failed', $user, new Exception( 'private credential details' ) );
 check( count( snt_audit_get_events()['login_success'] ) === $before, 'abandoned MFA, revalidation and rejected assertions do not create login records' );
 check( count( $GLOBALS['outcomes'] ) === $observed_before, 'abandoned MFA and revalidation do not emit a successful outcome' );
-check( empty( snt_audit_get_blob()['counters'] ), 'provider failure hook does not duplicate the subsequent core failure event' );
+check( array() === snt_audit_count_days(), 'provider failure hook does not duplicate the subsequent core failure event' );
 do_action( 'wp_login', 'invalid', null );
 do_action( 'two_factor_user_authenticated', null );
 check( count( snt_audit_get_events()['login_success'] ) === $before, 'invalid user callbacks are ignored' );
@@ -90,11 +93,12 @@ check( $row['unique_ips_count'] === 1, 'MFA subsets do not duplicate unique-IP o
 $summary = snt_audit_get_summary_impl();
 check( $summary['last_24h']['all_total'] === 6 && $summary['last_24h']['failed_total'] === 6, 'summary does not add subsets to failure totals' );
 check( $summary['last_7d_vs_prior']['current'] === 6, 'trend does not double count MFA errors' );
-$encoded = json_encode( array( snt_audit_get_blob(), snt_audit_get_events() ) );
+$encoded = json_encode( $GLOBALS['options'] );
 check( ! str_contains( $encoded, '192.0.2.1' ) && ! str_contains( $encoded, 'private credential details' ), 'raw IP and provider error details are not persisted' );
 $digest = snt_security_digest_collect();
 check( $digest['audit']['mfa_7d']['mfa_failed'] === 2 && $digest['audit']['failed_7d'] === 6, 'digest collects breakdown and unchanged total' );
 check( str_contains( snt_security_digest_compose( $digest ), '2 rejected, 1 rate-limited, 1 other' ), 'digest renders MFA categories' );
+foreach ( array_keys( snt_audit_count_rows() ) as $name ) { unset( $GLOBALS['options'][ $name ] ); }
 $blob = snt_audit_get_blob();
 $today = snt_audit_today_key();
 $blob['counters'][$today] = array( 'login_failed' => 9 );
@@ -104,6 +108,7 @@ check( $row['login_failed'] === 9 && $row['mfa_failed'] === 0, 'historical failu
 do_action( 'wp_login_failed', 'owner', new WP_Error( array( 'two_factor_invalid' ) ) );
 $row = snt_audit_get_counters_impl( 1 )[0];
 check( $row['login_failed'] === 10 && $row['mfa_failed'] === 1, 'new MFA failure safely extends a legacy bucket' );
+foreach ( array_keys( snt_audit_count_rows() ) as $name ) { unset( $GLOBALS['options'][ $name ] ); }
 $blob = snt_audit_get_blob();
 foreach ( array( 0 => 1, 6 => 2, 7 => 4, 13 => 8, 14 => 16 ) as $ago => $count ) {
 	$blob['counters'][ gmdate( 'Y-m-d', strtotime( $today ) - $ago * DAY_IN_SECONDS ) ] = array( 'login_failed' => $count );

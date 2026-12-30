@@ -110,7 +110,7 @@ $GLOBALS['wpdb']->insert_fails = false;
 // ── the unverified cap: a flood cannot grow the table without bound ────────
 reset_db();
 $GLOBALS['wpdb']->count = SN_CIT_UNVERIFIED_CAP;
-ok( sn_cit_record( 'https://example.com/flood', 'https://juanlentino.com/notes/x/', 42 ) === 'capped', 'at the unverified cap a NEW claim is refused as capped' );
+ok( sn_cit_record( 'https://example.com/flood', 'https://juanlentino.com/notes/x/', 42 ) === 'capped', 'at the unverified cap, when no claim gives up its place, a NEW claim is refused as capped' );
 ok( count( $GLOBALS['wpdb']->inserts ) === 0, '...and nothing is inserted' );
 $GLOBALS['wpdb']->var = 7;
 ok( sn_cit_record( 'https://example.com/post', 'https://juanlentino.com/notes/x/', 42 ) === 'exists', '...while a re-ping of a known pair still answers exists' );

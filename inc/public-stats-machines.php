@@ -20,6 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/public-stats-who.php'; // who the machines are, as rows, in the shared words.
+require_once __DIR__ . '/public-stats-days.php'; // how many days the views cover.
 
 /**
  * Humans and machines, the third column. '' when no snapshot of this window.
@@ -40,7 +41,7 @@ function sn_public_stats_machines_html( $data ) {
 	$max     = max( 1, $views, $readers );
 	$out     = '<section class="sn-public-stats__col sn-public-stats__machines"><h2>' . esc_html__( 'Humans and machines', 'signal-and-noise-tools' ) . '</h2>'
 		. sn_public_stats_bars_html( array(
-			array( 'label' => __( 'Presumed human views', 'signal-and-noise-tools' ), 'text' => number_format_i18n( $views ), 'pct' => 100 * $views / $max ),
+			array( 'label' => __( 'Presumed human views', 'signal-and-noise-tools' ) . sn_public_stats_coverage_note( $data, 'views_days' ), 'text' => number_format_i18n( $views ), 'pct' => 100 * $views / $max ),
 			array( 'label' => null === $own ? __( 'Machine reads', 'signal-and-noise-tools' ) : __( 'Machine readers', 'signal-and-noise-tools' ), 'text' => number_format_i18n( $readers ), 'pct' => 100 * $readers / $max ),
 		) )
 		. sn_public_stats_automated_html( $data['likely_automated'] ?? null );

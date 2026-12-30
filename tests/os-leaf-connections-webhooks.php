@@ -11,6 +11,7 @@
  * Run: php tests/os-leaf-connections-webhooks.php
  */
 require_once __DIR__ . '/lib/os-leaf-harness.php';
+require_once __DIR__ . '/lib/whole-forms.php';
 
 // The classic readers load whole under the harness; these are the writes they reference at run time only.
 if ( ! function_exists( 'update_option' ) ) { function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; } }
@@ -87,9 +88,25 @@ ok( 1 === preg_match( '/\.snt-app \.snt-form--stack \{\s*display: grid;\s*gap: 1
 ok( false !== strpos( $kit, '<os-field-row label="Signing secret"><os-code copy>' ) && false === strpos( $kit, 'snt-field-static' ), '#1600: the reveal-once secret is an os-field-row around the copyable os-code, the hint its sibling paragraph; no hand-rolled .snt-field-static div' );
 ok( false !== strpos( $kit, 'heading="Alpha flow"' ) && false !== strpos( $kit, 'heading="Beta flow"' ), 'each webhook is a section headed by its name' );
 ok( false !== strpos( $kit, '<os-code>wh_alpha</os-code>: created ' . gmdate( 'Y-m-d', 1756684800 ) ), 'the id and creation date are shown' );
-ok( false !== strpos( $kit, '<os-text-field name="url" type="url" value="https://hooks.example.test/alpha"' ), 'the endpoint URL is a kit url field carrying the current URL' );
+// A native form sends what FormData reads: light-DOM inputs with a name. A kit
+// field keeps its input in its shadow root, so one inside a native form is
+// painted, typed into and never sent.
+preg_match_all( '#<form\b.*?</form>#s', $kit, $native_forms );
+$sent = array();
+foreach ( $native_forms[0] as $form ) {
+	preg_match_all( '#<(?:input|select|textarea)\b[^>]*\sname="([^"]+)"#', $form, $m );
+	$sent[] = array_values( array_diff( array_unique( $m[1] ), array( 'action', '_wpnonce' ) ) );
+}
+ok( array( 'webhook_id', 'name', 'url', 'enabled', 'events[]', 'rotate_secret' ) === ( $sent[0] ?? array() ) && array( 'webhook_id', 'name', 'url', 'enabled', 'events[]' ) === ( $sent[1] ?? array() ) && array( 'name', 'url', 'events[]', 'enabled' ) === ( $sent[2] ?? array() ), 'the name and the address are sent with each editor and with the add form: ' . implode( ' | ', array_map( static function ( $f ) { return implode( ',', $f ); }, $sent ) ) );
+ok( 3 === count( $native_forms[0] ) && 0 === preg_match( '#<os-[a-z-]+\b[^>]*\sname="#', implode( '', $native_forms[0] ) ), 'no named kit field sits in a native form' );
+ok( false !== strpos( $kit, '<input type="text" name="name" value="Alpha flow" aria-label="Name">' ) && false !== strpos( $kit, '<input type="url" name="url" value="https://hooks.example.test/alpha" aria-label="Endpoint URL">' ), 'each holds the current value and says its own name to a screen reader' );
+ok( false !== strpos( $kit, '<input type="text" name="name" value="" placeholder="My n8n flow" aria-label="Name">' ) && false !== strpos( $kit, '<input type="url" name="url" value="" placeholder="https://" aria-label="Endpoint URL">' ), 'and the add form keeps its two placeholders' );
 ok( false !== strpos( $kit, 'name="events[]" value="post.deleted" checked' ) && false !== strpos( $kit, 'name="events[]" value="post.updated"' ) && false === strpos( $kit, 'name="events[]" value="post.updated" checked' ), 'subscribed events are ticked and the others are not' );
 ok( 3 === substr_count( $kit, 'name="events[]" value="post.published" checked' ), 'post.published is ticked on both editors and pre-ticked on the add form' );
+
+// The save reads an absent box as off, so every form that posts it is whole.
+$whole = array( 'webhook_id', 'name', 'url', 'enabled', 'events[]' );
+ok( 2 === snt_whole_forms( $kit, 'form', 'webhook_update', $whole ) && 2 === snt_whole_forms( $classic, 'form', 'webhook_update', $whole ) && 0 === snt_whole_forms( $kit, 'os-form', 'webhook_update', $whole ), 'on both screens each webhook_update form carries every field its save writes' );
 
 // ── Guard: the events[]/enabled/rotate_secret group cannot ride an <os-form>
 // (os-form.ts getValues() is last-wins and reads every checkbox as a boolean —

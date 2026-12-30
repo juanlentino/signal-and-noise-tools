@@ -215,7 +215,7 @@ function attention_citations() {
 					? sprintf( __( '%1$d or more citations are due for a check (unchecked, or checked over %2$d days ago)', 'signal-and-noise-tools' ), $due_n, ATTENTION_CITATIONS_STALE_DAYS )
 					/* translators: 1: a count. 2: the staleness window in days. */
 					: sprintf( _n( '%1$d citation is due for a check (unchecked, or checked over %2$d days ago)', '%1$d citations are due for a check (unchecked, or checked over %2$d days ago)', $due_n, 'signal-and-noise-tools' ), $due_n, ATTENTION_CITATIONS_STALE_DAYS ),
-				// A due date, not a failure: the verifier drains ten an hour.
+				// A due date, not a failure: the hourly check takes them in turn.
 				'tone'       => 'neutral',
 				'stamp'      => $stamp,
 				'source'     => $source,

@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 add_action( 'wp_abilities_api_init', function() {
 	wp_register_ability( 'signal-noise/regenerate-og-card', array(
 		'label'               => 'Regenerate Open Graph card image',
-		'description'         => 'Rebuilds the social-share card image (/wp-content/uploads/sn-og/post-{ID}.png) for a single post. Use after editing post title or featured image. Only a published post without a password has a card; for any other post nothing is made and the error says why.',
+		'description'         => 'Rebuilds the social-share card image (/wp-content/uploads/sn-og/post-{ID}.png) for a single post. Use after editing post title or featured image. Only a published post without a password has a card; for any other post nothing is made and the error says why. Up to 30 calls per person, counted until a minute passes without one; past that the error says when to try again.',
 		'category'            => 'content',
 		'permission_callback' => 'snt_ability_perm_edit_post',
 		'execute_callback'    => 'snt_ability_regenerate_og_card',
@@ -316,6 +316,9 @@ add_action( 'wp_abilities_api_init', function() {
 	) );
 } );
 
+/** Calls one person can make to the ability until a minute passes without one: a batch of notes fits. */
+const SNT_OG_CARD_RATE_MAX = 30;
+
 /**
  * Execute callback for signal-noise/regenerate-og-card.
  */
@@ -324,6 +327,13 @@ function snt_ability_regenerate_og_card( $input ) {
 	$post    = get_post( $post_id );
 	if ( ! $post ) {
 		return new WP_Error( 'snt_post_not_found', sprintf( 'Post %d not found.', $post_id ), array( 'status' => 404 ) );
+	}
+
+	if ( function_exists( 'snt_ability_rate_gate' ) ) {
+		$gate = snt_ability_rate_gate( 'regenerate_og_card', SNT_OG_CARD_RATE_MAX, 60 );
+		if ( is_wp_error( $gate ) ) {
+			return $gate;
+		}
 	}
 
 	// sn_generate_og_card() returns true only when the PNG was written. The

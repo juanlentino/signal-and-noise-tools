@@ -34,6 +34,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/machine-readers-basis.php'; // which reads are credited to the company they name.
+
 /**
  * The durable option. autoload=no — it is read by the machine-readability
  * surfaces, not on every request, and mirrors SN_HEALTH_CACHE_KEY's shape.
@@ -73,23 +75,26 @@ add_action( SN_MR_SNAPSHOT_HOOK, 'snt_mr_snapshot_refresh' );
  * level up. A caller wanting "openai crawled us zero times" must say so from a
  * known family list, not read it out of a map that never claimed completeness.
  *
- * @param array $rows snt_mr_fetch() normalized rows.
- * @return array{total:int,by_family:array<string,int>,by_surface:array<string,int>,by_day:array<string,int>}
+ * The total, the surfaces and the days count every read. A family counts the
+ * reads credited to it (inc/machine-readers-basis-ladder.php) and not this
+ * site's own tools; `credited` marks a record counted that way.
+ *
+ * @param array $rows snt_mr_fetch() normalized rows, the whole window.
+ * @return array{total:int,by_family:array<string,int>,credited:bool,by_surface:array<string,int>,by_day:array<string,int>}
  */
 function snt_mr_snapshot_aggregate( $rows ) {
+	$rows       = array_filter( (array) $rows, 'is_array' );
+	$ctx        = snt_mr_credit_context( $rows );
 	$total      = 0;
 	$by_family  = array();
 	$by_surface = array();
 	$by_day     = array(); // v13.98.0: YYYY-MM-DD => hits, for the liveness check.
-	foreach ( (array) $rows as $row ) {
-		if ( ! is_array( $row ) ) {
-			continue;
-		}
+	foreach ( $rows as $row ) {
 		$hits    = isset( $row['hits'] ) ? max( 0, (int) $row['hits'] ) : 0;
 		$family  = isset( $row['family'] ) ? (string) $row['family'] : '';
 		$surface = isset( $row['surface'] ) ? (string) $row['surface'] : '';
 		$total  += $hits;
-		if ( '' !== $family ) {
+		if ( '' !== $family && empty( $row['first_party'] ) && snt_mr_is_credited( $row, $ctx ) ) {
 			$by_family[ $family ] = ( $by_family[ $family ] ?? 0 ) + $hits;
 		}
 		if ( '' !== $surface ) {
@@ -104,6 +109,7 @@ function snt_mr_snapshot_aggregate( $rows ) {
 	return array(
 		'total'      => $total,
 		'by_family'  => $by_family,
+		'credited'   => true,
 		'by_surface' => $by_surface,
 		'by_day'     => $by_day,
 	);

@@ -88,6 +88,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/analytics-generation.php'; // which dataset a read uses (legacy, or the second generation once verified).
 
 require_once __DIR__ . '/analytics-human-rule.php'; // the ONE counted-human rule
+require_once __DIR__ . '/analytics-days-read.php'; // which days were read in full.
+require_once __DIR__ . '/analytics-days-read-words.php'; // the same, in the owner's words.
 
 const SN_ANALYTICS_DAILY_TABLE          = 'sn_analytics_daily';
 // v5: additive engagement-sum columns (scroll_sum/scroll_events/time_sum/
@@ -110,6 +112,7 @@ const SN_ANALYTICS_ROLLUP_HOOK         = 'sn_analytics_rollup';        // on-dem
 const SN_ANALYTICS_ROLLUP_DAILY_HOOK   = 'sn_analytics_rollup_daily';  // recurring daily backstop
 const SN_ANALYTICS_ROLLUP_WINDOW_DAYS  = 7;                            // trailing window each run re-aggregates
 const SN_ANALYTICS_ROLLUP_FRESH_KEY    = 'sn_analytics_rollup_fresh';
+const SN_ANALYTICS_ROLLUP_CUT_KEY      = 'sn_analytics_rollup_cut'; // the last run reached the row limit; held for the TTL
 const SN_ANALYTICS_ROLLUP_TTL          = 15 * MINUTE_IN_SECONDS;  // freshness target for the admin warmer
 const SN_ANALYTICS_ROLLUP_RETENTION    = DAY_IN_SECONDS;          // freshness stamp outlives the TTL
 const SN_ANALYTICS_CLASSES             = array( 'human', 'suspect', 'bot' );

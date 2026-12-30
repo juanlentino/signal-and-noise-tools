@@ -74,5 +74,18 @@ ok( 2 === $o['accepted'] && $o['since'] > 0, 'two acceptances counted, with the 
 ok( 'wp_mail_failed' === $o['last_failure']['code'], 'an acceptance leaves the last refusal in place' );
 ok( false === strpos( json_encode( $GLOBALS['__options'] ), '@' ), 'still no address stored' );
 
+echo "\nGroup: is mail refused right now\n";
+$refused = static fn() => function_exists( 'snt_mail_outcome_refused' ) ? snt_mail_outcome_refused() : 'missing';
+$GLOBALS['__options'] = array( SN_MAIL_OUTCOME_OPTION => array( 'accepted' => 4, 'since' => 1, 'last_failure' => array( 'at' => 2, 'code' => 'x', 'message' => 'old' ) ) );
+ok( null === $refused(), 'a refusal stored before the order was kept says nothing about now' );
+fire( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'The account was not authorized' ) );
+$r = $refused();
+ok( is_array( $r ) && abs( time() - (int) $r['since'] ) < 5 && 'The account was not authorized' === $r['message'], 'after a refusal: refused, since when, and the reason' );
+$GLOBALS['__options'][ SN_MAIL_OUTCOME_OPTION ]['refused_since'] = 100;
+fire( 'wp_mail_failed', new WP_Error( 'wp_mail_failed', 'Still not authorized' ) );
+ok( 100 === ( $refused()['since'] ?? null ) && 'Still not authorized' === ( $refused()['message'] ?? '' ), 'a second refusal keeps the first one\'s date and takes the newer reason' );
+fire( 'wp_mail_succeeded' );
+ok( null === $refused() && 'Still not authorized' === snt_mail_outcome_get()['last_failure']['message'], 'the next accepted send ends it, and the last refusal stays on record' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

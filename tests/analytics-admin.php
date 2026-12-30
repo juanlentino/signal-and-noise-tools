@@ -93,6 +93,7 @@ if ( ! function_exists( 'sn_mask_secret' ) ) {
 $GLOBALS['__aa_config'] = true;
 function sn_analytics_config() { return $GLOBALS['__aa_config'] ? array( 'account_id' => 'a', 'token' => 't' ) : null; }
 $GLOBALS['__aa_error'] = null;
+function sn_analytics_days_not_read_line( $now = null, $why = true ) { return ''; } // tests/analytics-days-read.php
 function sn_analytics_last_error() { return $GLOBALS['__aa_error']; }
 
 // Core accessor seams.

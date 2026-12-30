@@ -32,28 +32,33 @@ function snt_morning_brief_collect() {
 	// One read, both readings: the trust checks come out of the same scan.
 	$data['trust'] = snt_morning_brief_trust( $scan );
 	if ( is_array( $scan ) ) {
+		$skipped = function_exists( 'sn_health_skipped_checks' ) ? sn_health_skipped_checks( $scan ) : array();
 		// v11.16.2: scoped accessor, so `checks` cannot outrun `findings` in an
 		// unattended email — the worst place for two numbers that disagree.
 		$data['health'] = array(
 			'scanned_at' => (int) ( $scan['scanned_at'] ?? 0 ),
 			'findings'   => sn_health_finding_total( $scan ),
 			'advisories' => sn_health_advisory_total( $scan ),
-			'checks'     => function_exists( 'sn_health_check_total' ) ? sn_health_check_total( $scan ) : count( (array) ( $scan['checks'] ?? array() ) ),
+			// The checks that RAN; the ones that could not are named beside them.
+			'checks'     => ( function_exists( 'sn_health_check_total' ) ? sn_health_check_total( $scan ) : count( (array) ( $scan['checks'] ?? array() ) ) ) - count( $skipped ),
+			'skipped'    => array_map( static fn( $key, $check ) => (string) ( $check['label'] ?? $key ), array_keys( $skipped ), $skipped ),
 		);
 	}
 	$rows = (array) snt_cron_get_events_impl();
-	$owned = $orphans = $history = $failed = 0;
-	$seen = array();
+	$owned = $orphans = $history = 0;
+	$seen = $failing = array();
 	foreach ( $rows as $row ) {
 		$owned   += ! empty( $row['is_sn_owned'] ) ? 1 : 0;
 		$orphans += empty( $row['has_handler'] ) ? 1 : 0;
 		$hook = (string) ( $row['hook'] ?? '' );
 		if ( ! empty( $row['is_sn_owned'] ) && '' !== $hook && empty( $seen[ $hook ] ) ) {
 			$seen[ $hook ] = true;
-			foreach ( snt_cron_history_for_hook( $hook, 5 ) as $firing ) { $history++; $failed += empty( $firing['success'] ) ? 1 : 0; }
+			$bad = snt_cron_last_run_failed( snt_cron_history_for_hook( $hook, 2 ) ); // the last run only: an earlier failure is over.
+			$history += null === $bad ? 0 : 1;
+			if ( $bad ) { $failing[] = $hook; }
 		}
 	}
-	$data['cron'] = compact( 'owned', 'orphans', 'history', 'failed' ) + array( 'total' => count( $rows ) );
+	$data['cron'] = compact( 'owned', 'orphans', 'history', 'failing' ) + array( 'failed' => count( $failing ), 'total' => count( $rows ) );
 	if ( ! sn_uptime_status_configured() ) {
 		$data['uptime'] = array( 'configured' => false, 'total' => 0, 'up' => 0, 'attention' => 0, 'error' => false );
 	} else {
@@ -127,10 +132,10 @@ function snt_morning_brief_sentences( $data ) {
 			(int) $h['advisories'] > 0 ? sprintf( ', with %d additional advisories', $h['advisories'] ) : ''
 		)
 		: sprintf( 'The latest health scan found no fault-tier issues across %d checks%s.', $h['checks'], (int) $h['advisories'] > 0 ? $advisory_note : '' ) );
-	$by['Health'] = $sentences;
+	$by['Health'] = array_merge( $sentences, snt_morning_brief_health_gaps( $h ) );
 	$sentences    = array();
 	$c = is_array( $data['cron'] ?? null ) ? $data['cron'] : null;
-	$by['Cron'] = array( null === $c ? 'Cron state is unavailable.' : sprintf( 'WordPress has %d scheduled events, %d owned by Signal & Noise; %d have no handler, and %d of the %d recent owned firings checked here failed.', $c['total'], $c['owned'], $c['orphans'], $c['failed'], $c['history'] ) );
+	$by['Cron'] = array( null === $c ? 'Cron state is unavailable.' : sprintf( 'WordPress has %d scheduled events, %d owned by Signal & Noise; %d have no handler, and the last run failed for %d of the %d owned jobs with a recorded run%s.', $c['total'], $c['owned'], $c['orphans'], $c['failed'], $c['history'], empty( $c['failing'] ) ? '' : ': ' . implode( ', ', array_slice( $c['failing'], 0, 5 ) ) . ( count( $c['failing'] ) > 5 ? ' and others' : '' ) ) );
 	$u = is_array( $data['uptime'] ?? null ) ? $data['uptime'] : null;
 	if ( null === $u ) { $sentences[] = 'Uptime status is unavailable.'; }
 	elseif ( empty( $u['configured'] ) ) { $sentences[] = 'Uptime monitoring is not configured.'; }
@@ -211,6 +216,7 @@ function snt_morning_brief_compose( $data ) {
 function snt_morning_brief_subject( $data, $test = false ) {
 	$attention = (int) ( $data['health']['findings'] ?? 0 ) + (int) ( $data['cron']['orphans'] ?? 0 ) + (int) ( $data['cron']['failed'] ?? 0 ) + (int) ( $data['uptime']['attention'] ?? 0 ) + ( ! empty( $data['drift']['has_drift'] ) ? 1 : 0 ) + count( (array) ( $data['watches'] ?? array() ) ) + snt_morning_brief_trust_findings( $data['trust'] ?? null );
 	$unknown = ! is_array( $data['health'] ?? null ) || ! is_array( $data['cron'] ?? null ) || ! is_array( $data['uptime'] ?? null ) || ! empty( $data['uptime']['error'] ) || ! is_array( $data['deploy'] ?? null );
+	$unknown = $unknown || array() !== snt_morning_brief_health_gaps( $data['health'] ) || snt_morning_brief_trust_unread( $data['trust'] ?? null );
 	foreach ( array( 'theme', 'plugin' ) as $package ) { $attention += 'available' === ( $data['deploy'][ $package ]['state'] ?? '' ) ? 1 : 0; $unknown = $unknown || 'unknown' === ( $data['deploy'][ $package ]['state'] ?? '' ); }
 	$site = (string) wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 	$headline = $attention ? $attention . ( 1 === $attention ? ' needs attention' : ' need attention' ) : ( $unknown ? 'status incomplete' : 'all clear' );

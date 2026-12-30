@@ -144,6 +144,16 @@ $check( 'sn_edge_dims_upsert',
 	array( "('$d', 'atk_path', '/xmlrpc.php ', 8, 11)", "('$d', 'atk_path', '" . str_repeat( 'a', 160 ) . "', 3, 0)" ),
 	'trailing spaces and values that are the same once cut' );
 
+echo "\nGroup: \"(other)\" is kept for the rest of a day\n";
+$check( 'sn_analytics_dims_upsert',
+	array( $dim( 'referrer', 'a.example', 3, 2 ), $dim( 'referrer', '(other)', 1, 1 ), $dim( 'referrer', '(Óther)', 1, 1 ), $dim( 'referrer', "(oth\u{200B}er)", 1, 1 ), $dim( 'referrer', 'other', 2, 2 ) ),
+	array( "('$d', 'referrer', 'a.example', 'human', 3, 2)", "('$d', 'referrer', '(invalid)', 'human', 3, 3)", "('$d', 'referrer', 'other', 'human', 2, 2)" ),
+	'a value sent as "(other)", with an accent or a zero-width space too, is stored as "(invalid)"' );
+$check( 'sn_analytics_utm_upsert',
+	array( $utm( array( '(other)', '(other)', '(other)' ), 1, 1 ), $utm( array( '(other)', 'email', 'launch' ), 2, 2 ) ),
+	array( "('$d', '(invalid)', '(invalid)', '(invalid)', 'human', 1, 1, '" . sha1( "$d|(invalid)|(invalid)|(invalid)|human" ) . "')", "('$d', '(other)', 'email', 'launch', 'human', 2, 2, '" . sha1( "$d|(other)|email|launch|human" ) . "')" ),
+	'a campaign is, when its three names say so, and it is signed under the names it is stored with' );
+
 echo "\nGroup: what the table keeps apart stays apart\n";
 $added = array_filter( mb_str_split( '£€ßÞþıĸŉŊŋŦŧƏǝɑ' ), static fn( $c ) => 2 !== substr_count( implode( sent( 'sn_analytics_dims_upsert', array( $dim( 'city', "x$c", 1, 1 ), $dim( 'city', 'x' . remove_accents( $c ), 1, 1 ) ) ) ), "'2026-12-01'" ) );
 ok( array() === $added, 'a letter or sign of its own is not the text remove_accents() writes for it', implode( ' ', $added ) );

@@ -32,9 +32,19 @@ ok( 'option' === $by['cf_token']['source'] && true === $by['cf_token']['set'] &&
 ok( '' === $by['mr_read_token']['source'] && false === $by['mr_read_token']['set'] && 'refused' === $by['mr_read_token']['verdict'] && true === $by['mr_read_token']['derives'], 'an unset handshake row: no source, not set, its verdict, can derive' );
 ok( null === $by['cf_zone']['verdict'] && null === $by['cf_zone']['detail'], 'a row never verified carries null, not a string' );
 ok( false === strpos( json_encode( $out ), 'cf-secret-value' ), 'the payload never carries a value' );
+ok( array( 'read' => array( 'selected' => 0, 'retired' => 0, 'refused' => 0, 'last_refused_at' => null ), 'write' => array( 'selected' => 0, 'retired' => 0 ) ) === ( $out['doors'] ?? null ), 'doors: nothing selected, nothing refused, and no time' );
+$A = '11111111-1111-4111-8111-111111111111'; $B = '22222222-2222-4222-8222-222222222222'; $C = '33333333-3333-4333-8333-333333333333'; $D = '44444444-4444-4444-8444-444444444444';
+$GLOBALS['__opt']['sn_mcp_read_app_password_uuid'] = array( $A, $B );
+$GLOBALS['__opt']['sn_mcp_rw_app_password_uuid']   = $C;
+$GLOBALS['__opt']['sn_mcp_retired_app_passwords']  = array( $D => 'rw' );
+$GLOBALS['__opt']['sn_mcp_read_unselected_uses']   = array( $D => 1789500100, $A => 1789500200 );
+$out = snt_ability_keyring_status();
+ok( array( 'read' => array( 'selected' => 2, 'retired' => 0, 'refused' => 1, 'last_refused_at' => 1789500100 ), 'write' => array( 'selected' => 1, 'retired' => 1 ) ) === ( $out['doors'] ?? null ), 'doors: how many each accepts, how many left it, and the last one the read door refused; a refusal before the password was selected no longer counts' );
+ok( 0 === preg_match( '/[0-9a-f]{8}-[0-9a-f]{4}/', (string) json_encode( $out ) ), 'and never an identifier' );
 foreach ( $GLOBALS['__actions']['wp_abilities_api_init'] as $cb ) { $cb(); }
 $a = $GLOBALS['__abilities']['signal-noise/keyring-status'] ?? null;
 ok( is_array( $a ) && true === $a['meta']['annotations']['readonly'] && 'snt_ability_keyring_status' === $a['execute_callback'] && false !== strpos( $a['description'], 'NEVER a value' ), 'registered read-only, its description says never a value' );
+ok( isset( $a['output_schema']['properties']['doors'] ) && false !== strpos( $a['description'], '`doors`' ), 'the doors are in the schema and the description' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

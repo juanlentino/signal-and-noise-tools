@@ -99,8 +99,8 @@ function snt_watches() {
 		// The agent-readable twin of the alert email.
 		array(
 			'id'        => 'alerts_fired',
-			'label'     => 'an alert fired: a page spiked or broke',
-			'why'       => 'The hourly alert run mails the owner once per alert per day when a path or the whole site passes its spike line, or a front-end page shows 3 or more stored 5xx in a day. Ripe for 24 hours after a mail, while an alert fired and its mail did not leave, or while a stored read failed and the run could not evaluate. The note names what fired and when the run last evaluated.',
+			'label'     => 'an alert fired: a page broke or a check failed',
+			'why'       => 'The hourly alert run mails the owner once per alert per day when a path or the whole site passes its spike line, or a front-end page shows 3 or more stored 5xx in a day. Ripe for 24 hours after a mail about anything but a traffic spike, while an alert fired and its mail did not leave, or while a stored read failed and the run could not evaluate. The note names what fired and when the run last evaluated.',
 			'read'      => 'S&N Analytics (the day\'s pages and sources); signal-noise/edge-errors-summary (5xx)',
 			'date_only' => false,
 			'due'       => '',
@@ -197,6 +197,15 @@ function snt_watches() {
 			'date_only' => false,
 			'due'       => '',
 			'ripe'      => 'snt_watch_ripe_public_stats_machines',
+		),
+		array(
+			'id'        => 'analytics_not_read',
+			'label'     => 'analytics days that were not read',
+			'why'       => 'The page-view rollup reads the trailing week several times an hour and stores nothing when Analytics Engine does not answer. /stats leaves such a day out and draws a gap. The nightly session run queues a missing day again. Ripe while no page-view read was good for more than a day, while a day of page views is missing after the reads came back (the trailing week refills by itself, an older day needs the history recompute), or while a session day is still missing after another night. Analytics Engine keeps about 90 days.',
+			'read'      => 'sn-status{recompute}: not_read; signal-noise/get-cron-history sn_analytics_rollup_daily, sn_session_rollup_daily',
+			'date_only' => false,
+			'due'       => '',
+			'ripe'      => 'snt_watch_ripe_analytics_not_read',
 		),
 		array(
 			'id'        => 'index_gap',

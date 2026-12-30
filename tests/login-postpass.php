@@ -24,6 +24,7 @@ function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 function wp_parse_str( $s, &$a ) { parse_str( (string) $s, $a ); }
 function untrailingslashit( $s ) { return rtrim( (string) $s, '/\\' ); }
 function is_admin() { return false; }
+function did_action() { return 0; } // before WordPress has loaded.
 function is_plugin_active( $p ) { return false; }
 function add_action( $h, $cb, $p = 10, $n = 1 ) { $GLOBALS['__f'][ $h ][ $p ][] = array( $cb, $n ); }
 function add_filter( $h, $cb, $p = 10, $n = 1 ) { add_action( $h, $cb, $p, $n ); }

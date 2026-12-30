@@ -279,6 +279,8 @@ og_eq( '', sn_seo_local_image_path( 'https://images.example.org/remote.png' ), '
 // wp_update_post(), so post_modified is stale. The 304 validator must
 // see the later of post_modified and _sn_head_touched.
 $modified_gmt = strtotime( $GLOBALS['__art']['modified'] );
+function sn_note_es_for( $id ) { return 0; } // A post with no pair: tests/note-es-dates.php has the notes that do.
+function sn_note_es_original( $id ) { return 0; }
 
 $GLOBALS['__og']['head_touched'] = '';
 og_eq( $modified_gmt, sn_seo_singular_last_modified_gmt( $post ), 'no head_touched meta → falls back to post_modified' );

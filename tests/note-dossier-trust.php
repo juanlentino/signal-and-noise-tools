@@ -37,7 +37,7 @@ function sn_prov_integrity_http_fetch( $url ) { return array( 'code' => 0, 'body
 function sn_cit_for_post( $id, $public_only = true ) { return $GLOBALS['__cits'] ?? array(); }
 function sn_cit_tier_pill_kind( $t ) { return array( 'verified' => 'ok', 'asserted' => 'warn', 'unverified' => 'muted' )[ $t ] ?? ''; }
 function sn_cit_approval_state( $r ) { return 'state:' . ( $r->tier ?? '' ) . ':' . ( $r->approved_tier ?? '' ); } // the Citations leaf's own reader, so the two cannot disagree.
-function sn_cit_ago_label( $gmt ) { return null === $gmt || '' === $gmt ? 'never' : '2 hours ago'; }
+function sn_cit_last_check_phrase( $r ) { return null === $r->last_checked_gmt ? 'never' : 'phrase:' . $r->last_status; } // when, and what came of it: tests/citations-no-answer.php.
 function snt_desktop_admin_url( $slug, $sub = '' ) { return 'https://example.test/wp-admin/admin.php?page=sn-theme-options&slug=' . $slug . '&sub=' . $sub; }
 
 require __DIR__ . '/../inc/analytics-rows.php'; // the hostname rule.
@@ -58,7 +58,7 @@ $GLOBALS['__chain'] = array(
 	array( 'version' => 2, 'status' => 'pending', 'content_hash' => 'bbb' ),
 );
 $GLOBALS['__probe'] = array( 'verdict' => 'ok', 'code' => 200, 'published_ids' => array( 'sn-ed25519-2026-07' ) );
-$GLOBALS['__cits']  = array( (object) array( 'tier' => 'verified', 'source_url' => 'https://blog.example.org/p', 'source_title' => 'A post', 'last_checked_gmt' => '2026-09-01 10:00:00' ), (object) array( 'tier' => 'unverified', 'source_url' => 'https://x.example.net/y', 'source_title' => '', 'last_checked_gmt' => null ) );
+$GLOBALS['__cits']  = array( (object) array( 'tier' => 'verified', 'source_url' => 'https://blog.example.org/p', 'source_title' => 'A post', 'last_checked_gmt' => '2026-09-01 10:00:00', 'last_status' => 0 ), (object) array( 'tier' => 'unverified', 'source_url' => 'https://x.example.net/y', 'source_title' => '', 'last_checked_gmt' => null ) );
 $fetch = fetcher( array( '/notes/u-7/v1.json' => jsonr( array( 'content_hash' => 'sha256:AAA', 'pubkey_id' => 'sn-ed25519-2026-07', 'ots' => array( 'bitcoin_block' => 910123, 'bitcoin_txid' => str_repeat( 'ab', 32 ), 'confirmations' => 6 ) ) ) ) );
 
 $b = sn_note_dossier_trust( 7, $fetch );
@@ -71,6 +71,7 @@ ok( 'success' === $signer['tone'] && false !== strpos( $signer['text'], 'sn-ed25
 $cits = by_heading( $b, 'Citations received' );
 ok( 0 === strpos( (string) ( $cits['rows'][0]['note'] ?? '' ), 'state:' . $cits['rows'][0]['tier']['text'] . ':' ) && in_array( 'On the note', array_column( $cits['columns'] ?? array(), 'label' ), true ), 'citations: each row says whether it is on the note, read through sn_cit_approval_state(), in an "On the note" column' );
 ok( 'table' === $cits['kind'] && 2 === count( $cits['rows'] ) && 'success' === $cits['rows'][0]['tier']['tone'] && 'blog.example.org' === $cits['rows'][0]['source'] && 'x.example.net' === $cits['rows'][1]['source'] && 'never' === $cits['rows'][1]['checked'], 'citations: tier as a toned cell, the citing page by its host, never vs a time' );
+ok( 'phrase:0' === $cits['rows'][0]['checked'], 'citations: the last check says what came of it, not only when it was' );
 $sn_all_cits       = $GLOBALS['__cits'];
 $GLOBALS['__cits'] = array(
 	(object) array( 'tier' => 'asserted', 'source_url' => 'https://www.Blog.example.org/p?a=words+here', 'source_title' => 'A sentence that the other page chose for its title', 'last_checked_gmt' => null ),

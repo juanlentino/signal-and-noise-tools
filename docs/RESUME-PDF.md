@@ -28,6 +28,11 @@ Phase 2.
    an older theme; the page cache through its own save handler), and the
    file's bare URL plus every `?v=` URL issued so far go through the per-URL Cloudflare purge.
    It no longer runs **Purge All Caches**.
+   That file exists only while /resume is published without a password: Generate refuses otherwise,
+   and when the page stops being public the files, the `sn_resume_pdf` option and their copies at the
+   edge go (`sn_resume_pdf_withdraw()`, after every save and deletion and on the five-minute tick).
+   The page is read from the database for that; when it does not answer, all of it stays until the
+   next check, and Generate says it could not check. The Spanish PDF follows /cv/ the same way.
 
 Until the first generation, the Download link keeps using the **PDF URL** field in Hero.
 
@@ -89,7 +94,9 @@ The two lanes (2026-11-01, brief #2) are gone: readers had to notice the switch 
 résumés were two things to keep straight. Once the operations settings exist, `sn_resume_sync_page()`
 writes the English /resume through `sn_resume_page_body()` (`inc/resume-page-lanes.php`) as one body:
 a head band (eyebrow and the page title), then the bands of `sn_resume_lane_doc( $raw, 'operations' )`,
-numbered as they fall, each h2 anchored `#resume-<band>`. That document is the operations view with
+in the order of the Sections list since 2026-12-30 (`sn_resume_lane_band_keys()`; education and
+affiliations are one band, credentials, and the hero and the key figures stay on top), numbered as
+they fall, each h2 anchored `#resume-<band>`. That document is the operations view with
 its headline, subhead, location and summary, its experience order, earlier career without bullets
 when it asks, only the sections its Sections list names, and "What I've Built" as `built`. Rows the
 owner wants on /resume are Shown; Hidden rows stay on the music PDF.

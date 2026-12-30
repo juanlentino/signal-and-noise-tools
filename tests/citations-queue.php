@@ -1,8 +1,8 @@
 <?php
 /**
  * Tests: the queue of the citation inbox. Every check moves its claim out of the
- * head of the queue, every claim gets its turn, a full inbox keeps what it
- * holds, and a check that finds no title keeps the stored one.
+ * head of the queue, every claim gets its turn, a full inbox keeps a citation that
+ * waits for the owner, and a check that finds no title keeps the stored one.
  *
  * Run: php tests/citations-queue.php
  */
@@ -14,8 +14,8 @@ fresh();
 claim( 'behind', 1, null );
 for ( $i = 1; $i <= 10; $i++ ) { claim( "long$i", 2, null ); $GLOBALS['web'][ "https://long$i.example/p" ] = array( 200, '<title>' . str_repeat( 'é', 200 ) . '</title>' . LINK ); }
 $GLOBALS['web']['https://behind.example/p'] = array( 200, '<title>Behind</title>' . LINK );
-ok( 10 === sn_cit_verify_batch() && null === row( 'behind' )->last_checked_gmt, 'one run checks ten claims, the oldest first' );
-sn_cit_verify_batch();
+ok( 10 === sn_cit_verify_batch( 10 ) && null === row( 'behind' )->last_checked_gmt, 'a run of ten claims checks the ten oldest' );
+sn_cit_verify_batch( 10 );
 ok( 'verified' === row( 'behind' )->tier && null !== row( 'behind' )->last_checked_gmt, 'the next run reaches the claim behind them' );
 ok( 'verified' === row( 'long1' )->tier && str_repeat( 'é', 200 ) === row( 'long1' )->source_title, 'a title of 200 two-byte characters is stored whole' );
 fresh();
@@ -50,15 +50,20 @@ fresh();
 $wpdb->db->beginTransaction();
 for ( $i = 0; $i < SN_CIT_UNVERIFIED_CAP; $i++ ) { claim( "old$i", 4000 - $i, 8 ); }
 for ( $day = 1; $day <= 9; $day++ ) {
-	sn_cit_verify_batch( 240 ); // a day of hourly runs of ten.
+	sn_cit_verify_batch( 240 ); // a day on which the runs reach 240 claims.
 	$wpdb->db->exec( "UPDATE wp_sn_citations SET last_checked_gmt = datetime( last_checked_gmt, '-1 day' )" );
 }
 $wpdb->db->commit();
 ok( 7 * 240 < SN_CIT_UNVERIFIED_CAP && SN_CIT_UNVERIFIED_CAP === count( array_unique( $GLOBALS['asked'] ) ), 'with more claims than a week of checks, nine days reach every one' );
 claim( 'just-in', 0, null );
 ok( 1 === sn_cit_verify_batch( 1 ) && null !== row( 'just-in' )->last_checked_gmt, 'a claim nobody has checked comes before those that are due again' );
+fresh();
+claim( 'asked', 2, null );
+claim( 'left', 1, null );
+$GLOBALS['web'] = array( 'https://asked.example/p' => static function () { $GLOBALS['wpdb']->db->exec( "DELETE FROM wp_sn_citations WHERE pair_hash = 'left'" ); return array( 200, LINK ); }, 'https://left.example/p' => array( 200, LINK ) );
+ok( 1 === sn_cit_verify_batch() && array( 'https://asked.example/p' ) === $GLOBALS['asked'] && array( 'asked' ) === names(), 'a claim that left the inbox during a run is not checked and not counted' );
 
-echo "\nGroup: a full inbox keeps what it holds\n";
+echo "\nGroup: a full inbox keeps a citation that waits for the owner\n";
 fresh();
 claim( 'waiting', 400, 8, array( 'tier' => 'verified' ) );
 $wpdb->db->beginTransaction();
@@ -67,11 +72,12 @@ $wpdb->db->commit();
 $age = static fn( $time ) => $GLOBALS['wpdb']->db->exec( "UPDATE wp_sn_citations SET last_checked_gmt = datetime( 'now', '$time' ) WHERE pair_hash = 'waiting'" );
 sn_cit_verify_batch( 1 ); // its weekly check, and the page does not answer this once.
 $age( '-1 hour' );
-ok( 'unverified' === row( 'waiting' )->tier && 'capped' === sn_cit_record( 'https://fresh.example/p', NOTE, 1 ), 'at the limit a new claim is refused' );
-ok( null !== row( 'waiting' ) && SN_CIT_UNVERIFIED_CAP + 1 === count( names() ), 'a citation that waits for the owner stays after a check without an answer, and so does every other claim' );
+ok( 'unverified' === row( 'waiting' )->tier, 'its page does not answer this once' );
+$age( '-6 days' ); // the check longest ago of all.
+ok( 'created' === sn_cit_record( 'https://fresh.example/p', NOTE, 1 ) && null !== row( 'waiting' ) && SN_CIT_UNVERIFIED_CAP + 1 === count( names() ), 'at the limit a new claim takes the place of another one, not of a citation that waits for the owner' );
 $GLOBALS['web']['https://waiting.example/p'] = array( 200, LINK );
 $age( '-8 days' );
-sn_cit_verify_batch( 1 );
+sn_cit_verify_batch( 2 ); // the new claim, then this one.
 ok( null !== row( 'waiting' ) && 'verified' === row( 'waiting' )->tier, 'its next check gets an answer and verifies it again' );
 
 echo "\nGroup: a check keeps the claim and its title\n";

@@ -54,7 +54,7 @@ echo "get-health-scan ability — v7.0.0\n";
 // ── registration ──
 $reg = $GLOBALS['__ab']['signal-noise/get-health-scan'] ?? null;
 ok( is_array( $reg ), 'get-health-scan registered' );
-ok( 'snt_ability_get_health_scan' === ( $reg['execute_callback'] ?? '' ), 'execute_callback wired' );
+ok( 'snt_ability_get_health_scan_local' === ( $reg['execute_callback'] ?? '' ), 'execute_callback wired: the local wrapper over the shared summary' );
 ok( 'snt_ability_perm_manage_options' === ( $reg['permission_callback'] ?? '' ), 'gated on manage_options' );
 ok( true === ( $reg['meta']['annotations']['readonly'] ?? null ) && true === ( $reg['meta']['annotations']['idempotent'] ?? null ), 'readonly + idempotent' );
 
@@ -268,6 +268,26 @@ ok( array() !== sn_t_validate( $live_payload, $broken ), 'NEGATIVE CONTROL: a sk
 $GLOBALS['__scan'] = array( 'scanned_at' => 1700, 'elapsed_ms' => 1, 'checks' => array( 'unmatched_paths' => array( 'count' => 0, 'findings' => array(), 'label' => 'Unmatched paths', 'fix_hint' => 'Report only', 'report' => array( 'people' => array( array( 'path' => '/old/{email}/x', 'visitor_path' => '/old/{email}/x' ) ), 'people_total' => 1 ) ) ) );
 $sn_um = json_encode( snt_ability_get_health_scan( null ) );
 ok( false === strpos( $sn_um, '"report"' ) && false === strpos( $sn_um, 'people' ) && false === strpos( $sn_um, '/old/' ), 'a report-only check reaches the health scan without its report: no rows, no paths' );
+
+// ── the checks other screens show: what they could not cover is on the local door too ──
+$sn_part = array( 'count' => 2, 'findings' => array(), 'label' => 'External link rot', 'fix_hint' => '', 'skipped' => '25 of 40 links not reached in this scan' );
+$GLOBALS['__scan'] = array( 'scanned_at' => 1700, 'elapsed_ms' => 42, 'checks' => array(
+	'missing_alt'    => mk_skipped( 'Missing alt text', 'post query failed' ),
+	'external_links' => $sn_part,
+	'orphaned_media' => mk_skipped( 'Orphaned media', 'post query failed' ),
+	'tag_hygiene'    => mk_check( 4, 'Tag hygiene' ),
+) );
+$s = snt_ability_get_health_scan_local( null );
+ok( array(
+	array( 'check' => 'external_links', 'label' => 'External link rot', 'reason' => '25 of 40 links not reached in this scan' ),
+	array( 'check' => 'orphaned_media', 'label' => 'Orphaned media', 'reason' => 'post query failed' ),
+) === $s['skipped_elsewhere'], 'skipped_elsewhere names a check that could not run and one that covered a part, each with its reason' );
+ok( array( 'missing_alt' ) === array_column( $s['skipped'], 'check' ) && 1 === $s['checks_skipped'], '   ...and the health tally keeps its own' );
+ok( ! array_key_exists( 'skipped_elsewhere', snt_ability_get_health_scan( null ) ), '   ...the shared summary, which the remote twin runs, does not carry it' );
+$GLOBALS['__scan'] = array( 'scanned_at' => 1700, 'checks' => array( 'tag_hygiene' => mk_check( 0, 'Tag hygiene' ) ) );
+ok( array() === snt_ability_get_health_scan_local( null )['skipped_elsewhere'], 'every check ran: an empty list' );
+$GLOBALS['__scan'] = null;
+ok( null === snt_ability_get_health_scan_local( null ), 'no scan yet stays null' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail === 0 ? 0 : 1 );

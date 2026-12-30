@@ -26,6 +26,7 @@
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/indexable.php'; // the one indexable predicate: what the sitemap lists is what the sweep inspects.
+require_once __DIR__ . '/search-console-coverage-keep.php'; // a failed inspection keeps Google's last answer.
 
 const SNT_GSC_COVERAGE_HOOK     = 'sn_gsc_coverage_weekly';
 const SNT_GSC_COVERAGE_OPTION   = 'snt_gsc_coverage';
@@ -189,22 +190,31 @@ function snt_gsc_coverage_sync( $force = false ) {
 	$started  = time();
 	$prev     = snt_gsc_coverage_data();
 	$entries  = array();
+	$done     = array();
+	$answered = 0;
 	$errors   = 0;
 	$skipped  = 0;
 
-	// Resume: carry fresh entries forward instead of re-spending quota on them.
-	if ( ! $force && is_array( $prev ) ) {
-		foreach ( (array) $prev['entries'] as $k => $e ) {
-			if ( is_array( $e ) && ! isset( $e['error'] ) && ( $started - (int) ( $e['inspected_at'] ?? 0 ) ) < SNT_GSC_COVERAGE_FRESH ) {
-				$entries[ (string) $k ] = $e;
-			}
+	// The map starts from the last entries of the pages still in the walk, so a
+	// run that stops or is refused loses no answer, and a removed page leaves.
+	// Resume: a fresh one is not asked again.
+	foreach ( $targets as $url ) {
+		$key = sn_path_join_key( $url );
+		if ( ! isset( $prev['entries'][ $key ] ) ) {
+			continue;
+		}
+		$entries[ $key ] = $prev['entries'][ $key ];
+		if ( ! $force && snt_gsc_coverage_is_fresh( $entries[ $key ], $started ) ) {
+			$done[ $key ] = true;
 		}
 	}
 
-	$write = static function ( $complete ) use ( &$entries, &$errors, &$skipped, $property, $started, $targets ) {
+	$write = static function ( $complete ) use ( &$entries, &$answered, &$errors, &$skipped, $property, $started, $targets, $prev ) {
+		// The map's date is the last time Google answered: a run with no answer keeps it.
+		$held    = is_array( $prev ) && 0 === $answered && ( ! $complete || $errors > 0 );
 		$payload = array(
 			'property'  => $property,
-			'synced_at' => time(),
+			'synced_at' => $held ? (int) $prev['synced_at'] : time(),
 			'started_at' => $started,
 			'complete'  => (bool) $complete,
 			'inspected' => count( $entries ),
@@ -216,7 +226,7 @@ function snt_gsc_coverage_sync( $force = false ) {
 		update_option( SNT_GSC_COVERAGE_OPTION, $payload, false );
 		return $payload;
 	};
-	update_option( SNT_GSC_COVERAGE_STATUS, array( 'started_at' => $started, 'finished_at' => 0, 'ok' => null, 'targets' => count( $targets ), 'resumed' => count( $entries ) ), false );
+	update_option( SNT_GSC_COVERAGE_STATUS, array( 'started_at' => $started, 'finished_at' => 0, 'ok' => null, 'targets' => count( $targets ), 'resumed' => count( $done ) ), false );
 
 	$payload = $write( false );
 	foreach ( $targets as $id => $url ) {
@@ -224,7 +234,7 @@ function snt_gsc_coverage_sync( $force = false ) {
 		if ( '' === $key ) {
 			continue;
 		}
-		if ( isset( $entries[ $key ] ) ) {
+		if ( isset( $done[ $key ] ) ) {
 			$skipped++;
 			continue; // fresh from the previous run.
 		}
@@ -241,13 +251,20 @@ function snt_gsc_coverage_sync( $force = false ) {
 		$entry['url']     = $url;
 		if ( isset( $entry['error'] ) ) {
 			$errors++;
+		} else {
+			$answered++;
 		}
-		$entries[ $key ] = $entry;
+		$done[ $key ]    = true;
+		$entries[ $key ] = snt_gsc_coverage_keep( $entries[ $key ] ?? null, $entry );
 		$payload = $write( false ); // after EVERY inspection: an interrupted run keeps what it got.
 	}
 	$payload  = $write( true );
-	if ( function_exists( 'snt_gsc_coverage_history_record' ) ) {
+	$ok       = 0 === $errors || $answered > 0; // a run Google answered nothing of is not a reading.
+	if ( $ok && function_exists( 'snt_gsc_coverage_history_record' ) ) {
 		snt_gsc_coverage_history_record( $payload ); // the run's reading is kept, not overwritten.
+	}
+	if ( ! $ok && function_exists( 'snt_cron_report_failure' ) ) {
+		snt_cron_report_failure( 'Search Console did not answer for any page: ' . snt_gsc_coverage_unanswered( $entries )['reason'] ); // the job is stored as failed.
 	}
 	if ( function_exists( 'snt_gsc_sitemaps_sync' ) ) {
 		snt_gsc_sitemaps_sync( $property ); // one sitemaps.list read per run.
@@ -256,7 +273,7 @@ function snt_gsc_coverage_sync( $force = false ) {
 		sn_bing_url_info_sync( $payload ); // Bing's view of the not-indexed set, bounded.
 	}
 	$finished = time();
-	update_option( SNT_GSC_COVERAGE_STATUS, array( 'started_at' => $started, 'finished_at' => $finished, 'elapsed' => $finished - $started, 'ok' => true, 'targets' => count( $targets ), 'inspected' => count( $entries ), 'errors' => $errors, 'skipped' => $skipped ), false );
+	update_option( SNT_GSC_COVERAGE_STATUS, array( 'started_at' => $started, 'finished_at' => $finished, 'elapsed' => $finished - $started, 'ok' => $ok, 'targets' => count( $targets ), 'inspected' => count( $entries ), 'errors' => $errors, 'skipped' => $skipped ), false );
 	return $payload;
 }
 
@@ -303,6 +320,7 @@ function snt_gsc_coverage_summary( $d, $inbound = null, $bing = null ) {
 			$err++;
 			continue;
 		}
+		$err += isset( $e['last_error'] ) ? 1 : 0; // refused on the last check; its earlier answer still counts below.
 		$cs = (string) ( $e['coverage_state'] ?? '' );
 		$states[ '' === $cs ? '(none)' : $cs ] = (int) ( $states[ '' === $cs ? '(none)' : $cs ] ?? 0 ) + 1;
 		if ( true === ( $e['indexed'] ?? null ) ) {
@@ -408,7 +426,7 @@ add_action( 'transition_post_status', 'snt_gsc_coverage_on_publish', 10, 3 );
  * Idempotent and quota-aware: a post that is no longer published, or whose
  * entry is already fresher than SNT_GSC_COVERAGE_FRESH, spends nothing.
  * Never touches the run status (that belongs to the weekly run); the map's
- * `synced_at` moves so readers know the entry is current. $force (the
+ * `synced_at` moves on an answer so readers know the entry is current. $force (the
  * owner's Check now, inc/search-console-requested.php) skips the freshness
  * guard and leaves `synced_at` alone: a few rows checked is not the map.
  *
@@ -434,7 +452,7 @@ function snt_gsc_inspect_one( $post_id, $days = 0, $force = false ) {
 	$d = snt_gsc_coverage_data();
 	$entries = is_array( $d ) ? (array) $d['entries'] : array();
 	$prev    = isset( $entries[ $key ] ) && is_array( $entries[ $key ] ) ? $entries[ $key ] : null;
-	if ( ! $force && null !== $prev && ! isset( $prev['error'] ) && ( time() - (int) ( $prev['inspected_at'] ?? 0 ) ) < SNT_GSC_COVERAGE_FRESH ) {
+	if ( ! $force && snt_gsc_coverage_is_fresh( $prev, time() ) ) {
 		return null; // the weekly run got there first.
 	}
 	$property         = (string) sn_setting( 'search_console.property', '' );
@@ -443,13 +461,10 @@ function snt_gsc_inspect_one( $post_id, $days = 0, $force = false ) {
 	$entry['post_id'] = (int) $post->ID;
 	$entry['term_id'] = 0;
 	$entry['url']     = $url;
-	if ( $force && isset( $entry['error'] ) && null !== $prev && ! isset( $prev['error'] ) ) {
-		return $entry; // a forced pass that failed (timeout, 429) keeps the last good answer; the caller counts the error.
-	}
-	$entries[ $key ]  = $entry;
+	$entries[ $key ]  = snt_gsc_coverage_keep( $prev, $entry ); // a failure (timeout, 429) keeps the last answer; the caller gets the failure.
 	$payload = is_array( $d ) ? $d : array( 'property' => $property, 'started_at' => time(), 'complete' => false, 'inspected' => 0, 'errors' => 0, 'skipped' => 0, 'capped' => false );
 	$payload['entries']   = $entries;
-	$payload['synced_at'] = $force && isset( $payload['synced_at'] ) ? $payload['synced_at'] : time();
+	$payload['synced_at'] = ( $force || isset( $entry['error'] ) ) && isset( $payload['synced_at'] ) ? $payload['synced_at'] : time();
 	$payload['inspected'] = count( $entries );
 	update_option( SNT_GSC_COVERAGE_OPTION, $payload, false );
 	return $entry;

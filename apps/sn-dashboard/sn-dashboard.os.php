@@ -190,6 +190,13 @@ function ability_verdict( $slug, array $input ) {
 	if ( is_array( $result ) && isset( $result['message'] ) ) {
 		return (string) $result['message'];
 	}
+	if ( is_array( $result ) && isset( $result['cleared'] ) && 0 === (int) $result['cleared'] ) {
+		return sprintf(
+			/* translators: %s: the hook name. */
+			__( 'Nothing was removed: the schedule no longer holds that event on %s.', 'signal-and-noise-tools' ),
+			(string) ( $result['hook'] ?? $input['hook'] ?? '' )
+		);
+	}
 	if ( is_array( $result ) && isset( $result['cleared'] ) ) {
 		return sprintf(
 			/* translators: 1: events cleared, 2: the hook name. */
@@ -479,7 +486,12 @@ $sn_dashboard = App::define( APP_ID )
 				$os->toast( refusal_text( 'capability' ) );
 				return;
 			}
-			$os->toast( ability_verdict( 'signal-noise/unschedule-cron-event', cron_input( $args ) ) );
+			// The row's signature names the event, and then its args are not sent.
+			$input = cron_input( $args );
+			if ( isset( $args['args_signature'] ) && is_scalar( $args['args_signature'] ) && '' !== (string) $args['args_signature'] ) {
+				$input = array( 'hook' => $input['hook'], 'args_signature' => (string) $args['args_signature'] );
+			}
+			$os->toast( ability_verdict( 'signal-noise/unschedule-cron-event', $input ) );
 		}
 	);
 

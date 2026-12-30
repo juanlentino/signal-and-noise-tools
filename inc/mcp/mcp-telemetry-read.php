@@ -262,7 +262,7 @@ function sn_mcp_telemetry_usage( $days = SN_MCP_TELEMETRY_RETENTION_DAYS ) {
  * A tool may only be retired on verdict `unused`. `unreachable` is a BUG
  * REPORT: retiring it would delete the evidence of a defect. `not_measured`
  * is a tool behind a door that is closed now (sn_mcp_telemetry_door_closed()):
- * nobody could call it, so its zero is no evidence either way. "No calls" means
+ * no client could call it, so its zero is no evidence either way. "No calls" means
  * none THROUGH A DOOR (read, rw, remote, agent); `direct` is the plugin's own surfaces
  * polling (the large majority of 74,670 calls on 2026-09-20), and a tool only they call is
  * `first_party_only`: a door-allowlist candidate, never a code one.
@@ -284,7 +284,7 @@ function sn_mcp_telemetry_zero_call( $by_tool ) {
 		} elseif ( null === $reachable ) {
 			$verdict = 'undetermined'; // Unknown projection cannot name a door-allowlist candidate either.
 		} elseif ( '' !== $closed ) {
-			$verdict = 'not_measured'; // Nobody could call it, so zero calls says nothing about use.
+			$verdict = 'not_measured'; // No client could call it, so zero calls says nothing about use.
 		} elseif ( $direct > 0 ) {
 			$verdict = 'first_party_only';
 		} else {

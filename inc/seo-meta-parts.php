@@ -50,15 +50,16 @@ function sn_seo_resolve_singular_title( $post ) {
 	$base = ( '' !== $override )
 		? wp_strip_all_tags( $override )
 		: wp_strip_all_tags( get_the_title( $post ) );
-	// A NOTE's title tag carries no site-name suffix: Google paints the site name
-	// on its own line from the WebSite schema (which every page emits), and the
-	// notes' titles are "Aphorism: plain words" (median 84 characters with the
-	// suffix, display cut near 60), so the suffix is the part that would be cut.
+	// A NOTE's title tag carries no site-name suffix, in either language: Google
+	// paints the site name on its own line from the WebSite schema (which every
+	// page emits), and the notes' titles are "Aphorism: plain words" (median 84
+	// characters with the suffix, display cut near 60), so the suffix is the part
+	// that would be cut.
 	// Neither does an OVERRIDE on any type: a written search title is the whole
 	// title, and with the suffix the pillars' overrides run 73 to 91 characters
 	// (Bing flags a title past 70). A page WITHOUT an override keeps the page and
 	// site name shape, and so does a title the theme's route filter supplies.
-	if ( '' !== $written || ( isset( $post->post_type ) && 'post' === (string) $post->post_type ) ) {
+	if ( '' !== $written || in_array( (string) ( $post->post_type ?? '' ), array( 'post', 'sn_note_es' ), true ) ) {
 		return $base;
 	}
 	$site = sn_setting( 'identity.site_name', get_bloginfo( 'name' ) );

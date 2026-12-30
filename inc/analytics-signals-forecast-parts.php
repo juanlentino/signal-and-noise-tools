@@ -161,7 +161,7 @@ function sn_analytics_signal_forecasts( $from, $to, $class = 'human', $opts = ar
 		if ( $sig ) { $out[] = $sig; }
 	}
 	$camps  = sn_analytics_top_utm_campaigns( (string) $from, (string) $to, $class, (int) ( $opts['campaigns'] ?? 3 ) );
-	$values = array_map( static function ( $r ) { return (string) $r['value']; }, (array) $camps );
+	$values = array_diff( array_map( static function ( $r ) { return (string) $r['value']; }, (array) $camps ), array( '(other)' ) ); // the rest of a day (inc/rollup-cap.php) is no campaign.
 	$cser   = sn_analytics_utm_series( 'campaign', $values, $hist_from, (string) $to, $class, 'day' );
 	foreach ( $values as $v ) {
 		$sig = sn_analytics_forecast_of( 'campaign:' . $v, $v, sn_analytics_series_on_days( (array) ( $cser[ $v ] ?? array() ), $site_days ), $hist_from, $to, $opts );

@@ -14,12 +14,13 @@ function add_filter( $t, $c, $p = 10, $a = 1 ) { return add_action( $t, $c, $p, 
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__c']['opt'] ) ? $GLOBALS['__c']['opt'][ $k ] : $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['__c']['opt'][ $k ] = $v; return true; }
 function get_post_meta( $id, $k = '', $single = false ) { return $GLOBALS['__c']['meta'][ $id ][ $k ] ?? ''; }
-function update_post_meta( $id, $k, $v ) { $GLOBALS['__c']['meta'][ $id ][ $k ] = $v; return true; }
+function update_post_meta( $id, $k, $v ) { $GLOBALS['__c']['meta'][ $id ][ $k ] = strip_tags( stripslashes( $v ) ); return true; } // as core: unslashed, then sanitize_textarea_field().
+function wp_slash( $v ) { return addslashes( $v ); }
 function get_posts( $a ) { $o = array(); foreach ( $GLOBALS['__c']['posts'] as $id => $p ) { if ( 'publish' === $p->post_status && ( false !== ( $a['has_password'] ?? null ) || '' === ( $p->post_password ?? '' ) ) ) { $o[] = $id; } } return $o; }
 function get_post( $id ) { return $GLOBALS['__c']['posts'][ $id ] ?? null; }
 function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
 function strip_shortcodes( $s ) { return $s; }
-function wp_json_encode( $v ) { return json_encode( $v ); }
+function wp_json_encode( $v, $f = 0 ) { return json_encode( $v, $f ); }
 function sanitize_textarea_field( $s ) { return $s; }
 function register_post_meta( $t, $k, $a ) { $GLOBALS['__c']['registered'][ $k ] = $a; }
 function wp_register_ability( $slug, $args ) { $GLOBALS['__c']['abilities'][ $slug ] = $args; }
@@ -93,6 +94,18 @@ get_post( 3 )->post_title = 'A changed draft again';
 $r4 = sn_jev_collision_check( 3 );
 ok( 1 === $r4['collisions'] && str_contains( $r4['error'], 'boom' ), 'E6 a failed request keeps the previous rows and records the error' );
 ok( sn_jev_collision_check( 99 ) === array( 'error' => 'not-a-note' ), 'E7 unknown post is not-a-note' );
+$stored = json_decode( get_post_meta( 3, SN_JEV_COLLISION_META, true ), true );
+ok( is_array( $stored ) && $r4 === $stored, 'E10 a failed request stores a record that reads back whole' );
+$GLOBALS['__c']['answer'] = array( 'ok' => false, 'code' => 502, 'answers' => array(), 'usage' => array(), 'error' => 'HTTP 502 <div class="x' );
+$r4 = sn_jev_collision_check( 3, true );
+ok( $r4 === json_decode( get_post_meta( 3, SN_JEV_COLLISION_META, true ), true ) && 1 === $r4['collisions'], 'E10b a reason with an open tag in it does not cost the earlier rows' );
+$was = $GLOBALS['__c']['posts'][1]->post_title;
+$GLOBALS['__c']['posts'][1]->post_title = 'The "master" \\ copy and Año’s end';
+$GLOBALS['__c']['answer'] = array( 'ok' => true, 'code' => 200, 'answers' => array( 'n1' => array( 'type' => 'noul', 'noul' => 0.72 ) ), 'usage' => array(), 'error' => '' );
+$r5 = sn_jev_collision_check( 3, true );
+$stored = json_decode( get_post_meta( 3, SN_JEV_COLLISION_META, true ), true );
+ok( 'The "master" \\ copy and Año’s end' === ( $stored['rows'][0]['title'] ?? null ) && $r5 === $stored, 'E11 a title with quotes, a backslash and accents reads back as written' );
+$GLOBALS['__c']['posts'][1]->post_title = $was;
 $n = count( $GLOBALS['__c']['calls'] );
 mkpost( 4, 'draft', 'A draft with a password' )->post_password = 'pw';
 ok( array( 'error' => 'not-a-note' ) === sn_jev_collision_check( 4, true ) && $n === count( $GLOBALS['__c']['calls'] ) && '' === get_post_meta( 4, SN_JEV_COLLISION_META, true ), 'E9 a draft with a password is not judged: no request, nothing stored' );

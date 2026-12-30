@@ -46,6 +46,8 @@ function get_the_title( $id ) { return 77 === (int) $id ? 'Alpha & the <Signal>'
 $GLOBALS['__not_public'] = array();
 function is_post_publicly_viewable( $id ) { return ! in_array( (int) $id, $GLOBALS['__not_public'], true ); }
 function get_permalink( $id ) { return 12 === (int) $id ? 'https://example.com/notes/' : ''; }
+$GLOBALS['__spanish'] = array();
+function sn_lang_is_spanish_post( $id ) { return in_array( (int) $id, $GLOBALS['__spanish'], true ); } // inc/bilingual.php, pinned in tests/note-es.php.
 $GLOBALS['__noindex'] = array();
 function get_post_meta( $id, $key, $single = false ) { return '_sn_noindex' === $key && in_array( (int) $id, $GLOBALS['__noindex'], true ) ? '1' : ''; }
 function get_posts( $args ) { return array(); } // renamed and hidden pages: tests/public-stats-paths.php.
@@ -53,6 +55,7 @@ function get_posts( $args ) { return array(); } // renamed and hidden pages: tes
 $GLOBALS['__own'] = array( '/' => true, '/notes' => true, '/notes/alpha' => true, '/notes/beta' => true );
 function snt_arows_real_paths() { return $GLOBALS['__own']; }
 $GLOBALS['__pw']  = array();
+function get_post_type( $id ) { return 'post'; }
 function get_post_field( $f, $id ) { return 'post_password' === $f ? (string) ( $GLOBALS['__pw'][ (int) $id ] ?? '' ) : ''; }
 if ( ! function_exists( 'wp_parse_url' ) ) { function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); } }
 
@@ -102,7 +105,8 @@ function snt_desktop_machine_readers_identity( array $rows ) {
 function snt_desktop_db_failed() { return false; }
 function snt_desktop_pct( $part, $whole ) { return $whole > 0 ? round( 100 * $part / $whole ) . '%' : ''; }
 require __DIR__ . '/../inc/desktop-mode-reading.php'; // the SN Reading rows, reused as is.
-function sn_analytics_class_totals( $from, $to ) { $GLOBALS['__ct_calls']++; $GLOBALS['__ct_window'] = array( $from, $to ); return $GLOBALS['__ct_return']; }
+function sn_analytics_days_not_read( $from, $to, $now = null ) { return $GLOBALS['__not_read'] ?? array(); } // tests/analytics-days-read.php
+function sn_analytics_class_totals( $from, $to ) { if ( $from === $to ) { return $GLOBALS['__ct_day'][ $from ] ?? array(); } $GLOBALS['__ct_calls']++; $GLOBALS['__ct_window'] = array( $from, $to ); return $GLOBALS['__ct_return']; }
 function sn_analytics_daily_range( $from, $to, $class = 'human' ) { $GLOBALS['__dr_calls']++; $GLOBALS['__dr_class'] = $class; return $GLOBALS['__dr_return']; }
 function sn_analytics_is_excluded_path( $path ) {
 	$path = (string) $path;
@@ -164,6 +168,10 @@ ok( null === sn_public_stats_sessions_total( array() ), 'an empty session rollup
 ok( null === sn_public_stats_assemble( $ct, $rows )['visits'], 'unmeasured pageview visits stay null, never 0' );
 ok( 100 === $a['automated_views'], 'automated = suspect + bot views summed' );
 ok( array( '/notes/alpha/' => 500, '/notes/beta/' => 450, '/' => 50 ) === $a['top'], 'top aggregates a path ACROSS days AND across slash variants (/notes/beta + /notes/beta/ = one entry), sorts by views, and the admin path NEVER surfaces (v10.65.1: the live split-ranking fix)' );
+$rest = array( array( 'day' => $rows[0]['day'], 'path' => '(other)', 'views' => 9000 ) );
+$full = sn_public_stats_assemble( $ct, array_merge( $rows, $rest ), null, 640, $map );
+ok( $a['top'] === $full['top'] && array_sum( $a['daily'] ) + 9000 === array_sum( $full['daily'] ), 'the rest of a day with many addresses counts in its views and is never named in Most read' );
+ok( array( array( 'Other', 9 ) ) === array_map( static fn( $r ) => array( $r['label'], $r['views'] ), sn_public_stats_fold( array( array( 'value' => '(other)', 'views' => 9, 'visits' => 9 ) ), 'sn_public_stats_source_label' ) ), 'and the rest of its sources reads Other' );
 ok( array() === sn_public_stats_assemble( $ct, $rows, null, 640 )['top'], 'without the site\'s own list of paths, none is named' );
 $moved = sn_public_stats_assemble( $ct, array_merge( $rows, array( array( 'day' => $win_day( 1 ), 'path' => '/notes/old-beta/', 'views' => 90 ), array( 'day' => $win_day( 1 ), 'path' => '/Notes/Beta', 'views' => 10 ) ) ), null, 640, $map );
 ok( array( '/notes/beta/' => 550, '/notes/alpha/' => 500, '/' => 50 ) === $moved['top'], 'a renamed page keeps the views of its old address, and another letter case is the same page: one row, under its own path' );
@@ -214,6 +222,11 @@ $GLOBALS['__pw'] = array();
 $GLOBALS['__noindex'] = array( 77 );
 ok( '' === sn_public_stats_path_label( '/notes/alpha/' ), 'a page the owner hides from search is dropped, as the live list drops it' );
 $GLOBALS['__noindex'] = array();
+ok( false === strpos( $html, ' lang=' ), 'an English title carries no language of its own' );
+$GLOBALS['__spanish'] = array( 77 );
+$es = sn_public_stats_html();
+ok( 1 === substr_count( $es, ' lang="es"' ) && false !== strpos( $es, '/notes/alpha/" lang="es">Alpha' ), 'the title of a Spanish page or note is marked as Spanish, so a screen reader reads it so' );
+$GLOBALS['__spanish'] = array();
 ok( false !== strpos( $html, '/notes/beta/' ), 'an unresolvable path falls back to the path itself' );
 ok( false !== strpos( $html, 'Home' ), 'the homepage path renders as Home' );
 ok( false === strpos( $html, 'wp-admin' ), 'no admin path anywhere in the public render' );
@@ -306,7 +319,7 @@ ok( false === strpos( $html4, 'sn-public-stats__twin' ), 'and no twin — a tabl
 ok( false !== strpos( $html4, 'sn-public-stats__stat' ), 'while the tiles still render (totals exist)' );
 // A stale cached payload from before the series existed must not fatal or
 // half-render: the key carries a version so it can never be read again.
-ok( 'sn_public_stats_v5' === SN_PUBLIC_STATS_CACHE_KEY, 'cache key bumped to _v5: Most read holds the site\'s own pages only' );
+ok( 'sn_public_stats_v6' === SN_PUBLIC_STATS_CACHE_KEY, 'cache key bumped to _v6: a day that was not read is null in the series' );
 
 echo "\nGroup: the redesign (v4): tiles, peak, sections\n";
 $fresh = static function () { delete_transient( SN_PUBLIC_STATS_CACHE_KEY ); return call_user_func( $GLOBALS['__shortcodes']['sn_public_stats'] ); };
@@ -546,6 +559,40 @@ $__rr   = sn_public_stats_reading_rows( $GLOBALS['__totals'], (array) $GLOBALS['
 ok( 'reads' === ( $__rr[0]['key'] ?? '' ) && '27' === $__rr[0]['value'] && false !== strpos( $__rr[0]['label'], '10 seconds' ), 'How they read opens with reads, its rule in the label' );
 ok( 'reads' !== ( sn_public_stats_reading_rows( $GLOBALS['__totals'], (array) $GLOBALS['__dist'], $GLOBALS['__sessions'], array( 'measured_days' => 14, 'partial' => true ) + $__full )[0]['key'] ?? '' ), 'a partly measured window publishes no reads row, never a short count' );
 ok( 'reads' !== ( sn_public_stats_reading_rows( $GLOBALS['__totals'], (array) $GLOBALS['__dist'], $GLOBALS['__sessions'], array( 'reads' => null ) + $__full )[0]['key'] ?? '' ), 'not measured: no row, never 0' );
+
+echo "\nGroup: a day that was not read is a gap, never a 0\n";
+$gap  = array( '2026-08-04', '2026-08-09' ); // the second one holds a part of its views.
+$own  = array( '/notes/alpha' => '/notes/alpha', '/notes/beta' => '/notes/beta', '/' => '/' );
+$agap = sn_public_stats_assemble( $ct, $rows10, $win, 5, $own, $gap );
+ok( null === $agap['daily']['2026-08-04'] && null === $agap['daily']['2026-08-09'] && 10 === count( $agap['daily'] ), 'the series keeps the day and holds no number for it' );
+ok( 0 === $agap['daily']['2026-08-02'] && 70 === $agap['daily']['2026-08-03'], 'a day that was read and had no views stays 0' );
+ok( ! isset( $agap['top']['/'] ) && 122 === $agap['top']['/notes/alpha/'], 'the part of its views that is stored does not enter Most read' );
+ok( 8 === $agap['views_days'] && 10 === sn_public_stats_assemble( $ct, $rows10, $win, 5, $own )['views_days'], 'the payload says how many days were read' );
+ok( null === sn_public_stats_assemble( $ct, $rows10, $win, 5, $own, array_keys( $a10['daily'] ) ), 'no day was read: not measured, never zeros' );
+$sgap = sn_public_stats_rhythm_sentence( $agap['daily'] );
+ok( false !== strpos( $sgap, 'Across these 8 days' ) && false !== strpos( $sgap, '75 times' ), 'the sentence counts the days that were read: ' . $sgap );
+ok( false !== strpos( $sgap, 'the quietest was Aug 1 with 0' ) && false === strpos( $sgap, 'half of the window' ), 'the quietest day is one that was read, and halves with unequal days are not compared' );
+ok( false === strpos( sn_public_stats_rhythm_sentence( array( '2026-08-01' => null, '2026-08-02' => 7, '2026-08-03' => 9 ) ), 'Aug 1' ), 'a day that was not read is never named the quietest' );
+$hgap = sn_public_stats_rhythm_html( array( 'daily' => $agap['daily'] ) );
+ok( 8 === substr_count( $hgap, '<rect' ) && false === strpos( $hgap, 'x="30"' ) && false !== strpos( $hgap, 'x="40"' ), 'the chart leaves the slot of that day empty and the days after it stay in place' );
+ok( 2 === substr_count( $hgap, '>Not read</td>' ) && 8 === substr_count( $hgap, 'sn-public-stats__twin-day' ), 'the calendar says Not read in its cell' );
+
+list( $gf, $gt ) = sn_public_stats_window();
+$GLOBALS['__not_read'] = array( $gt );
+$GLOBALS['__ct_return'] = array( 'human' => array( 'views' => 900, 'visits' => 0 ), 'bot' => array( 'views' => 50, 'visits' => 0 ), 'suspect' => array( 'views' => 9, 'visits' => 0 ) );
+$GLOBALS['__ct_day']    = array( $gt => array( 'human' => array( 'views' => 100, 'visits' => 0 ), 'bot' => array( 'views' => 20, 'visits' => 0 ) ) );
+$GLOBALS['__dr_return'] = array( array( 'day' => $gf, 'path' => '/notes/alpha/', 'views' => 800 ), array( 'day' => $gt, 'path' => '/notes/alpha/', 'views' => 100 ) );
+$GLOBALS['__options'][ SN_PUBLIC_STATS_MACHINES_OPT ] = array( 'from' => $gf, 'to' => $gt, 'machines' => array( 'total' => 4200, 'split' => array( 'verified' => 2100, 'unverified' => 1680, 'not_measured' => 420 ) ) );
+$hday = $fresh();
+ok( false !== strpos( $hday, '<span class="sn-public-stats__stat">800</span><span class="sn-public-stats__label">Views</span>' ), 'the Views tile leaves out the stored part of that day (900 less 100)' );
+ok( false !== strpos( $hday, '<span class="sn-public-stats__stat">39</span><span class="sn-public-stats__label">Automated</span>' ), 'and so does Automated (59 less 20)' );
+ok( 1 === preg_match( '~Views</span><span class="sn-public-stats__sub">[^<]*\(29 of 30 days\)~', $hday ) && 1 === preg_match( '~Automated</span><span class="sn-public-stats__sub">[^<]*\(29 of 30 days\)~', $hday ), 'both tiles say how many days they cover' );
+ok( false !== strpos( $hday, 'Presumed human views (29 of 30 days)' ), 'and so does the bar beside the machine reads' );
+$GLOBALS['__not_read'] = array_keys( get_transient( SN_PUBLIC_STATS_CACHE_KEY )['daily'] );
+ok( false !== strpos( $fresh(), 'Not measured yet' ), 'thirty days not read: the page says not measured' );
+$GLOBALS['__not_read'] = array(); $GLOBALS['__ct_day'] = array();
+$hall = $fresh();
+ok( false === strpos( $hall, 'Not read' ) && 0 === preg_match( '~Views</span><span class="sn-public-stats__sub">[^<]*of 30 days~', $hall ) && false === strpos( $hall, 'Presumed human views (' ), 'every day read: the page reads as before' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

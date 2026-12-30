@@ -89,7 +89,7 @@ function sn_unmatched_headline( array $report ) {
 		$line = sprintf( _n( '%1$d path visitors reached is not a note or page (%2$d human views in all).', '%1$d paths visitors reached are not a note or page (%2$d human views in all).', $n, 'signal-and-noise-tools' ), $n, $views );
 	}
 	if ( ! empty( $report['capped'] ) ) {
-		$line .= ' ' . __( 'The read stopped at its cap of stored rows, so the list may be short.', 'signal-and-noise-tools' );
+		$line .= ' ' . __( 'Rows past a cap are not listed, so the list may be short.', 'signal-and-noise-tools' );
 	}
 	return $line;
 }

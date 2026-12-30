@@ -178,6 +178,10 @@ function sn_analytics_record_error( $url, $code, $message ) {
 		'message' => (string) $message,
 		'when'    => time(),
 	), 5 * MINUTE_IN_SECONDS );
+	// The scheduled job that made the read is stored as failed; the answer's body is not repeated there.
+	if ( function_exists( 'snt_cron_report_failure' ) ) {
+		snt_cron_report_failure( 'Cloudflare did not answer an analytics read: ' . ( (int) $code > 0 ? ( 200 === (int) $code ? 'no rows in the answer' : 'HTTP ' . (int) $code ) : (string) $message ) );
+	}
 }
 
 /**
@@ -247,10 +251,11 @@ function sn_analytics_any_result_truncated( $set = null ) {
 
 /**
  * Strict mode for the owner-run history recompute (inc/analytics-recompute.php).
- * Off for the nightly. While on, the FIRST failed or row-cap-truncated result
- * trips it, and every later sn_analytics_query() returns null without calling
- * AE, so no rollup writes a truncated set or falls back to a differently keyed
- * query; the recompute reads the reason and records the batch as partial.
+ * Off for the nightly. While on, the FIRST failed or row-cap-truncated result,
+ * or rows that were not stored, trips it, and every later sn_analytics_query()
+ * returns null without calling AE, so no rollup writes a truncated set or falls
+ * back to a differently keyed query; the recompute reads the reason and records
+ * the batch as partial.
  *
  * @param string|null $op 'on' | 'off' | a trip reason; null reads.
  * @return array{on:bool,tripped:string}

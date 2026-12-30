@@ -123,7 +123,7 @@ function snt_rate_limit_state( $snapshot ) {
 /**
  * Send a throttled wp_mail() warning when a tracked host crosses
  * below the SNT_RATE_WARN_THRESHOLD. Throttle: once per day per host
- * (transient lock).
+ * (transient lock), or an hour when the warning did not leave.
  *
  * Doesn't fire on 'unknown' state (no snapshot or zero limit) — we
  * only warn on hard data.
@@ -137,7 +137,7 @@ function snt_rate_limit_maybe_warn( $host, $snapshot ) {
 	if ( get_site_transient( $lock_key ) ) {
 		return; // Already warned today.
 	}
-	set_site_transient( $lock_key, 1, SNT_RATE_WARN_LOCK_TTL );
+	set_site_transient( $lock_key, 1, 60 * MINUTE_IN_SECONDS ); // until the send below answers.
 
 	$admin_email = (string) get_option( 'admin_email' );
 	if ( ! $admin_email || ! is_email( $admin_email ) ) {
@@ -168,5 +168,7 @@ function snt_rate_limit_maybe_warn( $host, $snapshot ) {
 		gmdate( 'Y-m-d H:i:s' )
 	);
 
-	sn_mail_send_text( $admin_email, $subject, $body ); // HTML plus this text (inc/mail-send.php).
+	if ( sn_mail_send_text( $admin_email, $subject, $body ) ) { // HTML plus this text (inc/mail-send.php).
+		set_site_transient( $lock_key, 1, SNT_RATE_WARN_LOCK_TTL );
+	}
 }

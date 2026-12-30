@@ -148,7 +148,7 @@ add_action( 'wp_head', function() {
 		return;
 	}
 
-	$is_article = is_singular( 'post' );
+	$is_article = is_singular( array( 'post', 'sn_note_es' ) );
 	$default_og = sn_setting( 'og.default_image_url', '' );
 	$og_image   = apply_filters( 'sn_og_image_url', $default_og );
 

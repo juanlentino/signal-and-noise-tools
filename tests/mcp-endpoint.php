@@ -270,6 +270,7 @@ ok( sn_mcp_rw_permission() === true, 'read kill switch engaged does NOT close th
 // frozen-proof under the NEW layered callback).
 update_option( SN_MCP_READ_ENABLED_OPTION, true );
 update_option( 'sn_mcp_rw_enabled', false ); // rw kill switch ON
+$GLOBALS['__app_pw_uuid'] = null; // A browser session: the write door's password is not one the read door accepts.
 ok( sn_mcp_read_permission() === true, 'rw kill switch engaged does NOT close the read door (the layered callback preserves the frozen-proof)' );
 
 $GLOBALS['__cap'] = false;

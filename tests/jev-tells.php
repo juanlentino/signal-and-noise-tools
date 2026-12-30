@@ -14,11 +14,12 @@ function add_action( $t, $c, $p = 10, $a = 1 ) { $GLOBALS['__t']['actions'][ $t 
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__t']['opt'] ) ? $GLOBALS['__t']['opt'][ $k ] : $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['__t']['opt'][ $k ] = $v; return true; }
 function get_post_meta( $id, $k = '', $single = false ) { return $GLOBALS['__t']['meta'][ $id ][ $k ] ?? ''; }
-function update_post_meta( $id, $k, $v ) { $GLOBALS['__t']['meta'][ $id ][ $k ] = $v; return true; }
+function update_post_meta( $id, $k, $v ) { $GLOBALS['__t']['meta'][ $id ][ $k ] = strip_tags( stripslashes( $v ) ); return true; } // as core: unslashed, then sanitize_textarea_field().
+function wp_slash( $v ) { return addslashes( $v ); }
 function get_posts( $a ) { $o = array(); foreach ( $GLOBALS['__t']['posts'] as $id => $p ) { if ( 'publish' === $p->post_status && ( false !== ( $a['has_password'] ?? null ) || '' === ( $p->post_password ?? '' ) ) ) { $o[] = $id; } } return $o; }
 function get_post( $id ) { return $GLOBALS['__t']['posts'][ $id ] ?? null; }
 function wp_strip_all_tags( $s ) { return strip_tags( $s ); }
-function wp_json_encode( $v ) { return json_encode( $v ); }
+function wp_json_encode( $v, $f = 0 ) { return json_encode( $v, $f ); }
 function sanitize_textarea_field( $s ) { return $s; }
 function register_post_meta( $t, $k, $a ) { $GLOBALS['__t']['registered'][ $k ] = $a; }
 function wp_register_ability( $slug, $args ) { $GLOBALS['__t']['abilities'][ $slug ] = $args; }
@@ -183,6 +184,12 @@ $GLOBALS['__t']['key'] = '';
 ok( 'no-key' === sn_jev_tells_check( 1, true )['error'] && 3 === count( $GLOBALS['__t']['calls'] ), 'D7 no key: no request, the record says so' );
 $GLOBALS['__t']['key'] = 'k';
 ok( array( 'error' => 'not-a-note' ) === sn_jev_tells_check( 99 ), 'D8 unknown post' );
+mkpost( 10, 'draft', 'Quotes', para( 'She said "no" to the \\ path, a &lt;link&gt; and Año’s end, and that was all of it.' ) );
+$GLOBALS['__t']['answer'] = $yes( array(), array( 'p1_symmetric' ) );
+$r = sn_jev_tells_check( 10 );
+$stored = json_decode( get_post_meta( 10, SN_JEV_TELLS_META, true ), true );
+ok( $r === $stored && str_starts_with( (string) ( $stored['rows'][0]['excerpt'] ?? '' ), 'She said "no" to the \\ path, a <link> and Año’s' ), 'D10 a paragraph with quotes, a backslash, a tag name and accents reads back as written' );
+unset( $GLOBALS['__t']['posts'][10] );
 
 $n = count( $GLOBALS['__t']['calls'] );
 mkpost( 9, 'draft', 'A draft with a password', para( $long ) ); get_post( 9 )->post_password = 'pw';

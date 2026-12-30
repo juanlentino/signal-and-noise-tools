@@ -35,12 +35,22 @@ function sn_mail_send_html( $to, $subject, $html, $text ) {
 	$alt = static function ( $mailer ) use ( $text ) {
 		$mailer->AltBody = (string) $text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer's property.
 	};
+	$keep = function_exists( 'snt_mail_outcome_get' );
+	$said = $keep ? did_action( 'wp_mail_succeeded' ) + did_action( 'wp_mail_failed' ) : 0;
 	add_action( 'phpmailer_init', $alt );
 	try {
-		return (bool) wp_mail( $to, $subject, $html, array( 'Content-Type: text/html; charset=UTF-8' ) );
+		$sent = (bool) wp_mail( $to, $subject, $html, array( 'Content-Type: text/html; charset=UTF-8' ) );
 	} finally {
 		remove_action( 'phpmailer_init', $alt );
 	}
+	// A replaced wp_mail() can answer without core's two actions: keep its answer as they would.
+	if ( $keep && did_action( 'wp_mail_succeeded' ) + did_action( 'wp_mail_failed' ) === $said ) {
+		$sent ? snt_mail_outcome_succeeded_cb() : snt_mail_outcome_failed_cb( new WP_Error( 'no_reason', 'no reason given' ) );
+	}
+	if ( ! $sent && function_exists( 'snt_cron_report_failure' ) ) {
+		snt_cron_report_failure( 'the mail server refused an email' );
+	}
+	return $sent;
 }
 
 /**

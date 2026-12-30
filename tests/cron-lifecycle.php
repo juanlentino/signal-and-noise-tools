@@ -45,7 +45,7 @@ foreach ( $files as $file ) {
 	preg_match_all( "/wp_schedule_single_event\(\s*$arg,\s*$name/", $src, $m );
 	foreach ( $m[1] as $h ) { $scheduled[ $h ] = true; }
 }
-$scheduled = array_keys( $scheduled );
+$scheduled = array_diff( array_keys( $scheduled ), array( "'do_pings'" ) ); // core's own event: core runs it, with the plugin or without it.
 sort( $scheduled );
 ok( count( $scheduled ) >= 30, 'census finds the schedule sites (' . count( $scheduled ) . ')' );
 

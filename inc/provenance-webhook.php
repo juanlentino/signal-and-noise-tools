@@ -332,6 +332,11 @@ function sn_prov_worker_version() {
  * another calendar's transaction, in another block, may be the one that
  * confirmed the version.
  *
+ * The page prints the status, the block and the count, so a change in one of
+ * them refreshes that page (inc/cloudflare-purge-record.php): the status now,
+ * a step in the count with the edge's next check. What only the dispatch reads
+ * (attempted, refused) refreshes nothing.
+ *
  * @param int    $post_id
  * @param int    $version
  * @param array  $fields
@@ -343,12 +348,17 @@ function sn_prov_update_commit( $post_id, $version, array $fields, $content_hash
 	$chain = sn_prov_get_chain( $post_id );
 	foreach ( $chain as $i => $entry ) {
 		if ( (int) ( $entry['version'] ?? 0 ) === (int) $version && $content_hash === ( $entry['content_hash'] ?? null ) ) {
+			$was        = $entry;
 			$waiting_in = array( 'bitcoin_txid' => 1, 'confirmations' => 1 );
 			if ( 'confirmed' === ( $fields['status'] ?? '' ) || array_intersect_key( $fields, $waiting_in ) ) {
 				$entry = array_diff_key( $entry, $waiting_in );
 			}
 			$chain[ $i ] = array_merge( $entry, $fields );
 			sn_prov_put_chain( $post_id, $chain );
+			$moved = array_filter( array( 'status', 'bitcoin_block', 'bitcoin_txid', 'confirmations' ), static fn( $k ) => ( $was[ $k ] ?? null ) !== ( $chain[ $i ][ $k ] ?? null ) );
+			if ( $moved && function_exists( 'sn_cf_refresh_record' ) ) {
+				sn_cf_refresh_record( $post_id, 'provenance', in_array( 'status', $moved, true ) );
+			}
 			return true;
 		}
 	}

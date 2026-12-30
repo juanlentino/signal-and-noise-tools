@@ -291,12 +291,14 @@ function sn_posts_td_index( array $r ) {
 		return sn_posts_td( sn_posts_gap( $f['why'] ), '' );
 	}
 	$state = (string) $r['coverage_state'];
+	$note  = (string) ( $r['coverage_note'] ?? '' );
+	$title = '' === $note ? $state : ltrim( $state . '. ' . $note, '. ' );
 	if ( true === $f['value'] ) {
-		return sn_posts_td( sn_posts_pill( __( 'Indexed', 'signal-and-noise-tools' ), 'ok', $state ), '2 ' . __( 'Indexed', 'signal-and-noise-tools' ) );
+		return sn_posts_td( sn_posts_pill( __( 'Indexed', 'signal-and-noise-tools' ), 'ok', $title ), '2 ' . __( 'Indexed', 'signal-and-noise-tools' ) );
 	}
 	if ( false === $f['value'] ) {
 		$label = 0 === stripos( $state, 'Discovered' ) ? __( 'Discovered, not indexed', 'signal-and-noise-tools' ) : ( 0 === stripos( $state, 'Crawled' ) ? __( 'Crawled, not indexed', 'signal-and-noise-tools' ) : __( 'Not indexed', 'signal-and-noise-tools' ) );
-		return sn_posts_td( sn_posts_pill( $label, 'err', $state ), '0 ' . $label );
+		return sn_posts_td( sn_posts_pill( $label, 'err', $title ), '0 ' . $label );
 	}
 	return sn_posts_td( sn_posts_pill( __( 'No coverage state', 'signal-and-noise-tools' ), 'muted', $state ), '1 ' . __( 'No coverage state', 'signal-and-noise-tools' ) );
 }

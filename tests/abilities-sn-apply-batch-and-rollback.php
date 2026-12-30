@@ -19,6 +19,7 @@
 
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) )       { define( 'ABSPATH', '/' ); }
+require_once __DIR__ . '/lib/revision-meta.php';
 if ( ! defined( 'DAY_IN_SECONDS' ) ) { define( 'DAY_IN_SECONDS', 86400 ); }
 if ( ! defined( 'ARRAY_A' ) )       { define( 'ARRAY_A', 'ARRAY_A' ); }
 if ( ! defined( 'OBJECT' ) )        { define( 'OBJECT', 'OBJECT' ); }
@@ -134,6 +135,7 @@ if ( ! function_exists( 'delete_post_meta' ) ) { function delete_post_meta( $id,
 
 if ( ! function_exists( 'wp_update_post' ) ) {
 	function wp_update_post( $args, $wp_error = false ) {
+		$args = array_map( static fn( $v ) => is_string( $v ) ? stripslashes( $v ) : $v, $args ); // As core: it takes slashed data.
 		$GLOBALS['__write_calls']['wp_update_post']++;
 		$id = (int) ( $args['ID'] ?? 0 );
 		if ( ! isset( $GLOBALS['__posts'][ $id ] ) ) { return $wp_error ? new WP_Error( 'invalid_post', 'no such post' ) : 0; }

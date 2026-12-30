@@ -57,12 +57,13 @@ async function press(cls, fired, ago, answer, also) {
   const panel = el('div', 'sn-cron-history-panel', {}, [el('small', '', {}, [new Text('Loading history')])]);
   const lead = ago ? [new Text(fired), el('br'), el('small', '', {}, [new Text(ago)]), new Text(' ')] : [new Text(fired + ' ')];
   const cell = el('td', 'sn-cron-last-fired', {}, [...lead, history, panel]);
-  const actions = el('td', '', {}, [el('button', 'sn-cron-run-now', {}, [new Text('Run now')]), el('button', 'sn-cron-unschedule', { 'data-args': '[]' }, [new Text('Unschedule')])]);
-  const row = el('tr', 'sn-cron-row', { 'data-hook': 'a_hook' }, [cell, actions]);
+  const actions = el('td', '', {}, [el('button', 'sn-cron-run-now', {}, [new Text('Run now')]), el('button', 'sn-cron-unschedule', {}, [new Text('Unschedule')])]);
+  const row = el('tr', 'sn-cron-row', { 'data-hook': 'a_hook', 'data-sig': 'c4ca4238a0b923820dcc509a6f75849b' }, [cell, actions]);
   const document = el('html', '', {}, [el('table', '', { id: 'sn-cron-table' }, [el('tbody', '', {}, [row])])]);
   Object.assign(document, { readyState: 'complete', createElement: (tag) => el(tag), createTextNode: (text) => new Text(text) });
   const spoken = [];
   const timers = [];
+  const sent = [];
   const window = {
     document,
     wp: {
@@ -72,7 +73,7 @@ async function press(cls, fired, ago, answer, also) {
       i18n: { __: (text) => text, sprintf: (text, ...args) => { let n = 0; return text.replace(/%(?:(\d)\$)?[sd]/g, (m, at) => args[at ? at - 1 : n++]); } },
     },
     sntConfirm: () => Promise.resolve(true),
-    sntAbilityRun: () => answer(),
+    sntAbilityRun: (slug, input) => { sent.push([slug, { ...input }]); return answer(); },
   };
   const context = vm.createContext({ window, document, Promise, JSON, Math, Array, setTimeout: (fn, ms) => timers.push({ fn, ms }), console: { log: () => {} } });
   vm.runInContext(source('snt-status.js'), context);
@@ -80,7 +81,7 @@ async function press(cls, fired, ago, answer, also) {
   row.querySelector(cls).on.click({ preventDefault: () => {} });
   if (also) { await also(row); }
   await new Promise((done) => setImmediate(done));
-  return { row, timers, unschedule: row.querySelector('.sn-cron-unschedule'), cell, history, panel, actions, spoken, run: row.querySelector('.sn-cron-run-now') };
+  return { row, timers, sent, unschedule: row.querySelector('.sn-cron-unschedule'), cell, history, panel, actions, spoken, run: row.querySelector('.sn-cron-run-now') };
 }
 
 (async () => {
@@ -109,6 +110,11 @@ async function press(cls, fired, ago, answer, also) {
   assert.equal(gone.row.style.opacity, '0', 'then it fades');
   gone.timers[1].fn();
   assert.equal(gone.row.parentNode.childNodes.length, 0, 'and is removed');
+  assert.deepEqual(gone.sent, [['unschedule-cron-event', { hook: 'a_hook', args_signature: 'c4ca4238a0b923820dcc509a6f75849b' }]], 'the row is named by its signature, not by args read off the page');
+  const none = await press('.sn-cron-unschedule', 'not recorded yet', '', () => Promise.resolve({ success: true, cleared: 0 }));
+  assert.ok(/Nothing was removed/.test(none.actions.textContent), 'nothing cleared: the row says that nothing was removed');
+  assert.equal(none.timers.length, 0, 'and the row stays');
+  assert.ok(!none.unschedule.disabled && !none.run.disabled && none.unschedule.textContent === 'Unschedule' && null === none.row.getAttribute('data-unscheduled'), 'with both buttons ready again');
   // Run now, then Unschedule while the run is still on its way; either answer may come first.
   const wait = () => new Promise((done) => setImmediate(done));
   const ends = [{ ok: true, last_fired_formatted: '2026-12-24 12:00:00', elapsed_ms: 7.2 }, { success: true, cleared: 1 }];

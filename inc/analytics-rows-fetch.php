@@ -28,8 +28,8 @@ function snt_site_routes() {
 
 /**
  * The canonical paths that are the site's own content, built once per request:
- * the home page, the known archive routes, published posts and pages, and tag
- * archives. Everything else a visitor asked for is "(unmatched)".
+ * the home page, the known archive routes, published posts, pages and notes in
+ * Spanish, and tag archives. Everything else a visitor asked for is "(unmatched)".
  *
  * @return array<string,bool>
  */
@@ -43,7 +43,7 @@ function snt_arows_real_paths() {
 	foreach ( snt_site_routes() as $route ) {
 		$real[ sn_analytics_canonical_path( (string) $route ) ] = true;
 	}
-	foreach ( get_posts( array( 'post_type' => array( 'post', 'page' ), 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => -1, 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false ) ) as $post ) { // whole posts: a permalink then needs no query of its own.
+	foreach ( get_posts( array( 'post_type' => array( 'post', 'page', 'sn_note_es' ), 'post_status' => 'publish', 'has_password' => false, 'posts_per_page' => -1, 'no_found_rows' => true, 'update_post_meta_cache' => false, 'update_post_term_cache' => false ) ) as $post ) { // whole posts: a permalink then needs no query of its own.
 		$real[ $path( get_permalink( $post ) ) ] = true;
 	}
 	$tags = get_terms( array( 'taxonomy' => 'post_tag', 'hide_empty' => true ) );

@@ -65,6 +65,13 @@ fm_eq( true, false !== strpos( (string) ( sn_admin_flash_to_notice( 'uses_incomp
 fm_eq( array( 'success', 'IndexNow settings saved. Changed URLs are submitted to search engines automatically.' ), sn_admin_flash_to_notice( 'indexnow_saved' ), 'indexnow_saved (v5.1.0)' );
 fm_eq( 'error', sn_admin_flash_to_notice( 'indexnow_disabled' )[0], 'indexnow_disabled → error severity (backfill-while-off must surface feedback)' );
 fm_eq( array( 'success', 'Recent content queued for IndexNow submission.' ), sn_admin_flash_to_notice( 'indexnow_pinged' ), 'indexnow_pinged (v5.1.0)' );
+fm_eq( 'info', sn_admin_flash_to_notice( 'schedule_not_due' )[0] ?? null, 'schedule_not_due: the page did not change, which is neither a success nor an error' );
+fm_eq( 0, strpos( sn_admin_flash_to_notice( 'schedule_not_due' )[1] ?? '', 'The page did not change' ), 'schedule_not_due speaks of the page: the row keeps the time of the press as its last run' );
+fm_eq( 'error', sn_admin_flash_to_notice( 'schedule_purge_failed' )[0] ?? null, 'schedule_purge_failed is an error' );
+fm_eq( 'error', sn_admin_flash_to_notice( 'schedule_repurge_failed' )[0] ?? null, 'schedule_repurge_failed is an error' );
+$note = sn_admin_flash_to_notice( 'zenodo_doi_invalid' );
+fm_eq( 'error', $note[0] ?? null, 'zenodo_doi_invalid: a refused save is an error, so the window keeps what was typed' );
+fm_eq( true, false !== strpos( (string) ( $note[1] ?? '' ), 'Nothing was saved' ), 'and it says that nothing was saved' );
 fm_eq( 'success', sn_admin_flash_to_notice( 'indexnow_key_regenerated' )[0], 'indexnow_key_regenerated → success severity' );
 
 echo "\nTest 2: count-prefixed codes parse the trailing int\n";
@@ -109,6 +116,9 @@ $GLOBALS['__insights_err'] = array( 'code' => 'snt_insights_invalid_json', 'mess
 $note = sn_admin_flash_to_notice( 'insights_failed' );
 fm_eq( true, false !== stripos( $note[1], 'model returned' ), 'surfaces a "model returned" preamble for the raw output' );
 fm_eq( true, false !== strpos( $note[1], 'Here are some open questions' ), 'surfaces the raw model output snippet' );
+// A long text is cut between two characters: esc_html() empties one cut inside a character.
+$GLOBALS['__insights_err'] = array( 'code' => 'x', 'message' => 'm' . str_repeat( "\u{00e9}", 400 ), 'raw' => 'r' . str_repeat( "\u{00e9}", 450 ), 'at' => 123 );
+fm_eq( true, mb_check_encoding( sn_admin_flash_to_notice( 'insights_failed' )[1], 'UTF-8' ), 'a long reason and a long reply with accents stay readable' );
 // No raw → no "model returned" clause (the notice stays clean).
 $GLOBALS['__insights_err'] = array( 'code' => 'snt_ai_empty_response', 'message' => 'AI returned an empty response.', 'raw' => '', 'at' => 123 );
 $note = sn_admin_flash_to_notice( 'insights_failed' );
@@ -127,7 +137,7 @@ fm_eq( true, false !== stripos( $note[1], 'Connectors' ), 'genuine ai-unavailabl
 echo "\nTest 6: coordination guard: every exact code the dispatcher emits resolves\n";
 $emitted = array(
 	'identity_saved','identity_unchanged','login_empty','login_failed','cf_purged_unconfigured',
-	'wh_updated','wh_deleted','wh_invalid','wh_not_found','insights_scanned','insights_failed','insights_ai_unavailable',
+	'wh_updated','wh_update_refused','wh_deleted','wh_invalid','wh_not_found','insights_scanned','insights_failed','insights_ai_unavailable',
 	'insights_dismissed','insights_snoozed','insights_done','insights_settings_saved','health_scanned','health_scanned_clean',
 	'pattern_adoption_scanned','block_migrations_scanned','audit_retention_saved','audit_retention_unchanged',
 	'morning_brief_saved','morning_brief_test_sent','morning_brief_test_failed','config_drift_acknowledged',

@@ -16,6 +16,7 @@
 
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) )       { define( 'ABSPATH', '/' ); }
+require_once __DIR__ . '/lib/revision-meta.php';
 if ( ! defined( 'DAY_IN_SECONDS' ) ) { define( 'DAY_IN_SECONDS', 86400 ); }
 if ( ! defined( 'ARRAY_A' ) )       { define( 'ARRAY_A', 'ARRAY_A' ); }
 if ( ! defined( 'OBJECT' ) )        { define( 'OBJECT', 'OBJECT' ); }

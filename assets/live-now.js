@@ -243,6 +243,7 @@
 			var li = document.createElement( 'li' ), name = document.createElement( linked && p.url ? 'a' : 'span' ), n = document.createElement( 'span' );
 			if ( linked && p.url ) { name.href = String( p.url ); }
 			name.textContent = String( p.label );
+			if ( p.lang ) { name.lang = String( p.lang ); } // a Spanish title on an English page, for a screen reader.
 			n.className = cfg ? 'sn-public-stats__views' : 'sn-live-admin__n';
 			n.textContent = Number( p.readers ).toLocaleString() + ( cfg ? ' ' + String( Number( p.readers ) === 1 ? cfg.reader : cfg.readers ) : '' );
 			li.appendChild( name );

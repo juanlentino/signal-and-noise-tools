@@ -13,15 +13,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public().
 
 /**
  * Build the public provenance view-model for a Note, or null if it has no
- * chain. Filterable via `sn_note_provenance`.
+ * chain, is not published or has a password. Filterable via
+ * `sn_note_provenance`.
  *
  * @param int $post_id Post ID.
  * @return array|null
  */
 function sn_prov_view_data( $post_id ) {
+	$post = get_post( (int) $post_id );
+	if ( ! sn_post_text_is_public( $post ) ) {
+		return null;
+	}
 	$chain = sn_prov_get_chain( $post_id );
 	if ( ! $chain ) {
 		return null;
@@ -45,11 +51,7 @@ function sn_prov_view_data( $post_id ) {
 	}
 	$genesis_only = ( 0 === (int) ( $latest['version'] ?? 0 ) );
 	// Resolve once: both the ledger links below and the verify link need it.
-	// get_post() does not exist in the standalone test harnesses this module is
-	// driven from; in WordPress it always does.
-	$subject_kind = function_exists( 'get_post' )
-		? sn_prov_subject_kind( get_post( (int) $post_id ) )
-		: 'note';
+	$subject_kind = sn_prov_subject_kind( $post );
 	if ( '' === $subject_kind ) {
 		$subject_kind = 'note';
 	}

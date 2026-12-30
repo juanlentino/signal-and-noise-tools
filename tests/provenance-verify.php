@@ -128,6 +128,7 @@ if ( ! function_exists( 'wp_enqueue_script' ) ) {
 	function wp_enqueue_script() {
 		return true; }
 }
+function get_post( $id = 0 ) { return (object) array( 'ID' => (int) $id, 'post_type' => 'post', 'post_status' => 'publish', 'post_password' => '' ); }
 if ( ! function_exists( 'get_post_meta' ) ) {
 	function get_post_meta( $id, $k, $single = false ) {
 		$v = $GLOBALS['__vv_meta'][ $id ][ $k ] ?? null;

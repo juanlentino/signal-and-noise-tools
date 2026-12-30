@@ -23,10 +23,11 @@ require_once __DIR__ . '/rollup-chunks.php'; // adds up the rows of one key, in 
  * the same (day, path) overwrites the aggregate — exactly what a recomputed
  * partial day needs.
  *
- * @param array $rows AE rows keyed by the SELECT aliases (day/path/views/...).
+ * @param array  $rows AE rows keyed by the SELECT aliases (day/path/views/...).
+ * @param string $cut  The day the answer was cut at (sn_rollup_cut_day()).
  * @return int Number of rows written.
  */
-function sn_analytics_rollup_upsert( $rows ) {
+function sn_analytics_rollup_upsert( $rows, $cut = '' ) {
 	if ( ! is_array( $rows ) || empty( $rows ) ) {
 		return 0;
 	}
@@ -138,6 +139,8 @@ function sn_analytics_rollup_upsert( $rows ) {
 		$clean[] = $c;
 	}
 
-	return sn_rollup_write( SN_ANALYTICS_DAILY_TABLE, sn_rollup_chunks( $clean, array( 'day', 'path', 'class' ) ) );
+	$key   = array( 'day', 'path', 'class' );
+	$clean = sn_rollup_cap( $clean, array( 'day', 'class' ), array( 'path' ), $key, SN_ANALYTICS_DAILY_TABLE, $cut );
+	return sn_rollup_write( SN_ANALYTICS_DAILY_TABLE, sn_rollup_chunks( $clean, $key ) );
 }
 

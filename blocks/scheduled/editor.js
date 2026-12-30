@@ -16,6 +16,11 @@
 	var PanelBody       = components.PanelBody;
 	var DateTimePicker  = components.DateTimePicker;
 	var Button          = components.Button;
+	var Notice          = components.Notice;
+
+	// SN_SCHEDULE_MAX_PER_POST (inc/schedule-limits.php): the blocks of one post
+	// whose cached copies are cleared the moment they open or close.
+	var MAX_LISTED      = 50;
 
 	// A stable id for the block instance so the save_post sync (Task 5) can
 	// address this fragment's queue row idempotently. Prefer the platform uuid;
@@ -122,6 +127,9 @@
 			}, [] );
 
 			var blockProps = useBlockProps( { className: 'sn-scheduled' } );
+			var count      = data.useSelect( function ( select ) {
+				return select( 'core/block-editor' ).getGlobalBlockCount( 'signal-noise/scheduled' );
+			}, [] );
 
 			// Version-swap pairing state (v8.0.0). The partner lookup runs on
 			// each render — the tree is in-memory and posts hold few scheduled
@@ -167,6 +175,10 @@
 			var inspector = el( InspectorControls, null,
 				el( PanelBody, { title: 'Schedule', initialOpen: true },
 					el( 'p', { className: 'sn-scheduled__badge' }, windowLabel( attributes.from, attributes.until ) ),
+					count > MAX_LISTED
+						? el( Notice, { status: 'warning', isDismissible: false },
+							'This page has ' + count + ' Scheduled blocks. All of them open and close on their dates; after the first ' + MAX_LISTED + ', a visitor can see a cached copy until the cache renews it.' )
+						: null,
 					el( 'p', { style: { fontWeight: 600, margin: '12px 0 4px' } }, 'Reveal from (UTC)' ),
 					el( DateTimePicker, {
 						currentDate: attributes.from || null,

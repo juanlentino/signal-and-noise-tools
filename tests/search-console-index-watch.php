@@ -104,6 +104,15 @@ $crawled['entries']['/about']['last_crawl_time'] = gmdate( 'Y-m-d\TH:i:s\Z', $no
 ok( false !== strpos( snt_watch_ripe_index_gap( array(), $now, $crawled, $pub, $prop, array(), array( '/about' => $now - 2 * DAY_IN_SECONDS ) )['note'], '/about' ), 'crawled after the mark and still out: it asks again' );
 ok( false !== strpos( snt_watch_ripe_index_gap( array(), $now, $map, $pub, $prop, array(), array( '/about' => $now - 15 * DAY_IN_SECONDS ) )['note'], '/about' ), 'a mark past 14 days with no crawl asks again' );
 
+// A page Google did not answer about on the last check is named, in every note.
+$ref = $map;
+$ref['entries']['/about'] += array( 'last_error' => 'x', 'last_error_message' => 'HTTP 429', 'last_error_at' => $now );
+$q = snt_watch_ripe_index_gap( array(), $now, $ref, $pub, $prop, array() );
+ok( true === $q['ripe'] && '/about|/notes/old' === $q['key'] && false !== strpos( $q['note'], 'no answer from Google for 2 pages' ), 'a kept answer still counts, and the note says two pages were not answered: ' . $q['note'] );
+$q = snt_watch_ripe_index_gap( array(), $now, array( 'entries' => array( '/notes/err' => $map['entries']['/notes/err'] ) ), $pub, $prop, array() );
+ok( false === $q['ripe'] && false !== strpos( $q['note'], 'no answer from Google for 1 page on the last check' ), 'a quiet watch says what it could not read: ' . $q['note'] );
+ok( false === strpos( snt_watch_ripe_index_gap( array(), $now, array( 'entries' => array( '/notes/fine' => $map['entries']['/notes/fine'] ) ), $pub, $prop, array() )['note'], 'no answer' ), 'and says nothing of it when every page was answered' );
+
 // Registration.
 $row = null;
 foreach ( snt_watches() as $w ) { if ( 'index_gap' === $w['id'] ) { $row = $w; } }

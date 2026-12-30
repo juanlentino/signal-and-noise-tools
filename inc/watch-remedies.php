@@ -37,6 +37,7 @@ const SNT_WATCH_REMEDIES = array(
 	'guard_routes'                => 'diagnose',
 	'file_integrity'              => 'diagnose',
 	'public_stats_machines'       => 'diagnose',
+	'analytics_not_read'          => 'diagnose',
 	'index_gap'                   => 'diagnose',
 	'csp_hashes'                  => 'diagnose', // the policy is a Cloudflare rule; a hash of unknown origin is never added by a machine.
 	'app_passwords'               => 'owner',

@@ -9,6 +9,11 @@
  * The two contact pages come written (inc/seed-content/contacto*.html) and
  * published: the Spanish menu and the service pages lead there.
  *
+ * The list of notes, /notas/, is published too, with its description and no
+ * body: the theme draws it. It joins the map when the installed theme says it
+ * can (add_theme_support( 'sn-notes-in-spanish' )), so the plugin and the
+ * theme can be updated in either order.
+ *
  * A slug already taken (by any page, or by an entry in the redirect map) is
  * skipped, never overwritten; the skips are kept in the flag option.
  *
@@ -26,12 +31,13 @@ const SN_LANG_SEED_LOCK = 'sn_spanish_pages_seed_lock';
 
 /**
  * Spanish path => [ Spanish title, English page path ('' = the front page),
- * and for a page that comes written: its text's file and its description ].
+ * and for a page that is published: its text's file ('' = the theme draws it)
+ * and its description ].
  *
  * @return array<string,array{0:string,1:string,2?:string,3?:string}>
  */
 function sn_lang_seed_map() {
-	return array(
+	$map = array(
 		'inicio'    => array( 'Inicio', '' ),
 		'sobre-mi'  => array( 'Sobre mí', 'about' ),
 		'musica'    => array( 'Música', 'music' ),
@@ -40,12 +46,16 @@ function sn_lang_seed_map() {
 		'contacto'  => array( 'Contacto', 'contact', 'contacto.html', 'Contacto para consultas sobre la investigación de procedencia, prensa, charlas, reservas de estudio en Panacea, Buenos Aires, producción a distancia y contratación.' ),
 		'contacto/personal' => array( 'Mensajes personales', 'contact/personal', 'contacto-personal.html', 'Por qué los mensajes que piden llamadas, reuniones o favores reciben un no, y qué canales de la página de contacto reciben una respuesta real.' ),
 	);
+	if ( current_theme_supports( 'sn-notes-in-spanish' ) ) {
+		$map['notas'] = array( 'Notas', 'notes', '', 'Notas de trabajo sobre música, IA y la infraestructura que hay detrás. Escribo cuando hay algo que vale la pena contar.' );
+	}
+	return $map;
 }
 
 /**
- * One page as wp_insert_post() takes it: an empty draft, or a written page,
- * published. A written page shows the English page's own form, so its text
- * names no form number.
+ * One page as wp_insert_post() takes it: an empty draft, or, when it has a
+ * description, a published page. A written page shows the English page's own
+ * form, so its text names no form number.
  *
  * @param string $path Spanish path.
  * @param array  $spec One sn_lang_seed_map() row.
@@ -67,10 +77,10 @@ function sn_lang_seed_row( $path, $spec, $en ) {
 			return 'no parent page';
 		}
 	}
-	if ( empty( $spec[2] ) ) {
+	if ( empty( $spec[3] ) ) {
 		return $row;
 	}
-	$body = trim( (string) file_get_contents( __DIR__ . '/seed-content/' . $spec[2] ) );
+	$body = '' === $spec[2] ? '' : trim( (string) file_get_contents( __DIR__ . '/seed-content/' . $spec[2] ) );
 	if ( false !== strpos( $body, '[contact_form]' ) ) {
 		if ( ! preg_match( '/\[allterrain_form [^\]]*\]/', (string) get_post_field( 'post_content', $en ), $form ) ) {
 			return 'no form on the English page';

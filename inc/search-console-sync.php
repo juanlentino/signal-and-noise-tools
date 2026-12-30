@@ -79,6 +79,9 @@ function snt_gsc_sync_cron() {
 		// the wrong fix. Code for machines, message for the human.
 		$status['code']    = $result->get_error_code();
 		$status['message'] = $result->get_error_message();
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'Search Console did not answer: ' . $result->get_error_message() ); // the job is stored as failed.
+		}
 	}
 	update_option( SNT_GSC_SYNC_STATUS_OPTION, $status, false );
 }

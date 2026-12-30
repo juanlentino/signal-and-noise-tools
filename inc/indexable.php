@@ -12,7 +12,8 @@
  * Now each of them asks sn_post_is_indexable(). A singular is indexable when
  * it is a published post or page, has no password, is not `_sn_noindex`, has
  * no canonical pointing elsewhere (`_sn_canonical_url`), and its path is not
- * one the plugin itself serves as noindex.
+ * one the plugin itself serves as noindex. A note in Spanish must also be read
+ * by the owner first (inc/note-es.php).
  *
  * @package SignalNoiseTools
  */
@@ -25,6 +26,9 @@ require_once __DIR__ . '/path-join-key.php';
 
 /** The path the provenance verifier serves (inc/provenance-verify.php reads it too). */
 const SN_PROV_VERIFY_PATH = '/verify';
+
+/** The types that can be indexed; the sitemap and IndexNow read this list too. */
+const SN_INDEXABLE_TYPES = array( 'post', 'page', 'sn_note_es' );
 
 /**
  * Join-key paths the plugin serves itself as noindex, whatever Page sits
@@ -43,7 +47,7 @@ function sn_noindex_route_paths() {
  * @return bool
  */
 function sn_indexable_decision( array $f ) {
-	return in_array( (string) ( $f['type'] ?? '' ), array( 'post', 'page' ), true )
+	return in_array( (string) ( $f['type'] ?? '' ), SN_INDEXABLE_TYPES, true )
 		&& 'publish' === (string) ( $f['status'] ?? '' )
 		&& '' === (string) ( $f['password'] ?? '' )
 		&& '1' !== (string) ( $f['noindex'] ?? '' )
@@ -62,12 +66,13 @@ function sn_post_is_indexable( $post ) {
 	if ( ! is_object( $post ) || empty( $post->ID ) ) {
 		return false;
 	}
-	$id = (int) $post->ID;
+	$id   = (int) $post->ID;
+	$type = (string) ( $post->post_type ?? '' );
 	return sn_indexable_decision( array(
-		'type'      => (string) ( $post->post_type ?? '' ),
+		'type'      => $type,
 		'status'    => (string) ( $post->post_status ?? '' ),
 		'password'  => (string) ( $post->post_password ?? '' ),
-		'noindex'   => (string) get_post_meta( $id, '_sn_noindex', true ),
+		'noindex'   => 'sn_note_es' === $type && ! sn_note_es_is_read( $id ) ? '1' : (string) get_post_meta( $id, '_sn_noindex', true ),
 		'canonical' => (string) get_post_meta( $id, '_sn_canonical_url', true ),
 		'path'      => (string) get_permalink( $post ),
 	) );

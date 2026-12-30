@@ -39,7 +39,7 @@ require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp 
 // _v2: the payload gained the 'daily' series (charts that speak). The key
 // carries the shape version so an hour-old pre-series payload can never be
 // served into a render that expects the series (the narration _v2 pattern).
-const SN_PUBLIC_STATS_CACHE_KEY = 'sn_public_stats_v5'; // v5: Most read holds the site's own pages only, each under its own path.
+const SN_PUBLIC_STATS_CACHE_KEY = 'sn_public_stats_v6'; // v6: a day that was not read is null in the series.
 const SN_PUBLIC_STATS_CACHE_TTL = HOUR_IN_SECONDS;
 const SN_PUBLIC_STATS_DAYS      = 30;
 const SN_PUBLIC_STATS_TOP_N     = 8;
@@ -48,6 +48,7 @@ require_once __DIR__ . '/public-stats-sections.php';
 require_once __DIR__ . '/public-stats-machines.php'; // Humans and machines: readers, AI training claimed against proof.
 require_once __DIR__ . '/public-stats-live.php'; // the live strip, filled client-side
 require_once __DIR__ . '/public-stats-paths.php'; // the pages Most read may name.
+require_once __DIR__ . '/public-stats-days.php'; // the days that were not read: out of the totals, a gap in the series.
 
 /**
  * The window: the last 30 COMPLETE UTC days, ending yesterday.
@@ -73,9 +74,11 @@ function sn_public_stats_window() {
  *                                                                null when not measured, and the tile is left out.
  * @param array<string,string>                      $own          Address => the page's own path (sn_public_stats_own_paths()): only these are named.
  *                                                                Any other path is whatever a visitor asked for, and a coded link can hold a name.
- * @return array{views:int,visits:int,automated_views:int,top:array<string,int>,days:int,daily:array<string,int>}|null
+ * @param string[]                                  $not_read     Days of the window that were not read in full (sn_analytics_days_not_read()):
+ *                                                                null in the series, and their rows are left out. $class_totals come without them.
+ * @return array{views:int,visits:int,automated_views:int,top:array<string,int>,days:int,views_days:int,daily:array<string,int|null>}|null
  */
-function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $pv_visits = null, array $own = array() ) {
+function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $pv_visits = null, array $own = array(), array $not_read = array() ) {
 	$class_totals = is_array( $class_totals ) ? $class_totals : array();
 	$human_rows   = is_array( $human_rows ) ? $human_rows : array();
 	if ( array() === $class_totals && array() === $human_rows ) {
@@ -93,6 +96,7 @@ function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $
 	// a day with no rows is a real zero — the exact inverse of the module's
 	// never-measured-is-not-zero rule one level up, and both are honest for
 	// the same reason: the record says which question was actually asked.
+	// A day the rollup could not read is null: a gap, never a zero.
 	if ( ! is_array( $window ) || 2 !== count( $window ) ) {
 		$window = sn_public_stats_window();
 	}
@@ -100,8 +104,13 @@ function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $
 	$cursor = strtotime( (string) $window[0] . ' UTC' );
 	$end    = strtotime( (string) $window[1] . ' UTC' );
 	while ( false !== $cursor && false !== $end && $cursor <= $end ) {
-		$daily[ gmdate( 'Y-m-d', $cursor ) ] = 0;
-		$cursor += DAY_IN_SECONDS;
+		$day           = gmdate( 'Y-m-d', $cursor );
+		$daily[ $day ] = in_array( $day, $not_read, true ) ? null : 0;
+		$cursor       += DAY_IN_SECONDS;
+	}
+	$views_days = count( sn_public_stats_read_days( $daily ) );
+	if ( 0 === $views_days && array() !== $daily ) {
+		return null;
 	}
 
 	$by_path = array();
@@ -114,6 +123,9 @@ function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $
 		// after the same exclusion. A day outside the window cannot enter —
 		// the zero-filled keys ARE the window, so a stray row has no slot.
 		$day = isset( $row['day'] ) ? (string) $row['day'] : '';
+		if ( in_array( $day, $not_read, true ) ) {
+			continue;
+		}
 		if ( array_key_exists( $day, $daily ) ) {
 			$daily[ $day ] += (int) ( $row['views'] ?? 0 );
 		}
@@ -140,6 +152,7 @@ function sn_public_stats_assemble( $class_totals, $human_rows, $window = null, $
 		'automated_views' => $automated,
 		'top'             => array_slice( $by_path, 0, SN_PUBLIC_STATS_TOP_N, true ),
 		'days'            => SN_PUBLIC_STATS_DAYS,
+		'views_days'      => $views_days,
 		'daily'           => $daily,
 	);
 }
@@ -190,13 +203,16 @@ function sn_public_stats_busiest_day( $daily ) {
 }
 
 /**
- * The rhythm sentence. See the block above for the tie rule.
+ * The rhythm sentence, over the days that were read. See the block above for
+ * the tie rule. The halves are compared only when every day was read: with a
+ * day missing they no longer hold the same number of days.
  *
- * @param array<string,int> $daily Date => views, in window order.
+ * @param array<string,int|null> $daily Date => views, in window order; null when not read.
  * @return string Plain text; the render escapes at its sink.
  */
 function sn_public_stats_rhythm_sentence( $daily ) {
-	$daily = is_array( $daily ) ? array_map( 'intval', $daily ) : array();
+	$all   = is_array( $daily ) ? count( $daily ) : 0;
+	$daily = is_array( $daily ) ? array_map( 'intval', sn_public_stats_read_days( $daily ) ) : array();
 	$total = array_sum( $daily );
 	if ( array() === $daily || $total <= 0 ) {
 		return '';
@@ -213,22 +229,26 @@ function sn_public_stats_rhythm_sentence( $daily ) {
 		}
 	}
 
-	$half   = (int) floor( count( $daily ) / 2 );
-	$values = array_values( $daily );
-	$first  = array_sum( array_slice( $values, 0, $half ) );
-	$second = array_sum( array_slice( $values, $half ) );
-
-	return sprintf(
-		/* translators: 1: total views. 2: number of days. 3: busiest day (e.g. "Aug 3"). 4: its views. 5: quietest day. 6: its views. 7: first-half views. 8: second-half views. */
-		__( 'Across these %2$d days, readers viewed pages %1$s times. The busiest day was %3$s with %4$s views; the quietest was %5$s with %6$s. The first half of the window carried %7$s views, the second half %8$s.', 'signal-and-noise-tools' ),
+	$line = sprintf(
+		/* translators: 1: total views. 2: number of days. 3: busiest day (e.g. "Aug 3"). 4: its views. 5: quietest day. 6: its views. */
+		__( 'Across these %2$d days, readers viewed pages %1$s times. The busiest day was %3$s with %4$s views; the quietest was %5$s with %6$s.', 'signal-and-noise-tools' ),
 		number_format_i18n( $total ),
 		count( $daily ),
 		sn_public_stats_day_label( (string) $busiest_day ),
 		number_format_i18n( $busiest_v ),
 		sn_public_stats_day_label( (string) $quietest_day ),
-		number_format_i18n( $quietest_v ),
-		number_format_i18n( $first ),
-		number_format_i18n( $second )
+		number_format_i18n( $quietest_v )
+	);
+	if ( count( $daily ) < $all ) {
+		return $line;
+	}
+	$half   = (int) floor( count( $daily ) / 2 );
+	$values = array_values( $daily );
+	return $line . ' ' . sprintf(
+		/* translators: 1: first-half views. 2: second-half views. */
+		__( 'The first half of the window carried %1$s views, the second half %2$s.', 'signal-and-noise-tools' ),
+		number_format_i18n( array_sum( array_slice( $values, 0, $half ) ) ),
+		number_format_i18n( array_sum( array_slice( $values, $half ) ) )
 	);
 }
 
@@ -264,7 +284,8 @@ function sn_public_stats_rhythm_html( $data ) {
 	$out .= '<p class="sn-public-stats__rhythm-summary">' . esc_html( $sent ) . '</p>';
 
 	// One bar per day, integer geometry. A non-zero day never rounds to
-	// nothing: the floor of 1 unit keeps a 1-view day visible.
+	// nothing: the floor of 1 unit keeps a 1-view day visible. A day that was
+	// not read has no bar: its slot stays empty.
 	$bar_w  = 8;
 	$gap    = 2;
 	$chart_h = 56;
@@ -272,6 +293,10 @@ function sn_public_stats_rhythm_html( $data ) {
 	$out   .= '<svg class="sn-public-stats__chart" viewBox="0 0 ' . (int) $width . ' ' . (int) $chart_h . '" preserveAspectRatio="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">';
 	$x      = 0;
 	foreach ( $daily as $day => $views ) {
+		if ( null === $views ) {
+			$x += $bar_w + $gap;
+			continue;
+		}
 		$h    = $max > 0 ? (int) round( $views / $max * $chart_h ) : 0;
 		$h    = ( $views > 0 && $h < 1 ) ? 1 : $h;
 		$out .= '<rect' . ( $peak === (string) $day ? ' class="sn-public-stats__peak"' : '' ) . ' x="' . (int) $x . '" y="' . (int) ( $chart_h - $h ) . '" width="' . (int) $bar_w . '" height="' . (int) $h . '"/>';
@@ -325,7 +350,9 @@ function sn_public_stats_rhythm_html( $data ) {
 		) ) . '</th>';
 		for ( $d = 0; $d < 7; $d++ ) {
 			$date = gmdate( 'Y-m-d', $week + $d * DAY_IN_SECONDS );
-			if ( array_key_exists( $date, $daily ) ) {
+			if ( array_key_exists( $date, $daily ) && null === $daily[ $date ] ) {
+				$out .= '<td class="sn-public-stats__twin-out">' . esc_html__( 'Not read', 'signal-and-noise-tools' ) . '</td>';
+			} elseif ( array_key_exists( $date, $daily ) ) {
 				$out .= '<td class="sn-public-stats__twin-day' . ( $peak === $date ? ' sn-public-stats__peak' : '' ) . '">' . esc_html( number_format_i18n( (int) $daily[ $date ] ) ) . '</td>';
 			} else {
 				$out .= '<td class="sn-public-stats__twin-out">' . ( $date > (string) $days_keys[ $n - 1 ] ? esc_html__( 'not yet', 'signal-and-noise-tools' ) : esc_html__( 'before the window', 'signal-and-noise-tools' ) ) . '</td>';
@@ -352,12 +379,14 @@ function sn_public_stats_data() {
 	list( $from, $to ) = sn_public_stats_window();
 	$coverage  = sn_public_stats_session_coverage( sn_session_rollup_read( $from, $to, 'human' ), $from, $to );
 	$sessions  = null === $coverage ? null : $coverage['rows'];
+	$not_read  = sn_analytics_days_not_read( $from, $to );
 	$assembled = sn_public_stats_assemble(
-		sn_analytics_class_totals( $from, $to ),
+		sn_public_stats_class_totals( $from, $to, $not_read ),
 		sn_analytics_daily_range( $from, $to, 'human' ),
 		array( $from, $to ),
 		sn_public_stats_sessions_total( $sessions ),
-		sn_public_stats_own_paths()
+		sn_public_stats_own_paths(),
+		$not_read
 	);
 	if ( null !== $assembled ) {
 		$assembled['visits_days'] = null === $coverage ? null : $coverage['days'];
@@ -405,8 +434,9 @@ function sn_public_stats_path_label( $path ) {
 			return '';
 		}
 		// Core counts a password-protected post as publicly viewable; this
-		// page does not (2026-10-25), nor one the owner hides from search.
-		if ( '' !== (string) get_post_field( 'post_password', $post_id ) || '1' === (string) get_post_meta( $post_id, '_sn_noindex', true ) ) {
+		// page does not (2026-10-25), nor one the owner hides from search, nor
+		// a note in Spanish not yet read.
+		if ( '' !== (string) get_post_field( 'post_password', $post_id ) || '1' === (string) get_post_meta( $post_id, '_sn_noindex', true ) || ( 'sn_note_es' === get_post_type( $post_id ) && ! sn_note_es_is_read( $post_id ) ) ) {
 			return '';
 		}
 		$title = (string) get_the_title( $post_id );
@@ -447,9 +477,9 @@ function sn_public_stats_html() {
 	$window_label = sprintf( esc_html__( 'Last %d days', 'signal-and-noise-tools' ), (int) $data['days'] );
 
 	$tiles = array(
-		array( $data['views'], __( 'Views', 'signal-and-noise-tools' ), __( 'presumed human pageviews (not flagged as automated)', 'signal-and-noise-tools' ), '' ),
+		array( $data['views'], __( 'Views', 'signal-and-noise-tools' ), __( 'presumed human pageviews (not flagged as automated)', 'signal-and-noise-tools' ) . sn_public_stats_coverage_note( $data, 'views_days' ), '' ),
 		array( $data['visits'], __( 'Visits', 'signal-and-noise-tools' ), __( 'times a reader came to the site; reading several pages in one sitting counts once', 'signal-and-noise-tools' ) . sn_public_stats_coverage_note( $data ), '' ),
-		array( $data['automated_views'], __( 'Automated', 'signal-and-noise-tools' ), __( 'crawler and bot views, filtered OUT of the numbers to the left', 'signal-and-noise-tools' ), ' sn-public-stats__tile--dim' ),
+		array( $data['automated_views'], __( 'Automated', 'signal-and-noise-tools' ), __( 'crawler and bot views, filtered OUT of the numbers to the left', 'signal-and-noise-tools' ) . sn_public_stats_coverage_note( $data, 'views_days' ), ' sn-public-stats__tile--dim' ),
 	);
 
 	$out .= '<p class="sn-public-stats__window">' . $window_label . '</p><div class="sn-public-stats__tiles">';
@@ -475,7 +505,9 @@ function sn_public_stats_html() {
 			if ( '' === $label ) {
 				continue; // not a public URL: the row is dropped, never shown as a bare path.
 			}
-			$out .= '<li><a href="' . esc_url( home_url( (string) $path ) ) . '">' . esc_html( $label ) . '</a>'
+			$url  = home_url( (string) $path );
+			$lang = function_exists( 'sn_lang_is_spanish_post' ) && sn_lang_is_spanish_post( url_to_postid( $url ) ) ? ' lang="es"' : ''; // the page is in English: a Spanish title says so, for a screen reader.
+			$out .= '<li><a href="' . esc_url( $url ) . '"' . $lang . '>' . esc_html( $label ) . '</a>'
 				. '<span class="sn-public-stats__views">' . esc_html( number_format_i18n( (int) $views ) ) . '</span></li>';
 		}
 		$out .= '</ol>';
@@ -495,23 +527,6 @@ function sn_public_stats_html() {
  */
 function sn_public_stats_method_html() {
 	return '<p class="sn-public-stats__method" id="sn-public-stats-method">' . esc_html__( 'First-party, cookieless measurement at the edge. Aggregates only: the site can see that a page was read, never who read it. No consent banner: the measurement sets no cookies on readers and uses no local storage.', 'signal-and-noise-tools' ) . '</p>';
-}
-
-/**
- * " (29 of 30 days)" when the newest session day has not rolled up yet; ''
- * when every day has. PURE.
- *
- * @param array $data The assembled payload.
- * @return string
- */
-function sn_public_stats_coverage_note( $data ) {
-	$got = $data['visits_days'] ?? null;
-	$all = (int) ( $data['days'] ?? 0 );
-	if ( null === $got || (int) $got >= $all ) {
-		return '';
-	}
-	/* translators: 1: days the session count covers, 2: days in the window. */
-	return ' ' . sprintf( __( '(%1$d of %2$d days)', 'signal-and-noise-tools' ), (int) $got, $all );
 }
 
 /** Enqueue the front stylesheet; shortcode-render time only. */

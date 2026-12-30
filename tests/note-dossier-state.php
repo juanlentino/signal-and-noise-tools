@@ -16,7 +16,7 @@ function get_permalink( $p ) { return 'https://example.test/notes/foo/'; }
 function get_option( $k, $d = false ) { return $GLOBALS['__opt'][ $k ] ?? $d; }
 function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; }
 function current_time( $t, $gmt = 0 ) { return 1788600000; }
-class WP_Post { public $ID; public $post_type = 'post'; public $post_status = 'publish'; public $post_password = ''; public function __construct( $a ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
+class WP_Post { public $ID; public $post_type = 'post'; public $post_status = 'publish'; public $post_password = ''; public $post_content = ''; public function __construct( $a ) { foreach ( $a as $k => $v ) { $this->$k = $v; } } }
 $GLOBALS['__posts'] = array( 7 => new WP_Post( array( 'ID' => 7 ) ), 8 => new WP_Post( array( 'ID' => 8, 'post_status' => 'draft' ) ) );
 
 function sn_cf_is_configured() { return $GLOBALS['__cf'] ?? true; }
@@ -27,11 +27,15 @@ function snt_gsc_coverage_for_path( $p ) { return $GLOBALS['__cov_row']; }
 function sn_post_settings_get_noindex( $id ) { return $GLOBALS['__noindex'] ?? false; }
 function sn_post_settings_get_canonical_url( $id ) { return $GLOBALS['__canon'] ?? ''; }
 function sn_schedule_all() { return $GLOBALS['__rows'] ?? array(); }
+function sn_schedule_blocks_by_id( $content ) { return array_fill( 0, $GLOBALS['__in_post'] ?? 0, array() ); }
+if ( ! function_exists( 'number_format_i18n' ) ) { function number_format_i18n( $n ) { return number_format( $n ); } }
 function sn_schedule_is_open( $f, $u, $now ) { return true; }
 function sn_admin_schedule_fmt_gmt( $g ) { return '' === (string) $g || null === $g ? '' : '2026-09-10 09:00'; }
 function snt_desktop_admin_url( $slug, $sub = '' ) { return 'https://example.test/wp-admin/admin.php?page=sn-theme-options&slug=' . $slug . '&sub=' . $sub; }
 
 require __DIR__ . '/../inc/note-dossier.php';
+require __DIR__ . '/../inc/search-console-coverage-keep.php';
+require __DIR__ . '/../inc/schedule-limits.php';
 require __DIR__ . '/../inc/note-dossier-state.php';
 
 $pass = 0; $fail = 0;
@@ -86,6 +90,9 @@ ok( 'warning' === by_heading( $b, 'Search index' )['tone'] && 'Not indexed' === 
 $GLOBALS['__cov_row'] = array( 'error' => 'no_index_status', 'message' => 'quota' );
 $b = sn_note_dossier_state( 7 );
 ok( 'warning' === by_heading( $b, 'Search index' )['tone'] && false !== strpos( by_heading( $b, 'Search index' )['text'], 'Inspection failed' ) && false !== strpos( by_heading( $b, 'Search index' )['meta'], 'quota' ), 'an error entry is read as an error, never as unknown' );
+$GLOBALS['__cov_row'] = array( 'indexed' => true, 'coverage_state' => 'Submitted and indexed', 'inspected_at' => 1787000000, 'last_error' => 'x', 'last_error_message' => 'HTTP 429', 'last_error_at' => 1788000000 );
+$c = by_heading( sn_note_dossier_state( 7 ), 'Search index' );
+ok( 'Indexed' === $c['text'] && false !== strpos( $c['meta'], 'HTTP 429' ) && false !== strpos( $c['meta'], gmdate( 'Y-m-d', 1788000000 ) ) && false !== strpos( $c['meta'], gmdate( 'Y-m-d', 1787000000 ) ), 'a refused re-check keeps the last answer and gives both dates and the reason: ' . $c['meta'] );
 $GLOBALS['__cov_row'] = null;
 $GLOBALS['__cov']['complete'] = false;
 $b = sn_note_dossier_state( 7 );
@@ -93,6 +100,23 @@ ok( false !== strpos( by_heading( $b, 'Search index' )['text'], 'Not yet inspect
 $GLOBALS['__cov'] = null;
 $b = sn_note_dossier_state( 7 );
 ok( false !== strpos( by_heading( $b, 'Search index' )['text'], 'never run' ), 'no coverage map: the inspection never ran' );
+// Blocks of the note that the schedule does not list: said, beside the ones it does, and never as "no fragments".
+$sched = static fn( $blocks ) => array_values( array_filter( $blocks, static fn( $b ) => 'Scheduled fragments' === $b['heading'] ) );
+$GLOBALS['__in_post'] = 1;
+ok( array( 'table' ) === array_column( $sched( sn_note_dossier_state( 7 ) ), 'kind' ), 'every Scheduled block of the note is listed: the table alone' );
+$GLOBALS['__in_post'] = 3;
+$got = $sched( sn_note_dossier_state( 7 ) );
+ok( array( 'status', 'table' ) === array_column( $got, 'kind' ) && 'warning' === $got[0]['tone'] && '1 of its 3 Scheduled blocks are listed.' === $got[0]['text'] && false !== strpos( $got[0]['meta'], 'open and close on their dates' ), 'more blocks than are listed: both numbers, and what it means, above the table' );
+$held = $GLOBALS['__rows']; $GLOBALS['__rows'] = array();
+$got = $sched( sn_note_dossier_state( 7 ) );
+ok( array( 'status' ) === array_column( $got, 'kind' ) && '0 of its 3 Scheduled blocks are listed.' === $got[0]['text'], 'none of them listed: never "no scheduled fragments"' );
+$GLOBALS['wpdb'] = (object) array( 'last_error' => 'Lost connection' );
+foreach ( array( 3, 0 ) as $GLOBALS['__in_post'] ) {
+	$got = $sched( sn_note_dossier_state( 7 ) );
+	ok( array( 'status' ) === array_column( $got, 'kind' ) && 'warning' === $got[0]['tone'] && 'The list of Scheduled blocks could not be read.' === $got[0]['text'] && false !== strpos( $got[0]['meta'], 'open and close on their dates' ), "a list that could not be read, {$GLOBALS['__in_post']} blocks in the note: said, with no count" );
+}
+$GLOBALS['wpdb']->last_error = '';
+$GLOBALS['__rows'] = $held; $GLOBALS['__in_post'] = 0;
 $GLOBALS['__noindex'] = true;
 $b = sn_note_dossier_state( 7 );
 ok( 'warning' === by_heading( $b, 'Sitemap' )['tone'] && false !== strpos( by_heading( $b, 'Sitemap' )['meta'], 'noindex' ), 'a noindex note is out of the sitemap, and the reason is named' );

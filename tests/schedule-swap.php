@@ -56,6 +56,8 @@ if ( ! function_exists( 'current_time' ) ) {
 	function current_time( $type, $gmt = 0 ) { return $GLOBALS['__now']; }
 }
 
+function get_post_status( $id = null ) { return 'draft'; } // the enclosures of an opened block: tests/schedule-fire.php and tests/schedule-enclosures.php.
+
 // Host-post stubs for sn_schedule_fire_purge (union + escalation logic).
 // Post 42 is an ordinary post; post 99 hosts a reused container (wp_block).
 if ( ! function_exists( 'get_post_type' ) ) {
@@ -347,12 +349,27 @@ if ( function_exists( 'sn_schedule_swap_run' ) && function_exists( 'sn_schedule_
 	sn_schedule_upsert( sw_row( 0, 42, $T, null, array( 'schedule_id' => 'sid-show' ) ) );
 	$show_id = (int) $GLOBALS['wpdb']->insert_id;
 
+	// Before the instant nothing is due, and the old version, open since the
+	// start, is not touched either: no status moves and no purge is sent.
+	$GLOBALS['__now'] = strtotime( $T . ' UTC' ) - 60;
+	sn_schedule_purge_memo_reset();
+	$GLOBALS['__cf_url_calls'] = array();
+	$early = array( sn_schedule_get( $hide_id ), sn_schedule_get( $show_id ) );
+	ok( '' === sn_schedule_swap_run( $hide_id, $show_id ), 'C.0 before its time a swap answers that nothing was due' );
+	eq( $early, array( sn_schedule_get( $hide_id ), sn_schedule_get( $show_id ) ), 'C.0b and both rows are as they were' );
+	eq( 0, count( $GLOBALS['__cf_url_calls'] ), 'C.0c and no purge is sent' );
+
 	// Now is 60s past the swap instant; both boundaries are due.
 	$GLOBALS['__now'] = strtotime( $T . ' UTC' ) + 60;
 	sn_schedule_purge_memo_reset();
 	$GLOBALS['__cf_url_calls'] = array();
 
-	ok( true === sn_schedule_swap_run( $hide_id, $show_id ), 'C.1 swap run returns true' );
+	// A purge that does not go out is an error, not a finished swap.
+	$GLOBALS['__cf_configured'] = false;
+	ok( 'error' === sn_schedule_swap_run( $hide_id, $show_id ), 'C.1 a purge that did not go out answers error' );
+	$GLOBALS['__cf_configured'] = true;
+	ok( 'done' === sn_schedule_swap_run( $hide_id, $show_id ), 'C.1b the swap answers done' );
+	ok( '' === sn_schedule_swap_run( $hide_id, $show_id ), 'C.1c run again, nothing is left to do' );
 	eq( 1, count( $GLOBALS['__cf_url_calls'] ), 'C.2 the whole swap costs exactly ONE CF dispatch' );
 	eq( array( 'https://example.test/?p=42' ), $GLOBALS['__cf_url_calls'][0], 'C.2b the dispatched set is the host URL (snapshot ∪ permalink deduped)' );
 
@@ -390,7 +407,7 @@ if ( function_exists( 'sn_schedule_swap_run' ) && function_exists( 'sn_schedule_
 	sn_schedule_purge_memo_reset();
 	$GLOBALS['__cf_zone_calls'] = 0;
 
-	ok( true === sn_schedule_swap_run( $zh, $zs ), 'D.1 reused-container swap runs' );
+	ok( 'done' === sn_schedule_swap_run( $zh, $zs ), 'D.1 reused-container swap runs' );
 	eq( 1, $GLOBALS['__cf_zone_calls'], 'D.2 exactly ONE zone purge for the whole swap' );
 	eq( 'done', (string) ( sn_schedule_get( $zh )['status'] ?? '' ), 'D.3 hide side done' );
 	eq( 'active', (string) ( sn_schedule_get( $zs )['status'] ?? '' ), 'D.4 show side active' );

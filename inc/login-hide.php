@@ -137,15 +137,28 @@ function sn_login_get_slug() {
  * fragment stay as they are, and so does a URL with any other path. The path is
  * read the way sn_login_redirect_reveals_door() reads it.
  */
-function sn_login_filter_url( $url, $path = '' ) {
+function sn_login_filter_url( $url ) {
 	if ( '/wp-login.php' !== wp_parse_url( (string) $url, PHP_URL_PATH ) ) {
 		return $url;
 	}
 	$end = strcspn( $url, '?#' ); // Where the path ends.
 	return substr( $url, 0, $end - strlen( 'wp-login.php' ) ) . sn_login_get_slug() . substr( $url, $end );
 }
-add_filter( 'site_url', 'sn_login_filter_url', 10, 2 );
-add_filter( 'network_site_url', 'sn_login_filter_url', 10, 2 );
+
+/**
+ * The same for the address a request prints or mails to the site's own people.
+ * What is drawn for a visitor who is not signed in keeps core's own address.
+ *
+ * @param string $url A URL from site_url() or network_site_url().
+ * @return string
+ */
+function sn_login_filter_site_url( $url ) {
+	$visitor = did_action( 'wp_loaded' ) && empty( $GLOBALS['sn_login_serve_form'] ) && ! ( defined( 'WP_CLI' ) && WP_CLI ) && ! wp_doing_cron() && ! is_user_logged_in();
+	return $visitor ? $url : sn_login_filter_url( $url );
+}
+add_filter( 'site_url', 'sn_login_filter_site_url' );
+add_filter( 'network_site_url', 'sn_login_filter_site_url' );
+add_filter( 'recovery_mode_begin_url', 'sn_login_filter_url' ); // Mailed to the site's admin, whoever made the request.
 
 /**
  * The same for a redirect. One that names another host goes out as it came.
@@ -594,8 +607,6 @@ function sn_login_handle_request() {
 	//
 	// The redirect target is RECONSTRUCTED with admin_url(), never reflected from
 	// the request, so nothing a caller sends can steer where this sends them.
-	// wp_login_url() resolves to the custom slug through this file's own site_url
-	// filter.
 	if ( ! is_user_logged_in() && sn_login_request_is_openstation_shell( $request_uri ) ) {
 		wp_safe_redirect( wp_login_url( admin_url( 'admin.php?page=openstation' ) ), 302 );
 		exit;
@@ -609,3 +620,4 @@ function sn_login_handle_request() {
 add_action( 'wp_loaded', 'sn_login_handle_request' );
 
 require_once __DIR__ . '/login-postpass.php'; // The post password form's public address.
+require_once __DIR__ . '/login-confirmaction.php'; // The link that confirms a personal-data request.

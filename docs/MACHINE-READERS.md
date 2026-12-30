@@ -404,7 +404,10 @@ reader-anomalies series leave first-party reads out entirely.
 `get-machine-readers-crosstab`'s `unnamed` reads the unknown view with
 `detail=network` (rights-signals 1.30.0: rows split by `verified_bot` and
 `network`, capped at 10,000), folds them per sample and keeps the top 20, each
-with `verified_hits`, `not_measured` and its top 5 networks. A worker before
+answered as its product names (`snt_mr_ua_products()`: names with a version and
+crawler names, each of three joined words at most, `(invalid)` for any other
+sample) with `verified_hits`, `not_measured` and its top 5 networks;
+`unnamed_note` beside the list says that the text is the client's. A worker before
 1.30.0 ignores the parameter, sends no `detail` in the envelope, and the list
 reads `verified_hits: null`, `basis: unmeasured`, never 0. That view has no
 day, so hits less `verified_hits` is unverified or unverifiable: a read from
@@ -626,8 +629,12 @@ which it can be stopped.
   (a failed sensor read, an unreadable ledger index or rights-signal history,
   no taxonomy), and an aggregate read that does not cover the month. The
   aggregate comes oldest first, so a read cut off on or before the month's
-  last day leaves `crawling.train` and `crawling.train_credited` short:
-  nothing is composed from it and the month is held with the reason.
+  last day would leave `crawling.train` and `crawling.train_credited` short.
+  It is asked again from its last day on, in shorter windows, up to eight
+  (`inc/rights-evidence-read.php`), each day taken whole from one of them.
+  When they still do not cover the month, as when one day or a few neighboring
+  ones fill a whole answer, nothing is composed and the month is held with the
+  reason.
 - **A rights stream at its cap is not a fault.** The sensor returns a family's
   newest 500 rights-file reads. A family with more than that since the month
   began gets `rights_reads.complete: false` (and the same on `retrieval_reads`

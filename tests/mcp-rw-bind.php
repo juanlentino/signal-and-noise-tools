@@ -134,7 +134,7 @@ ok( $uuid_owned === sn_mcp_rw_bound_uuid(), 'the option now reads back the bound
 echo "\n-- bind: re-binding to a DIFFERENT owned UUID succeeds and overwrites the prior one --\n";
 $GLOBALS['__app_passwords'][] = array( 'uuid' => $uuid_other, 'name' => 'Backup key', 'created' => 1700000000, 'last_used' => null );
 $flash = sn_handle_bind_mcp_rw_credential( array( 'sn_mcp_rw_uuid' => $uuid_other ) );
-ok( 'mcp_rw_bound' === $flash, 're-binding to a second owned UUID also returns mcp_rw_bound' );
+ok( 'mcp_rw_replaced' === $flash, 're-binding to a second owned UUID returns mcp_rw_replaced' );
 ok( $uuid_other === sn_mcp_rw_bound_uuid(), 'the option now reflects the NEW bound UUID, not the old one' );
 
 // ============================================================
@@ -145,7 +145,7 @@ reset_state();
 sn_mcp_set_rw_bound_uuid( $uuid_owned );
 ok( $uuid_owned === sn_mcp_rw_bound_uuid(), 'sanity: something is bound before the unbind call' );
 $flash = sn_handle_bind_mcp_rw_credential( array( 'sn_mcp_rw_uuid' => '', 'sn_mcp_rw_unbind' => '1' ) );
-ok( 'mcp_rw_unbound' === $flash, 'the Unbind button (an empty credential and sn_mcp_rw_unbind) returns mcp_rw_unbound' );
+ok( 'mcp_rw_removed' === $flash, 'the Unbind button (an empty credential and sn_mcp_rw_unbind) returns mcp_rw_removed' );
 ok( '' === sn_mcp_rw_bound_uuid(), 'the option reads back empty after unbind' );
 
 // Review on #2022: Save in the unresolvable state posted '' from the resting

@@ -126,6 +126,10 @@ function snt_cron_run_event_impl( $hook, $args = array() ) {
 	$start = microtime( true );
 	$success = true;
 	$error = null;
+	$reports = function_exists( 'snt_cron_take_failures' );
+	if ( $reports ) {
+		snt_cron_take_failures(); // this run answers for its own.
+	}
 
 	try {
 		do_action_ref_array( $hook, is_array( $args ) ? $args : array() );
@@ -137,6 +141,13 @@ function snt_cron_run_event_impl( $hook, $args = array() ) {
 		// to log search tools (grep, journalctl, fail2ban). One-line PHP log
 		// keeps both surfaces in sync.
 		error_log( 'snt_cron_run hook "' . $hook . '" failed: ' . $e->getMessage() );
+	}
+
+	// A job that was refused and ended normally says so itself (inc/cron-report-failure.php).
+	$reported = $reports ? snt_cron_take_failures() : '';
+	if ( $success && '' !== $reported ) {
+		$success = false;
+		$error   = $reported;
 	}
 
 	$elapsed_ms = ( microtime( true ) - $start ) * 1000;
@@ -183,14 +194,15 @@ function snt_cron_run_event_impl( $hook, $args = array() ) {
  *
  * @since 3.1.0
  *
- * @param string $hook Hook name to unschedule.
- * @param array  $args Optional args array (must match the scheduled signature).
+ * @param string $hook      Hook name to unschedule.
+ * @param array  $args      Optional args array (must match the scheduled signature).
+ * @param string $signature Optional. A row's args_signature; it names the event in place of $args.
  * @return array|WP_Error On success: { success: true, hook, args, cleared: int }
  *                        where cleared is the count of events removed
- *                        (0 if hook+args didn't match anything). On
- *                        failure: WP_Error with snt_cron_* code.
+ *                        (0 if nothing matched). On failure: WP_Error with
+ *                        snt_cron_* code.
  */
-function snt_cron_unschedule_event_impl( $hook, $args = array() ) {
+function snt_cron_unschedule_event_impl( $hook, $args = array(), $signature = '' ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return new WP_Error(
 			'snt_cron_forbidden',
@@ -214,21 +226,44 @@ function snt_cron_unschedule_event_impl( $hook, $args = array() ) {
 	}
 
 	$args = is_array( $args ) ? $args : array();
-
-	// wp_clear_scheduled_hook() returns int (events cleared) since WP 6.1;
-	// older returns null/false. Normalize both branches.
-	$cleared = wp_clear_scheduled_hook( $hook, $args );
-	if ( false === $cleared || null === $cleared ) {
-		$cleared = 0;
+	if ( '' !== (string) $signature ) {
+		$args = snt_cron_args_for_signature( $hook, (string) $signature );
 	}
-	$cleared = (int) $cleared;
+
+	// The count of events cleared, or false when one could not be unscheduled.
+	$cleared = null === $args ? 0 : wp_clear_scheduled_hook( $hook, $args );
+	if ( false === $cleared ) {
+		return new WP_Error(
+			'snt_cron_unschedule_failed',
+			sprintf( 'WordPress could not save the schedule, so "%s" may still be in it.', $hook ),
+			array( 'status' => 500 )
+		);
+	}
 
 	return array(
 		'success' => true,
 		'hook'    => $hook,
-		'args'    => $args,
-		'cleared' => $cleared,
+		'args'    => (array) $args,
+		'cleared' => (int) $cleared,
 	);
+}
+
+/**
+ * The args of a hook's scheduled event, by the key cron files it under. The
+ * key is a hash of the args, types included, so it finds the event whatever a
+ * page or a query string made of the args themselves.
+ *
+ * @param string $hook      Hook name.
+ * @param string $signature A row's args_signature.
+ * @return array|null Null when the schedule holds no such event.
+ */
+function snt_cron_args_for_signature( $hook, $signature ) {
+	foreach ( (array) _get_cron_array() as $hooks ) {
+		if ( isset( $hooks[ $hook ][ $signature ] ) ) {
+			return (array) ( $hooks[ $hook ][ $signature ]['args'] ?? array() );
+		}
+	}
+	return null;
 }
 
 /**

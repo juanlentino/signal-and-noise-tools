@@ -15,7 +15,8 @@ require_once __DIR__ . '/edge-errors-agent-paths.php'; // snt_edge_agent_path().
 /**
  * Watch: ripe while an alert was mailed in the last 24 hours, or the last
  * evaluation fired and its mail did not leave. The agent-readable twin of
- * the email: what fired, when, and whether it was sent.
+ * the email: what fired, when, and whether it was sent. A traffic spike that
+ * was mailed stays quiet: the email and the app said it, and nothing needs fixing.
  *
  * @param array      $watch The watch row.
  * @param int        $now   Unix time.
@@ -26,7 +27,8 @@ function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 	unset( $watch );
 	$state  = is_array( $state ) ? $state : array( 'sent' => get_option( SNT_ALERTS_SENT_OPT, array() ), 'last' => get_option( SNT_ALERTS_LAST_OPT, array() ) );
 	$last   = (array) $state['last'];
-	$recent = array_keys( array_filter( (array) $state['sent'], static fn( $at ) => (int) $at > (int) $now - DAY_IN_SECONDS ) );
+	$mailed = array_keys( array_filter( (array) $state['sent'], static fn( $at ) => (int) $at > (int) $now - DAY_IN_SECONDS ) );
+	$recent = array_values( array_filter( $mailed, static fn( $id ) => ! preg_match( '~^spike(_site)?\|~', (string) $id ) ) );
 	$when   = empty( $last['at'] ) ? 'never evaluated' : 'last evaluated ' . gmdate( 'Y-m-d H:i', (int) $last['at'] ) . ' UTC (' . (string) ( $last['state'] ?? '' ) . ')';
 	// `key`: the state is what fired, never $when, which moves with every hourly evaluation (inc/watch-remedies.php).
 	$key = static function ( array $ids ) {
@@ -61,5 +63,5 @@ function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 	if ( $recent ) {
 		return array( 'ripe' => true, 'note' => 'mailed in the last 24 hours: ' . $said( array_slice( $recent, 0, 5 ) ) . '; ' . $when, 'key' => 'mailed:' . $key( $recent ) );
 	}
-	return array( 'ripe' => false, 'note' => 'nothing mailed in the last 24 hours; ' . $when );
+	return array( 'ripe' => false, 'note' => ( $mailed ? 'only a traffic spike was mailed' : 'nothing mailed' ) . ' in the last 24 hours; ' . $when );
 }

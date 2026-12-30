@@ -20,7 +20,7 @@ function size_format( $bytes, $dec = 0 ) { return round( $bytes / 1048576, $dec 
 // Edge read seams.
 $GLOBALS['__ec_config'] = array( 'token' => 't', 'zone' => 'z' );
 function sn_edge_config() { return $GLOBALS['__ec_config']; }
-function sn_edge_range_totals( $from, $to ) { return array( 'requests' => 2000, 'cached_requests' => 1600, 'bytes' => 10485760, 'threats' => 7, 'page_views' => 500, 'cache_hit_pct' => 80, 'error_pct' => 4, 'status_2xx' => 1800, 'status_3xx' => 100, 'status_4xx' => 70, 'status_5xx' => 30 ); }
+function sn_edge_range_totals( $from, $to ) { return $GLOBALS['__totals'] ?? array( 'requests' => 2000, 'cached_requests' => 1600, 'bytes' => 10485760, 'threats' => 7, 'page_views' => 500, 'cache_hit_pct' => 80, 'error_pct' => 4, 'status_2xx' => 1800, 'status_3xx' => 100, 'status_4xx' => 70, 'status_5xx' => 30 ); }
 function sn_edge_machine_split( $from, $to ) { return array( 'edge' => 500, 'human' => 176, 'machine' => 324, 'machine_pct' => 65 ); }
 function sn_edge_daily_series( $from, $to ) { return array( array( 'day' => '2026-06-18', 'requests' => 2000 ) ); }
 function sn_edge_top_dim( $dim, $from, $to, $limit = 10 ) {
@@ -35,8 +35,12 @@ function sn_edge_top_dim( $dim, $from, $to, $limit = 10 ) {
 		'atk_method'  => array( array( 'value' => 'POST', 'requests' => 7000, 'bytes' => 0 ) ),
 		'atk_path'    => array( array( 'value' => '/.env', 'requests' => 1200, 'bytes' => 0 ) ),
 	);
-	return $map[ $dim ] ?? array();
+	return isset( $GLOBALS['__dims_empty'][ $dim ] ) ? array() : ( $map[ $dim ] ?? array() );
 }
+$GLOBALS['__not_read'] = array(); // reading => the sentence inc/edge-not-read.php gives (tests/edge-rollup.php).
+function sn_edge_not_read( $reading, $from, $to ) { return $GLOBALS['__not_read'][ $reading ] ?? ''; }
+$GLOBALS['__errors'] = array( 'sources' => array(), 'paths' => array() );
+function sn_edge_errors_range( $from, $to ) { return $GLOBALS['__errors']; }
 $GLOBALS['__trend_calls'] = array();
 function snt_analytics_render_trend( $series, $g = 'day' ) { $GLOBALS['__trend_calls'][] = $series; echo '<div class="sn-trend"></div>'; }
 $GLOBALS['__ec_retention_days'] = 0; // discovered adaptive retention (days); 0 = unknown.
@@ -122,6 +126,29 @@ ok( strpos( $html, '<span>Attack-surface pressure</span>' ) === false,
 	'attack: section title is no longer a nested postbox header (the oversized .hndle)' );
 ok( strpos( $html, 'sn-an-sep--full' ) !== false,
 	'attack: section intro uses the shared full-width divider class' );
+
+echo "\nGroup: a reading that was not read is said, never shown as none\n";
+$GLOBALS['__dims_empty'] = array_flip( array( 'threat', 'colo', 'country', 'atk_door', 'atk_country', 'atk_status', 'atk_method', 'atk_path' ) );
+$none = array( 'No 5xx in this range.', 'No edge-location data in this range yet.', 'No country data yet.', 'No threats recorded in this range.', 'No login-door hits in this range yet.', 'No door status data yet.', 'No door method data yet.', 'No attacker-country data yet.', 'No probe scans recorded yet.' );
+$html = cap( function () { snt_edge_render_view( '2026-06-12', '2026-06-18' ); } );
+ok( array() === array_filter( $none, static fn( $s ) => false === strpos( $html, $s ) ) && false === strpos( $html, 'Not read' ), 'read and empty: every table keeps its own words' );
+foreach ( array( 'totals', 'threats', 'locations', 'doors', 'errors' ) as $r ) { $GLOBALS['__not_read'][ $r ] = 'Not read on 2026-06-18: "' . $r . '".'; }
+$html = cap( function () { snt_edge_render_view( '2026-06-12', '2026-06-18' ); } );
+ok( array() === array_filter( $none, static fn( $s ) => false !== strpos( $html, $s ) ), 'not read: none of them says there was nothing' );
+foreach ( array( 'Daily totals and countries' => 'totals', 'Threats' => 'threats', 'Edge locations' => 'locations', '5xx' => 'errors', 'Attack-surface pressure' => 'doors' ) as $title => $r ) {
+	ok( false !== strpos( $html, '<strong>' . $title . ':</strong> Not read on 2026-06-18: &quot;' . $r . '&quot;.' ), "not read: the view says it in sight, escaped ($r)" );
+}
+$GLOBALS['__dims_empty'] = array();
+$html = cap( function () { snt_edge_render_view( '2026-06-12', '2026-06-18' ); } );
+ok( false !== strpos( $html, '&quot;threats&quot;' ) && false !== strpos( $html, '<strong>block</strong>' ), 'rows of the other days stay, with the day that is missing said beside them' );
+$GLOBALS['__totals']     = array_fill_keys( array( 'requests', 'cached_requests', 'bytes', 'threats', 'page_views', 'cache_hit_pct', 'error_pct', 'status_2xx', 'status_3xx', 'status_4xx', 'status_5xx' ), 0 );
+$html = cap( function () { snt_edge_render_view( '2026-06-12', '2026-06-18' ); } );
+ok( 6 === substr_count( $html, 'Not read</' ) && false !== strpos( $html, '176' ), 'no day of the range was read: the six figures that come from Cloudflare say so, and the human pageviews stay' );
+ok( false === strpos( $html, '>0%<' ) && false === strpos( $html, '2xx' ), 'and neither a 0% nor a table of status codes at 0 is shown' );
+$GLOBALS['__not_read'] = array();
+$html = cap( function () { snt_edge_render_view( '2026-06-12', '2026-06-18' ); } );
+ok( false === strpos( $html, 'Not read' ) && false !== strpos( $html, '>0%<' ), 'a range that was read and had no requests keeps its 0' );
+unset( $GLOBALS['__totals'] );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

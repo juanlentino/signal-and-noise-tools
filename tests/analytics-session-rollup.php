@@ -7,6 +7,8 @@ define( 'ABSPATH', '/' );
 // The rollup module registers hooks at load; stub them to no-ops.
 if ( ! function_exists( 'add_action' ) ) { function add_action() {} }
 if ( ! function_exists( 'add_filter' ) ) { function add_filter() {} }
+// The last failure of a day: tests/session-rollup-retry.php.
+function get_option( $k, $d = false ) { return $d; } function update_option() { return true; } function sn_analytics_last_error( $since = 0 ) { return null; }
 require __DIR__ . '/../inc/analytics-session-rollup.php';
 
 $pass = 0; $fail = 0;
@@ -377,6 +379,9 @@ $rows2 = sn_session_rollup_read( '2026-06-01', '2026-06-03', 'human' );
 ok( is_array( $rows2 ) && 1 === count( $rows2 ) && '2026-06-01' === $rows2[0]['day'],
 	'read: a malformed row is DROPPED (never padded with fabricated 0s)' );
 
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
+$GLOBALS['__reported'] = array();
+
 // 2026-10-11: the nightly writes yesterday ONCE, with no self-heal window. An
 // over-cap list that did not read would store visits, bounce and engagement
 // with automated visitor-days as readers; it writes nothing instead, which
@@ -387,6 +392,7 @@ $GLOBALS['__sr_metrics_pv']   = array();
 $GLOBALS['__sr_exit_upserts'] = array();
 sn_session_rollup_run();
 ok( array() === $GLOBALS['__sr_fetches'] && array() === $GLOBALS['__sr_metrics_pv'] && array() === $GLOBALS['__sr_exit_upserts'], 'run: a failed over-cap list fetches, computes and writes nothing' );
+ok( 1 === count( $GLOBALS['__reported'] ) && false !== strpos( $GLOBALS['__reported'][0], 'the list of automated visitor-days was not read' ), 'run: and the job is told why the day was not stored' );
 unset( $GLOBALS['__sr_overcap'] );
 
 echo "\nResult: $pass passed, $fail failed.\n";

@@ -145,6 +145,7 @@ function sn_analytics_last_result_truncated( $set = null ) {
 	return $GLOBALS['__ar_last_truncated'];
 }
 function sn_analytics_site_tz_name() { return $GLOBALS['__ar_tz'] ?? ''; }
+function sn_analytics_last_error( $since = 0 ) { return null; } // the reason a failed run keeps: tests/analytics-days-read.php.
 function sn_analytics_query( $sql ) {
 	$GLOBALS['__ar_query_calls'][] = $sql;
 	sn_analytics_last_result_truncated( false ); // the real client resets per call.
@@ -414,7 +415,7 @@ $expected_main = "SELECT formatDateTime(toStartOfDay(timestamp), '%Y-%m-%d') AS 
 	. 'FROM sn_pageviews '
 	. "WHERE timestamp >= toStartOfDay(now() - INTERVAL '7' DAY) "
 	. 'GROUP BY day, path, class '
-	. 'ORDER BY day DESC, views DESC';
+	. 'ORDER BY day DESC, views DESC, path';
 ok( $expected_main === $sql, 'rollup-sql: FULL SELECT === the pinned P0.2 live-verified shape' );
 // The banned dialect form must never sneak in — live AE 422s it (v5.2.0 +
 // re-confirmed by the P0.1 primary probe); the dialect guard ban STAYS.
@@ -1042,12 +1043,15 @@ $GLOBALS['__ar_config_present'] = true;
 $GLOBALS['__ar_query_return']   = array(
 	array( 'day' => '2026-06-11', 'path' => '/', 'views' => 9, 'visits' => 7, 'scroll_avg' => 50, 'time_avg' => 3000 ),
 );
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
+$GLOBALS['__reported'] = array();
 $GLOBALS['__ar_overcap'] = array( 'hashes' => array(), 'ok' => false, 'truncated' => false );
 sn_analytics_run_rollup();
 ok( array() === $GLOBALS['__ar_query_calls'], 'run_rollup: a failed over-cap list issues no rollup query' );
 ok( array() === $GLOBALS['wpdb']->queries && array() === $GLOBALS['wpdb']->ops, 'run_rollup: a failed over-cap list leaves the stored days untouched' );
 ok( get_transient( SN_ANALYTICS_ROLLUP_FRESH_KEY ) === false, 'run_rollup: a failed over-cap list is not stamped fresh (the next poke retries)' );
 ok( 0 === $GLOBALS['__ar_dims_called'], 'run_rollup: and drives no breakdown roll' );
+ok( array( 'the list of automated visitor-days was not read; the stored days are kept' ) === $GLOBALS['__reported'], 'run_rollup: and the job is told why nothing was stored' );
 
 // ── daily_range read accessor ─────────────────────────────────────────────────
 echo "\nGroup: daily_range\n";
@@ -1118,6 +1122,15 @@ ar_reset();
 set_transient( SN_ANALYTICS_ROLLUP_FRESH_KEY, (string) ( time() - SN_ANALYTICS_ROLLUP_TTL - 60 ), 0 );
 sn_analytics_rollup_warm();
 ok( count( $GLOBALS['__ar_single_events'] ) === 1, 'warmer: a stale string stamp still schedules' );
+
+// A run whose answer was cut is not fresh, and its next one waits the same time.
+ar_reset();
+set_transient( SN_ANALYTICS_ROLLUP_CUT_KEY, 1, SN_ANALYTICS_ROLLUP_TTL );
+sn_analytics_rollup_warm();
+ok( count( $GLOBALS['__ar_single_events'] ) === 0, 'warmer: a run that reached the row limit is not repeated before the freshness time is over' );
+delete_transient( SN_ANALYTICS_ROLLUP_CUT_KEY );
+sn_analytics_rollup_warm();
+ok( count( $GLOBALS['__ar_single_events'] ) === 1, 'warmer: after that it is scheduled again' );
 
 // Stale but an event is already queued → no duplicate schedule.
 ar_reset();

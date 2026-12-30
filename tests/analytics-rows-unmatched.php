@@ -104,5 +104,14 @@ $brk    = snt_arows_shape_unmatched( $mixed2, $v( array( 'dimensions' => array( 
 $um     = array_sum( array_column( array_filter( $def['rows'], static fn( $r ) => '(unmatched)' === $r['path'] ), 'views' ) );
 ok( 2 === $um && 2 === array_sum( array_column( $brk['rows'], 'views' ) ), 'the breakdown sums to the default answer\'s (unmatched) row: the code is in neither' );
 
+// The rest of a day with more than 500 paths is one stored row, "(other)": no address.
+$rest = array( array( 'path' => '(other)', 'views' => 7, 'visits' => 7 ), array( 'path' => '/gone', 'views' => 2, 'visits' => 1 ) );
+$asked = array();
+$brk  = snt_arows_shape_unmatched( $rest, $q, $real, static function ( $c ) use ( &$asked ) { $asked[] = $c; return '/notes/x'; }, static fn( $c ) => ! sn_404_should_capture( $c ), $log );
+$by   = array_column( $brk['rows'], null, 'visitor_path' );
+ok( 7 === ( $by['(other)']['views'] ?? 0 ) && 7 === ( array_column( snt_arows_shape( $rest, $v( array( 'dimensions' => array( 'path' ) ) ), $real )['rows'], 'views', 'path' )['(unmatched)'] ?? 0 ) - 2, 'the rest of a full day is a row of its own, "(other)", and counts in "(unmatched)"' );
+ok( array( '/gone' ) === $asked && array_key_exists( '(other)', $by ) && null === $by['(other)']['suggested_target'] && false === $by['(other)']['probe'], '   ...with no page suggested for it' );
+ok( '(unmatched)' === snt_arows_clean( 'path', '(other)', $real ), 'as a path it reads "(unmatched)"' );
+
 echo ( 0 === $fail ) ? "\nOK ($pass passed, $fail failed): analytics-rows-unmatched.php\n" : "\nFAILURES ($pass passed, $fail failed): analytics-rows-unmatched.php\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -105,5 +105,16 @@ $live = sn_indexing_report();
 ok( array( 'request_list', 'request_total', 'stuck', 'stuck_total', 'publish_check', 'generated_at', 'coverage_run_at' ) === array_keys( $live ), 'request_list, stuck, publish_check, generated_at, coverage_run_at' );
 ok( null === $live['coverage_run_at'] && array() === $live['request_list'], 'never synced: no run time, an empty list (not a guess)' );
 
+echo "\nGroup: the health report's own extras\n";
+if ( ! function_exists( 'snt_gsc_coverage_data' ) ) { // here, so the live report above ran with no map to read.
+	function snt_gsc_coverage_data() { return $GLOBALS['__map']; }
+	function get_option( $k, $d = false ) { return $d; }
+}
+require __DIR__ . '/../inc/health-indexing.php';
+$GLOBALS['__map'] = null;
+ok( 0 === sn_indexing_request_extras( $live, $now )['unanswered'], 'no map: no page to count' );
+$GLOBALS['__map'] = array( 'entries' => array( '/a' => array( 'indexed' => true ), '/b' => array( 'indexed' => true, 'last_error' => 'x', 'last_error_at' => $now ), '/c' => array( 'error' => 'x' ) ) );
+ok( 2 === sn_indexing_request_extras( $live, $now )['unanswered'], 'the pages Google did not answer about are counted, on the health report only' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

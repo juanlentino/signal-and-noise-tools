@@ -84,7 +84,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/get-insights', array(
 		'label'               => 'Get Last Insights Scan',
-		'description'         => 'Returns the cached result of the last synthesis scan (open-questions array + metadata). The recommendations array may be empty (recommend nothing). Returns null when no scan has run yet.',
+		'description'         => 'Returns the cached result of the last synthesis scan (open-questions array + metadata). The recommendations array may be empty (recommend nothing). last_error (code, message, at) is there when the newest scan did not finish: beside the scan still kept, or with scanned_at null when none is. Returns null when no scan is kept and none failed: none has run, or the last one that finished is over seven days old.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),
@@ -102,6 +102,7 @@ add_action( 'wp_abilities_api_init', function() {
 				'elapsed_ms'      => array( 'type' => array( 'integer', 'null' ) ),
 				'signal_summary'  => array( 'type' => array( 'object', 'null' ) ),
 				'recommendations' => array( 'type' => 'array' ),
+				'last_error'      => array( 'type' => 'object', 'description' => 'Only when the newest scan did not finish: { code, message, at }.' ),
 			),
 		),
 		'meta'                => array(
@@ -137,9 +138,15 @@ function snt_ability_run_insights_scan( $input ) {
 
 /**
  * Ability execute callback: signal-noise/get-insights.
- * Thin wrapper around snt_insights_last_scan().
+ * The kept scan, with the reason of a newer one that did not finish.
  * @since 3.6.0
  */
 function snt_ability_get_insights( $input ) {
-	return snt_insights_last_scan();
+	$scan = snt_insights_last_scan();
+	$err  = snt_insights_last_error();
+	if ( null === $err ) {
+		return $scan;
+	}
+	$scan = is_array( $scan ) ? $scan : array( 'scanned_at' => null, 'elapsed_ms' => null, 'signal_summary' => null, 'recommendations' => array() );
+	return $scan + array( 'last_error' => array_intersect_key( $err, array_flip( array( 'code', 'message', 'at' ) ) ) );
 }

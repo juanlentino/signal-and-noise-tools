@@ -140,6 +140,7 @@ function sn_edge_query( $query, $variables = array(), &$error = null ) {
 	}
 	$zones = $json['data']['viewer']['zones'] ?? null;
 	if ( ! is_array( $zones ) || empty( $zones ) ) {
+		$error = 'no zone in the answer';
 		return null;
 	}
 	return $zones[0];

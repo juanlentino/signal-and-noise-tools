@@ -54,7 +54,7 @@ function snt_analytics_render_search_fit() {
 	$data = sn_jev_fit_data();
 	if ( null === $data || empty( $data['synced_at'] ) ) {
 		snt_an_panel_open( $title );
-		echo '<p>' . esc_html( ! empty( $data['last_error'] ) ? (string) $data['last_error'] : __( 'The first weekly pass has not run yet. AI › Agent tools › jev-fit-now runs it now.', 'signal-and-noise-tools' ) ) . '</p>';
+		echo '<p>' . esc_html( ! empty( $data['last_error'] ) ? sn_jev_error_words( $data['last_error'] ) : __( 'The first weekly pass has not run yet. AI › Agent tools › jev-fit-now runs it now.', 'signal-and-noise-tools' ) ) . '</p>';
 		snt_an_panel_close();
 		return;
 	}
@@ -71,9 +71,11 @@ function snt_analytics_render_search_fit() {
 		) )
 	);
 	if ( ! empty( $data['last_error'] ) ) {
-		echo '<p class="description">' . esc_html( (string) $data['last_error'] ) . '</p>';
+		echo '<p class="description">' . esc_html( sn_jev_error_words( $data['last_error'] ) ) . '</p>';
 	}
-	snt_analytics_render_fit_table( __( 'Gaps: seen, not answered', 'signal-and-noise-tools' ), $r['gaps'], __( 'Every query with impressions is answered at least in passing.', 'signal-and-noise-tools' ) );
-	snt_analytics_render_fit_table( __( 'Stray traffic: clicked, not answered', 'signal-and-noise-tools' ), $r['stray'], __( 'No clicks land on a query the note does not answer.', 'signal-and-noise-tools' ) );
+	// After a refused pass an empty list speaks only for what Jev has read.
+	$partial = ! empty( $data['last_error'] ) ? __( 'None among the queries Jev has read.', 'signal-and-noise-tools' ) : '';
+	snt_analytics_render_fit_table( __( 'Gaps: seen, not answered', 'signal-and-noise-tools' ), $r['gaps'], $partial ?: __( 'Every query with impressions is answered at least in passing.', 'signal-and-noise-tools' ) );
+	snt_analytics_render_fit_table( __( 'Stray traffic: clicked, not answered', 'signal-and-noise-tools' ), $r['stray'], $partial ?: __( 'No clicks land on a query the note does not answer.', 'signal-and-noise-tools' ) );
 	snt_an_panel_close();
 }

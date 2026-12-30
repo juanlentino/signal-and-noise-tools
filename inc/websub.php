@@ -108,6 +108,9 @@ function sn_websub_ping() {
 	$host = (string) wp_parse_url( $hub, PHP_URL_HOST );
 	if ( sn_ssrf_host_blocked( $host ) ) {
 		error_log( '[sn-websub] the hub was not pinged: its address was refused' );
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'the hub was not pinged: its address was refused' );
+		}
 		return;
 	}
 
@@ -127,7 +130,11 @@ function sn_websub_ping() {
 
 	$code = (int) wp_remote_retrieve_response_code( $response );
 	if ( $code < 200 || $code > 299 ) {
-		error_log( '[sn-websub] the hub ping failed: ' . ( is_wp_error( $response ) ? $response->get_error_message() : 'HTTP ' . $code ) );
+		$why = 'the hub ping failed: ' . ( is_wp_error( $response ) ? $response->get_error_message() : 'HTTP ' . $code );
+		error_log( '[sn-websub] ' . $why );
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( $why );
+		}
 	}
 }
 

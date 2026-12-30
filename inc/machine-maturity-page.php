@@ -172,7 +172,11 @@ function sn_machine_maturity_giveback_html() {
 				. esc_html( $sentence ) . '</li>';
 		}
 	}
-	return $out . '</ul>';
+	$out .= '</ul>';
+	if ( $answered && ! empty( $snap['credited'] ) ) {
+		$out .= '<p class="sn-machine-maturity-giveback__basis">' . esc_html__( 'These counts go by the name each crawler gave. Reads that a check showed came from someone else are left out.', 'signal-and-noise-tools' ) . '</p>';
+	}
+	return $out;
 }
 
 /**

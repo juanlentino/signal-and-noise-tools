@@ -16,6 +16,8 @@ if ( ! function_exists( 'add_action' ) ) { function add_action( $h, $c = null, $
 $GLOBALS['__eo'] = array();
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__eo'] ) ? $GLOBALS['__eo'][ $k ] : $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['__eo'][ $k ] = $v; return true; }
+function wp_strip_all_tags( $s ) { return trim( strip_tags( (string) $s ) ); }
+function __( $s, $d = null ) { return $s; }
 $GLOBALS['__dbdelta'] = array();
 function dbDelta( $sql ) { $GLOBALS['__dbdelta'][] = $sql; return array(); }
 
@@ -24,9 +26,14 @@ $GLOBALS['__edge_config'] = array( 'token' => 't', 'zone' => 'z' );
 $GLOBALS['__edge_data']   = array();
 $GLOBALS['__edge_calls']  = array();
 function sn_edge_config() { return $GLOBALS['__edge_config']; }
-function sn_edge_query( $query, $vars = array() ) {
+$GLOBALS['__edge_refuse'] = array(); // needle => the reason Cloudflare gives.
+function sn_edge_query( $query, $vars = array(), &$error = null ) {
+	$error = '';
 	$GLOBALS['__edge_calls'][] = array( 'query' => $query, 'vars' => $vars );
 	if ( null === $GLOBALS['__edge_config'] ) { return null; }
+	foreach ( $GLOBALS['__edge_refuse'] as $needle => $why ) {
+		if ( strpos( $query, $needle ) !== false ) { $error = $why; return null; }
+	}
 	foreach ( $GLOBALS['__edge_data'] as $needle => $payload ) {
 		if ( strpos( $query, $needle ) !== false ) { return $payload; }
 	}
@@ -93,7 +100,7 @@ function eo_reset() {
 	$GLOBALS['__eo'] = array(); $GLOBALS['__dbdelta'] = array();
 	$GLOBALS['__edge_config'] = array( 'token' => 't', 'zone' => 'z' );
 	$GLOBALS['__edge_data'] = array(); $GLOBALS['__edge_calls'] = array();
-	$GLOBALS['__edge_retention'] = null;
+	$GLOBALS['__edge_retention'] = null; $GLOBALS['__edge_refuse'] = array();
 	$GLOBALS['__beacon_human'] = array( 'views' => 0 );
 	$GLOBALS['wpdb'] = new Edge_Stub_wpdb();
 }
@@ -290,6 +297,38 @@ ok( strpos( implode( "\n", array_slice( $GLOBALS['wpdb']->queries, $before ) ), 
 eo_reset(); $GLOBALS['__edge_config'] = null;
 sn_edge_run_rollup( '2026-06-19' );
 ok( count( $GLOBALS['__edge_calls'] ) === 0 && count( $GLOBALS['wpdb']->queries ) === 0, 'run: unconfigured → no query, no write' );
+
+echo "\nGroup: a reading Cloudflare refuses is kept as not read, with its day and reason\n";
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
+$GLOBALS['__reported'] = array();
+$said = static fn( $r, $from = '2026-06-12', $to = '2026-06-18' ) => function_exists( 'sn_edge_not_read' ) ? sn_edge_not_read( $r, $from, $to ) : 'missing';
+eo_reset();
+$empty = array( 'httpRequests1dGroups' => array( 'httpRequests1dGroups' => array() ), 'firewallEventsAdaptive' => array( 'firewallEventsAdaptive' => array() ), 'httpRequestsAdaptiveGroups' => array( 'httpRequestsAdaptiveGroups' => array() ), 'ATTACK_QUERY' => array( 'doors' => array(), 'probes' => array() ), 'ERRORS_QUERY' => array( 'errors' => array() ) );
+$GLOBALS['__edge_data'] = $empty;
+sn_edge_run_rollup( '2026-06-19' );
+ok( array( '', '', '', '', '' ) === array_map( $said, array( 'totals', 'threats', 'locations', 'doors', 'errors' ) ), 'read and empty: nothing is said to be unread' );
+ok( array() === $GLOBALS['__reported'], 'and the job reports nothing' );
+$GLOBALS['__edge_refuse'] = array( 'httpRequests1dGroups' => 'HTTP 503', 'firewallEventsAdaptive' => 'zone does not have <b>access</b>.', 'httpRequestsAdaptiveGroups' => 'HTTP 503', 'ATTACK_QUERY' => 'unknown field "clientAsn"', 'ERRORS_QUERY' => 'HTTP 503' );
+sn_edge_run_rollup( '2026-06-19' );
+ok( array( 'Cloudflare did not answer for totals: HTTP 503', 'Cloudflare did not answer for threats: zone does not have <b>access</b>.', 'Cloudflare did not answer for locations: HTTP 503', 'Cloudflare did not answer for doors: unknown field "clientAsn"', 'Cloudflare did not answer for errors: HTTP 503' ) === array_slice( $GLOBALS['__reported'], 0, 5 ), 'the job reports each reading that was refused' );
+ok( 'Not read on 2026-06-18: zone does not have access.' === $said( 'threats' ), 'refused: the day and the reason, tags out, one full stop: ' . $said( 'threats' ) );
+ok( 'Not read on 2026-06-18: HTTP 503.' === $said( 'locations' ) && 'Not read on 2026-06-18: unknown field "clientAsn".' === $said( 'doors' ) && 'Not read on 2026-06-18: HTTP 503.' === $said( 'errors' ) && 'Not read on 2026-06-18: HTTP 503.' === $said( 'totals' ), 'each reading keeps its own' );
+ok( '' === $said( 'threats', '2026-06-01', '2026-06-17' ), 'a range without that day says nothing' );
+$GLOBALS['__edge_refuse'] = array( 'firewallEventsAdaptive' => 'HTTP 500' );
+sn_edge_run_rollup( '2026-06-20' );
+ok( 'Not read on 2 days in this range, last on 2026-06-19: HTTP 500.' === $said( 'threats', '2026-06-12', '2026-06-19' ), 'two days: how many, the last one and its reason: ' . $said( 'threats', '2026-06-12', '2026-06-19' ) );
+ok( 'Not read on 2026-06-18: HTTP 503.' === $said( 'locations', '2026-06-12', '2026-06-19' ), 'a later day that was read does not clear the day that was not' );
+ok( '' === $said( 'totals', '2026-06-12', '2026-06-19' ), 'the daily totals are read again for the whole window, so the next good read clears them' );
+$GLOBALS['__edge_refuse'] = array();
+unset( $GLOBALS['__edge_data']['firewallEventsAdaptive'] );
+sn_edge_run_rollup( '2026-06-21' );
+ok( false !== strpos( $said( 'threats', '2026-06-20', '2026-06-20' ), 'Not read on 2026-06-20: ' ), 'an answer without the list counts as not read' );
+sn_edge_run_rollup( '2026-06-19' );
+ok( '' === $said( 'locations' ), 'the same day read again clears it' );
+eo_reset(); $GLOBALS['__edge_config'] = null;
+sn_edge_run_rollup( '2026-06-19' );
+ok( array() === $GLOBALS['__eo'], 'not configured: nothing is kept' );
+eo_reset();
 
 echo "\nGroup: adaptive window derives from discovered retention (not a hardcoded 24h)\n";
 eo_reset();

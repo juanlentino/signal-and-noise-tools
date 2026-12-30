@@ -35,6 +35,7 @@ if ( ! function_exists( 'esc_url' ) ) { function esc_url( $s ) { return (string)
 if ( ! function_exists( 'admin_url' ) ) { function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; } }
 if ( ! function_exists( 'number_format_i18n' ) ) { function number_format_i18n( $n, $d = 0 ) { return number_format( (float) $n, (int) $d ); } }
 if ( ! function_exists( 'wp_date' ) ) { function wp_date( $f, $ts = null ) { return gmdate( $f, (int) $ts ); } }
+function snt_insights_last_error() { return null; }
 if ( ! function_exists( 'current_user_can' ) ) { function current_user_can() { return true; } }
 
 $GLOBALS['__opts'] = array();

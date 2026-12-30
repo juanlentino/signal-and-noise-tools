@@ -118,6 +118,7 @@ foreach ( SN_CIT_TIERS as $t ) {
 }
 ok( false === strpos( $html, 'sn-cit-legend' ), 'the unstyled legend class is gone' );
 ok( 1 === substr_count( $html, 'https://example.test/wp-json/signal-noise/v1/webmention' ), 'the inbox URL is printed once' );
+ok( false !== strpos( $html, 'When the inbox is full, a new claim takes the place of the one checked longest ago whose page could not be read or, when there is none, of the one that has waited longest for its first check; a claim keeps its place for the hour after it came in or was checked.' ), 'the intro says what a full inbox does' );
 
 echo "\nthe rows\n";
 ok( false !== strpos( $html, '<span class="sn-pill sn-pill--ok" title="' ), 'a verified row wears the ok pill' );

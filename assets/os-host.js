@@ -366,8 +366,8 @@
 	// syncAttributes()/syncFormValue() skip only the focused one), so text
 	// typed into one field was lost when the page repainted for anything
 	// else: a list's Edit on Workflow and Resume, a watch tick, a refused
-	// save. A draft is what the reader typed, kept per window against the
-	// value the server painted under it: it goes back after a paint that
+	// save. A draft is what the reader typed or ticked, kept per window
+	// against the value the server painted under it: it goes back after a paint that
 	// still paints that value, and is dropped when the server paints a new
 	// one, when the field leaves the leaf (Cancel closes an editor), when the
 	// window shows another leaf, or when the paint answering its form's submit
@@ -379,8 +379,17 @@
 	// form's action, then its place among forms with that action) and its
 	// place in that form, so an editor opening above an add form does not
 	// shift the add form's keys. Password fields are never kept.
-	var DRAFT_FIELDS = 'os-text-field[name], os-textarea[name], os-number-field[name], os-select[name], textarea[name], select[name], input[name]';
-	var DRAFT_SKIP = { hidden: 1, checkbox: 1, radio: 1, submit: 1, button: 1, reset: 1, image: 1, file: 1, password: 1 };
+	//
+	// Ticks are drafts too: a kit checkbox or switch, a native checkbox, a
+	// group of radios. A tick says only on or off, so more has to match before
+	// one goes back: its key names the value it ticks (a row's id), and what it
+	// was set over includes what its form is about (formAbout()) and the words
+	// painted in its row (`rows[0][title]` for `rows[0][show]`), so a form or a
+	// row that moves into another's place never takes over its ticks. A tick
+	// outside a form acts at once and is the server's to paint.
+	var DRAFT_FIELDS = 'os-text-field[name], os-textarea[name], os-number-field[name], os-select[name], textarea[name], select[name], input[name], os-checkbox-label[name], os-switch[name]';
+	var DRAFT_SKIP = { hidden: 1, submit: 1, button: 1, reset: 1, image: 1, file: 1, password: 1 };
+	var DRAFT_TICKS = { checkbox: 1, radio: 1 };
 	var drafts = new WeakMap();
 	var submitted = new WeakMap(); // root -> [ { scope, action } ] submitted and not yet answered
 
@@ -405,9 +414,68 @@
 		return keys;
 	}
 
+	// Its hidden fields, without the action and the nonce: the webhook, the
+	// door or the row a form was painted for.
+	function formAbout( form ) {
+		var out = [];
+		var list = form.querySelectorAll( 'input[type="hidden"]' );
+		for ( var i = 0; i < list.length; i++ ) {
+			if ( ! /^(sn_)?action$|nonce/.test( list[ i ].name ) ) {
+				out.push( list[ i ].name + '=' + list[ i ].value );
+			}
+		}
+		return out.join( '&' );
+	}
+
+	function tickValue( el ) {
+		return el.getAttribute( 'value' ) || 'on';
+	}
+
+	/**
+	 * What a tick says: the value that is ticked, '' for none.
+	 *
+	 * @param {Object}  field   A draftFields() entry.
+	 * @param {boolean} painted The server's state, which the morph puts in the
+	 *                          attribute, instead of the reader's.
+	 * @return {string} The ticked value.
+	 */
+	function tickState( field, painted ) {
+		for ( var i = 0; i < field.els.length; i++ ) {
+			var el = field.els[ i ];
+			if ( painted || 'INPUT' !== el.nodeName ? el.hasAttribute( 'checked' ) : el.checked ) {
+				return tickValue( el );
+			}
+		}
+		return '';
+	}
+
+	function setTick( field, state ) {
+		field.els.forEach( function ( el ) {
+			var on = state === tickValue( el );
+			if ( 'INPUT' === el.nodeName ) {
+				el.checked = on;
+				return;
+			}
+			if ( on !== el.hasAttribute( 'checked' ) ) {
+				if ( on ) {
+					el.setAttribute( 'checked', '' );
+				} else {
+					el.removeAttribute( 'checked' );
+				}
+			}
+			// A kit checkbox draws a native box, and a box the reader has
+			// clicked no longer follows its attribute: set what it shows too.
+			var box = el.shadowRoot && el.shadowRoot.querySelector( 'input' );
+			if ( box ) {
+				box.checked = on;
+			}
+		} );
+	}
+
 	function draftFields( root ) {
 		var out = [];
 		var seen = {};
+		var groups = {};
 		var keys = formKeys( root );
 		var list = root.querySelectorAll( DRAFT_FIELDS );
 		for ( var i = 0; i < list.length; i++ ) {
@@ -419,8 +487,22 @@
 			var form = formOf( el );
 			var scope = ( form && keys.get( form ) ) || '-';
 			var name = scope + '|' + el.getAttribute( 'name' );
+			var row = name.slice( 0, name.lastIndexOf( '[' ) + 1 ); // '' for a name with no brackets
+			var tick = 'OS-CHECKBOX-LABEL' === el.nodeName || 'OS-SWITCH' === el.nodeName || ( 'INPUT' === el.nodeName && !! DRAFT_TICKS[ type ] );
+			if ( tick && ! form ) {
+				continue;
+			}
+			if ( tick && 'radio' !== type ) {
+				name += '=' + tickValue( el );
+			} else if ( tick && groups[ name ] ) {
+				groups[ name ].els.push( el ); // one pick per group, one draft
+				continue;
+			}
 			seen[ name ] = ( seen[ name ] || 0 ) + 1;
-			out.push( { key: name + '#' + seen[ name ], scope: scope, el: el } );
+			out.push( { key: name + '#' + seen[ name ], scope: scope, el: el, els: [ el ], tick: tick, row: row, about: tick ? formAbout( form ) : '' } );
+			if ( tick && 'radio' === type ) {
+				groups[ name ] = out[ out.length - 1 ];
+			}
 		}
 		return out;
 	}
@@ -446,8 +528,8 @@
 		var picked = event.detail && Object.prototype.hasOwnProperty.call( event.detail, 'value' ) ? event.detail.value : el.value;
 		var fields = draftFields( root );
 		for ( var i = 0; i < fields.length; i++ ) {
-			if ( fields[ i ].el === el && Object.prototype.hasOwnProperty.call( memo.base, fields[ i ].key ) ) {
-				memo.typed[ fields[ i ].key ] = String( picked == null ? '' : picked );
+			if ( -1 !== fields[ i ].els.indexOf( el ) && Object.prototype.hasOwnProperty.call( memo.base, fields[ i ].key ) ) {
+				memo.typed[ fields[ i ].key ] = fields[ i ].tick ? tickState( fields[ i ], false ) : String( picked == null ? '' : picked );
 				return;
 			}
 		}
@@ -495,11 +577,16 @@
 		var next = { leaf: leaf, base: {}, typed: {} };
 		var active = document.activeElement;
 		var fields = draftFields( root );
+		var ticks = [];
 		for ( var i = 0; i < fields.length; i++ ) {
 			var key = fields[ i ].key;
 			var el = fields[ i ].el;
 			// A save that took ends its form's drafts; a refused one keeps them.
 			var had = same && Object.prototype.hasOwnProperty.call( memo.typed, key ) && -1 === dropped.indexOf( fields[ i ].scope );
+			if ( fields[ i ].tick ) {
+				ticks.push( { field: fields[ i ], had: had } ); // after the text: its row's words are part of it
+				continue;
+			}
 			if ( active && ( el === active || ( el.contains && el.contains( active ) ) ) ) {
 				// The morph left the reader's field alone: so does this.
 				next.base[ key ] = same && Object.prototype.hasOwnProperty.call( memo.base, key ) ? memo.base[ key ] : paintedValue( el );
@@ -518,6 +605,24 @@
 				next.typed[ key ] = memo.typed[ key ];
 			}
 		}
+		// The morph sets the attribute of the tick the reader is in as well, so
+		// there is no field to leave alone here. Every tick is set, kept or not,
+		// so that what it shows is what is sent.
+		var texts = Object.keys( next.base );
+		ticks.forEach( function ( t ) {
+			var id = t.field.key;
+			var stored = tickState( t.field, true );
+			var words = texts.filter( function ( k ) {
+				return t.field.row && 0 === k.indexOf( t.field.row );
+			} ).map( function ( k ) {
+				return next.base[ k ];
+			} );
+			next.base[ id ] = [ t.field.about, stored ].concat( words ).join( '|' );
+			if ( t.had && memo.base[ id ] === next.base[ id ] ) {
+				next.typed[ id ] = memo.typed[ id ];
+			}
+			setTick( t.field, id in next.typed ? next.typed[ id ] : stored );
+		} );
 		drafts.set( root, next );
 	}
 
@@ -828,6 +933,9 @@
 		document.addEventListener( 'input', rememberDraft );
 		document.addEventListener( 'change', rememberDraft );
 		document.addEventListener( 'os-pick', rememberDraft );
+		// A kit tick's `input` comes out before its own state has changed; this
+		// one follows it and has the last word.
+		document.addEventListener( 'os-checkbox-change', rememberDraft );
 		document.addEventListener( 'submit', rememberSubmit, true );
 		document.addEventListener( 'os-form-submit', rememberSubmit, true );
 		document.addEventListener( 'os-app-effect', onEffect );

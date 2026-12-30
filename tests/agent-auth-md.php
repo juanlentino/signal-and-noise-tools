@@ -87,6 +87,13 @@ ok( false !== strpos( $doc, sn_agent_mcp_endpoint_url() ), 'names the real MCP e
 ok( false !== strpos( $doc, 'https://juanlentino.com' . SN_AGENT_CARD_PATH ),
 	'points at the server card for discovery' );
 
+// 3b. The order the owner works in: created, selected for the door, and only then sent.
+$steps = array_map( static fn( $s ) => stripos( $flat, $s ), array( 'The owner creates a WordPress application password', 'The owner selects that password for this door', 'Only then does the owner send it to you' ) );
+ok( ! in_array( false, $steps, true ) && $steps[0] < $steps[1] && $steps[1] < $steps[2], 'the three steps are there, in order: create, select, send' );
+ok( false !== stripos( $flat, 'accepts only the application passwords selected for it' ), 'says what the door accepts' );
+ok( false !== strpos( $flat, 'receives `403`, and so does a password that is not selected for this door' ), 'and what a password that is not selected receives' );
+ok( false !== strpos( $flat, 'treat any sudden `401` or `403` as revocation' ), 'a password that stops working can answer either code' );
+
 // 4. It does not send a read-only agent down an auth path it does not need.
 ok( false !== stripos( $flat, 'you do not need to authenticate' ),
 	'tells a content-only agent it needs no credential at all' );

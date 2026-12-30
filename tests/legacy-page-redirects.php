@@ -25,7 +25,7 @@ function get_posts( $args ) {
 	return in_array( $name, $GLOBALS['__pages'], true ) ? array( (object) array( 'post_name' => $name ) ) : array();
 }
 function get_permalink( $post ) {
-	$top = array( 'verify', 'inicio', 'sobre-mi', 'notes' );
+	$top = array( 'verify', 'inicio', 'sobre-mi', 'notes', 'notas' );
 	return 'https://example.com/' . ( in_array( $post->post_name, $top, true ) ? '' : 'maturity/' ) . $post->post_name . '/';
 }
 function is_post_publicly_viewable( $post ) { return 'private-page' !== $post->post_name; }
@@ -71,15 +71,20 @@ ok( 'https://example.com/verify/?note=0b7c1d2e-3f40-4a5b-8c6d-7e8f90a1b2c3&v=2' 
 ok( 'https://example.com/verify/?note=%3Cscript%3E%0D%0ALocation%3A+x' === sn_legacy_page_redirect_decision( '/provenance/verify/?note=%3Cscript%3E%0D%0ALocation:%20x', true ), 'a hostile query value is re-encoded, never passed through raw' );
 ok( 'https://example.com/verify/?a%26b=1' === sn_legacy_page_redirect_decision( '/provenance/verify/?a%26b=1', true ), 'a key carrying an encoded ampersand stays one key, never splits into two parameters' );
 ok( 'https://example.com/verify/' === sn_legacy_page_redirect_decision( '/provenance/verify/?', true ), 'an empty query adds nothing' );
-ok( 'https://example.com/notes/' === sn_legacy_page_redirect_decision( '/notas/', true ), '/notas/ 301s to /notes/: the notes are only in English, and a Spanish reader goes there anyway (owner, 2026-10-18)' );
-ok( 'https://example.com/notes/' === sn_legacy_page_redirect_decision( '/es/notes/', true ), '/es/notes/ 301s to /notes/ too' );
-ok( 'https://example.com/notes/' === sn_legacy_page_redirect_decision( '/es/notas/', true ), '/es/notas/ 301s to /notes/ too' );
+foreach ( array( '/notas/', '/es/notes/', '/es/notas/' ) as $path ) {
+	ok( 'https://example.com/notes/' === sn_legacy_page_redirect_decision( $path, true ), "$path goes to /notes/ until the Spanish list is published" );
+}
+$GLOBALS['__pages'][] = 'notas';
+ok( 'https://example.com/notas/' === sn_legacy_page_redirect_decision( '/es/notes/', true ) && 'https://example.com/notas/?buscar=x' === sn_legacy_page_redirect_decision( '/es/notas/?buscar=x', true ), 'and to /notas/ once it is, with the query' );
+ok( '' === sn_legacy_page_redirect_decision( '/notas/?year=2020', true ) && '' === sn_legacy_page_redirect_decision( '/notas/', true ), 'a 404 at the published page\'s own address stays a 404: no redirect leads to itself' );
+ok( 'https://example.com/notas/?year=2020' === sn_legacy_page_redirect_decision( '/es/notas/?year=2020', true ), 'the old address with the same query leads there once' );
 ok( '' === sn_legacy_page_redirect_decision( '/notas/some-note/', true ), 'a deeper /notas/ path is still a 404 (exact paths only)' );
-ok( '' === sn_legacy_page_redirect_decision( '/notas/', false ), 'a real /notas/ page, if one is ever published, wins (only 404s redirect)' );
+ok( '' === sn_legacy_page_redirect_decision( '/notas/', false ), 'the published /notas/ page itself is never redirected (only 404s are)' );
 ok( '' === sn_legacy_page_redirect_decision( '/verify/', false ), '/verify?note=&v= is a live page, never redirected' );
 ok( '' === sn_legacy_page_redirect_decision( '/wp-content/plugins/x/readme.txt', true ), 'a scanner 404 stays a 404' );
 ok( '' === sn_legacy_page_redirect_decision( '/provenance/verify/extra/', true ), 'a deeper path under a mapped one is not a match' );
 
+function current_theme_supports( $f ) { return true; }
 // The Spanish targets are the slugs the bilingual pairing seeds for the home
 // page ('' English path) and /about/, so the redirect and hreflang agree.
 require __DIR__ . '/../inc/bilingual-seed.php';
@@ -87,6 +92,7 @@ $seed = sn_lang_seed_map();
 $map  = sn_legacy_page_redirect_map();
 ok( isset( $map['es'], $seed[ $map['es'] ] ) && '' === $seed[ $map['es'] ][1], "the /es/ target is the Spanish page paired with the home page" );
 ok( isset( $map['es/about'], $seed[ $map['es/about'] ] ) && 'about' === $seed[ $map['es/about'] ][1], 'the /es/about/ target is the Spanish page paired with /about/' );
+ok( 'notes' === ( $seed[ $map['es/notes'] ][1] ?? '' ) && 'notas' === $map['es/notas'], 'the /es/notes/ target is the Spanish page paired with /notes/' );
 ok( isset( $GLOBALS['__actions']['template_redirect'] ), 'handler is hooked on template_redirect' );
 
 echo "\nResult: $pass passed, $fail failed.\n";

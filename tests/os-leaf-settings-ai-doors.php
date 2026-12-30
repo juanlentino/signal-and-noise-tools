@@ -9,10 +9,10 @@
  * These bind credentials and open a remote door, so the pane does not retype
  * them: it calls the functions the old leaf called. Each control is pinned
  * here as a substring of the pane, byte for byte, in every state: the nonce,
- * the hidden fields, the off and unbound warnings, the Unbind confirmation,
+ * the hidden fields, the off and unbound warnings, the confirmed way out of a door,
  * the disabled switch under SN_MCP_REMOTE_DISABLED. An Application Password's
- * UUID is printed only where it was (the pickers' option values); its stored
- * hash is printed nowhere.
+ * UUID is printed only in the write picker's option values and the read
+ * door's checkbox names; its stored hash is printed nowhere.
  *
  * Run: php tests/os-leaf-settings-ai-doors.php
  */
@@ -32,21 +32,25 @@ function doors_old() {
 		'native'  => array( 'read' => mcp_connect_read_binding_html(), 'write' => mcp_connect_rw_binding_html( (string) $state['rw_state'], sn_admin_mcp_status_off_reason( $state ) ), 'remote' => mcp_connect_remote_html( $remote ) ),
 	);
 }
+/** The read door's selection: the option its real reader reads (inc/mcp/mcp-door-passwords.php). */
+function doors_read_select( array $uuids ) { $GLOBALS['__options']['sn_mcp_read_app_password_uuid'] = $uuids; }
 /** How many times either fixture UUID is printed. */
 function doors_uuids( $html ) { return substr_count( strtolower( (string) $html ), SNT_AI_UUID_A ) + substr_count( strtolower( (string) $html ), SNT_AI_UUID_B ); }
 
 $states = array(
 	'unbound, remote off'                   => array(),
-	'both bound, remote on'                 => array( '__rw_bound_uuid' => SNT_AI_UUID_A, '__read_bound_uuid' => SNT_AI_UUID_B, '__remote_kill_engaged' => false ),
+	'both bound, remote on'                 => array( '__rw_bound_uuid' => SNT_AI_UUID_A, 'read_selected' => array( SNT_AI_UUID_B ), '__remote_kill_engaged' => false ),
 	'write door switched off, read off'     => array( '__rw_option_on' => false, '__read_off' => true ),
 	'write door killed in wp-config'        => array( '__rw_constant_killed' => true, '__rw_bound_uuid' => SNT_AI_UUID_A ),
-	'bound to a credential that is gone'    => array( '__rw_bound_uuid' => '99999999-9999-4999-8999-999999999999', '__read_bound_uuid' => '88888888-8888-4888-8888-888888888888' ),
+	'bound to a credential that is gone'    => array( '__rw_bound_uuid' => '99999999-9999-4999-8999-999999999999', 'read_selected' => array( '88888888-8888-4888-8888-888888888888' ) ),
 	'no Application Passwords at all'       => array( '__passwords' => array() ),
 );
 $all_passwords = $GLOBALS['__passwords'];
 foreach ( $states as $name => $set ) {
-	foreach ( array( '__rw_bound_uuid', '__read_bound_uuid', '__remote_kill_engaged', '__rw_option_on', '__read_off', '__rw_constant_killed' ) as $g ) { unset( $GLOBALS[ $g ] ); }
+	foreach ( array( '__rw_bound_uuid', '__remote_kill_engaged', '__rw_option_on', '__read_off', '__rw_constant_killed' ) as $g ) { unset( $GLOBALS[ $g ] ); }
 	$GLOBALS['__passwords'] = $all_passwords;
+	doors_read_select( $set['read_selected'] ?? array() );
+	unset( $set['read_selected'] );
 	foreach ( $set as $g => $v ) { $GLOBALS[ $g ] = $v; }
 	$old   = doors_old();
 	$panes = array( 'classic' => ai_classic(), 'native' => ai_kit() );
@@ -66,23 +70,46 @@ foreach ( $states as $name => $set ) {
 }
 
 // ── The guards, named, in the states that raise them (the last loop state has no passwords; reset).
-foreach ( array( '__rw_bound_uuid', '__read_bound_uuid', '__remote_kill_engaged', '__rw_option_on', '__read_off', '__rw_constant_killed' ) as $g ) { unset( $GLOBALS[ $g ] ); }
+foreach ( array( '__rw_bound_uuid', '__remote_kill_engaged', '__rw_option_on', '__read_off', '__rw_constant_killed' ) as $g ) { unset( $GLOBALS[ $g ] ); }
 $GLOBALS['__passwords']       = $all_passwords;
 $GLOBALS['__rw_bound_uuid']   = SNT_AI_UUID_A;
-$GLOBALS['__read_bound_uuid'] = SNT_AI_UUID_B;
+doors_read_select( array( SNT_AI_UUID_B ) );
 $classic = ai_classic();
 $kit     = ai_kit();
 foreach ( array( 'bind_mcp_rw_credential', 'bind_mcp_read_credential', 'remote_toggle' ) as $action ) {
 	ok( substr_count( $classic, '<input type="hidden" name="_wpnonce" value="nonce-sn_' . $action . '">' ) === substr_count( $classic, '<input type="hidden" name="action" value="sn_' . $action . '"' ) && substr_count( $classic, 'value="sn_' . $action . '"' ) >= 1 && substr_count( $kit, 'value="sn_' . $action . '"><input type="hidden" name="_wpnonce" value="nonce-sn_' . $action . '">' ) >= 1, "$action: every form that posts it carries that action's own nonce, on both twins" );
 }
-ok( false !== strpos( $classic, 'form="sn-mcp-rw-unbind" class="button button-link-delete" data-snt-confirm="Unbind the write-door credential? Every write-door call is denied until you bind one again." data-snt-confirm-danger="1"' ) && false !== strpos( $classic, '<form id="sn-mcp-rw-unbind"' ) && false !== strpos( $classic, 'name="sn_mcp_rw_uuid" value=""><input type="hidden" name="sn_mcp_rw_unbind" value="1">' ), 'classic: Unbind (write) is its own hidden form behind its confirmation, marked dangerous' );
-ok( false !== strpos( $classic, 'form="sn-mcp-read-unbind" class="button button-link-delete" data-snt-confirm="Unbind the read-door credential? That Application Password stops being limited to the read door."' ) && false !== strpos( $classic, 'name="sn_mcp_read_uuid" value=""><input type="hidden" name="sn_mcp_read_unbind" value="1">' ), 'classic: Unbind (read) is its own hidden form behind its confirmation' );
-ok( 1 === preg_match( '#<os-form class="snt-form snt-form--saves-inline" os-action="post" submit-label="Unbind"[^>]*os-confirm="Unbind the write-door credential\? Every write-door call is denied until you bind one again\." os-confirm-danger>(?:(?!</os-form>).)*name="sn_mcp_rw_uuid" value=""><input type="hidden" name="sn_mcp_rw_unbind" value="1"></os-form>#s', $kit ) && 1 === preg_match( '#submit-label="Unbind"[^>]*os-confirm="Unbind the read-door credential\?[^"]*">(?:(?!</os-form>).)*name="sn_mcp_read_unbind" value="1"></os-form>#s', $kit ), 'native: both Unbinds are their own confirmed forms carrying the empty credential and the unbind field' );
+ok( false !== strpos( $classic, 'form="sn-mcp-rw-unbind" class="button button-link-delete" data-snt-confirm="Unbind the write-door credential? Every write-door call is denied until you bind one again, and the REST API no longer accepts that Application Password." data-snt-confirm-danger="1"' ) && false !== strpos( $classic, '<form id="sn-mcp-rw-unbind"' ) && false !== strpos( $classic, 'name="sn_mcp_rw_uuid" value=""><input type="hidden" name="sn_mcp_rw_unbind" value="1">' ), 'classic: Unbind (write) is its own hidden form behind its confirmation, marked dangerous' );
+ok( false !== strpos( $classic, 'form="sn-mcp-read-unbind" class="button button-link-delete" data-snt-confirm="Unselect every Application Password of the read door? The door refuses all of them, and the REST API no longer accepts the ones it had." data-snt-confirm-danger="1">Unselect all</button>' ) && false !== strpos( $classic, 'value="sn_bind_mcp_read_credential"><input type="hidden" name="sn_mcp_read_unbind" value="1"></form>' ), 'classic: Unselect all (read) is its own hidden form behind its confirmation' );
+ok( 1 === preg_match( '#<os-form class="snt-form snt-form--saves-inline" os-action="post" submit-label="Unbind"[^>]*os-confirm="Unbind the write-door credential\? Every write-door call is denied until you bind one again, and the REST API no longer accepts that Application Password\." os-confirm-danger>(?:(?!</os-form>).)*name="sn_mcp_rw_uuid" value=""><input type="hidden" name="sn_mcp_rw_unbind" value="1"></os-form>#s', $kit ) && 1 === preg_match( '#submit-label="Unselect all"[^>]*os-confirm="Unselect every Application Password of the read door\?[^"]*" os-confirm-danger>(?:(?!</os-form>).)*name="sn_mcp_read_unbind" value="1"></os-form>#s', $kit ), 'native: both ways out of a door are their own confirmed forms carrying the unbind field' );
+foreach ( array( 'classic' => array( $classic, '<legend class="sn-field-label">Application Passwords</legend>', '~name="sn_mcp_read_uuids\[' . SNT_AI_UUID_B . '\]" value="1"\s+checked="checked"\s*/?> Phone, ~' ), 'native' => array( $kit, 'role="group" aria-label="Application Passwords"', '~<os-checkbox-label name="sn_mcp_read_uuids\[' . SNT_AI_UUID_B . '\]" value="1" checked label="Phone, ~' ) ) as $twin => $want ) {
+	ok( false !== strpos( $want[0], 'Selected: Phone. The read door refuses every other Application Password' ) && false !== strpos( $want[0], $want[1] ) && 1 === preg_match( $want[2], $want[0] ), "$twin: the read door names its selected password and ticks its box, in a labeled group" );
+}
 ok( false !== strpos( $classic, 'Rotate this Application Password periodically: anyone who holds it can call the write door.' ) && false !== strpos( $kit, 'Rotate this Application Password periodically: anyone who holds it can call the write door.' ) && false !== strpos( $classic, 'The write door is bound to <strong>Laptop</strong>.' ) && false !== strpos( $kit, 'The write door is bound to Laptop.' ), 'bound: the name (never the UUID) and the rotate warning, on both twins' );
 $old = doors_old();
 ok( 0 === substr_count( strtolower( $old['classic']['read'] . $old['native']['read'] ), SNT_AI_UUID_A ) && 1 === substr_count( strtolower( $classic ), 'value="' . SNT_AI_UUID_A . '"' ) && 1 === substr_count( strtolower( $kit ), '<os-option value="' . SNT_AI_UUID_A . '"' ), 'the write door\'s bound password is offered once, in the write picker, and is left out of the read picker' );
 
-unset( $GLOBALS['__rw_bound_uuid'], $GLOBALS['__read_bound_uuid'] );
+foreach ( array( 'classic', 'native' ) as $twin ) {
+	foreach ( array( 'write', 'read' ) as $door ) {
+		ok( 1 === substr_count( $old[ $twin ][ $door ], 'after it leaves the door the REST API refuses it until a door selects it again.' ), "$twin, $door: the picker says, before anything is saved, what selecting a password does to it" );
+	}
+}
+
+// ── A password that left a door: named in that door's box, on both twins, with the way to revoke it.
+$GLOBALS['__options']['sn_mcp_retired_app_passwords'] = array( SNT_AI_UUID_A => 'rw', SNT_AI_UUID_B => 'read', '77777777-7777-4777-8777-777777777777' => 'rw' );
+unset( $GLOBALS['__rw_bound_uuid'] );
+doors_read_select( array() );
+$old = doors_old();
+foreach ( array( 'classic', 'native' ) as $twin ) {
+	foreach ( array( 'write' => array( 'Laptop', 'Phone' ), 'read' => array( 'Phone', 'Laptop' ) ) as $door => $names ) {
+		$box = $old[ $twin ][ $door ];
+		ok( false !== strpos( $box, 'No longer accepted on the REST API since leaving this door: ' . $names[0] . '.' ) && false === strpos( $box, 'leaving this door: ' . $names[1] ) && false !== strpos( $box, 'profile.php#application-passwords-section' ), "$twin, $door: the password that left this door is named, with a link to the profile" );
+		ok( false === strpos( $box, '77777777' ), "$twin, $door: one this account cannot name is not printed as an identifier" );
+	}
+}
+unset( $GLOBALS['__options']['sn_mcp_retired_app_passwords'] );
+ok( false === strpos( implode( '', array_merge( ...array_values( doors_old() ) ) ), 'No longer accepted on the REST API' ), 'with nothing retired, neither twin says a word about it' );
+
 $classic = ai_classic();
 $kit     = ai_kit();
 ok( false !== strpos( $classic, '<strong>The write door is INACTIVE.</strong> No Application Password is bound to it yet, so every call to /mcp-rw is denied.' ) && false !== strpos( $kit, '<os-notice tone="warning"' ) && false !== strpos( $kit, '<b>The write door is INACTIVE.</b>' ) && false === strpos( $classic . $kit, 'Unbind' ), 'unbound: the INACTIVE warning on both twins, and no Unbind to press' );

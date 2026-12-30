@@ -61,7 +61,10 @@ function sn_indexing_report() { if ( 'throw' === $GLOBALS['__report'] ) { throw 
 function sn_bing_url_info_data() { return array( '/notes/a-note/' => array( 'state' => 'crawled', 'crawled' => '2026-10-01' ) ); }
 function sn_bing_url_info_label( $a ) { return is_array( $a ) ? 'Bing crawled ' . $a['crawled'] : null; }
 
-function sn_health_last_scan() { return array( 'scanned_at' => 100, 'checks' => array( 'links' => array(), 'seo' => array() ) ); }
+$GLOBALS['__scanned_at'] = time() - 7200; // the scan and the brief run on the same morning.
+function sn_health_last_scan() { return array( 'scanned_at' => $GLOBALS['__scanned_at'], 'checks' => array( 'links' => array(), 'seo' => array() ) ); }
+$GLOBALS['__skipped'] = array();
+function sn_health_skipped_checks( $scan ) { return $GLOBALS['__skipped']; }
 function sn_health_finding_total( $scan ) { return 2; }
 function sn_health_advisory_total( $scan ) { return 4; }
 function snt_cron_get_events_impl() {
@@ -70,7 +73,9 @@ function snt_cron_get_events_impl() {
 		array( 'hook' => 'orphan', 'is_sn_owned' => false, 'has_handler' => false ),
 	);
 }
-function snt_cron_history_for_hook( $hook, $limit = 10 ) { return array( array( 'success' => true ), array( 'success' => false ) ); }
+$GLOBALS['__firings'] = array( array( 'success' => false, 'fired_at_ts' => 900, 'elapsed_ms' => 10 ), array( 'success' => true, 'fired_at_ts' => 100, 'elapsed_ms' => 10 ) );
+function snt_cron_history_for_hook( $hook, $limit = 10 ) { return $GLOBALS['__firings']; }
+if ( is_file( __DIR__ . '/../inc/cron-report-failure.php' ) ) { require_once __DIR__ . '/../inc/cron-report-failure.php'; }
 function sn_uptime_status_configured() { return true; }
 function sn_uptime_status_fetch( $force = false ) { return array( 'rows' => array( array( 'status' => 'up' ), array( 'status' => 'down' ) ) ); }
 function is_wp_error( $value ) { return false; }
@@ -94,14 +99,17 @@ ok( false === snt_morning_brief_enabled(), 'new mail surface defaults off' );
 $data = snt_morning_brief_collect();
 ok( 2 === $data['health']['findings'] && 4 === $data['health']['advisories'],
 	'#1190: the collector carries the count of sn_health_advisory_total()' );
-ok( 2 === $data['cron']['total'] && 1 === $data['cron']['failed'], 'collector reads cron events and real history shape' );
+ok( 2 === $data['cron']['total'] && 1 === $data['cron']['failed'] && 1 === $data['cron']['history'] && array( 'sn_one' ) === ( $data['cron']['failing'] ?? null ), 'collector reads cron events and each owned job\'s last run' );
+$GLOBALS['__firings'] = array_reverse( array( array( 'success' => false, 'fired_at_ts' => 100, 'elapsed_ms' => 10 ), array( 'success' => true, 'fired_at_ts' => 900, 'elapsed_ms' => 10 ) ) );
+$over = snt_morning_brief_collect();
+ok( 0 === $over['cron']['failed'] && false === strpos( snt_morning_brief_compose( $over ), 'sn_one' ), 'a failed run followed by a clean one is over: it does not stay in the brief' );
 ok( 1 === $data['uptime']['up'] && 1 === $data['uptime']['attention'], 'collector summarizes uptime rows' );
 ok( 'available' === $data['deploy']['plugin']['state'], 'collector reads deploy status helper' );
 
 echo "\nTest: prose composer\n";
 $body = snt_morning_brief_compose( $data );
 ok( false !== strpos( $body, '2 fault-tier issues across 2 checks' ), 'compose narrates health facts as prose' );
-ok( false !== strpos( $body, '2 scheduled events' ) && false !== strpos( $body, '1 of the 2 recent owned firings' ), 'compose narrates cron facts' );
+ok( false !== strpos( $body, '2 scheduled events' ) && false !== strpos( $body, 'the last run failed for 1 of the 1 owned jobs with a recorded run: sn_one.' ), 'compose narrates cron facts, naming the job' );
 ok( false !== strpos( $body, '1 of 2 monitors and heartbeats up' ), 'compose narrates uptime facts' );
 ok( false !== strpos( $body, '1 update available' ), 'compose narrates deploy facts' );
 ok( false === strpos( $body, 'Configuration drift' ), 'compose is silent when drift does not exist' );
@@ -355,6 +363,33 @@ ok( false !== strpos( snt_morning_brief_compose( $tdata ), "Trust checks: Ledger
 ok( false !== strpos( snt_morning_brief_subject( $tdata ), ': 1 needs attention' ) && false === strpos( snt_morning_brief_subject( $base ), 'attention' ), 'TRUST: a trust finding counts in the subject, so it never arrives under "all clear"' );
 $tscan['checks']['ledger_ci']['count'] = 0;
 ok( false !== strpos( snt_morning_brief_compose( array_merge( $base, array( 'trust' => snt_morning_brief_trust( $tscan ) ) ) ), "Trust checks: all clear (4 of 4).\n" ), 'TRUST: four clear readings read "all clear"' );
+
+// ─── checks that could not run, and an old scan ───────────────────────────
+echo "\nTest: a check that could not run is not a clear one\n";
+$clean = array_merge( $base, array(
+	'health' => array( 'scanned_at' => time() - 7200, 'findings' => 0, 'advisories' => 0, 'checks' => 20 ),
+	'cron'   => array( 'total' => 2, 'owned' => 1, 'orphans' => 0, 'failed' => 0, 'history' => 1 ),
+	'uptime' => array( 'configured' => true, 'total' => 2, 'up' => 2, 'attention' => 0, 'error' => false ),
+	'deploy' => array( 'theme' => array( 'state' => 'ok' ), 'plugin' => array( 'state' => 'ok' ) ),
+	'drift'  => null,
+	'trust'  => array( array( 'label' => 'Rights signals', 'state' => 'clear', 'count' => 0, 'text' => 'clear' ) ),
+) );
+ok( false !== strpos( snt_morning_brief_subject( $clean ), ': all clear' ), 'control: every check ran on a fresh scan, the subject is "all clear"' );
+$GLOBALS['__skipped'] = array( 'seo' => array( 'label' => 'Analytics ingest', 'count' => 0, 'skipped' => 'The query failed.' ) );
+$one = snt_morning_brief_collect();
+ok( 1 === $one['health']['checks'] && array( 'Analytics ingest' ) === ( $one['health']['skipped'] ?? null ), 'GAPS: the collector takes a check that could not run out of the count and keeps its name' );
+ok( false !== strpos( snt_morning_brief_compose( $one ), '1 check could not run: Analytics ingest.' ), 'GAPS: the Health line names it' );
+$gap      = $clean;
+$gap['health']['skipped'] = array( 'Analytics ingest', 'Roadmap' );
+ok( false !== strpos( snt_morning_brief_compose( $gap ), '2 checks could not run: Analytics ingest, Roadmap.' ), 'GAPS: and each of several' );
+ok( false !== strpos( snt_morning_brief_subject( $gap ), ': status incomplete' ), 'GAPS: the subject says the status is incomplete, never "all clear" and never a problem that needs attention' );
+$old = $clean;
+$old['health']['scanned_at'] = time() - 9 * DAY_IN_SECONDS;
+ok( false !== strpos( snt_morning_brief_compose( $old ), 'That scan ran 2 hours ago, not today.' ) && false !== strpos( snt_morning_brief_subject( $old ), ': status incomplete' ), 'GAPS: a scan more than a day old gives its age, and the subject is incomplete' );
+ok( false === strpos( snt_morning_brief_compose( $clean ), 'That scan ran' ) && false === strpos( snt_morning_brief_compose( $clean ), 'could not run' ), 'GAPS: a fresh full scan says neither' );
+$blind = array_merge( $clean, array( 'trust' => array( array( 'label' => 'Rights signals', 'state' => 'skipped', 'count' => 0, 'text' => 'not measured' ) ) ) );
+ok( false !== strpos( snt_morning_brief_subject( $blind ), ': status incomplete' ), 'GAPS: a trust check that was not measured is not "all clear" either' );
+$GLOBALS['__skipped'] = array();
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -62,6 +62,7 @@ function add_action( $hook, $cb, $prio = 10, $args = 1 ) { $GLOBALS['__actions']
 if ( ! function_exists( 'apply_filters' ) ) { function apply_filters( $t, $v ) { return $v; } } // 15.2.0: the read token passes a filter
 require __DIR__ . '/../inc/machine-readers-taxonomy.php';
 require __DIR__ . '/../inc/machine-readers-api.php';
+require __DIR__ . '/../inc/rights-evidence-compose.php'; // the since date and class of a verified read.
 require __DIR__ . '/../inc/machine-readers-snapshot.php';
 
 $sensor_body = json_encode( array(
@@ -203,6 +204,25 @@ $GLOBALS['__options'] = array();
 snt_mr_snapshot_refresh();
 $refs = snt_mr_snapshot_referrals( snt_mr_snapshot() );
 ok( is_array( $refs ) && 0 === $refs['ChatGPT'], 'an EMPTY result is a measured zero for every label — the other half of absent-vs-zero' );
+
+echo "\nGroup: a company's reads are the ones credited to it\n";
+$read_row = static fn( $family, $agent, $hits, array $more = array() ) => $more + array( 'family' => $family, 'agent' => $agent, 'vendor' => $family, 'surface' => 'html', 'day' => '2026-11-02', 'hits' => $hits, 'purpose' => 'train', 'verified_bot' => '', 'network' => '', 'home_network' => '', 'vendor_verified' => '', 'cf_verified' => false, 'first_party' => false );
+$credit   = array(
+	$read_row( 'openai', 'gptbot', 40, array( 'verified_bot' => 'AI Crawler', 'cf_verified' => true ) ),
+	$read_row( 'openai', 'gptbot', 500, array( 'cf_verified' => true, 'surface' => 'robots' ) ), // the name, without the check.
+	$read_row( 'anthropic', 'claudebot', 7, array( 'network' => 'Somewhere', 'home_network' => '0' ) ),
+	$read_row( 'google-ai', 'google-extended', 9 ), // a robots.txt name, never a crawler.
+	$read_row( 'cohere', 'cohere-ai', 6 ), // nothing to check it by: it stays with its company.
+	$read_row( 'mistral', 'mistralai-user', 3, array( 'first_party' => true ) ), // this site's own tools.
+	'not a row',
+);
+foreach ( array( 'n1', 'n2', 'n3', 'n4', 'n5' ) as $i => $agent ) {
+	$credit[] = $read_row( 'diffbot', $agent, 1, array( 'vendor' => "v$i", 'network' => 'One Network' ) ); // five companies' names from one network.
+}
+$agg = snt_mr_snapshot_aggregate( $credit );
+ok( array( 'openai' => 40, 'cohere' => 6 ) === $agg['by_family'], 'by_family counts the credited reads: ' . json_encode( $agg['by_family'] ) );
+ok( 570 === $agg['total'] && array( 'html' => 70, 'robots' => 500 ) === $agg['by_surface'] && array( '2026-11-02' => 570 ) === $agg['by_day'], 'the total, the surfaces and the days still count every read' );
+ok( true === $agg['credited'], 'and the record says its companies are credited reads' );
 
 echo "\nGroup: scheduling\n";
 $GLOBALS['__scheduled'] = array();

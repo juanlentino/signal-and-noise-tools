@@ -38,15 +38,19 @@ if ( ! defined( 'ABSPATH' ) ) {
  * wp_update_post(), so it stamps '_sn_head_touched' on every write; take
  * the max of the two so a head-only edit still busts a stale 304 (#1224).
  *
- * Pure function (CLI-testable).
+ * A note and its published Spanish version name each other in their heads and
+ * in the switch, so both send the later date of the two.
  *
  * @param WP_Post|object $post
  * @return int GMT unix timestamp, or 0 if neither value is known.
  */
 function sn_seo_singular_last_modified_gmt( $post ) {
-	$modified_gmt = (int) get_post_modified_time( 'U', true, $post );
-	$head_touched = (int) get_post_meta( $post->ID, '_sn_head_touched', true );
-	return max( $modified_gmt, $head_touched );
+	$id   = (int) $post->ID;
+	$date = 0;
+	foreach ( array_filter( array( $id, sn_note_es_for( $id ), sn_note_es_original( $id ) ) ) as $one ) {
+		$date = max( $date, (int) get_post_modified_time( 'U', true, $one ), (int) get_post_meta( $one, '_sn_head_touched', true ) );
+	}
+	return $date;
 }
 
 /**

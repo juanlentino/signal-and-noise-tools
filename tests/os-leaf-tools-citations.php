@@ -102,6 +102,8 @@ ok( snt_leaf_actions( $classic ) === snt_leaf_actions( $kit ) && array() === snt
 ok( array() === snt_leaf_classic_markers( $kit ), 'no wp-admin markup: ' . implode( ',', snt_leaf_classic_markers( $kit ) ) );
 ok( false !== strpos( $classic, 'No citations recorded' ) && false !== strpos( $kit, 'No citations recorded' ), 'empty state: both say "No citations recorded"' );
 ok( false !== strpos( $kit, 'Nothing to list.' ), 'empty state: the no-rows sentence is printed' );
+$rule = static fn( $html ) => preg_match( '/A webmention is a claim.*added this rule\./s', html_entity_decode( $html, ENT_QUOTES ), $m ) ? $m[0] : '';
+ok( $rule( $classic ) === $rule( $kit ) && false !== strpos( $rule( $kit ), 'When the inbox is full, a new claim takes the place of the one checked longest ago whose page could not be read or, when there is none, of the one that has waited longest for its first check; a claim keeps its place for the hour after it came in or was checked.' ), 'both say in the same words when a claim leaves, and what a full inbox does' );
 foreach ( SN_CIT_TIERS as $tier ) {
 	ok( false !== strpos( $kit, '<os-stat value="0" label="' . $tier . '"' ), "empty state: the $tier glance card reads 0" );
 }

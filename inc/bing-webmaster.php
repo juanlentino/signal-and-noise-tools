@@ -181,6 +181,9 @@ function sn_bing_sync() {
 	if ( ! $traffic['ok'] || ! $queries['ok'] ) {
 		$error = $traffic['ok'] ? 'GetQueryStats: ' . $queries['error'] : 'GetRankAndTrafficStats: ' . $traffic['error'];
 		update_option( SN_BING_DATA_OPTION, array_merge( is_array( $prev ) ? $prev : array( 'synced_at' => 0 ), array( 'last_error' => gmdate( 'c' ) . ' ' . $error ) ), false );
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'Bing did not answer: ' . $error ); // the job is stored as failed.
+		}
 		return array( 'ok' => false, 'error' => $error );
 	}
 	// Bing's traffic ends a day or two back; the window ends on the newest

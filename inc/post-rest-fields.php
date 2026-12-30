@@ -18,6 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public().
+
 /**
  * REST field callback: summarize a Note's provenance chain for the Explorer.
  *
@@ -40,6 +42,11 @@ function snt_post_provenance_field( $post_arr ) {
 	$post_id = (int) ( $post_arr['id'] ?? 0 );
 	if ( $post_id <= 0
 		|| ! sn_prov_is_note( $post_id ) ) {
+		return null;
+	}
+	// Null unless the post is published without a password, or the reader can
+	// edit it.
+	if ( ! sn_post_text_is_public( get_post( $post_id ) ) && ! current_user_can( 'edit_post', $post_id ) ) {
 		return null;
 	}
 	$chain = sn_prov_get_chain( $post_id );

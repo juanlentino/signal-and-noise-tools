@@ -82,14 +82,15 @@ function snt_insights_render_admin_tab() {
 
 /**
  * Renders the compact scan-status box (rail tenant): last-scan age, the
- * active/dismissed/done counts, and a state pill — or a prompt to run the
- * first scan. Extracted from the tab body in v6.42.0 when the status moved
+ * active/dismissed/done counts, and a state pill, or a prompt to run one.
+ * A scan that did not finish is said in either state. Extracted from the tab body in v6.42.0 when the status moved
  * into the right rail.
  *
  * @param array|null $last The last scan record, or null when none has run.
  * @return void
  */
 function snt_insights_render_status_section( $last ) {
+	$failed = snt_insights_failed_scan_text();
 	if ( $last ) {
 		// 2026-10-12 audit: the counts describe the last scan, and "All caught
 		// up" is good news, not a warning (snt_insights_scan_counts()).
@@ -99,16 +100,19 @@ function snt_insights_render_status_section( $last ) {
 		echo '<div>';
 		echo '<p class="sn-status-box-title">Last scan ' . esc_html( human_time_diff( (int) $last['scanned_at'], time() ) ) . ' ago</p>';
 		echo '<p class="sn-status-box-body">' . esc_html( snt_insights_scan_counts_text( $counts ) ) . '. ' . esc_html( snt_insights_scan_timing_text( $last ) ) . '</p>';
+		if ( '' !== $failed ) {
+			echo '<p class="sn-status-box-body">' . esc_html( $failed ) . '</p>';
+		}
 		echo '</div>';
 		echo '<span class="sn-pill sn-pill--' . ( $open ? 'ok' : 'info' ) . '">' . esc_html( $open ? 'Recommendations ready' : 'All caught up' ) . '</span>';
 		echo '</div>';
 	} else {
 		echo '<div class="sn-status-box sn-status-box--warn">';
 		echo '<div>';
-		echo '<p class="sn-status-box-title">No scan run yet</p>';
-		echo '<p class="sn-status-box-body">Click <strong>Run Analysis</strong> to populate recommendations. ~$0.01 per scan; 7-day cache.</p>';
+		echo '<p class="sn-status-box-title">' . ( '' === $failed ? 'No scan run yet' : 'No scan to show' ) . '</p>';
+		echo '<p class="sn-status-box-body">' . ( '' === $failed ? '' : esc_html( $failed ) . ' ' ) . 'Click <strong>Run Analysis</strong> to populate recommendations. ~$0.01 per scan; 7-day cache.</p>';
 		echo '</div>';
-		echo '<span class="sn-pill sn-pill--warn">Inactive</span>';
+		echo '<span class="sn-pill sn-pill--warn">' . ( '' === $failed ? 'Inactive' : 'Not finished' ) . '</span>';
 		echo '</div>';
 	}
 }

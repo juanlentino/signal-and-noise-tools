@@ -57,7 +57,11 @@ function add_action( $hook, $cb = null, $p = 10, $a = 1 ) {}
 function wp_next_scheduled( $hook ) { return true; } // no-op: prune cron already "scheduled"
 function wp_schedule_event( $ts, $recur, $hook ) {}
 
+require __DIR__ . '/lib/audit-counts-db.php';
+$GLOBALS['wpdb'] = new Audit_Counts_DB();
 require __DIR__ . '/../inc/audit-log.php';
+/** A day's counts, however long ago it was. */
+function day_bucket( $day ) { return snt_audit_count_days()[ $day ] ?? array(); }
 require __DIR__ . '/../inc/audit-log-admin.php';
 
 // ── Day 1: two distinct IPs, one repeated ──────────────────────────────
@@ -65,16 +69,14 @@ snt_audit_increment_counter_impl( 'login_failed', '1.1.1.1' );
 snt_audit_increment_counter_impl( 'login_failed', '2.2.2.2' );
 snt_audit_increment_counter_impl( 'login_failed', '1.1.1.1' ); // repeat, not unique
 
-$blob = snt_audit_get_blob();
-check( 2 === (int) ( $blob['counters']['2026-06-10']['unique_ips_count'] ?? 0 ), 'day 1: two distinct IPs counted once each' );
+check( 2 === (int) ( day_bucket( '2026-06-10' )['unique_ips_count'] ?? 0 ), 'day 1: two distinct IPs counted once each' );
 
 // ── Day flip: same IP returns on day 2 — must count as unique again ────
 $GLOBALS['__today'] = '2026-06-11';
 snt_audit_increment_counter_impl( 'login_failed', '1.1.1.1' );
 
-$blob = snt_audit_get_blob();
-check( 1 === (int) ( $blob['counters']['2026-06-11']['unique_ips_count'] ?? 0 ), 'day 2: a returning IP from day 1 is counted as unique again (set reset on day flip)' );
-check( 2 === (int) ( $blob['counters']['2026-06-10']['unique_ips_count'] ?? 0 ), 'day 1 total is untouched by the day-2 write' );
+check( 1 === (int) ( day_bucket( '2026-06-11' )['unique_ips_count'] ?? 0 ), 'day 2: a returning IP from day 1 is counted as unique again (set reset on day flip)' );
+check( 2 === (int) ( day_bucket( '2026-06-10' )['unique_ips_count'] ?? 0 ), 'day 1 total is untouched by the day-2 write' );
 
 $set = get_transient( SN_AUDIT_TRANSIENT_IPS );
 check( is_array( $set ) && '2026-06-11' === ( $set['day'] ?? null ), 'the transient itself is stamped with the current day' );
@@ -82,7 +84,6 @@ check( 1 === count( $set['ips'] ?? array() ), 'the transient ip set holds only d
 
 // ── The set has a daily limit, and a day that went past it says so ─────
 $GLOBALS['__today'] = '2026-06-12';
-function day_bucket( $day ) { return snt_audit_get_blob()['counters'][ $day ] ?? array(); }
 for ( $i = 0; $i < 2000; $i++ ) { snt_audit_increment_counter_impl( 'wp_login_404', '198.18.' . intdiv( $i, 256 ) . '.' . $i % 256 ); }
 snt_audit_increment_counter_impl( 'wp_login_404', '198.18.0.0' );
 $row = snt_audit_get_counters_impl( 1 )[0];

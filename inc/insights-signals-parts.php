@@ -11,6 +11,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/analytics-visitor-text.php'; // the label rules for paths and sources.
+
 /**
  * Aggregate all SN-owned signals into one dict for the AI prompt.
  *
@@ -77,16 +79,21 @@ function snt_insights_collect_signals() {
 	// views_7d join keep working without the retired Plausible client.
 	$an_to    = gmdate( 'Y-m-d' );
 	$an_from  = gmdate( 'Y-m-d', time() - 6 * DAY_IN_SECONDS ); // inclusive 7-day window
-	$an_pages = sn_analytics_top_paths( $an_from, $an_to, 'human', 100 );
+	$an_pages = sn_analytics_top_paths( $an_from, $an_to, 'human', SN_ANALYTICS_LABEL_READ );
 	$an_pages = is_array( $an_pages ) ? $an_pages : array();
 	// v9.68.1: the dims accessor reports a FAILED read as null — this payload
 	// feeds an AI prompt, so it degrades to [] (the safe prompt shape); the
 	// dashboard surfaces carry the honest read-failure fold instead.
-	$an_sources       = sn_analytics_top_dimension( 'referrer', $an_from, $an_to, 'human', 20 );
+	// A path and a referrer are written by the visitor's browser, so the prompt
+	// gets their shown labels (inc/analytics-visitor-text.php).
+	$an_sources       = array_map(
+		static fn( $r ) => array_intersect_key( $r, array( 'value' => 0, 'views' => 0, 'visits' => 0 ) ),
+		(array) sn_analytics_top_sources( $an_from, $an_to, 'human', SN_ANALYTICS_LABEL_READ )
+	);
 	$out['analytics'] = array(
 		'aggregate' => sn_analytics_range_totals( $an_from, $an_to, 'human' ),
-		'pages'     => $an_pages,
-		'sources'   => is_array( $an_sources ) ? $an_sources : array(),
+		'pages'     => sn_analytics_relabel_rows( $an_pages, 'path', 'sn_analytics_label_path', 100 ),
+		'sources'   => sn_analytics_relabel_rows( $an_sources, 'value', 'sn_analytics_label_stored_source', 20 ),
 	);
 
 	// Build a quick {relative-permalink-path => views_7d} map for the post-list

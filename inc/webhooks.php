@@ -173,7 +173,12 @@ function sn_webhook_create( $input ) {
 
 /**
  * Update an existing webhook. Secret is regenerated only if
- * $input['rotate_secret'] is truthy.
+ * $input['rotate_secret'] is truthy. A name or a new address that create would
+ * refuse is refused here too, before anything is saved.
+ *
+ * @param string $id    Webhook id.
+ * @param array  $input Unslashed form input; a key that is missing is left as it was.
+ * @return array|WP_Error
  */
 function sn_webhook_update( $id, $input ) {
 	$all = sn_webhooks_all();
@@ -184,14 +189,20 @@ function sn_webhook_update( $id, $input ) {
 		}
 		if ( isset( $input['name'] ) ) {
 			$wh['name'] = sanitize_text_field( trim( (string) $input['name'] ) );
+			if ( '' === $wh['name'] ) {
+				return new WP_Error( 'sn_webhook_invalid_name', 'Name is required.' );
+			}
 		}
 		if ( isset( $input['url'] ) ) {
 			$candidate = esc_url_raw( trim( (string) $input['url'] ) );
-			// The same https-only and resolve-then-range-check contract as create: a
-			// candidate that fails it is ignored and the existing URL is preserved.
-			if ( '' !== $candidate && wp_http_validate_url( $candidate ) && 'https' === wp_parse_url( $candidate, PHP_URL_SCHEME ) && ! sn_ssrf_host_blocked( wp_parse_url( $candidate, PHP_URL_HOST ) ) ) {
-				$wh['url'] = $candidate;
+			// A new address meets the same https-only and resolve-then-range-check
+			// contract as create, and every delivery checks its address again. The
+			// form sends the stored address back on every save, so a webhook whose
+			// host stopped resolving can be switched off.
+			if ( ( $wh['url'] ?? '' ) !== $candidate && ( '' === $candidate || ! wp_http_validate_url( $candidate ) || 'https' !== wp_parse_url( $candidate, PHP_URL_SCHEME ) || sn_ssrf_host_blocked( wp_parse_url( $candidate, PHP_URL_HOST ) ) ) ) {
+				return new WP_Error( 'sn_webhook_invalid_url', 'A valid https:// URL is required.' );
 			}
+			$wh['url'] = $candidate;
 		}
 		if ( array_key_exists( 'enabled', $input ) ) {
 			$wh['enabled'] = ! empty( $input['enabled'] );

@@ -4,8 +4,8 @@
  * already stores, asks inc/alerts.php what is due, mails it once.
  *
  * NO NEW OUTSIDE CALLS, with two named exceptions in the run below (Hacker
- * News, and one Analytics Engine read per path that spiked, for how much of
- * it looks automated). Spikes read the daily analytics table (kept fresh by
+ * News, and one Analytics Engine read for each of the busiest paths that
+ * spiked, for how much of it looks automated). Spikes read the daily analytics table (kept fresh by
  * the rollup the analytics worker pokes); breaks read the stored edge 5xx
  * rollup, which files a day's errors after that day ends, so a break mails
  * the morning after, not within the hour. Sent stamps live in an OPTION:
@@ -36,24 +36,27 @@ function snt_alerts_enabled() {
 
 /**
  * Whether a path is a real page: the home page, one of the site's routes
- * (snt_site_routes(), filter `snt_alerts_archive_routes`), or a URL core
- * resolves to a PUBLISHED post or page. A scanner probe resolves to nothing, so it can
- * never mail a break. Asked only for paths already at the break line.
+ * (snt_site_routes(), filter `snt_alerts_archive_routes`), or the permalink of
+ * a PUBLISHED post or page. A scanner probe resolves to nothing, so it can
+ * never mail a break. Core resolves other spellings of a permalink to the same
+ * post (numbered parts, letter case), so the path is compared with it; a
+ * trailing slash makes no difference. Asked only for paths already at a line.
  *
  * @param string $path Request path.
  * @return bool
  */
 function snt_alerts_is_real_page( $path ) {
-	$path   = '/' . ltrim( trim( (string) $path, '/' ) . '/', '/' );
+	$path = sn_analytics_canonical_path( (string) $path );
 	// url_to_postid() reads a query and a fragment; a page's address holds neither.
 	if ( strpbrk( $path, '?&#' ) ) {
 		return false;
 	}
-	if ( '/' === $path || in_array( $path, snt_site_routes(), true ) ) {
+	if ( '/' === $path || in_array( $path, array_map( 'sn_analytics_canonical_path', snt_site_routes() ), true ) ) {
 		return true;
 	}
-	$id = (int) url_to_postid( home_url( $path ) );
-	return $id > 0 && 'publish' === get_post_status( $id );
+	$id = (int) url_to_postid( home_url( $path . '/' ) );
+	return $id > 0 && 'publish' === get_post_status( $id )
+		&& sn_analytics_canonical_path( (string) wp_parse_url( (string) get_permalink( $id ), PHP_URL_PATH ) ) === $path;
 }
 
 /**

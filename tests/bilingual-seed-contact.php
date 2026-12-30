@@ -1,6 +1,7 @@
 <?php
 /**
- * The two Spanish contact pages the seed publishes (inc/bilingual-seed.php).
+ * The Spanish pages the seed publishes (inc/bilingual-seed.php): the two contact
+ * pages, and the list of notes once the theme can draw it.
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
@@ -15,6 +16,7 @@ const OBJECT = 'OBJECT';
 const SN_LANG_PAIR_META  = '_sn_en_counterpart';
 const SN_SETTINGS_OPTION = 'sn_settings';
 function add_action( $h, $c ) {}
+function current_theme_supports( $f ) { return 'sn-notes-in-spanish' === $f && ! empty( $GLOBALS['theme_draws_notas'] ); }
 function current_user_can( $c ) { return $GLOBALS['can']; }
 function get_option( $k, $d = false ) { return $GLOBALS['options'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['options'][ $k ] = $v; }
@@ -38,6 +40,7 @@ require __DIR__ . '/../inc/bilingual-seed.php';
 /** The live site today: five pairs seeded, the English contact pages, the form on the first. */
 function site() {
 	$GLOBALS['can']       = true;
+	$GLOBALS['theme_draws_notas'] = false;
 	$GLOBALS['rows']      = array();
 	$GLOBALS['redirects'] = array();
 	$GLOBALS['pages']     = array( 'about' => 2, 'contact' => 8, 'contact/personal' => 9 );
@@ -88,6 +91,18 @@ $GLOBALS['options']['sn_settings']['identity']['availability_es'] = '';
 unset( $GLOBALS['options'][ SN_LANG_SEED_OPT ]['created']['contacto/personal'], $GLOBALS['pages']['contacto/personal'] );
 $run();
 ok( 3 === count( $GLOBALS['rows'] ) && '' === $GLOBALS['options']['sn_settings']['identity']['availability_es'], 'once: a line the owner emptied stays empty when a later page is made' );
+
+echo "\nGroup: the list of notes\n";
+$run = site(); $GLOBALS['pages']['notes'] = 6; $run();
+$seen = (array) $GLOBALS['options'][ SN_LANG_SEED_OPT ]['created'] + (array) $GLOBALS['options'][ SN_LANG_SEED_OPT ]['skipped'];
+ok( ! isset( $GLOBALS['pages']['notas'], $seen['notas'] ) && ! isset( $seen['notas'] ), 'a theme that cannot draw it: not made, and not written down as handled' );
+$GLOBALS['theme_draws_notas'] = true;
+$run();
+$list = $GLOBALS['rows'][ $GLOBALS['pages']['notas'] ?? 0 ] ?? array();
+ok( 'publish' === ( $list['post_status'] ?? '' ) && 'Notas' === $list['post_title'] && 6 === $list['meta_input']['_sn_en_counterpart'] && '' === $list['post_content'], 'the theme that can is installed later: /notas/ is published, paired with /notes/; the theme draws its body' );
+ok( 0 === strpos( $list['post_excerpt'] ?? '', 'Notas de trabajo sobre música' ) && $list['post_excerpt'] === $list['meta_input']['_sn_meta_description'], 'with its Spanish description' );
+$run();
+ok( 3 === count( $GLOBALS['rows'] ), 'once' );
 
 echo "\nGroup: a page without a written text\n";
 $row = sn_lang_seed_row( 'inicio', sn_lang_seed_map()['inicio'], 1 );

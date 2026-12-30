@@ -2,7 +2,8 @@
 /**
  * Signal & Noise Tools: the Insights scan status in words, the same on the
  * classic tab (inc/insights-admin.php) and the native leaf: the last scan's
- * questions by what the owner did with each, and how long its answer is kept.
+ * questions by what the owner did with each, how long its answer is kept, and
+ * why a later scan did not finish.
  *
  * @package SignalNoiseTools
  */
@@ -79,4 +80,24 @@ function snt_insights_scan_timing_text( array $last ) {
 		? sprintf( __( 'Scan ran in %1$s; cached until %2$s.', 'signal-and-noise-tools' ), $elapsed, $until )
 		/* translators: %s: when the scan's cache expires. */
 		: sprintf( __( 'Cached until %s.', 'signal-and-noise-tools' ), $until );
+}
+
+/**
+ * When the last scan failed and why, in the site's date format, or '' when the
+ * last scan finished: "The scan on December 28, 2026 3:00 am did not finish:
+ * AI returned an empty response."
+ *
+ * @return string Plain text; the caller escapes.
+ */
+function snt_insights_failed_scan_text() {
+	$err = snt_insights_last_error();
+	if ( null === $err || '' === (string) ( $err['message'] ?? '' ) ) {
+		return '';
+	}
+	return sprintf(
+		/* translators: 1: when the scan failed, 2: the reason it gave. */
+		__( 'The scan on %1$s did not finish: %2$s', 'signal-and-noise-tools' ),
+		wp_date( get_option( 'date_format', 'F j, Y' ) . ' ' . get_option( 'time_format', 'g:i a' ), (int) ( $err['at'] ?? 0 ) ),
+		rtrim( mb_substr( (string) $err['message'], 0, 300 ), ". \n" ) . '.'
+	);
 }

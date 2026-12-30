@@ -11,7 +11,7 @@
  *   duplicate_body    → snt_corpus_duplicate_scan()          (structural)
  *   near_duplicate    → snt_ml_cousin_pairs()                (ML kernel)
  *   link_candidates   → snt_ml_link_candidates() (fanned out)(ML kernel)
- *   orphan_media      → sn_health_check_orphaned_media()     (structural)
+ *   orphan_media      → sn_health_orphaned_media_scan()      (structural)
  *
  * Two of them also have an ability of their own: pattern-adoption-scan and
  * link-candidates.
@@ -31,7 +31,7 @@
  *
  * Zero AI anywhere in this file or its adapters. sn_scan itself never
  * calls a model — the orphan_media adapter deliberately wraps the SQL
- * detector (sn_health_check_orphaned_media), never ai-orphan-suggest.
+ * detector (sn_health_orphaned_media_scan), never ai-orphan-suggest.
  *
  * @package SignalNoiseTools
  * @since 10.29.0

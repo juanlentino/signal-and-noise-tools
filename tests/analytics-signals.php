@@ -83,9 +83,12 @@ echo "\nGroup: trajectory + aggregate\n";
 $rising = array(); for ( $i = 0; $i < 14; $i++ ) { $rising[] = array( 'day' => sprintf( '2026-06-%02d', $i + 1 ), 'views' => 5 + 2 * $i ); }
 $GLOBALS['__paths'] = array( array( 'path' => '/notes/x', 'views' => 200, 'visits' => 120 ) );
 $GLOBALS['__pathseries'] = array( '/notes/x' => $rising );
-$GLOBALS['__camps'] = array();
+$GLOBALS['__camps'] = array( array( 'value' => '(other)', 'views' => 900 ) ); // the rest of a day with many campaigns, not one of them.
+$GLOBALS['__campseries'] = array( '(other)' => $rising );
 $traj = sn_analytics_signal_trajectories( '2026-06-01', '2026-06-14', 'human' );
+$GLOBALS['__camps'] = array(); $GLOBALS['__campseries'] = array();
 ok( count( $traj ) === 1 && 'up' === $traj[0]['direction'] && false !== strpos( $traj[0]['plain_label'], 'rising' ), 'trajectory: rising path classified up' );
+ok( array( 'path:/notes/x' ) === array_column( $traj, 'subject' ), 'trajectory: the "(other)" row of the campaigns is no campaign, so it has no trend' );
 
 // ── v13.80.0: the trajectory envelope and its unit ──────────────────────────
 // Both PRE-EXISTING on the human dashboard; reader-anomalies surfaced them by
@@ -298,14 +301,14 @@ $dec_rows = array(); for ( $i = 0; $i < 30; $i++ ) { $dec_rows[] = array( 'views
 echo "\nGroup: forecast producer\n";
 $daily30 = array(); for ( $i = 0; $i < 30; $i++ ) { $daily30[] = array( 'day' => sprintf( '2026-06-%02d', $i + 1 ), 'views' => $stat30[ $i ], 'visits' => 50 ); }
 $GLOBALS['__daily'] = $daily30;
-$GLOBALS['__camps'] = array( array( 'value' => 'launch', 'views' => 900 ) );
+$GLOBALS['__camps'] = array( array( 'value' => '(other)', 'views' => 9000 ), array( 'value' => 'launch', 'views' => 900 ) );
 $dated = static function ( array $vals, $first = 1 ) { $out = array(); foreach ( array_values( $vals ) as $i => $v ) { $out[] = array( 'day' => sprintf( '2026-06-%02d', $first + $i ), 'views' => $v ); } return $out; };
-$GLOBALS['__campseries'] = array( 'launch' => $dated( $stat30 ) );
+$GLOBALS['__campseries'] = array( 'launch' => $dated( $stat30 ), '(other)' => $dated( $stat30 ) );
 $GLOBALS['__lifecycle'] = array( array( 'permalink' => 'https://juanlentino.com/notes/x' ) );
 $GLOBALS['__pathseries'] = array( '/notes/x' => $dated( array_column( $dec_rows, 'views' ) ) );
 $fc = sn_analytics_signal_forecasts( '2026-07-06', '2026-07-12', 'human' );
 $fsub = array_map( static function ( $s ) { return $s['subject']; }, $fc );
-ok( count( $fc ) === 4, 'producer: site views+visits, campaign, decay path → 4 forecasts' );
+ok( count( $fc ) === 4, 'producer: site views+visits, campaign, decay path → 4 forecasts, and none for the "(other)" row of the campaigns' );
 ok( in_array( 'views', $fsub, true ) && in_array( 'visits', $fsub, true ) && in_array( 'campaign:launch', $fsub, true ) && in_array( 'path:/notes/x', $fsub, true ), 'producer: all four subjects present' );
 $by = array(); foreach ( $fc as $s ) { $by[ $s['subject'] ] = $s; }
 ok( 'rolling_median' === $by['views']['stat'] && 'forecast' === $by['visits']['kind'] && 'holt_linear' === $by['path:/notes/x']['stat'] && 'down' === $by['path:/notes/x']['direction'] && 2 === $by['path:/notes/x']['severity'], 'producer: steady subjects take the median; the decaying path takes Holt, says down, and ranks first' );

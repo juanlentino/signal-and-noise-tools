@@ -117,67 +117,63 @@ function sn_resume_markdown( array $doc, array $resume, array $formats, $lang = 
 	$out = sn_resume_markdown_front( $resume, $formats, $w );
 	$out = array_merge( $out, array( '', '# ' . ( $b['name'] ?? '' ) ), isset( $b['label'] ) ? array( '', $b['label'] ) : array() );
 	$out = array_merge( $out, array( '', '## ' . $w['summary'], '', (string) ( $b['summary'] ?? '' ) ) );
-	// A section with nothing in it is left out, heading and all: a résumé built
-	// without highlights or publications drops them, and its projects lead.
+	// A section with nothing in it is left out, heading and all.
 	$head = static fn( $rows, $key, $gap = array( '' ) ) => $rows ? array_merge( array( '', '## ' . $w[ $key ] ), $gap ) : array();
-	if ( ! empty( $doc['stats'] ) ) {
-		$out = array_merge( $out, array( '', '## ' . $w['stats'], '' ) );
-		foreach ( $doc['stats'] as $s ) {
-			$out[] = '- **' . $s['n'] . '** ' . $s['label'];
-		}
+	$part = array( 'stats' => $head( $doc['stats'] ?? array(), 'stats' ) );
+	foreach ( $doc['stats'] ?? array() as $s ) {
+		$part['stats'][] = '- **' . $s['n'] . '** ' . $s['label'];
 	}
-	if ( ! empty( $resume['projects'] ) ) {
-		$out = array_merge( $out, array( '', '## ' . $w['built'], '' ) );
-		foreach ( $resume['projects'] as $p ) {
-			$name  = isset( $p['url'] ) ? '[' . $p['name'] . '](' . $p['url'] . ')' : $p['name'];
-			$out[] = '- **' . $name . '**' . ( isset( $p['description'] ) ? ': ' . $p['description'] : '' );
-		}
+	$part['built'] = $head( $resume['projects'] ?? array(), 'built' );
+	foreach ( $resume['projects'] ?? array() as $p ) {
+		$name            = isset( $p['url'] ) ? '[' . $p['name'] . '](' . $p['url'] . ')' : $p['name'];
+		$part['built'][] = '- **' . $name . '**' . ( isset( $p['description'] ) ? ': ' . $p['description'] : '' );
 	}
-	$out  = array_merge( $out, $head( $resume['work'] ?? array(), 'work', array() ) );
-	$last = null;
+	$part['experience'] = $head( $resume['work'] ?? array(), 'work', array() );
+	$last               = null;
 	foreach ( $resume['work'] ?? array() as $job ) {
 		if ( $job['name'] !== $last ) {
-			$out[] = '';
-			$out[] = '### ' . $job['name'];
-			$last  = $job['name'];
+			array_push( $part['experience'], '', '### ' . $job['name'] );
+			$last = $job['name'];
 		}
-		$out[] = '';
-		$out[] = '**' . $job['position'] . '** · ' . sn_resume_markdown_span( $job, $w ) . ( isset( $job['location'] ) ? ' · ' . $job['location'] : '' );
-		$out[] = '';
+		array_push( $part['experience'], '', '**' . $job['position'] . '** · ' . sn_resume_markdown_span( $job, $w ) . ( isset( $job['location'] ) ? ' · ' . $job['location'] : '' ), '' );
 		foreach ( $job['highlights'] ?? array() as $h ) {
-			$out[] = '- ' . $h;
+			$part['experience'][] = '- ' . $h;
 		}
 	}
-	$out = array_merge( $out, $head( $resume['publications'] ?? array(), 'pubs' ) );
+	$part['publications'] = $head( $resume['publications'] ?? array(), 'pubs' );
 	foreach ( $resume['publications'] ?? array() as $p ) {
-		$title = isset( $p['url'] ) ? '[' . $p['name'] . '](' . $p['url'] . ')' : $p['name'];
-		$out[] = '- ' . $title . '. ' . implode( ' · ', array_filter( array( $p['publisher'] ?? '', $p['releaseDate'] ?? '', $p['summary'] ?? '' ) ) );
+		$title                  = isset( $p['url'] ) ? '[' . $p['name'] . '](' . $p['url'] . ')' : $p['name'];
+		$part['publications'][] = '- ' . $title . '. ' . implode( ' · ', array_filter( array( $p['publisher'] ?? '', $p['releaseDate'] ?? '', $p['summary'] ?? '' ) ) );
 	}
-	$out = array_merge( $out, $head( $resume['education'] ?? array(), 'edu' ) );
+	$part['education'] = $head( $resume['education'] ?? array(), 'edu' );
 	foreach ( $resume['education'] ?? array() as $e ) {
-		$out[] = '- **' . implode( ', ', array_filter( array( $e['studyType'] ?? '', $e['area'] ?? '' ) ) ) . '** · ' . implode( ' · ', array_filter( array( $e['institution'] ?? '', $e['endDate'] ?? '' ) ) );
-		$out   = array_merge( $out, $verify( $e['x-credentialUrl'] ?? '' ) );
+		$part['education'][] = '- **' . implode( ', ', array_filter( array( $e['studyType'] ?? '', $e['area'] ?? '' ) ) ) . '** · ' . implode( ' · ', array_filter( array( $e['institution'] ?? '', $e['endDate'] ?? '' ) ) );
+		$part['education']   = array_merge( $part['education'], $verify( $e['x-credentialUrl'] ?? '' ) );
 	}
-	$out = array_merge( $out, $head( array_merge( $resume['awards'] ?? array(), $resume['certificates'] ?? array() ), 'creds' ) );
+	$part['affiliations'] = $head( array_merge( $resume['awards'] ?? array(), $resume['certificates'] ?? array() ), 'creds' );
 	foreach ( $resume['awards'] ?? array() as $a ) {
 		// A membership's summary is its "start - end" line (sn_jsonresume_affiliations()).
-		list( $start, $end ) = sn_jsonresume_range( (string) ( $a['summary'] ?? '' ) );
-		$when  = '' !== $start ? sn_resume_markdown_span( array_filter( array( 'startDate' => $start, 'endDate' => $end ) ), $w ) : ( $a['date'] ?? '' );
-		$by    = isset( $a['awarder'] ) && false === strpos( $a['title'], $a['awarder'] ) ? $a['awarder'] : '';
-		$out[] = '- ' . implode( ' · ', array_filter( array( $a['title'], $by, $when ) ) );
-		$out   = array_merge( $out, $verify( $a['x-credentialUrl'] ?? '' ) );
+		list( $start, $end )    = sn_jsonresume_range( (string) ( $a['summary'] ?? '' ) );
+		$when                   = '' !== $start ? sn_resume_markdown_span( array_filter( array( 'startDate' => $start, 'endDate' => $end ) ), $w ) : ( $a['date'] ?? '' );
+		$by                     = isset( $a['awarder'] ) && false === strpos( $a['title'], $a['awarder'] ) ? $a['awarder'] : '';
+		$part['affiliations'][] = '- ' . implode( ' · ', array_filter( array( $a['title'], $by, $when ) ) );
+		$part['affiliations']   = array_merge( $part['affiliations'], $verify( $a['x-credentialUrl'] ?? '' ) );
 	}
 	foreach ( $resume['certificates'] ?? array() as $c ) {
-		$out[] = '- ' . $c['name'];
-		$out   = array_merge( $out, $verify( $c['url'] ?? '' ) );
+		$part['affiliations'][] = '- ' . $c['name'];
+		$part['affiliations']   = array_merge( $part['affiliations'], $verify( $c['url'] ?? '' ) );
 	}
-	$out = array_merge( $out, $head( $resume['skills'] ?? array(), 'skills' ) );
+	$part['skills'] = $head( $resume['skills'] ?? array(), 'skills' );
 	foreach ( $resume['skills'] ?? array() as $s ) {
-		$out[] = '- **' . $s['name'] . ':** ' . implode( ', ', $s['keywords'] );
+		$part['skills'][] = '- **' . $s['name'] . ':** ' . implode( ', ', $s['keywords'] );
 	}
-	$out = array_merge( $out, $head( $resume['languages'] ?? array(), 'langs' ) );
+	$part['skills'] = array_merge( $part['skills'], $head( $resume['languages'] ?? array(), 'langs' ) );
 	foreach ( $resume['languages'] ?? array() as $l ) {
-		$out[] = '- ' . $l['language'] . ( isset( $l['fluency'] ) ? ' (' . $l['fluency'] . ')' : '' );
+		$part['skills'][] = '- ' . $l['language'] . ( isset( $l['fluency'] ) ? ' (' . $l['fluency'] . ')' : '' );
+	}
+	// In the order of the document's Sections, as on the page; without any, the order above.
+	foreach ( array_unique( array_merge( $doc['sections'] ?? array(), array_keys( $part ) ) ) as $key ) {
+		$out = array_merge( $out, $part[ $key ] ?? array() );
 	}
 	return implode( "\n", $out ) . "\n";
 }

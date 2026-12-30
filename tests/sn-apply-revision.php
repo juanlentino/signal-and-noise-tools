@@ -45,6 +45,7 @@ if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) {
 if ( ! defined( 'ABSPATH' ) ) {
 	define( 'ABSPATH', '/' );
 }
+require_once __DIR__ . '/lib/revision-meta.php';
 if ( ! defined( 'ARRAY_A' ) ) {
 	define( 'ARRAY_A', 'ARRAY_A' );
 }
@@ -263,6 +264,14 @@ if ( ! function_exists( 'wp_restore_post_revision' ) ) {
 		do_action( 'wp_restore_post_revision', $parent_id, $revision_id );
 		return $parent_id;
 	}
+}
+
+// Writes the fields it is given over a stored row; like core, it takes slashed data.
+function wp_update_post( $postarr, $wp_error = false ) {
+	$id = (int) ( $postarr['ID'] ?? 0 );
+	if ( ! isset( $GLOBALS['__test_posts'][ $id ] ) ) { return 0; }
+	$GLOBALS['__test_posts'][ $id ] = array_merge( $GLOBALS['__test_posts'][ $id ], wp_unslash( $postarr ) );
+	return $id;
 }
 
 if ( ! function_exists( 'wp_is_post_revision' ) ) {

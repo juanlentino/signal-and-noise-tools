@@ -24,9 +24,10 @@
  * The rw route now uses sn_mcp_rw_permission(), which layers the kill switch
  * (R2) and the credential split (R1), in that order, on top of the UNCHANGED
  * sn_mcp_permission() floor, which answers first. inc/mcp/mcp-rw-guard.php owns the pure
- * predicates; this function only sequences them. The read door's
- * sn_mcp_permission() and its route registration are BYTE-FROZEN — neither
- * this function nor mcp-rw-guard.php is ever called from the read path.
+ * predicates; this function only sequences them. The read door's route uses
+ * sn_mcp_read_permission() (mcp-read-guard.php): the same floor, then its own
+ * kill switch and its own selected Application Passwords
+ * (mcp-read-binding.php). Neither permission check calls the other door's guard.
  *
  * @package SignalNoiseTools
  * @since 9.22.0
@@ -48,8 +49,10 @@ function sn_mcp_namespace() {
 /**
  * Auth floor: only an administrator (manage_options) may reach any MCP method.
  * It is a capability check, so an application password or a cookie-and-nonce
- * session both pass; only the write door also binds one application password
- * (mcp-rw-guard.php). This sits ABOVE each ability's own check_permissions().
+ * session both pass. Then each door asks which application password it is:
+ * the write door takes its bound one (mcp-rw-guard.php), the read door the ones
+ * selected for it, or a session without one (mcp-read-binding.php). This sits
+ * ABOVE each ability's own check_permissions().
  *
  * @return bool
  */
@@ -263,10 +266,9 @@ function sn_mcp_rw_rest_callback( $request ) {
  * Register the read-door MCP route on the shared plugin namespace.
  */
 function sn_mcp_register_route() {
-	// v10.9.0: the callback is now the layered read guard (the
-	// byte-identical sn_mcp_permission() floor, then the kill switch). The v9.51.0 freeze's
-	// real invariant — the read path never calls mcp-rw-guard.php — holds;
-	// see inc/mcp/mcp-read-guard.php and the amended pin in
+	// v10.9.0: the callback is the layered read guard: the sn_mcp_permission()
+	// floor, the kill switch, then the selected Application Passwords. It never
+	// calls mcp-rw-guard.php; see inc/mcp/mcp-read-guard.php and the pin in
 	// tests/mcp-endpoint.php.
 	register_rest_route(
 		sn_mcp_namespace(),

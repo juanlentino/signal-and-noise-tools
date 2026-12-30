@@ -294,7 +294,7 @@ rh_check(
 	! in_array( '/sn-prov/v1', $default['remove'], true ) && ! in_array( '/signal-noise/v1', $default['remove'], true ),
 	'policy: owned namespaces absent from the default remove list'
 );
-rh_check( array( 'post', 'page' ) === $default['strip'], 'policy: strip covers exactly post + page' );
+rh_check( array( 'post', 'page', 'sn_note_es' ) === $default['strip'], 'policy: strip covers exactly posts, pages and the notes in Spanish' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

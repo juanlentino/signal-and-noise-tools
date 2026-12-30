@@ -15,10 +15,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** The environment switch. */
 function sn_handle_zenodo_env_save( $post ) {
 	$env = ( isset( $post['zenodo_env'] ) && 'production' === (string) $post['zenodo_env'] ) ? 'production' : 'sandbox';
+	// 16.1.1: the ledger's concept DOI rides the same form. An empty box clears
+	// it; a paste that is not a DOI is refused before anything is written, so
+	// the stored one stays.
+	$raw = trim( wp_unslash( (string) ( $post['zenodo_ledger_doi'] ?? '' ) ) );
+	$doi = sn_zenodo_normalize_doi( $raw );
+	if ( '' !== $raw && '' === $doi ) {
+		return 'zenodo_doi_invalid';
+	}
 	update_option( SN_ZENODO_ENV_OPT, $env );
-	// 16.1.1: the ledger's concept DOI rides the same form. A non-DOI paste
-	// clears the option rather than storing a string the API would reject.
-	update_option( SN_ZENODO_LEDGER_DOI_OPT, sn_zenodo_normalize_doi( wp_unslash( (string) ( $post['zenodo_ledger_doi'] ?? '' ) ) ) );
+	update_option( SN_ZENODO_LEDGER_DOI_OPT, $doi );
 	return 'zenodo_env_saved';
 }
 

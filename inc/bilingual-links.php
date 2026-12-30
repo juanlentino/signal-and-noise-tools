@@ -5,7 +5,7 @@
  * On a Spanish page every link inside the site goes to the Spanish page when
  * there is one, wherever the link was typed: the menu, the body, a button, the
  * footer, the form. When the page is only in English the link says so, with a
- * small visible "(en inglés)" and hreflang="en". The stored text is not
+ * "(en inglés)" for a screen reader and hreflang="en". The stored text is not
  * changed: this works on the finished page, through core's own filter for it
  * (wp_template_enhancement_output_buffer), and only on a Spanish page. An
  * English page is not buffered and leaves as it was.
@@ -67,7 +67,13 @@ function sn_lang_link_target( $href ) {
 	if ( '/' === $path && preg_match( '~(?:^|&)(?:s|p|page_id)=~', $query ) ) {
 		return null; // A search or a post by its number, not the front page.
 	}
+	if ( 0 === strpos( $path, '/' . SN_NOTE_ES_SLUG . '/' ) ) {
+		return array( 'lang' => 'es', 'url' => (string) $href ); // The list of notes in Spanish, or one of them.
+	}
 	$id = '/' === $path ? (int) get_option( 'page_on_front' ) : (int) ( get_page_by_path( trim( $path, '/' ) )->ID ?? 0 );
+	if ( ! $id && preg_match( '~^/notes/([^/]+)/?$~', $path, $note ) ) {
+		$id = (int) ( get_page_by_path( $note[1], OBJECT, 'post' )->ID ?? 0 );
+	}
 	if ( $id && sn_lang_en_counterpart( $id ) ) {
 		return array( 'lang' => 'es', 'url' => (string) $href );
 	}

@@ -152,7 +152,7 @@ function scheduled_content_op_form( $row_id, $sn_action, $label ) {
 			'submit'  => $label,
 			'hidden'  => array( 'row_id' => (string) (int) $row_id ),
 			// Run now changes the public site; Re-purge only refreshes the cache.
-			'confirm' => 'schedule_run_now' === $sn_action ? __( 'Run this scheduled change now instead of at its time? It reaches the public site immediately.', 'signal-and-noise-tools' ) : null,
+			'confirm' => 'schedule_run_now' === $sn_action ? __( 'Apply this change now if its date has passed? The page follows the dates in the block. This clears its cached copies, so visitors get the change right away.', 'signal-and-noise-tools' ) : null,
 		)
 	);
 }
@@ -240,7 +240,7 @@ function scheduled_content_swap_row_html( array $pair ) {
 			array(
 				'submit'  => __( 'Run swap now', 'signal-and-noise-tools' ),
 				'hidden'  => array( 'hide_id' => (string) $hide_id, 'show_id' => (string) $show_id ),
-				'confirm' => __( 'Run this swap now instead of at its time? The old version comes down and the new one goes live on the public site immediately.', 'signal-and-noise-tools' ),
+				'confirm' => __( 'Apply this swap now if its time has passed? The page follows the dates in the two blocks. This clears its cached copies, so visitors get the new version right away.', 'signal-and-noise-tools' ),
 			)
 		);
 	}

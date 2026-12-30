@@ -95,6 +95,7 @@ $GLOBALS['__test_scheduled'] = array();
 function wp_clear_scheduled_hook( $hook, $args = array() ) {
 	$key = $hook . '|' . md5( wp_json_encode( $args ) );
 	$count = isset( $GLOBALS['__test_scheduled'][ $key ] ) ? (int) $GLOBALS['__test_scheduled'][ $key ] : 0;
+	if ( $count > 0 && ! empty( $GLOBALS['__test_clear_fails'] ) ) { return false; } // core: one or more events could not be unscheduled.
 	unset( $GLOBALS['__test_scheduled'][ $key ] );
 	return $count;
 }
@@ -333,6 +334,18 @@ $res = snt_cron_run_event_impl( 'boom_hook' );
 assert_eq( false, $res['success'], 'success=false on Throwable' );
 assert_true( strpos( (string) $res['error'], 'simulated handler failure' ) !== false, 'error message captured' );
 
+echo "\nTest 11b: Run now says what the job said about itself\n";
+if ( is_file( __DIR__ . '/../inc/cron-report-failure.php' ) ) { require_once __DIR__ . '/../inc/cron-report-failure.php'; } else { function snt_cron_report_failure( $r ) {} }
+snt_cron_report_failure( 'left over from this request' );
+$GLOBALS['__test_actions'] = array( 'refused_hook' => true, 'fine_hook' => true );
+$GLOBALS['__test_action_callbacks']['refused_hook'] = function() { snt_cron_report_failure( 'HTTP 503' ); };
+$GLOBALS['__test_action_callbacks']['fine_hook']    = function() {};
+$res = snt_cron_run_event_impl( 'refused_hook' );
+assert_eq( false, $res['success'], 'a job that reports a failure did not succeed' );
+assert_eq( 'HTTP 503', $res['error'], 'and its reason is the answer, without what was there before the run' );
+$res = snt_cron_run_event_impl( 'fine_hook' );
+assert_true( true === $res['success'] && null === $res['error'], 'the next Run now is not blamed for it' );
+
 // ─── Test 12: snt_cron_unschedule_event_impl permission gate ─────────
 echo "\nTest 12: snt_cron_unschedule_event_impl permission gate (v3.1.0)\n";
 $GLOBALS['__test_current_user_can'] = false;
@@ -400,6 +413,33 @@ $GLOBALS['__test_scheduled'] = array(
 $res = snt_cron_unschedule_event_impl( 'do_pings', array( 9999 ) );
 assert_eq( 0, $res['cleared'], 'wrong-args call does not clear the [1587] event' );
 assert_true( isset( $GLOBALS['__test_scheduled']['do_pings|' . md5( '[1587]' ) ] ), 'original event still scheduled' );
+
+// ─── Test 19b: by the row's own signature ────────────────────────────
+// The key cron files an event under names it whatever its args are made of:
+// numbers, true/false and keyed args do not survive a trip through the page.
+echo "\nTest 19b: snt_cron_unschedule_event_impl by args_signature\n";
+$typed = array( 1587, true, 'x' );
+$keyed = array( 'post' => 12 );
+$GLOBALS['__test_cron_array'] = array( 1800000000 => array( 'plugin_hook' => array(
+	md5( serialize( $typed ) ) => array( 'schedule' => false, 'args' => $typed ),
+	md5( serialize( $keyed ) ) => array( 'schedule' => false, 'args' => $keyed ),
+) ) );
+$GLOBALS['__test_scheduled'] = array( 'plugin_hook|' . md5( json_encode( $typed ) ) => 1, 'plugin_hook|' . md5( json_encode( $keyed ) ) => 1, 'plugin_hook|' . md5( '[]' ) => 1 );
+$res = snt_cron_unschedule_event_impl( 'plugin_hook', array(), md5( serialize( $typed ) ) );
+assert_eq( 1, $res['cleared'], 'numbers and true/false: the event is cleared' );
+assert_eq( $typed, $res['args'], 'and the args it was scheduled with come back' );
+$res = snt_cron_unschedule_event_impl( 'plugin_hook', array(), md5( serialize( $keyed ) ) );
+assert_eq( 1, $res['cleared'], 'keyed args: the event is cleared' );
+$res = snt_cron_unschedule_event_impl( 'plugin_hook', array(), md5( 'gone' ) );
+assert_eq( 0, $res['cleared'], 'a signature the schedule does not hold clears nothing' );
+assert_true( isset( $GLOBALS['__test_scheduled'][ 'plugin_hook|' . md5( '[]' ) ] ), 'and never falls back to the event without args' );
+$res = snt_cron_unschedule_event_impl( 'other_hook', array(), md5( serialize( $typed ) ) );
+assert_eq( 0, $res['cleared'], 'nor to another hook\'s event' );
+$GLOBALS['__test_clear_fails'] = true;
+$res = snt_cron_unschedule_event_impl( 'plugin_hook' );
+assert_true( $res instanceof WP_Error && 'snt_cron_unschedule_failed' === $res->code, 'a schedule that could not be saved is an error, never "nothing matched"' );
+$GLOBALS['__test_clear_fails'] = false;
+$GLOBALS['__test_cron_array']  = $__cron_fixture;
 
 // ─── Test 20-25: snt_cron_site_health_result — 'critical' elevation (FIX 4) ───
 // DISABLE_WP_CRON is defined ONCE (PHP constants can't be redefined); every

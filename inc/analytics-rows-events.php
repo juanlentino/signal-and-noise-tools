@@ -57,6 +57,9 @@ function snt_arows_plan( array $q, $from, $today ) {
 	if ( 'stored' === $q['source'] || ( 'auto' === $q['source'] && $stored ) ) {
 		return 'stored';
 	}
+	if ( '(other)' === $q['referrer'] ) {
+		return new WP_Error( 'ability_invalid_input', 'referrer "(other)" is the rest of a stored day: ask the stored rows for it, by referrer or day.', array( 'status' => 400 ) );
+	}
 	$floor = ( new DateTimeImmutable( $today ) )->modify( '-' . ( SNT_AROWS_EVENTS_DAYS - 1 ) . ' days' )->format( 'Y-m-d' );
 	if ( (string) $from < $floor ) {
 		return new WP_Error( 'ability_invalid_input', sprintf( 'this combination is read from Analytics Engine, which keeps about %d days: the window must start on %s or later.', SNT_AROWS_EVENTS_DAYS, $floor ), array( 'status' => 400 ) );

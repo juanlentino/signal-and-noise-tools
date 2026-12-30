@@ -84,7 +84,7 @@ function sn_analytics_signal_trajectories( $from, $to, $class = 'human', $opts =
 		if ( $sig ) { $out[] = $sig; }
 	}
 	$camps  = sn_analytics_top_utm_campaigns( (string) $from, (string) $to, $class, (int) ( $opts['campaigns'] ?? 5 ) );
-	$values = array_map( static function ( $r ) { return (string) $r['value']; }, (array) $camps );
+	$values = array_diff( array_map( static function ( $r ) { return (string) $r['value']; }, (array) $camps ), array( '(other)' ) ); // the rest of a day (inc/rollup-cap.php) is no campaign.
 	$cser   = sn_analytics_utm_series( 'campaign', $values, (string) $from, (string) $to, $class, 'day' );
 	foreach ( $values as $v ) {
 		$sig = sn_analytics_trajectory_of( 'campaign:' . $v, $v, $cser[ $v ] ?? array(), $from, $to, $min );

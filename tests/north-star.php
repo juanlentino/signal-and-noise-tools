@@ -26,12 +26,13 @@ ok( 4 === count( $c['sections'] ), 'an empty or unknown selection falls back to 
 ok( 100 === $c['scroll'] && 1000 === $c['dwell_ms'], 'scroll clamps to 100, dwell to at least 1 s' );
 $GLOBALS['snt_test_settings']['north_star'] = array( 'sections' => array( 'notes' ), 'scroll' => 50, 'dwell_s' => 30 );
 $c = snt_nsm_config();
-ok( array( '/notes/' ) === $c['prefixes'], 'one section selected: only its prefixes count' );
+ok( array( '/notes/', '/notas/' ) === $c['prefixes'], 'one section selected: only its prefixes count, a note in Spanish with the notes' );
+ok( snt_nsm_is_core( '/notas/dos-procedencias/', $c['prefixes'] ), 'a note in Spanish is core' );
 
 // Core paths: listings never count.
-$all = array( '/notes/', '/provenance', '/resume' );
+$all = array( '/notes/', '/notas/', '/provenance', '/resume' );
 ok( snt_nsm_is_core( '/notes/two-kinds-of-provenance/', $all ), 'a note is core' );
-foreach ( array( '/notes/', '/notes', '/notes/page/2/', '/notes/tags/', '/notes/feed/', '/', '/contact/' ) as $p ) {
+foreach ( array( '/notes/', '/notes', '/notes/page/2/', '/notes/tags/', '/notes/feed/', '/notas/', '/notas', '/', '/contact/' ) as $p ) {
 	ok( ! snt_nsm_is_core( $p, $all ), "not core: $p" );
 }
 ok( snt_nsm_is_core( '/provenance/', $all ) && snt_nsm_is_core( '/resume/', $all ), 'hub and resume are core when selected' );

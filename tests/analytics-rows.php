@@ -95,6 +95,7 @@ $out  = snt_arows_shape( $hosts, snt_arows_validate( array( 'dimensions' => arra
 $text = json_encode( $out );
 ok( array( '(direct)', '(invalid)', 'news.ycombinator.com', 'linkedin.com' ) === array_column( $out['rows'], 'referrer' ), 'hosts lowercase without www.; the sentinel and an empty referrer read (direct); a path, credentials or a query make the value (invalid)' );
 ok( false === strpos( $text, 'ignore previous' ) && false === strpos( $text, 'pass@' ) && false === strpos( $text, 'q=1' ), 'no referrer path, query or credential appears' );
+ok( '(invalid)' === snt_arows_host( '(other)' ), 'the name a stored day gives its rest is no hostname: (invalid)' );
 $cd = snt_arows_shape( array( array( 'country' => 'US', 'views' => 5, 'visits' => 5 ), array( 'country' => 'U S<b>', 'views' => 5, 'visits' => 5 ) ), snt_arows_validate( array( 'dimensions' => array( 'country' ) ) ), array() );
 ok( array( '(invalid)', 'US' ) === array_column( $cd['rows'], 'country' ), 'a country that is not two letters or digits is (invalid)' );
 foreach ( array( 'country', 'device' ) as $d ) {

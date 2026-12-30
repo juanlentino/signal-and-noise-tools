@@ -22,8 +22,9 @@ function wp_slash( $v ) { return $v; }
 function current_user_can() { return true; }
 function get_post( $p = null ) { return is_object( $p ) ? $p : ( $GLOBALS['__posts'][ (int) $p ] ?? null ); }
 function update_post_meta( $id, $k, $v ) { $GLOBALS['__meta'][ $id ][ $k ] = $v; return true; }
-function get_transient() { return false; }
-function set_transient() { return true; }
+function get_transient( $k ) { return $GLOBALS['__tr'][ $k ] ?? false; }
+function set_transient( $k, $v ) { $GLOBALS['__tr'][ $k ] = $v; return true; }
+function get_current_user_id() { return $GLOBALS['__uid'] ?? 1; }
 function sanitize_text_field( $s ) { return trim( (string) $s ); }
 function sanitize_textarea_field( $s ) { return trim( (string) $s ); }
 function post_type_exists() { return true; }
@@ -41,7 +42,7 @@ if ( ! function_exists( 'imagettftext' ) ) { function imagettftext() {} }
 require __DIR__ . '/lib/og-posts-table.php';
 require __DIR__ . '/lib/wp-html-api.php';
 snt_test_require_core( dirname( snt_test_html_api_dir() ), array( 'class-wp-error.php', 'plugin.php', 'class-wp-filter-sentinel.php', 'rest-api.php', 'abilities-api/class-wp-ability.php' ) );
-foreach ( array( 'og-card-generator.php', 'corpus-inspect.php', 'abilities-update-post-surfaces.php', 'abilities-content.php', 'ai-og-card-title.php', 'abilities-ai-post-editor.php', 'admin-bar-menu-parts.php', 'sn-validate-checks.php', 'sn-apply/validation-gate2-parts.php' ) as $file ) {
+foreach ( array( 'og-card-generator.php', 'abilities-rate-gate.php', 'corpus-inspect.php', 'abilities-update-post-surfaces.php', 'abilities-content.php', 'ai-og-card-title.php', 'abilities-ai-post-editor.php', 'admin-bar-menu-parts.php', 'sn-validate-checks.php', 'sn-apply/validation-gate2-parts.php' ) as $file ) {
 	require_once __DIR__ . '/../inc/' . $file;
 }
 do_action( 'wp_abilities_api_init' );
@@ -73,6 +74,7 @@ foreach ( $cases as $label => list( $status, $password, $sentence, $code ) ) {
 	echo "\nPost: $label\n";
 	$GLOBALS['__posts'][7] = (object) array( 'ID' => 7, 'post_type' => 'post', 'post_status' => $status, 'post_password' => $password, 'post_title' => 'T', 'post_content' => 'Body.', 'post_excerpt' => '' );
 	$GLOBALS['__meta']     = array();
+	$GLOBALS['__tr']       = array();
 
 	ok( array( 'snt_og_failed', $code, $sentence ) === told( run( 'regenerate-og-card', array( 'post_id' => 7 ) ) ), "regenerate-og-card: $code, and the sentence" );
 
@@ -106,6 +108,19 @@ ok( empty( $GLOBALS['__wrong'] ), 'core raised no notice on any schema' );
 foreach ( array( 'update-post-surfaces', 'ai-generate-og-card-title' ) as $name ) {
 	ok( isset( $GLOBALS['__reg'][ "signal-noise/$name" ]['output_schema']['properties']['message'] ), "$name: its schema names the message" );
 }
+
+// Cards are made at a steady pace: the same answer the other heavy abilities give.
+echo "\nPace\n";
+$GLOBALS['__tr'] = array();
+$codes = array();
+for ( $i = 0; $i <= SNT_OG_CARD_RATE_MAX; $i++ ) {
+	$codes[] = told( run( 'regenerate-og-card', array( 'post_id' => 7 ) ) )[0];
+}
+ok( array( 'snt_og_failed' ) === array_values( array_unique( array_slice( $codes, 0, SNT_OG_CARD_RATE_MAX ) ) ), SNT_OG_CARD_RATE_MAX . ' calls in a row are taken, enough for a batch of notes' );
+$r = run( 'regenerate-og-card', array( 'post_id' => 7 ) );
+ok( array( 'snt_rate_limited', 429 ) === array( $r->get_error_code(), $r->get_error_data()['status'] ) && 60 === $r->get_error_data()['retry_after'], 'the next one is asked to retry, with the wait' );
+$GLOBALS['__uid'] = 2;
+ok( 'snt_og_failed' === told( run( 'regenerate-og-card', array( 'post_id' => 7 ) ) )[0], 'each person has their own pace' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

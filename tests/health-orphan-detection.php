@@ -33,6 +33,7 @@ $GLOBALS['__options']     = array(); // option name => value
 
 // Substring-corpus $wpdb: a LIKE %needle% query returns 1 iff `needle` is a
 // substring of any string in the relevant corpus (post bodies vs meta values).
+function wp_cache_delete() { return true; }
 class SnOrphanWpdb {
 	public $posts    = 'wp_posts';
 	public $postmeta = 'wp_postmeta';

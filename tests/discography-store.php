@@ -106,5 +106,19 @@ ok( $with_tracks['tracks'][0]['spotify_id'] === 'sid1', 'tracks: spotify_id pres
 $no_tracks = sn_discography_normalize_entry( array( 'title' => 'X' ) );
 ok( $no_tracks['tracks'] === array(), 'tracks: entry without tracks defaults to empty tracks[] (back-compat)' );
 
+// ── A changed list refreshes the pages that print it ─────────────────
+$GLOBALS['__tag_purges'] = array();
+function sn_cf_purge_tag( $trigger = 'save' ) { $GLOBALS['__tag_purges'][] = array( $trigger, count( get_option( SN_DISCOGRAPHY_OPTION )['entries'] ) ); return true; }
+$two = array( sn_discography_normalize_entry( array( 'title' => 'Old', 'artist' => 'X', 'year' => 2011 ) ), sn_discography_normalize_entry( array( 'title' => 'New', 'artist' => 'X', 'year' => 2024 ) ) );
+sn_discography_set( $two, 100, '' );
+ok( array( array( 'discography', 2 ) ) === $GLOBALS['__tag_purges'], 'set: new entries purge the pages once, after they are stored' );
+sn_discography_set( $two, 200, '' );
+ok( 1 === count( $GLOBALS['__tag_purges'] ), 'set: the same credits again purge nothing' );
+sn_discography_set( sn_discography_get()['entries'], 300, 'Muso returned no credits.' );
+ok( 1 === count( $GLOBALS['__tag_purges'] ), 'set: a failed sync keeps the list and purges nothing' );
+$two[1]['spotify_url'] = 'https://open.spotify.com/album/x';
+sn_discography_set( $two, 400, '' );
+ok( 2 === count( $GLOBALS['__tag_purges'] ), 'set: a repaired link is a change' );
+
 echo "Result: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

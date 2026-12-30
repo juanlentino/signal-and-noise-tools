@@ -105,6 +105,8 @@ $r = snt_ability_get_analytics_sources( array( 'range' => 7 ) );
 $by = array_column( $r['rows'], null, 'value' );
 ok( array( 'Hacker News', 'Google', '(invalid)', '(direct)', 'X', 'blog.example.org' ) === array_column( $r['rows'], 'value' ), 'a known source keeps its label, a host its name, direct is direct; anything else reads (invalid), in one row' );
 ok( array( 'value' => '(invalid)', 'category' => 'other', 'views' => 11, 'visits' => 4 ) === ( $by['(invalid)'] ?? null ) && 83 === $sum( $r['rows'], 'views' ), 'that row is the sum, in the category an unknown host has, and the total is the stored one' );
+$GLOBALS['stored']['referrer'] = array( $dm( '(other)', 9, 9 ), $dm( 'www.google.com', 3, 2 ) );
+ok( array( '(other)', 'Google' ) === array_column( snt_ability_get_analytics_sources( array( 'range' => 7 ) )['rows'], 'value' ), 'the rest of a stored day keeps its name, "(other)"' );
 $GLOBALS['stored']['referrer'] = null;
 ok( is_wp_error( snt_ability_get_analytics_sources( array( 'range' => 7 ) ) ), 'a failed read stays an error' );
 
@@ -151,6 +153,10 @@ $r   = $ask( array( 'dimensions' => array( 'path' ), 'metrics' => array( 'views'
 ok( array( array( '/notes/a', 40, 20.0 ), array( '(unmatched)', 24, 10.0 ) ) === array_map( static fn( $x ) => array( $x['path'], $x['views'], $x['scroll_avg'] ), $r['rows'] ) && 2 === $r['rows_total'], 'path: a page by address, the rest one (unmatched) row with its own average' );
 ok( 6 === $r['rows'][1]['previous']['views'] && 18 === $r['rows'][1]['delta']['views'] && 0.375 === $r['rows'][1]['share'], 'and that row compares with the (unmatched) row of the window before' );
 ok( array( array( 'Google', 12 ), array( '(invalid)', 8 ), array( 'blog.example.org', 2 ) ) === $two( array( 'dimensions' => array( 'source' ) ), 'source' ), 'source: a label, a hostname, or one (invalid) row' );
+$fx  = $GLOBALS['fx'];
+$GLOBALS['fx'][] = array( 'dims', 'referrer', '2026-01-04', '(other)', 30, 30, 0, 0 );
+ok( array( '(other)', 30 ) === ( $two( array( 'dimensions' => array( 'source' ) ), 'source' )[0] ?? null ), 'source: the rest of a stored day is "(other)"' );
+$GLOBALS['fx'] = $fx;
 $inc = static fn( $dim, $list, $how = 'include' ) => array( 'dimensions' => array( $dim ), 'filters' => array( $dim => array( $how => $list ) ) );
 ok( array( array( '/not-a-page', 4 ) ) === $two( $inc( 'path', array( '/not-a-page' ) ), 'path' ), 'a caller who names a path gets that path\'s own figures, under the name given' );
 ok( array( array( '(unmatched)', 20 ), array( '/not-a-page', 4 ) ) === $two( $inc( 'path', array( '/not-a-page', '(unmatched)' ) ), 'path' ), 'named beside (unmatched), each keeps its own row' );

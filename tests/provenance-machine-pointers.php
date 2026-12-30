@@ -29,7 +29,7 @@ function rest_url( $p = '' ) { return 'https://juanlentino.com/wp-json/' . $p; }
 function apply_filters( $t, $v ) { return $v; }
 function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); }
 function get_permalink( $id ) { return 'https://juanlentino.com/notes/subject-' . (int) $id . '/'; }
-function get_post( $id ) { return (object) array( 'ID' => (int) $id, 'post_type' => $GLOBALS['__types'][ (int) $id ] ?? 'post' ); }
+function get_post( $id ) { return (object) ( ( $GLOBALS['__state'][ (int) $id ] ?? array() ) + array( 'ID' => (int) $id, 'post_type' => $GLOBALS['__types'][ (int) $id ] ?? 'post', 'post_status' => 'publish', 'post_password' => '' ) ); }
 function get_the_ID() { return $GLOBALS['__ctx_id'] ?? 0; }
 function is_singular( $t = '' ) { return $GLOBALS['__ctx_singular'] ?? false; }
 function add_action( ...$a ) { return true; }
@@ -82,6 +82,22 @@ echo "\nGroup: the resolver's honest absences\n";
 ok( null === sn_prov_machine_pointers_manifest( 99 ), 'no uid → no manifest (absence, not a stub)' );
 ok( null === sn_prov_machine_pointers_manifest( 30 ), 'genesis-only (version 0) → no manifest — nothing anchored means nothing to verify YET' );
 ok( null === sn_prov_machine_pointers_identifier( 99 ), 'no uid → no schema identifier' );
+
+echo "\nGroup: a published subject without a password has its pointers\n";
+foreach ( array( 10 => 'note', 20 => 'page' ) as $id => $what ) {
+	foreach ( array( array( 'post_password' => 'pw' ), array( 'post_status' => 'draft' ), array( 'post_status' => 'private' ), array( 'post_status' => 'future' ) ) as $state ) {
+		$GLOBALS['__state'][ $id ] = $state;
+		ok( null === sn_prov_machine_pointers_manifest( $id ) && null === sn_prov_machine_pointers_identifier( $id ), "a signed $what with " . json_encode( $state ) . ': no manifest and no identifier' );
+		$GLOBALS['__ctx_singular'] = true;
+		$GLOBALS['__ctx_id']       = $id;
+		ob_start();
+		sn_prov_machine_pointers_emit();
+		ok( '' === ob_get_clean(), 'its page prints no verification manifest' );
+		$GLOBALS['__ctx_singular'] = false;
+	}
+	unset( $GLOBALS['__state'][ $id ] );
+	ok( null !== sn_prov_machine_pointers_manifest( $id ) && null !== sn_prov_machine_pointers_identifier( $id ), "the same $what published again: both are back" );
+}
 
 echo "\nGroup: the manifest for a signed note\n";
 $m = sn_prov_machine_pointers_manifest( 10 );

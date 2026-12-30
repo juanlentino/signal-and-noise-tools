@@ -132,6 +132,8 @@ function sn_mcp_allowlist() {
 		// read + compute, never a write, and never a model call (pinned by
 		// tests/abilities-sn-validate.php acceptance test 6).
 		'signal-noise/sn-validate',
+		// The notes in Spanish: totals, queue, spend and each note; the sn-status `spanish_notes` source.
+		'signal-noise/spanish-notes-status',
 		'signal-noise/purge-verification-log',
 		'signal-noise/watches',
 		'signal-noise/cache-freshness',
@@ -257,6 +259,8 @@ function sn_mcp_rw_allowlist() {
 		'signal-noise/forms-spam-apply',
 		// The Spanish CV's text, stored, so a Spanish update is never a release; dry run by default, refuses a phone.
 		'signal-noise/resume-es-apply',
+		// The notes in Spanish: the admin's own buttons (start, stop, again, read, unread); dry run by default.
+		'signal-noise/spanish-notes',
 		// The tag-vocabulary pair beside prune-unused-tags: AI-billed returns-only
 		// drafting + an only-if-empty write (never clobbers an owner edit; replays
 		// answer skipped_nonempty).

@@ -64,12 +64,14 @@ function sn_mcp_telemetry_first_ts( $table, $fallback ) {
 }
 
 /**
- * Why no caller could reach a door NOW, in plain words, or '' when the door
- * is open or its state cannot be read here (2026-10-12 audit ruling: unknown
- * is never painted as a verdict). The read door is closed while it is off;
- * the remote door while it is switched off or has no bridge secret; the write
- * door while it is off or unbound. Zero calls behind a closed door is "not
- * measured", never a retirement candidate.
+ * Why no MCP client could reach a door NOW, in plain words, or '' when the
+ * door is open or its state cannot be read here (2026-10-12 audit ruling:
+ * unknown is never painted as a verdict). The read door is closed to clients
+ * while it is off or has no Application Password selected (a signed-in browser
+ * session still reaches it then, and its calls count as any others); the remote
+ * door while it is switched off or has no bridge secret; the write door while
+ * it is off or unbound. Zero calls behind a closed door is "not measured",
+ * never a retirement candidate.
  *
  * The state is read as it is now, not over the window: a door switched off
  * yesterday may have been open for most of it, so the sentence says "now"
@@ -83,8 +85,11 @@ function sn_mcp_telemetry_first_ts( $table, $fallback ) {
 function sn_mcp_telemetry_door_closed( $door ) {
 	switch ( (string) $door ) {
 		case 'read':
-			return function_exists( 'sn_mcp_read_kill_switch_engaged' ) && sn_mcp_read_kill_switch_engaged()
-				? __( 'the read door is off now', 'signal-and-noise-tools' )
+			if ( function_exists( 'sn_mcp_read_kill_switch_engaged' ) && sn_mcp_read_kill_switch_engaged() ) {
+				return __( 'the read door is off now', 'signal-and-noise-tools' );
+			}
+			return function_exists( 'sn_mcp_door_passwords' ) && array() === sn_mcp_door_passwords( 'read' )
+				? __( 'the read door has no Application Password selected now', 'signal-and-noise-tools' )
 				: '';
 		case 'remote':
 			if ( sn_mcp_remote_kill_switch_engaged() ) {

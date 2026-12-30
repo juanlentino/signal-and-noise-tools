@@ -97,6 +97,7 @@ ok( false !== strpos( sn_posts_gap( 'not among the rows the sync keeps' ), '>not
 ok( false !== strpos( $t, 'data-v="0">0</td>' ), 'a real 0 (clicks) renders as 0 with data-v 0: real zeros stay zeros' );
 ok( false !== strpos( $t, 'title="Discovered - currently not indexed">Discovered, not indexed</span>' ), 'Index pill for Discovered, coverage_state verbatim in the title' );
 ok( false !== strpos( $t, '>Indexed</span>' ) && false !== strpos( $t, 'title="not inspected in the last run">not inspected</span>' ), 'Indexed pill and the uninspected gap' );
+ok( false !== strpos( sn_posts_td_index( row( 6, 'Kept', array( 'coverage_note' => 'Google did not answer on 2026-12-28 (HTTP 429). This is its answer from 2026-12-21.' ) ) ), 'title="Submitted and indexed. Google did not answer on 2026-12-28 (HTTP 429). This is its answer from 2026-12-21."' ), 'an answer kept from an earlier check says so in the same title' );
 ok( 1 === preg_match( '/<span class="sn-posts-stale" title="Body changed 1970-01-01, after this crawl">1970-01-01<\/span>/', $t ), 'a stale crawl is marked and says when the edit was' );
 ok( false !== strpos( $t, 'title="Anchored by the followed key">v1 at 964,812</span>' ) && false !== strpos( $t, '>unsigned</span>' ), 'Anchor: version and block, green under the followed key; unsigned is a gap' );
 ok( false !== strpos( $t, 'title="top similarity 0.81">3</span>' ) && false !== strpos( $t, 'title="not in the kernel yet: built before this note">not in kernel</span>' ), 'Related: kernel count with the top score; not-in-kernel is a gap' );

@@ -227,6 +227,7 @@ function sn_analytics_posts_row( $post, array $ctx ) {
 		'words'          => $words,
 		'index'          => $index,
 		'coverage_state' => $cov_state,
+		'coverage_note'  => snt_gsc_coverage_kept_words( $e ), // '' unless Google did not answer when last asked.
 		'last_crawl'     => $crawl,
 		'impressions'    => $impr,
 		'clicks'         => $clicks,

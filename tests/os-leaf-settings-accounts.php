@@ -67,11 +67,20 @@ sn_handle_zenodo_env_save( array( 'zenodo_ledger_doi' => '10.5281/zenodo.1234567
 ok( 'sandbox' === $GLOBALS['__options'][ SN_ZENODO_ENV_OPT ], 'zenodo_env_save without the environment sets it back to sandbox' );
 sn_handle_zenodo_env_save( array( 'zenodo_env' => 'production' ) );
 ok( 'production' === $GLOBALS['__options'][ SN_ZENODO_ENV_OPT ] && '' === $GLOBALS['__options'][ SN_ZENODO_LEDGER_DOI_OPT ], 'and without the ledger DOI it clears the DOI: the two stay in one form' );
+// A box that holds something other than a DOI saves nothing, the environment included.
+$GLOBALS['__options'][ SN_ZENODO_ENV_OPT ] = 'sandbox'; $GLOBALS['__options'][ SN_ZENODO_LEDGER_DOI_OPT ] = '10.5281/zenodo.1234567';
+foreach ( array( 'zenodo.1234567', 'https://zenodo.org/records/1234567', '10.5281/zenodo 1234567' ) as $not_a_doi ) {
+	$flash = sn_handle_zenodo_env_save( array( 'zenodo_env' => 'production', 'zenodo_ledger_doi' => $not_a_doi ) );
+	ok( 'zenodo_doi_invalid' === $flash && '10.5281/zenodo.1234567' === $GLOBALS['__options'][ SN_ZENODO_LEDGER_DOI_OPT ] && 'sandbox' === $GLOBALS['__options'][ SN_ZENODO_ENV_OPT ], "\"$not_a_doi\" is refused and nothing is written: $flash" );
+}
+ok( 'zenodo_env_saved' === sn_handle_zenodo_env_save( array( 'zenodo_env' => 'production', 'zenodo_ledger_doi' => ' https://doi.org/10.5281/zenodo.7654321 ' ) ) && '10.5281/zenodo.7654321' === $GLOBALS['__options'][ SN_ZENODO_LEDGER_DOI_OPT ], 'a DOI pasted as its link is saved bare' );
+ok( 'zenodo_env_saved' === sn_handle_zenodo_env_save( array( 'zenodo_env' => 'production', 'zenodo_ledger_doi' => '  ' ) ) && '' === $GLOBALS['__options'][ SN_ZENODO_LEDGER_DOI_OPT ], 'an empty box clears it' );
 $GLOBALS['__options'][ SNT_PROV_DOI_OPT ] = array( 'enabled' => true, 'label' => 'Open record', 'floor' => 3 );
 sn_handle_zenodo_doi_line_save( array( 'zenodo_doi_line_label' => 'Open record' ) );
 ok( array( 'enabled' => false, 'label' => 'Open record', 'floor' => 0 ) === $GLOBALS['__options'][ SNT_PROV_DOI_OPT ], 'zenodo_doi_line_save writes all three every time: a form with the label alone hides the line and zeroes the floor' );
 sn_handle_indexnow_save( array() );
 ok( false === $GLOBALS['__settings']['indexnow.enabled'], 'indexnow_save without the switch turns IndexNow off: the one field, written on every save' );
+function sn_cf_purge_tag( $trigger = 'save' ) { return true; } // counted in tests/admin-post-actions.php.
 // music_save is the other kind: a field it is not sent is left alone, which is
 // why the profile ID could leave the featured release behind on Discography.
 $GLOBALS['__options'][ SN_MUSO_PROFILE_OPT ] = 'profile-fake-1'; $GLOBALS['__options'][ SN_MUSIC_FEATURED_OPT ] = array( 'type' => 'album', 'id' => 'fakealbumid0000000000aa' );

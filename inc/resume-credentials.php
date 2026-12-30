@@ -87,7 +87,8 @@ function sn_resume_credentials_doc() {
 }
 
 /**
- * `sn_schema_person_credentials` filter: add hasCredential, on profile pages only.
+ * `sn_schema_person_credentials` filter: add hasCredential, on profile pages
+ * only and while /resume is public.
  *
  * @param array $creds
  * @return array
@@ -97,6 +98,9 @@ function sn_resume_person_credentials( $creds ) {
 	// identity pages only (owner, 2026-10-22), not on every note.
 	if ( ! is_singular() || ! sn_schema_is_profile_post( get_queried_object() ) ) {
 		return $creds;
+	}
+	if ( null === sn_jsonresume_page( 'resume' ) ) {
+		return $creds; // What /resume does not show, the other profile pages do not say.
 	}
 	$list = sn_resume_credentials( sn_resume_credentials_doc() );
 	if ( $list ) {

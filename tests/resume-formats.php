@@ -132,6 +132,11 @@ ok( 'EducationalOccupationalCredential' === $cred[0]['@type'] && 'degree' === $c
 ok( array( '@type' => 'CollegeOrUniversity', 'name' => 'Westcliff University' ) === $cred[0]['recognizedBy'] && '2026-08' === $cred[0]['dateCreated'], 'recognized by the university, dated' );
 ok( 'certificate' === $cred[2]['credentialCategory'] && ! isset( $cred[2]['recognizedBy'] ), 'a certificate without an invented issuer' );
 $GLOBALS['__queried'] = (object) array( 'post_name' => 'about' );
+foreach ( array( 'no page' => null, 'a draft' => array( 'post_status' => 'draft' ), 'private' => array( 'post_status' => 'private' ), 'a password' => array( 'post_password' => 'pw' ) ) as $what => $state ) {
+	$GLOBALS['__page'] = null === $state ? null : (object) ( $state + array( 'ID' => 5, 'post_status' => 'publish', 'post_password' => '' ) );
+	ok( array( 'memberOf' => array( 'x' ) ) === sn_resume_person_credentials( array( 'memberOf' => array( 'x' ) ) ), "/resume is $what: the Person carries memberOf only" );
+}
+$GLOBALS['__page'] = (object) array( 'ID' => 5, 'post_status' => 'publish', 'post_password' => '' );
 $creds = sn_resume_person_credentials( array( 'memberOf' => array( 'x' ) ) );
 ok( array( 'x' ) === $creds['memberOf'] && ! empty( $creds['hasCredential'] ), 'on a profile page the filter adds hasCredential and keeps memberOf' );
 $GLOBALS['__queried'] = (object) array( 'post_name' => 'a-note' );

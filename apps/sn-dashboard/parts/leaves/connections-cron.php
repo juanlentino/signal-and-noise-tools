@@ -111,7 +111,7 @@ function cron_unschedule_button( array $row ) {
 		__( 'Unschedule', 'signal-and-noise-tools' ),
 		'cron_unschedule',
 		array(
-			'args'          => array( 'hook' => $hook, 'args' => (string) wp_json_encode( is_array( $row['args'] ?? null ) ? $row['args'] : array() ) ),
+			'args'          => array( 'hook' => $hook, 'args_signature' => (string) ( $row['args_signature'] ?? '' ) ),
 			/* translators: %s: the cron hook name. */
 			'confirm'       => sprintf( __( 'Unschedule %s? Every pending run with these args is removed.', 'signal-and-noise-tools' ), $hook ),
 			'confirm_title' => __( 'Unschedule', 'signal-and-noise-tools' ),

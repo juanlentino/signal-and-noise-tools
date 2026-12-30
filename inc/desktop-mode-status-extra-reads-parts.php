@@ -15,11 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Cron runs RECORDED in the last 24 hours from the history table, and the
- * recorded failures with their hooks (most first). A scheduled run that dies
- * fatally never reaches the post-hook that records it, so it leaves no row:
- * recorded failures come from Run-now and caught errors, and their absence is
- * not evidence that nothing failed. Null when the table is missing or the
- * read failed.
+ * recorded failures with their hooks (most first). A failure is a run that
+ * died or threw, an event WordPress could not reschedule, or a job that said it
+ * was refused (inc/cron-report-failure.php); a job that ends without saying so
+ * reads as a success. Null when the table is missing or the read failed.
  *
  * @return array{fires:int,failed:int,failing:string[],recovered:string[]}|null
  */
@@ -54,6 +53,8 @@ const SNT_CRON_RECOVERED_AFTER_S = 5;
  * followed by a later successful run is `recovered`, not `failing`, so one
  * blip does not keep the Systems card amber for a day of clean runs. The
  * failures still count in `failed`. A row without the two times is failing.
+ * The nightly session run also recovers when the queued run that names its day
+ * was clean (inc/analytics-session-rollup-retry-parts.php).
  *
  * @param array $rows {hook, args_signature?, fires, failed, last_failed?, last_ok_start?} (UTC datetimes), one per hook and args.
  * @return array{fires:int,failed:int,failing:string[],recovered:string[]}
@@ -62,6 +63,8 @@ function snt_desktop_cron_24h_shape( array $rows ) {
 	$fires  = 0;
 	$failed = 0;
 	$hooks  = array(); // hook => {failed, stuck}
+	// args signature => last_ok_start, of the session run alone.
+	$session = defined( 'SN_SESSION_ROLLUP_HOOK' ) ? array_column( array_filter( $rows, static fn( $r ) => SN_SESSION_ROLLUP_HOOK === ( $r['hook'] ?? '' ) ), 'last_ok_start', 'args_signature' ) : array();
 	foreach ( $rows as $r ) {
 		$fires += (int) ( $r['fires'] ?? 0 );
 		$f      = (int) ( $r['failed'] ?? 0 );
@@ -71,8 +74,12 @@ function snt_desktop_cron_24h_shape( array $rows ) {
 		}
 		$hook  = (string) ( $r['hook'] ?? '' );
 		$bad   = strtotime( (string) ( $r['last_failed'] ?? '' ) . ' UTC' );
-		$good  = strtotime( (string) ( $r['last_ok_start'] ?? '' ) . ' UTC' );
-		$stuck = empty( $r['last_failed'] ) || empty( $r['last_ok_start'] ) || false === $bad || false === $good || $good < $bad + SNT_CRON_RECOVERED_AFTER_S;
+		$ok    = (string) ( $r['last_ok_start'] ?? '' );
+		if ( array() !== $session && SN_SESSION_ROLLUP_HOOK === $hook ) {
+			$ok = max( $ok, (string) ( $session[ sn_session_rollup_retry_signature( $r['args_signature'] ?? '', (int) $bad ) ] ?? '' ) );
+		}
+		$good  = strtotime( $ok . ' UTC' );
+		$stuck = empty( $r['last_failed'] ) || '' === $ok || false === $bad || false === $good || $good < $bad + SNT_CRON_RECOVERED_AFTER_S;
 		// A hook is failing while ANY of its args signatures is.
 		$hooks[ $hook ] = array(
 			'failed' => ( $hooks[ $hook ]['failed'] ?? 0 ) + $f,

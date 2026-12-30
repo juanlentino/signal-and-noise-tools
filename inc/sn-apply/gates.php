@@ -65,6 +65,10 @@ if ( ! defined( 'SN_APPLY_IDEMPOTENCY_BYTES' ) ) {
 if ( ! defined( 'SN_APPLY_IDEMPOTENCY_RETENTION_DAYS' ) ) {
 	define( 'SN_APPLY_IDEMPOTENCY_RETENTION_DAYS', 14 );
 }
+if ( ! defined( 'SN_APPLY_AUTOKEY_REPLAY_SECONDS' ) ) {
+	// Ten minutes: what a retry after a timeout needs. Later, the same words are a new write.
+	define( 'SN_APPLY_AUTOKEY_REPLAY_SECONDS', 600 );
+}
 
 /* ══════════════════════════════════════════════════════════════════════
  * Gate 3 — mode capability
@@ -330,7 +334,9 @@ function snt_sn_apply_autokey_excluded_types() {
  * write, so the stale retry 409s). That accidental safety is a property of
  * the CURRENT fingerprint schemes, not a designed invariant; this function
  * makes the invariant real: identical keyless retries dedupe on a hash of
- * the call's own logical identity.
+ * the call's own logical identity. A retry comes soon, so an automatic key's
+ * answer is replayed for SN_APPLY_AUTOKEY_REPLAY_SECONDS. After that the same
+ * call is a new write: the text may have been changed back in between.
  *
  * The derivation folds in mode and the change's type/fingerprint/payload
  * plus the canonical target: any difference in WHAT is being done derives a
@@ -376,6 +382,20 @@ function snt_sn_apply_effective_idempotency_key( $caller_key, $type, $mode, $dry
 }
 
 /**
+ * Whether a stored answer no longer covers a repeat of its call. Only the
+ * answer of an automatic key runs out; one under a caller's own key stands as
+ * long as it is kept.
+ *
+ * @param string $idempotency_key
+ * @param array  $row A stored row; `ts` is when its call was answered.
+ * @return bool
+ */
+function snt_sn_apply_idempotency_row_is_over( $idempotency_key, array $row ) {
+	return 1 === preg_match( '/^auto:[0-9a-f]{64}$/D', (string) $idempotency_key )
+		&& time() - (int) ( $row['ts'] ?? 0 ) > SN_APPLY_AUTOKEY_REPLAY_SECONDS;
+}
+
+/**
  * Gate 4: idempotency. Looks up (key, target) — never writes here (the
  * write happens once, in snt_sn_apply_idempotency_record(), only after
  * every gate has passed AND the call actually executed, dry-run or not).
@@ -406,7 +426,7 @@ function snt_sn_apply_gate_idempotency( $idempotency_key, $canonical_target = ''
 	$blob = snt_sn_apply_idempotency_get_blob();
 	$key  = snt_sn_apply_idempotency_store_key( $idempotency_key, $canonical_target );
 
-	if ( isset( $blob['rows'][ $key ] ) ) {
+	if ( isset( $blob['rows'][ $key ] ) && ! snt_sn_apply_idempotency_row_is_over( $idempotency_key, (array) $blob['rows'][ $key ] ) ) {
 		$row           = $blob['rows'][ $key ];
 		$stored_target = (string) ( $row['target'] ?? '' );
 		if ( '' !== $stored_target && $stored_target !== $canonical_target ) {
@@ -433,7 +453,8 @@ function snt_sn_apply_gate_idempotency( $idempotency_key, $canonical_target = ''
  * per genuinely executed call (dry-run included, per the spec: "the
  * interesting evidence is usually what it tried to do") — never called
  * again for a pair already present (that would defeat the whole point: a
- * replay must return the FIRST result, unconditionally).
+ * replay must return the FIRST result), unless its answer is over
+ * (snt_sn_apply_idempotency_row_is_over()): then this write's answer takes its place.
  *
  * @param string $idempotency_key
  * @param string $canonical_target From snt_sn_apply_canonical_target().
@@ -455,9 +476,9 @@ function snt_sn_apply_idempotency_record( $idempotency_key, $canonical_target, a
 	sn_mcp_rw_alone(
 		SN_APPLY_IDEMPOTENCY_OPTION,
 		'options',
-		static function () use ( $key, $row ) {
+		static function () use ( $key, $row, $idempotency_key ) {
 			$blob = snt_sn_apply_idempotency_get_blob();
-			if ( null === $blob || isset( $blob['rows'][ $key ] ) ) {
+			if ( null === $blob || ( isset( $blob['rows'][ $key ] ) && ! snt_sn_apply_idempotency_row_is_over( $idempotency_key, (array) $blob['rows'][ $key ] ) ) ) {
 				// Unread, the log stays as it is stored. And the first answer stands: a replay returns it, whatever ran after it.
 				return;
 			}

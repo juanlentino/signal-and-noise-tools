@@ -145,12 +145,13 @@ if ( ! function_exists( 'sn_og_imagettfbbox' ) ) {
 /**
  * Greedy word-wrap that uses imagettfbbox to measure exact pixel widths
  * for the active font and size. Truncates the last line with an
- * ellipsis if the remaining text would overflow.
+ * ellipsis if the remaining text would overflow. Only the opening
+ * SN_OG_WRAP_MAX_CHARS characters are read: no card holds more.
  *
  * @return string[] Up to $max_lines lines.
  */
 function sn_og_wrap_lines( $text, $size, $font, $max_width, $max_lines ) {
-	$text = trim( (string) $text );
+	$text = mb_substr( trim( (string) $text ), 0, SN_OG_WRAP_MAX_CHARS, 'UTF-8' );
 	if ( '' === $text ) {
 		return array();
 	}

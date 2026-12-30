@@ -12,8 +12,8 @@
  *     it does not pass on a canned return);
  *   - an INPUT-AWARE parse_blocks stub returning a controlled block tree in the
  *     real shape (blockName / attrs / innerBlocks), driven per-post via a global;
- *   - record-only stubs for wp_schedule_single_event + wp_clear_scheduled_hook
- *     so the cron re-arm calls (timestamp + array( row_id ) arg) are asserted.
+ *   - WP-Cron as core keeps it (lib/cron-store-stub.php), so the one event the
+ *     site holds for its next boundary is asserted.
  *
  * Run: php tests/schedule-sync.php
  *
@@ -42,7 +42,7 @@ if ( ! defined( 'ARRAY_N' ) )  { define( 'ARRAY_N', 'ARRAY_N' ); }
 
 // ─── WP function stubs ────────────────────────────────────────────────
 // Engine-side stubs (mirror tests/schedule-engine.php).
-if ( ! function_exists( 'add_action' ) )    { function add_action( $h, $c = null, $p = 10, $a = 1 ) {} }
+if ( ! function_exists( 'add_action' ) )    { function add_action( $h, $c = null, $p = 10, $a = 1 ) { $GLOBALS['__test_actions'][ $h ][] = array( $c, $a ); } }
 if ( ! function_exists( 'add_filter' ) )    { function add_filter( $h, $c = null, $p = 10, $a = 1 ) {} }
 if ( ! function_exists( 'get_option' ) )    { function get_option( $k, $d = false ) { return $GLOBALS['__test_options'][ $k ] ?? $d; } }
 if ( ! function_exists( 'update_option' ) ) { function update_option( $k, $v, $a = false ) { $GLOBALS['__test_options'][ $k ] = $v; return true; } }
@@ -68,6 +68,7 @@ if ( ! function_exists( 'current_user_can' ) ) {
 if ( ! function_exists( 'get_permalink' ) ) {
 	function get_permalink( $post_id ) { return 'https://example.com/?p=' . (int) $post_id; }
 }
+function get_post_status( $id = null ) { return 'draft'; } // the enclosures of an opened block: tests/schedule-fire.php and tests/schedule-enclosures.php.
 // Fallback fetch path: every test passes $post explicitly, so this is only a
 // guard against an undefined-function fatal if a future one-arg call hits it.
 if ( ! function_exists( 'get_post' ) ) {
@@ -90,25 +91,11 @@ if ( ! function_exists( 'current_time' ) ) {
 	function current_time( $type, $gmt = 0 ) { return $GLOBALS['__now']; }
 }
 
-// Cron re-arm: record-only. Each call appends a [ event, args, ts? ] tuple.
-if ( ! function_exists( 'wp_clear_scheduled_hook' ) ) {
-	function wp_clear_scheduled_hook( $hook, $args = array() ) {
-		$GLOBALS['__test_cleared'][] = array( 'hook' => $hook, 'args' => $args );
-		return 0;
-	}
-}
-if ( ! function_exists( 'wp_schedule_single_event' ) ) {
-	function wp_schedule_single_event( $timestamp, $hook, $args = array() ) {
-		$GLOBALS['__test_scheduled'][] = array( 'ts' => $timestamp, 'hook' => $hook, 'args' => $args );
-		return true;
-	}
-}
+require_once __DIR__ . '/lib/cron-store-stub.php';
 
 $GLOBALS['__test_options']   = array();
 $GLOBALS['__test_dbdelta']   = array();
 $GLOBALS['__test_blocks']    = array();
-$GLOBALS['__test_cleared']   = array();
-$GLOBALS['__test_scheduled'] = array();
 
 /**
  * In-memory wpdb stub: the SAME genuine row store as tests/schedule-engine.php.
@@ -118,6 +105,8 @@ $GLOBALS['__test_scheduled'] = array();
  */
 class SS_Stub_wpdb {
 	public $prefix     = 'wp_';
+	public $posts      = 'wp_posts';
+	public $deletes    = 0;
 	public $last_error = '';
 	public $insert_id  = 0;
 	public $rows       = array();
@@ -250,6 +239,13 @@ class SS_Stub_wpdb {
 	}
 
 	public function query( $query ) {
+		++$this->deletes;
+		// The sweep: fragment rows whose post has none of the statuses named.
+		if ( preg_match( "/DELETE FROM (\S+)\s+WHERE target_type = 'fragment' AND CAST\( target_ref AS UNSIGNED \) NOT IN \( SELECT ID FROM wp_posts WHERE post_status IN \(([^)]*)\) \)/", $query, $m ) ) {
+			preg_match_all( "/'([^']*)'/", $m[2], $in );
+			$this->rows[ $m[1] ] = array_values( array_filter( $this->rows[ $m[1] ] ?? array(), static fn( $r ) => 'fragment' !== $r['target_type'] || in_array( $GLOBALS['__test_status'][ (int) $r['target_ref'] ] ?? '', $in[1], true ) ) );
+			return 1;
+		}
 		if ( 0 !== strpos( $query, 'DELETE FROM' ) ) {
 			return false;
 		}
@@ -354,6 +350,7 @@ function ss_wrap( $name, $inner ) {
  * post_status). The handler is passed ($post_id, $post).
  */
 function ss_post( $id, $content, $status = 'publish' ) {
+	$GLOBALS['__test_status'][ $id ] = $status;
 	return (object) array(
 		'ID'           => $id,
 		'post_content' => $content,
@@ -364,9 +361,13 @@ function ss_post( $id, $content, $status = 'publish' ) {
 /** Reset all per-case recorders + guard flags. */
 function ss_reset() {
 	$GLOBALS['__test_blocks']    = array();
-	$GLOBALS['__test_cleared']   = array();
-	$GLOBALS['__test_scheduled'] = array();
+	$GLOBALS['__cron_events']    = array();
 	unset( $GLOBALS['__test_is_autosave'], $GLOBALS['__test_is_revision'], $GLOBALS['__test_can'] );
+}
+
+/** The events the site holds for its boundaries, as dates. */
+function ss_events() {
+	return array_map( static fn( $e ) => gmdate( 'Y-m-d H:i:s', $e['ts'] ) . ( array() === $e['args'] ? '' : ' with args' ), array_values( array_filter( $GLOBALS['__cron_events'], static fn( $e ) => 'sn_schedule_fire' === $e['hook'] ) ) );
 }
 
 /** Rows in the schedules table for a given post id (target_ref linkage). */
@@ -382,7 +383,7 @@ function ss_rows_for( $post_id ) {
 
 $table = $GLOBALS['wpdb']->prefix . 'sn_schedules';
 
-echo "schedule-sync: save_post mirror + cron re-arm\n\n";
+echo "schedule-sync: save_post mirror + the next boundary's event\n\n";
 
 // ─── Group: two blocks mirror into two rows ───────────────────────────
 echo "Group: two scheduled blocks -> two rows\n";
@@ -433,9 +434,9 @@ $GLOBALS['__now'] = strtotime( '2026-08-15 00:00:00 UTC' );
 foreach ( array( 'the first save', 'the next one' ) as $n => $which ) {
 	ss_reset();
 	$GLOBALS['__test_blocks']['POST-150'] = $windows;
-	sn_schedule_sync_post( 150, ss_post( 150, 'POST-150', 0 === $n ? 'publish' : 'draft' ) );
+	sn_schedule_sync_post( 150, ss_post( 150, 'POST-150', 0 === $n ? 'publish' : 'private' ) );
 	ok( array( 'open' => 'active', 'over' => 'done', 'later' => 'queued', 'until' => 'active' ) === array_column( ss_rows_for( 150 ), 'status', 'schedule_id' ), "$which records where each window is now" );
-	ok( array( '2026-08-15 00:00:01', '2026-09-01 00:00:00', '2026-09-01 00:00:00' ) === ( static function () { $at = array_map( static fn( $s ) => gmdate( 'Y-m-d H:i:s', $s['ts'] ), $GLOBALS['__test_scheduled'] ); sort( $at ); return $at; } )(), 'and only the boundaries still to come are armed' );
+	ok( array( '2026-08-15 00:00:01' ) === ss_events(), 'and the site holds one event, for the next boundary still to come' );
 }
 sn_schedule_upsert( array( 'schedule_id' => 'open', 'target_ref' => '151', 'status' => 'error' ) ); // the same block, copied into another post.
 sn_schedule_sync_post( 150, ss_post( 150, 'POST-150' ) );
@@ -448,7 +449,6 @@ $GLOBALS['__now'] = strtotime( '2026-06-01 00:00:00 UTC' );
 
 // ─── Group: a save between a boundary and the next check ──────────────
 echo "\nGroup: a save between a boundary and the next check\n";
-function wp_next_scheduled() { return true; }
 function sn_schedule_purge_memo_reset() {}
 /** Cloudflare's answer to a boundary's purge. */
 function sn_schedule_fire_purge( array $row ) { $GLOBALS['__purged'][] = $row['schedule_id']; return $GLOBALS['__edge']; }
@@ -501,19 +501,17 @@ $GLOBALS['__test_blocks'][ $content ] = array(
 sn_schedule_sync_post( 100, ss_post( 100, $content ) );
 ok( count( ss_rows_for( 100 ) ) === 2, 're-saving the same two blocks still yields exactly two rows (no dupes)' );
 
-// ─── Group: remove a block -> its row + cron cleared ──────────────────
-echo "\nGroup: remove a block -> delete_missing + cron cleared\n";
-// Capture the row id of uuid-b BEFORE removal so we can assert it was cleared.
-$rows_before = ss_rows_for( 100 );
-$uuid_b_id   = null;
-foreach ( $rows_before as $r ) {
-	if ( 'uuid-b' === $r['schedule_id'] ) {
-		$uuid_b_id = (int) $r['id'];
-	}
-}
-ok( null !== $uuid_b_id, 'precondition: uuid-b row exists before removal' );
-
+// ─── Group: remove a block -> its row and its event go ────────────────
+echo "\nGroup: remove a block -> its row and its event go\n";
 ss_reset();
+$GLOBALS['__test_blocks'][ $content ] = array(
+	ss_block( 'uuid-a', '2026-07-01T00:00:00', '2026-08-01T00:00:00' ),
+	ss_block( 'uuid-b', '2026-09-01T12:30:00', '' ),
+);
+$GLOBALS['__now'] = strtotime( '2026-08-15 00:00:00 UTC' ); // uuid-b opens next.
+sn_schedule_sync_post( 100, ss_post( 100, $content ) );
+ok( array( '2026-09-01 12:30:00' ) === ss_events(), 'precondition: the next boundary is uuid-b\'s' );
+
 $GLOBALS['__test_blocks'][ $content ] = array(
 	ss_block( 'uuid-a', '2026-07-01T00:00:00', '2026-08-01T00:00:00' ),
 );
@@ -524,21 +522,8 @@ $sids_after = array_map( function ( $r ) { return $r['schedule_id']; }, $rows_af
 ok( count( $rows_after ) === 1, 'after removing uuid-b: one row remains' );
 ok( in_array( 'uuid-a', $sids_after, true ) && ! in_array( 'uuid-b', $sids_after, true ), 'uuid-a kept, uuid-b swept by delete_missing' );
 
-// uuid-b's cron events must have been EXPLICITLY cleared by row id before the
-// row was deleted (the handler reads the about-to-be-dropped rows, clears their
-// hooks, then calls delete_missing). Assert wp_clear_scheduled_hook was called
-// with array( uuid_b_id ).
-$cleared_args = array_map( function ( $c ) { return $c['args']; }, $GLOBALS['__test_cleared'] );
-ok( in_array( array( $uuid_b_id ), $cleared_args, true ), 'removed block: wp_clear_scheduled_hook called with the old-shape args (events armed before the per-boundary args)' );
-ok( in_array( array( $uuid_b_id, 'start' ), $cleared_args, true ) && in_array( array( $uuid_b_id, 'end' ), $cleared_args, true ), 'removed block: both per-boundary events cleared' );
-// And the deleted row must NOT have been re-armed.
-$rearmed = false;
-foreach ( $GLOBALS['__test_scheduled'] as $s ) {
-	if ( isset( $s['args'][0] ) && $uuid_b_id === $s['args'][0] ) {
-		$rearmed = true;
-	}
-}
-ok( ! $rearmed, 'removed block: its cron events are not re-armed' );
+ok( array() === ss_events(), 'and its event is gone: nothing is left to come' );
+$GLOBALS['__now'] = strtotime( '2026-06-01 00:00:00 UTC' );
 
 // ─── Group: nested scheduled block is found (recursive walk) ──────────
 echo "\nGroup: nested scheduled block (recursive walk)\n";
@@ -574,80 +559,76 @@ $rows300 = ss_rows_for( 300 );
 ok( count( $rows300 ) === 1, 'block with empty scheduleId produces no row' );
 ok( $rows300[0]['schedule_id'] === 'real-1', 'only the initialized block is mirrored' );
 
-// ─── Group: cron arms one event per non-null boundary ─────────────────
-echo "\nGroup: cron events per non-null boundary\n";
+// ─── Group: one event for the whole site ──────────────────────────────
+echo "\nGroup: one event for the whole site, at the next boundary\n";
 ss_reset();
 $GLOBALS['wpdb']->rows[ $table ] = array();
-$cronc = 'POST-400-CRON';
-$GLOBALS['__test_blocks'][ $cronc ] = array(
-	ss_block( 'both', '2026-07-01T00:00:00', '2026-08-01T00:00:00' ), // 2 boundaries
-	ss_block( 'startonly', '2026-09-01T00:00:00', '' ),               // 1 boundary
+$GLOBALS['__test_blocks']['POST-400'] = array(
+	ss_block( 'both', '2026-07-01T00:00:00', '2026-08-01T00:00:00' ),
+	ss_block( 'startonly', '2026-09-01T00:00:00', '' ),
 );
-sn_schedule_sync_post( 400, ss_post( 400, $cronc ) );
+$GLOBALS['__test_blocks']['POST-401'] = array( ss_block( 'sooner', '', '2026-06-20T00:00:00' ) );
+// What the plugin armed before: two events for each block.
+foreach ( array( array( 7, 'start' ), array( 7, 'end' ), array( 9 ) ) as $n => $args ) { wp_schedule_single_event( 1900000000 + 4000 * $n, 'sn_schedule_fire', $args ); }
+wp_schedule_single_event( 1900000000, 'another_hook', array( 7 ) );
+sn_schedule_sync_post( 400, ss_post( 400, 'POST-400' ) );
+ok( array( '2026-07-01 00:00:00' ) === ss_events(), 'a save leaves one event, with no args, at the soonest boundary; those armed per block are gone' );
+sn_schedule_sync_post( 401, ss_post( 401, 'POST-401' ) );
+ok( array( '2026-06-20 00:00:00' ) === ss_events(), 'a sooner boundary on another post moves it' );
+$held = $GLOBALS['__cron_events'];
+sn_schedule_sync_post( 400, ss_post( 400, 'POST-400' ) );
+ok( $held === $GLOBALS['__cron_events'] && 2 === count( $held ), 'a save that changes nothing leaves it, and never touches another hook' );
+$GLOBALS['__now'] = strtotime( '2026-06-20 00:00:30 UTC' ); // the event is due and WP-Cron has not run it yet.
+sn_schedule_sync_post( 400, ss_post( 400, 'POST-400' ) );
+ok( array( '2026-06-20 00:00:00' ) === ss_events(), 'an event that is due stays for WP-Cron to run' );
+$GLOBALS['__now'] = strtotime( '2026-06-01 00:00:00 UTC' );
+$listed = $GLOBALS['wpdb']->rows[ $table ];
+$GLOBALS['wpdb']->rows[ $table ] = array(); // a read that failed returns no row, and leaves its reason.
+$GLOBALS['wpdb']->last_error     = 'Lost connection';
+sn_schedule_arm_next( $GLOBALS['__now'] );
+ok( array( '2026-06-20 00:00:00' ) === ss_events(), 'and a list that could not be read changes no event' );
+$GLOBALS['wpdb']->last_error     = '';
+$GLOBALS['wpdb']->rows[ $table ] = $listed;
+$deletes = $GLOBALS['wpdb']->deletes;
+sn_schedule_sync_post( 402, ss_post( 402, 'no blocks' ) );
+ok( 1 === $GLOBALS['wpdb']->deletes - $deletes && $held === $GLOBALS['__cron_events'], 'a post with no Scheduled block costs one query' );
 
-$rows400  = ss_rows_for( 400 );
-$id_both  = null;
-$id_start = null;
-foreach ( $rows400 as $r ) {
-	if ( 'both' === $r['schedule_id'] ) {
-		$id_both = (int) $r['id'];
-	}
-	if ( 'startonly' === $r['schedule_id'] ) {
-		$id_start = (int) $r['id'];
-	}
+// ─── Group: which posts, and how many blocks ──────────────────────────
+echo "\nGroup: which posts are listed, and how many blocks\n";
+ss_reset();
+$GLOBALS['wpdb']->rows[ $table ] = array();
+$GLOBALS['__test_blocks']['POST-410'] = array( ss_block( 'x', '2026-07-01T00:00:00', '' ) );
+foreach ( array( 'draft' => 0, 'pending' => 0, 'publish' => 1, 'trash' => 0, 'future' => 1, 'draft again' => 0, 'private' => 1, 'auto-draft' => 0 ) as $status => $n ) {
+	sn_schedule_sync_post( 410, ss_post( 410, 'POST-410', str_replace( ' again', '', $status ) ) );
+	ok( $n === count( ss_rows_for( 410 ) ) && $n === count( ss_events() ), ( $n ? 'listed: ' : 'not listed, and no event: ' ) . $status );
 }
+$many = static fn( $n, $name, $from = '2026-07-01T00:00:00' ) => array_map( static fn( $i ) => ss_block( "$name-$i", $from, '' ), range( 1, $n ) );
+$GLOBALS['__test_blocks']['POST-411'] = array_merge( $many( 60, 'm' ), array( ss_block( 'm-1', '2026-07-02T00:00:00', '' ) ) );
+sn_schedule_sync_post( 411, ss_post( 411, 'POST-411' ) );
+ok( 50 === SN_SCHEDULE_MAX_PER_POST && array_map( static fn( $i ) => "m-$i", range( 1, 50 ) ) === array_column( ss_rows_for( 411 ), 'schedule_id' ), 'the first 50 blocks of a post are listed' );
+ok( '2026-07-02 00:00:00' === ss_rows_for( 411 )[0]['starts_at'], 'an id used twice in a post is one row, with the dates of the last' );
+$GLOBALS['wpdb']->rows[ $table ] = array();
+foreach ( range( 1, 998 ) as $i ) { $GLOBALS['wpdb']->insert( $table, array( 'schedule_id' => "f-$i", 'target_type' => 'fragment', 'target_ref' => '5000', 'starts_at' => '2027-01-01 00:00:00', 'ends_at' => null, 'status' => 'queued' ) ); }
+$GLOBALS['__test_blocks']['POST-412'] = $many( 5, 'n' );
+sn_schedule_sync_post( 412, ss_post( 412, 'POST-412' ) );
+ok( 1000 === SN_SCHEDULE_MAX_ROWS && 1000 === count( sn_schedule_all() ) && array( 'n-1', 'n-2' ) === array_column( ss_rows_for( 412 ), 'schedule_id' ), 'the list holds 1,000 blocks: two of five find room' );
+$GLOBALS['__test_blocks']['POST-412'] = array_merge( $many( 1, 'o' ), $many( 1, 'n', '2026-07-09T00:00:00' ) );
+sn_schedule_sync_post( 412, ss_post( 412, 'POST-412' ) );
+ok( array( 'n-1' => '2026-07-09 00:00:00', 'o-1' => '2026-07-01 00:00:00' ) === array_column( ss_rows_for( 412 ), 'starts_at', 'schedule_id' ), 'a block already listed keeps its place and takes its new dates; one that left makes room' );
 
-$sched = $GLOBALS['__test_scheduled'];
-ok( count( $sched ) === 3, 'three events armed total (2 for both-boundary row + 1 for start-only)' );
-
-// Every scheduled event must target the fire hook with array( row_id ).
-$all_fire   = true;
-$all_intarg = true;
-foreach ( $sched as $s ) {
-	if ( 'sn_schedule_fire' !== $s['hook'] ) {
-		$all_fire = false;
-	}
-	if ( ! ( is_array( $s['args'] ) && count( $s['args'] ) === 2 && is_int( $s['args'][0] ) && in_array( $s['args'][1], array( 'start', 'end' ), true ) ) ) {
-		$all_intarg = false;
-	}
-}
-ok( $all_fire, 'every event uses the sn_schedule_fire hook' );
-ok( $all_intarg, 'every event arg is array( (int) row_id, start|end )' );
-
-// The both-boundary row arms exactly two events: at the from-instant and the
-// until-instant, each with that row id.
-$both_ts = array();
-$both_args = array();
-foreach ( $sched as $s ) {
-	if ( $id_both === $s['args'][0] ) {
-		$both_ts[] = $s['ts'];
-		$both_args[] = $s['args'];
-	}
-}
-ok( isset( $both_args ) && in_array( array( $id_both, 'start' ), $both_args, true ) && in_array( array( $id_both, 'end' ), $both_args, true ), 'both-boundary row: the two events carry distinct args, so core does not reject the second as a duplicate' );
-sort( $both_ts );
-$expect_both = array( strtotime( '2026-07-01T00:00:00 UTC' ), strtotime( '2026-08-01T00:00:00 UTC' ) );
-sort( $expect_both );
-ok( $both_ts === $expect_both, 'both-boundary row: events at the from and until UTC instants' );
-
-// The start-only row arms exactly ONE event, at its from-instant.
-$start_ts = array();
-foreach ( $sched as $s ) {
-	if ( array( $id_start, 'start' ) === $s['args'] ) {
-		$start_ts[] = $s['ts'];
-	}
-}
-ok( count( $start_ts ) === 1, 'start-only row arms exactly one event' );
-ok( $start_ts[0] === strtotime( '2026-09-01T00:00:00 UTC' ), 'start-only event lands on the from UTC instant' );
-
-// Re-arm clears the row's stale hook first (idempotent re-arm after a date edit).
-$cleared_for_both = false;
-foreach ( $GLOBALS['__test_cleared'] as $c ) {
-	if ( 'sn_schedule_fire' === $c['hook'] && array( $id_both ) === $c['args'] ) {
-		$cleared_for_both = true;
-	}
-}
-ok( $cleared_for_both, 're-arm clears the row hook before scheduling (idempotent)' );
+echo "\nGroup: the check every five minutes\n";
+ss_reset();
+$GLOBALS['wpdb']->rows[ $table ] = array();
+$GLOBALS['__test_status'] = array( 1 => 'publish', 2 => 'draft', 3 => 'future', 5 => 'trash', 6 => 'private' ); // post 4 is gone.
+foreach ( range( 1, 6 ) as $i ) { sn_schedule_upsert( array( 'schedule_id' => "r-$i", 'target_ref' => (string) $i, 'starts_at' => "2026-07-0$i 00:00:00" ) ); }
+sn_schedule_upsert( array( 'target_type' => 'page', 'target_ref' => '2', 'starts_at' => '2026-07-20 00:00:00' ) );
+$GLOBALS['__now'] = strtotime( '2026-07-01 00:00:00 UTC' );
+$GLOBALS['__edge'] = true;
+sn_schedule_reconcile();
+ok( array( '1', '3', '6', '2' ) === array_column( sn_schedule_all(), 'target_ref' ), 'takes the blocks of posts that are not published, scheduled or private off the list, and nothing else' );
+ok( 'active' === ss_rows_for( 1 )[0]['status'] && array( '2026-07-03 00:00:00' ) === ss_events(), 'runs the boundary that is due and arms the next one' );
+ok( array( array( 'sn_schedule_reconcile', 0 ) ) === $GLOBALS['__test_actions']['sn_schedule_fire'], 'and it is what the event runs, whatever args an older one carries' );
+$GLOBALS['__now'] = strtotime( '2026-06-01 00:00:00 UTC' );
 
 // ─── Group: guards (autosave / revision / missing-cap) ────────────────
 echo "\nGroup: guards short-circuit (no rows, no events)\n";
@@ -660,7 +641,7 @@ $GLOBALS['__test_blocks'][ $g ] = array( ss_block( 'g-1', '2026-07-01T00:00:00',
 $GLOBALS['__test_is_autosave']  = true;
 sn_schedule_sync_post( 500, ss_post( 500, $g ) );
 ok( count( ss_rows_for( 500 ) ) === 0, 'autosave: no rows written' );
-ok( count( $GLOBALS['__test_scheduled'] ) === 0, 'autosave: no events scheduled' );
+ok( array() === ss_events(), 'autosave: no events scheduled' );
 
 // Revision.
 ss_reset();
@@ -668,7 +649,7 @@ $GLOBALS['__test_blocks'][ $g ] = array( ss_block( 'g-1', '2026-07-01T00:00:00',
 $GLOBALS['__test_is_revision']  = true;
 sn_schedule_sync_post( 500, ss_post( 500, $g ) );
 ok( count( ss_rows_for( 500 ) ) === 0, 'revision: no rows written' );
-ok( count( $GLOBALS['__test_scheduled'] ) === 0, 'revision: no events scheduled' );
+ok( array() === ss_events(), 'revision: no events scheduled' );
 
 // Missing capability.
 ss_reset();
@@ -676,7 +657,7 @@ $GLOBALS['__test_blocks'][ $g ] = array( ss_block( 'g-1', '2026-07-01T00:00:00',
 $GLOBALS['__test_can']          = false;
 sn_schedule_sync_post( 500, ss_post( 500, $g ) );
 ok( count( ss_rows_for( 500 ) ) === 0, 'missing cap: no rows written' );
-ok( count( $GLOBALS['__test_scheduled'] ) === 0, 'missing cap: no events scheduled' );
+ok( array() === ss_events(), 'missing cap: no events scheduled' );
 
 // auto-draft status bail (no sense mirroring an empty placeholder draft).
 ss_reset();
@@ -733,9 +714,7 @@ ok( $row_b['purge_urls'] === wp_json_encode( array( get_permalink( 601 ) ) ), 'c
 ok( $row_a['starts_at'] === '2026-07-01 00:00:00' && $row_a['ends_at'] === '2026-08-01 00:00:00', 'collision: post 600 keeps its own window boundaries' );
 
 // ─── Group: orphan cleanup on permanent delete (before_delete_post) ───
-// A permanently-deleted post must leave NO orphaned schedule rows or armed
-// cron events. The before_delete_post handler clears every fragment row's cron
-// (by row id) then deletes the rows.
+// A permanently-deleted post must leave no schedule rows and no event for them.
 echo "\nGroup: before_delete_post orphan cleanup\n";
 ss_reset();
 $GLOBALS['wpdb']->rows[ $table ] = array();
@@ -758,12 +737,7 @@ sn_schedule_sync_post( 901, ss_post( 901, $content_e ) );
 
 $rows_900 = ss_rows_for( 900 );
 ok( count( $rows_900 ) === 3, 'orphan precondition: post 900 has 3 fragment rows' );
-$ids_900 = array_map( function ( $r ) { return (int) $r['id']; }, $rows_900 );
-sort( $ids_900 );
-
-// Reset recorders so we observe ONLY the delete handler's cron clears.
-$GLOBALS['__test_cleared']   = array();
-$GLOBALS['__test_scheduled'] = array();
+ok( array( '2026-07-01 00:00:00' ) === ss_events(), 'orphan precondition: the next boundary is armed' );
 
 sn_schedule_before_delete_post( 900 );
 
@@ -771,20 +745,9 @@ sn_schedule_before_delete_post( 900 );
 ok( count( ss_rows_for( 900 ) ) === 0, 'orphan: all 3 fragment rows for the deleted post are gone' );
 ok( count( ss_rows_for( 901 ) ) === 1, 'orphan: the unrelated post 901 row is untouched' );
 
-// Each of post 900's row ids must have had its cron explicitly cleared.
-$cleared_ids = array();
-foreach ( $GLOBALS['__test_cleared'] as $c ) {
-	if ( 'sn_schedule_fire' === $c['hook'] && is_array( $c['args'] ) && isset( $c['args'][0] ) ) {
-		$cleared_ids[] = (int) $c['args'][0];
-	}
-}
-$cleared_ids = array_values( array_unique( $cleared_ids ) );
-sort( $cleared_ids );
-ok( $cleared_ids === $ids_900, 'orphan: wp_clear_scheduled_hook called with EACH of the deleted rows ids' );
-
-// Falsify-guard: post 901's row id must NOT have been cleared.
-$row_901_id = (int) ss_rows_for( 901 )[0]['id'];
-ok( ! in_array( $row_901_id, $cleared_ids, true ), 'orphan: the surviving post 901 row id was NOT cleared' );
+ok( array( '2026-07-01 00:00:00' ) === ss_events(), 'orphan: the event stays for the post that is left' );
+sn_schedule_before_delete_post( 901 );
+ok( array() === ss_events(), 'orphan: with no block left there is no event' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

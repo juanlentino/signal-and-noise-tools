@@ -2,13 +2,29 @@
 /**
  * Signal & Noise: the citation inbox's counters.
  *
- * Fixed-window counts, one bucket per sender address and one per source host.
+ * Fixed-window counts, one bucket per sender and one for each source host it names.
  *
  * @package SignalNoiseTools
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+/**
+ * The sender a count belongs to. An IPv4 address is counted as it is. An IPv6
+ * address is counted by its /64 network, which is what one connection is given;
+ * the audit log groups addresses the same way.
+ *
+ * @param string $ip The address a request came from.
+ * @return string
+ */
+function sn_cit_rate_sender( $ip ) {
+	if ( ! filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+		return $ip;
+	}
+	$ip = inet_ntop( inet_pton( $ip ) ); // one spelling: an IPv4 address written as an IPv6 one gets dots.
+	return false === strpos( $ip, '.' ) ? wp_privacy_anonymize_ip( $ip ) : $ip; // core keeps the /64 network of an IPv6 address.
 }
 
 /**
@@ -34,42 +50,54 @@ function sn_cit_rate_cached( $key, $window, $step ) {
 }
 
 /**
- * Count one hit against a fixed-window bucket; false once the bucket is full. A
- * refused hit is given back at once: only an accepted one stays counted.
- * Without a persistent object cache the count is a transient, and its window
- * starts at the bucket's first hit. Later hits do not extend a window, so a
- * sender that waits it out is let back in.
+ * The same number in the options table, for a site without such a cache. One
+ * statement moves the count and hands back the number, so requests that overlap
+ * each get their own here too. The row is named as a transient with its time limit
+ * beside it: core's cleanup of old transients takes both.
+ *
+ * @param string $key    Bucket key.
+ * @param int    $window Window in seconds.
+ * @param int    $step   1 to count a hit, -1 to give one back.
+ * @return int|false The number after a hit; false when the database did not answer.
+ */
+function sn_cit_rate_stored( $key, $window, $step ) {
+	global $wpdb;
+	$now  = time();
+	$key .= '_' . intdiv( $now, $window );
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the count is one statement, and no request may be answered from a cache.
+	if ( $step < 0 ) {
+		return $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = option_value - 1 WHERE option_name = %s AND option_value > 0", "_transient_$key" ) );
+	}
+	$wrote = $wpdb->query( $wpdb->prepare( "INSERT INTO {$wpdb->options} ( option_name, option_value, autoload ) VALUES ( %s, '1', 'off' ) ON DUPLICATE KEY UPDATE option_value = LAST_INSERT_ID( option_value + 1 )", "_transient_$key" ) );
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( 1 !== $wrote ) { // 1: the row is new. 2: it was there, and its new number is the insert id.
+		return $wrote ? (int) $wpdb->insert_id : false;
+	}
+	add_option( "_transient_timeout_$key", $now - $now % $window + $window, '', false );
+	return 1;
+}
+
+/**
+ * Count one hit against a fixed-window bucket. Every hit is counted, the refused
+ * ones too: they do not extend a window, so a sender that waits it out is let back
+ * in. A bucket that counts only what took a place gives the others back.
  *
  * @param string $bucket Bucket name (already hashed or short).
  * @param int    $max    Hits allowed per window.
  * @param int    $window Window in seconds.
- * @return bool True when this hit is within the limit.
+ * @return bool|null Whether this hit is within the limit; null when nothing could count it.
  */
 function sn_cit_rate_hit( $bucket, $max, $window ) {
 	$key  = 'sn_cit_rl_' . md5( $bucket );
 	$mine = sn_cit_rate_cached( $key, $window, 1 );
-	if ( false !== $mine ) {
-		if ( (int) $mine > $max ) {
-			sn_cit_rate_cached( $key, $window, -1 );
-			return false;
-		}
-		return true;
+	if ( false === $mine ) {
+		$mine = sn_cit_rate_stored( $key, $window, 1 );
 	}
-	$now  = time();
-	$hits = get_transient( $key );
-	if ( ! is_array( $hits ) || (int) ( $hits['until'] ?? 0 ) <= $now ) {
-		$hits = array( 'n' => 0, 'until' => $now + $window );
-	}
-	if ( (int) $hits['n'] >= $max ) {
-		return false;
-	}
-	++$hits['n'];
-	set_transient( $key, $hits, max( 1, (int) $hits['until'] - $now ) );
-	return true;
+	return false === $mine ? null : (int) $mine <= $max;
 }
 
 /**
- * Give back one hit that sn_cit_rate_hit() accepted: its claim took no place.
+ * Give back one hit of sn_cit_rate_hit(): its claim took no place.
  *
  * @param string $bucket Bucket name, as it was hit.
  * @param int    $window Window in seconds.
@@ -77,12 +105,7 @@ function sn_cit_rate_hit( $bucket, $max, $window ) {
  */
 function sn_cit_rate_give_back( $bucket, $window ) {
 	$key = 'sn_cit_rl_' . md5( $bucket );
-	if ( false !== sn_cit_rate_cached( $key, $window, -1 ) ) {
-		return;
-	}
-	$hits = get_transient( $key );
-	if ( is_array( $hits ) && (int) ( $hits['n'] ?? 0 ) > 0 ) {
-		--$hits['n'];
-		set_transient( $key, $hits, max( 1, (int) ( $hits['until'] ?? 0 ) - time() ) );
+	if ( false === sn_cit_rate_cached( $key, $window, -1 ) ) {
+		sn_cit_rate_stored( $key, $window, -1 );
 	}
 }
