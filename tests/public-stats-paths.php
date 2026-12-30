@@ -26,6 +26,8 @@ function get_posts( $args ) {
 		&& ( ! isset( $args['meta_key'] ) || array_intersect( (array) ( $args['meta_value'] ?? $p->meta[ $args['meta_key'] ] ?? array() ), $p->meta[ $args['meta_key'] ] ?? array() ) ) );
 	return 'ids' === ( $args['fields'] ?? '' ) ? array_column( $out, 'ID' ) : array_values( $out );
 }
+function get_post_type( $id ) { return $GLOBALS['__site'][ $id ]->type; }
+function sn_note_es_is_unread( int $id ): bool { return 16 === $id; }
 function get_post_meta( $id, $key ) { return $GLOBALS['__site'][ $id ]->meta[ $key ] ?? array(); }
 function get_terms( $args ) { return empty( $args['hide_empty'] ) ? array( 'used', 'unused' ) : array( 'used' ); }
 function get_term_link( $t, $taxonomy = '' ) { return in_array( $t, array( 'used', 'unused' ), true ) ? "https://example.com/notes/tag/$t/" : new stdClass(); } // core's WP_Error for a tag that is not there.
@@ -41,6 +43,7 @@ post( 15, '/notes/unlisted/', 'post', array( '_sn_noindex' => array( '1' ) ) );
 post( 2, '/notes/taken/', 'post' );
 post( 3, '/about/', 'page', array( '_sn_noindex' => array( '' ) ) ); // the box was ticked once, and is not now.
 post( 4, '/sent-to-one/', 'page', array( '_sn_noindex' => array( '1' ), '_wp_old_slug' => array( 'sent-before' ) ) );
+post( 16, '/privacidad/' ); // translated, and nobody has read it.
 post( 14, '/Sent-Too/', 'page', array( '_sn_noindex' => array( '1' ) ) );
 post( 5, '/notes/draft/', 'post', array(), 'draft' );
 post( 6, '/family/', 'page', array(), 'private' );
@@ -97,7 +100,7 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "PASS: $m
 
 echo "The site's own paths\n";
 $real = array_keys( snt_arows_real_paths() ); sort( $real );
-ok( array( '/', '/%e6%97%a5', '/Press-Kit', '/Sent-Too', '/about', '/cv', '/cv/press', '/index', '/notes', '/notes/new-name', '/notes/tag/used', '/notes/tags', '/notes/taken', '/notes/unlisted', '/sent-to-one' ) === $real, 'home, the routes, published posts and pages with no password, and tags in use; no draft, private or protected one: ' . implode( ' ', $real ) );
+ok( array( '/', '/%e6%97%a5', '/Press-Kit', '/Sent-Too', '/about', '/cv', '/cv/press', '/index', '/notes', '/notes/new-name', '/notes/tag/used', '/notes/tags', '/notes/taken', '/notes/unlisted', '/privacidad', '/sent-to-one' ) === $real, 'home, the routes, published posts and pages with no password, and tags in use; no draft, private or protected one: ' . implode( ' ', $real ) );
 ok( 1 === count( $GLOBALS['__queries'] ) && 'ids' !== ( $GLOBALS['__queries'][0]['fields'] ?? '' ), 'one query reads them all: a permalink asks for no post of its own' );
 
 echo "\nThe addresses that count for each\n";
@@ -110,7 +113,7 @@ foreach ( array(
 	ok( $page === ( $own[ $asked ] ?? null ), "$asked counts for $page" );
 }
 ok( '/notes/taken' === $own['/notes/taken'], 'an old address another page has now belongs to that page' );
-foreach ( array( '/notes/sent-away', '/notes/tag/emptied', '/notes/tag/lost', '/sent-to-one', '/sent-too', '/sent-before', '/one', '/gone', '/away', '/x', '/shop', '/their-bio', '/short', '/to-home-id', '/to-theirs', '/loop-1', '/loop-2', '/notes/draft', '/family', '/notes/locked', '/notes/unlisted', '/provenance', '/file', '/notes/tag/unused' ) as $asked ) {
+foreach ( array( '/notes/sent-away', '/notes/tag/emptied', '/notes/tag/lost', '/sent-to-one', '/sent-too', '/sent-before', '/one', '/gone', '/away', '/x', '/shop', '/their-bio', '/short', '/to-home-id', '/to-theirs', '/loop-1', '/loop-2', '/notes/draft', '/family', '/notes/locked', '/notes/unlisted', '/privacidad', '/provenance', '/file', '/notes/tag/unused' ) as $asked ) {
 	ok( ! isset( $own[ $asked ] ), "$asked counts for no page" );
 }
 $codes = array_filter( array_merge( array_keys( $own ), array_values( $own ) ), 'sn_link_code_from_path' );

@@ -43,6 +43,7 @@ eval( implode( "\n", $core ) ); // phpcs:ignore Squiz.PHP.Eval.Discouraged -- co
 // plugin's registrations and removals behave as they do in WordPress.
 $GLOBALS['__h'] = array();
 $GLOBALS['__doing'] = array();
+function __( $s, $d = null ) { return $s; }
 function add_filter( $tag, $cb, $prio = 10, $args = 1 ) { $GLOBALS['__h'][ $tag ][ $prio ][] = array( $cb, $args ); return true; }
 function add_action( $tag, $cb, $prio = 10, $args = 1 ) { return add_filter( $tag, $cb, $prio, $args ); }
 function remove_filter( $tag, $cb, $prio = 10 ) {

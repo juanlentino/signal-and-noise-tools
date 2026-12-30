@@ -14,6 +14,10 @@
  * can (add_theme_support( 'sn-notes-in-spanish' )), so the plugin and the
  * theme can be updated in either order.
  *
+ * The Pages whose words code prints (bilingual-pages.php, kind `coded`) join it
+ * the same way, when the theme says sn-pages-in-spanish: published, with the
+ * English body, which is only a shortcode.
+ *
  * A slug already taken (by any page, or by an entry in the redirect map) is
  * skipped, never overwritten; the skips are kept in the flag option.
  *
@@ -31,8 +35,8 @@ const SN_LANG_SEED_LOCK = 'sn_spanish_pages_seed_lock';
 
 /**
  * Spanish path => [ Spanish title, English page path ('' = the front page),
- * and for a page that is published: its text's file ('' = the theme draws it)
- * and its description ].
+ * and for a page that is published: its text's file ('' = the theme draws it,
+ * '=' = the English page's body) and its description ].
  *
  * @return array<string,array{0:string,1:string,2?:string,3?:string}>
  */
@@ -48,6 +52,11 @@ function sn_lang_seed_map() {
 	);
 	if ( current_theme_supports( 'sn-notes-in-spanish' ) ) {
 		$map['notas'] = array( 'Notas', 'notes', '', 'Notas de trabajo sobre música, IA y la infraestructura que hay detrás. Escribo cuando hay algo que vale la pena contar.' );
+	}
+	foreach ( sn_lang_pages_ready() ? sn_lang_pages() : array() as $english => $page ) {
+		if ( 'coded' === $page['kind'] ) {
+			$map[ $page['path'] ] = array( $page['title'], $english, '=', $page['description'] );
+		}
 	}
 	return $map;
 }
@@ -72,15 +81,20 @@ function sn_lang_seed_row( $path, $spec, $en ) {
 		'meta_input'   => array( SN_LANG_PAIR_META => $en ),
 	);
 	if ( basename( $path ) !== $path ) {
-		$row['post_parent'] = (int) ( get_page_by_path( dirname( $path ) )->ID ?? 0 );
-		if ( $row['post_parent'] < 1 ) {
-			return 'no parent page';
-		}
+		$row['post_parent'] = sn_lang_parent_page( $path ); // sn_lang_address_refusal() saw it.
 	}
 	if ( empty( $spec[3] ) ) {
 		return $row;
 	}
-	$body = '' === $spec[2] ? '' : trim( (string) file_get_contents( __DIR__ . '/seed-content/' . $spec[2] ) );
+	$coded = '=' === $spec[2];
+	if ( $coded && ! sn_post_text_is_public( get_post( $en ) ) ) {
+		return 'English page is not public';
+	}
+	if ( $coded && 'coded' !== sn_lang_page_kind( $en ) ) {
+		return 'the engine translates it';
+	}
+	$body = $coded ? (string) get_post_field( 'post_content', $en ) : ( '' === $spec[2] ? '' : trim( (string) file_get_contents( __DIR__ . '/seed-content/' . $spec[2] ) ) );
+	$body = $coded && sn_lang_has_own_text( $body ) ? '' : $body;
 	if ( false !== strpos( $body, '[contact_form]' ) ) {
 		if ( ! preg_match( '/\[allterrain_form [^\]]*\]/', (string) get_post_field( 'post_content', $en ), $form ) ) {
 			return 'no form on the English page';
@@ -92,8 +106,11 @@ function sn_lang_seed_row( $path, $spec, $en ) {
 	$row['post_excerpt'] = $spec[3];
 	$row['meta_input']['_sn_meta_description'] = $spec[3];
 	$template = (string) get_post_meta( $en, '_wp_page_template', true );
-	if ( '' !== $template ) {
+	if ( '' !== $template && ( ! $coded || 'page-' . basename( $spec[1] ) !== $template ) ) { // That one is the English slug's own; bilingual-render.php puts it second.
 		$row['meta_input']['_wp_page_template'] = $template;
+	}
+	if ( $coded && get_post_meta( $en, '_sn_noindex', true ) ) {
+		$row['meta_input']['_sn_noindex'] = '1';
 	}
 	return $row + array( 'comment_status' => 'closed', 'ping_status' => 'closed' );
 }
@@ -124,6 +141,7 @@ function sn_lang_seed_pages() {
 	$prev = is_array( $prev ) ? $prev : array();
 	$done = array_keys( (array) ( $prev['created'] ?? array() ) + (array) ( $prev['skipped'] ?? array() ) );
 	$todo = array_diff( array_keys( sn_lang_seed_map() ), $done );
+	$todo = array_filter( $todo, static fn( $path ) => false === strpos( $path, '/' ) || in_array( dirname( $path ), $todo, true ) || sn_lang_parent_page( $path ) ); // A child waits for its parent, and writes nothing meanwhile.
 	if ( ! $todo || ! current_user_can( 'publish_pages' ) ) {
 		return;
 	}
@@ -150,16 +168,11 @@ function sn_lang_seed_pages() {
 			$result['skipped'][ $slug ] = 'no English page';
 			continue;
 		}
-		$taken = get_page_by_path( $slug, OBJECT, array( 'page', 'post' ) );
-		if ( $taken ) {
-			$result['skipped'][ $slug ] = (int) get_post_meta( $taken->ID, SN_LANG_PAIR_META, true ) === $en ? 'already paired' : 'slug taken';
-			continue;
+		$why = sn_lang_address_refusal( $slug, $en );
+		if ( 'no parent page' === $why ) {
+			continue; // Not written down: the next admin page asks again.
 		}
-		if ( sn_redirect_target( '/' . $slug ) ) {
-			$result['skipped'][ $slug ] = 'redirect exists';
-			continue;
-		}
-		$row = sn_lang_seed_row( $slug, $spec, $en );
+		$row = '' === $why ? sn_lang_seed_row( $slug, $spec, $en ) : $why;
 		if ( is_string( $row ) ) {
 			$result['skipped'][ $slug ] = $row;
 			continue;
@@ -174,6 +187,6 @@ function sn_lang_seed_pages() {
 	if ( in_array( 'contacto', $todo, true ) && isset( $result['created']['contacto'] ) ) {
 		sn_lang_seed_availability();
 	}
-	update_option( SN_LANG_SEED_OPT, $result + array( 'at' => time() ), false );
+	update_option( SN_LANG_SEED_OPT, $result + array( 'at' => time() ) + $prev, false );
 	delete_option( SN_LANG_SEED_LOCK );
 }

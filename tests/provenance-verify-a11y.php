@@ -13,6 +13,7 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "PASS: $m
 $src = (string) file_get_contents( __DIR__ . '/../inc/provenance-verify.php' );
 $css = (string) file_get_contents( __DIR__ . '/../assets/css/prov-verify.css' );
 $html = substr( $src, (int) strpos( $src, '<!DOCTYPE html>' ) );
+$html = (string) preg_replace( "/<\?php esc_(?:html|attr)_e\( '([^']+)', 'signal-and-noise-tools' \); \?>/", '$1', $html ); // each sentence as the English page says it.
 echo "/verify: language, skip link, tab semantics\n";
 
 ok( false === strpos( $html, '<html lang="en">' ) && false !== strpos( $html, 'language_attributes()' ), 'the language comes from the site (en-US there), not a hard-coded "en"' );

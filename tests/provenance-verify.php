@@ -88,6 +88,18 @@ if ( ! function_exists( 'esc_url' ) ) {
 	function esc_url( $u ) {
 		return htmlspecialchars( (string) $u, ENT_QUOTES ); }
 }
+if ( ! function_exists( 'esc_html_e' ) ) {
+	function esc_html_e( $t, $d = '' ) {
+		echo esc_html( $t ); }
+}
+if ( ! function_exists( 'esc_attr_e' ) ) {
+	function esc_attr_e( $t, $d = '' ) {
+		echo esc_attr( $t ); }
+}
+if ( ! function_exists( 'esc_html__' ) ) {
+	function esc_html__( $t, $d = '' ) {
+		return esc_html( $t ); }
+}
 if ( ! function_exists( 'number_format_i18n' ) ) {
 	function number_format_i18n( $n, $decimals = 0 ) {
 		return number_format( (float) $n, (int) $decimals ); }

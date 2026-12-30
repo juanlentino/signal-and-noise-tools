@@ -12,8 +12,8 @@
  * Now each of them asks sn_post_is_indexable(). A singular is indexable when
  * it is a published post or page, has no password, is not `_sn_noindex`, has
  * no canonical pointing elsewhere (`_sn_canonical_url`), and its path is not
- * one the plugin itself serves as noindex. A note in Spanish must also be read
- * by the owner first (inc/note-es.php).
+ * one the plugin itself serves as noindex. A note in Spanish, and a Page that
+ * was translated, must also be read by the owner first (inc/note-es-seo.php).
  *
  * @package SignalNoiseTools
  */
@@ -27,6 +27,9 @@ require_once __DIR__ . '/path-join-key.php';
 /** The path the provenance verifier serves (inc/provenance-verify.php reads it too). */
 const SN_PROV_VERIFY_PATH = '/verify';
 
+/** The same in Spanish. */
+const SN_PROV_VERIFY_PATH_ES = '/verificar';
+
 /** The types that can be indexed; the sitemap and IndexNow read this list too. */
 const SN_INDEXABLE_TYPES = array( 'post', 'page', 'sn_note_es' );
 
@@ -37,7 +40,7 @@ const SN_INDEXABLE_TYPES = array( 'post', 'page', 'sn_note_es' );
  * @return string[]
  */
 function sn_noindex_route_paths() {
-	return array( SN_PROV_VERIFY_PATH );
+	return array( SN_PROV_VERIFY_PATH, SN_PROV_VERIFY_PATH_ES );
 }
 
 /**
@@ -72,7 +75,7 @@ function sn_post_is_indexable( $post ) {
 		'type'      => $type,
 		'status'    => (string) ( $post->post_status ?? '' ),
 		'password'  => (string) ( $post->post_password ?? '' ),
-		'noindex'   => 'sn_note_es' === $type && ! sn_note_es_is_read( $id ) ? '1' : (string) get_post_meta( $id, '_sn_noindex', true ),
+		'noindex'   => function_exists( 'sn_note_es_is_unread' ) && sn_note_es_is_unread( $id ) ? '1' : (string) get_post_meta( $id, '_sn_noindex', true ),
 		'canonical' => (string) get_post_meta( $id, '_sn_canonical_url', true ),
 		'path'      => (string) get_permalink( $post ),
 	) );

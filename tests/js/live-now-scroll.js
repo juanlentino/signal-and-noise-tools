@@ -44,5 +44,5 @@ if ( pub ) {
 require( path.join( __dirname, '../../assets/live-now.js' ) );
 setTimeout( () => process.stdout.write( JSON.stringify( list.children.map( ( li ) => {
 	const d = li.children.find( ( c ) => /sn-live-admin__depth/.test( c.className ) );
-	return { text: li.children.map( ( c ) => c.textContent ).join( '|' ) || li.textContent, depth: d ? d.textContent : null, lang: ( li.children[ 0 ] || {} ).lang || null };
+	return { text: li.children.map( ( c ) => c.textContent ).join( '|' ) || li.textContent, depth: d ? d.textContent : null, lang: li.children[ 0 ] ? li.children[ 0 ].getAttribute( 'lang' ) : null };
 } ) ) ), 20 );

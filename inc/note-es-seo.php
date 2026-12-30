@@ -1,10 +1,11 @@
 <?php
 /**
  * Signal & Noise Tools: what search engines, feeds and core's REST search are
- * told about a Spanish note. Until the owner marks it as read it asks to stay
- * out of the index, and neither it nor its English note names the other in
- * hreflang. The Article, the title and Open Graph are built where every note's
- * are (inc/seo-*.php).
+ * told about a Spanish note, and about a Spanish Page that the engine
+ * translated. Until the owner marks it as read it asks to stay out of the
+ * index, and neither it nor its English original names the other in hreflang.
+ * The Article, the title and Open Graph are built where every note's are
+ * (inc/seo-*.php).
  *
  * Loaded by inc/note-es.php.
  *
@@ -14,6 +15,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/indexable.php'; // The one rule of what search engines may list.
 
 /**
  * Has the owner marked this Spanish note as read?
@@ -25,14 +28,32 @@ function sn_note_es_is_read( int $es_id ): bool {
 	return '1' === (string) get_post_meta( $es_id, SN_NOTE_ES_READ_META, true );
 }
 
+/** Is it a Spanish note, or a Page that the engine wrote? */
+function sn_note_es_is_ours( int $es_id ): bool {
+	return SN_NOTE_ES_TYPE === get_post_type( $es_id ) || ( 'page' === get_post_type( $es_id ) && sn_lang_page_is_made( $es_id ) );
+}
+
 /**
- * Is this the page of a Spanish note not yet read? The meta tag and the header
- * below both ask here, so they always agree.
+ * Does this wait for the owner to read it? A Spanish note, or a Spanish Page
+ * that the engine translated, without the mark. A Page the owner wrote and one
+ * whose words are in the code never wait. Every public list asks here, with
+ * any theme.
+ *
+ * @param int $id Post id.
+ * @return bool
+ */
+function sn_note_es_is_unread( int $id ): bool {
+	return sn_note_es_is_ours( $id ) && ! sn_note_es_is_read( $id );
+}
+
+/**
+ * Is this the page of one of those? The meta tag and the header below both ask
+ * here, so they always agree.
  *
  * @return bool
  */
 function sn_note_es_is_unread_page(): bool {
-	return is_singular( SN_NOTE_ES_TYPE ) && ! sn_note_es_is_read( get_queried_object_id() );
+	return is_singular( array( SN_NOTE_ES_TYPE, 'page' ) ) && sn_note_es_is_unread( get_queried_object_id() );
 }
 
 /**
@@ -63,30 +84,35 @@ function sn_note_es_robots_header( $headers ) {
 add_filter( 'wp_headers', 'sn_note_es_robots_header' );
 
 /**
- * sn_lang_hreflang_pair: no pair while its Spanish note is not read. The
+ * sn_lang_hreflang_pair: no pair while its Spanish side is not read or either
+ * side stays out of search, nor for a tag with few notes read in Spanish. The
  * switch asks sn_lang_pair_urls() and does not wait.
  *
  * @param array $pair Both addresses, or [].
  * @return array
  */
 function sn_note_es_hreflang_pair( $pair ) {
-	if ( ! $pair ) {
+	if ( $pair && is_tag() ) {
+		return ! is_paged() && sn_lang_tag_is_ready( get_queried_object() ) ? $pair : array();
+	}
+	if ( ! $pair || ! is_singular() ) {
 		return $pair;
 	}
-	$id = get_queried_object_id();
-	$es = SN_NOTE_ES_TYPE === get_post_type( $id ) ? $id : sn_note_es_for( $id );
-	return $es && ! sn_note_es_is_read( $es ) ? array() : $pair;
+	$id    = get_queried_object_id();
+	$en    = sn_lang_en_counterpart( $id );
+	$other = $en ? $en : sn_note_es_any( $id );
+	return sn_post_is_indexable( $id ) && sn_post_is_indexable( $other ) ? $pair : array();
 }
 add_filter( 'sn_lang_hreflang_pair', 'sn_note_es_hreflang_pair' );
 
 /**
- * pre_get_posts: a feed address that names the type gets an empty feed. The
- * site's feeds carry the English notes.
+ * pre_get_posts: a feed address that names the type gets an empty feed, but for
+ * /notas/feed/ (bilingual-feed.php). The site's feeds carry the English notes.
  *
  * @param WP_Query $query The query.
  */
 function sn_note_es_no_feed( $query ) {
-	if ( $query->is_feed() && in_array( SN_NOTE_ES_TYPE, (array) $query->get( 'post_type' ), true ) ) {
+	if ( $query->is_feed() && ! sn_lang_is_feed() && in_array( SN_NOTE_ES_TYPE, (array) $query->get( 'post_type' ), true ) ) {
 		$query->set( 'post__in', array( 0 ) );
 	}
 }

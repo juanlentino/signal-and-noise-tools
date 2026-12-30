@@ -16,7 +16,7 @@ wp_set_current_user( 1 );
 $tick = static function () { new_request(); wp_set_current_user( 0 ); sn_note_es_tick(); new_request(); wp_set_current_user( 1 ); };
 $text = (string) file_get_contents( __DIR__ . '/fixtures/note-es/note.html' )
 	. "\n\n<!-- wp:image {\"id\":7} -->\n<figure class=\"wp-block-image\"><img src=\"https://example.test/a.png\" alt=\"A boat\" class=\"wp-image-7\"/></figure>\n<!-- /wp:image -->"
-	. "\n\n<!-- wp:signal-noise/scheduled {\"scheduleId\":\"abc\",\"from\":\"2027-01-01T00:00:00\"} -->\n<!-- wp:paragraph -->\n<p>Write &lt;b&gt;boat&lt;/b&gt; for a boat.</p>\n<!-- /wp:paragraph -->\n<!-- /wp:signal-noise/scheduled -->";
+	. "\n\n<!-- wp:signal-noise/scheduled {\"scheduleId\":\"abc\",\"until\":\"2099-01-01T00:00:00\"} -->\n<!-- wp:paragraph -->\n<p>Write &lt;b&gt;boat&lt;/b&gt; for a boat.</p>\n<!-- /wp:paragraph -->\n<!-- /wp:signal-noise/scheduled -->";
 $make = static function ( $slug ) use ( $text, $tick ) {
 	$en = wp_insert_post( wp_slash( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Tides', 'post_name' => $slug, 'post_content' => $text, 'post_date' => '2026-01-01 10:00:00', 'post_date_gmt' => '2026-01-01 10:00:00' ) ) );
 	sn_note_es_queue_note( $en ); $tick();
@@ -34,7 +34,7 @@ $edits = array(
 	'the place of a label'             => array( 'x="350" y="40"', 'x="300" y="52"' ),
 	'a line of a drawing'              => array( 'x2="5" y2="5"', 'x2="8" y2="5"' ),
 	'another picture'                  => array( 'https://example.test/a.png', 'https://example.test/b.png' ),
-	'a setting of a block'             => array( '"from":"2027-01-01T00:00:00"', '"from":"2027-06-01T00:00:00"' ),
+	'a setting of a block'             => array( '"until":"2099-01-01T00:00:00"', '"until":"2099-06-01T00:00:00"' ),
 	'a class'                          => array( 'has-fixed-layout', 'is-wide' ),
 	'a sign that becomes a tag'        => array( '&lt;b&gt;boat&lt;/b&gt;', '<b>boat</b>', '<b>boato</b>' ),
 );
@@ -65,4 +65,8 @@ foreach ( $ways as $label => $way ) {
 	$changed = $edit( $es, $way[0], $way[1] ) && $edit( $en, $way[0], $way[1] );
 	ok( $changed && ! sn_note_es_hand_edited( $es ) && 'done' === sn_note_es_state( $en )['state'], "saved another way, $label: no change on either side" );
 }
+
+// A site that updates may not take each of its notes as changed.
+$pin = wp_insert_post( wp_slash( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'Tides & boats', 'post_name' => 'pin', 'post_excerpt' => 'Short.', 'post_content' => (string) file_get_contents( __DIR__ . '/fixtures/note-es/note.html' ), 'post_date' => '2026-01-01 10:00:00', 'post_date_gmt' => '2026-01-01 10:00:00', 'meta_input' => array( '_sn_seo_title' => 'Tides', '_sn_meta_description' => 'About tides.' ) ) ) );
+ok( 'b79cba4dc79c4fefca5f7307c29a6dbcbe318c0477c396eb4f168deca9b72dae' === sn_note_es_hash( $pin ), 'the mark of a note is the one that earlier versions stored' );
 done();

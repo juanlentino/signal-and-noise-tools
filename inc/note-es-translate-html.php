@@ -11,6 +11,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/** In a Custom HTML block the text of these is not translated: it is code, or what a machine printed. */
+const SN_NOTE_ES_VERBATIM = array( 'pre', 'code', 'kbd', 'samp' );
+
 /**
  * Is there a letter or a number in this HTML?
  *
@@ -80,6 +83,7 @@ function sn_note_es_walk_html( $html, $name, callable $each ) {
 	$value    = '';
 	$depth    = 0;
 	$quiet    = '';  // A style or script element.
+	$code     = array();  // The open SN_NOTE_ES_VERBATIM elements: true for the one that says lang="en".
 	foreach ( wp_html_split( $html ) as $k => $token ) {
 		$tag = $k % 2 && preg_match( '~^</?([a-z][a-z0-9:-]*)~i', $token, $m ) ? strtolower( $m[1] ) : '';
 		if ( '' !== $inside ) {
@@ -94,7 +98,11 @@ function sn_note_es_walk_html( $html, $name, callable $each ) {
 		}
 		if ( $k % 2 ) {
 			$quiet = in_array( $tag, array( 'style', 'script' ), true ) && '/' !== $token[1] ? $tag : ( $tag === $quiet ? '' : $quiet );
-			$out  .= sn_note_es_tag_text( $token, $name, $each );
+			$token = sn_note_es_tag_text( $token, $name, $each );
+			if ( $free && in_array( $tag, SN_NOTE_ES_VERBATIM, true ) ) {
+				$token = sn_note_es_verbatim_tag( $token, $code );
+			}
+			$out .= $token;
 			if ( sn_note_es_opens( $token, $tag, $elements ) ) {
 				list( $inside, $value, $depth ) = array( $tag, '', 1 );
 			}
@@ -103,9 +111,36 @@ function sn_note_es_walk_html( $html, $name, callable $each ) {
 		if ( ! $quiet && ! $free && sn_note_es_has_words( $token ) && ! preg_match( '~^\s*https?://\S+\s*$~', $token ) ) {
 			throw new DomainException( '' === $name ? 'text outside a block' : $name ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught in sn_note_es_rewrite().
 		}
-		$out .= $free && ! $quiet ? sn_note_es_trimmed( $token, 'plain', $each ) : $token;
+		if ( $code && ! in_array( true, $code, true ) && sn_note_es_has_words( $token ) ) {
+			$token = '<span lang="en">' . $token . '</span>'; // Its element has a label in Spanish, so the language goes on the text.
+		}
+		$out .= $free && ! $quiet && ! $code ? sn_note_es_trimmed( $token, 'plain', $each ) : $token;
 	}
 	return $out;
+}
+
+/**
+ * A tag of code in a Custom HTML block: the text inside stays in English and
+ * says so, unless an element around it already does. One with a name, which is
+ * in Spanish, leaves that to what it holds.
+ *
+ * @param string $token The tag.
+ * @param bool[] $code  The open ones; this one is added or taken off.
+ * @return string
+ */
+function sn_note_es_verbatim_tag( $token, array &$code ) {
+	if ( '/' === $token[1] ) {
+		array_pop( $code );
+		return $token;
+	}
+	$tag = new WP_HTML_Tag_Processor( $token );
+	$tag->next_tag();
+	$marks  = ! in_array( true, $code, true ) && ! preg_match( SN_NOTE_ES_SPOKEN, $token ) && null === $tag->get_attribute( 'aria-labelledby' );
+	$code[] = $marks || null !== $tag->get_attribute( 'lang' );
+	if ( $marks && null === $tag->get_attribute( 'lang' ) ) {
+		$tag->set_attribute( 'lang', 'en' );
+	}
+	return $tag->get_updated_html();
 }
 
 /** A rich value, in pieces when a block sits inside it (a list in a list item). */

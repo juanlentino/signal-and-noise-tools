@@ -147,6 +147,6 @@ add_shortcode( 'sn_reading_time', function( $atts ) {
 	}
 
 	$minutes = sn_get_reading_time( $post );
-	$format  = (string) apply_filters( 'sn_reading_time_format', '{minutes} min read', $post, $minutes );
+	$format  = (string) apply_filters( 'sn_reading_time_format', __( '{minutes} min read', 'signal-and-noise-tools' ), $post, $minutes );
 	return esc_html( str_replace( '{minutes}', (string) $minutes, $format ) );
 } );

@@ -213,15 +213,15 @@ function sn_indexnow_urls_for_post( $post_or_id, $type = 'post' ) {
 }
 
 /**
- * Is a change to this post IndexNow's business? A note in Spanish is only once
- * the owner has read it.
+ * Is a change to this post IndexNow's business? A note in Spanish, or a Page
+ * that was translated, is only once the owner has read it.
  *
  * @param WP_Post|object $post
  * @return bool
  */
 function sn_indexnow_covers( $post ) {
 	return in_array( $post->post_type, SN_INDEXABLE_TYPES, true )
-		&& ( 'sn_note_es' !== $post->post_type || sn_note_es_is_read( (int) $post->ID ) );
+		&& ! ( function_exists( 'sn_note_es_is_unread' ) && sn_note_es_is_unread( (int) $post->ID ) );
 }
 
 /**

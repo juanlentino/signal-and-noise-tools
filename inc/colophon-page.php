@@ -42,6 +42,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/spanish-text.php'; // sn_lang_in_english().
+
 /**
  * The colophon rows: slug => [label, plain text]. One source for every place
  * that states these facts: the page renders them with links on the phrases
@@ -119,7 +121,7 @@ function sn_colophon_groups() {
  */
 function sn_colophon_plain_facts() {
 	$out = array();
-	foreach ( sn_colophon_items() as $slug => $item ) {
+	foreach ( sn_lang_in_english( 'sn_colophon_items' ) as $slug => $item ) { // one file for the site, in English.
 		$out[ (string) ( $item[0] ?? $slug ) ] = sn_colophon_strip( (string) ( $item[1] ?? '' ) );
 	}
 	return $out;
@@ -186,7 +188,8 @@ function sn_colophon_maturity_url() {
 /**
  * Which phrases in each row are links: slug => list of [phrase, url,
  * external, hidden suffix]. A link whose url is '' renders as plain text,
- * never a dead link.
+ * never a dead link. A phrase is translated like its row, which must hold it
+ * word for word; a name is itself in both.
  *
  * @return array<string,array<int,array{0:string,1:string,2:bool,3:string}>>
  */
@@ -199,11 +202,11 @@ function sn_colophon_links() {
 	$workflow_url = $wf_page && 'publish' === ( $wf_page->post_status ?? '' ) ? (string) get_permalink( $wf_page ) : '';
 	return array(
 		'tooling' => array( array( 'Signal & Noise Tools', $urls['plugin_repo'], true, '' ) ),
-		'records' => array( array( 'Verify a Note', home_url( '/verify' ), false, '' ) ),
-		'trust'   => array( array( 'maturity index', sn_colophon_maturity_url(), false, '' ) ),
+		'records' => array( array( __( 'Verify a Note', 'signal-and-noise-tools' ), home_url( '/verify' ), false, '' ) ),
+		'trust'   => array( array( __( 'maturity index', 'signal-and-noise-tools' ), sn_colophon_maturity_url(), false, '' ) ),
 		// Screen-reader-only context for link lists. A suffix, never an aria-label:
 		// the accessible name must start with the visible words (WCAG 2.5.3).
-		'ai'      => array( array( 'pair programmer', $workflow_url, false, __( ': how I work with AI', 'signal-and-noise-tools' ) ) ),
+		'ai'      => array( array( __( 'pair programmer', 'signal-and-noise-tools' ), $workflow_url, false, __( ': how I work with AI', 'signal-and-noise-tools' ) ) ),
 		// Owner 2026-10-06: credit the OpenStation maintainer who contributed
 		// to the plugin's OpenStation integration (#751; the folder it built was
 		// retired by OpenStation 1.1.6, so the credit names the integration, not
@@ -335,10 +338,10 @@ add_shortcode( 'sn_colophon', 'sn_colophon_shortcode' );
 function sn_colophon_versions_html( $urls ) {
 	$stamp = array();
 	if ( '' !== (string) ( $urls['theme_changelog'] ?? '' ) ) {
-		$stamp[] = sn_colophon_version_link( 'Theme changelog', $urls['theme_changelog'] );
+		$stamp[] = sn_colophon_version_link( __( 'Theme changelog', 'signal-and-noise-tools' ), $urls['theme_changelog'] );
 	}
 	if ( '' !== (string) ( $urls['plugin_changelog'] ?? '' ) ) {
-		$stamp[] = sn_colophon_version_link( 'plugin changelog', $urls['plugin_changelog'] );
+		$stamp[] = sn_colophon_version_link( __( 'plugin changelog', 'signal-and-noise-tools' ), $urls['plugin_changelog'] );
 	}
 	return array() !== $stamp ? '<p class="sn-colophon-versions">' . implode( ' · ', $stamp ) . '</p>' : '';
 }

@@ -54,14 +54,19 @@ function sn_note_es_look_again( int $en_id ): int {
 /**
  * Notes in one state, in the order they are taken: those tried least first,
  * then the published ones from the newest, then the scheduled ones from the
- * next to publish.
+ * next to publish, then the Pages, in the order of the map, while the theme can
+ * show them.
  *
  * @param string $state State.
  * @return int[]
  */
 function sn_note_es_ids( string $state ): array {
-	$posts = array_filter( get_posts( array( 'post_type' => 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true, 'meta_key' => SN_NOTE_ES_STATE, 'meta_value' => $state ) ), 'sn_note_es_translatable' ); // phpcs:ignore WordPress.DB.SlowDBQuery -- admin and cron only, about a hundred notes.
-	$place = static function ( $p ) {
+	$pages = sn_lang_pages_ready() ? array_flip( sn_note_es_pages() ) : array();
+	$posts = array_filter( get_posts( array( 'post_type' => $pages ? array( 'post', 'page' ) : 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true, 'meta_key' => SN_NOTE_ES_STATE, 'meta_value' => $state ) ), 'sn_note_es_translatable' ); // phpcs:ignore WordPress.DB.SlowDBQuery -- admin and cron only, about a hundred notes.
+	$place = static function ( $p ) use ( $pages ) {
+		if ( isset( $pages[ $p->ID ] ) ) {
+			return array( sn_note_es_state( $p->ID )['tries'], 2, $pages[ $p->ID ] );
+		}
 		$date = (int) strtotime( $p->post_date_gmt );
 		return array( sn_note_es_state( $p->ID )['tries'], (int) ( 'future' === $p->post_status ), 'future' === $p->post_status ? $date : -$date );
 	};
@@ -69,20 +74,48 @@ function sn_note_es_ids( string $state ): array {
 	return array_map( static fn( $p ) => (int) $p->ID, $posts );
 }
 
+/** Why a Page with no Spanish one waits for its parent, or null when it does not. */
+function sn_note_es_no_parent( int $en_id ): ?WP_Error {
+	$why = sn_note_es_any( $en_id ) ? null : sn_note_es_no_place( get_post( $en_id ) );
+	return $why && 'sn_note_es_parent' === $why->get_error_code() ? $why : null;
+}
+
+/**
+ * Is it in the queue below a parent that no pass is about to make: one that
+ * failed, one in the Trash, or one the owner writes? It keeps its place, and is
+ * work again once that parent is there or in the queue.
+ */
+function sn_note_es_is_held( int $en_id ): bool {
+	if ( 'queued' !== sn_note_es_state( $en_id )['state'] || ! sn_note_es_no_parent( $en_id ) ) {
+		return false;
+	}
+	$parent = (int) get_post( $en_id )->post_parent;
+	return ! sn_note_es_translatable( get_post( $parent ) ) || ! in_array( sn_note_es_state( $parent )['state'], array( 'queued', 'working' ), true );
+}
+
 /**
  * Notes a Start would take: with no Spanish note, waiting, or failed. A
- * Spanish note that a person moved to the Trash is not made again.
+ * Spanish note that a person moved to the Trash is not made again. A Page that
+ * is held goes with its parent, or not at all.
  *
+ * @param string $type 'post', or 'page' for the Pages.
  * @return int[]
  */
-function sn_note_es_pending(): array {
+function sn_note_es_pending( string $type = 'post' ): array {
+	if ( 'page' === $type && ! sn_lang_pages_ready() ) {
+		return array();
+	}
 	$trashed = array();
-	foreach ( get_posts( array( 'post_type' => SN_NOTE_ES_TYPE, 'post_status' => 'trash', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) ) as $id ) {
+	foreach ( get_posts( array( 'post_type' => 'page' === $type ? 'page' : SN_NOTE_ES_TYPE, 'post_status' => 'trash', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true ) ) as $id ) {
 		$trashed[ (int) get_post_meta( $id, SN_LANG_PAIR_META, true ) ] = true;
 	}
 	$out = array();
-	foreach ( get_posts( array( 'post_type' => 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true ) ) as $post ) {
+	$posts = 'page' === $type ? array_map( 'get_post', sn_note_es_pages() ) : get_posts( array( 'post_type' => 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true ) );
+	foreach ( $posts as $post ) {
 		$waits = in_array( sn_note_es_state( $post->ID )['state'], array( 'queued', 'working', 'failed' ), true );
+		if ( sn_note_es_is_held( $post->ID ) && ! in_array( (int) $post->post_parent, $out, true ) ) {
+			continue;
+		}
 		if ( sn_note_es_translatable( $post ) && ( $waits || ( ! sn_note_es_any( $post->ID ) && ! isset( $trashed[ $post->ID ] ) ) ) ) {
 			$out[] = (int) $post->ID;
 		}

@@ -17,14 +17,16 @@ function sn_note_es_facts(): array { return $GLOBALS['__facts']; }
 function sn_note_es_ready() { return true; }
 const SN_NOTE_ES_TYPE = 'sn_note_es';
 $src = (string) file_get_contents( SNT_PATH . 'inc/note-es-translate-facts.php' );
-foreach ( array( 'sn_note_es_limit_stops_it', 'sn_note_es_status_line', 'sn_note_es_buttons' ) as $fn ) {
+foreach ( array( 'sn_note_es_sum', 'sn_note_es_how_many', 'sn_note_es_failed', 'sn_note_es_limit_stops_it', 'sn_note_es_status_line', 'sn_note_es_buttons' ) as $fn ) {
 	preg_match( '~^function ' . $fn . '\(.*?^}~ms', $src, $m );
 	eval( $m[0] );
 }
 if ( ! function_exists( '_n' ) ) { function _n( $a, $b, $n, $d = null ) { return 1 === (int) $n ? $a : $b; } }
+if ( ! function_exists( 'wp_sprintf_l' ) ) { function wp_sprintf_l( $p, $list ) { return implode( ' and ', $list ); } } // Two at most here.
 if ( ! function_exists( 'wp_date' ) ) { function wp_date( $f, $t = null ) { return gmdate( $f, $t ?? time() ); } }
 require SNT_PATH . 'inc/admin-render-sections.php';
 require SNT_PATH . 'inc/note-es-admin-card.php';
+function sn_note_es_pages_url() { return admin_url( 'edit.php?post_type=page&sn_es_made=1' ); } // inc/note-es-admin-pages.php.
 require SNT_PATH . 'apps/sn-dashboard/parts/leaves/content-spanish.php';
 
 $base = array( 'total' => 91, 'translated' => 40, 'waiting' => 7, 'read' => 12, 'stale' => 2, 'failed' => array(), 'queued' => 0, 'pending' => 0, 'estimate' => 0.0, 'spend' => 3.456, 'month' => 0.0, 'limit' => 0.0, 'ready' => true, 'queue' => array( 'state' => 'on', 'reason' => '', 'resume_at' => 0 ) );
@@ -59,5 +61,17 @@ $h = $both( array( 'pending' => 3, 'failed' => array( $one ) ) );
 ok( $each( $h, static fn( $t ) => str_contains( $t, '1 note could not be translated.' ) && str_contains( $t, 'Translate 3 notes' ) ), 'a failed one among others: how many failed, and a button that counts them all' );
 $h = $both( array( 'pending' => 2 ) );
 ok( $each( $h, static fn( $t ) => str_contains( $t, '2 notes have no Spanish version.' ) && ! str_contains( $t, 'Up to date' ) && str_contains( $t, 'Translate 2 notes' ) ), 'notes without a Spanish one: it says so beside the button' );
+
+$pages = static fn( array $rows, array $more = array() ) => array( 'pages' => $more + array( 'total' => count( $rows ), 'queued' => 0, 'pending' => 0, 'estimate' => 0.0, 'failed' => array(), 'rows' => $rows ) );
+$h = $both( $pages( array() ) );
+ok( $each( $h, static fn( $t ) => ! str_contains( $t, 'Pages in Spanish' ) ), 'no Page yet: no word about them on either' );
+$h = $both( $pages( array( array( 'id' => 7, 'title' => 'Access <i>x</i>', 'url' => 'https://x.test/accesibilidad/', 'state' => 'Up to date', 'read' => true ), array( 'id' => 8, 'title' => 'Now', 'url' => '', 'state' => 'Failed: slug <i>x</i> taken', 'read' => false ) ), array( 'pending' => 1, 'estimate' => 2.0 ) ) );
+ok( $each( $h, static fn( $t ) => str_contains( $t, 'Pages in Spanish' ) && str_contains( $t, 'https://x.test/accesibilidad/' ) && str_contains( $t, '/accesibilidad/<' ) && str_contains( $t, 'Up to date' ) && str_contains( $t, 'slug' ) && str_contains( $t, 'edit.php?post_type=page&sn_es_made=1' ) ), 'both: each Page with its address, where it stands, and the way to their list' );
+ok( ! str_contains( $h['classic'], '<i>x</i>' ) && ! str_contains( $h['kit'], '<i>x</i>' ), 'escaped on both' );
+$h2 = $both( array( 'texts' => array( 'queued' => 0, 'pending' => 1, 'estimate' => 0.1, 'failed' => array( array( 'id' => 0, 'title' => 'A <i>line</i>', 'reason' => 'Cut', 'at' => 1767225600 ) ) ) ) );
+ok( $each( $h2, static fn( $t ) => str_contains( $t, '1 sentence could not be translated.' ) && str_contains( $t, 'Try 1 sentence again' ) && str_contains( $t, 'Cut' ) && ! str_contains( $t, 'post=0' ) ) && ! str_contains( $h2['classic'] . $h2['kit'], '<i>line</i>' ), 'a sentence that failed: its words and the reason, with no editor to go to' );
+$texts = static fn( array $more ) => $more + array( 'texts' => array( 'queued' => 4, 'pending' => 4, 'estimate' => 0.1, 'failed' => array() ) );
+ok( $each( $both( $texts( array() ) ), static fn( $t ) => str_contains( $t, 'Running. 4 sentences are waiting.' ) ) && $each( $both( $texts( array( 'queued' => 2 ) ) ), static fn( $t ) => str_contains( $t, 'Running. 2 notes and 4 sentences are waiting, about one every five minutes.' ) ), 'the pace is that of the notes and the pages: the sentences go together' );
+ok( $each( $h, static fn( $t ) => str_contains( $t, 'Translate 1 page' ) && str_contains( $t, 'about $2' ) ), 'and only Pages left: the button and the cost are theirs' );
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail ? 1 : 0 );

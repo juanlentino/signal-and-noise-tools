@@ -91,7 +91,7 @@ ok( array( 'page-music.php', 'page.php' ) === sn_lang_page_template_hierarchy( a
 // The English fallback runs through core's own render callback and hook API: tests/bilingual-fallback-on-core.php.
 
 echo "\nGroup: seed map\n";
-function current_theme_supports( $f ) { return ! empty( $GLOBALS['theme_draws_notas'] ); }
+function current_theme_supports( $f ) { return 'sn-notes-in-spanish' === $f && ! empty( $GLOBALS['theme_draws_notas'] ); }
 ok( array( 'inicio', 'sobre-mi', 'musica', 'servicios', 'cv', 'contacto', 'contacto/personal' ) === array_keys( sn_lang_seed_map() ), 'the seven Spanish addresses, a parent before its child' );
 ok( array( '', 'about', 'music', 'services', 'resume', 'contact', 'contact/personal' ) === array_column( sn_lang_seed_map(), 1 ), 'paired to home, about, music, services, resume, contact and its child' );
 $src = (string) file_get_contents( __DIR__ . '/../inc/bilingual-seed.php' );
@@ -101,7 +101,7 @@ ok( 'notes' === ( sn_lang_seed_map()['notas'][1] ?? '' ) && 8 === count( sn_lang
 // What the seed writes: tests/bilingual-seed-contact.php.
 ok( false !== strpos( $src, 'add_option( SN_LANG_SEED_LOCK' ) && strpos( $src, 'add_option( SN_LANG_SEED_LOCK' ) < strpos( $src, 'wp_insert_post( wp_slash' ), 'a lock is taken before any insert: two admin requests at once cannot both seed' );
 ok( false !== strpos( $src, 'array_diff( array_keys( sn_lang_seed_map() ), $done )' ), 'a slug added to the map later is seeded; handled slugs are never retried' );
-ok( false !== strpos( $src, "'slug taken'" ) && false !== strpos( $src, "'redirect exists'" ), 'a taken slug or a redirect is skipped, never overwritten' );
+ok( false !== strpos( $src, 'sn_lang_address_refusal( $slug, $en )' ), 'a taken slug or a redirect is skipped, never overwritten (tests/bilingual-pages.php)' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail ? 1 : 0 );

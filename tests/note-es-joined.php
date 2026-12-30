@@ -6,7 +6,7 @@
  * and follows the English note (inc/note-es-translate*.php). The edits by an
  * agent go through sn-apply itself.
  *
- * Played here: WordPress's tables, the AI plugin's ability, the second reading,
+ * Played here: WordPress's tables, the AI plugin's ability, the two readings,
  * and the sending to the edge cache and to IndexNow.
  *
  * Run: php tests/note-es-joined.php (SNT_WP_HTML_API points at core's html-api)
@@ -18,7 +18,8 @@ function sn_cf_purge_note( $id, $post, array $also = array() ) { $GLOBALS['clear
 function sn_cf_purge_post_copies( $id, $post ) { $GLOBALS['cleared'][] = array( 'every page' ); }
 function sn_cf_purge_urls( $urls ) { $GLOBALS['cleared'][] = array( 'urls', ...$urls ); }
 function get_queried_object_id() { return $GLOBALS['viewed']; }
-function is_singular( $types = '' ) { return in_array( get_post_type( $GLOBALS['viewed'] ), (array) $types, true ); }
+function is_tag() { return false; }
+function is_singular( $types = '' ) { return ! $types || in_array( get_post_type( $GLOBALS['viewed'] ), (array) $types, true ); }
 function is_404() { return false; }
 function post_type_exists( $t ) { return true; }
 function get_post_type_object( $t ) { return (object) array( 'public' => true ); }

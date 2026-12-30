@@ -2,7 +2,8 @@
 /**
  * Signal & Noise Tools: how a Spanish page renders. It takes its English
  * counterpart's template, and while its own body is empty it shows the English
- * body (marked lang="en" so a screen reader switches voice).
+ * body. That body, and the code on a translated page, are marked lang="en", so a
+ * screen reader switches voice.
  *
  * Loaded by inc/bilingual.php. See that file's header for the model.
  *
@@ -139,3 +140,21 @@ function sn_lang_content_fallback( $html ) {
 	return $wrapper->get_updated_html();
 }
 add_filter( 'render_block_core/post-content', 'sn_lang_content_fallback', 9 );
+
+/**
+ * The text of a Code block stays the original's, so on a translated note or
+ * page it says lang="en". The mark is added as the block is printed: stored, it
+ * would be one that the editor does not write.
+ *
+ * @param string $html Rendered core/code.
+ * @return string
+ */
+function sn_lang_code_block( $html ) {
+	$pre = new WP_HTML_Tag_Processor( (string) $html );
+	if ( ! sn_note_es_is_ours( (int) get_the_ID() ) || ! $pre->next_tag() || null !== $pre->get_attribute( 'lang' ) ) {
+		return $html;
+	}
+	$pre->set_attribute( 'lang', 'en' );
+	return $pre->get_updated_html();
+}
+add_filter( 'render_block_core/code', 'sn_lang_code_block' );

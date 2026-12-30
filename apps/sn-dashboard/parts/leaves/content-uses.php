@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/content-cards-parts.php';
+require_once dirname( __DIR__, 4 ) . '/inc/abilities-content-forms-line.php'; // snt_content_form_spanish_kit(), the classic twin's line too.
 
 /**
  * What the classic leaf reads, in the order it reads it: the stored page and
@@ -100,7 +101,7 @@ function uses_intro_html( array $data ) {
 			$link
 		);
 	}
-	return '<p class="snt-prose">' . $intro . '</p>';
+	return '<p class="snt-prose">' . $intro . '</p>' . \snt_content_form_spanish_kit( 'uses' );
 }
 
 /**

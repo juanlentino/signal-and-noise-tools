@@ -20,6 +20,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sn_note_es_work( int $en_id, int $user_id ): void {
 	$was = array( 'hash' => sn_note_es_hash( $en_id ) ) + sn_note_es_state( $en_id );
 	sn_note_es_set_state( $en_id, 'working', array( 'tries' => $was['tries'] + 1, 'seen' => $was['seen'] ) );
+	sn_note_es_settle( $en_id, $was, sn_note_es_as( $user_id, static fn() => sn_note_es_translate( $en_id ) ) );
+}
+
+/**
+ * Run as the person who pressed Start, if that person still may.
+ *
+ * @param int      $user_id That person.
+ * @param callable $do      What to run.
+ * @return mixed|WP_Error Its answer, or why there is none.
+ */
+function sn_note_es_as( int $user_id, callable $do ) {
 	if ( function_exists( 'set_time_limit' ) ) {
 		set_time_limit( SN_NOTE_ES_TTL ); // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- a cron request that waits on a provider.
 	}
@@ -27,16 +38,14 @@ function sn_note_es_work( int $en_id, int $user_id ): void {
 	try {
 		if ( user_can( $user_id, 'manage_options' ) ) {
 			wp_set_current_user( $user_id );
-			$result = sn_note_es_translate( $en_id );
-		} else {
-			$result = new WP_Error( 'sn_note_es_user', __( 'The person who pressed Start can no longer do this. Press Start again.', 'signal-and-noise-tools' ) );
+			return $do();
 		}
+		return new WP_Error( 'sn_note_es_user', __( 'The person who pressed Start can no longer do this. Press Start again.', 'signal-and-noise-tools' ) );
 	} catch ( Throwable $e ) {
-		$result = new WP_Error( 'sn_note_es_crash', $e->getMessage() );
+		return new WP_Error( 'sn_note_es_crash', $e->getMessage() );
 	} finally {
 		wp_set_current_user( $before );
 	}
-	sn_note_es_settle( $en_id, $was, $result );
 }
 
 /**
@@ -69,6 +78,10 @@ function sn_note_es_settle( int $en_id, array $was, $result ): void {
 	}
 	if ( 'sn_note_es_source' === $code ) {
 		sn_note_es_set_state( $en_id, '' ); // No longer a note with a Spanish side; it is queued when it is one again.
+		return;
+	}
+	if ( in_array( $code, SN_NOTE_ES_WAITS, true ) ) {
+		sn_note_es_set_state( $en_id, 'queued', array( 'tries' => $was['tries'], 'seen' => $was['seen'], 'reason' => sn_note_es_reason( $result ) ) );
 		return;
 	}
 	if ( function_exists( 'snt_cron_report_failure' ) ) {

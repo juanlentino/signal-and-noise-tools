@@ -51,6 +51,7 @@ function mk_post( $id, $title, $name, $content, $status = 'publish' ) {
 	$p = new stdClass();
 	$p->ID = $id; $p->post_title = $title; $p->post_name = $name;
 	$p->post_content = $content; $p->post_status = $status;
+	$p->post_type         = 'post';
 	$p->post_modified_gmt = '2026-07-01 00:00:00';
 	$GLOBALS['__posts'][ $id ] = $p;
 	return $p;

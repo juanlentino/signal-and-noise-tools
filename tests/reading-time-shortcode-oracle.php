@@ -156,6 +156,9 @@ if ( ! function_exists( 'strip_shortcodes' ) ) {
 if ( ! function_exists( 'wp_strip_all_tags' ) ) {
 	function wp_strip_all_tags( $string ) { return trim( strip_tags( $string ) ); }
 }
+if ( ! function_exists( '__' ) ) {
+	function __( $s, $d = '' ) { return $s; }
+}
 if ( ! function_exists( 'esc_html' ) ) {
 	function esc_html( $s ) { return $s; }
 }

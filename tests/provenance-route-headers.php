@@ -37,6 +37,9 @@ $run  = static function ( $uri, $with_key = true ) use ( $root, $cgi, $boot ) {
 		. 'function esc_html($t){return htmlspecialchars((string)$t,ENT_QUOTES);} function esc_attr($t){return htmlspecialchars((string)$t,ENT_QUOTES);} function esc_url($t){return htmlspecialchars((string)$t,ENT_QUOTES);}'
 		. 'function wp_json_encode($d,$f=0,$depth=512){return json_encode($d,$f,$depth);} function sanitize_text_field($s){return trim((string)$s);} function wp_unslash($v){return $v;}'
 		. 'function status_header($c,$d=""){http_response_code($c);}'
+		// What the page's sentences ask for (inc/spanish-text.php), on an English page.
+		. 'function __($s,$d=""){return $s;} function esc_html__($s,$d=""){return esc_html($s);} function esc_html_e($s,$d=""){echo esc_html($s);} function esc_attr_e($s,$d=""){echo esc_attr($s);}'
+		. 'function is_admin(){return false;} function is_feed(){return false;} function is_robots(){return false;} function is_trackback(){return false;} function sn_lang_current(){return "en";}'
 		// Core's own nocache_headers(), as wp-includes/functions.php sends them.
 		. 'function nocache_headers(){header_remove("Last-Modified");header("Expires: Wed, 11 Jan 1984 05:00:00 GMT");header("Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private");}'
 		. ( $with_key ? 'define("SN_PROV_PUBKEY_B64",' . var_export( base64_encode( str_repeat( "\x01", 32 ) ), true ) . ');' : '' )

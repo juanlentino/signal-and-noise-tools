@@ -32,11 +32,13 @@ define( 'SNT_TEST_WITH_BLOCKS_PHP', true );
 require "$inc/plugin.php";
 require "$inc/class-wp-error.php";
 require "$inc/formatting.php";
+require "$inc/shortcodes.php";
+unset( $GLOBALS['shortcode_tags'] ); // wp-core-kses.php names the site's.
 require __DIR__ . '/wp-core-blocks.php';
 require __DIR__ . '/wp-core-kses.php';
 add_filter( 'sanitize_title', 'sanitize_title_with_dashes', 10, 3 );
 
-$GLOBALS['w'] = array( 'posts' => array(), 'meta' => array(), 'opt' => array( 'blog_charset' => 'UTF-8' ), 'cron' => array(), 'user' => 0, 'caps' => array( 1 => true ), 'theme' => true, 'month' => 0.0, 'budget' => 0, 'usage' => array(), 'asked' => array(), 'checked' => array(), 'answer' => null, 'check' => null, 'ability' => true );
+$GLOBALS['w'] = array( 'posts' => array(), 'meta' => array(), 'opt' => array( 'blog_charset' => 'UTF-8' ), 'cron' => array(), 'user' => 0, 'caps' => array( 1 => true ), 'theme' => true, 'pages' => false, 'redirects' => array(), 'month' => 0.0, 'budget' => 0, 'usage' => array(), 'asked' => array(), 'checked' => array(), 'answer' => null, 'check' => null, 'ability' => true );
 function __( $s, $d = null ) { return $s; }
 function _n( $a, $b, $n, $d = null ) { return 1 === (int) $n ? $a : $b; }
 function number_format_i18n( $n, $d = 0 ) { return number_format( (float) $n, $d ); }
@@ -77,7 +79,8 @@ function get_current_user_id() { return $GLOBALS['w']['user']; }
 function wp_set_current_user( $id ) { $GLOBALS['w']['user'] = (int) $id; kses_init(); }
 function user_can( $id, $cap, ...$x ) { $c = $GLOBALS['w']['caps'][ (int) $id ] ?? false; return is_array( $c ) ? in_array( $cap, $c, true ) : (bool) $c; }
 function current_user_can( $cap, ...$x ) { return user_can( $GLOBALS['w']['user'], $cap ); }
-function current_theme_supports( $f ) { return 'sn-notes-in-spanish' === $f && $GLOBALS['w']['theme']; }
+function current_theme_supports( $f ) { return (bool) ( $GLOBALS['w'][ array( 'sn-notes-in-spanish' => 'theme', 'sn-pages-in-spanish' => 'pages' )[ $f ] ?? '' ] ?? false ); }
+function sn_redirect_target( $path ) { return in_array( $path, $GLOBALS['w']['redirects'], true ) ? '/x' : ''; }
 function snt_test_cron() { return $GLOBALS['copy']['cron'] ??= $GLOBALS['w']['cron']; }
 function wp_next_scheduled( $h, $a = array() ) { return snt_test_cron()[ $h ] ?? false; }
 function wp_schedule_event( $at, $every, $h, $a = array() ) { $GLOBALS['w']['cron'] = $GLOBALS['copy']['cron'] = array( $h => $at ) + snt_test_cron(); return true; } // Core stores the whole list each time.
@@ -96,7 +99,7 @@ function get_the_title( $id ) { return get_post( $id )->post_title ?? ''; }
 function get_post_meta( $id, $k = '', $one = false ) { $GLOBALS['copy']['meta'][ $id ] ??= $GLOBALS['w']['meta'][ $id ] ?? array(); return '' === $k ? $GLOBALS['copy']['meta'][ $id ] : $GLOBALS['copy']['meta'][ $id ][ $k ] ?? ( $one ? '' : array() ); }
 function update_post_meta( $id, $k, $v ) { $v = wp_unslash( $v ); $v = is_scalar( $v ) ? (string) $v : $v; $was = get_post_meta( $id )[ $k ] ?? null; if ( $was === $v ) { return false; } $GLOBALS['w']['meta'][ $id ][ $k ] = $v; unset( $GLOBALS['copy']['meta'][ $id ] ); snt_test_changed(); do_action( null === $was ? 'added_post_meta' : 'updated_post_meta', 0, $id, $k, $v ); return true; }
 function delete_post_meta( $id, $k ) { $was = isset( $GLOBALS['w']['meta'][ $id ][ $k ] ); unset( $GLOBALS['w']['meta'][ $id ][ $k ], $GLOBALS['copy']['meta'][ $id ] ); if ( $was ) { snt_test_changed(); do_action( 'deleted_post_meta', array( 0 ), $id, $k, '' ); } return $was; }
-function wp_unique_post_slug( $slug, $id, $status, $type, $parent ) { foreach ( $GLOBALS['w']['posts'] as $p ) { if ( $p['ID'] !== (int) $id && $p['post_type'] === $type && $p['post_name'] === $slug ) { return $slug . '-2'; } } return $slug; }
+function wp_unique_post_slug( $slug, $id, $status, $type, $parent ) { foreach ( $GLOBALS['w']['posts'] as $p ) { if ( $p['ID'] !== (int) $id && ( $p['post_type'] === $type || ( 'page' === $type && 'attachment' === $p['post_type'] ) ) && $p['post_name'] === $slug && ( 'page' !== $type || (int) $p['post_parent'] === (int) $parent ) ) { return $slug . '-2'; } } return apply_filters( 'wp_unique_post_slug_is_bad_flat_slug', false, $slug, $type ) ? $slug . '-2' : $slug; }
 function wp_insert_post( $row, $err = false ) {
 	$id   = (int) ( $row['ID'] ?? 0 );
 	$old  = $GLOBALS['w']['posts'][ $id ] ?? null;
@@ -105,8 +108,11 @@ function wp_insert_post( $row, $err = false ) {
 	unset( $row['meta_input'], $row['edit_date'] );
 	foreach ( array( 'title', 'content', 'excerpt' ) as $f ) { if ( isset( $row[ "post_$f" ] ) ) { $row[ "post_$f" ] = wp_unslash( apply_filters( "{$f}_save_pre", wp_slash( $row[ "post_$f" ] ) ) ); } }
 	$id  = $id ? $id : 1 + max( array_merge( array( 0 ), array_keys( $GLOBALS['w']['posts'] ) ) );
-	$new = array( 'ID' => $id ) + $row + ( $old ?? array( 'post_type' => 'post', 'post_status' => 'draft', 'post_title' => '', 'post_content' => '', 'post_excerpt' => '', 'post_name' => '', 'post_author' => 1, 'post_date' => '', 'post_date_gmt' => '', 'post_password' => '' ) );
+	$new = array( 'ID' => $id ) + $row + ( $old ?? array( 'post_type' => 'post', 'post_status' => 'draft', 'post_title' => '', 'post_content' => '', 'post_excerpt' => '', 'post_name' => '', 'post_parent' => 0, 'post_author' => 1, 'post_date' => '', 'post_date_gmt' => '', 'post_password' => '' ) );
 	if ( in_array( $new['post_status'], array( 'publish', 'future' ), true ) && '' !== $new['post_date_gmt'] ) { $new['post_status'] = $new['post_date_gmt'] > gmdate( 'Y-m-d H:i:s' ) ? 'future' : 'publish'; } // The date decides, both ways.
+	$was = $old['post_status'] ?? 'new';
+	if ( 'trash' === $new['post_status'] && ! in_array( $was, array( 'new', 'trash' ), true ) ) { $meta['_wp_desired_post_slug'] = $new['post_name']; $new['post_name'] .= '__trashed'; } // The Trash frees the address, as in core.
+	if ( 'trash' === $was && 'trash' !== $new['post_status'] ) { $new['post_name'] = get_post_meta( $id, '_wp_desired_post_slug', true ); }
 	$GLOBALS['w']['posts'][ $id ] = $new;
 	foreach ( $meta as $k => $v ) { update_post_meta( $id, $k, wp_slash( $v ) ); } // Before the copy goes, as in core: who hears of a row still reads the post from before.
 	unset( $GLOBALS['copy']['posts'][ $id ], $GLOBALS['copy']['meta'][ $id ] );
@@ -131,7 +137,8 @@ function snt_test_query( $q ) {
 	$out = array();
 	foreach ( $GLOBALS['w']['posts'] as $id => $p ) {
 		if ( ! in_array( $p['post_type'], (array) ( $q['post_type'] ?? 'post' ), true ) || ! in_array( $p['post_status'], (array) ( $q['post_status'] ?? 'publish' ), true ) ) { continue; }
-		if ( isset( $q['meta_key'] ) && (string) ( $GLOBALS['w']['meta'][ $id ][ $q['meta_key'] ] ?? '' ) !== (string) ( $q['meta_value'] ?? '' ) ) { continue; }
+		if ( isset( $q['meta_key'] ) && ! isset( $q['meta_value'] ) && ! isset( $GLOBALS['w']['meta'][ $id ][ $q['meta_key'] ] ) ) { continue; }
+		if ( isset( $q['meta_key'], $q['meta_value'] ) && (string) ( $GLOBALS['w']['meta'][ $id ][ $q['meta_key'] ] ?? '' ) !== (string) ( $q['meta_value'] ?? '' ) ) { continue; }
 		if ( false === ( $q['has_password'] ?? null ) && '' !== $p['post_password'] ) { continue; }
 		$out[ $id ] = 'ID' === ( $q['orderby'] ?? '' ) ? $id : $p['post_date'];
 	}
@@ -140,11 +147,17 @@ function snt_test_query( $q ) {
 }
 
 // ── The other half, for real: the type and its pair, the search fields, what may be indexed and whom IndexNow tells.
+function get_locale() { return 'en_US'; }
+function current_time( $type, $gmt = 0 ) { return $GLOBALS['w']['now'] ?? time(); } // The site is on UTC.
 function wp_cache_get_last_changed( $group ) { return (string) ( $GLOBALS['copy']['changed'] ??= $GLOBALS['w']['changed'] ); }
 function update_postmeta_cache( $ids ) { array_map( 'get_post_meta', $ids ); }
 function wp_is_post_revision( $id ) { return false; }
 function wp_is_post_autosave( $id ) { return false; }
-function get_page_by_path( $path, $out = 'OBJECT', $type = 'page' ) { return null; }
+const OBJECT = 'OBJECT';
+function get_page_uri( $p ) { $p = get_post( $p ); $up = $p->post_parent ? get_post( $p->post_parent ) : null; return ( $up ? get_page_uri( $up ) . '/' : '' ) . $p->post_name; }
+// As in core: a type named alone finds a media file at the address too, a list finds its types only, and '.' is the name of a draft that has none yet.
+function get_page_by_path( $path, $out = OBJECT, $type = 'page' ) { $media = null; $path = trim( $path, './' ); foreach ( array_keys( $GLOBALS['w']['posts'] ) as $id ) { $p = get_post( $id ); if ( ( '' === $p->post_name && 'auto-draft' !== $p->post_status ) || 'trash' === $p->post_status || get_page_uri( $p ) !== $path ) { continue; } if ( in_array( $p->post_type, (array) $type, true ) ) { return $p; } if ( ! is_array( $type ) && 'attachment' === $p->post_type ) { $media = $p; } } return $media; }
+function get_post_field( $f, $id ) { return get_post( $id )->$f ?? ''; }
 function wp_schedule_single_event( $at, $h, $a = array() ) { $GLOBALS['w']['once'][] = array( $h, $a ); return true; }
 function wp_parse_url( $u, $part = -1 ) { return parse_url( $u, $part ); }
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
@@ -152,12 +165,13 @@ function home_url( $p = '' ) { return 'https://example.test' . $p; }
 if ( ! function_exists( 'sn_cf_is_configured' ) ) { function sn_cf_is_configured() { return false; } }
 if ( ! function_exists( 'sn_cf_listed_fields' ) ) { function sn_cf_listed_fields( $post, array $extra ) { return array( $post->post_title, $post->post_name, $post->post_excerpt ); } }
 if ( ! function_exists( 'sn_seo_record_render_change' ) ) { function sn_seo_record_render_change() {} }
-if ( ! function_exists( 'get_permalink' ) ) { function get_permalink( $p ) { $p = get_post( $p ); return home_url( 'publish' === $p->post_status ? array( 'post' => '/notes/', 'sn_note_es' => '/notas/' )[ $p->post_type ] . $p->post_name . '/' : '/?p=' . $p->ID ); } }
+if ( ! function_exists( 'get_permalink' ) ) { function get_permalink( $p ) { $p = get_post( $p ); return home_url( 'publish' === $p->post_status ? array( 'post' => '/notes/', 'sn_note_es' => '/notas/', 'page' => '/' )[ $p->post_type ] . get_page_uri( $p ) . '/' : '/?p=' . $p->ID ); } }
 foreach ( array( 'post-settings', 'bilingual', 'indexnow' ) as $f ) { require SNT_PATH . "inc/$f.php"; }
 
 // ── Core's block types, the parts the reader uses: attributes as core and the theme register them.
 class WP_Block_Type_Registry {
 	public static function get_instance() { static $i; return $i ??= new self(); }
+	public function is_registered( $name ) { return null !== $this->get_registered( $name ); }
 	public function get_registered( $name ) {
 		$rich  = static fn( $sel ) => array( 'type' => 'rich-text', 'source' => 'rich-text' ) + ( $sel ? array( 'selector' => $sel ) : array() );
 		$cells = array( 'type' => 'array', 'source' => 'query', 'selector' => 'td,th', 'query' => array( 'content' => $rich( '' ), 'scope' => array( 'type' => 'string', 'source' => 'attribute', 'attribute' => 'scope' ) ) );

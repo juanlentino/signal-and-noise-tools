@@ -6,7 +6,7 @@
  * and the page's own path stands in the list: the home page, the archives,
  * published notes and pages with no password, and tag archives. An address that
  * leads to one of them now, by a rename, a merged tag or a redirect, counts for
- * that page. A page the owner hides from search, or a note in Spanish not yet
+ * that page. A page the owner hides from search, or a translation not yet
  * read, is named here no more than in the live list. An address that reads as a
  * code (link-codes.php) is never in this map, so no code, and no number of one,
  * reaches a public page.
@@ -32,7 +32,7 @@ function sn_public_stats_own_paths() {
 	$path_of = static fn( $url ) => sn_analytics_canonical_path( (string) wp_parse_url( (string) $url, PHP_URL_PATH ) );
 	$public  = array( 'post_type' => array( 'post', 'page', 'sn_note_es' ), 'post_status' => 'publish', 'posts_per_page' => -1, 'no_found_rows' => true, 'update_post_term_cache' => false );
 	$hidden  = get_posts( $public + array( 'meta_key' => '_sn_noindex', 'meta_value' => '1' ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- once an hour, with the payload.
-	$unread  = array_filter( get_posts( array( 'post_type' => 'sn_note_es' ) + $public ), static fn( $p ) => ! sn_note_es_is_read( $p->ID ) );
+	$unread  = array_filter( get_posts( array( 'post_type' => array( 'page', 'sn_note_es' ) ) + $public ), static fn( $p ) => function_exists( 'sn_note_es_is_unread' ) ? sn_note_es_is_unread( $p->ID ) : 'sn_note_es' === get_post_type( $p->ID ) && ! sn_note_es_is_read( $p->ID ) );
 	foreach ( array_merge( $hidden, $unread, get_posts( $public + array( 'has_password' => true ) ) ) as $post ) {
 		$own[ strtolower( $path_of( get_permalink( $post ) ) ) ] = ''; // its address is its own, and counts for no other page.
 	}

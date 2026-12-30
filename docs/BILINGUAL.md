@@ -1,6 +1,6 @@
 # The bilingual storefront (English / Spanish)
 
-Ten pages have Spanish versions, so managers, artists and labels in Latin America can read them in Spanish, and so can each note (**The notes in Spanish**, below). Everything else on the site stays English-only: the provenance hub, workflow, uses and the colophon. A reader who starts in Spanish stays in Spanish, except on a link to a page only in English (**Links on a Spanish page**, below).
+Ten pages have Spanish versions written by the owner, so managers, artists and labels in Latin America can read them in Spanish. Each note can have one too (**The notes in Spanish**, below), and so can the rest of the public pages (**The other pages in Spanish**, below). A reader who starts in Spanish stays in Spanish, except on a link to a page only in English (**Links on a Spanish page**, below).
 
 | English | Spanish |
 |---|---|
@@ -33,15 +33,16 @@ A note's translation is a post of its own type, **Posts › Notes in Spanish** (
 - **Edited by hand:** a Spanish note that you or an agent changed is never written over. When its English note changes it is marked out of date in the list. To have it translated from the start, move it to the Trash and press **Translate again** there.
 - **Published** is what a reader follows: the switch works both ways, a link on a Spanish page to `/notes/<slug>/` leads to the Spanish note, and `/notas/` lists it. A note without a translation is there too, with its English title over its Spanish summary from `data/notes-es.json`, or its English one.
 - **Read** is your mark that you have read it (`_sn_es_read`). Until then the Spanish note says `noindex, follow`, in the page and in a header its Markdown copy carries, neither page names the other in hreflang, and it is out of the sitemap, IndexNow and the public visit lists on `/stats/`. Marking it does the rest at once: both pages are cleared at the edge and IndexNow is told.
-- **English only:** the signature and the ledger, the archive push, webhooks, the feeds and their hub, related notes, the counts of notes, the health scans and editorial checks, the reply inbox, and the search coverage and indexing watches. They ask for `post` by name. `tests/note-es-guards.php` runs them with a Spanish note, and `tests/note-es-scope.php` lists every file that names the new type.
+- **English only:** the signature and the ledger, the archive push, webhooks, the English feeds and their hub, related notes, the counts of notes, the health scans and editorial checks, the reply inbox, and the search coverage and indexing watches. They ask for `post` by name. `tests/note-es-guards.php` runs them with a Spanish note, and `tests/note-es-scope.php` lists every file that names the new type.
 - **Schema:** an Article in `es-AR` by the same author, whose `translationOfWork` is the English note.
 - **Cache:** saving a Spanish note, or marking it as read, clears it, its English note and the lists. Publishing it, taking it off the site, and a change other pages show (its title, address, summary, opening words or reading time) clear every page, as they do for an English note. So the first run, with every note to translate, clears the whole site once per published note, about every five minutes until it ends: start it at a quiet hour. Saving an English note clears its Spanish one too. The date a page sends (`Last-Modified`) moves first, and the two notes send the later of their dates, so a browser that kept a copy gets the new page.
 - **Tag names** in Spanish are in `inc/note-es-tags.php`, by slug. A tag that is not there shows its English name.
 - **`/notas/`** is a Page paired with `/notes/`, made and published once, on the first admin page after the plugin and a theme that can draw it (`add_theme_support( 'sn-notes-in-spanish' )`) are both installed. Until then `/notas/`, `/es/notes/` and `/es/notas/` lead to `/notes/`.
+- **The feed** of the notes in Spanish is `/notas/feed/`: the published ones, newest first, each with its title, its summary and its link (`inc/bilingual-feed.php`).
 
 ### Going back to a version without the notes in Spanish
 
-The Spanish notes stay stored, and the English site needs nothing. The addresses under `/notas/` need these steps, one straight after the other, because the older version does not know them:
+The Spanish notes stay stored, and the English site needs nothing. Before you start, put the other pages in Spanish to draft, as the next section says. The addresses under `/notas/` need these steps, one straight after the other, because the older version does not know them:
 
 1. Install the older plugin and theme.
 2. Set the Page **Notas** (`/notas/`) to draft. Its address then leads to `/notes/`, and the menu, the switch and the sitemap let go of it.
@@ -52,10 +53,38 @@ When you update again:
 
 1. Open any admin page. The address rules are made again, and the Spanish notes answer.
 2. Publish the Page **Notas** again. It stays a draft until you do, because it is published by itself only once.
+3. Publish the other pages that you put to draft. They stay drafts until you do, too.
+
+## The other pages in Spanish
+
+`inc/bilingual-pages.php` is the list: each English address with its Spanish one, its title and who makes it. The Spanish side is an ordinary Page with the same row, `_sn_en_counterpart`. Nothing is made until the installed theme can show these pages (`add_theme_support( 'sn-pages-in-spanish' )`), so the plugin and the theme can be updated in either order.
+
+`sn_lang_page_kind()` says what a page is, from either side of the pair:
+
+- **translated:** its words are in its body, such as `/provenance/`, `/accessibility/` or `/now/`. The queue of the notes translates it, with the same Start button, two readings, monthly limit and rules: a change of the English page translates it again, one you edited is never written over, and it waits for your **Read** mark before it reaches search engines. Now, Uses and Workflow follow a save of their form in **S&N › Content**.
+- **coded:** code prints its words, such as `/stats/`, `/colophon/`, `/verify/` and `/maturity/`. It is published once, on the first admin page after both updates, and needs no Read mark. One whose English page was not public then is not made by itself later: ask for it through `signal-noise/spanish-notes` once it is.
+- **written:** you wrote it. Nothing changes it.
+
+What to know:
+
+- **Where to look.** S&N › Content › Notes in Spanish lists these pages with their state. **Open the list of translated pages** leads to core's list of Pages with only those, where each row has **Mark as read** and **Translate again**. An agent on this computer has the same in `signal-noise/spanish-notes-status` and `signal-noise/spanish-notes`.
+- **An address in use is never taken.** When a page, a note, a media file or a redirect holds the address, or the English page has a Spanish one already, nothing is made and the reason is shown. After you free it, ask for the page again through `signal-noise/spanish-notes`. For a translated one, **Translate** in S&N › Content › Notes in Spanish does it too, once the queue has nothing left.
+- **A page under another one,** such as `/procedencia/objeciones/`, keeps its place in the queue until the Spanish page above it is there, and its row says so. When the page above failed, **Translate** takes both again. When it is one that you write, such as `/sobre-mi/`, the page below is translated once you have made it.
+- **Only what the English page shows is translated.** A hidden block, a Scheduled block that is not open and a Workflow row without **Show on page** stay out. When you hide something that was translated, the Spanish page goes to draft in the same moment and comes back with the next translation. It does so too when you hide anything new while a translated text has other words than when it was translated, because the hidden text may be that one. Publish it yourself if you want it out before that.
+- **Webhooks** announce the English page and one that you wrote in Spanish, not a translated or a coded one, read or not.
+- **It follows its English page.** One that goes to draft, to the Trash or gets a password takes its Spanish one off the site, and one marked `noindex` marks it too. Neither of the two then names the other in hreflang.
+- **Code and sample text** stay in English, marked `lang="en"`, in a Code block and in the `<pre>`, `<code>`, `<kbd>` and `<samp>` of a Custom HTML block. The titles of the papers do too. Code inside a sentence goes to the translation with its sentence and has no mark: the model is told to leave it as it is, so look at it when you read the page.
+- **A block the translation cannot read,** such as Preformatted, stops that page, and its row names the block. With a Code block in its place the text stays as it is and the rest is translated.
+- **The tags** have their pages at `/notas/etiquetas/` and `/notas/etiqueta/<slug>/` (`inc/bilingual-routes.php`). A tag's page is offered to search engines when enough of its notes are read in Spanish (`sn_lang_tag_is_ready()`), as the English one is.
+- **Under `/notas/`** an address belongs to the note that has it, then to a tag, then to a Page. A new note cannot take `empeza-aca`, `etiquetas`, `etiqueta` or `feed`.
+- **Sentences kept in a setting,** such as a line of the roadmap or the description of a tag, come from the files in `languages/es/`. One that the files do not have is translated by the same queue and kept in `sn_text_es_store` (`inc/text-es-store.php`). Until then it shows in English, marked `lang="en"`.
+- **`/verificar/` is drawn by the plugin,** as `/verify/` is. Once published it stays that page, out of search, with any theme.
+- **Before you go back to an older version of the plugin,** put the coded pages and the translated ones you have not read to draft. Then follow [the steps for `/notas/`](#going-back-to-a-version-without-the-notes-in-spanish).
+- **Tests:** `tests/page-es*.php` and `tests/text-es-store.php`.
 
 ## Where the Spanish copy goes
 
-The pages are CMS pages, and their text is the Page body. **S&N → Content** has no fields for them: its editors cover Now, Uses, Résumé and Workflow only. So the Spanish copy goes into each Spanish Page in the block editor, the same way the English copy goes into the English page.
+The ten written pages are CMS pages, and their text is the Page body. **S&N → Content** has no fields for them: its editors cover Now, Uses, Résumé and Workflow only. So the Spanish copy goes into each Spanish Page in the block editor, the same way the English copy goes into the English page.
 
 - **Body.** Write it in the Spanish Page's editor.
 - **SEO title and meta description.** Use the Spanish Page's own **SEO title** and **Meta description** fields in the Signal & Noise panel.
@@ -89,7 +118,7 @@ The toggle is the `signal-noise/lang-toggle` block in the theme's header. It ren
 - **Header nav on a Spanish page:** Inicio, Sobre mí, Curriculum vitae, Música, Servicios, Notas, Contacto. Each link goes to the published Spanish page where one exists, and to the English page otherwise.
 - **Logo:** links to /inicio/.
 - **Labels:** the menu, search and theme-toggle labels are in Spanish.
-- **Footer meta-nav:** the labels are in Spanish, but the pages they reach (Now, Accessibility, Colophon, Stats, Privacy) stay English. Each link carries `hreflang="en"` and says "(en inglés)" in its name, for a screen reader.
+- **Footer meta-nav:** the labels are in Spanish, and each link (Now, Accessibility, Colophon, Stats, Privacy) goes to the published Spanish page where one exists. One that goes to an English page carries `hreflang="en"` and says "(en inglés)" in its name, for a screen reader.
 - **Not found:** an address without a page is Spanish when its first part is a published Spanish page (`/servicios/nada/`) or `es` (`sn_lang_path_is_spanish()`). It gets `templates/404-es.html`, the Spanish menu and `lang="es-AR"`. Any other address gets the English page, which has one line in Spanish that leads to `/inicio/`.
 
 **A draft translation is invisible.** Until the Spanish page is published, the English page shows no toggle and no hreflang. The first five Spanish pages were seeded once as drafts with empty bodies (`sn_lang_seed_pages()`, flag `sn_spanish_pages_seeded_v1`, which also records any slug it skipped). `/contacto/` and `/contacto/personal/` come written (`inc/seed-content/contacto*.html`) and are published on the next admin load after the update.
@@ -117,7 +146,7 @@ So type the English or the Spanish address in a Spanish page: both arrive. Nothi
 
 ## Sitemap, cache, analytics, integrity
 
-- **Sitemap.** A published Spanish page is a Page, so core `wp-sitemaps` lists it. The notes have a sitemap of their own there, with the ones you have read.
+- **Sitemap.** A published Spanish page is a Page, so core `wp-sitemaps` lists it. The notes have a sitemap of their own there, with the ones you have read, and so do the tags' pages in Spanish that are ready. A translated page is listed after you mark it as read.
 - **Cache.** There is no APO. HTML is cached by a Cloudflare Cache Rule, and pages are tagged `sn-render`. Saving any Page purges the tag, so the Spanish and English pages purge together. `/inicio/` also gets the `sn-lists` tag (theme `sn_edge_cache_request_lists()`), so a note save refreshes it the way it refreshes the home page. Saving a release note purges the tag too.
 - **Analytics.** The cookieless beacon records `location.pathname`. `/musica` is stored as its own path, separate from `/music`, with no change. `/cv` and `/contacto` count as `/resume` and `/contact` do in the North Star and in the direct visits to the contact page. A note in Spanish counts as a note, and `/notas/` as the notes list, in the North Star and in the session funnels. The North Star's sections and the funnels' other steps name English paths, so they do not count the other Spanish pages. Add their paths there if you want them counted.
 - **Integrity reports.** The motion check reads stylesheets, so it is unaffected. The rendered contrast check walks every URL in the sitemap, so published Spanish pages are covered automatically.
@@ -154,9 +183,26 @@ So type the English or the Spanish address in a Spanish page: both arrive. Nothi
 
 ## Adding another page to the bilingual set
 
-1. Create a Page with its Spanish slug (for example `/colofon/`), write the copy, and set **Spanish version of** to the English page. Publish it.
+To have it translated, add its row to `sn_lang_pages()`: the rest follows. To write it yourself:
+
+1. Create a Page with its Spanish slug (for example `/prensa/`), write the copy, and set **Spanish version of** to the English page. Publish it.
 2. That is all the code needs: the toggle, hreflang, `lang`, `og:locale`, the template, the fallback and every link to the page all follow from the row.
-3. If the English page is gated by slug somewhere (an `is_page( 'colophon' )` check), change it to `sn_lang_is_page( 'colophon' )` so the gate also opens on the Spanish page.
+3. If the English page is gated by slug somewhere (an `is_page( 'press' )` check), change it to `sn_lang_is_page( 'press' )` so the gate also opens on the Spanish page.
 4. If the page should appear in the one-time seed for fresh installs, add it to `sn_lang_seed_map()`. A slug is seeded once per site, on the first admin load after it is added.
 
 Tests: `tests/bilingual*.php`, `tests/note-es*.php` and `tests/discography-notes.php` (plugin), `tests/lang-toggle.php`, `tests/lang-chrome.php` and `tests/spanish-pages.php` (theme).
+
+## Sentences that code prints
+
+The stats page, the colophon, the maturity pages, the roadmap, the verify page and a few short pieces are printed by code, so their Spanish is not in a page's body. It is in `languages/es/`, one file per page: `<page>.l10n.php`, core's own format, English => Spanish. There is no `.po` or `.mo`.
+
+- **When it applies.** `inc/spanish-text.php` loads the files while a public Spanish page is drawn and unloads them at its end. The site's language does not change, and wp-admin, REST, feeds, mail and the English pages never see them. Figures take the Spanish form (13.000) and dates the Spanish order (18 dic 2026) in the same stretch.
+- **A sentence in code** needs only `__()`, `_n()` or one of their escaping forms, with the domain `signal-and-noise-tools`, and its line in the page's file. Write a whole sentence with `%s` in it, never pieces: Spanish puts them in another order.
+- **A sentence in a setting** (a roadmap line, the description of a tag that has notes, the label of the DOI line) is printed with `sn_es_html()`: the files first, then the stored translation, then the English, marked `lang="en"`. Add it to the filter `sn_text_es_sources` as `array( 'en' => ..., 'where' => ... )` so it is listed as one to translate.
+- **What is stored, cached, mailed or used as a key** is made in English: wrap it in `sn_lang_in_english( $callback )`.
+- **A script** gets its sentences as data in the page. A row of Being read now names its page's language when that is Spanish, so `assets/live-now.js` marks a title in the other language, on `/stats/` and on `/estadisticas/`, as Most read does. `/verificar/` prints `languages/es/verify-script.l10n.php` as JSON, and `assets/js/prov-verify-core.js` looks each one up with `t()`. States, levels and sources keep their English words in `data-` attributes, which the stylesheet reads.
+- **The verify page** answers at `/verify/`, and at `/verificar/` once that Page is published: `sn_lang_route()` says so, with any theme. Both are `noindex`, and each names its own address as canonical.
+
+**Changing a sentence:** change the English in the code and the same line in the file, both sides. `tests/spanish-files.php` fails when a file holds a sentence the code no longer says, when a figure or a tag is missing, when one English sentence has two Spanish ones, and when a term is not said with its one word (`TERMS` in that test). `tests/spanish-marker.php` draws every page with a mark around each sentence and fails on one that nobody looked up, that has no Spanish, or that reaches something stored or sent, and on a line of the files that no page drew: add the page or the state that says it. The words themselves are the ones in the notes: note is *nota*, ledger is *libro de registros*, anchor is *ancla*, verdict is *veredicto*, vendor is *proveedor*. Voseo, no lunfardo, no long dashes.
+
+Tests: `tests/spanish-*.php`, `tests/public-stats-spanish.php`, `tests/provenance-verify-spanish.php` and `tests/prov-verify-words.php`.

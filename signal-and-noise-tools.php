@@ -101,6 +101,7 @@ require_once SNT_PATH . 'inc/beacon-owner-exclusion.php'; // v6.23.0: the exclud
 require_once SNT_PATH . 'inc/seo.php';
 require_once SNT_PATH . 'inc/bilingual.php'; // English/Spanish storefront pairs: _sn_en_counterpart, hreflang, lang, toggle data, English fallback (docs/BILINGUAL.md)
 require_once SNT_PATH . 'inc/note-es-translate.php'; // the notes go to Spanish: the translation, its queue and its admin (after inc/note-es.php).
+require_once SNT_PATH . 'inc/spanish-text.php';
 require_once SNT_PATH . 'inc/security-headers.php';
 require_once SNT_PATH . 'inc/core-fingerprint.php';   // No core version in ver, no generator, no object cache counters; no admin emoji.
 require_once SNT_PATH . 'inc/deploy-core-status.php'; // core + runtime rows for get-deploy-status.
@@ -322,6 +323,7 @@ require_once SNT_PATH . 'inc/admin-forms/resume-draft.php';  // Unreleased: the 
 require_once SNT_PATH . 'inc/workflow-page.php';             // Unreleased: /workflow data layer; sn_workflow_public_data() is the hidden-row wall
 require_once SNT_PATH . 'inc/workflow-page-render.php';      // Unreleased: /workflow generator + top-level Page upsert (reads only the public data)
 require_once SNT_PATH . 'inc/admin-forms/workflow-page.php'; // Unreleased: Content > Workflow classic form (after resume-page.php: uses its sn_rsm_* helpers)
+require_once SNT_PATH . 'inc/abilities-content-forms.php';   // The Now, Uses and Workflow forms from an agent on this computer: content-form-status, content-form-apply
 require_once SNT_PATH . 'inc/rest-api.php';
 require_once SNT_PATH . 'inc/analytics-rest.php'; // v6.1.0: read-only /analytics REST routes
 require_once SNT_PATH . 'inc/analytics-refresh-rest.php'; // v9.27.0: token-gated rollup-refresh trigger (CF Cron worker → reliable freshness)

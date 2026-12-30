@@ -16,6 +16,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/note-es-admin-panel.php';
+require_once __DIR__ . '/note-es-admin-pages.php';
+
+const SN_NOTE_ES_LISTS = array( 'edit-sn_note_es', 'edit-page' ); // The screens with buttons in their rows.
 
 add_filter( 'manage_sn_note_es_posts_columns', static function ( $columns ) {
 	$ours = array( 'sn_original' => __( 'Original', 'signal-and-noise-tools' ), 'sn_state' => __( 'State', 'signal-and-noise-tools' ), 'sn_read' => __( 'Read', 'signal-and-noise-tools' ) );
@@ -39,18 +42,30 @@ function sn_note_es_original_link( int $es_id ): string {
 	return $en ? '<a href="' . esc_url( (string) get_edit_post_link( $en ) ) . '">' . esc_html( wp_strip_all_tags( get_the_title( $en ) ) ) . '</a>' : esc_html__( 'None', 'signal-and-noise-tools' );
 }
 
-/** Where a Spanish note stands, in words. */
-function sn_note_es_state_words( int $es_id ): string {
-	$s = sn_note_es_state( sn_note_es_original( $es_id ) );
-	if ( '1' === (string) get_post_meta( $es_id, SN_NOTE_ES_STALE, true ) ) {
+/**
+ * Where a Spanish note or Page stands, in words.
+ *
+ * @param int $es_id It, or 0 while there is none.
+ * @param int $en_id Its English one, to ask before it is made.
+ */
+function sn_note_es_state_words( int $es_id, int $en_id = 0 ): string {
+	$s = sn_note_es_state( $en_id ? $en_id : sn_lang_en_counterpart( $es_id ) );
+	if ( $es_id && '1' === (string) get_post_meta( $es_id, SN_NOTE_ES_STALE, true ) ) {
 		return __( 'Out of date: the English changed, and this one was edited by hand', 'signal-and-noise-tools' );
 	}
 	if ( 'failed' === $s['state'] ) {
 		/* translators: %s: the reason. */
 		return sprintf( __( 'Failed: %s', 'signal-and-noise-tools' ), $s['reason'] );
 	}
-	if ( 'queued' === $s['state'] || 'working' === $s['state'] ) {
-		return 'queued' === $s['state'] ? __( 'In the queue', 'signal-and-noise-tools' ) : __( 'Being translated', 'signal-and-noise-tools' );
+	if ( 'queued' === $s['state'] ) {
+		/* translators: %s: the reason. */
+		return '' === $s['reason'] ? __( 'In the queue', 'signal-and-noise-tools' ) : sprintf( __( 'In the queue. It waits: %s', 'signal-and-noise-tools' ), $s['reason'] );
+	}
+	if ( 'working' === $s['state'] ) {
+		return __( 'Being translated', 'signal-and-noise-tools' );
+	}
+	if ( ! $es_id ) {
+		return __( 'Not made yet', 'signal-and-noise-tools' );
 	}
 	return sn_note_es_hand_edited( $es_id ) ? __( 'Edited by hand', 'signal-and-noise-tools' ) : __( 'Up to date', 'signal-and-noise-tools' );
 }
@@ -60,8 +75,9 @@ function sn_note_es_may( string $do, int $es_id ): bool {
 	return current_user_can( 'edit_post', $es_id ) && ( 'again' !== $do || current_user_can( 'manage_options' ) );
 }
 
-add_filter( 'post_row_actions', static function ( $actions, $post ) {
-	if ( 'sn_note_es' !== $post->post_type ) {
+/** The buttons of a row, in the list of notes in Spanish and in the list of Pages. */
+function sn_note_es_row_actions( $actions, $post ) {
+	if ( ! sn_note_es_is_ours( (int) $post->ID ) ) {
 		return $actions;
 	}
 	$read   = sn_note_es_is_read( $post->ID );
@@ -75,10 +91,11 @@ add_filter( 'post_row_actions', static function ( $actions, $post ) {
 		}
 	}
 	return $actions;
-}, 10, 2 );
+}
+add_filter( 'post_row_actions', 'sn_note_es_row_actions', 10, 2 );
 
 add_action( 'admin_footer-edit.php', static function () {
-	if ( 'edit-sn_note_es' !== get_current_screen()->id ) {
+	if ( ! in_array( get_current_screen()->id, SN_NOTE_ES_LISTS, true ) ) {
 		return;
 	}
 	echo '<form id="sn-note-es-row" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sn_note_es_row" />';
@@ -89,14 +106,14 @@ add_action( 'admin_footer-edit.php', static function () {
 add_action( 'admin_post_sn_note_es_row', static function () {
 	check_admin_referer( 'sn_note_es_row' );
 	$asked = isset( $_POST['sn_note_es'] ) && is_string( $_POST['sn_note_es'] ) ? sanitize_text_field( wp_unslash( $_POST['sn_note_es'] ) ) : '';
-	if ( ! preg_match( '/^(again|read|unread):(\d+)$/', $asked, $m ) || ! sn_note_es_original( (int) $m[2] ) ) {
-		wp_die( esc_html__( 'This does not name a note in Spanish.', 'signal-and-noise-tools' ), 400 );
+	if ( ! preg_match( '/^(again|read|unread):(\d+)$/', $asked, $m ) || ! sn_note_es_is_ours( (int) $m[2] ) || ! sn_lang_en_counterpart( (int) $m[2] ) ) {
+		wp_die( esc_html__( 'This does not name a translated note or page.', 'signal-and-noise-tools' ), 400 );
 	}
 	if ( ! sn_note_es_may( $m[1], (int) $m[2] ) ) {
 		wp_die( esc_html__( 'You do not have permission to do that.', 'signal-and-noise-tools' ), 403 );
 	}
 	$back = wp_get_referer();
-	wp_safe_redirect( sn_note_es_result_url( $back ? $back : admin_url( 'edit.php?post_type=sn_note_es' ), array( sn_note_es_act( $m[1], sn_note_es_original( (int) $m[2] ) )['code'] ) ) );
+	wp_safe_redirect( sn_note_es_result_url( $back ? $back : admin_url( 'edit.php?post_type=' . get_post_type( (int) $m[2] ) ), array( sn_note_es_act( $m[1], sn_lang_en_counterpart( (int) $m[2] ) )['code'] ) ) );
 	exit;
 } );
 
@@ -127,7 +144,7 @@ function sn_note_es_result_url( string $url, array $codes ): string {
 add_action( 'admin_notices', static function () {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Codes from a redirect; only known ones become words, nothing is written.
 	$result = isset( $_GET['sn_note_es_result'] ) && is_string( $_GET['sn_note_es_result'] ) ? sanitize_text_field( wp_unslash( $_GET['sn_note_es_result'] ) ) : '';
-	if ( '' === $result || 'edit-sn_note_es' !== get_current_screen()->id ) {
+	if ( '' === $result || ! in_array( get_current_screen()->id, SN_NOTE_ES_LISTS, true ) ) {
 		return;
 	}
 	preg_match_all( '/(?<=^|,)([a-z_]+):(\d+)(?=,|$)/', $result, $m, PREG_SET_ORDER );

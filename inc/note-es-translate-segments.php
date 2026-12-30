@@ -13,7 +13,8 @@
  * 3. In a Custom HTML block, the words between the tags; the markup, styles
  *    and scripts stay as they are.
  *
- * Visible text that none of them reads stops the note, by the block's name.
+ * Visible text that none of them reads stops the note, by the block's name,
+ * except what sn_note_es_passes_untouched() lets through as it is.
  *
  * @package SignalNoiseTools
  */
@@ -85,7 +86,7 @@ function sn_note_es_rewrite( $content, callable $each ) {
 		return serialize_blocks( array_map( static fn( $b ) => sn_note_es_walk( $b, $each ), parse_blocks( (string) $content ) ) );
 	} catch ( DomainException $e ) {
 		/* translators: %s: the name of a block type. */
-		return new WP_Error( 'sn_note_es_unreadable', sprintf( __( 'This note has text the translation cannot read, in: %s.', 'signal-and-noise-tools' ), $e->getMessage() ) );
+		return new WP_Error( 'sn_note_es_unreadable', sprintf( __( 'The translation cannot read the text in: %s.', 'signal-and-noise-tools' ), $e->getMessage() ) );
 	}
 }
 
@@ -99,7 +100,7 @@ function sn_note_es_rewrite( $content, callable $each ) {
  */
 function sn_note_es_walk( array $block, callable $each ) {
 	$name = (string) $block['blockName'];
-	if ( 'core/code' === $name ) {
+	if ( 'core/code' === $name || sn_note_es_passes_untouched( $name, $block ) ) {
 		return $block;
 	}
 	$own = SN_NOTE_ES_BLOCK_TEXT[ $name ] ?? array();
@@ -125,6 +126,24 @@ function sn_note_es_walk( array $block, callable $each ) {
 	$block['innerContent'] = $back;
 	$block['innerBlocks']  = array_map( static fn( $b ) => sn_note_es_walk( $b, $each ), $block['innerBlocks'] );
 	return $block;
+}
+
+/**
+ * Does this block go to the Spanish side as it is? The rail of papers, which
+ * the theme draws in the page's language, and a shortcode of this site with no
+ * words of its own, in its block or outside any.
+ *
+ * @param string $name  Block name; '' for markup outside a block.
+ * @param array  $block Parsed block.
+ * @return bool
+ */
+function sn_note_es_passes_untouched( string $name, array $block ): bool {
+	if ( 'signal-noise/pillar-essays' === $name ) {
+		return true;
+	}
+	$html = (string) ( $block['innerHTML'] ?? '' );
+	return in_array( $name, array( '', 'core/shortcode' ), true ) && preg_match( '/' . get_shortcode_regex() . '/', $html, $first )
+		&& ! sn_lang_has_own_text( $html ) && ! preg_match( '/=\s*["\'][^"\']*\p{L}\s+\p{L}/u', $html );
 }
 
 /**

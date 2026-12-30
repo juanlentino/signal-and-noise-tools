@@ -15,6 +15,8 @@ function ok( $cond, $label ) {
 const OBJECT = 'OBJECT';
 const SN_LANG_PAIR_META  = '_sn_en_counterpart';
 const SN_SETTINGS_OPTION = 'sn_settings';
+const SN_NOTE_ES_TYPE    = 'sn_note_es';
+const SN_NOTE_ES_SLUG    = 'notas';
 function add_action( $h, $c ) {}
 function current_theme_supports( $f ) { return 'sn-notes-in-spanish' === $f && ! empty( $GLOBALS['theme_draws_notas'] ); }
 function current_user_can( $c ) { return $GLOBALS['can']; }
@@ -25,6 +27,7 @@ function delete_option( $k ) { unset( $GLOBALS['options'][ $k ] ); }
 function get_page_by_path( $p, $o = '', $t = 'page' ) { return isset( $GLOBALS['pages'][ $p ] ) ? (object) array( 'ID' => $GLOBALS['pages'][ $p ] ) : null; }
 function get_post_meta( $id, $k, $s ) { return $GLOBALS['rows'][ $id ]['meta_input'][ $k ] ?? ( 8 === $id && '_wp_page_template' === $k ? 'page-contact' : '' ); }
 function get_post_field( $f, $id ) { return $GLOBALS['body'][ $id ] ?? ''; }
+function sn_note_es_any( $en ) { foreach ( $GLOBALS['rows'] as $id => $row ) { if ( $en === ( $row['meta_input']['_sn_en_counterpart'] ?? 0 ) && in_array( $id, $GLOBALS['pages'], true ) ) { return $id; } } return 0; }
 function sn_redirect_target( $u ) { return in_array( $u, $GLOBALS['redirects'], true ) ? '/x' : ''; }
 function wp_slash( $v ) { return $v; }
 function is_wp_error( $v ) { return false; }
@@ -35,6 +38,7 @@ function wp_insert_post( $row, $e ) {
 	$GLOBALS['pages'][ ( $parent ? "$parent/" : '' ) . $row['post_name'] ] = $id;
 	return $id;
 }
+require __DIR__ . '/../inc/bilingual-pages.php';
 require __DIR__ . '/../inc/bilingual-seed.php';
 
 /** The live site today: five pairs seeded, the English contact pages, the form on the first. */
@@ -77,7 +81,7 @@ $run = site(); $GLOBALS['pages']['contacto'] = 77; $run();
 ok( 'slug taken' === $GLOBALS['options'][ SN_LANG_SEED_OPT ]['skipped']['contacto'] && 1 === count( $GLOBALS['rows'] ) && 77 === reset( $GLOBALS['rows'] )['post_parent'], 'a page already at /contacto/ is left as it is' );
 ok( ! isset( $GLOBALS['options']['sn_settings']['identity']['availability_es'] ), 'and the settings with it' );
 $run = site(); $GLOBALS['redirects'] = array( '/contacto' ); $run();
-ok( ! $GLOBALS['rows'] && 'no parent page' === $GLOBALS['options'][ SN_LANG_SEED_OPT ]['skipped']['contacto/personal'], 'a redirect at /contacto: neither page, no orphan child' );
+ok( ! $GLOBALS['rows'] && ! isset( $GLOBALS['options'][ SN_LANG_SEED_OPT ]['skipped']['contacto/personal'] ), 'a redirect at /contacto: neither page, no orphan child; the child waits for its parent' );
 $run = site(); $GLOBALS['body'][8] = 'no form'; $run();
 ok( ! $GLOBALS['rows'], 'an English page without a form: no page that lacks one' );
 

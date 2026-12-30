@@ -12,7 +12,9 @@
  * The notes in Spanish are a post type of their own at /notas/<slug>/, paired
  * by the same row (note-es.php).
  *
- * The parts files: bilingual-head.php (hreflang, lang, locale), bilingual-
+ * The parts files: bilingual-pages.php (the Pages that have a Spanish version,
+ * and what kind each is), bilingual-routes.php and bilingual-feed.php (the tags,
+ * the feed, /verificar/), bilingual-head.php (hreflang, lang, locale), bilingual-
  * render.php (template + English fallback), bilingual-links.php (links stay in
  * Spanish), bilingual-form.php (the contact form in Spanish), bilingual-seed.php
  * (the pages, once). docs/BILINGUAL.md is the owner-facing write-up.
@@ -74,8 +76,9 @@ function sn_lang_en_counterpart( $page_id ) {
 
 /**
  * The PUBLISHED Spanish Page or note that translates an English one, or 0. A
- * draft translation is not a counterpart: the toggle and hreflang must never
- * point a reader at a page they cannot open.
+ * draft translation is not a counterpart, nor is one with a password: the toggle
+ * and hreflang must never point a reader at a page they cannot open, and a list
+ * must not show its title or summary.
  *
  * @param int $en_id English Page or note id.
  * @return int Spanish Page or note id, or 0.
@@ -94,6 +97,7 @@ function sn_lang_es_counterpart( $en_id ) {
 			array(
 				'post_type'        => 'page',
 				'post_status'      => 'publish',
+				'has_password'     => false,
 				'posts_per_page'   => 1,
 				'fields'           => 'ids',
 				'no_found_rows'    => true,
@@ -119,11 +123,15 @@ function sn_lang_is_spanish_post( $post_id ) {
 
 /**
  * The language of the page being viewed: 'es' on a Spanish page, on a Spanish
- * note and on a "not found" under one, else 'en'.
+ * note, on an address of bilingual-routes.php and on a "not found" under one,
+ * else 'en'.
  *
  * @return string
  */
 function sn_lang_current() {
+	if ( '' !== sn_lang_route() ) {
+		return 'es';
+	}
 	if ( is_404() ) {
 		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only its first part is read, and only compared.
 		return sn_lang_path_is_spanish( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '' ) ? 'es' : 'en';
@@ -137,13 +145,14 @@ function sn_lang_current() {
 /**
  * Does an address without a page sit in the Spanish part of the site? Its
  * first part decides: "es", or a published Spanish page (/servicios/nada/).
- * The address alone, never the browser, so every reader gets the same answer.
+ * The copy of a page for machines (/colofon.json) counts as the page. The
+ * address alone, never the browser, so every reader gets the same answer.
  *
  * @param string $uri The request's address.
  * @return bool
  */
 function sn_lang_path_is_spanish( $uri ) {
-	$first = explode( '/', ltrim( (string) wp_parse_url( (string) $uri, PHP_URL_PATH ), '/' ) )[0];
+	$first = (string) preg_replace( '~\.(?:json|md)$~', '', explode( '/', ltrim( (string) wp_parse_url( (string) $uri, PHP_URL_PATH ), '/' ) )[0] );
 	if ( 'es' === $first ) {
 		return true;
 	}
@@ -171,6 +180,10 @@ function sn_lang_page_url( $page_id ) {
  * @return array{en?:string,es?:string}
  */
 function sn_lang_pair_urls() {
+	$route = sn_lang_route_pair();
+	if ( $route ) {
+		return $route;
+	}
 	if ( ! is_singular( array( 'page', 'post', SN_NOTE_ES_TYPE ) ) ) {
 		return array();
 	}
@@ -195,6 +208,10 @@ function sn_lang_pair_urls() {
 }
 
 require_once __DIR__ . '/note-es.php';
+require_once __DIR__ . '/bilingual-pages.php';
+require_once __DIR__ . '/bilingual-routes.php';
+require_once __DIR__ . '/bilingual-routes-head.php';
+require_once __DIR__ . '/bilingual-feed.php';
 require_once __DIR__ . '/bilingual-head.php';
 require_once __DIR__ . '/bilingual-render.php';
 require_once __DIR__ . '/bilingual-links.php';

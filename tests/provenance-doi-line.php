@@ -39,7 +39,11 @@ function wp_remote_retrieve_response_code() { return 200; }
 function wp_remote_retrieve_body( $r ) { return json_encode( $r ); }
 function get_posts( $args ) { return array_keys( $GLOBALS['__site'] ); }
 function sn_zenodo_doi_for( $id ) { return $GLOBALS['__site'][ $id ] ?? ''; }
-function is_page( $slug ) { return $GLOBALS['__ctx']['page'] && SN_PROVENANCE_SLUG === $slug; }
+function sn_lang_is_page( $slug ) { return $GLOBALS['__ctx']['page'] && SN_PROVENANCE_SLUG === $slug; } // the English page or its Spanish one.
+$GLOBALS['__es'] = 0;
+function get_page_by_path( $path ) { return SN_PROVENANCE_SLUG === $path ? (object) array( 'ID' => 5 ) : null; }
+function sn_lang_es_counterpart( $id ) { return 5 === $id ? $GLOBALS['__es'] : 0; }
+function get_permalink( $id ) { return 6 === $id ? 'https://example.test/procedencia/' : ''; }
 function is_main_query() { return $GLOBALS['__ctx']['main']; }
 function in_the_loop() { return $GLOBALS['__ctx']['loop']; }
 function is_feed() { return $GLOBALS['__ctx']['feed']; }
@@ -85,6 +89,14 @@ $today = gmdate( 'Y-m-d' );
 ok( isset( $snaps[ $today ]['by_doi'] ) && ! isset( $snaps[ $old ]['by_doi'] ), 'per-record figures stay on the latest snapshot only' );
 ok( 9 === ( $snaps[ $today ]['site_downloads'] ?? null ) && 2 === ( $snaps[ $today ]['site_records'] ?? null ) && 6 === $snaps[ $old ]['site_downloads'], 'every day keeps its site-only total' );
 ok( array( array( 'https://example.test/provenance/' ) ) === $GLOBALS['__purged'], 'the line changed: the /provenance page is purged once' );
+$GLOBALS['__es']     = 6;
+$GLOBALS['__purged'] = array();
+snt_prov_doi_purge_if_changed( 'another line' );
+ok( array( array( 'https://example.test/provenance/', 'https://example.test/procedencia/' ) ) === $GLOBALS['__purged'], 'with a Spanish page, both are purged' );
+$GLOBALS['__es']     = 0;
+$GLOBALS['__purged'] = array();
+snt_prov_doi_purge_if_changed( snt_prov_doi_line() );
+ok( array() === $GLOBALS['__purged'], 'the same line purges neither' );
 
 // ── The public reading: stored values only.
 $cfg = array( 'enabled' => true, 'label' => '', 'floor' => 0 );

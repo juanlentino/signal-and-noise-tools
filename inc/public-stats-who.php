@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/public-stats-words.php';
 require_once __DIR__ . '/machine-readers-impostor-copy.php'; // the words, shared with every surface.
 
 /**
@@ -27,7 +28,7 @@ require_once __DIR__ . '/machine-readers-impostor-copy.php'; // the words, share
  * @return string
  */
 function sn_public_stats_share_text( $n, $all ) {
-	return ( $n > 0 && 100 * $n / $all < 1 ? '<1' : (string) (int) round( 100 * $n / $all ) ) . '%';
+	return sn_public_stats_form( ( $n > 0 && 100 * $n / $all < 1 ? '<1' : (string) (int) round( 100 * $n / $all ) ) . '%' );
 }
 
 /**

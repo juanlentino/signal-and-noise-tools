@@ -25,6 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/content-cards-parts.php';
+require_once dirname( __DIR__, 4 ) . '/inc/abilities-content-forms-line.php'; // snt_content_form_spanish_kit(), the classic twin's line too.
 require_once __DIR__ . '/content-resume-parts.php';
 require_once __DIR__ . '/content-resume-edit.php';
 require_once __DIR__ . '/content-workflow-lists.php';
@@ -145,7 +146,7 @@ function workflow_intro( array $state ) {
 		/* translators: %s: the /workflow page (a link when it is live) */
 		\snt_kit_esc( __( 'This form is the editor for the %s page. Saving regenerates it; the page does not exist until a save has something to show.', 'signal-and-noise-tools' ) ),
 		$where
-	) . ' ' . \snt_kit_esc( \sn_workflow_state_line( $state ) ) . '</p>';
+	) . ' ' . \snt_kit_esc( \sn_workflow_state_line( $state ) ) . '</p>' . \snt_content_form_spanish_kit( 'workflow' );
 }
 
 add_filter(

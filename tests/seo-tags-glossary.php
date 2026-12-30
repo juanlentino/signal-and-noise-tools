@@ -20,6 +20,7 @@ function home_url( $p = '' ) { return 'https://x.test' . $p; }
 function sn_setting( $k, $d = '' ) { return $d; }
 function is_wp_error( $x ) { return false; }
 function wp_count_terms( $a ) { return 23; }
+function __( $s, $d = null ) { return $s; }
 function add_action() {} function add_filter() {} function apply_filters( $t, $v ) { return $v; }
 function wp_strip_all_tags( $s ) { return $s; }
 function get_bloginfo( $k ) { return 'X'; }

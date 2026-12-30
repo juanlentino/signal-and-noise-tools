@@ -49,21 +49,33 @@
 	 *  feedback (a cached/blocked core script looked like a hung run). Paint
 	 *  a VISIBLE could-not-load state instead, then stop. */
 	var Core = window.SNProvVerifyCore;
+
+	// The sentences of this page in its own language, printed on the Spanish
+	// document only (inc/provenance-verify-words.php). Without them, or without
+	// one of them, the sentence is said in English.
+	var words = {};
+	try {
+		words = JSON.parse( document.getElementById( 'sn-verify-words-data' ).textContent );
+	} catch ( e ) {
+		words = {};
+	}
+	var t = function ( sentence ) { return words[ sentence ] || sentence; };
+
 	if ( ! Core ) {
 		var failLine = root.querySelector( '[data-role="status-line"]' );
 		if ( failLine ) {
-			failLine.textContent = 'Could not load the verifier. Reload the page.';
+			failLine.textContent = t( 'Could not load the verifier. Reload the page.' );
 		}
 		var pendingChecks = root.querySelectorAll( '.sn-verify-check' );
 		Array.prototype.forEach.call( pendingChecks, function ( li ) {
 			li.setAttribute( 'data-state', 'UNREACHABLE' );
 			var st = li.querySelector( '[data-role="state"]' );
 			if ( st ) {
-				st.textContent = '⚠ UNREACHABLE';
+				st.textContent = '⚠ ' + t( 'UNREACHABLE' );
 			}
 			var dt = li.querySelector( '[data-role="detail"]' );
 			if ( dt ) {
-				dt.textContent = 'The verifier script did not load, so this check could not run.';
+				dt.textContent = t( 'The verifier script did not load, so this check could not run.' );
 			}
 		} );
 		return;
@@ -74,6 +86,9 @@
 
 	/** The four check states (see the core's STATE contract). */
 	var STATE = Core.STATE;
+
+	Core.setWords( words );
+	t = Core.t;
 
 	var ICON = {
 		pending:     '…',
@@ -130,6 +145,26 @@
 	// most recent one before touching any shared UI state.
 	var runSeq = 0;
 
+	/** Write a sentence. `quoted` is the part of it in the record's own words,
+	 *  which are English on every page. Text nodes only, never markup. */
+	function write( el, text, quoted ) {
+		var at = quoted ? text.indexOf( quoted ) : -1;
+		el.textContent = at < 0 ? text : text.slice( 0, at );
+		if ( at < 0 ) {
+			return;
+		}
+		var span = document.createElement( 'span' );
+		span.setAttribute( 'lang', 'en' );
+		span.textContent = quoted;
+		el.appendChild( span );
+		el.appendChild( document.createTextNode( text.slice( at + quoted.length ) ) );
+	}
+
+	/** "Note <id> · version 2", under the verdict. */
+	function noteLine( uid, version ) {
+		return t( 'Note %1$s', uid ) + ( version ? ' · ' + t( 'version %1$s', version ) : '' );
+	}
+
 	function paintVerdict() {
 		if ( ! verdictEl || 'function' !== typeof Core.deriveOverallVerdict ) {
 			return;
@@ -149,7 +184,7 @@
 			verdictWordEl.textContent = verdict.word;
 		}
 		if ( verdictLineEl ) {
-			verdictLineEl.textContent = verdict.line;
+			write( verdictLineEl, verdict.line, verdict.quoted );
 		}
 	}
 
@@ -160,7 +195,7 @@
 			verdictEl.hidden = false;
 		}
 		if ( verdictMetaEl ) {
-			verdictMetaEl.textContent = 'Note ' + uid + ( version ? ' · version ' + version : '' );
+			verdictMetaEl.textContent = noteLine( uid, version );
 		}
 		paintVerdict();
 	}
@@ -218,7 +253,7 @@
 		li.setAttribute( 'data-state', state );
 		var stateEl = li.querySelector( '[data-role="state"]' );
 		if ( stateEl ) {
-			stateEl.textContent = ( ICON[ state ] || '' ) + ' ' + state;
+			stateEl.textContent = ( ICON[ state ] || '' ) + ' ' + t( state );
 		}
 		var detailEl = li.querySelector( '[data-role="detail"]' );
 		if ( detailEl && undefined !== detail ) {
@@ -227,7 +262,7 @@
 		// Initial pending states are visual scaffolding, not verdicts — announcing
 		// them just pads the coalesced screen-reader message with noise.
 		if ( STATE.PENDING !== state ) {
-			announce( detail || state );
+			announce( detail || t( state ) );
 		}
 		// The band trails the docket by design: recomputed from ALL four rows
 		// after each one settles, so a mid-run repaint can never show a
@@ -308,18 +343,18 @@
 			return Promise.resolve( null );
 		}
 		if ( url.origin !== location.origin ) {
-			setStatusLine( 'Only links to this site are supported here. Paste the note id instead, or open the note and use its own Verify link.' );
+			setStatusLine( t( 'Only links to this site are supported here. Paste the note id instead, or open the note and use its own Verify link.' ) );
 			return Promise.resolve( { handled: true } );
 		}
 		var twinUrl = Core.pastedTwinUrl( url.href );
 		return fetchJSON( twinUrl ).then( function ( res ) {
 			if ( ! res.ok || ! res.json ) {
-				setStatusLine( 'That page has no public credential twin. Open the note and use its own Verify link.' );
+				setStatusLine( t( 'That page has no public credential twin. Open the note and use its own Verify link.' ) );
 				return { handled: true };
 			}
 			var ref = Core.resolveTwinRef( res.json, location.href );
 			if ( ! ref ) {
-				setStatusLine( 'That page\'s public twin carries no note id. Open the note and use its own Verify link.' );
+				setStatusLine( t( 'That page\'s public twin carries no note id. Open the note and use its own Verify link.' ) );
 				return { handled: true };
 			}
 			return ref;
@@ -330,7 +365,7 @@
 	function checkSignature( cred, didDoc, siteKeys, ledgerKeys, seq ) {
 		return ed25519Supported().then( function ( supported ) {
 			if ( ! supported ) {
-				setCheck( 'signature', STATE.NOTE, 'This browser does not support Ed25519 verification, so it shows the credential\'s facts and links below instead of a pass/fail verdict.', seq );
+				setCheck( 'signature', STATE.NOTE, t( 'This browser does not support Ed25519 verification, so it shows the credential\'s facts and links below instead of a pass/fail verdict.' ), seq );
 				return null; // caller renders the fallback facts panel.
 			}
 			// The key this credential NAMES — never whichever key is currently
@@ -360,7 +395,7 @@
 					return valid;
 				} )
 				.catch( function () {
-					setCheck( 'signature', STATE.FAIL, 'The signature could not be verified.', seq );
+					setCheck( 'signature', STATE.FAIL, t( 'The signature could not be verified.' ), seq );
 					return false;
 				} );
 		} );
@@ -426,7 +461,7 @@
 	/** Content-hash check: SHA-256 of the signed payload bytes vs the credential's claim. */
 	function checkContentHash( cred, seq ) {
 		if ( ! window.crypto || ! window.crypto.subtle || ! window.crypto.subtle.digest ) {
-			setCheck( 'content-hash', STATE.UNREACHABLE, 'This browser has no SHA-256 support to run this check with.', seq );
+			setCheck( 'content-hash', STATE.UNREACHABLE, t( 'This browser has no SHA-256 support to run this check with.' ), seq );
 			return Promise.resolve( false );
 		}
 		var decoded = Core.decodeSignedPayloadBytes( cred );
@@ -450,7 +485,7 @@
 	function checkLiveMatch( cred, seq ) {
 		var twinUrl = Core.liveMatchTwinUrl( cred );
 		if ( ! twinUrl ) {
-			setCheck( 'live-match', STATE.UNREACHABLE, 'This credential does not carry a live URL to compare against.', seq );
+			setCheck( 'live-match', STATE.UNREACHABLE, t( 'This credential does not carry a live URL to compare against.' ), seq );
 			return Promise.resolve();
 		}
 		// Same origin pin resolvePasted() enforces: the credential's claimed
@@ -463,12 +498,12 @@
 			twinOrigin = '';
 		}
 		if ( twinOrigin !== location.origin ) {
-			setCheck( 'live-match', STATE.NOTE, 'This credential\'s live URL is not on this site, so the live comparison is skipped rather than fetching a foreign origin.', seq );
+			setCheck( 'live-match', STATE.NOTE, t( 'This credential\'s live URL is not on this site, so the live comparison is skipped rather than fetching a foreign origin.' ), seq );
 			return Promise.resolve();
 		}
 		return fetchJSON( twinUrl ).then( function ( res ) {
 			if ( ! res.ok ) {
-				setCheck( 'live-match', STATE.UNREACHABLE, 'Could not reach the live version of this note to compare.', seq );
+				setCheck( 'live-match', STATE.UNREACHABLE, t( 'Could not reach the live version of this note to compare.' ), seq );
 				return;
 			}
 			setVerdict( 'live-match', Core.deriveLiveMatchVerdict( cred, res.json ), seq );
@@ -502,7 +537,7 @@
 			no.textContent = ( i < 9 ? '0' : '' ) + ( i + 1 );
 			var label = document.createElement( 'span' );
 			label.className = 'sn-verify-walk-label';
-			label.textContent = step.label;
+			label.textContent = t( step.label );
 			var value = document.createElement( 'code' );
 			value.className = 'sn-verify-walk-value';
 			if ( step.href ) {
@@ -513,11 +548,11 @@
 				a.textContent = String( step.value );
 				value.appendChild( a );
 			} else {
-				value.textContent = String( step.value );
+				value.textContent = t( String( step.value ) );
 			}
 			var source = document.createElement( 'span' );
 			source.className = 'sn-verify-walk-source';
-			source.textContent = step.source;
+			source.textContent = t( step.source );
 			// v10.49.0: mirror the witness string onto an attribute so the
 			// stylesheet can single out a site-vs-ledger hash DISAGREEMENT —
 			// the loudest thing this section can report — without the JS
@@ -596,7 +631,7 @@
 			var dt = document.createElement( 'dt' );
 			dt.textContent = row[ 0 ];
 			var dd = document.createElement( 'dd' );
-			dd.textContent = row[ 1 ];
+			write( dd, row[ 1 ], row[ 2 ] );
 			retractionRowsEl.appendChild( dt );
 			retractionRowsEl.appendChild( dd );
 		} );
@@ -615,7 +650,7 @@
 				a.setAttribute( 'href', href );
 				a.rel = 'nofollow noopener';
 				a.target = '_blank';
-				a.textContent = 'Read the signed retraction record yourself';
+				a.textContent = t( 'Read the signed retraction record yourself' );
 				retractionSrcEl.appendChild( a );
 			}
 		}
@@ -632,10 +667,10 @@
 		factsEl.textContent = '';
 
 		var lines = [
-			'Issuer: ' + ( cred.issuer || 'unknown' ),
-			'Signed: ' + ( cred.validFrom || 'unknown date' ),
-			'Content hash: ' + ( evidence.contentHash || 'unknown' ),
-			'Anchor status: ' + ( anchor.status || 'unknown' )
+			t( 'Issuer: %1$s', cred.issuer || t( 'unknown' ) ),
+			t( 'Signed: %1$s', cred.validFrom || t( 'unknown date' ) ),
+			t( 'Content hash: %1$s', evidence.contentHash || t( 'unknown' ) ),
+			t( 'Anchor status: %1$s', { confirmed: t( 'confirmed' ), pending: t( 'pending' ) }[ anchor.status ] || anchor.status || t( 'unknown' ) )
 		];
 		lines.forEach( function ( line ) {
 			var p = document.createElement( 'p' );
@@ -648,7 +683,7 @@
 			a.href = anchor.explorer;
 			a.rel = 'nofollow noopener';
 			a.target = '_blank';
-			a.textContent = 'View the anchor on the public Bitcoin ledger';
+			a.textContent = t( 'View the anchor on the public Bitcoin ledger' );
 			factsEl.appendChild( a );
 		}
 	}
@@ -689,7 +724,7 @@
 		activeRetraction = null;
 		renderRetraction( null );
 		openVerdict( uid, version );
-		setStatusLine( 'Fetching the credential…' );
+		setStatusLine( t( 'Fetching the credential…' ) );
 
 		var credUrl = config.credentialBase.replace( /\/?$/, '' ) + '/' + encodeURIComponent( uid ) + ( version ? '?v=' + encodeURIComponent( version ) : '' );
 
@@ -699,11 +734,11 @@
 			}
 			if ( ! credRes.ok ) {
 				setStatusLine( Core.credentialFailureStatus( credRes.status ) );
-				settlePendingChecks( 'Could not run: no credential to check.' );
+				settlePendingChecks( t( 'Could not run: no credential to check.' ) );
 				return 'failed'; // keep the specific status line — no "Done." overwrite
 			}
 			var cred = credRes.json;
-			setStatusLine( 'Checking…' );
+			setStatusLine( t( 'Checking…' ) );
 
 			var ledgerKeysUrl = Core.ledgerKeysUrl( config.ledgerBase );
 			return Promise.all( [ fetchJSON( config.didUrl ), fetchJSON( config.keysUrl ), fetchJSON( ledgerKeysUrl ) ] ).then( function ( results ) {
@@ -715,10 +750,10 @@
 				var ledgerKeysRes = results[ 2 ];
 
 				if ( ! didRes.ok ) {
-					setCheck( 'signature', STATE.UNREACHABLE, 'Could not reach this site\'s did document.', seq );
+					setCheck( 'signature', STATE.UNREACHABLE, t( 'Could not reach this site\'s did document.' ), seq );
 				}
 				if ( ! ledgerKeysRes.ok ) {
-					announce( 'Could not reach the independent ledger key copy. Signature verification continues without that cross-check.' );
+					announce( t( 'Could not reach the independent ledger key copy. Signature verification continues without that cross-check.' ) );
 				}
 
 				var signatureDone = didRes.ok
@@ -737,7 +772,7 @@
 				// a label, not a fifth check (the signature does not cover it).
 				var classNote = Core.changeClassNote( cred );
 				if ( classNote && verdictMetaEl && isCurrent() ) {
-					verdictMetaEl.textContent = 'Note ' + uid + ( effectiveVersion ? ' · version ' + effectiveVersion : '' ) + ' · ' + classNote;
+					verdictMetaEl.textContent = noteLine( uid, effectiveVersion ) + ' · ' + classNote;
 				}
 
 				// Runs alongside the four checks, but it is not one of them: its
@@ -757,14 +792,14 @@
 			} );
 		} ).then( function ( outcome ) {
 			if ( isCurrent() && Core.shouldWriteDone( outcome ) ) {
-				setStatusLine( 'Done.' );
+				setStatusLine( t( 'Done.' ) );
 			}
 		} ).catch( function () {
 			if ( ! isCurrent() ) {
 				return;
 			}
-			setStatusLine( 'Something went wrong while running these checks.' );
-			settlePendingChecks( 'This check could not be completed.' );
+			setStatusLine( t( 'Something went wrong while running these checks.' ) );
+			settlePendingChecks( t( 'This check could not be completed.' ) );
 		} );
 	}
 
@@ -778,7 +813,7 @@
 				} else if ( ! resolved && value.trim() ) {
 					// resolved === {handled:true} means a specific status line was
 					// already set — don't clobber it with the generic one.
-					setStatusLine( 'That does not look like a note id or a link on this site.' );
+					setStatusLine( t( 'That does not look like a note id or a link on this site.' ) );
 				}
 			} );
 		} );

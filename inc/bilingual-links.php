@@ -70,6 +70,10 @@ function sn_lang_link_target( $href ) {
 	if ( 0 === strpos( $path, '/' . SN_NOTE_ES_SLUG . '/' ) ) {
 		return array( 'lang' => 'es', 'url' => (string) $href ); // The list of notes in Spanish, or one of them.
 	}
+	$route = sn_lang_route_link( $path );
+	if ( '' !== $route ) {
+		return array( 'lang' => 'es', 'url' => $route );
+	}
 	$id = '/' === $path ? (int) get_option( 'page_on_front' ) : (int) ( get_page_by_path( trim( $path, '/' ) )->ID ?? 0 );
 	if ( ! $id && preg_match( '~^/notes/([^/]+)/?$~', $path, $note ) ) {
 		$id = (int) ( get_page_by_path( $note[1], OBJECT, 'post' )->ID ?? 0 );

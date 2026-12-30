@@ -38,22 +38,21 @@ function sn_public_stats_sessions_total( $days ) {
 	return (int) array_sum( array_map( static fn( $d ) => (int) ( $d['visits'] ?? 0 ), $days ) );
 }
 
-/** A source's public label: Direct, or a name from the brand rules. Null folds it into Other. PURE. */
+/** A source's stored label: Direct, or a name from the brand rules. Null folds it into Other. PURE. */
 function sn_public_stats_source_label( $value ) {
 	if ( '(direct)' === $value ) {
-		return __( 'Direct', 'signal-and-noise-tools' );
+		return 'Direct'; // stored; sn_public_stats_row_label() says it.
 	}
 	return in_array( $value, array_column( sn_analytics_source_rules(), 'label' ), true ) ? $value : null;
 }
 
-/** A country's public name from its ISO code; null folds it into Other. PURE. */
+/** A country as it is stored, its ISO code; null folds it into Other. PURE. */
 function sn_public_stats_country_label( $code ) {
 	$code = strtoupper( (string) $code );
 	if ( 1 !== preg_match( '/^[A-Z]{2}$/', $code ) || 'XX' === $code || 'T1' === $code ) {
 		return null;
 	}
-	$name = class_exists( 'Locale' ) ? (string) Locale::getDisplayRegion( '-' . $code, 'en' ) : '';
-	return ( '' === $name || $code === $name ) ? $code : $name;
+	return $code;
 }
 
 /**
@@ -92,7 +91,7 @@ function sn_public_stats_fold( $rows, $label, $all = 0 ) {
 		$out[] = array( 'label' => (string) $name, 'views' => $views, 'share' => (int) round( 100 * $views / $total ) );
 	}
 	if ( $other > 0 ) {
-		$out[] = array( 'label' => __( 'Other', 'signal-and-noise-tools' ), 'views' => $other, 'share' => (int) round( 100 * $other / $total ) );
+		$out[] = array( 'label' => 'Other', 'views' => $other, 'share' => (int) round( 100 * $other / $total ) );
 	}
 	return $out;
 }
@@ -104,14 +103,14 @@ function sn_public_stats_fold( $rows, $label, $all = 0 ) {
  * @param array|null $totals   sn_analytics_range_totals().
  * @param array      $dist     sn_analytics_distribution( 'scroll' ); [] when failed.
  * @param array|null $sessions sn_session_rollup_read().
- * @return array<int,array{label:string,value:string}>|null
+ * @return array<int,array{key:string,label:string,value:string,n?:int}>|null n: the bare figure, for a value that takes a thousands mark.
  */
 function sn_public_stats_reading_rows( $totals, $dist, $sessions, $reads = null ) {
 	$rows = array();
 	// 2026-11-14 (owner): reads, proven reading, first. Shown only when every
 	// day of the window was measured, so a partial count is never published.
 	if ( is_array( $reads ) && is_int( $reads['reads'] ?? null ) && empty( $reads['partial'] ) && (int) ( $reads['measured_days'] ?? 0 ) === (int) ( $reads['days'] ?? -1 ) ) {
-		$rows[] = array( 'key' => 'reads', 'label' => 'Reads (10 seconds on the page, half of it scrolled, or a click)', 'value' => number_format_i18n( $reads['reads'] ) );
+		$rows[] = array( 'key' => 'reads', 'label' => 'Reads (10 seconds on the page, half of it scrolled, or a click)', 'value' => number_format_i18n( $reads['reads'] ), 'n' => $reads['reads'] );
 	}
 	$rows = array_merge( $rows, (array) snt_desktop_reading_page_rows( $totals, (array) $dist ) );
 	$rows = array_merge( $rows, (array) snt_desktop_reading_visit_rows( $sessions ) );
@@ -295,7 +294,7 @@ function sn_public_stats_bars_html( array $rows ) {
 function sn_public_stats_share_list( array $rows ) {
 	// A share that rounds to 0 is still a real group: "<1%", never "0%".
 	$total = max( 1, array_sum( array_column( $rows, 'views' ) ) ); // the folded rows, Other included, are every view.
-	return sn_public_stats_bars_html( array_map( static fn( $r ) => array( 'label' => $r['label'], 'text' => ( $r['share'] < 1 && $r['views'] > 0 ? '<1' : $r['share'] ) . '%', 'pct' => 100 * $r['views'] / $total ), $rows ) );
+	return sn_public_stats_bars_html( array_map( static fn( $r ) => array( 'label' => sn_public_stats_row_label( $r['label'] ), 'text' => sn_public_stats_form( ( $r['share'] < 1 && $r['views'] > 0 ? '<1' : $r['share'] ) . '%' ), 'pct' => 100 * $r['views'] / $total ), $rows ) );
 }
 
 /**
@@ -319,7 +318,7 @@ function sn_public_stats_sections_html( $data ) {
 	if ( ! empty( $data['reading'] ) ) {
 		$cols .= '<section class="sn-public-stats__col"><h2>' . esc_html__( 'How they read', 'signal-and-noise-tools' ) . '</h2><dl class="sn-public-stats__facts">';
 		foreach ( $data['reading'] as $r ) {
-			$cols .= '<dt>' . esc_html( $r['label'] ) . '</dt><dd>' . esc_html( $r['value'] ) . '</dd>';
+			$cols .= '<dt>' . esc_html( sn_public_stats_reading_label( $r ) ) . '</dt><dd>' . esc_html( isset( $r['n'] ) ? number_format_i18n( $r['n'] ) : sn_public_stats_form( $r['value'] ) ) . '</dd>';
 		}
 		$cols .= '</dl></section>';
 	}

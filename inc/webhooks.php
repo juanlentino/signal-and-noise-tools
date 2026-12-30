@@ -525,6 +525,19 @@ function sn_webhook_allowed_post_types() {
 }
 
 /**
+ * Is this a post that webhooks announce? One of the allowed types, but for the
+ * Spanish side the plugin makes of a page: as with a note, the English one is
+ * the event. A Spanish page that a person wrote is announced.
+ *
+ * @param WP_Post $post
+ * @return bool
+ */
+function sn_webhook_covers( $post ) {
+	return in_array( $post->post_type, sn_webhook_allowed_post_types(), true )
+		&& ! ( function_exists( 'sn_lang_page_is_generated' ) && sn_lang_page_is_generated( (int) $post->ID ) );
+}
+
+/**
  * Fan a single event out to every enabled webhook subscribed to it.
  *
  * @since 4.10.0
@@ -563,7 +576,7 @@ function sn_webhook_fan_out( $event, $post_id, $snapshot = array() ) {
  * @param WP_Post $post
  */
 function sn_webhook_on_transition( $new_status, $old_status, $post ) {
-	if ( ! in_array( $post->post_type, sn_webhook_allowed_post_types(), true ) ) {
+	if ( ! sn_webhook_covers( $post ) ) {
 		return;
 	}
 
@@ -624,7 +637,7 @@ function sn_webhook_on_delete( $post_id, $post = null ) {
 	if ( wp_is_post_revision( $post ) ) {
 		return;
 	}
-	if ( ! in_array( $post->post_type, sn_webhook_allowed_post_types(), true ) ) {
+	if ( ! sn_webhook_covers( $post ) ) {
 		return;
 	}
 	if ( 'publish' !== ( isset( $post->post_status ) ? $post->post_status : '' ) ) {

@@ -116,6 +116,9 @@ function sn_analytics_live_pages_resolve( $path ) {
 	if ( function_exists( 'sn_post_settings_get_noindex' ) ? sn_post_settings_get_noindex( $id ) : '1' === (string) get_post_meta( $id, '_sn_noindex', true ) ) {
 		return null;
 	}
+	if ( function_exists( 'sn_note_es_is_unread' ) && sn_note_es_is_unread( $id ) ) {
+		return null; // A Spanish Page that waits to be read is hidden from search as well.
+	}
 	$title = html_entity_decode( (string) get_the_title( $id ), ENT_QUOTES, 'UTF-8' );
 	if ( '' === $title ) {
 		return null;

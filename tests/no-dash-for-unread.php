@@ -78,7 +78,7 @@ require_once $root . '/inc/public-stats-live.php';
 $strip = sn_public_stats_live_html();
 ok( 2 === substr_count( $strip, 'sn-public-stats__live-n" data-sn-live="' ) && 2 === preg_match_all( '/data-sn-live="(now|today)"[^>]*>not read</', $strip ) && false !== strpos( $strip, '<li class="sn-public-stats__live-empty" data-sn-live-pending>not read</li>' ) && false === strpos( $strip, '—' ), '/stats: the live figures and the list say not read in the markup (hidden only while script waits, tests/public-stats-live-pending.php), never a dash' );
 $live = (string) file_get_contents( $root . '/assets/live-now.js' );
-ok( false !== strpos( $live, "typeof n === 'number' ? n.toLocaleString() : 'not read'" ), 'live-now.js: a figure the route cannot answer says not read; a real 0 is a number and stays 0' );
+ok( false !== strpos( $live, "typeof n === 'number' ? n.toLocaleString( locale ) : unread" ) && false !== strpos( $live, "|| 'not read'" ), 'live-now.js: a figure the route cannot answer says not read; a real 0 is a number and stays 0' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -134,6 +134,8 @@ function sn_mcp_allowlist() {
 		'signal-noise/sn-validate',
 		// The notes in Spanish: totals, queue, spend and each note; the sn-status `spanish_notes` source.
 		'signal-noise/spanish-notes-status',
+		// The Now, Uses and Workflow forms with their fingerprints; Workflow rows that stay off the page are counted, never given.
+		'signal-noise/content-form-status',
 		'signal-noise/purge-verification-log',
 		'signal-noise/watches',
 		'signal-noise/cache-freshness',
@@ -261,6 +263,8 @@ function sn_mcp_rw_allowlist() {
 		'signal-noise/resume-es-apply',
 		// The notes in Spanish: the admin's own buttons (start, stop, again, read, unread); dry run by default.
 		'signal-noise/spanish-notes',
+		// One of those forms, changed by its named parts and saved as the form saves; dry run by default, needs the form's fingerprint.
+		'signal-noise/content-form-apply',
 		// The tag-vocabulary pair beside prune-unused-tags: AI-billed returns-only
 		// drafting + an only-if-empty write (never clobbers an owner edit; replays
 		// answer skipped_nonempty).

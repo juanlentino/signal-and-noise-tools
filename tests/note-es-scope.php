@@ -16,6 +16,7 @@ function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "  ok  - 
 const NAMES_IT = array(
 	'inc/admin-post-actions/indexnow.php'      => 'sent once read',
 	'inc/analytics-rows-fetch.php'             => 'the owner sees visits by address',
+	'inc/bilingual-routes.php'                 => 'the addresses under the list, and its feed',
 	'inc/bilingual.php'                        => 'language and pairing',
 	'inc/citations-endpoint.php'               => 'no reply inbox on a Spanish note',
 	'inc/indexable.php'                        => 'indexable once read; the sitemap and IndexNow read its list',

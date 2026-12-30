@@ -107,7 +107,7 @@ function sn_schema_tag_collection_page() {
 		'@id'        => $url,
 		'url'        => $url,
 		'name'       => (string) wp_get_document_title(),
-		'inLanguage' => str_replace( '_', '-', sn_setting( 'identity.locale', 'en_US' ) ),
+		'inLanguage' => function_exists( 'sn_lang_schema_language' ) ? sn_lang_schema_language() : str_replace( '_', '-', sn_setting( 'identity.locale', 'en_US' ) ),
 		'isPartOf'   => array( '@id' => home_url( '/' ) . '#/schema/WebSite' ),
 		'breadcrumb' => array( '@id' => $url . '#breadcrumb' ),
 	);
@@ -190,18 +190,24 @@ function sn_schema_breadcrumb_list() {
 		if ( '' === (string) $base_id ) {
 			return null;
 		}
+		$spanish = function_exists( 'sn_lang_route_head' ) && null !== sn_lang_route_head();
+		$tag     = is_tag() ? get_queried_object() : null;
+		$name    = $spanish ? 'Etiquetas' : 'Tags';
+		if ( isset( $tag->name ) ) {
+			// The raw term name: single_term_title() texturizes (& to &#038;).
+			$name = $spanish ? sn_note_es_tag_label( $tag ) : (string) $tag->name;
+		}
 		$items[] = array(
 			'@type'    => 'ListItem',
 			'position' => $position++,
-			'item'     => home_url( '/notes/' ),
-			'name'     => sn_setting( 'seo_copy.notes_title', 'Notes' ),
+			'item'     => home_url( $spanish ? '/notas/' : '/notes/' ),
+			'name'     => $spanish ? 'Notas' : sn_setting( 'seo_copy.notes_title', 'Notes' ),
 		);
 		$items[] = array(
 			'@type'    => 'ListItem',
 			'position' => $position,
 			'item'     => $base_id,
-			// The raw term name: single_term_title() texturizes (& to &#038;).
-			'name'     => ( is_tag() && isset( get_queried_object()->name ) ) ? (string) get_queried_object()->name : 'Tags',
+			'name'     => $name,
 		);
 	} else {
 		return null;

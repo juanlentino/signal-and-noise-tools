@@ -33,6 +33,12 @@ ok( 10 === sn_note_es_original( 20 ) && 12 === sn_note_es_original( 22 ) && 0 ==
 put( 23, 'sn_note_es', 'publish', 'mal', array( '_sn_en_counterpart' => 3 ) );
 put( 5, 'page', 'publish', 'otra', array( '_sn_en_counterpart' => 13 ) );
 ok( 0 === sn_note_es_original( 23 ) && 0 === sn_lang_en_counterpart( 5 ) && 0 === sn_lang_es_counterpart( 3 ) - 4, 'a note pairs with a note and a page with a page' );
+put( 40, 'page', 'publish', 'essay' );
+put( 41, 'page', 'publish', 'ensayo', array( '_sn_en_counterpart' => 40 ) );
+foreach ( array( 20, 41 ) as $id ) { $GLOBALS['site'][ $id ]->post_password = 'x'; }
+$GLOBALS['changed']++;
+ok( 0 === sn_note_es_for( 10 ) && 0 === sn_lang_es_counterpart( 10 ) && 0 === sn_lang_es_counterpart( 40 ) && 20 === sn_note_es_any( 10 ), 'one with a password is not named to a visitor; the translation still knows it' );
+$GLOBALS['site'][20]->post_password = ''; $GLOBALS['changed']++;
 ok( true === sn_note_es_is_read( 20 ) && false === sn_note_es_is_read( 21 ), 'the read mark' );
 
 echo "\nGroup: one request\n";
