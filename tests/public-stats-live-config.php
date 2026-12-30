@@ -33,7 +33,7 @@ $tag = function_exists( 'sn_public_stats_live_config_tag' ) ? sn_public_stats_li
 ok( 1 === preg_match( '#^<script type="application/json" id="sn-live-now-config">(.*)</script>$#s', $tag, $m ), 'the config is a JSON data block, which CSP does not execute or check' );
 $body = $m[1] ?? '';
 $cfg  = json_decode( $body, true );
-ok( is_array( $cfg ) && 'https://site.test/wp-json/signal-noise/v1/live' === ( $cfg['url'] ?? '' ) && 60 === ( $cfg['interval'] ?? 0 ) && 11 === count( $cfg ), 'it carries the same eleven fields the localized object did' );
+ok( is_array( $cfg ) && 'https://site.test/wp-json/signal-noise/v1/live' === ( $cfg['url'] ?? '' ) && 60 === ( $cfg['interval'] ?? 0 ) && 14 === count( $cfg ) && array( 'not read', 'Home', '' ) === array( $cfg['notRead'], $cfg['home'], $cfg['locale'] ), 'it carries the eleven fields the localized object did, and the words and the form of the figures' );
 ok( false === strpos( $body, '<' ), 'no < inside it, so no string can close the block' );
 ok( false !== strpos( (string) file_get_contents( "$root/inc/public-stats.php" ), 'sn_public_stats_live_config_tag()' ), 'the [sn_public_stats] shortcode prints it' );
 

@@ -18,6 +18,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/../abilities-content-forms-line.php'; // snt_content_form_spanish_classic()
+
 /**
  * One labeled textarea. The newline right after the opening tag is eaten by
  * the browser, so a value that starts with a newline survives a re-edit.
@@ -89,6 +91,8 @@ function sn_admin_render_workflow_section() {
 	echo '<div class="sn-fieldset">';
 	echo '<h2 class="sn-fieldset-h">Workflow page</h2>';
 	echo '<p class="sn-fieldset-intro">This form is the editor for the ' . wp_kses_post( $where ) . ' page. Saving regenerates it; the page does not exist until a save has something to show. ' . esc_html( sn_workflow_state_line( $state ) ) . '</p>';
+
+	snt_content_form_spanish_classic( 'workflow' );
 
 	sn_rsm_input( 'workflow[title]', $doc['title'], 'Page title', 'Workflow' );
 	sn_wf_textarea( 'workflow[dek]', $doc['dek'], 'Dek (also the meta description)', 2 );

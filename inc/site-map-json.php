@@ -44,13 +44,15 @@ function sn_site_map_papers() {
 }
 
 /**
- * Is a published post visible to the public index? Password, noindex out.
+ * Is a published post visible to the public index? Password, noindex out, and
+ * a Spanish Page that waits to be read.
  *
  * @param WP_Post $p
  * @return bool
  */
 function sn_site_map_visible( $p ) {
-	return sn_post_text_is_public( $p ) && '1' !== (string) get_post_meta( (int) $p->ID, '_sn_noindex', true );
+	return sn_post_text_is_public( $p ) && '1' !== (string) get_post_meta( (int) $p->ID, '_sn_noindex', true )
+		&& ! ( function_exists( 'sn_note_es_is_unread' ) && sn_note_es_is_unread( (int) $p->ID ) );
 }
 
 /**

@@ -42,6 +42,8 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/cadence-flags` | Scan operational rhythms for cadence deviations | tools | — |
 | `signal-noise/clear-template-overrides` | Clear database template overrides | maintenance | wp-admin only |
 | `signal-noise/cloudflare-status` | Cloudflare Status | diagnostics | READ |
+| `signal-noise/content-form-apply` | Content forms: apply (Now, Uses, Workflow) | content | WRITE |
+| `signal-noise/content-form-status` | Content forms: status (Now, Uses, Workflow; local only) | content | READ |
 | `signal-noise/content-queue` | Content queue | content | — |
 | `signal-noise/corpus-integrity-scan` | Scan the corpus for content-integrity defects | tools | — |
 | `signal-noise/cron-health-summary` | Cron health, summarized | diagnostics | — |
@@ -54,7 +56,7 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/family-drift` | Crawler-family enum drift (stored report) | diagnostics | READ |
 | `signal-noise/forms-spam-apply` | Forms spam apply | content | WRITE |
 | `signal-noise/resume-es-apply` | Spanish CV apply | content | WRITE |
-| `signal-noise/spanish-notes` | Notes in Spanish | content | WRITE |
+| `signal-noise/spanish-notes` | Notes and pages in Spanish | content | WRITE |
 | `signal-noise/forms-spam-scan` | Forms spam scan | diagnostics | READ |
 | `signal-noise/get-404-log` | Recent front-end 404 log | diagnostics | — |
 | `signal-noise/get-analytics-devices` | Get devices (via sn-metrics{analytics_devices}) | analytics | — |
@@ -133,7 +135,7 @@ The reference for the Signal & Noise WordPress Abilities: the plugin's abilities
 | `signal-noise/sn-posts` | List or fetch corpus posts (consolidated) | tools | READ |
 | `signal-noise/sn-scan` | Scan the corpus for actionable candidates (consolidated) | tools | READ |
 | `signal-noise/sn-site-facts` | Batch-read site facts (consolidated) | diagnostics | READ |
-| `signal-noise/spanish-notes-status` | Notes in Spanish: status (the `sn-status{spanish_notes}` source; local only) | content | READ |
+| `signal-noise/spanish-notes-status` | Notes and pages in Spanish: status (the `sn-status{spanish_notes}` source; local only) | content | READ |
 | `signal-noise/sn-status` | Batch-read operational status (consolidated) | diagnostics | READ |
 | `signal-noise/sn-validate` | Validate proposed content before writing (consolidated, deterministic) | tools | READ |
 | `signal-noise/topic-clusters` | Read the corpus topic partition | tools | READ |

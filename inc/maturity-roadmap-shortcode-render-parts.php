@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/maturity-status-words.php';
 require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
 
 /**
@@ -46,6 +47,9 @@ function sn_maturity_roadmap_counts( $board ) {
  * with zero folds opened. No script: keyboard, screen readers, and
  * find-in-page (which auto-opens matching folds) are the browser's own.
  *
+ * The board comes in English in both languages; a family and a line get their
+ * Spanish here, at print.
+ *
  * @return string
  */
 function sn_maturity_roadmap_html() {
@@ -54,14 +58,6 @@ function sn_maturity_roadmap_html() {
 		'planned'     => __( 'Planned', 'signal-and-noise-tools' ),
 		'considering' => __( 'Considering', 'signal-and-noise-tools' ),
 		'later'       => __( 'Later', 'signal-and-noise-tools' ),
-	);
-	$summaries = array(
-		/* translators: %d: number of planned roadmap items inside the fold. */
-		'planned'     => __( '%d planned', 'signal-and-noise-tools' ),
-		/* translators: %d: number of considering roadmap items inside the fold. */
-		'considering' => __( '%d considering', 'signal-and-noise-tools' ),
-		/* translators: %d: number of later roadmap items inside the fold. */
-		'later'       => __( '%d later', 'signal-and-noise-tools' ),
 	);
 	$sublines  = array(
 		'done'        => __( 'shipped & verifiable', 'signal-and-noise-tools' ),
@@ -97,7 +93,7 @@ function sn_maturity_roadmap_html() {
 	$out .= '</tr></thead><tbody>';
 
 	foreach ( $board as $family => $columns ) {
-		$out .= '<tr><td class="sn-maturity-roadmap-board__family" data-label="' . esc_attr__( 'Family', 'signal-and-noise-tools' ) . '">' . esc_html( (string) $family ) . '</td>';
+		$out .= '<tr><td class="sn-maturity-roadmap-board__family" data-label="' . esc_attr__( 'Family', 'signal-and-noise-tools' ) . '">' . sn_es_html( (string) $family ) . '</td>';
 		foreach ( SN_MATURITY_ROADMAP_STATUSES as $status ) {
 			$rows = isset( $columns[ $status ] ) && is_array( $columns[ $status ] ) ? $columns[ $status ] : array();
 			$out .= '<td class="sn-maturity-roadmap-board__cell sn-maturity-roadmap-board__cell--' . esc_attr( $status ) . '" data-label="' . esc_attr( $headings[ $status ] ) . '">';
@@ -108,14 +104,14 @@ function sn_maturity_roadmap_html() {
 			} else {
 				$list = '<ul>';
 				foreach ( $rows as $row ) {
-					$list .= '<li>' . esc_html( (string) $row ) . '</li>';
+					$list .= '<li>' . sn_es_html( (string) $row ) . '</li>';
 				}
 				$list .= '</ul>';
-				if ( isset( $summaries[ $status ] ) ) {
+				if ( 'done' !== $status ) {
 					// The future tenses fold; done never does.
 					$out .= '<details class="sn-maturity-roadmap-fold"><summary>'
 						. '<span class="sn-maturity-roadmap-fold__glyph" aria-hidden="true"></span>'
-						. esc_html( sprintf( $summaries[ $status ], count( $rows ) ) )
+						. esc_html( sn_maturity_status_count( $status, count( $rows ) ) )
 						. '</summary>' . $list . '</details>';
 				} else {
 					$out .= $list;

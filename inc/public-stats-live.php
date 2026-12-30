@@ -19,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/spanish-text.php';
+
 /**
  * The strip's markup. PURE.
  *
@@ -94,6 +96,9 @@ function sn_public_stats_live_config_tag() {
 		'agoMin'   => __( '%s minutes ago', 'signal-and-noise-tools' ),
 		'agoNow'   => __( 'in the last 5 minutes', 'signal-and-noise-tools' ),
 		'hourNone' => __( 'No readers in the last hour.', 'signal-and-noise-tools' ),
+		'notRead'  => __( 'not read', 'signal-and-noise-tools' ),
+		'home'     => __( 'Home', 'signal-and-noise-tools' ),
+		'locale'   => sn_es_drawing() ? SN_LANG_ES_TAG : '', // a page in Spanish, and the form of its figures and hours; '' is English, and the visitor's own.
 	);
 	return '<script type="application/json" id="sn-live-now-config">' . wp_json_encode( $cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . '</script>';
 }

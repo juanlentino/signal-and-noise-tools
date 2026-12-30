@@ -74,6 +74,7 @@ require_once __DIR__ . '/sn-apply/roadmap-board.php';
 require_once __DIR__ . '/sn-apply/change-class-backfill.php'; // labels for versions minted before change_class (2026-10-17)
 require_once __DIR__ . '/sn-apply/executors.php';
 require_once __DIR__ . '/sn-apply/one-writer.php';
+require_once __DIR__ . '/sn-apply/generated-page.php'; // what a Content form writes again on every save
 
 /**
  * A target's properties, for the schema's object branch, each batch item, and
@@ -457,6 +458,7 @@ function snt_sn_apply_apply_one( $type, $raw_target, array $change, $mode, $dry_
 	$read  = snt_sn_apply_stored_words( (int) ( $resolved['post_id'] ?? 0 ) ); // what the gates read, for the write to find again.
 	$gate1 = snt_sn_apply_gate1_fingerprint( $type, $resolved, $change );
 	$gate2 = snt_sn_apply_gate2_validation( $type, $resolved, $change, $gate1['new_content'] ?? null, $mode ) + array( 'checks' => array() );
+	$gate2 = snt_sn_apply_gate2_add_refusal( $gate2, $type, snt_sn_apply_generated_page_refusal( $type, $resolved, (array) ( $change['payload'] ?? array() ) ) );
 	$gate3 = snt_sn_apply_gate_capability( $type, $mode );
 	snt_sn_apply_change_class_gate( $gate2, $change, $resolved, $gate1['new_content'] ?? null );
 	snt_sn_apply_active_content_gate( $gate2, $resolved, array_filter( array( $gate1['new_content'] ?? null, $gate1['as_sent'] ?? null ), 'is_string' ), (array) ( $change['payload'] ?? array() ) );

@@ -40,6 +40,9 @@ $root = dirname( __DIR__ );
 /** The functions this family declares: 86 at the package move, plus five since. */
 $expected_surface = array(
 	'snt_ability_sn_apply',
+	'snt_content_form_pages',              // 2026-12-30: the Pages a Content form writes, and the fields each save writes.
+	'snt_sn_apply_fields_written',
+	'snt_sn_apply_generated_page_refusal',
 	'snt_sn_apply_active_constructs',      // 2026-10-16 audit: the active-content refusal.
 	'snt_sn_apply_active_content_gate',    // 2026-12-22: the same refusal as one gate-2 finding for every body edit.
 	'snt_sn_apply_active_found',

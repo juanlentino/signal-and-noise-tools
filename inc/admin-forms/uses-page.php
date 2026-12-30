@@ -31,6 +31,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/../abilities-content-forms-line.php'; // snt_content_form_spanish_classic()
+
 /** One /uses pair row: name + note. @param string $prefix Row prefix (may carry tokens). @param array $item {name,note}. */
 function sn_nuf_uses_group_card( $prefix, $items_id, $item_token, $group ) {
 	// v10.48.0: one TEXTAREA per group, `name | note` per line — see the note in
@@ -71,6 +73,7 @@ function sn_admin_render_uses_section() {
 	} else {
 		echo '<p class="sn-fieldset-intro">This form is the editor for the <a href="' . esc_url( home_url( '/about/uses' ) ) . '" target="_blank" rel="noopener">/about/uses</a> page. Add a group, fill in the card, and save to publish it.</p>';
 	}
+	snt_content_form_spanish_classic( 'uses' );
 	echo '<p class="sn-field-helper">Each card is one gear group: a label plus name | note rows (the note after | is optional). Incomplete cards are refused at save (rows need a label, a label needs at least one row, and a note needs a name). Removing every card clears the saved list here. The page keeps its current content until the next save.</p>';
 
 	echo '<div class="sn-rsm-list" data-rsm-list="uses-groups">';

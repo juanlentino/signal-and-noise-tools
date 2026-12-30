@@ -39,6 +39,7 @@ function add_filter( $hook, $cb = null, $priority = 10, $args = 1 ) {
 }
 function apply_filters( $t, $v, ...$a ) { return $v; }
 function remove_action() {}
+function __( $s, $d = null ) { return $s; }
 
 $GLOBALS['__v'] = array( 'tags' => false, 'tag' => false );
 function sn_notes_is_tags_request() { return $GLOBALS['__v']['tags']; }

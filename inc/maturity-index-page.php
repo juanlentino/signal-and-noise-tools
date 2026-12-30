@@ -11,6 +11,7 @@
  */
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+require_once __DIR__ . '/maturity-status-words.php';
 require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
 
 /**
@@ -80,6 +81,7 @@ function sn_maturity_index_enqueue() {
 function sn_maturity_index_shortcode( $atts = array() ) {
 	sn_maturity_index_enqueue();
 	$board = function_exists( 'sn_maturity_roadmap_board' ) ? (array) sn_maturity_roadmap_board() : array();
+	$names = sn_lang_in_english( 'sn_maturity_index_items' ); // the board names its families in English.
 	$out   = '<div class="sn-maturity-index">'
 		. '<p class="sn-maturity-index-intro">' . esc_html__( 'Each system this site runs on has a public page stating what it does, what it proves, and what it will never do. The pages update when the systems do.', 'signal-and-noise-tools' ) . '</p>'
 		. '<div class="sn-maturity-index-grid">';
@@ -89,7 +91,7 @@ function sn_maturity_index_shortcode( $atts = array() ) {
 		$line  = esc_html( isset( $it[2] ) ? $it[2] : '' );
 		$url   = sn_maturity_index_resolve_url( isset( $it[3] ) ? (string) $it[3] : '' );
 		$inner = '<strong>' . $label . '</strong><em>' . $q . '</em><span>' . $line . '</span>'
-			. sn_maturity_index_ladder( $board[ isset( $it[0] ) ? (string) $it[0] : '' ] ?? null );
+			. sn_maturity_index_ladder( $board[ (string) ( $names[ $slug ][0] ?? '' ) ] ?? null );
 		if ( '' !== $url ) {
 			$out .= '<a class="sn-maturity-index-card sn-maturity-index-card--' . esc_attr( $slug ) . '" href="' . esc_url( $url ) . '">' . $inner . '</a>';
 		} else {
@@ -122,7 +124,7 @@ function sn_maturity_index_ladder( $columns ) {
 			continue;
 		}
 		$segments .= str_repeat( '<i class="is-' . esc_attr( $status ) . '"></i>', $n );
-		$parts[]   = $n . ' ' . $status;
+		$parts[]   = sn_maturity_status_count( $status, $n );
 	}
 	if ( '' === $segments ) {
 		return '';

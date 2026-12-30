@@ -10,6 +10,10 @@
  * it. Once it has been out, one that a person withdrew, put off or threw away
  * does not come out by itself. Nothing here deletes.
  *
+ * The Pages follow the same way, but for the date. A coded Page has no queue:
+ * it only leaves the site and comes back. One that the owner wrote follows
+ * nothing (sn_note_es_leads()).
+ *
  * @package SignalNoiseTools
  */
 
@@ -26,19 +30,22 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_note_es_follow( int $en_id ): void {
 	$en = get_post( $en_id );
-	if ( ! $en || 'post' !== $en->post_type || ! function_exists( 'sn_note_es_any' ) ) {
+	if ( ! function_exists( 'sn_note_es_any' ) || ! sn_note_es_leads( $en ) ) {
 		return;
 	}
 	$es   = sn_note_es_any( $en_id );
 	$open = sn_note_es_translatable( $en );
-	if ( ! $open || 'publish' !== $en->post_status ) {
+	if ( ! sn_post_text_is_public( $en ) || sn_note_es_withheld( $en_id ) ) {
 		array_map( 'sn_note_es_hold_back', sn_note_es_out( $en_id ) );
 	}
 	// Its date is the English one's. A scheduled one keeps the date a person gave it.
-	if ( $es && $open && 'future' !== get_post_status( $es ) && $en->post_date_gmt !== get_post( $es )->post_date_gmt ) {
+	if ( $es && $open && 'post' === $en->post_type && 'future' !== get_post_status( $es ) && $en->post_date_gmt !== get_post( $es )->post_date_gmt ) {
 		sn_note_es_save( array( 'ID' => $es, 'post_date' => $en->post_date, 'post_date_gmt' => $en->post_date_gmt, 'edit_date' => true ) );
 	}
-	if ( ! $open || '' === sn_note_es_queue()['state'] || ! sn_note_es_ready() ) {
+	if ( 'coded' === sn_lang_page_kind( $en_id ) ) {
+		sn_note_es_release( $en_id );
+	}
+	if ( ! $open || '' === sn_note_es_queue()['state'] || ! sn_note_es_ready( $en_id ) ) {
 		return;
 	}
 	$s = sn_note_es_state( $en_id );
@@ -46,7 +53,7 @@ function sn_note_es_follow( int $en_id ): void {
 		sn_note_es_arm(); // Back on the site with its place kept: it is work again.
 	}
 	if ( ! $es ) {
-		if ( ! in_array( $s['state'], array( 'queued', 'working' ), true ) && in_array( $en_id, sn_note_es_pending(), true ) && ( 'failed' !== $s['state'] || sn_note_es_hash( $en_id ) !== $s['hash'] ) ) {
+		if ( ! in_array( $s['state'], array( 'queued', 'working' ), true ) && in_array( $en_id, sn_note_es_pending( $en->post_type ), true ) && ( 'failed' !== $s['state'] || sn_note_es_hash( $en_id ) !== $s['hash'] ) ) {
 			sn_note_es_queue_note( $en_id );
 		}
 		return;
@@ -62,9 +69,29 @@ function sn_note_es_follow( int $en_id ): void {
 	}
 }
 
+/**
+ * Is something of the Spanish side hidden in English now? One stored before its
+ * texts were remembered answers no. A text it was made from is not new among
+ * the hidden: one whose dates closed is off the Spanish page too.
+ *
+ * @param int $en_id English note or Page.
+ * @return bool
+ */
+function sn_note_es_withheld( int $en_id ): bool {
+	$en      = get_post( $en_id );
+	$es      = $en ? get_post( sn_note_es_any( $en_id ) ) : null;
+	$made_of = $es ? get_post_meta( $es->ID, SN_NOTE_ES_SOURCE_TEXTS, true ) : '';
+	return is_array( $made_of ) && $made_of && sn_note_es_hides( $en, sn_note_es_still_out( $es, $made_of ), array_merge( $made_of, (array) get_post_meta( $es->ID, SN_NOTE_ES_HIDDEN_TEXTS, true ) ) );
+}
+
+/** The post type of an English one's Spanish side. */
+function sn_note_es_side_type( int $en_id ): string {
+	return 'page' === get_post_type( $en_id ) ? 'page' : SN_NOTE_ES_TYPE;
+}
+
 /** Every Spanish note of an English one that is on the site, or will be when its date comes. */
 function sn_note_es_out( int $en_id ): array {
-	return get_posts( array( 'post_type' => SN_NOTE_ES_TYPE, 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_key' => SN_LANG_PAIR_META, 'meta_value' => $en_id ) ); // phpcs:ignore WordPress.DB.SlowDBQuery -- when an English note is saved off the site.
+	return get_posts( array( 'post_type' => sn_note_es_side_type( $en_id ), 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_key' => SN_LANG_PAIR_META, 'meta_value' => $en_id ) ); // phpcs:ignore WordPress.DB.SlowDBQuery -- when an English note is saved off the site.
 }
 
 /** A Spanish note that was out comes back with its English one. A scheduled one keeps the mark it had. */
@@ -81,6 +108,18 @@ function sn_note_es_hold_back( int $es_id ): void {
 }
 
 add_action( 'save_post_post', 'sn_note_es_follow', 20, 1 );
+add_action( 'save_post_page', 'sn_note_es_follow', 20, 1 );
+
+/** A Page made unlisted, or listed again, takes its Spanish one with it. */
+function sn_note_es_follow_noindex( int $en_id ): void {
+	$es = function_exists( 'sn_note_es_any' ) && 'page' === get_post_type( $en_id ) && sn_note_es_leads( get_post( $en_id ) ) ? sn_note_es_any( $en_id ) : 0;
+	$is = (string) get_post_meta( $en_id, '_sn_noindex', true );
+	if ( $es && '' === $is ) {
+		delete_post_meta( $es, '_sn_noindex' );
+	} elseif ( $es ) {
+		update_post_meta( $es, '_sn_noindex', $is );
+	}
+}
 
 // The search title and description are saved on their own, after the post.
 foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $sn_note_es_hook ) {
@@ -89,6 +128,8 @@ foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) a
 		static function ( $meta_id, $post_id, $key ) {
 			if ( in_array( $key, array( '_sn_seo_title', '_sn_meta_description' ), true ) ) {
 				sn_note_es_follow( (int) $post_id );
+			} elseif ( '_sn_noindex' === $key ) {
+				sn_note_es_follow_noindex( (int) $post_id );
 			}
 		},
 		10,
@@ -99,17 +140,17 @@ unset( $sn_note_es_hook );
 
 /** Trash follows trash, and back: only a note this put there comes out again. */
 function sn_note_es_follow_trash( $new_status, $old_status, $post ): void {
-	if ( ! $post instanceof WP_Post || 'post' !== $post->post_type || $new_status === $old_status || ! function_exists( 'sn_note_es_any' ) ) {
+	if ( ! $post instanceof WP_Post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) || $new_status === $old_status || ! function_exists( 'sn_note_es_any' ) ) {
 		return;
 	}
-	if ( 'trash' === $new_status ) {
+	if ( 'trash' === $new_status && sn_note_es_leads( $post ) ) {
 		foreach ( array_unique( array_filter( array( sn_note_es_any( $post->ID ), ...sn_note_es_out( $post->ID ) ) ) ) as $es ) {
 			sn_note_es_will_follow( $es );
 			update_post_meta( $es, SN_NOTE_ES_TRASHED, '1' );
 			wp_trash_post( $es );
 		}
 	} elseif ( 'trash' === $old_status ) {
-		foreach ( get_posts( array( 'post_type' => SN_NOTE_ES_TYPE, 'post_status' => 'trash', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_key' => SN_LANG_PAIR_META, 'meta_value' => $post->ID ) ) as $es ) { // phpcs:ignore WordPress.DB.SlowDBQuery -- one note taken out of the Trash by hand.
+		foreach ( get_posts( array( 'post_type' => sn_note_es_side_type( $post->ID ), 'post_status' => 'trash', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_key' => SN_LANG_PAIR_META, 'meta_value' => $post->ID ) ) as $es ) { // phpcs:ignore WordPress.DB.SlowDBQuery -- one note taken out of the Trash by hand.
 			if ( '1' === (string) get_post_meta( $es, SN_NOTE_ES_TRASHED, true ) ) {
 				delete_post_meta( $es, SN_NOTE_ES_TRASHED );
 				wp_untrash_post( $es );
@@ -123,7 +164,7 @@ add_action( 'transition_post_status', 'sn_note_es_follow_trash', 20, 3 );
 add_action(
 	'before_delete_post',
 	static function ( $id ) {
-		if ( 'post' === get_post_type( $id ) && function_exists( 'sn_note_es_any' ) ) {
+		if ( function_exists( 'sn_note_es_any' ) && sn_note_es_leads( get_post( $id ) ) ) {
 			array_map( 'sn_note_es_hold_back', sn_note_es_out( (int) $id ) );
 		}
 	}

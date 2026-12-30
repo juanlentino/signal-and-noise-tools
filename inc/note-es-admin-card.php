@@ -25,14 +25,15 @@ function sn_note_es_card_rows( array $f ): array {
 	);
 }
 
-/** What the notes a Start takes would cost, called what it is; '' with none. */
+/** What a Start would cost, called what it is; '' with nothing to take. */
 function sn_note_es_card_cost( array $f ): string {
-	if ( ! $f['pending'] ) {
+	if ( ! sn_note_es_sum( $f, 'pending' ) ) {
 		return '';
 	}
-	$cost = $f['estimate'] > 0
+	$sum  = sn_note_es_sum( $f, 'estimate' );
+	$cost = $sum > 0
 		/* translators: %s: US dollars. */
-		? sprintf( __( 'The translation would cost about $%s. This is an estimate from the length of the texts.', 'signal-and-noise-tools' ), number_format_i18n( $f['estimate'], $f['estimate'] < 1 ? 2 : 0 ) )
+		? sprintf( __( 'The translation would cost about $%s. This is an estimate from the length of the texts.', 'signal-and-noise-tools' ), number_format_i18n( $sum, $sum < 1 ? 2 : 0 ) )
 		: __( 'The model in use has no price here, so there is no estimate of the cost.', 'signal-and-noise-tools' );
 	return sn_note_es_limit_stops_it( $f )
 		/* translators: 1: the sentence about the cost, 2: US dollars. */
@@ -45,9 +46,31 @@ function sn_note_es_card_intro(): string {
 	return __( 'The AI plugin translates each note, a first reading checks that it reads as written in Spanish, a second compares it with the English, and it is published. Search engines are told about it once you mark it as read, in the list of notes in Spanish.', 'signal-and-noise-tools' );
 }
 
+/** What the part about the Pages says, once. */
+function sn_note_es_card_pages_intro(): string {
+	return __( 'Each page is translated after its English one changes. Mark it as read in the list of translated pages, and search engines are told about it.', 'signal-and-noise-tools' );
+}
+
 /** Core's list of the notes in Spanish. */
 function sn_note_es_list_url(): string {
 	return admin_url( 'edit.php?post_type=' . SN_NOTE_ES_TYPE );
+}
+
+/** The Pages, each with its address and where it stands. */
+function sn_note_es_card_pages( array $rows ): void {
+	if ( ! $rows ) {
+		return;
+	}
+	echo '<h3>' . esc_html__( 'Pages in Spanish', 'signal-and-noise-tools' ) . '</h3><p class="sn-field-helper">' . esc_html( sn_note_es_card_pages_intro() ) . '</p><table class="widefat striped"><thead><tr>';
+	foreach ( array( __( 'Page', 'signal-and-noise-tools' ), __( 'Spanish page', 'signal-and-noise-tools' ), __( 'State', 'signal-and-noise-tools' ), __( 'Read by you', 'signal-and-noise-tools' ) ) as $label ) {
+		echo '<th scope="col">' . esc_html( $label ) . '</th>';
+	}
+	echo '</tr></thead><tbody>';
+	foreach ( $rows as $row ) {
+		$link = '' === $row['url'] ? esc_html__( 'None', 'signal-and-noise-tools' ) : '<a href="' . esc_url( $row['url'] ) . '">' . esc_html( (string) wp_parse_url( $row['url'], PHP_URL_PATH ) ) . '</a>';
+		echo '<tr><th scope="row">' . esc_html( $row['title'] ) . '</th><td>' . $link . '</td><td>' . esc_html( $row['state'] ) . '</td><td>' . esc_html( $row['read'] ? __( 'Yes', 'signal-and-noise-tools' ) : __( 'No', 'signal-and-noise-tools' ) ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $link is escaped above.
+	}
+	echo '</tbody></table><p><a href="' . esc_url( sn_note_es_pages_url() ) . '">' . esc_html__( 'Open the list of translated pages', 'signal-and-noise-tools' ) . '</a></p>';
 }
 
 /** Content > Notes in Spanish, classic. */
@@ -60,10 +83,13 @@ function sn_note_es_card(): void {
 		echo '<tr><th scope="row">' . esc_html( $row['label'] ) . '</th><td>' . esc_html( $row['value'] ) . '</td></tr>';
 	}
 	echo '</tbody></table>';
-	if ( $f['failed'] ) {
+	sn_note_es_card_pages( $f['pages']['rows'] ?? array() );
+	$failed = array_merge( $f['failed'], $f['pages']['failed'] ?? array(), $f['texts']['failed'] ?? array() );
+	if ( $failed ) {
 		echo '<h3>' . esc_html__( 'Failed', 'signal-and-noise-tools' ) . '</h3><ul class="ul-disc">';
-		foreach ( $f['failed'] as $one ) {
-			echo '<li><a href="' . esc_url( admin_url( 'post.php?post=' . $one['id'] . '&action=edit' ) ) . '">' . esc_html( $one['title'] ) . '</a>: ' . esc_html( $one['reason'] ) . ' (' . esc_html( wp_date( 'M j, H:i', $one['at'] ) ) . ')</li>';
+		foreach ( $failed as $one ) {
+			$name = $one['id'] ? '<a href="' . esc_url( admin_url( 'post.php?post=' . $one['id'] . '&action=edit' ) ) . '">' . esc_html( $one['title'] ) . '</a>' : esc_html( $one['title'] ); // A sentence has no editor of its own.
+			echo '<li>' . $name . ': ' . esc_html( $one['reason'] ) . ' (' . esc_html( wp_date( 'M j, H:i', $one['at'] ) ) . ')</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $name is escaped above.
 		}
 		echo '</ul>';
 	}

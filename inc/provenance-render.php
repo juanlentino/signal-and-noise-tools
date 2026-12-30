@@ -572,18 +572,19 @@ add_action( 'wp_enqueue_scripts', 'sn_prov_enqueue_front' );
 function sn_prov_verify_shortcode( $atts ) {
 	$pub   = sn_prov_pubkey_b64();
 	$steps = array(
-		'Fetch the Note\'s <code>vN.json</code> from the git ledger.',
-		'Recompute the normalization the record names in <code>payload.algo</code> (<code>sn-normalize-v1</code> or <code>sn-normalize-v2</code>) on the published text, rebuild the canonical JSON, and SHA-256 it: it must equal <code>content_hash</code>.',
-		'Verify the Ed25519 <code>signature</code> against the public key below.',
-		'Run <code>ots verify vN.ots</code>. Bitcoin attests the timestamp; no need to trust this site.',
+		__( 'Fetch the Note\'s <code>vN.json</code> from the git ledger.', 'signal-and-noise-tools' ),
+		__( 'Recompute the normalization the record names in <code>payload.algo</code> (<code>sn-normalize-v1</code> or <code>sn-normalize-v2</code>) on the published text, rebuild the canonical JSON, and SHA-256 it: it must equal <code>content_hash</code>.', 'signal-and-noise-tools' ),
+		__( 'Verify the Ed25519 <code>signature</code> against the public key below.', 'signal-and-noise-tools' ),
+		__( 'Run <code>ots verify vN.ots</code>. Bitcoin attests the timestamp; no need to trust this site.', 'signal-and-noise-tools' ),
 	);
 	$list = '';
 	foreach ( $steps as $s ) {
 		$list .= '<li>' . wp_kses( $s, array( 'code' => array() ) ) . '</li>';
 	}
 	return sprintf(
-		'<div class="sn-prov-verify"><ol>%s</ol><p class="sn-prov-key"><strong>Public key (Ed25519, base64):</strong> <code>%s</code></p></div>',
+		'<div class="sn-prov-verify"><ol>%s</ol><p class="sn-prov-key"><strong>%s</strong> <code>%s</code></p></div>',
 		$list,
+		esc_html__( 'Public key (Ed25519, base64):', 'signal-and-noise-tools' ),
 		esc_html( $pub )
 	);
 }

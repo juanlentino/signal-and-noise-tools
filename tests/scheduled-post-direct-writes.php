@@ -27,7 +27,7 @@ function wp_json_encode( $v, $flags = 0 ) { return json_encode( $v, $flags ); }
 function sn_lang_en_counterpart( $id ) { return 9; }
 function sn_jsonresume_page( $slug ) { return null; } // /cv/ is not public yet: its text is written, its PDF waits.
 function sn_resume_pdf_generate() { sn_resume_sync_page(); return array(); } // the PDF itself has its own suites.
-foreach ( array( 'abilities-ai-health', 'abilities-block-migrations', 'abilities-ai-pattern-adoption', 'now-page', 'uses-page', 'page-sync-engine', 'workflow-page', 'workflow-page-render', 'resume-page', 'resume-page-lanes', 'resume-sync-engine', 'resume-draft', 'resume-engine-rev', 'resume-es', 'resume-es-stale', 'abilities-resume-es', 'admin-post-actions/content', 'admin-post-actions/workflow', 'admin-post-actions/resume-draft', 'admin-flash-messages' ) as $file ) {
+foreach ( array( 'abilities-ai-health', 'abilities-block-migrations', 'abilities-ai-pattern-adoption', 'now-page', 'uses-page', 'page-sync-engine', 'workflow-page', 'workflow-page-render', 'resume-page', 'resume-page-lanes', 'resume-sync-engine', 'resume-draft', 'resume-engine-rev', 'resume-es', 'resume-es-stale', 'abilities-resume-es', 'abilities-content-forms', 'admin-post-actions/content', 'admin-post-actions/workflow', 'admin-post-actions/resume-draft', 'admin-flash-messages' ) as $file ) {
 	require_once SNT_PATH . "inc/$file.php";
 }
 
@@ -87,6 +87,7 @@ $draft  = static function () use ( $resume, &$n ) { $resume['hero']['summary'] =
 route( 'the /now editor', static function () use ( &$n ) { return sn_handle_now_save( array( 'now' => array( 'groups' => array( array( 'label' => 'Building', 'items' => 'Thing ' . ( ++$n ) ) ) ) ) ); }, $screen );
 route( 'the /about/uses editor', static function () use ( &$n ) { return sn_handle_uses_save( array( 'uses' => array( 'groups' => array( array( 'label' => 'Desk', 'items' => 'Lamp ' . ( ++$n ) . ' | warm' ) ) ) ) ); }, $screen );
 route( 'the /workflow editor', static function () use ( &$n ) { return sn_handle_workflow_save( array( 'workflow' => array( 'title' => 'Workflow ' . ( ++$n ), 'dek' => 'How it is made.' ) ) ); }, $screen );
+route( 'content-form-apply', static function () use ( &$n ) { return snt_content_form_apply( array( 'form' => 'workflow', 'fingerprint' => snt_content_form_fingerprint( 'workflow' ), 'changes' => array( 'title' => 'Workflow ' . ( ++$n ) ), 'dry_run' => false ) ); }, $by_name );
 $GLOBALS['db']['options'][ SN_RESUME_DRAFT_OPTION ] = $draft();
 route( 'Publish on the résumé screen', static function () use ( $draft ) {
 	$said = sn_handle_resume_publish( array() );

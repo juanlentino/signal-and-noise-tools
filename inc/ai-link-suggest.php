@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/sn-apply/active-content.php'; // snt_sn_apply_splice_active_error(), used by the apply below.
+require_once __DIR__ . '/sn-apply/generated-page.php'; // snt_sn_apply_generated_page_refusal(), used by the apply below.
 require_once __DIR__ . '/public-text.php'; // sn_post_text_is_public(), sn_post_has_password().
 
 // Paired with SNT_AI_DRIFT_SYSTEM's design split: detection is zero-AI
@@ -548,6 +549,12 @@ function snt_ai_link_apply_impl( $post_id, $anchor, $context_snippet, $fingerpri
 	$post = get_post( $post_id );
 	if ( ! $post ) {
 		return new WP_Error( 'snt_ai_post_not_found', __( 'Post not found.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
+	}
+
+	// A Page written from its Content form: the next save would erase the link.
+	$generated = snt_sn_apply_generated_page_refusal( 'link_insert', array( 'post_id' => $post_id ), array() );
+	if ( $generated ) {
+		return $generated;
 	}
 
 	$current_content = (string) $post->post_content;

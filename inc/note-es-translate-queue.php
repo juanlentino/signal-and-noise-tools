@@ -25,8 +25,11 @@ const SN_NOTE_ES_LOCK  = 'sn_note_es_lock';
 const SN_NOTE_ES_TTL   = 5400; // Seconds. Longer than one note can take: its requests, its retries and its two readings at SN_NOTE_ES_WAIT each.
 const SN_NOTE_ES_TRIES = 3;
 
+/** Nothing failed: the note keeps its place, and the queue goes on. */
+const SN_NOTE_ES_WAITS = array( 'sn_note_es_turned', 'sn_note_es_parent' );
+
 /** Answers about the note, not about the provider or the site. */
-const SN_NOTE_ES_ITS_OWN = array( 'sn_note_es_unreadable', 'sn_note_es_shape', 'sn_note_es_english', 'sn_note_es_review', 'sn_note_es_count', 'sn_note_es_save', 'no_results', 'snt_ai_empty_response', 'content_not_provided', 'content_too_short' );
+const SN_NOTE_ES_ITS_OWN = array( 'sn_note_es_unreadable', 'sn_note_es_shape', 'sn_note_es_english', 'sn_note_es_review', 'sn_note_es_count', 'sn_note_es_save', 'sn_note_es_address', 'no_results', 'snt_ai_empty_response', 'content_not_provided', 'content_too_short' );
 
 /** @return array{state:string,user:int,reason:string,resume_at:int,fails:int,done:int} state: '' (never started) | on | stopped. */
 function sn_note_es_queue(): array {
@@ -42,9 +45,17 @@ function sn_note_es_queue_set( array $change ): void {
 	sn_mcp_rw_alone( SN_NOTE_ES_QUEUE, 'options', static fn() => update_option( SN_NOTE_ES_QUEUE, $change + sn_note_es_queue(), false ) );
 }
 
-/** Is there work, and may it run? The event exists exactly then. */
+/** Is there work, and may it run? The event exists exactly then. A Page that is held is no work. */
 function sn_note_es_due(): bool {
-	return 'on' === sn_note_es_queue()['state'] && ( sn_note_es_ids( 'queued' ) || sn_note_es_ids( 'working' ) );
+	if ( 'on' !== sn_note_es_queue()['state'] ) {
+		return false;
+	}
+	foreach ( sn_note_es_ids( 'queued' ) as $id ) {
+		if ( ! sn_note_es_is_held( $id ) ) {
+			return true;
+		}
+	}
+	return sn_note_es_ids( 'working' ) || sn_text_es_left();
 }
 
 /** Keep the event equal to that. */
@@ -68,9 +79,15 @@ add_action(
 	}
 );
 
+/** A place in the queue, with what it waits for when its parent has no Spanish Page. */
+function sn_note_es_give_place( int $en_id ): void {
+	$no_parent = sn_note_es_no_parent( $en_id );
+	sn_note_es_set_state( $en_id, 'queued', $no_parent ? array( 'reason' => sn_note_es_reason( $no_parent ) ) : array() );
+}
+
 /** Put one note in the queue. */
 function sn_note_es_queue_note( int $en_id ): void {
-	sn_note_es_set_state( $en_id, 'queued' );
+	sn_note_es_give_place( $en_id );
 	sn_note_es_arm();
 }
 
@@ -90,15 +107,16 @@ function sn_note_es_start(): string {
 	if ( 'on' === $q['state'] && '' === $q['reason'] && sn_note_es_due() ) {
 		return 'running';
 	}
-	$pending = sn_note_es_pending();
+	$pending = array_merge( sn_note_es_pending(), sn_note_es_pending( 'page' ) );
 	foreach ( $pending as $id ) {
 		if ( 'working' !== sn_note_es_state( $id )['state'] ) {
-			sn_note_es_set_state( $id, 'queued' );
+			sn_note_es_give_place( $id );
 		}
 	}
+	sn_text_es_retry();
 	sn_note_es_queue_set( array( 'state' => 'on', 'user' => get_current_user_id(), 'reason' => '', 'resume_at' => 0, 'fails' => 0 ) );
 	sn_note_es_arm();
-	return $pending ? 'started' : 'nothing';
+	return sn_note_es_due() ? 'started' : 'nothing';
 }
 
 /** Stop. The notes keep their place. */
@@ -107,7 +125,7 @@ function sn_note_es_stop(): void {
 	sn_note_es_arm();
 }
 
-/** One pass of the event: at most one note. */
+/** One pass of the event: at most one note or Page; with none left, the stored sentences. */
 function sn_note_es_tick(): void {
 	$q = sn_note_es_queue();
 	if ( 'on' !== $q['state'] ) {
@@ -131,9 +149,22 @@ function sn_note_es_tick(): void {
 			/* translators: %d: number of times. */
 			$s['tries'] < SN_NOTE_ES_TRIES ? sn_note_es_set_state( $id, 'queued', $s ) : sn_note_es_set_state( $id, 'failed', array( 'reason' => sprintf( __( 'The server stopped half way %d times.', 'signal-and-noise-tools' ), $s['tries'] ), 'hash' => sn_note_es_hash( $id ) ) );
 		}
-		$next = sn_note_es_ids( 'queued' );
-		if ( $next ) {
-			sn_note_es_work( $next[0], $q['user'] );
+		$taken = false;
+		foreach ( sn_note_es_ids( 'queued' ) as $id ) {
+			$no_parent = sn_note_es_no_parent( $id );
+			if ( $no_parent ) { // It waits for its parent, and the next one is taken.
+				$s = sn_note_es_state( $id );
+				if ( sn_note_es_reason( $no_parent ) !== $s['reason'] ) {
+					sn_note_es_set_state( $id, 'queued', array( 'reason' => sn_note_es_reason( $no_parent ) ) + $s );
+				}
+				continue;
+			}
+			$taken = true;
+			sn_note_es_work( $id, $q['user'] );
+			break;
+		}
+		if ( ! $taken ) {
+			sn_text_es_work( $q['user'] );
 		}
 	} finally {
 		wp_cache_delete( SN_NOTE_ES_LOCK, 'options' );

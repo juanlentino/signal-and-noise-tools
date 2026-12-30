@@ -21,6 +21,10 @@
 	var cfg     = readConfig() || window.snLiveNow;
 	var admin   = ! cfg;
 	var seconds = admin ? 30 : Math.max( 30, Number( cfg.interval ) || 60 );
+	// The page's language: its word for a figure that was not read and the form of a
+	// number and an hour. Without them, English words in the visitor's own form.
+	var unread  = ( cfg && cfg.notRead ) || 'not read';
+	var locale  = ( cfg && cfg.locale ) || undefined;
 	var BUCKET  = 30000; // the edge keeps /wp-json/ long: the query changes every 30 s
 
 	function readConfig() {
@@ -33,7 +37,7 @@
 	}
 
 	function format( n ) {
-		return typeof n === 'number' ? n.toLocaleString() : 'not read';
+		return typeof n === 'number' ? n.toLocaleString( locale ) : unread;
 	}
 
 	function valueFor( data, key, cls ) {
@@ -95,7 +99,7 @@
 		// 2026-11-17: how many are returning to an open tab, counted apart from Reading now (admin only).
 		document.querySelectorAll( '[data-sn-live-open]' ).forEach( function ( el ) {
 			if ( typeof data.open_tab === 'number' ) {
-				el.textContent = data.open_tab ? String( el.getAttribute( data.open_tab === 1 ? 'data-open-one' : 'data-open' ) || '%s' ).replace( '%s', data.open_tab.toLocaleString() ) : '';
+				el.textContent = data.open_tab ? String( el.getAttribute( data.open_tab === 1 ? 'data-open-one' : 'data-open' ) || '%s' ).replace( '%s', data.open_tab.toLocaleString( locale ) ) : '';
 			}
 		} );
 		document.querySelectorAll( '[data-sn-live-sources]' ).forEach( function ( list ) {
@@ -103,7 +107,7 @@
 		} );
 		document.querySelectorAll( '[data-sn-live-top]' ).forEach( function ( el ) {
 			if ( Array.isArray( data.pages ) ) {
-				el.textContent = data.pages.length ? String( data.pages[ 0 ].label ) + ' · ' + Number( data.pages[ 0 ].readers ).toLocaleString() : 'none';
+				el.textContent = data.pages.length ? String( data.pages[ 0 ].label ) + ' · ' + Number( data.pages[ 0 ].readers ).toLocaleString( locale ) : 'none';
 				showIf( el, data.pages.length > 0 );
 			}
 		} );
@@ -150,7 +154,7 @@
 			// same-day last-good while the 5-minute reading has lapsed, and the
 			// line must not deny a figure it sits under (review on #1961).
 			if ( typeof data.fetched === 'number' ) {
-				meta( String( cfg.updated ).replace( '%s', new Date( data.fetched * 1000 ).toLocaleTimeString( [], { hour: '2-digit', minute: '2-digit' } ) ) );
+				meta( String( cfg.updated ).replace( '%s', new Date( data.fetched * 1000 ).toLocaleTimeString( locale, { hour: '2-digit', minute: '2-digit' } ) ) );
 			} else {
 				meta( typeof data.now === 'number' || typeof data.today === 'number' ? '' : String( cfg.unknown ) );
 			}
@@ -211,7 +215,7 @@
 		var note = String( cfg.hourNone );
 		if ( peak > 0 ) {
 			var mins = Math.round( ( Number( slots[ n - 1 ].t ) - Number( slots[ at ].t ) ) / 60 );
-			note = String( cfg.hourPeak ).replace( '%1$s', peak.toLocaleString() ).replace( '%2$s', mins > 0 ? String( cfg.agoMin ).replace( '%s', String( mins ) ) : String( cfg.agoNow ) );
+			note = String( cfg.hourPeak ).replace( '%1$s', peak.toLocaleString( locale ) ).replace( '%2$s', mins > 0 ? String( cfg.agoMin ).replace( '%s', String( mins ) ) : String( cfg.agoNow ) );
 		}
 		document.querySelectorAll( '[data-sn-live-hour-note]' ).forEach( function ( el ) { el.textContent = note; } );
 	}
@@ -242,10 +246,16 @@
 		items.forEach( function ( p ) {
 			var li = document.createElement( 'li' ), name = document.createElement( linked && p.url ? 'a' : 'span' ), n = document.createElement( 'span' );
 			if ( linked && p.url ) { name.href = String( p.url ); }
-			name.textContent = String( p.label );
-			if ( p.lang ) { name.lang = String( p.lang ); } // a Spanish title on an English page, for a screen reader.
+			// A title in the other language says so, as in Most read. The row names Spanish; one that names none is in English. Home is a word of this page, not a title.
+			if ( ! ( cfg && cfg.locale ) ) {
+				if ( p.lang ) { name.setAttribute( 'lang', String( p.lang ) ); }
+			} else if ( linked && p.url && ! p.lang ) {
+				name.setAttribute( 'hreflang', 'en' );
+				if ( p.label !== 'Home' ) { name.setAttribute( 'lang', 'en' ); }
+			}
+			name.textContent = String( cfg && cfg.home && p.label === 'Home' ? cfg.home : p.label );
 			n.className = cfg ? 'sn-public-stats__views' : 'sn-live-admin__n';
-			n.textContent = Number( p.readers ).toLocaleString() + ( cfg ? ' ' + String( Number( p.readers ) === 1 ? cfg.reader : cfg.readers ) : '' );
+			n.textContent = Number( p.readers ).toLocaleString( locale ) + ( cfg ? ' ' + String( Number( p.readers ) === 1 ? cfg.reader : cfg.readers ) : '' );
 			li.appendChild( name );
 			li.appendChild( n );
 			var d = linked && ! cfg ? depth( list, p.scroll ) : '';
@@ -352,7 +362,7 @@
 	// words, and the strip stops being busy.
 	function settle() {
 		document.querySelectorAll( '[data-sn-live-pending]' ).forEach( function ( el ) {
-			write( el, 'not read' );
+			write( el, unread );
 		} );
 		document.querySelectorAll( '[data-sn-live-busy]' ).forEach( function ( el ) {
 			el.removeAttribute( 'aria-busy' );

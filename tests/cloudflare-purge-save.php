@@ -164,5 +164,21 @@ ok( array( 'sn-note-7', 'sn-lists' ) === $r['tags'] && false === ( $r['ledger'][
 echo "\nGroup: the probe says it runs again\n";
 ok( false === snt_cf_probe_status( array() )['retired'] && '' === snt_cf_probe_retired_note( array() ), 'with per-note tags the probe is not retired, and nothing says it is' );
 
+echo "\nGroup: several pages made at once\n";
+$GLOBALS['__http'] = array(); $GLOBALS['__replies'] = array( array( 200, true ) );
+$make = static function ( $name ) use ( $after_insert ) { $after_insert( 7, new WP_Post( array( 'post_type' => 'page', 'post_name' => $name ) ), false, null ); };
+if ( function_exists( 'sn_cf_purge_together' ) ) {
+	sn_cf_purge_together( static function () use ( $make ) { array_map( $make, array( 'uno', 'dos', 'tres' ) ); $GLOBALS['__during'] = count( $GLOBALS['__http'] ); } );
+}
+$sent = $GLOBALS['__http'];
+ok( 0 === ( $GLOBALS['__during'] ?? 1 ) && 2 === count( $sent ) && array( 'sn-render' ) === $sent[0]['tags'] && 4 === count( $sent[1]['files'] ) && str_contains( implode( ' ', $sent[1]['files'] ), '/uno/' ) && str_contains( implode( ' ', $sent[1]['files'] ), '/tres/' ), 'the edge is cleared once at the end: the whole tag, and one list with the sitemap and each page\'s copy' );
+$GLOBALS['__http'] = array();
+try { function_exists( 'sn_cf_purge_together' ) && sn_cf_purge_together( static function () use ( $make ) { $make( 'uno' ); throw new RuntimeException( 'x' ); } ); } catch ( RuntimeException $e ) { $GLOBALS['__threw'] = true; }
+ok( ! empty( $GLOBALS['__threw'] ) && 2 === count( $GLOBALS['__http'] ), 'a run that stops half way clears what it made' );
+$GLOBALS['__http'] = array(); function_exists( 'sn_cf_purge_together' ) && sn_cf_purge_together( static function () {} );
+ok( array() === $GLOBALS['__http'], 'one that made nothing sends nothing' );
+$make( 'cuatro' );
+ok( 2 === count( $GLOBALS['__http'] ), 'and the next save clears by itself again' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

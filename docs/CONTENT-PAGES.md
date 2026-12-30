@@ -21,6 +21,10 @@ Content tab form  ->  plugin option  ->  generator  ->  Page post_content  ->  t
 
 The edge cache for the page is purged after a save that changed it.
 
+On Now, Uses and Workflow, one line under the intro says where the Spanish
+Page stands, with a link to it once it is published
+(`inc/abilities-content-forms-line.php`, both twins).
+
 | Page | Option | Generator / upsert | Page | Template |
 |---|---|---|---|---|
 | /now | `sn_now_page` | `inc/page-sync-engine.php` | top-level `now` | `page-now` |
@@ -31,6 +35,34 @@ The edge cache for the page is purged after a save that changed it.
 /now, /uses and /workflow are one `wp:html` block around a wrapper div.
 /resume is real block markup (a `wp:html` /resume loses its core block styles;
 the contract refuses it).
+
+## The forms from an agent
+
+Two abilities on the local doors reach Now, Uses and Workflow
+(`inc/abilities-content-forms*.php`):
+
+- **`signal-noise/content-form-status`** (read) gives each form's parts, its
+  fingerprint, its Page and the line about its Spanish Page. For Workflow it
+  adds `hidden_rows`, how many map and proof rows are off the page.
+- **`signal-noise/content-form-apply`** (write) takes `form`, `fingerprint` and
+  `changes`, the parts to replace in the shape the read gives. It is a dry run
+  unless `dry_run` is false. A write goes through the form's own save handler,
+  so the generator, the schedule check and the purge are the same, and the
+  answer is read back from the option and the Page.
+
+In both answers `page.matches_form` says whether the Page holds, byte for byte,
+what the form writes. It is false after an edit made on the Page itself, which
+the next save replaces, and when kses filtered the markup (Known limits).
+
+A list is replaced whole. An old fingerprint answers 409. A text the form would
+not keep as it was sent, a shortcode, an emptied form, and a Page that holds a
+scheduled or hidden block are refused, in the dry run too.
+
+The Page itself is not the place to change these texts: `sn-apply` refuses a
+change to a field that the next save writes again (`generated_page`, 409), and
+`ai-link-apply` refuses a link there. On
+/now and /about/uses that is the body. On /workflow it is the body, the title,
+the excerpt and the search description. The other search fields can be set.
 
 ## The Workflow group
 
@@ -63,18 +95,22 @@ surface (the Page, core REST `/wp/v2/pages`, the theme's `.json` twin, the
 index, llms.txt, provenance signing) reads the generated Page, and the
 generator reads only `sn_workflow_public_data()`. A hidden row leaves no
 trace: no comment, hidden element, data attribute or CSS-hidden node. Hidden
-rows stay in the option, visible only in the admin forms; no REST route,
-ability or MCP tool reads that option.
+rows stay in the option, and their text is visible only in the admin forms.
+The two abilities above ask the same function which rows are on the page. They
+say how many are not, and a write puts those back as they were, in their
+places. A proof row that is ticked but has no title or no link that may go
+public counts as hidden there too.
 
 If a save leaves nothing public (for example, the last shown row is
 unchecked), an existing `/workflow` Page is moved to draft so it stops
 showing rows that are no longer public.
 
-Pinned by `tests/workflow-page.php` and `tests/os-leaf-content-workflow.php`.
+Pinned by `tests/workflow-page.php`, `tests/os-leaf-content-workflow.php` and
+`tests/content-form-apply.php`.
 
 ## Known limits
 
 - **Hiding applies from the next save.** Unchecking a row removes it from the Page from that save on. To remove it from the Page's earlier revisions too, delete those revisions by hand.
 - **The sample is verbatim up to core's own filters.** WordPress's `capital_P_dangit` runs over page content and does not skip code blocks, so a sample containing "Wordpress" shows "WordPress".
 - **The generated markup assumes an administrator saves it.** A user without `unfiltered_html` gets the page through kses, which drops `tabindex` from the sample block and leaves it unreachable by keyboard.
-- **Only the Content form regenerates the page.** Editing the option by other means (WP-CLI, an import) does not.
+- **Only a save of the form regenerates the page,** in S&N > Content or with `content-form-apply`. Editing the option by other means (WP-CLI, an import) does not.

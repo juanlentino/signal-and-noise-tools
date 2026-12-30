@@ -37,7 +37,7 @@ ok( false === sn_post_is_indexable( 6 ), 'a password-protected page is not index
 ok( true === sn_post_is_indexable( 7 ), 'a deeper path ending in /verify is not the route: still indexable' );
 ok( true === sn_post_is_indexable( $GLOBALS['posts'][1] ) && false === sn_post_is_indexable( 99 ), 'takes an object or an id; an unknown id is not indexable' );
 ok( false === sn_indexable_decision( array( 'type' => 'attachment', 'status' => 'publish', 'path' => '/a' ) ), 'only posts and pages' );
-ok( array( '/verify' ) === sn_noindex_route_paths(), 'the plugin-served noindex paths are one list: /verify' );
+ok( array( '/verify', '/verificar' ) === sn_noindex_route_paths(), 'the plugin-served noindex paths are one list: /verify and its Spanish address' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

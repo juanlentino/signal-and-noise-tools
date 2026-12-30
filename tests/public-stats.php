@@ -319,7 +319,7 @@ ok( false === strpos( $html4, 'sn-public-stats__twin' ), 'and no twin — a tabl
 ok( false !== strpos( $html4, 'sn-public-stats__stat' ), 'while the tiles still render (totals exist)' );
 // A stale cached payload from before the series existed must not fatal or
 // half-render: the key carries a version so it can never be read again.
-ok( 'sn_public_stats_v6' === SN_PUBLIC_STATS_CACHE_KEY, 'cache key bumped to _v6: a day that was not read is null in the series' );
+ok( 'sn_public_stats_v7' === SN_PUBLIC_STATS_CACHE_KEY, 'cache key bumped to _v7: a country is stored as its code, and the words are made at print' );
 
 echo "\nGroup: the redesign (v4): tiles, peak, sections\n";
 $fresh = static function () { delete_transient( SN_PUBLIC_STATS_CACHE_KEY ); return call_user_func( $GLOBALS['__shortcodes']['sn_public_stats'] ); };

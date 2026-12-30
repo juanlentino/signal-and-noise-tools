@@ -27,7 +27,7 @@ function sn_lang_form_owner_strings() {
 		'Your email'                       => 'Tu email',
 		'What is this about?'              => '¿De qué se trata?',
 		'Choose one'                       => 'Elegí una opción',
-		'Citing or building on the provenance research' => 'Citar la investigación sobre procedencia o trabajar a partir de ella',
+		'Citing or building on the provenance research' => 'Citar la investigación sobre procedencia o usarla como base',
 		'Press or analyst enquiry'         => 'Consulta de prensa o de analistas',
 		'Speaking, panel or closed-door discussion' => 'Charla, panel o conversación a puertas cerradas',
 		'Remote music work (mixing, mastering, songwriting, production)' => 'Trabajo musical a distancia (mezcla, masterización, composición, producción)',
@@ -35,7 +35,7 @@ function sn_lang_form_owner_strings() {
 		'Recruiter or hiring manager'      => 'Reclutamiento o contratación',
 		'Something else'                   => 'Otra cosa',
 		'Publication or institution'       => 'Publicación o institución',
-		"Paper or argument you're engaging" => 'Paper o argumento que estás trabajando',
+		"Paper or argument you're engaging" => 'Paper o argumento al que te referís',
 		'Outlet'                           => 'Medio',
 		'Angle'                            => 'Enfoque',
 		'Deadline'                         => 'Fecha límite',
@@ -54,7 +54,7 @@ function sn_lang_form_owner_strings() {
 		'Message'                          => 'Mensaje',
 		'Send'                             => 'Enviar',
 		'<p>For anything regarding the studio, go <a href="https://panaceastud.io">here</a>.</p>' => '<p>Por cualquier tema del estudio, entrá <a href="https://panaceastud.io">acá</a>.</p>',
-		'<p>For advice, mentorship, collab, "pick your brain", coffee, intro asks and project feedback, read <a href="/contact/personal/">the next page</a> before reaching out.</p>' => '<p>Por consejos, mentoría, colaboraciones, una charla para sacarte dudas, un café, pedidos de contactos o devoluciones sobre un proyecto, leé <a href="/contact/personal/">la página siguiente</a> antes de escribir.</p>',
+		'<p>For advice, mentorship, collab, "pick your brain", coffee, intro asks and project feedback, read <a href="/contact/personal/">the next page</a> before reaching out.</p>' => '<p>Si buscás un consejo, mentoría, una colaboración, una charla para sacarte dudas, un café, que te presente a alguien o una devolución sobre un proyecto, leé <a href="/contact/personal/">la página siguiente</a> antes de escribir.</p>',
 		'<p>Sent. I read everything that lands in these inboxes; replies come from the same address.</p>' => '<p>Enviado. Leo todo lo que llega a estas casillas; las respuestas salen de la misma dirección.</p>',
 	);
 }

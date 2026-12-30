@@ -58,6 +58,14 @@ if ( ! function_exists( 'home_url' ) ) {
 	function home_url( $p = '' ) {
 		return 'https://example.com' . $p; }
 }
+if ( ! function_exists( '__' ) ) {
+	function __( $t, $d = '' ) {
+		return $t; }
+}
+if ( ! function_exists( 'esc_html__' ) ) {
+	function esc_html__( $t, $d = '' ) {
+		return esc_html( $t ); }
+}
 if ( ! function_exists( 'esc_html' ) ) {
 	function esc_html( $t ) {
 		return htmlspecialchars( (string) $t, ENT_QUOTES ); }

@@ -137,10 +137,11 @@ function sn_seo_robots_directives() {
 	// 15.10.0: a tag archive below the hub line (fewer than three notes) is
 	// a list of one or two links; it stays out of the index and the sitemap
 	// alike (inc/sitemap.php owns the line). A hub tag is indexable, and its
-	// description is the page.
+	// description is the page. Its Spanish page counts the notes read in Spanish.
 	if ( is_tag() ) {
-		$term = get_queried_object();
-		if ( $term && isset( $term->count ) && ! sn_sitemap_tag_is_hub( (int) $term->count ) ) {
+		$term    = get_queried_object();
+		$spanish = function_exists( 'sn_lang_route' ) && 'tag' === sn_lang_route();
+		if ( $term && isset( $term->count ) && ! ( $spanish ? sn_lang_tag_is_ready( $term ) : sn_sitemap_tag_is_hub( (int) $term->count ) ) ) {
 			$directives[] = 'noindex';
 		}
 	}

@@ -28,6 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/content-cards-parts.php';
+require_once dirname( __DIR__, 4 ) . '/inc/abilities-content-forms-line.php'; // snt_content_form_spanish_kit(), the classic twin's line too.
 
 /**
  * The stored page and its sections, read the way the classic leaf reads them.
@@ -99,7 +100,7 @@ function now_intro_html( array $s ) {
 			$link
 		);
 	}
-	return '<p class="snt-prose">' . $intro . '</p>'
+	return '<p class="snt-prose">' . $intro . '</p>' . \snt_content_form_spanish_kit( 'now' )
 		. '<p class="snt-hint">' . \snt_kit_esc( __( 'Each card is one section on /now: a label, then its items one per line. Incomplete cards are refused at save (items need a label; a label needs at least one item). Removing every card clears the saved list here. The page keeps its current content until the next save.', 'signal-and-noise-tools' ) ) . '</p>'
 		. '<p class="snt-hint">' . \snt_kit_esc( __( 'Each empty card at the end is a new section: fill one in to add it. To remove a section, clear its label and its items; to reorder, move the text between cards.', 'signal-and-noise-tools' ) ) . '</p>';
 }

@@ -72,6 +72,7 @@ const SN_MATURITY_ROADMAP_MAX_DONE = 5;
 
 // The rest of the module lives in three parts files, loaded in this order so
 // the shortcode registration keeps its place.
+require_once __DIR__ . '/spanish-text.php'; // sn_lang_in_english(), sn_es_html().
 require_once __DIR__ . '/maturity-roadmap-shortcode-board-parts.php';
 require_once __DIR__ . '/maturity-roadmap-shortcode-gate-parts.php';
 require_once __DIR__ . '/maturity-roadmap-shortcode-render-parts.php';

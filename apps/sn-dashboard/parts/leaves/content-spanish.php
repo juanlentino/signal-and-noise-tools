@@ -1,7 +1,7 @@
 <?php
 /**
  * Content > Notes in Spanish: how many notes have a Spanish one, how many the
- * owner has read, what failed and why, what the month cost, and the queue's
+ * owner has read, the Pages one by one, what failed and why, what the month cost, and the queue's
  * start and stop. The figures and the words are the classic card's
  * (inc/note-es-translate-facts.php, inc/note-es-admin-card.php).
  *
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The notes that failed, each with its reason and its editor.
+ * What failed, each with its reason and its editor.
  *
  * @param array $failed From sn_note_es_facts().
  * @return string
@@ -25,20 +25,51 @@ function spanish_failed_html( array $failed ) {
 		return '';
 	}
 	$rows = array();
-	foreach ( $failed as $one ) {
+	foreach ( $failed as $i => $one ) {
 		$rows[] = array(
-			'_key'   => $one['id'],
-			'note'   => array( 'html' => \snt_kit_door( $one['title'], \admin_url( 'post.php?post=' . $one['id'] . '&action=edit' ) ), 'text' => $one['title'] ),
+			'_key'   => $one['id'] ? $one['id'] : 'text-' . $i,
+			'note'   => $one['id'] ? array( 'html' => \snt_kit_door( $one['title'], \admin_url( 'post.php?post=' . $one['id'] . '&action=edit' ) ), 'text' => $one['title'] ) : $one['title'], // A sentence has no editor of its own.
 			'reason' => $one['reason'],
 			'when'   => \wp_date( 'M j, H:i', $one['at'] ),
 		);
 	}
 	$columns = array(
-		array( 'key' => 'note', 'label' => __( 'Note', 'signal-and-noise-tools' ) ),
+		array( 'key' => 'note', 'label' => __( 'Text', 'signal-and-noise-tools' ) ),
 		array( 'key' => 'reason', 'label' => __( 'Reason', 'signal-and-noise-tools' ) ),
 		array( 'key' => 'when', 'label' => __( 'When', 'signal-and-noise-tools' ) ),
 	);
 	return \snt_kit_section( __( 'Failed', 'signal-and-noise-tools' ), \snt_kit_table( $columns, $rows ) );
+}
+
+/**
+ * The Pages, each with its address and where it stands.
+ *
+ * @param array $rows From sn_note_es_facts().
+ * @return string
+ */
+function spanish_pages_html( array $rows ) {
+	if ( array() === $rows ) {
+		return '';
+	}
+	$cells = array();
+	foreach ( $rows as $row ) {
+		$path    = (string) \wp_parse_url( $row['url'], PHP_URL_PATH );
+		$cells[] = array(
+			'_key'    => $row['id'],
+			'page'    => $row['title'],
+			'spanish' => '' === $row['url'] ? __( 'None', 'signal-and-noise-tools' ) : array( 'html' => \snt_kit_door( $path, $row['url'] ), 'text' => $path ),
+			'state'   => $row['state'],
+			'read'    => $row['read'] ? __( 'Yes', 'signal-and-noise-tools' ) : __( 'No', 'signal-and-noise-tools' ),
+		);
+	}
+	$columns = array(
+		array( 'key' => 'page', 'label' => __( 'Page', 'signal-and-noise-tools' ) ),
+		array( 'key' => 'spanish', 'label' => __( 'Spanish page', 'signal-and-noise-tools' ) ),
+		array( 'key' => 'state', 'label' => __( 'State', 'signal-and-noise-tools' ) ),
+		array( 'key' => 'read', 'label' => __( 'Read by you', 'signal-and-noise-tools' ) ),
+	);
+	$door = '<os-cluster gap="8">' . \snt_kit_door( __( 'Open the list of translated pages', 'signal-and-noise-tools' ), \sn_note_es_pages_url() ) . '</os-cluster>';
+	return \snt_kit_section( __( 'Pages in Spanish', 'signal-and-noise-tools' ), \snt_kit_table( $columns, $cells ) . $door, \sn_note_es_card_pages_intro() );
 }
 
 /**
@@ -60,7 +91,9 @@ function paint_content_spanish( array $ctx ) {
 		. \snt_kit_kv( \sn_note_es_card_rows( $f ) )
 		. ( '' !== $buttons && '' !== $cost ? '<p class="snt-hint">' . \snt_kit_esc( $cost ) . '</p>' : '' )
 		. '<os-cluster gap="8">' . $buttons . \snt_kit_door( __( 'Open the list of notes in Spanish', 'signal-and-noise-tools' ), \sn_note_es_list_url() ) . '</os-cluster>';
-	return \snt_kit_section( __( 'Notes in Spanish', 'signal-and-noise-tools' ), $inner, \sn_note_es_card_intro() ) . spanish_failed_html( $f['failed'] );
+	return \snt_kit_section( __( 'Notes in Spanish', 'signal-and-noise-tools' ), $inner, \sn_note_es_card_intro() )
+		. spanish_pages_html( $f['pages']['rows'] ?? array() )
+		. spanish_failed_html( array_merge( $f['failed'], $f['pages']['failed'] ?? array(), $f['texts']['failed'] ?? array() ) );
 }
 
 add_filter(

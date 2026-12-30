@@ -87,6 +87,7 @@ ok( '' === sn_legacy_page_redirect_decision( '/provenance/verify/extra/', true )
 function current_theme_supports( $f ) { return true; }
 // The Spanish targets are the slugs the bilingual pairing seeds for the home
 // page ('' English path) and /about/, so the redirect and hreflang agree.
+require __DIR__ . '/../inc/bilingual-pages.php';
 require __DIR__ . '/../inc/bilingual-seed.php';
 $seed = sn_lang_seed_map();
 $map  = sn_legacy_page_redirect_map();

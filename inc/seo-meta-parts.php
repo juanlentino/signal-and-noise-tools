@@ -199,6 +199,9 @@ function sn_seo_meta_for_current_view() {
 		$title       = sn_setting( 'seo_copy.home_title', '' );
 		$description = sn_setting( 'seo_copy.home_description', '' );
 		$url         = home_url( '/' );
+	} elseif ( function_exists( 'sn_lang_route_head' ) && sn_lang_route_head() ) {
+		// Ahead of the English tag branches: a tag's Spanish address is a tag archive too.
+		list( $description, $url ) = sn_lang_route_head();
 	} elseif ( function_exists( 'sn_notes_is_tags_request' ) && sn_notes_is_tags_request() ) {
 		// The /notes/tags/ glossary is a theme route WordPress sees as a 404 the
 		// theme clears, so no conditional below matches it. The theme owns the
@@ -280,8 +283,9 @@ function sn_seo_tags_glossary_description( $count = null ) {
 	}
 	$count = (int) $count;
 	if ( $count < 1 ) {
-		return 'Every tag on the notes, with what it gathers and how many notes carry it.';
+		return __( 'Every tag on the notes, with what it gathers and how many notes carry it.', 'signal-and-noise-tools' );
 	}
-	return sprintf( 'The %d tags on the notes, each with what it gathers and how many notes carry it.', $count );
+	/* translators: %d: number of tags. */
+	return sprintf( __( 'The %d tags on the notes, each with what it gathers and how many notes carry it.', 'signal-and-noise-tools' ), $count );
 }
 

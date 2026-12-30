@@ -37,6 +37,7 @@
 		return;
 	}
 
+	var t = Core.t; // the page's language; assets/js/prov-verify.js gave the core its words.
 	var credentialBase = root.getAttribute( 'data-credential-base' ) || '';
 	var form   = box.querySelector( '[data-role="compare-form"]' );
 	var out    = box.querySelector( '[data-role="compare-out"]' );
@@ -88,18 +89,18 @@
 	function sideLabel( version, cred ) {
 		var evidence = ( cred && cred.evidence && cred.evidence[ 0 ] ) || {};
 		var anchor   = evidence.anchor || {};
-		var state    = 'no Bitcoin anchor recorded';
+		var state    = t( 'no Bitcoin anchor recorded' );
 		if ( 'confirmed' === anchor.status ) {
-			state = anchor.block ? 'anchor confirmed at block ' + anchor.block : 'anchor confirmed';
+			state = anchor.block ? t( 'anchor confirmed at block %1$s', anchor.block ) : t( 'anchor confirmed' );
 		} else if ( 'pending' === anchor.status ) {
-			state = 'anchor pending confirmation';
+			state = t( 'anchor pending confirmation' );
 		}
 		// The ' — ' here is a VALUE SEPARATOR inside a label chip ("v1 — anchor
 		// confirmed at block 957611"), not prose joining two clauses, so it is
 		// deliberately left by the em-dash sweep — the same exemption v10.48.2
 		// applied across wp-admin. Do not "correct" it to a period: the two
 		// halves are a version and its state, not two sentences.
-		return 'v' + version + ' — ' + state + ( cred && cred.validFrom ? ', signed ' + cred.validFrom : '' );
+		return t( 'v%1$s — %2$s', version, state ) + ( cred && cred.validFrom ? t( ', signed %1$s', cred.validFrom ) : '' );
 	}
 
 	function renderDiff( runs, labelA, labelB ) {
@@ -117,6 +118,7 @@
 
 		var body = document.createElement( 'p' );
 		body.className = 'sn-verify-compare-diff';
+		body.setAttribute( 'lang', 'en' ); // the signed texts are the English ones.
 		runs.forEach( function ( run ) {
 			var node;
 			if ( 'del' === run.op ) {
@@ -140,30 +142,30 @@
 	 */
 	function runCompare( uid, va, vb ) {
 		if ( ! Core.UUID_SHAPE.test( uid ) ) {
-			say( 'Enter a note id first (run a verification above, or paste one).' );
+			say( t( 'Enter a note id first (run a verification above, or paste one).' ) );
 			return Promise.resolve();
 		}
 		if ( va < 1 || vb < 1 || va === vb ) {
-			say( 'Pick two different version numbers (1 or higher).' );
+			say( t( 'Pick two different version numbers (1 or higher).' ) );
 			return Promise.resolve();
 		}
-		say( 'Fetching both versions…' );
+		say( t( 'Fetching both versions…' ) );
 		return Promise.all( [ fetchCredential( uid, va ), fetchCredential( uid, vb ) ] ).then( function ( creds ) {
 			var credA = creds[ 0 ];
 			var credB = creds[ 1 ];
 			if ( ! credA || ! credB ) {
-				say( 'Could not fetch both versions. One of them may not exist for this note.' );
+				say( t( 'Could not fetch both versions. One of them may not exist for this note.' ) );
 				return;
 			}
 			var contentA = signedContent( credA );
 			var contentB = signedContent( credB );
 			if ( ! contentA || ! contentB ) {
-				say( 'One of the signed payloads could not be decoded for comparison.' );
+				say( t( 'One of the signed payloads could not be decoded for comparison.' ) );
 				return;
 			}
 			var runs = Core.diffWords( contentA, contentB );
 			if ( null === runs ) {
-				say( 'These versions are too large to diff in the browser.' );
+				say( t( 'These versions are too large to diff in the browser.' ) );
 				return;
 			}
 			renderDiff( runs, sideLabel( va, credA ), sideLabel( vb, credB ) );

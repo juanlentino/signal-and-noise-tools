@@ -1,9 +1,9 @@
 <?php
 /**
  * Signal & Noise Tools: signal-noise/spanish-notes-status, the read half of
- * signal-noise/spanish-notes, and what the other read tools say about the
- * notes in Spanish: both sides of an sn-posts row. The figures are the card's
- * (inc/note-es-translate-facts.php).
+ * signal-noise/spanish-notes, for the notes and the Pages in Spanish, and what
+ * the other read tools say about a note: both sides of an sn-posts row. The
+ * figures are the card's (inc/note-es-translate-facts.php).
  *
  * @package SignalNoiseTools
  */
@@ -12,44 +12,68 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Totals, queue, money, and every note that has or can have a Spanish one. */
+/** Totals, queue, money, every note and Page that has or can have a Spanish one, and the sentences with none. */
 function snt_spanish_notes_status() {
 	$f      = sn_note_es_facts();
-	$priced = $f['estimate'] > 0 || ! $f['pending'];
-	$notes  = array();
-	foreach ( get_posts( array( 'post_type' => 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true ) ) as $post ) {
-		if ( ! sn_note_es_translatable( $post ) ) {
-			continue;
-		}
-		$es      = sn_note_es_any( $post->ID );
-		$side    = snt_spanish_note_side( $post->ID );
-		$notes[] = array(
-			'id'             => (int) $post->ID,
-			'title'          => (string) $post->post_title,
-			'state'          => $side['state'] ?? 'none',
-			'reason'         => (string) sn_note_es_state( $post->ID )['reason'],
-			'spanish_id'     => $es,
-			'spanish_url'    => $side['url'] ?? '',
-			'published'      => $es && 'publish' === get_post_status( $es ),
-			'corrections'    => $es ? (int) get_post_meta( $es, SN_NOTE_ES_CORRECTIONS, true ) : 0,
-			'read'           => $side['read'] ?? false,
-			'out_of_date'    => $side['out_of_date'] ?? false,
-			'edited_by_hand' => sn_note_es_hand_edited( $es ),
-		);
-	}
+	$cost   = sn_note_es_sum( $f, 'estimate' );
+	$priced = $cost > 0 || ! sn_note_es_sum( $f, 'pending' );
+	$count  = static fn( $c, $word, $draft ) => array( $word => $c['total'], 'published' => $c['translated'], $draft => $c['waiting'], 'read' => $c['read'], 'out_of_date' => $c['stale'], 'failed' => count( $c['failed'] ), 'queued' => $c['queued'], 'left' => $c['pending'] );
+	$posts  = array_filter( get_posts( array( 'post_type' => 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true ) ), 'sn_note_es_translatable' );
 	return array(
-		'totals' => array( 'notes' => $f['total'], 'published' => $f['translated'], 'waiting_for_their_date' => $f['waiting'], 'read' => $f['read'], 'out_of_date' => $f['stale'], 'failed' => count( $f['failed'] ), 'queued' => $f['queued'], 'left' => $f['pending'] ),
-		'queue'  => array( 'state' => $f['queue']['state'] ? $f['queue']['state'] : 'not_started', 'reason' => $f['queue']['reason'], 'resume_at' => (int) $f['queue']['resume_at'], 'in_words' => sn_note_es_status_line( $f ) ),
-		'ai'     => array(
+		'totals'  => $count( $f, 'notes', 'waiting_for_their_date' ) + array( 'pages' => $count( $f['pages'], 'pages', 'not_published' ) ),
+		'queue'   => array( 'state' => $f['queue']['state'] ? $f['queue']['state'] : 'not_started', 'reason' => $f['queue']['reason'], 'resume_at' => (int) $f['queue']['resume_at'], 'in_words' => sn_note_es_status_line( $f ) ),
+		'ai'      => array(
 			'month_usd'         => round( $f['month'], 4 ),
 			'monthly_limit_usd' => $f['limit'],
 			'spanish_notes_usd' => round( $f['spend'], 4 ),
-			'estimate_left_usd' => $priced ? round( $f['estimate'], 4 ) : null,
+			'estimate_left_usd' => $priced ? round( $cost, 4 ) : null,
 			'estimate_is'       => 'An estimate from the length of the texts left and the price of the model; null when the model has no price here. monthly_limit_usd 0 means no limit.',
 			'limit_stops_it'    => sn_note_es_limit_stops_it( $f ),
 		),
-		'notes'  => $notes,
+		'notes'   => array_values( array_map( 'snt_spanish_status_row', $posts ) ),
+		'pages'   => snt_spanish_pages_status(),
+		'missing' => array_map( static fn( $row ) => $row + array( 'reason' => sn_text_es_store()[ md5( $row['en'] ) ]['reason'] ?? '' ), function_exists( 'sn_es_missing' ) ? sn_es_missing() : array() ),
 	);
+}
+
+/** One English note or Page and its Spanish one. */
+function snt_spanish_status_row( WP_Post $post ): array {
+	$es   = sn_note_es_any( $post->ID );
+	$side = snt_spanish_note_side( $post->ID );
+	return array(
+		'id'             => (int) $post->ID,
+		'title'          => (string) $post->post_title,
+		'state'          => $side['state'] ?? 'none',
+		'reason'         => (string) sn_note_es_state( $post->ID )['reason'],
+		'spanish_id'     => $es,
+		'spanish_url'    => $side['url'] ?? '',
+		'published'      => $es && 'publish' === get_post_status( $es ),
+		'corrections'    => $es ? (int) get_post_meta( $es, SN_NOTE_ES_CORRECTIONS, true ) : 0,
+		'read'           => $side['read'] ?? false,
+		'out_of_date'    => $side['out_of_date'] ?? false,
+		'edited_by_hand' => sn_note_es_hand_edited( $es ),
+	);
+}
+
+/**
+ * The Pages, each with its kind. One that the owner wrote or that code prints
+ * has no translation to wait for, to read or to edit: it is there, or it is
+ * not, with the reason the seed wrote down.
+ */
+function snt_spanish_pages_status(): array {
+	$paths   = sn_lang_pages();
+	$skipped = (array) ( ( (array) get_option( SN_LANG_SEED_OPT, array() ) )['skipped'] ?? array() );
+	$out     = array();
+	foreach ( sn_note_es_all_pages() as $id ) {
+		$kind = sn_lang_page_kind( $id );
+		$row  = snt_spanish_status_row( get_post( $id ) );
+		if ( 'translated' !== $kind ) {
+			$why = $row['spanish_id'] ? '' : (string) ( $skipped[ $paths[ get_page_uri( $id ) ]['path'] ?? '' ] ?? '' );
+			$row = array_replace( $row, array( 'state' => $row['spanish_id'] ? 'done' : ( '' === $why ? 'none' : 'failed' ), 'reason' => $why, 'read' => null, 'edited_by_hand' => false ) );
+		}
+		$out[] = array_slice( $row, 0, 2 ) + array( 'kind' => $kind ) + $row;
+	}
+	return $out;
 }
 
 /**
@@ -94,8 +118,8 @@ add_action(
 		wp_register_ability(
 			'signal-noise/spanish-notes-status',
 			array(
-				'label'                 => __( 'Notes in Spanish: status', 'signal-and-noise-tools' ),
-				'description'           => __( 'Where the notes in Spanish stand. totals; queue (not_started, on or stopped, with the reason when it is on hold); ai (the month\'s AI spend, the monthly limit with 0 for none, what this feature spent, an estimate for the notes left, and whether the limit would stop the run before the end, null when that is not known); notes, one per published or scheduled English note: state (none, queued, working, done, failed), reason, Spanish address, corrections (how many texts the two readings after the translation changed), read by the owner, out of date, edited by hand. Reads only; signal-noise/spanish-notes on the write door acts.', 'signal-and-noise-tools' ),
+				'label'                 => __( 'Notes and pages in Spanish: status', 'signal-and-noise-tools' ),
+				'description'           => __( 'Where the notes and the pages in Spanish stand. totals, the pages apart under pages; queue (not_started, on or stopped, with the reason when it is on hold); ai (the month\'s AI spend, the monthly limit with 0 for none, what this feature spent, an estimate for the texts left, and whether the limit would stop the run before the end, null when that is not known); notes, one per published or scheduled English note: state (none, queued, working, done, failed), reason, Spanish address, corrections (how many texts the two readings after the translation changed), read by the owner, out of date, edited by hand; pages, the same for each English page with a Spanish side, and its kind: translated by the engine, coded when code prints its words, written by the owner (read is null for the last two); missing, the stored sentences a visitor reads (roadmap lines, tag descriptions) with no Spanish yet, and why. Reads only; signal-noise/spanish-notes on the write door acts.', 'signal-and-noise-tools' ),
 				'category'              => 'content',
 				'permission_callback'   => 'snt_ability_perm_manage_options',
 				'required_capabilities' => array( 'manage_options' ),

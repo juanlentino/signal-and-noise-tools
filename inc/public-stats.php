@@ -39,11 +39,12 @@ require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp 
 // _v2: the payload gained the 'daily' series (charts that speak). The key
 // carries the shape version so an hour-old pre-series payload can never be
 // served into a render that expects the series (the narration _v2 pattern).
-const SN_PUBLIC_STATS_CACHE_KEY = 'sn_public_stats_v6'; // v6: a day that was not read is null in the series.
+const SN_PUBLIC_STATS_CACHE_KEY = 'sn_public_stats_v7'; // v7: one payload in English, a country as its code; words are made at print.
 const SN_PUBLIC_STATS_CACHE_TTL = HOUR_IN_SECONDS;
 const SN_PUBLIC_STATS_DAYS      = 30;
 const SN_PUBLIC_STATS_TOP_N     = 8;
 
+require_once __DIR__ . '/public-stats-words.php'; // labels, country names and percents, in the page's language.
 require_once __DIR__ . '/public-stats-sections.php';
 require_once __DIR__ . '/public-stats-machines.php'; // Humans and machines: readers, AI training claimed against proof.
 require_once __DIR__ . '/public-stats-live.php'; // the live strip, filled client-side
@@ -366,7 +367,8 @@ function sn_public_stats_rhythm_html( $data ) {
 /**
  * Read + assemble + cache. The no-data sentinel array('none' => true)
  * keeps a cached "nothing measured" distinguishable from a cache miss —
- * array_key_exists territory, never ?? (the zero-vs-null lesson).
+ * array_key_exists territory, never ?? (the zero-vs-null lesson). The payload
+ * serves the page in both languages, so it is assembled in English.
  *
  * @return array|null Assembled payload, or null when nothing is measured.
  */
@@ -375,7 +377,17 @@ function sn_public_stats_data() {
 	if ( is_array( $cached ) ) {
 		return array_key_exists( 'none', $cached ) ? null : $cached;
 	}
+	$assembled = sn_lang_in_english( 'sn_public_stats_read' );
+	set_transient( SN_PUBLIC_STATS_CACHE_KEY, null === $assembled ? array( 'none' => true ) : $assembled, SN_PUBLIC_STATS_CACHE_TTL );
+	return $assembled;
+}
 
+/**
+ * Read the stores and assemble the payload of the window.
+ *
+ * @return array|null
+ */
+function sn_public_stats_read() {
 	list( $from, $to ) = sn_public_stats_window();
 	$coverage  = sn_public_stats_session_coverage( sn_session_rollup_read( $from, $to, 'human' ), $from, $to );
 	$sessions  = null === $coverage ? null : $coverage['rows'];
@@ -402,8 +414,6 @@ function sn_public_stats_data() {
 		$assembled['machines']  = sn_public_stats_machines_stored( get_option( SN_PUBLIC_STATS_MACHINES_OPT ), $from, $to );
 		$assembled['likely_automated'] = sn_analytics_likely_automated( $from, $to, 'human' );
 	}
-
-	set_transient( SN_PUBLIC_STATS_CACHE_KEY, null === $assembled ? array( 'none' => true ) : $assembled, SN_PUBLIC_STATS_CACHE_TTL );
 	return $assembled;
 }
 
@@ -435,8 +445,8 @@ function sn_public_stats_path_label( $path ) {
 		}
 		// Core counts a password-protected post as publicly viewable; this
 		// page does not (2026-10-25), nor one the owner hides from search, nor
-		// a note in Spanish not yet read.
-		if ( '' !== (string) get_post_field( 'post_password', $post_id ) || '1' === (string) get_post_meta( $post_id, '_sn_noindex', true ) || ( 'sn_note_es' === get_post_type( $post_id ) && ! sn_note_es_is_read( $post_id ) ) ) {
+		// a translation not yet read.
+		if ( '' !== (string) get_post_field( 'post_password', $post_id ) || '1' === (string) get_post_meta( $post_id, '_sn_noindex', true ) || ( function_exists( 'sn_note_es_is_unread' ) ? sn_note_es_is_unread( $post_id ) : 'sn_note_es' === get_post_type( $post_id ) && ! sn_note_es_is_read( $post_id ) ) ) {
 			return '';
 		}
 		$title = (string) get_the_title( $post_id );
@@ -505,9 +515,7 @@ function sn_public_stats_html() {
 			if ( '' === $label ) {
 				continue; // not a public URL: the row is dropped, never shown as a bare path.
 			}
-			$url  = home_url( (string) $path );
-			$lang = function_exists( 'sn_lang_is_spanish_post' ) && sn_lang_is_spanish_post( url_to_postid( $url ) ) ? ' lang="es"' : ''; // the page is in English: a Spanish title says so, for a screen reader.
-			$out .= '<li><a href="' . esc_url( $url ) . '"' . $lang . '>' . esc_html( $label ) . '</a>'
+			$out .= '<li><a href="' . esc_url( home_url( (string) $path ) ) . '"' . sn_public_stats_link_lang( (string) $path ) . '>' . esc_html( $label ) . '</a>'
 				. '<span class="sn-public-stats__views">' . esc_html( number_format_i18n( (int) $views ) ) . '</span></li>';
 		}
 		$out .= '</ol>';

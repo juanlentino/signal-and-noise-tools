@@ -104,6 +104,12 @@ ok( $plain . $plain === sn_scheduled_visible_content( $plain . $s( $later, $plai
 ok( $plain . $plain === sn_scheduled_visible_content( $plain . $b( 'group', $hide, $plain ) . $plain ), 'around a hidden block every other byte is as stored' );
 $sized = $plain . $b( 'group', $set( '{"viewport":{"mobile":false}}' ), $plain ) . $b( 'nope/unknown', $hide, $plain );
 ok( $sized === sn_scheduled_visible_content( $sized ), 'a body whose blocks are all served comes back byte for byte, whatever they are set to' );
+foreach ( $cases as $name => $case ) {
+	ok( $case[1] === words( sn_scheduled_visible_content( $case[0], true ) ), "asked to keep the limits of an open block, the same words: $name" );
+}
+$twice = $plain . $wrap( $since, $plain ) . $plain;
+ok( $twice === sn_scheduled_visible_content( $twice, true ), 'and an open block stays as stored, with its dates' );
+ok( $plain . $wrap( $since, 'w1' ) === sn_scheduled_visible_content( $plain . $wrap( $since, 'w1' . $s( $ended, 'w2' ) ), true ), 'a closed one inside it still goes' );
 ok( '' === sn_scheduled_visible_content( null ) && '' === sn_scheduled_visible_content( '' ), 'an empty body is an empty string' );
 
 echo "\n$pass passed, $fail failed\n";

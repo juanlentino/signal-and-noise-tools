@@ -153,18 +153,43 @@ function sn_maturity_roadmap_board_fingerprint( $board ) {
 /**
  * The rendered board: effective (override-aware) + the filter seam.
  * Signature and filter contract unchanged from every prior release —
- * existing consumers and the filter's test fixtures are untouched.
+ * existing consumers and the filter's test fixtures are untouched. Always in
+ * English: the stored edit is compared with the code's board word by word.
  *
  * @return array<string,array<string,string[]>>
  */
 function sn_maturity_roadmap_board() {
-	/**
-	 * Filter the roadmap board. Family label → status → sentences;
-	 * unknown statuses are dropped at render, everything is escaped at
-	 * the point of build.
-	 *
-	 * @param array<string,array<string,string[]>> $board
-	 */
-	return apply_filters( 'sn_maturity_roadmap_board', sn_maturity_roadmap_effective_board() );
+	return sn_lang_in_english(
+		static function () {
+			/**
+			 * Filter the roadmap board. Family label → status → sentences;
+			 * unknown statuses are dropped at render, everything is escaped at
+			 * the point of build.
+			 *
+			 * @param array<string,array<string,string[]>> $board
+			 */
+			return apply_filters( 'sn_maturity_roadmap_board', sn_maturity_roadmap_effective_board() );
+		}
+	);
+}
+
+/**
+ * The board's families and lines, for the list of sentences that need Spanish:
+ * an edited line is in no file.
+ *
+ * @param array $rows Rows so far.
+ * @return array
+ */
+function sn_maturity_roadmap_es_sources( $rows ) {
+	foreach ( sn_maturity_roadmap_board() as $family => $columns ) {
+		$rows[] = array( 'en' => (string) $family, 'where' => 'Roadmap' );
+		foreach ( array_merge( ...array_values( array_map( 'array_values', array_filter( (array) $columns, 'is_array' ) ) ) ) as $line ) {
+			$rows[] = array( 'en' => (string) $line, 'where' => 'Roadmap' );
+		}
+	}
+	return $rows;
+}
+if ( function_exists( 'add_filter' ) ) {
+	add_filter( 'sn_text_es_sources', 'sn_maturity_roadmap_es_sources' );
 }
 

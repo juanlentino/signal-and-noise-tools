@@ -32,6 +32,8 @@ if ( ! function_exists( 'wp_unslash' ) ) {
 if ( ! defined( 'DAY_IN_SECONDS' ) ) { define( 'DAY_IN_SECONDS', 86400 ); }
 if ( ! defined( 'ARRAY_A' ) )       { define( 'ARRAY_A', 'ARRAY_A' ); }
 if ( ! defined( 'OBJECT' ) )        { define( 'OBJECT', 'OBJECT' ); }
+foreach ( array( 'NOW' => 'now', 'ABOUT' => 'about', 'USES' => 'uses', 'WORKFLOW' => 'workflow' ) as $page => $slug ) { define( "SN_{$page}_SLUG", $slug ); }
+function get_page_by_path( $path ) { return null; } // No Page here is written from a Content form (tests/generated-page-refusal.php has those).
 
 error_reporting( E_ALL );
 $GLOBALS['__php_errors'] = array();

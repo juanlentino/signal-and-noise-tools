@@ -101,10 +101,11 @@ function sn_block_is_hidden( $name, array $attrs ) {
  * Every other byte is returned as stored: nothing is parsed and written again,
  * and a body without such a block comes back identical.
  *
- * @param string $content Stored block markup (post_content).
+ * @param string $content   Stored block markup (post_content).
+ * @param bool   $keep_open Leave an open Scheduled block its two delimiters, for a copy that is stored and has to close on the same date.
  * @return string
  */
-function sn_scheduled_visible_content( $content ) {
+function sn_scheduled_visible_content( $content, $keep_open = false ) {
 	$content = (string) $content;
 	if ( ! preg_match( '~signal-noise/scheduled|blockVisibility|\\\\u~', $content ) ) { // \u: JSON may write any letter of the setting's name that way.
 		return $content;
@@ -124,7 +125,7 @@ function sn_scheduled_visible_content( $content ) {
 		$scheduled = 'signal-noise/scheduled' === $name;
 		$cut       = sn_block_is_hidden( $name, $attrs ) || ( $scheduled && $opener && ! sn_scheduled_block_is_open( $attrs ) );
 		$span      = $block->get_span();
-		if ( $cut || $scheduled ) {
+		if ( $cut || ( $scheduled && ! $keep_open ) ) {
 			$out .= substr( $content, $kept, $span->start - $kept );
 			if ( $cut && $opener ) {
 				$block->extract_full_block_and_advance(); // on to its own closer.

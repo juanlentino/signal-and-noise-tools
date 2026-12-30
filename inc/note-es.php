@@ -60,20 +60,22 @@ function sn_note_es_register() {
 			'supports'            => array( 'title', 'editor', 'excerpt', 'revisions', 'custom-fields' ),
 		)
 	);
-	register_post_meta(
-		SN_NOTE_ES_TYPE,
-		SN_NOTE_ES_READ_META,
-		array(
-			'type'              => 'boolean',
-			'single'            => true,
-			'default'           => false,
-			'show_in_rest'      => array( 'schema' => array( 'context' => array( 'edit' ) ) ),
-			'sanitize_callback' => 'rest_sanitize_boolean',
-			'auth_callback'     => function ( $allowed, $meta_key, $object_id ) {
-				return current_user_can( 'edit_post', $object_id );
-			},
-		)
-	);
+	foreach ( array( SN_NOTE_ES_TYPE, 'page' ) as $type ) { // A Page that was translated waits for the same mark.
+		register_post_meta(
+			$type,
+			SN_NOTE_ES_READ_META,
+			array(
+				'type'              => 'boolean',
+				'single'            => true,
+				'default'           => false,
+				'show_in_rest'      => array( 'schema' => array( 'context' => array( 'edit' ) ) ),
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'auth_callback'     => function ( $allowed, $meta_key, $object_id ) {
+					return current_user_can( 'edit_post', $object_id );
+				},
+			)
+		);
+	}
 }
 add_action( 'init', 'sn_note_es_register' );
 
@@ -90,23 +92,26 @@ function sn_note_es_flush_rules() {
 add_action( 'admin_init', 'sn_note_es_flush_rules' );
 
 /**
- * English note id => Spanish note id, for the notes in some statuses. One
- * query per request; core's own "something changed" stamp renews it, so a note
- * made or published in this request is in the next answer.
+ * English note id => Spanish note id, for the notes in some statuses, and the
+ * same for the Pages. One query per request; core's own "something changed"
+ * stamp renews it, so one made or published in this request is in the next
+ * answer.
  *
  * @param string[] $statuses Post statuses.
+ * @param string   $type     SN_NOTE_ES_TYPE or 'page'.
  * @return array<int,int>
  */
-function sn_note_es_map( array $statuses ) {
+function sn_note_es_map( array $statuses, string $type = SN_NOTE_ES_TYPE ) {
 	static $memo = array(), $stamp = '';
 	$now = (string) wp_cache_get_last_changed( 'posts' );
 	if ( $now !== $stamp ) {
 		$memo  = array();
 		$stamp = $now;
 	}
-	$key = implode( ',', $statuses );
+	$key = $type . ':' . implode( ',', $statuses );
 	if ( ! isset( $memo[ $key ] ) ) {
-		$ids = get_posts( array( 'post_type' => SN_NOTE_ES_TYPE, 'post_status' => $statuses, 'posts_per_page' => -1, 'fields' => 'ids', 'orderby' => 'ID', 'order' => 'DESC', 'no_found_rows' => true ) );
+		$ask = array( 'post_type' => $type, 'post_status' => $statuses, 'posts_per_page' => -1, 'fields' => 'ids', 'orderby' => 'ID', 'order' => 'DESC', 'no_found_rows' => true );
+		$ids = get_posts( 'page' === $type ? $ask + array( 'meta_key' => SN_LANG_PAIR_META ) : $ask ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- the paired Pages, some tens, once per request.
 		update_postmeta_cache( $ids );
 		// Of two notes for one original the last here stays: the one that waits to come out with it, else the first made.
 		usort( $ids, static fn( $a, $b ) => (int) get_post_meta( $a, '_sn_es_follows', true ) <=> (int) get_post_meta( $b, '_sn_es_follows', true ) );
@@ -120,25 +125,30 @@ function sn_note_es_map( array $statuses ) {
 }
 
 /**
- * The PUBLISHED Spanish note of an English note, or 0.
+ * The PUBLISHED Spanish note of an English note, without a password, or 0.
  *
  * @param int $en_post_id English note id.
  * @return int
  */
 function sn_note_es_for( int $en_post_id ): int {
-	return 'post' === get_post_type( $en_post_id ) ? ( sn_note_es_map( array( 'publish' ) )[ $en_post_id ] ?? 0 ) : 0;
+	$es = 'post' === get_post_type( $en_post_id ) ? ( sn_note_es_map( array( 'publish' ) )[ $en_post_id ] ?? 0 ) : 0;
+	return $es && '' === (string) get_post_field( 'post_password', $es ) ? $es : 0;
 }
 
 /**
- * The Spanish note of an English note in any status but the trash, or 0. The
- * published one goes first: an older one can come back from the Trash beside it.
+ * The Spanish note of an English note, or the Spanish Page of an English Page,
+ * in any status but the trash, or 0. The published one goes first: an older one
+ * can come back from the Trash beside it.
  *
- * @param int $en_post_id English note id.
+ * @param int $en_post_id English note or Page id.
  * @return int
  */
 function sn_note_es_any( int $en_post_id ): int {
-	$open = sn_note_es_for( $en_post_id );
-	return $open || 'post' !== get_post_type( $en_post_id ) ? $open : ( sn_note_es_map( array( 'future', 'draft', 'pending', 'private' ) )[ $en_post_id ] ?? 0 );
+	$type = array( 'post' => SN_NOTE_ES_TYPE, 'page' => 'page' )[ (string) get_post_type( $en_post_id ) ] ?? '';
+	if ( '' === $type ) {
+		return 0;
+	}
+	return sn_note_es_map( array( 'publish' ), $type )[ $en_post_id ] ?? sn_note_es_map( array( 'future', 'draft', 'pending', 'private' ), $type )[ $en_post_id ] ?? 0;
 }
 
 /**

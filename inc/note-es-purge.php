@@ -11,6 +11,9 @@
  * change, a browser or the edge, gets the new one when it asks again. That is
  * WordPress's own answer, so it does not wait for an edge to be set up.
  *
+ * A Page in Spanish clears the edge as any Page does when it is saved; what is
+ * here for it is the date, when it comes out or leaves, and the read mark.
+ *
  * Loaded by inc/note-es.php.
  *
  * @package SignalNoiseTools
@@ -21,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Clear a Spanish note, the lists and its English note. A change to what other
+ * Clear a Spanish note, the lists and its English note; or a Spanish Page. A change to what other
  * pages show of it clears every page, as an English note's does: /notas/ and
  * /inicio/ show it, and the search list of each Spanish page links to it.
  *
@@ -38,8 +41,8 @@ function sn_note_es_purge( $post, array $more = array(), $shown = false ) {
 	if ( ! sn_cf_is_configured() ) {
 		return;
 	}
-	$original = sn_note_es_original( (int) $post->ID );
-	if ( ! $shown && sn_cf_note_tags_supported() ) {
+	$original = sn_lang_en_counterpart( (int) $post->ID );
+	if ( ! $shown && 'page' !== $post->post_type && sn_cf_note_tags_supported() ) {
 		sn_cf_purge_note( $post->ID, $post, array_filter( array( $original ) ) ); // Both notes' tags and the lists', its sitemap, and the check after.
 	} else {
 		sn_cf_purge_post_copies( $post->ID, $post );
@@ -81,6 +84,18 @@ function sn_note_es_purge_on_save( $post_id, $post, $update, $before ) {
 add_action( 'wp_after_insert_post', 'sn_note_es_purge_on_save', 31, 4 );
 
 add_action(
+	'wp_after_insert_post',
+	static function ( $post_id, $post, $update, $before ) {
+		$was = $before instanceof WP_Post && 'publish' === $before->post_status;
+		if ( 'page' === $post->post_type && $was !== ( 'publish' === $post->post_status ) && sn_lang_en_counterpart( (int) $post_id ) ) {
+			sn_seo_record_render_change(); // The switch of its English Page, and every link to it, says something else now.
+		}
+	},
+	29, // Before the edge is cleared (30).
+	4
+);
+
+add_action(
 	'after_delete_post',
 	function ( $post_id, $post ) {
 		if ( SN_NOTE_ES_TYPE === $post->post_type && 'publish' === $post->post_status ) {
@@ -104,11 +119,12 @@ function sn_note_es_on_read_mark( $meta_id, $post_id, $key ) {
 		return;
 	}
 	$post = get_post( $post_id );
-	if ( ! $post || SN_NOTE_ES_TYPE !== $post->post_type || 'publish' !== $post->post_status ) {
+	$page = $post && 'page' === $post->post_type && sn_lang_page_is_made( (int) $post_id );
+	if ( ! $post || ( ! $page && SN_NOTE_ES_TYPE !== $post->post_type ) || 'publish' !== $post->post_status ) {
 		return;
 	}
-	sn_note_es_purge( $post );
-	sn_indexnow_on_insert( $post_id, $post, true, null ); // It asks sn_post_is_indexable(), so only a read note is sent.
+	sn_note_es_purge( $post, array(), $page ); // No list says which pages link to a Page.
+	sn_indexnow_on_insert( $post_id, $post, true, null ); // It asks sn_post_is_indexable(), so only a read one is sent.
 }
 add_action(
 	'added_post_meta',

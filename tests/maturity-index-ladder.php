@@ -14,6 +14,7 @@ define( 'SNT_PATH', dirname( __DIR__ ) . '/' );
 define( 'SNT_VERSION', 'test' );
 if ( ! defined( 'SN_MATURITY_ROADMAP_STATUSES' ) ) { define( 'SN_MATURITY_ROADMAP_STATUSES', array( 'done', 'planned', 'considering', 'later' ) ); }
 function __( $s, $d = null ) { return $s; }
+function _n( $one, $many, $n, $d = null ) { return 1 === $n ? $one : $many; }
 function esc_html__( $s, $d = null ) { return htmlspecialchars( $s, ENT_QUOTES ); }
 function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_attr( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }

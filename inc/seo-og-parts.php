@@ -104,12 +104,13 @@ function sn_seo_image_dimensions( $url ) {
 
 /**
  * A tag view: the /notes/tags/ glossary (a theme route) or a /tag/<slug>/
- * archive. Both are collections with a canonical and a description.
+ * archive, in either language. Both are collections with a canonical and a description.
  *
  * @return bool
  */
 function sn_seo_is_tag_view() {
 	return ( function_exists( 'sn_notes_is_tags_request' ) && sn_notes_is_tags_request() )
+		|| ( function_exists( 'sn_lang_route' ) && 'tags' === sn_lang_route() )
 		|| is_tag();
 }
 

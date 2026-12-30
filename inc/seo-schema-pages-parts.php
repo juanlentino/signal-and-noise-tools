@@ -226,6 +226,13 @@ function sn_schema_webpage() {
 		$webpage['dateModified'] = $modified;
 	}
 
+	// A Page the engine translated names its original while that is public.
+	$original = function_exists( 'sn_lang_page_is_made' ) && sn_lang_page_is_made( (int) $post->ID ) ? sn_lang_en_counterpart( (int) $post->ID ) : 0;
+	if ( $original && sn_post_text_is_public( get_post( $original ) ) ) {
+		$original_url                 = (string) get_permalink( $original );
+		$webpage['translationOfWork'] = array( '@type' => 'WebPage', '@id' => $original_url, 'url' => $original_url );
+	}
+
 	// Identity pages (about / resume / services / uses) are ProfilePages whose mainEntity is
 	// the Person — so search + answer engines read them as "the page about this person"
 	// rather than a generic WebPage (additions A1; uses is a sibling of about, v9.20.0).

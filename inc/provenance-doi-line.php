@@ -20,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/spanish-text.php'; // sn_es_html(): the owner's label, in the language of the page.
+
 const SNT_PROV_DOI_OPT = 'sn_prov_doi_line';
 
 /**
@@ -133,7 +135,7 @@ function snt_prov_doi_line_html( array $r, array $cfg ) {
 	$url   = 'https://zenodo.org/search?q=' . rawurlencode( 'creators.orcid:"' . SN_ZENODO_ORCID . '"' );
 	$label = trim( (string) ( $cfg['label'] ?? '' ) );
 	return '<p class="sn-doi-proof">'
-		. ( '' !== $label ? '<span class="sn-doi-proof__label">' . esc_html( $label ) . '</span> ' : '' )
+		. ( '' !== $label ? '<span class="sn-doi-proof__label">' . sn_es_html( $label ) . '</span> ' : '' )
 		. esc_html( implode( ' · ', $parts ) )
 		. ' (<a href="' . esc_url( $url ) . '">Zenodo</a>)</p>';
 }
@@ -150,7 +152,7 @@ function snt_prov_doi_line() {
 }
 
 /**
- * After /provenance's own content. Priority 22: after the signed-page badge
+ * After /provenance's own content, and its Spanish page's. Priority 22: after the signed-page badge
  * (20, which steps aside when the content already carries an `sn-prov-` class)
  * and the citation (21).
  *
@@ -158,7 +160,7 @@ function snt_prov_doi_line() {
  * @return string
  */
 function snt_prov_doi_append( $content ) {
-	if ( ! defined( 'SN_PROVENANCE_SLUG' ) || is_feed() || ! is_page( SN_PROVENANCE_SLUG ) || ! is_main_query() || ! in_the_loop() ) {
+	if ( ! defined( 'SN_PROVENANCE_SLUG' ) || is_feed() || ! sn_lang_is_page( SN_PROVENANCE_SLUG ) || ! is_main_query() || ! in_the_loop() ) {
 		return $content;
 	}
 	return $content . snt_prov_doi_line();
@@ -166,13 +168,33 @@ function snt_prov_doi_append( $content ) {
 add_filter( 'the_content', 'snt_prov_doi_append', 22 );
 
 /**
- * Purge /provenance at the edge when its line changed, so a cached page
- * neither keeps a stale figure nor ignores the owner switching it off.
+ * Purge /provenance, and its Spanish page, at the edge when the line changed, so
+ * a cached page neither keeps a stale figure nor ignores the owner switching it
+ * off.
  *
  * @param string $before The line before the change.
  */
 function snt_prov_doi_purge_if_changed( $before ) {
-	if ( $before !== snt_prov_doi_line() && defined( 'SN_PROVENANCE_SLUG' ) ) {
-		sn_cf_purge_urls( array( home_url( '/' . SN_PROVENANCE_SLUG . '/' ) ) );
+	if ( $before === snt_prov_doi_line() || ! defined( 'SN_PROVENANCE_SLUG' ) ) {
+		return;
 	}
+	$page = get_page_by_path( SN_PROVENANCE_SLUG );
+	$es   = $page ? sn_lang_es_counterpart( $page->ID ) : 0;
+	sn_cf_purge_urls( array_merge( array( home_url( '/' . SN_PROVENANCE_SLUG . '/' ) ), $es ? array( get_permalink( $es ) ) : array() ) );
 }
+
+/**
+ * The owner's label is a stored sentence a visitor reads: it takes its Spanish
+ * where the other stored ones do.
+ *
+ * @param array $rows Rows so far.
+ * @return array
+ */
+function snt_prov_doi_es_sources( $rows ) {
+	$cfg = snt_prov_doi_settings();
+	if ( $cfg['enabled'] && '' !== trim( $cfg['label'] ) ) {
+		$rows[] = array( 'en' => trim( $cfg['label'] ), 'where' => 'DOI downloads line' );
+	}
+	return (array) $rows;
+}
+add_filter( 'sn_text_es_sources', 'snt_prov_doi_es_sources' );

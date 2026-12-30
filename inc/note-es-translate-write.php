@@ -26,12 +26,18 @@ const SN_NOTE_ES_TRASHED     = '_sn_es_trashed';     // '1': in the Trash becaus
  * or a setting of a block counts as much as a word. The same markup saved in
  * another way (space, entities, the end of an empty tag) does not change it.
  *
- * @param int $id A note in either language.
+ * Of an English one, only what its page shows now counts. On the Spanish side
+ * everything does: a block hidden there by hand is an edit.
+ *
+ * @param int         $id   A note in either language.
+ * @param string|null $body Its body, when it was read before.
  * @return string
  */
-function sn_note_es_hash( int $id ): string {
-	$post = get_post( $id );
-	return sn_note_es_hash_of( array( $post->post_title, $post->post_excerpt, sn_post_settings_get_seo_title( $id ), sn_post_settings_get_description( $id ), $post->post_content ) );
+function sn_note_es_hash( int $id, ?string $body = null ): string {
+	$post    = get_post( $id );
+	$spanish = SN_NOTE_ES_TYPE === $post->post_type || sn_lang_page_is_made( $id );
+	$search  = $spanish ? array( 'seo_title' => sn_post_settings_get_seo_title( $id ), 'description' => sn_post_settings_get_description( $id ) ) : sn_note_es_search_fields( $post );
+	return sn_note_es_hash_of( array( $post->post_title, $post->post_excerpt, $search['seo_title'], $search['description'], $body ?? ( $spanish ? $post->post_content : sn_note_es_body( $post ) ) ) );
 }
 
 /** The same from the five values, before they are saved: title, summary, search title, description, markup. */
@@ -73,19 +79,22 @@ function sn_note_es_save( array $row ) {
 /**
  * Store a translation that passed every check.
  *
- * @param WP_Post  $en    English note, as it was read.
- * @param string   $hash  Its hash at that moment.
- * @param string[] $names The fields that lead the texts.
- * @param array    $read  From sn_note_es_review().
- * @param int      $had   Its Spanish note at that moment, or 0.
+ * @param WP_Post  $en     English note, as it was read: its body holds only what its page showed.
+ * @param string   $hash   Its hash at that moment.
+ * @param string[] $hidden Marks of what it hid at that moment.
+ * @param string[] $names  The fields that lead the texts.
+ * @param array    $read   From sn_note_es_review().
+ * @param int      $had    Its Spanish note at that moment, or 0.
  * @return int|WP_Error
  */
-function sn_note_es_store( WP_Post $en, $hash, array $names, array $read, int $had ) {
+function sn_note_es_store( WP_Post $en, $hash, array $hidden, array $names, array $read, int $had ) {
 	$fields  = array_map( static fn( $t ) => sanitize_text_field( sn_note_es_decode( $t ) ), array_combine( $names, array_slice( $read['texts'], 0, count( $names ) ) ) );
+	$fields  = sn_note_es_given( $en ) + $fields;
 	$content = sn_note_es_put( $en->post_content, array_slice( $read['texts'], count( $names ) ) );
 	if ( is_wp_error( $content ) ) {
 		return $content;
 	}
+	$made_of = sn_note_es_marks( $en->post_content ) ?? array();
 	$es = sn_note_es_look_again( $en->ID );
 	$en = get_post( $en->ID );
 	if ( ! sn_note_es_translatable( $en ) ) {
@@ -94,33 +103,35 @@ function sn_note_es_store( WP_Post $en, $hash, array $names, array $read, int $h
 	if ( ( $had && ! $es ) || sn_note_es_hand_edited( $es ) ) { // Thrown away or edited while the answer was on its way.
 		return sn_note_es_keeps_the_edit();
 	}
-	$known = sn_note_es_known_excerpt( $en->post_name );
+	if ( sn_note_es_hides( $en, $made_of, $hidden ) ) {
+		return new WP_Error( 'sn_note_es_turned', __( 'Part of the original was hidden meanwhile, so it is translated again.', 'signal-and-noise-tools' ) );
+	}
+	$no_place = $es ? null : sn_note_es_no_place( $en );
+	if ( $no_place ) {
+		return $no_place;
+	}
 	$row   = array(
 		'post_title'   => $fields['title'] ?? '',
 		'post_content' => $content,
-		'post_excerpt' => '' !== $known ? $known : ( $fields['excerpt'] ?? '' ),
+		'post_excerpt' => $fields['excerpt'] ?? '',
 		// 'writing' until the hash below: a request that stops in between leaves a note the queue makes again.
 		'meta_input'   => array( SN_NOTE_ES_TEXT_HASH => 'writing', '_sn_seo_title' => $fields['seo_title'] ?? '', '_sn_meta_description' => $fields['description'] ?? '' ),
 	);
-	$row  += $es ? array( 'ID' => $es ) : array(
-		'post_type'      => SN_NOTE_ES_TYPE,
-		'post_status'    => 'draft',
-		'post_name'      => sanitize_title( $row['post_title'] ),
-		'post_author'    => (int) $en->post_author,
-		'post_date'      => $en->post_date,
-		'post_date_gmt'  => $en->post_date_gmt,
-		'comment_status' => 'closed',
-		'ping_status'    => 'closed',
-	);
+	$row  += $es ? array( 'ID' => $es ) : sn_note_es_new_row( $en, $row['post_title'] );
 	if ( ! $es ) {
 		$row['meta_input'] += array( SN_LANG_PAIR_META => $en->ID, SN_NOTE_ES_FOLLOWS => '1' );
+		foreach ( 'page' === $en->post_type ? array( '_wp_page_template', '_sn_noindex' ) : array() as $key ) {
+			$row['meta_input'] += array_filter( array( $key => (string) get_post_meta( $en->ID, $key, true ) ) );
+		}
 	} elseif ( sn_note_es_is_read( $es ) && sn_note_es_hash( $es ) !== sn_note_es_hash_of( array( $row['post_title'], $row['post_excerpt'], $row['meta_input']['_sn_seo_title'], $row['meta_input']['_sn_meta_description'], $content ) ) ) {
 		$row['meta_input']['_sn_es_read'] = ''; // In the same save: what hears of it tells search engines about a note that was read.
 	}
 	$id = sn_note_es_save( $row );
 	if ( is_wp_error( $id ) || ! $id ) {
-		return is_wp_error( $id ) ? $id : new WP_Error( 'sn_note_es_save', __( 'WordPress did not save the Spanish note.', 'signal-and-noise-tools' ) );
+		return is_wp_error( $id ) ? $id : new WP_Error( 'sn_note_es_save', __( 'WordPress did not save the Spanish version.', 'signal-and-noise-tools' ) );
 	}
+	update_post_meta( $id, SN_NOTE_ES_SOURCE_TEXTS, $made_of );
+	update_post_meta( $id, SN_NOTE_ES_HIDDEN_TEXTS, $hidden );
 	update_post_meta( $id, SN_NOTE_ES_SOURCE_HASH, $hash );
 	update_post_meta( $id, SN_NOTE_ES_TEXT_HASH, sn_note_es_hash( $id ) ); // Read back: what was stored, not what was sent.
 	update_post_meta( $id, SN_NOTE_ES_CORRECTIONS, (int) $read['applied'] );
@@ -130,11 +141,11 @@ function sn_note_es_store( WP_Post $en, $hash, array $names, array $read, int $h
 	return (int) $id;
 }
 
-/** Publish a Spanish note that waits for its English one, once that one is out. */
+/** Publish a Spanish note that waits for its English one, once that one is out and hides nothing of it. */
 function sn_note_es_release( int $en_id ) {
 	$en = get_post( $en_id );
 	$es = sn_note_es_any( $en_id );
-	if ( ! $es || ! sn_note_es_ready() || ! sn_note_es_translatable( $en ) || 'publish' !== $en->post_status || '1' !== (string) get_post_meta( $es, SN_NOTE_ES_FOLLOWS, true ) ) {
+	if ( ! $es || ! sn_note_es_ready( $en_id ) || ! sn_note_es_leads( $en ) || ! sn_post_text_is_public( $en ) || '1' !== (string) get_post_meta( $es, SN_NOTE_ES_FOLLOWS, true ) || sn_note_es_withheld( $en_id ) ) {
 		return;
 	}
 	// The mark goes in the same save: one that is set while it runs belongs to a note withdrawn meanwhile.

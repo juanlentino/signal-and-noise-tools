@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/spanish-text.php'; // sn_es_drawing().
 require_once __DIR__ . '/asset-ver.php'; // snt_asset_ver(): the file timestamp for `ver`.
 
 /**
@@ -93,7 +94,8 @@ function sn_colophon_record_html() {
 	$tile = static function ( $label, $value ) {
 		return '<div><dt>' . esc_html( $label ) . '</dt><dd>' . $value . '</dd></div>';
 	};
-	$title = '<a href="' . esc_url( (string) get_permalink( $pick['post_id'] ) ) . '">' . esc_html( html_entity_decode( (string) get_the_title( $pick['post_id'] ), ENT_QUOTES, 'UTF-8' ) ) . '</a>';
+	// The record is of the note in English: on a Spanish page its title and its link say so.
+	$title = '<a href="' . esc_url( (string) get_permalink( $pick['post_id'] ) ) . '"' . ( sn_es_drawing() ? ' hreflang="en" lang="en"' : '' ) . '>' . esc_html( html_entity_decode( (string) get_the_title( $pick['post_id'] ), ENT_QUOTES, 'UTF-8' ) ) . '</a>';
 	return '<figure class="sn-colophon-record">'
 		/* translators: %s: a note's title, linked. */
 		. '<figcaption>' . sprintf( esc_html__( 'One real record: %s', 'signal-and-noise-tools' ), $title ) . '</figcaption>'

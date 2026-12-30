@@ -44,6 +44,27 @@
 		NOTE:        'NOTE'
 	};
 
+	/** The page's own sentences, English => the language it is drawn in. Empty
+	 *  on the English page, where every sentence is said as it is written here.
+	 *  assets/js/prov-verify.js hands them over before anything runs. */
+	var words = {};
+	function setWords( map ) {
+		words = map || {};
+	}
+
+	/** A sentence in the page's language; %1$s, %2$s are what goes into it. */
+	function t( sentence ) {
+		var parts = arguments;
+		var said  = Object.prototype.hasOwnProperty.call( words, sentence ) ? String( words[ sentence ] ) : sentence;
+		return said.replace( /%(\d)\$s/g, function ( all, n ) { return String( parts[ n ] ); } );
+	}
+
+	/** Marks a sentence that stays in English here and goes through t() where it
+	 *  is shown: the stylesheet reads it, or it is written before setWords(). */
+	function later( sentence ) {
+		return sentence;
+	}
+
 	/** The uid shape both the paste form and the ?note= prefill accept. */
 	var UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -169,7 +190,7 @@
 	/** The status line for a failed credential fetch. Specific copy — the
 	 *  only context a dead run leaves besides the four UNREACHABLE stamps. */
 	function credentialFailureStatus( status ) {
-		return 404 === status ? 'No public credential exists for this Note.' : 'Could not reach this site\'s credential endpoint.';
+		return 404 === status ? t( 'No public credential exists for this Note.' ) : t( 'Could not reach this site\'s credential endpoint.' );
 	}
 
 	/** v9.75.1: only a run that actually ran may write the closing "Done." —
@@ -180,10 +201,10 @@
 
 	/** Reader-facing names for the four checks, for the verdict's caveat clause. */
 	var CHECK_NAMES = {
-		'signature':    'the signature',
-		'content-hash': 'the content hash',
-		'live-match':   'the live-content match',
-		'anchor':       'the Bitcoin anchor'
+		'signature':    later( 'the signature' ),
+		'content-hash': later( 'the content hash' ),
+		'live-match':   later( 'the live-content match' ),
+		'anchor':       later( 'the Bitcoin anchor' )
 	};
 
 	/** The order the caveat clause names checks in — the docket's own order. */
@@ -195,9 +216,9 @@
 			return names[ 0 ] || '';
 		}
 		if ( 2 === names.length ) {
-			return names[ 0 ] + ' and ' + names[ 1 ];
+			return t( '%1$s and %2$s', names[ 0 ], names[ 1 ] );
 		}
-		return names.slice( 0, -1 ).join( ', ' ) + ', and ' + names[ names.length - 1 ];
+		return t( '%1$s, and %2$s', names.slice( 0, -1 ).join( ', ' ), names[ names.length - 1 ] );
 	}
 
 	/**
@@ -240,7 +261,7 @@
 		// would then hide a retraction behind a clean "Authentic". Fail toward
 		// uncertainty, never toward confidence.
 		var withdrawalNote = rs.unknown
-			? ' Whether it has since been withdrawn could not be confirmed — the retraction record could not be read, so this is a missing answer rather than a clean bill.'
+			? ' ' + t( 'Whether it has since been withdrawn could not be confirmed — the retraction record could not be read, so this is a missing answer rather than a clean bill.' )
 			: '';
 
 		// A retraction DOMINATES, before any check is consulted. It says the
@@ -253,13 +274,14 @@
 		if ( retraction ) {
 			var when   = String( retraction.retracted_at || '' );
 			var reason = String( retraction.what_was_wrong || '' );
+			reason     = reason ? reason.charAt( 0 ).toUpperCase() + reason.slice( 1 ) + '.' : '';
 			return {
 				level:   'retracted',
-				word:    'Retracted',
-				line:    'The publisher has withdrawn this record'
-					+ ( when ? ' (' + when + ')' : '' ) + '. '
-					+ ( reason ? reason.charAt( 0 ).toUpperCase() + reason.slice( 1 ) + '. ' : '' )
-					+ 'The signature and bytes may well be intact — what is withdrawn is the claim they carry, so do not rely on it.',
+				word:    t( 'Retracted' ),
+				line:    ( when ? t( 'The publisher has withdrawn this record (%1$s).', when ) : t( 'The publisher has withdrawn this record.' ) ) + ' '
+					+ ( reason ? reason + ' ' : '' )
+					+ t( 'The signature and bytes may well be intact — what is withdrawn is the claim they carry, so do not rely on it.' ),
+				quoted:  reason,
 				caveats: []
 			};
 		}
@@ -268,45 +290,45 @@
 			var v = get( k );
 			return STATE.PASS !== v && STATE.PENDING !== v;
 		} );
-		var caveatNames = joinList( caveats.map( function ( k ) { return CHECK_NAMES[ k ]; } ) );
+		var caveatNames = joinList( caveats.map( function ( k ) { return t( CHECK_NAMES[ k ] ); } ) );
 
 		if ( CHECK_ORDER.some( function ( k ) { return STATE.PENDING === get( k ); } ) ) {
-			return { level: 'running', word: 'Checking', line: 'Running four independent checks in this browser.', caveats: caveats };
+			return { level: 'running', word: t( 'Checking' ), line: t( 'Running four independent checks in this browser.' ), caveats: caveats };
 		}
 
 		var core = [ 'signature', 'content-hash' ];
 		if ( core.some( function ( k ) { return STATE.FAIL === get( k ); } ) ) {
 			return {
 				level:   'fail',
-				word:    'Not authentic',
-				line:    'A check contradicted this credential: ' + caveatNames + ' did not hold. Treat this copy as unverified.' + withdrawalNote,
+				word:    t( 'Not authentic' ),
+				line:    t( 'A check contradicted this credential: %1$s did not hold. Treat this copy as unverified.', caveatNames ) + withdrawalNote,
 				caveats: caveats
 			};
 		}
 		if ( core.some( function ( k ) { return STATE.PASS !== get( k ); } ) ) {
 			return {
 				level:   'unproven',
-				word:    'Not proven',
-				line:    'The checks that would settle this could not be run: ' + caveatNames + ' came back unavailable. This is a missing answer, not a failed one.' + withdrawalNote,
+				word:    t( 'Not proven' ),
+				line:    t( 'The checks that would settle this could not be run: %1$s came back unavailable. This is a missing answer, not a failed one.', caveatNames ) + withdrawalNote,
 				caveats: caveats
 			};
 		}
 		if ( ! caveats.length ) {
-			var cleanLine = 'Signed by the published key, byte-for-byte intact, matching what is published now, and anchored in the Bitcoin chain.';
+			var cleanLine = t( 'Signed by the published key, byte-for-byte intact, matching what is published now, and anchored in the Bitcoin chain.' );
 			// An unconfirmable withdrawal status cannot reach 'pass'. It is a
 			// gap, so it qualifies rather than fails — the same rule the four
 			// checks already follow for an unreachable leg.
 			return {
 				level:   rs.unknown ? 'qualified' : 'pass',
-				word:    'Authentic',
+				word:    t( 'Authentic' ),
 				line:    cleanLine + withdrawalNote,
 				caveats: caveats
 			};
 		}
 		return {
 			level:   'qualified',
-			word:    'Authentic',
-			line:    'Signed by the published key and byte-for-byte intact. Corroboration is incomplete: ' + caveatNames + ' could not be fully confirmed.' + withdrawalNote,
+			word:    t( 'Authentic' ),
+			line:    t( 'Signed by the published key and byte-for-byte intact. Corroboration is incomplete: %1$s could not be fully confirmed.', caveatNames ) + withdrawalNote,
 			caveats: caveats
 		};
 	}
@@ -333,7 +355,7 @@
 		var vm = didDoc && didDoc.verificationMethod && didDoc.verificationMethod[ 0 ];
 		var jwk = vm && vm.publicKeyJwk;
 		if ( ! jwk || ! jwk.x ) {
-			return { verdict: { state: STATE.FAIL, detail: 'No public key is published at the did document, so there is nothing to verify against.' } };
+			return { verdict: { state: STATE.FAIL, detail: t( 'No public key is published at the did document, so there is nothing to verify against.' ) } };
 		}
 		// Every decode below is wrapped: a corrupted published key must be a
 		// DISTINCT key-corrupt verdict, never an uncaught atob throw that the
@@ -342,7 +364,7 @@
 		try {
 			didKeyBytes = base64urlToBytes( jwk.x );
 		} catch ( e ) {
-			return { verdict: { state: STATE.FAIL, detail: 'Key corrupt: the did document\'s published key cannot be decoded.' } };
+			return { verdict: { state: STATE.FAIL, detail: t( 'Key corrupt: the did document\'s published key cannot be decoded.' ) } };
 		}
 
 		var siteKeyB64   = activeKeyB64( siteKeys );
@@ -352,10 +374,10 @@
 			try {
 				siteKeyBytes = base64ToBytes( siteKeyB64 );
 			} catch ( e2 ) {
-				return { verdict: { state: STATE.FAIL, detail: 'Key corrupt: this site\'s own key mirror copy cannot be decoded.' } };
+				return { verdict: { state: STATE.FAIL, detail: t( 'Key corrupt: this site\'s own key mirror copy cannot be decoded.' ) } };
 			}
 			if ( ! bytesEqual( didKeyBytes, siteKeyBytes ) ) {
-				return { verdict: { state: STATE.FAIL, detail: 'Key mismatch: the did document and this site\'s own key mirror disagree.' } };
+				return { verdict: { state: STATE.FAIL, detail: t( 'Key mismatch: the did document and this site\'s own key mirror disagree.' ) } };
 			}
 		}
 		if ( ledgerKeyB64 ) {
@@ -363,10 +385,10 @@
 			try {
 				ledgerKeyBytes = base64ToBytes( ledgerKeyB64 );
 			} catch ( e3 ) {
-				return { verdict: { state: STATE.FAIL, detail: 'Key corrupt: the independent ledger copy of the key cannot be decoded.' } };
+				return { verdict: { state: STATE.FAIL, detail: t( 'Key corrupt: the independent ledger copy of the key cannot be decoded.' ) } };
 			}
 			if ( ! bytesEqual( didKeyBytes, ledgerKeyBytes ) ) {
-				return { verdict: { state: STATE.FAIL, detail: 'Key mismatch: the did document and the independent ledger copy of the key disagree.' } };
+				return { verdict: { state: STATE.FAIL, detail: t( 'Key mismatch: the did document and the independent ledger copy of the key disagree.' ) } };
 			}
 		}
 		return { jwk: jwk };
@@ -385,7 +407,7 @@
 				sigBytes:     base64ToBytes( proof.proofValue )
 			};
 		} catch ( e ) {
-			return { malformed: true, verdict: { state: STATE.FAIL, detail: 'This credential is malformed and cannot be decoded.' } };
+			return { malformed: true, verdict: { state: STATE.FAIL, detail: t( 'This credential is malformed and cannot be decoded.' ) } };
 		}
 	}
 
@@ -402,7 +424,7 @@
 		try {
 			return { payloadBytes: base64ToBytes( proof.signedPayloadB64 ) };
 		} catch ( e ) {
-			return { malformed: true, verdict: { state: STATE.FAIL, detail: 'This credential is malformed and cannot be decoded.' } };
+			return { malformed: true, verdict: { state: STATE.FAIL, detail: t( 'This credential is malformed and cannot be decoded.' ) } };
 		}
 	}
 
@@ -410,8 +432,8 @@
 		return {
 			state:  valid ? STATE.PASS : STATE.FAIL,
 			detail: valid
-				? 'The Ed25519 signature matches the published key.'
-				: 'The signature does not match the published key. This credential cannot be trusted as-is.'
+				? t( 'The Ed25519 signature matches the published key.' )
+				: t( 'The signature does not match the published key. This credential cannot be trusted as-is.' )
 		};
 	}
 
@@ -426,8 +448,8 @@
 		return {
 			state:  match ? STATE.PASS : STATE.FAIL,
 			detail: match
-				? 'The signed content hashes to exactly the value this credential claims.'
-				: 'The signed payload does not hash to the value this credential claims.'
+				? t( 'The signed content hashes to exactly the value this credential claims.' )
+				: t( 'The signed payload does not hash to the value this credential claims.' )
 		};
 	}
 
@@ -461,7 +483,7 @@
 		if ( decodeFailed || ! signedContent ) {
 			// An undecodable payload is NOT evidence of an edit — asserting
 			// "edited since signing" here would claim something never established.
-			return { state: STATE.NOTE, detail: 'The signed payload could not be decoded for comparison, so there is no edit claim either way.' };
+			return { state: STATE.NOTE, detail: t( 'The signed payload could not be decoded for comparison, so there is no edit claim either way.' ) };
 		}
 		// The theme's .json twin schema carries content_text / content_html —
 		// there is NO bare `content` field (reading one made this check report
@@ -480,8 +502,8 @@
 		return {
 			state:  matches ? STATE.PASS : STATE.NOTE,
 			detail: matches
-				? 'This matches the currently published content.'
-				: 'Content edited since signing. This credential proves version ' + ( evidence.version || '?' ) + ' as of ' + ( cred.validFrom || 'its signing date' ) + '. A newer signed version may already exist.'
+				? t( 'This matches the currently published content.' )
+				: t( 'Content edited since signing. This credential proves version %1$s as of %2$s. A newer signed version may already exist.', evidence.version || '?', cred.validFrom || t( 'its signing date' ) )
 		};
 	}
 
@@ -495,10 +517,10 @@
 		var evidence = ( cred && cred.evidence && cred.evidence[ 0 ] ) || {};
 		var anchor = evidence.anchor || {};
 		if ( 'pending' === anchor.status ) {
-			return { verdict: { state: STATE.NOTE, detail: 'Awaiting Bitcoin confirmation. Not a failure, just not yet on-chain.' } };
+			return { verdict: { state: STATE.NOTE, detail: t( 'Awaiting Bitcoin confirmation. Not a failure, just not yet on-chain.' ) } };
 		}
 		if ( 'confirmed' !== anchor.status || ( ! anchor.txid && ! anchor.block ) ) {
-			return { verdict: { state: STATE.FAIL, detail: 'This credential does not carry a confirmed Bitcoin anchor.' } };
+			return { verdict: { state: STATE.FAIL, detail: t( 'This credential does not carry a confirmed Bitcoin anchor.' ) } };
 		}
 		return { anchor: anchor, evidence: evidence, mode: anchor.txid ? 'txid' : 'block-only' };
 	}
@@ -521,7 +543,7 @@
 	}
 
 	/** The staleness caveat a stated correct value must always carry. */
-	var CORRECT_VALUE_CAVEAT = 'Do not treat this as current: it was correct on the retraction date and will change. Read the record and check it against a live verification yourself.';
+	var CORRECT_VALUE_CAVEAT = later( 'Do not treat this as current: it was correct on the retraction date and will change. Read the record and check it against a live verification yourself.' );
 
 	/**
 	 * The retraction, as reader-facing [label, value] rows.
@@ -547,17 +569,18 @@
 	function retractionRows( retraction ) {
 		var r = retraction || {};
 		var rows = [];
-		var push = function ( label, value ) {
+		// The third member is the part in the record's own words, which are English.
+		var push = function ( label, value, quoted ) {
 			var v = String( value == null ? '' : value ).trim();
 			if ( v ) {
-				rows.push( [ label, v ] );
+				rows.push( [ label, v, undefined === quoted ? v : quoted ] );
 			}
 		};
 
-		push( 'What was wrong', r.what_was_wrong );
-		push( 'What the record claimed', r.claimed );
-		push( 'Root cause', r.root_cause );
-		push( 'What changed since', r.what_changed );
+		push( t( 'What was wrong' ), r.what_was_wrong );
+		push( t( 'What the record claimed' ), r.claimed );
+		push( t( 'Root cause' ), r.root_cause );
+		push( t( 'What changed since' ), r.what_changed );
 
 		var correct = r.correct_value_at_retraction;
 		if ( correct && 'object' === typeof correct ) {
@@ -568,12 +591,14 @@
 				}
 			} );
 			if ( parts.length ) {
-				var caveat = String( correct.caveat || '' ).trim() || CORRECT_VALUE_CAVEAT;
-				push( 'Correct value at the time of retraction', parts.join( '; ' ) + ' — ' + caveat );
+				var caveat = String( correct.caveat || '' ).trim();
+				var value  = parts.join( '; ' );
+				var full   = t( '%1$s — %2$s', value, caveat || t( CORRECT_VALUE_CAVEAT ) );
+				push( t( 'Correct value at the time of retraction' ), full, caveat ? full : value );
 			}
 		}
 
-		push( 'Retracted on', r.retracted_at );
+		push( t( 'Retracted on' ), r.retracted_at, '' );
 		return rows;
 	}
 
@@ -721,23 +746,23 @@
 		var siteEntry   = keyEntryById( siteKeys, keyId );
 		var ledgerEntry = keyEntryById( ledgerKeys, keyId );
 		if ( ! siteKeys ) {
-			return { verdict: { state: STATE.UNREACHABLE, detail: 'Could not reach this site\'s own key document, so there is no key to verify this record with.' } };
+			return { verdict: { state: STATE.UNREACHABLE, detail: t( 'Could not reach this site\'s own key document, so there is no key to verify this record with.' ) } };
 		}
 		if ( ! siteEntry ) {
-			return { verdict: { state: STATE.FAIL, detail: 'This record is signed by key "' + keyId + '", which this site\'s own key document does not list. There is nothing to verify it against.' } };
+			return { verdict: { state: STATE.FAIL, detail: t( 'This record is signed by key "%1$s", which this site\'s own key document does not list. There is nothing to verify it against.', keyId ) } };
 		}
 		// The author's key countersigns ledger records and signs no note,
 		// credential or retraction, so naming it here is a failure, not a pass.
 		if ( 'author' === siteEntry.role ) {
-			return { verdict: { state: STATE.FAIL, detail: 'This record names key "' + keyId + '", the author\'s countersigning key, which signs no notes.' } };
+			return { verdict: { state: STATE.FAIL, detail: t( 'This record names key "%1$s", the author\'s countersigning key, which signs no notes.', keyId ) } };
 		}
 		if ( ledgerEntry && siteEntry.public_key_base64 !== ledgerEntry.public_key_base64 ) {
-			return { verdict: { state: STATE.FAIL, detail: 'Key mismatch: this site\'s own key mirror and the independent ledger copy publish different bytes for key "' + keyId + '".' } };
+			return { verdict: { state: STATE.FAIL, detail: t( 'Key mismatch: this site\'s own key mirror and the independent ledger copy publish different bytes for key "%1$s".', keyId ) } };
 		}
 		try {
 			base64ToBytes( siteEntry.public_key_base64 );
 		} catch ( e ) {
-			return { verdict: { state: STATE.FAIL, detail: 'Key corrupt: the published bytes for key "' + keyId + '" cannot be decoded.' } };
+			return { verdict: { state: STATE.FAIL, detail: t( 'Key corrupt: the published bytes for key "%1$s" cannot be decoded.', keyId ) } };
 		}
 		return { jwk: { kty: 'OKP', crv: 'Ed25519', x: b64ToB64url( siteEntry.public_key_base64 ) } };
 	}
@@ -814,10 +839,10 @@
 		var hashSource;
 		if ( siteHash && ledgerHash ) {
 			hashSource = siteHash === ledgerHash
-				? 'site credential + independent ledger agree'
-				: 'DISAGREEMENT: site credential and ledger record carry different hashes (mismatch)';
+				? later( 'site credential + independent ledger agree' )
+				: later( 'DISAGREEMENT: site credential and ledger record carry different hashes (mismatch)' );
 		} else {
-			hashSource = ledgerHash ? 'independent ledger' : 'site credential';
+			hashSource = ledgerHash ? later( 'independent ledger' ) : later( 'site credential' );
 		}
 
 		var leaf = String( rec.leaf_hash || '' );
@@ -826,23 +851,23 @@
 
 		var height = ( txRes && txRes.confirmed && txRes.block_height ) || anchor.block || ots.bitcoin_block || null;
 		var blockSource = ( txRes && txRes.confirmed )
-			? 'Bitcoin chain (mempool-confirmed)'
-			: ( ots.bitcoin_block ? 'independent ledger' : 'site credential' );
+			? later( 'Bitcoin chain (mempool-confirmed)' )
+			: ( ots.bitcoin_block ? later( 'independent ledger' ) : later( 'site credential' ) );
 
 		return [
-			{ key: 'content', label: 'Content hash', value: hash, source: hashSource, href: null },
-			{ key: 'leaf', label: 'Ledger leaf hash', value: leaf || 'not recorded', source: leaf ? 'independent ledger' : 'independent ledger (absent)', href: null },
+			{ key: 'content', label: later( 'Content hash' ), value: hash, source: hashSource, href: null },
+			{ key: 'leaf', label: later( 'Ledger leaf hash' ), value: leaf || later( 'not recorded' ), source: leaf ? later( 'independent ledger' ) : later( 'independent ledger (absent)' ), href: null },
 			{
 				key: 'tx',
-				label: 'Bitcoin transaction',
-				value: txid || 'not extracted (block-only OpenTimestamps proof)',
-				source: txid ? ( anchor.txid ? 'site credential' : 'independent ledger' ) : 'no aggregation txid in this proof',
+				label: later( 'Bitcoin transaction' ),
+				value: txid || later( 'not extracted (block-only OpenTimestamps proof)' ),
+				source: txid ? ( anchor.txid ? later( 'site credential' ) : later( 'independent ledger' ) ) : later( 'no aggregation txid in this proof' ),
 				href: txid ? base + '/tx/' + encodeURIComponent( txid ) : null
 			},
 			{
 				key: 'block',
-				label: 'Bitcoin block',
-				value: height || 'not recorded',
+				label: later( 'Bitcoin block' ),
+				value: height || later( 'not recorded' ),
 				source: blockSource,
 				href: height ? base + '/block/' + encodeURIComponent( String( height ) ) : null
 			}
@@ -864,15 +889,15 @@
 	 * — the caller then completes the triangle via deriveLedgerTxAnchor.
 	 */
 	function deriveBlockOnlyAnchor( anchor, evidence, ledgerRes ) {
-		var blockNote = 'Block-anchored via OpenTimestamps at block ' + anchor.block + '; no aggregation transaction id was extracted, so an independent mempool cross-check is not possible for this proof.';
+		var blockNote = t( 'Block-anchored via OpenTimestamps at block %1$s; no aggregation transaction id was extracted, so an independent mempool cross-check is not possible for this proof.', anchor.block );
 		var rec2      = ( ledgerRes.ok && ledgerRes.json ) || {};
 		var recHash2  = String( rec2.content_hash || '' ).replace( /^sha256:/, '' ).toLowerCase();
 		var credHash2 = String( evidence.contentHash || '' ).replace( /^sha256:/, '' ).toLowerCase();
 		if ( ! ledgerRes.ok ) {
-			return { verdict: { state: STATE.NOTE, detail: blockNote + ' The independent ledger record could not be reached to cross-attest the content hash.' } };
+			return { verdict: { state: STATE.NOTE, detail: blockNote + ' ' + t( 'The independent ledger record could not be reached to cross-attest the content hash.' ) } };
 		}
 		if ( recHash2 && credHash2 && recHash2 !== credHash2 ) {
-			return { verdict: { state: STATE.FAIL, detail: 'The independent ledger record contradicts this credential\'s content hash.' } };
+			return { verdict: { state: STATE.FAIL, detail: t( 'The independent ledger record contradicts this credential\'s content hash.' ) } };
 		}
 		// The ledger may carry the aggregation txid the credential's own
 		// chain data predates. When it does AND its hash attests this
@@ -882,35 +907,35 @@
 		if ( recTxid2 && recHash2 && recHash2 === credHash2 ) {
 			return { followTxid: recTxid2, blockNote: blockNote };
 		}
-		return { verdict: { state: STATE.NOTE, detail: blockNote + ( recHash2 && recHash2 === credHash2 ? ' The independent ledger record attests the same content hash.' : '' ) } };
+		return { verdict: { state: STATE.NOTE, detail: blockNote + ( recHash2 && recHash2 === credHash2 ? ' ' + t( 'The independent ledger record attests the same content hash.' ) : '' ) } };
 	}
 
 	/** Triangle completion: the ledger-supplied tx must confirm at the very
 	 *  block this credential claims before the anchor may PASS. */
 	function deriveLedgerTxAnchor( anchor, blockNote, txRes2 ) {
 		if ( ! txRes2.ok ) {
-			return { state: STATE.NOTE, detail: blockNote + ' The independent ledger record attests the same content hash (its transaction could not be cross-checked on the mempool explorer).' };
+			return { state: STATE.NOTE, detail: blockNote + ' ' + t( 'The independent ledger record attests the same content hash (its transaction could not be cross-checked on the mempool explorer).' ) };
 		}
 		var confirmed2 = !! ( txRes2.json && txRes2.json.confirmed );
 		var blockOk2 = confirmed2 && txRes2.json.block_height === anchor.block;
 		if ( blockOk2 ) {
-			return { state: STATE.PASS, detail: 'The ledger record supplies the aggregation transaction; Bitcoin confirms it at block ' + anchor.block + ', and the ledger attests the same content hash (an attestation, not a cryptographic inclusion proof).' };
+			return { state: STATE.PASS, detail: t( 'The ledger record supplies the aggregation transaction; Bitcoin confirms it at block %1$s, and the ledger attests the same content hash (an attestation, not a cryptographic inclusion proof).', anchor.block ) };
 		}
-		return { state: STATE.FAIL, detail: 'The ledger-supplied transaction does not confirm at the block this credential claims.' };
+		return { state: STATE.FAIL, detail: t( 'The ledger-supplied transaction does not confirm at the block this credential claims.' ) };
 	}
 
 	/** Txid-carrying anchor: mempool confirmation + ledger cross-attestation. */
 	function deriveTxAnchor( anchor, evidence, txRes, ledgerRes ) {
 		if ( ! txRes.ok ) {
-			return { state: STATE.UNREACHABLE, detail: 'Could not reach the mempool explorer to confirm this anchor.' };
+			return { state: STATE.UNREACHABLE, detail: t( 'Could not reach the mempool explorer to confirm this anchor.' ) };
 		}
 		var confirmed = !! ( txRes.json && txRes.json.confirmed );
 		var blockOk = ! anchor.block || ( txRes.json && txRes.json.block_height === anchor.block );
 		if ( ! confirmed || ! blockOk ) {
-			return { state: STATE.FAIL, detail: 'The Bitcoin transaction does not confirm the block this credential claims.' };
+			return { state: STATE.FAIL, detail: t( 'The Bitcoin transaction does not confirm the block this credential claims.' ) };
 		}
 		if ( ! ledgerRes.ok ) {
-			return { state: STATE.UNREACHABLE, detail: 'Bitcoin confirms the anchor, but the independent ledger record could not be reached to cross-attest it.' };
+			return { state: STATE.UNREACHABLE, detail: t( 'Bitcoin confirms the anchor, but the independent ledger record could not be reached to cross-attest it.' ) };
 		}
 		// Real ledger record shape (notes/<uid>/v<n>.json): content_hash at the
 		// top level, the txid nested under ots. Keep the legacy top-level txid
@@ -923,19 +948,19 @@
 		if ( ! recTxid && ! recHash ) {
 			// A record that carries no comparable fields is a schema mismatch,
 			// not a contradiction — never render it as FAIL.
-			return { state: STATE.UNREACHABLE, detail: 'Bitcoin confirms the anchor, but the ledger record carries no comparable fields to cross-attest it (schema mismatch).' };
+			return { state: STATE.UNREACHABLE, detail: t( 'Bitcoin confirms the anchor, but the ledger record carries no comparable fields to cross-attest it (schema mismatch).' ) };
 		}
 		// A PRESENT field that disagrees is a contradiction; an ABSENT field
 		// is a gap. Only contradictions may FAIL.
 		if ( ( recTxid && recTxid !== anchorTxid ) || ( recHash && credHash && recHash !== credHash ) ) {
-			return { state: STATE.FAIL, detail: 'Bitcoin confirms a transaction, but the independent ledger record does not tie it to this same content.' };
+			return { state: STATE.FAIL, detail: t( 'Bitcoin confirms a transaction, but the independent ledger record does not tie it to this same content.' ) };
 		}
 		var ledgerTiesIt = recTxid === anchorTxid && '' !== recHash && recHash === credHash;
 		return {
 			state:  ledgerTiesIt ? STATE.PASS : STATE.NOTE,
 			detail: ledgerTiesIt
-				? 'Confirmed on Bitcoin and attested by the independent ledger record (this is an attestation, not a cryptographic inclusion proof).'
-				: 'Confirmed on Bitcoin; the ledger record partially attests it (one field is absent from the record) with no contradiction found.'
+				? t( 'Confirmed on Bitcoin and attested by the independent ledger record (this is an attestation, not a cryptographic inclusion proof).' )
+				: t( 'Confirmed on Bitcoin; the ledger record partially attests it (one field is absent from the record) with no contradiction found.' )
 		};
 	}
 
@@ -1106,19 +1131,21 @@
 	 * never as part of what the checks verify (2026-10-17).
 	 */
 	var CHANGE_CLASS_PHRASES = {
-		reading_aid: 'a reading aid',
-		correction:  'a correction',
-		copy:        'a copy edit',
-		claim:       'a change to a claim'
+		reading_aid: later( 'a reading aid' ),
+		correction:  later( 'a correction' ),
+		copy:        later( 'a copy edit' ),
+		claim:       later( 'a change to a claim' )
 	};
 	function changeClassNote( cred ) {
 		var ev     = cred && cred.evidence && cred.evidence[ 0 ];
 		var phrase = ev && Object.prototype.hasOwnProperty.call( CHANGE_CLASS_PHRASES, ev.changeClass ) ? CHANGE_CLASS_PHRASES[ ev.changeClass ] : '';
-		return phrase ? 'the author labels this version ' + phrase + '; the label is not part of what is verified' : '';
+		return phrase ? t( 'the author labels this version %1$s; the label is not part of what is verified', t( phrase ) ) : '';
 	}
 
 	return {
 		STATE:                    STATE,
+		setWords:                 setWords,
+		t:                        t,
 		UUID_SHAPE:               UUID_SHAPE,
 		base64ToBytes:            base64ToBytes,
 		base64ToUtf8:             base64ToUtf8,
