@@ -138,5 +138,16 @@ ob_start();
 sn_health_render_skipped_section( array() );
 ok( '' === ob_get_clean(), 'nothing skipped draws NOTHING — a healthy page gains no furniture' );
 
+// ── A CHECK THAT RENDERS ELSEWHERE SAYS IT TOO ────────────────────────────
+// The list of checks shown on other screens is all this screen says about them.
+if ( ! function_exists( 'number_format_i18n' ) ) { function number_format_i18n( $n ) { return number_format( (float) $n ); } }
+require_once __DIR__ . '/../inc/health-checks-admin.php';
+$rows = sn_health_elsewhere_index( scan( array(
+	'external_links' => sn_health_pack_check( 'External link rot', array( 'a' ), '', '5 of 8 links not reached in this scan' ),
+	'ml_cousins'     => sn_health_pack_check( 'Cousins', array(), '', 'post query failed' ),
+	'tag_hygiene'    => sn_health_pack_check( 'Tag hygiene', array() ),
+) ) );
+ok( array( 'Cousins (post query failed)', 'External link rot (1; 5 of 8 links not reached in this scan)', 'Tag hygiene' ) === $rows[0]['labels'], 'the list names what a check could not cover, beside its count' );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

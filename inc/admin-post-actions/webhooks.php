@@ -27,15 +27,16 @@ function sn_handle_webhook_add( $post ) {
 function sn_handle_webhook_update( $post ) {
 	$id     = isset( $post['webhook_id'] ) ? sanitize_text_field( wp_unslash( $post['webhook_id'] ) ) : '';
 	$rotate = ! empty( $post['rotate_secret'] );
-	$result = sn_webhook_update( $id, wp_unslash( $post ) );
+	// An unticked box posts nothing, and both edit forms carry them all: a box
+	// that is absent was unticked.
+	$result = sn_webhook_update( $id, wp_unslash( $post ) + array( 'enabled' => '', 'events' => array() ) );
 	if ( is_wp_error( $result ) ) {
-		return 'wh_not_found';
+		return 'sn_webhook_not_found' === $result->get_error_code() ? 'wh_not_found' : 'wh_update_refused';
 	}
 	return $rotate ? ( 'wh_rotated_' . $id ) : 'wh_updated';
 }
 
 function sn_handle_webhook_delete( $post ) {
 	$id = isset( $post['webhook_id'] ) ? sanitize_text_field( wp_unslash( $post['webhook_id'] ) ) : '';
-	sn_webhook_delete( $id );
-	return 'wh_deleted';
+	return is_wp_error( sn_webhook_delete( $id ) ) ? 'wh_not_found' : 'wh_deleted';
 }

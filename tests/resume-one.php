@@ -112,6 +112,21 @@ ok( false !== strpos( $body, '01 · Projects' ) && false !== strpos( $body, '02 
 $with_pubs = $set;
 $with_pubs['variants']['operations']['sections'][] = 'publications';
 ok( false !== strpos( sn_resume_page_body( sn_resume_doc_normalize( $with_pubs ) ), '>Publications</h2>' ), 'add "publications" to Sections and the band is back' );
+$bands = static function ( $sections ) use ( $set ) {
+	$doc = $set;
+	$doc['variants']['operations']['sections'] = $sections;
+	$page = sn_resume_page_body( sn_resume_doc_normalize( $doc ) );
+	preg_match_all( '/ id="resume-([a-z]+)"/', $page, $ids );
+	preg_match_all( '/>(\d\d) · /', $page, $numbers );
+	return implode( ' ', $ids[1] ) . ' | ' . implode( ' ', $numbers[1] );
+};
+$built_after = array( 'summary', 'stats', 'experience', 'built', 'publications', 'education', 'affiliations', 'skills' );
+ok( 'experience built publications credentials skills | 01 02 03 04 05' === $bands( $built_after ), 'the page follows the order of Sections, as the PDF does, and numbers what it shows' );
+ok( 'credentials skills experience | 01 02 03' === $bands( array( 'summary', 'affiliations', 'skills', 'education', 'experience' ) ), 'education and affiliations are one band, where the first of the two is listed' );
+ok( 'experience publications credentials | 01 02 03' === $bands( array() ), 'blank Sections: the order the PDF falls back to' );
+sn_resume_lang( 'es' );
+ok( 'experience built publications credentials skills | 01 02 03 04 05' === $bands( $built_after ), '/cv follows its own Sections the same way' );
+sn_resume_lang( 'en' );
 $rev               = $raw;
 $rev['experience'] = array_reverse( $rev['experience'] );
 $rb                = sn_resume_page_body( $rev );
@@ -211,6 +226,11 @@ foreach ( array( 'music', 'operations', 'bogus' ) as $l ) {
 }
 $md = sn_resume_format_body( 'md', 'resume' );
 ok( 'text/markdown; charset=utf-8' === ( $md[0] ?? '' ) && false !== strpos( $md[1], "\nFounder and Operator\n" ) && false !== strpos( $md[1], "## What I've Built" ), '/resume.md is the one résumé' );
+$heads = static fn( $doc ) => preg_match_all( '/^## (.+)$/m', sn_resume_markdown( $doc, sn_jsonresume_for( 'resume' ), array() ), $h ) ? implode( ' | ', $h[1] ) : '';
+$after = sn_resume_lane_doc( $raw, 'operations' );
+ok( "Summary | What I've Built | Experience | Education | Memberships & Credentials | Skills | Languages" === $heads( $after ), '/resume.md has the order of Sections: the projects first when they are listed first' );
+$after['sections'] = array( 'summary', 'experience', 'built', 'education', 'affiliations', 'skills' );
+ok( "Summary | Experience | What I've Built | Education | Memberships & Credentials | Skills | Languages" === $heads( $after ), '...and after the experience when they are listed after it' );
 ok( false === strpos( $md[1], "\nlane:" ) && false === strpos( $md[1], "\nlanes:" ) && false === strpos( $md[1], '_operations' ) && false === strpos( $md[1], 'lane=' ), 'no lane, no lanes map, no operations formats' );
 ok( false !== strpos( $md[1], "\n  - \"https://juanlentino.com/music/\"\n" ) && false === strpos( $md[1], 'contact.vcf' ), 'its profiles name /music; it links no vCard (owner, 2026-11-02)' );
 ok( $md === $asked( 'music', static fn() => sn_resume_format_body( 'md', 'resume' ) ) && $md === $asked( 'operations', static fn() => sn_resume_format_body( 'md', 'resume' ) ), '?lane= any value: the same Markdown' );

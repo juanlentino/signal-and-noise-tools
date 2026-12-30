@@ -227,6 +227,26 @@ function sn_health_skipped_checks( $scan ) {
 }
 
 /**
+ * The checks other screens show that could not run, or covered a part, in this
+ * scan: each with its label and its reason, in the scan's order.
+ *
+ * @param array|null $scan A sn_health_last_scan() array, not narrowed.
+ * @return array<int,array{check:string,label:string,reason:string}>
+ */
+function sn_health_skipped_elsewhere( $scan ) {
+	$all  = (array) ( is_array( $scan ) ? ( $scan['checks'] ?? array() ) : array() );
+	$here = (array) ( sn_health_scan_for_surface( $scan )['checks'] ?? array() );
+	$out  = array();
+	foreach ( array_diff_key( $all, $here ) as $key => $check ) {
+		$why = is_string( $check['skipped'] ?? null ) ? trim( $check['skipped'] ) : '';
+		if ( '' !== $why ) {
+			$out[] = array( 'check' => (string) $key, 'label' => (string) ( $check['label'] ?? $key ), 'reason' => $why );
+		}
+	}
+	return $out;
+}
+
+/**
  * A scan narrowed to one surface, for any readout that speaks about "health".
  *
  * Every surface that says "health" narrows the same way, through here, so the
@@ -343,6 +363,27 @@ function sn_health_passed_meta( $scan ) {
 		return '';
 	}
 	return implode( ' · ', $parts ) . ': not counted as passed';
+}
+
+/**
+ * The pill beside the finding count, for the Dashboard's Health card and the
+ * Health tab's hero: findings first, then the checks that could not run, and
+ * "all clear" only when every check ran.
+ *
+ * @param array|null $scan A sn_health_last_scan() array.
+ * @return array{kind:string,text:string}
+ */
+function sn_health_findings_pill( $scan ) {
+	if ( sn_health_finding_total( $scan ) > 0 ) {
+		return array( 'kind' => 'warn', 'text' => 'issues found' );
+	}
+	if ( 0 === sn_health_check_total( $scan ) ) {
+		return array( 'kind' => 'warn', 'text' => 'no checks ran' );
+	}
+	$skipped = count( sn_health_skipped_checks( $scan ) );
+	return $skipped > 0
+		? array( 'kind' => 'warn', 'text' => sprintf( '%d could not run', $skipped ) )
+		: array( 'kind' => 'ok', 'text' => 'all clear' );
 }
 
 /**

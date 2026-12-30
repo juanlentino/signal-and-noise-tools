@@ -297,7 +297,7 @@ function sn_og_card_footer( $post ) {
 		return '';
 	}
 	$minutes = function_exists( 'sn_get_reading_time' ) ? sn_get_reading_time( $post ) : 1;
-	return strtoupper( $minutes . ' MIN READ' );
+	return $minutes . ( 'sn_note_es' === ( $post->post_type ?? '' ) ? ' MIN DE LECTURA' : ' MIN READ' );
 }
 
 /**

@@ -15,6 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/jev-error-words.php';
+
 /**
  * 16.3.2: a score runs from 0 to the highest level number (docs, primitives/score),
  * so a three-level rubric scores 0..2.
@@ -92,6 +94,30 @@ function sn_health_jev_notes_judge( $notes ) {
 }
 
 /**
+ * What the last pass could not read, how old the readings are and how many
+ * notes have none, in plain words; '' when Jev answered for every note.
+ *
+ * @param array $data The stored pass.
+ * @param int[] $ids  The notes the pass covers.
+ * @return string
+ */
+function sn_health_jev_notes_unread( array $data, array $ids ) {
+	$err = (string) ( $data['last_error'] ?? '' );
+	if ( '' === $err ) {
+		return '';
+	}
+	$notes  = (array) ( $data['notes'] ?? array() );
+	$newest = max( array_merge( array( 0 ), array_map( static fn( $n ) => (int) ( is_array( $n ) ? ( $n['at'] ?? 0 ) : 0 ), array_values( $notes ) ) ) );
+	$none   = count( array_filter( $ids, static fn( $id ) => ! is_array( $notes[ $id ]['verdict'] ?? null ) ) );
+	$words  = sprintf( 'Jev did not answer for every note on the last pass (%s).', sn_jev_error_words( $err ) );
+	if ( 0 === $newest ) {
+		return $words . ' There is no reading yet.';
+	}
+	$words .= sprintf( ' The newest reading is from %s.', wp_date( get_option( 'date_format', 'F j, Y' ), $newest ) );
+	return $none > 0 ? $words . sprintf( 1 === $none ? ' %d note has no reading.' : ' %d notes have no reading.', $none ) : $words;
+}
+
+/**
  * CHECK 30.
  *
  * @since 16.3.0
@@ -112,5 +138,5 @@ function sn_health_check_jev_notes() {
 		/* translators: %d: findings Jev is unsure about */
 		$hint .= sprintf( ' %d of them Jev is unsure about (confidence under %s); the position is the reading, the confidence is the caveat.', (int) $j['unsure'], SN_JEV_LOW_CONFIDENCE );
 	}
-	return sn_health_pack_check( $label, $j['findings'], $hint, null );
+	return sn_health_pack_check( $label, $j['findings'], $hint, sn_health_jev_notes_unread( $data, sn_jev_note_ids() ) ?: null );
 }

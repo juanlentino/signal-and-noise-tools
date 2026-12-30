@@ -71,7 +71,8 @@ $GLOBALS['__options'] = array(
 		'captured_at' => time() - ( 3 * 86400 ),
 		'days'        => 30,
 		'total'       => 912,
-		'by_family'   => array( 'openai' => 900, 'anthropic' => 12 ),
+		'by_family'   => array( 'openai' => 900, 'anthropic' => 12, 'apple-ai' => 4 ),
+		'credited'    => true,
 		'by_surface'  => array( 'html' => 900, 'robots' => 7, 'llms' => 5 ),
 		// Both statuses that carry a NUMBER, so the lever sweep sees real prose.
 		'referrals'   => array( 'Claude' => 3 ),
@@ -206,6 +207,13 @@ ok( false !== strpos( $all, 'never sent a reader back' ), 'the give-back section
 ok( false !== strpos( $all, 'OpenAI read this site 900 times and has never sent a reader back' ), 'the loudest row renders as a SENTENCE, not a bare 0' );
 ok( false !== strpos( $all, 'Anthropic read this site 12 times and sent 3 readers back' ), 'a repaying operator states both sides' );
 ok( false !== strpos( $all, 'cannot be told apart from ordinary search' ), 'not_measurable explains WHY it has no answer, rather than showing a dash' );
+$basis = 'These counts go by the name each crawler gave. Reads that a check showed came from someone else are left out.';
+ok( 1 === substr_count( $all, $basis ) && strpos( $all, $basis ) > strpos( $all, 'cannot be told apart from ordinary search' ), 'the section says once, after its rows, what the counts go by' );
+ok( false === strpos( $all, 'Apple' ), 'no sentence is said about Apple, whose AI name never fetches' );
+$before = $GLOBALS['__options']['sn_mr_snapshot'];
+unset( $GLOBALS['__options']['sn_mr_snapshot']['credited'] );
+ok( false === strpos( sn_machine_maturity_shortcode( array() ), $basis ), 'a record that does not say its reads are credited gets no such sentence' );
+$GLOBALS['__options']['sn_mr_snapshot'] = $before;
 // THE SHAPE THAT SHIPPED BROKEN: a snapshot with crawl counts but NO referral
 // map — exactly what every install has until the first cron run after v10.91.0.
 // The fixtures above always supplied referrals, so the section rendered sixteen
@@ -220,6 +228,7 @@ $rows_norefs = substr_count( $norefs, 'giveback__row--' );
 ok( $rows_norefs <= 2, "with no referral data the section is at most 2 rows, not one per operator (got $rows_norefs)" );
 ok( false !== strpos( $norefs, 'Not measured yet:' ), 'the unmeasured operators collapse into ONE named sentence' );
 ok( false !== strpos( $norefs, 'OpenAI' ) && false !== strpos( $norefs, 'Common Crawl' ), 'and that sentence still NAMES them — collapsed, not hidden' );
+ok( false === strpos( $norefs, $basis ), 'with no count shown there is no basis to state' );
 ok( 1 === substr_count( $norefs, 'cannot be told apart from ordinary search' ), 'the permanent non-answers collapse to ONE sentence too' );
 ok( false !== strpos( $norefs, 'Microsoft, DeepSeek and xAI send readers' ), 'and read as a list with proper grammar' );
 $GLOBALS['__options']['sn_mr_snapshot'] = $saved_snap;

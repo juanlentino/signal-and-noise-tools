@@ -11,6 +11,7 @@ function __( $s, $d = null ) { return $s; }
 function add_action( $t, $c, $p = 10, $a = 1 ) { $GLOBALS['__k']['actions'][ $t ][] = $c; return true; }
 function get_option( $k, $d = false ) { return array_key_exists( $k, $GLOBALS['__k']['opt'] ) ? $GLOBALS['__k']['opt'][ $k ] : $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['__k']['opt'][ $k ] = $v; return true; }
+function wp_date( $f, $ts = null ) { return gmdate( $f, $ts ?? time() ); }
 function get_post( $id ) { return $GLOBALS['__k']['posts'][ $id ] ?? null; }
 function get_permalink( $id ) { return "https://x.test/notes/n$id/"; }
 function admin_url( $p ) { return 'https://x.test/wp-admin/' . $p; }
@@ -85,9 +86,44 @@ $ab = $GLOBALS['__k']['abilities'];
 ok( false === $ab['signal-noise/jev-tags-now']['meta']['annotations']['readonly'] && true === $ab['signal-noise/jev-tags']['meta']['annotations']['readonly'], 'E1 one write, one read' );
 ok( ! isset( $ab['signal-noise/jev-tags-now']['output_schema']['properties']['missing'] ) && ! isset( $ab['signal-noise/jev-tags']['output_schema']['properties']['umbrellas'] ) && str_contains( $ab['signal-noise/jev-tags-now']['description'], 'touch what the tag names' ), 'E1b the schemas carry no missing or umbrellas; jev-tags-now describes the house question' );
 ok( false === snt_ability_jev_tags()['judged'], 'E2 no pass yet' );
+update_option( SN_JEV_TAGS_OPTION, array( 'synced_at' => 0, 'notes' => array(), 'last_error' => '2026-12-28 HTTP 529' ) );
+$o = snt_ability_jev_tags();
+ok( false === $o['judged'] && str_contains( (string) ( $o['error'] ?? '' ), 'HTTP 529' ), 'E2b a first pass Jev refused: nothing judged, and the reason' );
+unset( $GLOBALS['__k']['opt'][ SN_JEV_TAGS_OPTION ] );
 sn_jev_tags_sync();
 $o = snt_ability_jev_tags();
 ok( $o['judged'] && 1 === $o['flagged'] && 'royalties' === ( (array) $o['notes'] )[3]['misfits'][0]['name'] && 2 === count( ( (array) $o['notes'] )[3]['attached'] ) && ! isset( $o['umbrellas'] ) && str_contains( $o['note'], 'does not propose' ), 'E3 jev-tags hands the flagged note out with its misfit and every attached score; no proposals' );
+
+// I: a refused pass keeps the stored readings, says so, and is never an all-clear.
+$good = $GLOBALS['__k']['answer'];
+$GLOBALS['__k']['opt'][ SN_JEV_TAGS_OPTION ]['synced_at'] = 500;
+$had = sn_jev_tags_data()['notes'];
+$no  = static fn( $code ) => array( 'ok' => false, 'code' => $code, 'answers' => array(), 'usage' => array(), 'error' => "HTTP $code refused" );
+$GLOBALS['__k']['answer'] = $no( 529 );
+$r = sn_jev_tags_sync();
+$d = sn_jev_tags_data();
+ok( ! $r['ok'] && 0 === $r['judged'] && 2 === $r['failed'] && $had === $d['notes'] && 500 === $d['synced_at'] && str_contains( $d['last_error'], 'HTTP 529' ), 'I1 nothing judged: the readings and their date stay, the refusal beside them' );
+$c = sn_health_check_jev_tags();
+ok( 1 === $c['count'] && str_contains( (string) $c['skipped'], 'HTTP 529' ), 'I2 check 31 keeps its finding and says the last pass was refused' );
+ok( 'Jev did not answer for every note on the last pass (December 28, 2026 3:00 am: Out of credit). A note it did not read keeps its earlier reading, if it had one.' === sn_jev_tags_unread_words( array( 'notes' => array( 1 => array() ), 'last_error' => '2026-12-28T03:00:00+00:00 Out of credit.' ) ), 'I2b the sentence gives the date as the site writes it, and the reason without a second period' );
+$GLOBALS['__k']['calls'] = array(); $GLOBALS['__k']['answer'] = $no( 401 );
+sn_jev_tags_sync();
+ok( 1 === count( $GLOBALS['__k']['calls'] ) && $had === sn_jev_tags_data()['notes'], 'I3 a refused key stops after one request and the notes not reached keep their readings' );
+$GLOBALS['__k']['answer'] = static fn( $state, $q ) => 'Reach' === $state['note']['title'] ? $no( 529 ) : $good( $state, $q );
+sn_jev_tags_sync();
+ok( $had[3] === sn_jev_tags_data()['notes'][3] && sn_jev_tags_data()['synced_at'] > 500, 'I4 one judged, one refused: the refused note keeps its reading and the date moves' );
+$GLOBALS['__k']['tags'][3] = array( 10 ); $keep1 = $GLOBALS['__k']['posts'][1]; unset( $GLOBALS['__k']['posts'][1] );
+$GLOBALS['__k']['answer'] = $no( 529 );
+sn_jev_tags_sync();
+$d = sn_jev_tags_data();
+ok( array( 3 ) === array_keys( $d['notes'] ) && array( 10 ) === array_column( $d['notes'][3]['attached'], 'id' ), 'I5 a removed note and a removed tag are not carried forward' );
+$c = sn_health_check_jev_tags();
+ok( 0 === $c['count'] && is_string( $c['skipped'] ), 'I6 no finding after a refused pass: could not run, never a pass' );
+$GLOBALS['__k']['opt'] = array(); sn_jev_tags_sync();
+ok( 0 === sn_jev_tags_data()['synced_at'] && array() === sn_jev_tags_data()['notes'], 'I7 the first pass refused: no date, no readings' );
+$GLOBALS['__k']['posts'] = array( 1 => $keep1 ) + $GLOBALS['__k']['posts']; $GLOBALS['__k']['tags'][3] = array( 10, 20 ); $GLOBALS['__k']['answer'] = $good;
+sn_jev_tags_sync();
+ok( '' === sn_jev_tags_data()['last_error'] && null === sn_health_check_jev_tags()['skipped'], 'I8 the next good pass clears it' );
 
 // F: rows, forget.
 $stored = array( 'notes' => array(

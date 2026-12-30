@@ -14,10 +14,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Boundary fire handler: flip one schedule row across its window boundaries and
- * surgically purge the affected Cloudflare URLs. Registered on
- * SN_SCHEDULE_FIRE_HOOK; armed per-boundary by the save_post sync (Task 5) and
- * caught-up by the reconcile tick.
+ * Flip one schedule row across its window boundaries and surgically purge the
+ * affected Cloudflare URLs. Called by sn_schedule_reconcile() for each row with
+ * a boundary that is due, and by the owner's buttons.
  *
  * State machine (status: queued -> active -> done; `error` is a retry holding
  * state, NOT a terminal one). $now is UTC unix via current_time('timestamp',
@@ -44,18 +43,17 @@ if ( ! defined( 'ABSPATH' ) ) {
  * upsert. last_run is always stamped, even on the error path, so "last attempt"
  * is recorded.
  *
- * Events carry array( $row_id, 'start' | 'end' ), or array( $row_id ) when
- * armed before the per-boundary args; the hook passes only the row id
- * (accepted_args 1) and the clock decides which boundary is due, so both
- * shapes fire the same way.
+ * The clock decides which boundary is due.
  *
- * @param int $row_id The schedule row id (the cron event's payload).
- * @return void
+ * @param int $row_id The schedule row id.
+ * @return string The status the row was moved to (active, done, or error when the
+ *                purge did not go out), or '' when nothing was due. For the
+ *                owner's buttons; the check ignores it.
  */
 function sn_schedule_fire( $row_id ) {
 	$row = sn_schedule_get( (int) $row_id );
 	if ( null === $row ) {
-		return; // row swept since the event was armed: nothing to do.
+		return ''; // row swept meanwhile: nothing to do.
 	}
 
 	$now      = (int) current_time( 'timestamp', true ); // UTC unix; stubbable.
@@ -80,31 +78,28 @@ function sn_schedule_fire( $row_id ) {
 	// current permalink for post fragments, zone escalation for reused
 	// containers — same TRUE=dispatched / FALSE=retry contract.
 	if ( $hide_due && in_array( $status, array( 'queued', 'active', 'error' ), true ) ) {
-		if ( sn_schedule_try_purge( $row, $end_ts ) ) {
-			sn_schedule_update_status( (int) $row['id'], 'done', $last_run );
-		} else {
-			sn_schedule_update_status( (int) $row['id'], 'error', $last_run );
-		}
-		return;
+		$moved = sn_schedule_try_purge( $row, $end_ts ) ? 'done' : 'error';
+		sn_schedule_update_status( (int) $row['id'], $moved, $last_run );
+		return $moved;
 	}
 
 	// REVEAL: the window has opened but not yet closed. Only a not-yet-active row
 	// (queued, or an error row retrying the reveal) transitions here.
 	if ( $reveal_due && in_array( $status, array( 'queued', 'error' ), true ) ) {
-		if ( sn_schedule_try_purge( $row, $start_ts ) ) {
-			sn_schedule_update_status( (int) $row['id'], 'active', $last_run );
-		} else {
-			sn_schedule_update_status( (int) $row['id'], 'error', $last_run );
+		if ( 'queued' === $status && 'fragment' === ( $row['target_type'] ?? '' ) ) { // the first try, whatever the purge answers.
+			sn_schedule_queue_enclosures( (int) $row['target_ref'] );
 		}
-		return;
+		$moved = sn_schedule_try_purge( $row, $start_ts ) ? 'active' : 'error';
+		sn_schedule_update_status( (int) $row['id'], $moved, $last_run );
+		return $moved;
 	}
 
-	// No boundary is due for this row's current status (e.g. an event fired early,
-	// or the row already reached its terminal state). Stamp last_run only, leaving
+	// No boundary is due for this row's current status (a button pressed early, or
+	// the row already reached its terminal state). Stamp last_run only, leaving
 	// the status untouched, so the attempt is recorded without a spurious flip.
 	sn_schedule_update_status( (int) $row['id'], $status, $last_run );
+	return '';
 }
-add_action( SN_SCHEDULE_FIRE_HOOK, 'sn_schedule_fire' );
 
 /**
  * Purge for the boundary that is due. One that Cloudflare refused is tried
@@ -134,52 +129,29 @@ function sn_schedule_try_purge( array $row, $due ) {
 }
 
 /**
- * Clear every boundary event of one row: the per-boundary args
- * array( $row_id, 'start' | 'end' ) and the older array( $row_id ) shape that
- * events armed before the per-boundary args still carry.
+ * The check of the whole list, run at the next boundary (SN_SCHEDULE_FIRE_HOOK)
+ * and every five minutes (SN_SCHEDULE_RECONCILE_HOOK):
  *
- * @param int $row_id The schedule row id.
- * @return void
- */
-function sn_schedule_clear_row_crons( $row_id ) {
-	$row_id = (int) $row_id;
-	foreach ( array( array( $row_id ), array( $row_id, 'start' ), array( $row_id, 'end' ) ) as $args ) {
-		wp_clear_scheduled_hook( SN_SCHEDULE_FIRE_HOOK, $args );
-	}
-}
-
-/**
- * Reconcile tick: the safety net for boundaries that did not fire. WP-Cron
- * runs late events rather than dropping them; what goes missing is an event
- * that was never armed or was cleared (see SN_SCHEDULE_RECONCILE_HOOK).
- * Registered on
- * SN_SCHEDULE_RECONCILE_HOOK and scheduled every 5 minutes (see below). Two jobs:
- *
- *   1. CATCH UP. Scan every row; for any whose boundary has passed but whose
- *      status has not advanced to match, call sn_schedule_fire( id ) to run the
- *      missed transition NOW. The predicate is the inverse of the fire state
- *      machine's "is anything due":
+ *   1. SWEEP. Blocks whose post is gone or not live any more leave the list.
+ *   2. CATCH UP. For every row whose boundary has passed but whose status has
+ *      not advanced to match, call sn_schedule_fire( id ) to run the transition
+ *      now. The predicate is the inverse of the fire state machine's "is
+ *      anything due":
  *        - a queued/error row with no start, or whose start has passed (reveal
- *          overdue), OR
- *        - an active/error row whose end has passed (hide overdue), OR
- *        - a queued row whose end has passed (both-passed missed event).
- *      A `done` row is terminal and never re-fires; an `active` row with no end
- *      (or a future end) is correctly open and is left alone. fire() is itself
- *      idempotent on a caught-up row (its status no longer matches a due branch),
- *      so a second reconcile pass is a no-op.
- *
- *   2. RE-ARM. For any FUTURE non-null boundary with no currently-scheduled
- *      single event, re-arm it. This repairs a row with no event left while a
- *      boundary is still in the future (so catch-up would not fire it yet).
- *      The check is per boundary, on args array( id, 'start' | 'end' ). An
- *      event armed before the per-boundary args (array( id ) alone) counts as
- *      armed for either side, so it is not doubled; it still fires, since the
- *      handler reads only the row id.
+ *          due), OR
+ *        - an active/error row whose end has passed (hide due), OR
+ *        - a queued row whose end has passed (both passed).
+ *      A `done` row is terminal and never fires again; an `active` row with no
+ *      end (or a future end) is correctly open and is left alone. fire() is
+ *      itself idempotent on a caught-up row (its status no longer matches a due
+ *      branch), so a second pass is a no-op.
+ *   3. ARM the one event for the next boundary.
  *
  * @return void
  */
 function sn_schedule_reconcile() {
 	$now = (int) current_time( 'timestamp', true );
+	sn_schedule_sweep_unlisted();
 
 	foreach ( sn_schedule_all() as $row ) {
 		$row_id   = (int) ( $row['id'] ?? 0 );
@@ -197,22 +169,10 @@ function sn_schedule_reconcile() {
 		if ( $reveal_overdue || $hide_overdue ) {
 			sn_schedule_fire( $row_id );
 		}
-
-		// RE-ARM a future boundary that lost its single event. Only future,
-		// non-null boundaries: a past boundary is handled by catch-up above, not
-		// by arming an event that would fire immediately anyway.
-		foreach ( array( 'start' => $start_ts, 'end' => $end_ts ) as $side => $boundary_ts ) {
-			if ( null === $boundary_ts || $boundary_ts <= $now ) {
-				continue;
-			}
-			$args = array( $row_id, $side );
-			// An event armed before the per-boundary args (array( $row_id )) still counts.
-			if ( ! wp_next_scheduled( SN_SCHEDULE_FIRE_HOOK, $args ) && ! wp_next_scheduled( SN_SCHEDULE_FIRE_HOOK, array( $row_id ) ) ) {
-				wp_schedule_single_event( $boundary_ts, SN_SCHEDULE_FIRE_HOOK, $args );
-			}
-		}
 	}
+	sn_schedule_arm_next( $now );
 }
+add_action( SN_SCHEDULE_FIRE_HOOK, 'sn_schedule_reconcile', 10, 0 );
 add_action( SN_SCHEDULE_RECONCILE_HOOK, 'sn_schedule_reconcile' );
 
 /**

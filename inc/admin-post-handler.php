@@ -116,7 +116,7 @@ function sn_admin_post_handlers() {
 		// MCP write-door credential binding (handler body in
 		// inc/admin-post-actions/mcp.php).
 		'bind_mcp_rw_credential'     => 'sn_handle_bind_mcp_rw_credential',
-		// The read door's optional credential binding.
+		// The Application Passwords selected for the read door.
 		'bind_mcp_read_credential'   => 'sn_handle_bind_mcp_read_credential',
 		// Machine Readers sensor settings (the worker URL under the
 		// machine_readers subtree).
@@ -130,6 +130,8 @@ function sn_admin_post_handlers() {
 		'rights_evidence_lift'       => 'sn_handle_rights_evidence_lift', // one month off the hold; never runs the pass
 		'rights_evidence_retract'    => 'sn_handle_rights_evidence_retract', // one signed retraction per click (inc/admin-post-actions/rights-evidence-retract.php)
 		'rights_evidence_hold'       => 'sn_handle_rights_evidence_hold', // a composed month in its review window onto the hold; never runs the pass
+		'note_es_start'              => 'sn_handle_note_es_start', // the queue of the notes in Spanish: start, go on or try now (inc/admin-post-actions/note-es.php)
+		'note_es_stop'               => 'sn_handle_note_es_stop', // and stop
 		'archive_push_existing'      => 'sn_handle_archive_push_existing', // start or resume the Internet Archive run over older notes (inc/admin-post-actions/archive-push-existing.php)
 		'citation_forget'            => 'sn_handle_citation_forget', // Integrity > Citations: remove one claim shown to nobody (inc/admin-post-actions/citations.php)
 		'citation_approval'          => 'sn_handle_citation_approval', // Integrity > Citations: show one citation on its note, or hide it (same file)

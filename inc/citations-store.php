@@ -19,13 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/citations-expiry.php'; // sn_cit_count_check(), sn_cit_remove_old().
+require_once __DIR__ . '/citations-expiry.php'; // sn_cit_count_check(), sn_cit_remove_old(), sn_cit_make_place().
 require_once __DIR__ . '/mcp/mcp-rw-lock.php';  // sn_mcp_rw_alone(): one new claim at a time.
 
 const SN_CIT_TABLE          = 'sn_citations';
 const SN_CIT_DB_VERSION     = '4'; // 2: the approved column. 3: approved_tier. 4: failed_checks.
 const SN_CIT_DB_VERSION_OPT = 'sn_citations_db_version';
-const SN_CIT_UNVERIFIED_CAP = 2000; // at this many unverified claims that can still leave by themselves, a new claim is refused.
+const SN_CIT_UNVERIFIED_CAP = 2000; // at this many unverified claims that can still leave by themselves, a new claim needs the place of one of them.
 const SN_CIT_RECHECK_DAYS   = 7;    // days after a check until the claim is due again.
 
 /** @return string The prefixed table name. */
@@ -102,6 +102,18 @@ function sn_cit_maybe_install() {
 }
 
 /**
+ * Whether a pair is stored already.
+ *
+ * @param string $hash The pair's identity.
+ * @return bool
+ */
+function sn_cit_has_pair( $hash ) {
+	global $wpdb;
+	$table = sn_cit_table();
+	return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE pair_hash = %s", $hash ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+}
+
+/**
  * Record an inbound claim. A claim is NOT a verdict: the row lands as
  * `unverified` with a NULL check time, and only the verifier may promote it.
  *
@@ -111,14 +123,11 @@ function sn_cit_maybe_install() {
  * @return string 'created' | 'exists' | 'invalid' | 'capped'
  */
 function sn_cit_record( $source, $target, $post_id = 0 ) {
-	global $wpdb;
 	$hash = sn_cit_pair_hash( $source, $target );
 	if ( '' === $hash ) {
 		return 'invalid';
 	}
-	$table    = sn_cit_table();
-	$existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE pair_hash = %s", $hash ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-	if ( $existing ) {
+	if ( sn_cit_has_pair( $hash ) ) {
 		return 'exists';
 	}
 	// Counted and written under one lock, so claims that overlap stay within the cap.
@@ -139,15 +148,20 @@ function sn_cit_insert_claim( $hash, $source, $target, $post_id ) {
 	global $wpdb;
 	$table = sn_cit_table();
 	// The public inbox adds claims that have not verified yet, so their count is
-	// what a flood grows. Past the cap, or when they cannot be counted, a NEW claim
-	// is refused (the endpoint answers 429); a re-ping of a known pair still
-	// answers 'exists'. A claim that stays for good (sn_cit_remove_old()) is not
-	// counted, so every place in the count can come free again.
+	// what a flood grows. At the cap a NEW claim takes the place of another one
+	// (sn_cit_make_place()). When none can leave, or they cannot be counted, it is
+	// refused (the endpoint answers 429); a re-ping of a known pair still answers
+	// 'exists'. A claim that stays for good (sn_cit_remove_old()) is not counted, so
+	// every place in the count can come free again.
 	$unverified = $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE tier = 'unverified' AND failed_checks IS NOT NULL" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 	if ( null === $unverified ) {
 		return 'capped';
 	}
-	if ( (int) $unverified >= SN_CIT_UNVERIFIED_CAP ) {
+	$full = (int) $unverified >= SN_CIT_UNVERIFIED_CAP;
+	if ( $full && sn_cit_has_pair( $hash ) ) {
+		return 'exists'; // stored while this claim waited for the lock: no other one leaves for it.
+	}
+	if ( $full && ! sn_cit_make_place() ) {
 		error_log( '[sn-cit] unverified cap reached (' . $unverified . ' rows); refusing a new claim from ' . (string) wp_parse_url( $source, PHP_URL_HOST ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		return 'capped';
 	}
@@ -175,15 +189,19 @@ function sn_cit_insert_claim( $hash, $source, $target, $post_id ) {
 
 /**
  * Store that a claim has had its turn, and count the check, before its page is
- * asked for: whatever happens to the rest of the check, the queue moves on.
+ * asked for: whatever happens to the rest of the check, the queue moves on. The
+ * status goes with the time: no response, until one came to this check.
  *
  * @param int $id Row id.
- * @return void
+ * @return bool Whether to check it: false when it has left the inbox.
  */
 function sn_cit_mark_checked( $id ) {
 	global $wpdb;
-	$wpdb->update( sn_cit_table(), array( 'last_checked_gmt' => gmdate( 'Y-m-d H:i:s' ) ), array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+	if ( 0 === $wpdb->update( sn_cit_table(), array( 'last_checked_gmt' => gmdate( 'Y-m-d H:i:s' ), 'last_status' => 0 ), array( 'id' => (int) $id ) ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		return false;
+	}
 	sn_cit_count_check( $id );
+	return true;
 }
 
 /**

@@ -116,6 +116,8 @@ unset( $GLOBALS['__enabled'] );
 // ── PING (cron callback) ────────────────────────────────────────────
 $log = tempnam( sys_get_temp_dir(), 'sn-websub' );
 ini_set( 'log_errors', '1' );
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
+$GLOBALS['__reported'] = array();
 ini_set( 'error_log', $log );
 /** Ping once and return what the ping wrote to the error log. */
 function sn_ws_logged() {
@@ -129,6 +131,7 @@ ok( count( $GLOBALS['__remote_post'] ) === 1, 'ping: makes one POST to the hub' 
 ok( $GLOBALS['__remote_post'][0]['url'] === 'https://pubsubhubbub.appspot.com/', 'ping: POSTs to the configured hub' );
 ok( strpos( (string) $GLOBALS['__remote_post'][0]['args']['body'], 'hub.mode=publish' ) === 0, 'ping: body is the publish notification' );
 ok( (int) ( $GLOBALS['__remote_post'][0]['args']['redirection'] ?? -1 ) === 0, 'ping: redirection=0 (no internal-redirect follow)' );
+ok( array() === $GLOBALS['__reported'], 'ping: a hub that answers: the job has nothing to report' );
 ok( '' === $logged && array() === $GLOBALS['__options'], 'ping: a hub that answers leaves nothing stored and nothing in the error log' );
 $GLOBALS['__remote_post_return'] = array( 'response' => array( 'code' => 503 ) );
 ok( 1 === substr_count( sn_ws_logged(), '[sn-websub] the hub ping failed: HTTP 503' ), 'ping: a refused ping is one line in the error log' );
@@ -143,6 +146,7 @@ $GLOBALS['__blocked_hosts'] = array( 'metadata.internal' );
 $logged = sn_ws_logged();
 ok( count( $GLOBALS['__remote_post'] ) === 0, 'ping: SSRF-blocked hub → no POST (fail closed)' );
 ok( 1 === substr_count( $logged, '[sn-websub] the hub was not pinged' ), 'ping: a blocked hub is one line in the error log' );
+ok( array( 'the hub ping failed: HTTP 503', 'the hub ping failed: timed out', 'the hub was not pinged: its address was refused' ) === $GLOBALS['__reported'], 'ping: each of the three is reported to the job history' );
 unlink( $log );
 unset( $GLOBALS['__hub'], $GLOBALS['__blocked_hosts'] );
 

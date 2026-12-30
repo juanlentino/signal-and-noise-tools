@@ -6,9 +6,9 @@
  * rate limit of its own — only the MCP write door does (sn_mcp_rw_rate_limit_gate).
  * A runaway automation loop calling an O(n^2) or work-heavy ability can therefore
  * pin CPU (or, on paths that reach a provider, spend) unbounded. This gate is a
- * cheap defense against that loop. It is NOT a security boundary: every gated
- * ability already requires `manage_options`, so this only smooths a foot-gun for
- * a caller who is already an administrator.
+ * cheap defense against that loop. It is NOT a security boundary: each gated
+ * ability has its own capability check, and this only sets the pace of a caller
+ * who has already passed it.
  *
  * Fail-OPEN by design: absent the WordPress transient API (standalone unit
  * context) the gate returns allow rather than blocking — a courtesy throttle must

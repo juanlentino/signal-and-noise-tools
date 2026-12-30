@@ -66,9 +66,10 @@ $expected_types = array(
 	'first_party'               => array( 'object', 'null' ),
 	// 2026-11-11: the strict human figure beside human (local door only).
 	'strict'                    => array( 'object', 'null' ),
+	'days_not_read'             => 'array', // 2026-12-29: local door only.
 );
 // The shared reader (the remote twin's) carries every field but the local ones.
-$shared_types = array_diff_key( $expected_types, array( 'first_party' => 1, 'strict' => 1 ) );
+$shared_types = array_diff_key( $expected_types, array( 'first_party' => 1, 'strict' => 1, 'days_not_read' => 1 ) );
 
 echo "\nGroup: summary output schema (Phase A spec-§4 contract)\n";
 $schema = isset( $a['output_schema'] ) && is_array( $a['output_schema'] ) ? $a['output_schema'] : array();
@@ -282,7 +283,7 @@ $shared = sn_ability_get_analytics_summary( array( 'range' => 7, 'class' => 'hum
 $local  = sn_ability_get_analytics_summary_local( array( 'range' => 7, 'class' => 'human' ) );
 ok( array_keys( $local ) === array_keys( $props ), 'the local response keys === the declared admin schema keys' );
 ok( ! array_key_exists( 'first_party', $shared ), 'the shared reader (the remote twin) carries no first_party: its pinned contract does not move' );
-ok( array_diff_key( $local, array( 'first_party' => 1, 'strict' => 1 ) ) === $shared, 'every class figure is byte-identical with and without it: first-party is added to no class' );
+ok( array_diff_key( $local, array( 'first_party' => 1, 'strict' => 1, 'days_not_read' => 1 ) ) === $shared, 'every class figure is byte-identical with and without it: first-party is added to no class' );
 ok( 10 === ( $local['first_party']['views'] ?? null ) && array( 'views' => 7, 'visitor_days' => 1 ) === $local['first_party']['proven'] && array( 'views' => 3, 'visitor_days' => 2 ) === $local['first_party']['claimed'], 'first_party: 10 page views, proven 7 and claimed 3 apart; the machine sensor\'s reads are not page views' );
 ok( true === $local['first_party']['partial'] && '2026-07-17' === $local['first_party']['through'], 'it covers the complete days stored, and says it is partial' );
 $bot_local = sn_ability_get_analytics_summary_local( array( 'range' => 7, 'class' => 'bot' ) );
@@ -290,6 +291,16 @@ ok( $local['first_party'] === $bot_local['first_party'], 'first-party is no clas
 $GLOBALS['__lane_rows'] = array();
 ok( null === sn_ability_get_analytics_summary_local( array( 'range' => 7, 'class' => 'human' ) )['first_party'], 'no stored lane day in the range: first_party is null, not 0' );
 ok( false !== strpos( $desc, 'in none of the three classes' ) && false !== strpos( $desc, 'x-sn-first-party' ) && false !== strpos( $desc, 'SignalNoise-' ) && false !== strpos( $desc, '`first_party`' ), 'the description says own tools are in no class, proof against claim, and names first_party' );
+
+echo "\nGroup: the days of the range that were not read (the local door only)\n";
+function sn_analytics_days_not_read( $from, $to ) { return array_values( array_filter( $GLOBALS['__not_read'] ?? array(), static fn( $d ) => $d >= $from && $d <= $to ) ); }
+$GLOBALS['__not_read'] = array( '2026-07-01', '2026-07-14', '2026-07-15' );
+$local = sn_ability_get_analytics_summary_local( array( 'range' => 7, 'class' => 'human' ) );
+ok( array( '2026-07-14', '2026-07-15' ) === ( $local['days_not_read'] ?? null ), 'days_not_read names the days of this range the source did not answer for, and no other' );
+ok( ! array_key_exists( 'days_not_read', sn_ability_get_analytics_summary( array( 'range' => 7 ) ) ), 'the shared reader (the remote twin) does not carry it' );
+$GLOBALS['__not_read'] = array();
+ok( array() === sn_ability_get_analytics_summary_local( array( 'range' => 7, 'class' => 'bot' ) )['days_not_read'], 'every day read: an empty list, for every class' );
+ok( false !== strpos( $desc, '`days_not_read`' ), 'the description says what it means for the totals' );
 
 echo "\nGroup: strictly human beside presumed human (the local door only)\n";
 // Range 7 is 2026-07-12..18. One stored day predates the rule (no strict keys):

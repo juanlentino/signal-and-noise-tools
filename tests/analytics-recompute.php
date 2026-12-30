@@ -26,7 +26,7 @@ function delete_transient( $k ) { unset( $GLOBALS['t'][ $k ] ); return true; }
 function wp_schedule_single_event( $ts, $h ) { $GLOBALS['sched'][] = $h; return true; }
 function wp_clear_scheduled_hook() {} function wp_next_scheduled( $h ) { return in_array( $h, $GLOBALS['sched'], true ) ? 1 : false; }
 function home_url() { return 'https://example.test/'; } function wp_parse_url( $u, $c ) { return parse_url( $u, $c ); }
-function is_wp_error() { return false; }
+function wp_date( $f, $t ) { return gmdate( $f, $t ); } function is_wp_error() { return false; }
 function wp_remote_retrieve_response_code( $r ) { return 200; } function wp_remote_retrieve_body( $r ) { return $r['body']; }
 function wp_remote_post( $url, $args ) {
 	$sql = $args['body'];
@@ -36,11 +36,11 @@ function wp_remote_post( $url, $args ) {
 	}
 	$GLOBALS['sql'][] = $sql;
 	$cut = '' !== $GLOBALS['truncate'] && false !== strpos( $sql, $GLOBALS['truncate'] );
-	$row = array( 'day' => '2026-07-01', 'path' => '/a', 'class' => 'human', 'views' => 3, 'visits' => 1, 'value' => 'x', 'packed' => 'g|c|n', 'bucket' => '01', 'name' => 'e', 'events' => 1, 'visitors' => 1, 'property' => 'p' );
+	$row = ( $GLOBALS['row'] ?? array() ) + array( 'day' => '2026-07-01', 'path' => '/a', 'class' => 'human', 'views' => 3, 'visits' => 1, 'value' => 'x', 'packed' => 'g|c|n', 'bucket' => '01', 'name' => 'e', 'events' => 1, 'visitors' => 1, 'property' => 'p' );
 	return array( 'body' => json_encode( array( 'data' => array( $row ), 'rows' => $cut ? 10000 : 1, 'rows_before_limit_at_least' => $cut ? 20000 : 1 ) ) );
 }
-class Wpdb { public $prefix = 'wp_'; public $last_error = ''; public $writes = 0; public $tables = array();
-	function prepare( $q ) { return $q; } function query( $q ) { if ( 0 === stripos( ltrim( $q ), 'INSERT' ) ) { ++$this->writes; $this->tables[] = strtok( substr( ltrim( $q ), 12 ), ' ' ); } return 1; }
+class Wpdb { public $prefix = 'wp_'; public $last_error = ''; public $writes = 0; public $tables = array(); public $refuse = '';
+	function prepare( $q ) { return $q; } function query( $q ) { if ( '' !== $this->refuse && 0 === strpos( ltrim( $q ), 'INSERT INTO ' . $this->refuse ) ) { return false; } if ( 0 === stripos( ltrim( $q ), 'INSERT' ) ) { ++$this->writes; $this->tables[] = strtok( substr( ltrim( $q ), 12 ), ' ' ); } return 1; }
 	function get_var() { return 0; } function get_results() { return array(); } function esc_like( $s ) { return $s; } }
 $GLOBALS['wpdb'] = new Wpdb();
 // Session events live in inc/analytics-sessions.php; stub the fetch but keep it an AE read through the rule.
@@ -85,6 +85,9 @@ ok( 'pageviews' === $st['unit'] && 1 === $st['step'] && 0 === $st['done'] && 'ru
 ok( array() === array_filter( $first, function ( $s ) { return false !== strpos( $s, 'blob20 AS packed' ) || false !== strpos( $s, 'blob16 AS name' ) || false !== strpos( $s, "AND day = '" ); } ), 'no other family or session day was read in that tick (' . count( $first ) . ' reads)' );
 ok( array( SNT_ANALYTICS_RECOMPUTE_HOOK ) === $GLOBALS['sched'], 'the tick scheduled exactly one next tick' );
 ok( '' === sn_analytics_recompute_in_unit() && false === sn_analytics_strict()['on'], 'the tick reached its end marker and put strict mode back' );
+// Two days the nightly could not read; the later batches read them.
+update_option( SN_ANALYTICS_DAYS_READ_OPT, array( 'at' => time(), 'since' => 1, 'not_read' => array( gmdate( 'Y-m-d', time() - 40 * DAY_IN_SECONDS ), gmdate( 'Y-m-d', time() - 10 * DAY_IN_SECONDS ) ), 'failed' => null ) );
+ok( 2 === count( snt_ability_analytics_recompute_status()['not_read']['page_views']['days'] ), 'the status names the days the source did not answer for' );
 // The cursor walks every unit of every batch, in order.
 $seen = array( $st['unit'] ); $ticks = 1;
 while ( 'running' === sn_analytics_recompute_status()['state'] && $ticks < 400 ) { sn_analytics_recompute_tick(); $seen[] = sn_analytics_recompute_status()['unit']; ++$ticks; }
@@ -95,6 +98,7 @@ ok( 168 === count( $want ) && $want === $seen, 'the cursor ran all ' . count( $w
 ok( 'done' === $st['state'] && 90 === $st['done'] && 0 === $st['step'], "13 batches cover 90 days (done={$st['done']})" );
 ok( array( 'state', 'done', 'total', 'through', 'error', 'started', 'last_tick', 'step', 'unit' ) === array_keys( $st ), 'progress option shape' );
 ok( 'Recomputed through ' . gmdate( 'Y-m-d' ) . ', 90 of 90 days.' === sn_analytics_recompute_line( $st ), 'status line: ' . sn_analytics_recompute_line( $st ) );
+ok( array() === snt_ability_analytics_recompute_status()['not_read']['page_views']['days'], 'the run read them: no day is left on the list' );
 $sqls = $GLOBALS['sql'];
 $no_rule = array_filter( $sqls, function ( $s ) { return false === strpos( $s, "substring(index1, 1, 16) NOT IN ('abcdef0123')" ) && false === strpos( $s, "OR substring(index1, 1, 16) IN ('abcdef0123')" ); } );
 ok( count( $sqls ) > 0 && array() === $no_rule, 'every rollup read applies the over-cap rule (human/suspect exclude it, bot adds it; ' . count( $sqls ) . ' reads)' );
@@ -163,7 +167,7 @@ ok( 'analytics_recompute_busy' === sn_analytics_recompute_start( true ), 'a live
 
 // ── The sn-status{recompute} source. ──
 $a = snt_ability_analytics_recompute_status();
-ok( array( 'state', 'stalled', 'done', 'total', 'step', 'unit', 'through', 'error', 'started', 'last_tick', 'line' ) === array_keys( $a ) && 'buckets' === $a['unit'] && false === $a['stalled'] && is_int( $a['last_tick'] ), 'the recompute status payload shape' );
+ok( array( 'state', 'stalled', 'done', 'total', 'step', 'unit', 'through', 'error', 'started', 'last_tick', 'line', 'not_read' ) === array_keys( $a ) && 'buckets' === $a['unit'] && false === $a['stalled'] && is_int( $a['last_tick'] ), 'the recompute status payload shape' );
 
 // ── The tick budget: units loop until ~40 s would be spent, then ONE reschedule. ──
 $GLOBALS['unit_secs'] = 5;
@@ -229,6 +233,36 @@ $snap_case = function ( $how ) {
 foreach ( array( 'trip' => 'a strict trip', 'death' => 'a death at shutdown' ) as $how => $label ) {
 	$st = $snap_case( $how );
 	ok( 'partial' === $st['state'] && 7 === $st['done'] && 2 === $st['step'] && 'utm' === $st['unit'], "{$label} on unit 3 keeps units 1-2 done (done={$st['done']} step={$st['step']} unit={$st['unit']}), not the tick's start cursor" );
+}
+
+// ── A batch whose rows were not stored is not done: the run stops there, and Resume reads it again. ──
+$stops_at = function ( $unit, $step, $why, $label ) {
+	$GLOBALS['unit_secs'] = 5; $GLOBALS['clock'] = 0.0;
+	sn_analytics_recompute_clock( function () { if ( '' !== sn_analytics_recompute_in_unit() ) { $GLOBALS['clock'] += $GLOBALS['unit_secs']; } return $GLOBALS['clock']; } );
+	$GLOBALS['o'] = array(); $GLOBALS['sched'] = array();
+	sn_analytics_recompute_start();
+	$GLOBALS['sched'] = array(); $GLOBALS['wpdb']->tables = array(); $n0 = count( $GLOBALS['sql'] );
+	sn_analytics_recompute_tick();
+	$st = sn_analytics_recompute_status();
+	ok( 'partial' === $st['state'] && 0 === $st['done'] && $step === $st['step'] && $unit === $st['unit'] && 0 === strpos( $st['error'], "$unit: $why; days from " ), "$label: the run stops at its unit and gives the reason (state={$st['state']} done={$st['done']} step={$st['step']} unit={$st['unit']}): {$st['error']}" );
+	ok( array() === $GLOBALS['sched'] && 0 === strpos( sn_analytics_recompute_line( $st ), 'Recompute stopped at 0 of 90 days' ), "$label: no next tick, and the line says where it stopped: " . sn_analytics_recompute_line( $st ) );
+	return array_slice( $GLOBALS['sql'], $n0 );
+};
+$GLOBALS['row'] = array( 'views' => 30, 'pv_weight' => 1 );
+$read = $stops_at( 'pageviews', 0, 'the two page-view answers do not agree', 'two answers that do not agree' );
+ok( 2 === count( $read ) && array() === $GLOBALS['wpdb']->tables, '   ...after the two page-view reads, with nothing written (' . count( $read ) . ' reads, tables written: ' . implode( ',', array_unique( $GLOBALS['wpdb']->tables ) ) . ')' );
+$GLOBALS['row'] = array();
+sn_handle_analytics_recompute( array( 'mode' => 'resume' ) );
+sn_analytics_recompute_tick();
+ok( 'running' === sn_analytics_recompute_status()['state'] && in_array( 'wp_sn_analytics_daily', $GLOBALS['wpdb']->tables, true ), '   ...and Resume reads that batch again and stores it' );
+foreach ( array(
+	'pageviews'  => array( 0, 'sn_analytics_daily', 'the new rows of sn_analytics_daily were not stored' ),
+	'dims'       => array( 1, 'sn_analytics_dims', 'the new rows of sn_analytics_dims were not stored' ),
+	'session:90' => array( 6, 'sn_session_daily', 'the sessions were read but not stored' ),
+) as $unit => $at ) {
+	$GLOBALS['wpdb']->refuse = 'wp_' . $at[1];
+	$stops_at( $unit, $at[0], $at[2], "the database refuses the rows of $unit" );
+	$GLOBALS['wpdb']->refuse = '';
 }
 
 echo "\nResult: $pass passed, $fail failed.\n";

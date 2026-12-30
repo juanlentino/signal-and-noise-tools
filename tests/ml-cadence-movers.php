@@ -146,6 +146,7 @@ for ( $w = 1; $w <= 12; $w++ ) {
 		array( 'value' => 'two words', 'views' => 20, 'visits' => 7 ),
 		array( 'value' => 'example.org', 'views' => 15, 'visits' => 7 ),
 		array( 'value' => 'three more words', 'views' => 10, 'visits' => 7 ),
+		array( 'value' => '(other)', 'views' => 9, 'visits' => 9 ),
 	);
 }
 $rows = array_merge( $rows, mv_week( $cur0, '/resume/', 1, 1 ), mv_week( $cur0, '/r/ab12/', 1, 1 ) );
@@ -155,7 +156,7 @@ $env    = snt_ml_cadence_flags( $now );
 $movers = $env['flags'][0]['movers'] ?? array();
 $row    = static fn( $k, $c, $u ) => array( 'key' => $k, 'current' => $c, 'usual' => $u, 'shortfall' => $u - $c );
 ok( array( $row( '(unmatched)', 0, 28 ), $row( '/resume', 14, 42 ), $row( '/cv/talks', 0, 7 ) ) === ( $movers['paths']['top'] ?? null ), 'a coded link counts for the page it opens, a page under /cv/ is a page, and the other paths add up as (unmatched)' );
-ok( array( $row( '(invalid)', 6, 30 ), $row( 'example.org', 0, 15 ) ) === ( $movers['sources']['top'] ?? null ), 'a hostname keeps its name, and the names that are not one add up as (invalid)' );
+ok( array( $row( '(invalid)', 6, 30 ), $row( 'example.org', 0, 15 ), $row( '(other)', 0, 9 ) ) === ( $movers['sources']['top'] ?? null ), 'a hostname keeps its name, the names that are not one add up as (invalid), and the rest of a stored day is (other)' );
 $note = (string) ( sn_health_check_ml_cadence_for( $env )['findings'][0]['note'] ?? '' );
 ok( '' !== $note && ! preg_match( '/ab12|words/', $note . json_encode( $env ) ), 'neither the flag nor the note names a code' );
 

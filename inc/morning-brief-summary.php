@@ -55,6 +55,31 @@ function snt_morning_brief_trust_words( $trust ) {
 	return implode( '; ', $words ) . ( $clear > 0 ? sprintf( '; the other %d clear.', $clear ) : '.' );
 }
 
+/** Whether a trust check has no reading. Such a day is "status incomplete", never "all clear". */
+function snt_morning_brief_trust_unread( $trust ) {
+	return array() !== array_diff( array_column( (array) $trust, 'state' ), array( 'clear', 'findings' ) );
+}
+
+/**
+ * What the health scan does not cover: the checks that could not run, by name,
+ * and a scan more than a day old, by its age. Empty after a full, fresh scan.
+ *
+ * @param array|null $health The brief's health reading.
+ * @return array<int,string> Sentences.
+ */
+function snt_morning_brief_health_gaps( $health ) {
+	$gaps    = array();
+	$skipped = (array) ( $health['skipped'] ?? array() );
+	$at      = (int) ( $health['scanned_at'] ?? 0 );
+	if ( array() !== $skipped ) {
+		$gaps[] = sprintf( 1 === count( $skipped ) ? '%d check could not run: %s.' : '%d checks could not run: %s.', count( $skipped ), implode( ', ', $skipped ) );
+	}
+	if ( $at > 0 && time() - $at > DAY_IN_SECONDS ) {
+		$gaps[] = sprintf( 'That scan ran %s ago, not today.', human_time_diff( $at, time() ) );
+	}
+	return $gaps;
+}
+
 /** Findings across the trust checks, for the subject's attention count. */
 function snt_morning_brief_trust_findings( $trust ) {
 	$n = 0;

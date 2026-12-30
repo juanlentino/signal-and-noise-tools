@@ -38,6 +38,16 @@ function update_option( $k, $v, $a = null ) {
 	if ( $GLOBALS['__refire'] > 0 ) { $GLOBALS['__refire']--; fire( 'application_password_failed_authentication', new WP_Error( 'incorrect_password' ) ); }
 	return true;
 }
+require __DIR__ . '/lib/audit-counts-db.php';
+$GLOBALS['wpdb'] = new class() {
+	use Audit_Counts_Table;
+	public function query( $sql ) {
+		$done = $this->count_query( $sql ) ?? 0;
+		if ( $GLOBALS['__refire'] > 0 ) { $GLOBALS['__refire']--; fire( 'application_password_failed_authentication', new WP_Error( 'incorrect_password' ) ); }
+		return $done;
+	}
+	public function get_var( $sql = null ) { return null; }
+};
 function get_transient( $k ) { return false; }
 function set_transient( $k, $v, $t = 0 ) { return true; }
 function wp_date( $f, $ts = null ) { return gmdate( $f, null === $ts ? time() : (int) $ts ); }
@@ -96,8 +106,8 @@ for ( $i = 0; $i < 50; $i++ ) {
 }
 ok( array() === rows(), 'fifty successful sign-ins add no rows' );
 ok( 50 === ( today_counts()['app_password_ok'] ?? null ), 'they are counted on the day: app_password_ok 50' );
-ok( array() === array_filter( $GLOBALS['__writes'], static function ( $w ) { return SN_AUDIT_OPTION === $w[0]; } ), 'the hot path never rewrites the autoloaded audit blob' );
-ok( array() !== $GLOBALS['__writes'] && array() === array_filter( $GLOBALS['__writes'], static function ( $w ) { return false !== $w[1]; } ), 'the count lives in its own option with autoload off' );
+ok( array() === $GLOBALS['__writes'], 'counting one rewrites no stored option' );
+ok( 50 === count( $GLOBALS['wpdb']->sql ) && 50 === count( preg_grep( "/_app_password_ok', '1', 'off'\)/", $GLOBALS['wpdb']->sql ) ), 'each is one statement on a row that is not loaded with every request' );
 ok( 0 === $GLOBALS['__whoami'], 'the success hook never asks who the current user is' );
 
 echo "\nGroup: refusals are rows, one per reason per day, with the full count beside them\n";
@@ -159,9 +169,8 @@ echo "\nGroup: labels, retention\n";
 foreach ( array( 'app_password_failed', 'app_password_created', 'app_password_updated', 'app_password_revoked' ) as $k ) {
 	ok( $k !== snt_audit_change_label( $k ), "a label in words for $k" );
 }
-$days = get_option( 'sn_audit_app_passwords_v1', array() );
-$days['2000-01-01'] = array( 'ok' => 9, 'failed' => 9, 'codes' => array() );
-update_option( 'sn_audit_app_passwords_v1', $days, false );
+$day = static fn( $ok ) => array( 'ok' => $ok, 'failed' => 9, 'codes' => array() );
+update_option( 'sn_audit_app_passwords_v1', array( '2000-01-01' => $day( 9 ), gmdate( 'Y-m-d' ) => $day( 2 ) ), false ); // the option of an earlier version
 snt_audit_prune_impl();
 ok( ! isset( get_option( 'sn_audit_app_passwords_v1', array() )['2000-01-01'] ) && isset( get_option( 'sn_audit_app_passwords_v1', array() )[ gmdate( 'Y-m-d' ) ] ), 'prune drops day counts older than the retention window and keeps today' );
 

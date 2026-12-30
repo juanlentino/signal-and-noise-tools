@@ -116,9 +116,9 @@ ok( 'Feed, unique 24h · 7d · 30d' === snt_desktop_traffic_feed_label( strtotim
 $GLOBALS['__304_since'] = '';
 ok( 'Feed, unique 24h · 7d · 30d' === snt_desktop_traffic_feed_label( strtotime( '2026-10-25 12:00:00 UTC' ) ), 'no recorded day: the plain label' );
 function sn_analytics_top_utm_campaigns( $f, $t, $c, $l ) { return $GLOBALS['__camp'] ?? array(); }
-$GLOBALS['__camp'] = array( array( 'value' => '(none)', 'views' => 9 ), array( 'value' => 'spring', 'views' => 3 ) );
+$GLOBALS['__camp'] = array( array( 'value' => '(none)', 'views' => 9 ), array( 'value' => '(other)', 'views' => 5 ), array( 'value' => 'spring', 'views' => 3 ) );
 $tgc = snt_desktop_traffic_groups( array( 'from' => '2026-09-20', 'to' => '2026-10-03', 'days' => 14 ) );
-ok( array( 'Countries', 'Sources', 'Campaigns', 'Hacker News · latest story', 'Devices, search, feed' ) === array_column( $tgc, 'title' ) && array( 'spring' ) === array_column( $tgc[2]['rows'], 'label' ), 'a Campaigns group appears when a tagged link was followed, as SN Audience showed it; the no-campaign bucket is not a campaign' );
+ok( array( 'Countries', 'Sources', 'Campaigns', 'Hacker News · latest story', 'Devices, search, feed' ) === array_column( $tgc, 'title' ) && array( 'spring' ) === array_column( $tgc[2]['rows'], 'label' ), 'a Campaigns group appears when a tagged link was followed, as SN Audience showed it; neither the no-campaign bucket nor the row of the rest is a campaign' );
 $GLOBALS['__camp'] = array( array( 'value' => '(none)', 'views' => 9 ) );
 ok( ! in_array( 'Campaigns', array_column( snt_desktop_traffic_groups( array( 'from' => '2026-09-20', 'to' => '2026-10-03', 'days' => 14 ) ), 'title' ), true ), 'only the no-campaign bucket: no Campaigns group' );
 echo "\nSN Traffic's reach row\n";

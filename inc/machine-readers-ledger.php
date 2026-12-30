@@ -264,14 +264,15 @@ function snt_mr_ai_rights_pair( $aggregate, $detail ) {
  * worker before rights-signals 1.30.0, or the default view) cannot say who
  * was verified: verified_hits is null and basis unmeasured, never 0.
  *
- * Used by the get-machine-readers-crosstab ability (top 20) and both Machine
- * Readers leaves' review list (top 50).
+ * Used by the get-machine-readers-crosstab ability (top 20, each sample as its
+ * product names) and both Machine Readers leaves' review list (top 50).
  *
- * @param array $read snt_mr_fetch( $days, 'unknown-network' ) result.
- * @param int   $top  Samples kept.
+ * @param array         $read  snt_mr_fetch( $days, 'unknown-network' ) result.
+ * @param int           $top   Samples kept.
+ * @param callable|null $label Sanitized sample to shown name; null shows the sample.
  * @return array<int,array>|null null when every row sanitized away.
  */
-function snt_mr_unnamed_fold( array $read, $top ) {
+function snt_mr_unnamed_fold( array $read, $top, $label = null ) {
 	$measured = 'network' === (string) ( $read['detail'] ?? '' );
 	$by       = array();
 	foreach ( (array) ( $read['rows'] ?? array() ) as $row ) {
@@ -279,6 +280,7 @@ function snt_mr_unnamed_fold( array $read, $top ) {
 		if ( '' === $ua ) {
 			continue;
 		}
+		$ua   = null === $label ? $ua : $label( $ua );
 		$hits = max( 0, (int) ( $row['hits'] ?? 0 ) );
 		$net  = $measured ? (string) ( $row['network'] ?? '' ) : '';
 		$u    = $by[ $ua ] ?? array( 'ua_sample' => $ua, 'hits' => 0, 'verified_hits' => $measured ? 0 : null, 'not_measured' => 0, 'networks' => array(), 'basis' => $measured ? 'claimed' : 'unmeasured' );

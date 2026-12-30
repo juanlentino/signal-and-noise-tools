@@ -201,7 +201,9 @@ function sn_zenodo_document( $post_id, array $commit ) {
 /**
  * The files: the Markdown the site itself serves, the signed ledger record
  * and the proof from the public ledger. Any missing part aborts the deposit:
- * a record without its proof is not the record this design promises.
+ * a record without its proof is not the record this design promises. The note's
+ * file has to arrive as Markdown, and the ledger record has to be the one of
+ * this version's text: a published record is permanent.
  *
  * @since 15.11.0
  * @return array{ok:bool,error:string,files:array<string,array{bytes:string,type:string}>}
@@ -221,6 +223,11 @@ function sn_zenodo_bundle( $post_id, array $commit, $kind ) {
 		if ( is_wp_error( $resp ) || 200 !== (int) wp_remote_retrieve_response_code( $resp ) ) {
 			return null;
 		}
+		// The site can answer 200 with the web page. The ledger's host names no useful type.
+		$type = implode( ',', (array) wp_remote_retrieve_header( $resp, 'content-type' ) );
+		if ( 'text/markdown' === $accept && 0 !== stripos( $type, 'text/markdown' ) ) {
+			return null;
+		}
 		$body = (string) wp_remote_retrieve_body( $resp );
 		return '' === $body ? null : $body;
 	};
@@ -230,7 +237,10 @@ function sn_zenodo_bundle( $post_id, array $commit, $kind ) {
 	if ( null === $md ) {
 		return array( 'ok' => false, 'error' => 'markdown-unavailable', 'files' => array() );
 	}
-	if ( null === $record || null === $proof ) {
+	$doc    = null === $record ? null : json_decode( $record, true );
+	$wanted = strtolower( (string) ( $commit['content_hash'] ?? '' ) );
+	$stated = is_array( $doc ) ? strtolower( (string) preg_replace( '/^sha256:/', '', (string) ( $doc['content_hash'] ?? '' ) ) ) : '';
+	if ( ! is_array( $doc ) || null === $proof || ( '' !== $wanted && $stated !== $wanted ) ) {
 		return array( 'ok' => false, 'error' => 'ledger-unavailable', 'files' => array() );
 	}
 	$slug = (string) $post->post_name;
@@ -342,6 +352,9 @@ function sn_zenodo_deposit( $post_id ) {
 	update_post_meta( $post_id, SN_ZENODO_VERSION_META, (int) ( $ready['commit']['version'] ?? 0 ) );
 	delete_post_meta( $post_id, $draft_key );
 	delete_post_meta( $post_id, SN_ZENODO_ERROR_META );
+	if ( function_exists( 'sn_cf_refresh_record' ) ) {
+		sn_cf_refresh_record( $post_id, 'zenodo' ); // the citation and the schema print the DOI.
+	}
 	return array( 'ok' => true, 'state' => 'published', 'doi' => $doi, 'error' => '' );
 }
 
@@ -378,14 +391,15 @@ function sn_zenodo_doi_version( $post_id ) {
 
 /**
  * The PRODUCTION DOI of a post, or '' (a sandbox DOI never reaches a public
- * surface). This is the one accessor every flow-back reads.
+ * surface), and '' unless the post is published without a password. This is the
+ * one accessor every flow-back reads.
  *
  * @since 15.11.0
  * @return string
  */
 function sn_zenodo_doi_for( $post_id ) {
 	$doi = (string) get_post_meta( (int) $post_id, SN_ZENODO_DOI_META, true );
-	if ( '' === $doi || sn_zenodo_doi_is_sandbox( $doi ) ) {
+	if ( '' === $doi || sn_zenodo_doi_is_sandbox( $doi ) || ! sn_post_text_is_public( get_post( (int) $post_id ) ) ) {
 		return '';
 	}
 	return 'production' === (string) get_post_meta( (int) $post_id, SN_ZENODO_ENV_META, true ) ? $doi : '';

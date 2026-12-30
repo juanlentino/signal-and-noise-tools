@@ -25,6 +25,7 @@ function is_wp_error( $x ) { return $x instanceof WP_Error; }
 function wp_remote_get( $url, $args = array() ) { $GLOBALS['__b']['calls'][] = $url; $k = strtok( $url, '?' ); return $GLOBALS['__b']['http'][ $k ] ?? array( 'response' => array( 'code' => 404 ), 'body' => '' ); }
 function wp_remote_retrieve_response_code( $r ) { return (int) ( $r['response']['code'] ?? 0 ); }
 function wp_remote_retrieve_body( $r ) { return (string) ( $r['body'] ?? '' ); }
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
 function wp_next_scheduled( $h ) { return $GLOBALS['__b']['scheduled'][ $h ] ?? false; }
 function wp_schedule_event( $t, $r, $h ) { $GLOBALS['__b']['scheduled'][ $h ] = $r; return true; }
 function wp_register_ability( $slug, $args ) { $GLOBALS['__b']['abilities'][ $slug ] = $args; }
@@ -91,6 +92,7 @@ $GLOBALS['__b']['http'][ $B . 'GetQueryStats' ] = array( 'response' => array( 'c
 $r = sn_bing_sync();
 $kept = sn_bing_data();
 ok( false === $r['ok'] && 'GetQueryStats: http-500' === $r['error'] && 28 === $kept['totals']['clicks'] && false !== strpos( $kept['last_error'], 'GetQueryStats: http-500' ), 'a failed read keeps the last good figures and writes the failure beside them' );
+ok( array( 'Bing did not answer: GetQueryStats: http-500' ) === ( $GLOBALS['__reported'] ?? null ), 'the job that asked is stored as failed, with the reason; the good run before it reported none' );
 $GLOBALS['__b']['opt']['sn_bing_webmaster_key'] = '';
 ok( 'no-key' === sn_bing_sync()['error'] && ! sn_bing_is_ready(), 'no key: not ready, no sync' );
 foreach ( $GLOBALS['__b']['actions']['init'] as $cb ) { $cb(); }

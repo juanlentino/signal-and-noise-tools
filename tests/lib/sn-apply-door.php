@@ -126,6 +126,7 @@ function wp_revisions_to_keep( $post ) { return -1; }
 function wp_get_post_revisions( $id, $args = null ) { return array(); }
 function sanitize_textarea_field( $s ) { return sanitize_text_field( $s ); }
 
+require_once __DIR__ . '/revision-meta.php';
 require __DIR__ . '/wp-core-blocks.php';
 require __DIR__ . '/wp-core-kses.php';
 foreach ( array( 'corpus-inspect', 'block-fingerprint-engine', 'block-migrations-apply', 'pattern-adoption-apply', 'ai-drift-phrase-suggest', 'emdash-scan', 'ai-link-suggest', 'sn-validate-checks', 'sn-validate-checks-media', 'abilities-update-post-surfaces', 'ai-alt-text-suggest', 'corpus-integrity-scan', 'abilities-dismiss', 'provenance-core', 'mcp/mcp-rw-audit', 'abilities-sn-apply' ) as $snt_door_file ) {

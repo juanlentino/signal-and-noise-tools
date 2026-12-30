@@ -180,12 +180,12 @@ add_action( 'sn_resume_pdf_generated', 'sn_resume_es_pdf_generate' );
 /**
  * The Spanish PDF is a file in a public folder, so it exists only while /cv/ is
  * published without a password. Asked after every save and deletion, and on the
- * five-minute tick.
+ * five-minute tick; a page that could not be read keeps it until the next.
  */
 function sn_resume_es_pdf_check() {
 	$loc  = sn_resume_pdf_location();
 	$file = null === $loc ? '' : $loc['dir'] . '/' . SN_RESUME_ES_PDF_FILE;
-	if ( '' === $file || ! file_exists( $file ) || null !== sn_jsonresume_page( SN_RESUME_ES_SLUG ) ) {
+	if ( '' === $file || ! file_exists( $file ) || ! in_array( sn_resume_page_state( SN_RESUME_ES_SLUG ), array( 'hidden', 'none' ), true ) ) {
 		return;
 	}
 	wp_delete_file( $file );

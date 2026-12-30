@@ -31,6 +31,8 @@ define( 'MINUTE_IN_SECONDS', 60 );
 
 // ── WP function stubs ────────────────────────────────────────────────────────
 
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
+$GLOBALS['__reported'] = array();
 class WP_Error {
 	public $code;
 	public $message;
@@ -317,6 +319,8 @@ ok( ( $err['code'] ?? 0 ) === 401, 'error: error code is 401' );
 ok( isset( $err['url'] ) && strpos( $err['url'], 'analytics_engine/sql' ) !== false, 'error: url contains analytics_engine/sql' );
 ok( isset( $err['message'] ), 'error: message key present' );
 ok( isset( $err['when'] ) && is_int( $err['when'] ), 'error: when is an integer timestamp' );
+ok( array( 'Cloudflare did not answer an analytics read: HTTP 401' ) === $GLOBALS['__reported'], 'error: a scheduled job that made the read is told, with the status and nothing of the answer' );
+$GLOBALS['__reported'] = array();
 
 // ── Test 14: WP_Error → null + error recorded ────────────────────────────────
 echo "\nTest 14: WP_Error → null + error recorded\n";
@@ -330,6 +334,7 @@ $err = sn_analytics_last_error();
 ok( is_array( $err ), 'error: last_error returns array after WP_Error' );
 ok( ( $err['code'] ?? -1 ) === 0, 'error: code is 0 for WP_Error (no HTTP status)' );
 ok( strpos( (string) ( $err['message'] ?? '' ), 'connection timed out' ) !== false, 'error: message contains WP_Error message' );
+ok( array( 'Cloudflare did not answer an analytics read: connection timed out' ) === $GLOBALS['__reported'], 'error: with no status, the reason itself' );
 
 // ── Test 15: sn_analytics_last_error() → null when no error stored ───────────
 echo "\nTest 15: last_error → null when no error in transient\n";

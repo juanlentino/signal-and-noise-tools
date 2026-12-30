@@ -118,8 +118,8 @@ function snt_desktop_traffic_groups( array $win ) {
 	);
 	// Campaigns, only when a tagged link was followed, as SN Audience showed
 	// them. '(none)' is the rollup's bucket for a tagged link that named no
-	// campaign: not a campaign.
-	$named = array_filter( (array) ( function_exists( 'sn_analytics_top_utm_campaigns' ) ? sn_analytics_top_utm_campaigns( $win['from'], $win['to'], 'human', 25 ) : null ), static fn( $r ) => is_array( $r ) && '(none)' !== (string) ( $r['value'] ?? '' ) );
+	// campaign, and '(other)' the rest of a day with many: not campaigns.
+	$named = array_filter( (array) ( function_exists( 'sn_analytics_top_utm_campaigns' ) ? sn_analytics_top_utm_campaigns( $win['from'], $win['to'], 'human', 25 ) : null ), static fn( $r ) => is_array( $r ) && ! in_array( (string) ( $r['value'] ?? '' ), array( '(none)', '(other)' ), true ) );
 	// Two at most, the rest counted (a growing list never pushes the link out).
 	$camp  = snt_desktop_audience_rows( $named, 'value', 2 );
 	if ( count( $named ) > 2 ) {

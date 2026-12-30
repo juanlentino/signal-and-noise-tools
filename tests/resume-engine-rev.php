@@ -17,6 +17,7 @@ function update_option( $k, $v, $autoload = null ) { $GLOBALS['__options'][ $k ]
 $GLOBALS['__resyncs'] = 0;
 function sn_resume_sync_page() { ++$GLOBALS['__resyncs']; return true; }
 function add_action( $hook, $cb ) {}
+function current_user_can( $cap ) { return $GLOBALS['__can'] ?? true; }
 
 define( 'SN_RESUME_SLUG', 'resume' );
 function sn_page_schedule_overdue( $path ) { return false; } // tests/scheduled-post-direct-writes.php has the other answer.
@@ -26,6 +27,10 @@ require_once __DIR__ . '/../inc/resume-engine-rev.php';
 echo "\nTest: sn_resume_engine_regen\n";
 unset( $GLOBALS['__options']['sn_resume_engine_rev'] );
 $n = $GLOBALS['__resyncs'];
+$GLOBALS['__can'] = false;
+sn_resume_engine_regen();
+ok( $GLOBALS['__resyncs'] === $n && ! isset( $GLOBALS['__options']['sn_resume_engine_rev'] ), 'it waits for somebody who can publish pages, as the Spanish page does' );
+$GLOBALS['__can'] = true;
 sn_resume_engine_regen();
 sn_resume_engine_regen();
 ok( $GLOBALS['__resyncs'] === $n + 1, 'regen fires once per engine rev' );

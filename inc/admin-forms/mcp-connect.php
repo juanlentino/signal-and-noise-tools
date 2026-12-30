@@ -46,7 +46,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Required from here — not only from the plugin loader — so every load site of this file (tests included) stays whole.
 require_once __DIR__ . '/mcp-connect-status.php';
-require_once __DIR__ . '/mcp-connect-read-binding.php'; // 2026-10-26 audit N0: the read door's optional binding.
+require_once __DIR__ . '/mcp-connect-read-binding.php'; // The Application Passwords selected for the read door.
+require_once __DIR__ . '/mcp-connect-retired.php'; // The passwords that left a door, named in its box.
 
 /**
  * Tools → Connect an MCP client section body. Used as the
@@ -90,7 +91,7 @@ function sn_admin_render_mcp_door_native( $usage = null ) {
 	echo '<p class="sn-callout-h">' . esc_html__( 'Read door: the native MCP server', 'signal-and-noise-tools' ) . '</p>';
 	echo '<p>' . sprintf(
 		/* translators: %s: the WordPress capability slug, wrapped in <code>. */
-		esc_html__( 'A dependency-free JSON-RPC 2.0 endpoint this plugin hand-rolls. Every call needs a WordPress login with the %s capability, and this door’s tool list is the whole surface: nothing outside it is reachable, even by request. Binding an Application Password to it in Settings › AI is optional and limits that one password to this door and its tools.', 'signal-and-noise-tools' ),
+		esc_html__( 'A dependency-free JSON-RPC 2.0 endpoint this plugin hand-rolls. Every call needs a WordPress login with the %s capability, and this door’s tool list is the whole surface: nothing outside it is reachable, even by request. It accepts only the Application Passwords selected for it in Settings › AI, and each of those works only on this door and its tools.', 'signal-and-noise-tools' ),
 		'<code>manage_options</code>'
 	) . '</p>';
 	echo '<p><code>POST ' . esc_url( $url ) . '</code> <span class="sn-badge">' . esc_html__( 'read-only', 'signal-and-noise-tools' ) . '</span></p>';
@@ -268,6 +269,7 @@ function sn_admin_render_mcp_owner_steps() {
 		esc_html__( 'Create an %s under your own WordPress user. MCP clients authenticate as you, over Basic auth, never with your normal password.', 'signal-and-noise-tools' ),
 		'<a href="' . esc_url( $profile_url ) . '">' . esc_html__( 'Application Password', 'signal-and-noise-tools' ) . '</a>'
 	) . '</li>';
+	echo '<li>' . esc_html( sn_admin_mcp_select_step() ) . ' <a href="' . esc_url( snt_settings_ai_url() ) . '">' . esc_html__( 'Settings › AI', 'signal-and-noise-tools' ) . '</a></li>';
 	echo '<li>' . esc_html__( 'Use the read door’s address for a client that only reads, and the write door’s for one you trust to change things.', 'signal-and-noise-tools' ) . '</li>';
 	echo '<li>' . esc_html__( 'Paste one of the configs. Swap in your WordPress username and the Application Password you just created.', 'signal-and-noise-tools' ) . '</li>';
 	echo '</ol>';

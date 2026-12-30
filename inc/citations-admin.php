@@ -100,6 +100,26 @@ function sn_cit_last_checked_label( $gmt ) {
 }
 
 /**
+ * The last check in one phrase, for a table with no column for its status: when it
+ * was and, unless the page was read, what came of it.
+ *
+ * @param object $r A stored claim.
+ * @return string
+ */
+function sn_cit_last_check_phrase( $r ) {
+	$ago    = sn_cit_ago_label( $r->last_checked_gmt ?? null );
+	$status = (int) ( $r->last_status ?? 0 );
+	if ( empty( $r->last_checked_gmt ) || 200 === $status ) {
+		return $ago;
+	}
+	return $status
+		/* translators: 1: when, such as "2 hours ago". 2: an HTTP status. */
+		? sprintf( __( '%1$s, HTTP %2$d', 'signal-and-noise-tools' ), $ago, $status )
+		/* translators: %s: when, such as "2 hours ago". */
+		: sprintf( __( '%s, no response', 'signal-and-noise-tools' ), $ago );
+}
+
+/**
  * A tier's pill tone: the kit's .sn-pill modifiers, from an allowlist so the
  * class fragment can never be anything but one of these four.
  *
@@ -233,7 +253,7 @@ function sn_admin_render_citations_section() {
 	echo '<div class="sn-fieldset sn-fieldset--wide">';
 	echo '<h2 class="sn-fieldset-h">' . esc_html__( 'Citations', 'signal-and-noise-tools' ) . '</h2>';
 	echo '<p class="sn-fieldset-intro"><strong>' . esc_html( sn_cit_summary_sentence( $counts ) ) . '</strong></p>';
-	echo '<p class="sn-fieldset-intro">' . esc_html__( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is shown to nobody else. A claim that came in more than 30 days ago, was neither verified nor unattributed in three checks or more, and was not read at the last one leaves this list by itself; its source can send it again. A claim that was verified or unattributed once does not leave by itself, and neither does one stored before the update that added this rule.', 'signal-and-noise-tools' ) . '</p>';
+	echo '<p class="sn-fieldset-intro">' . esc_html__( 'A webmention is a claim that someone cited you. Each claim is re-fetched and sorted by what can be checked. A verified or unattributed citation appears under its note after you choose "Show on the note"; a claim whose link has gone, or that could not be reached, is shown to nobody else. A claim that came in more than 30 days ago, was neither verified nor unattributed in three checks or more, and was not read at the last one leaves this list by itself; its source can send it again. When the inbox is full, a new claim takes the place of the one checked longest ago whose page could not be read or, when there is none, of the one that has waited longest for its first check; a claim keeps its place for the hour after it came in or was checked. A claim that was verified or unattributed once does not leave by itself, and neither does one stored before the update that added this rule.', 'signal-and-noise-tools' ) . '</p>';
 	echo '<p class="sn-fieldset-intro">' . esc_html__( 'Inbox:', 'signal-and-noise-tools' ) . ' <code>' . esc_html( sn_cit_endpoint_url() ) . '</code></p>';
 
 	// Open, under the leaf's own heading (2026-10-12): it was a closed fold

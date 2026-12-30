@@ -30,6 +30,7 @@ function apply_filters( $h, $v ) { return $v; }
 function add_filter() {}
 function home_url( $p = '' ) { return 'https://example.test' . $p; }
 function url_to_postid( $u ) { return preg_match( '#[?&](?:p|page_id|attachment_id)=(\d+)#', $u, $m ) ? (int) $m[1] : ( $GLOBALS['ids'][ substr( explode( '#', $u )[0], 20 ) ] ?? 0 ); } // core reads an id and a fragment first.
+function get_permalink( $id ) { return home_url( (string) array_search( $id, $GLOBALS['ids'], true ) ); }
 function get_post_status( $id ) { return 13 === $id ? 'draft' : 'publish'; }
 function sn_analytics_local_day( $now ) { return gmdate( 'Y-m-d', $now ); }
 $GLOBALS['wpdb'] = (object) array( 'last_error' => '' ); $GLOBALS['fail_read'] = '';
@@ -81,6 +82,12 @@ ok( snt_alerts_is_real_page( '/notes/a' ) && snt_alerts_is_real_page( '/notes/ta
 foreach ( array( '/other?p=11', '/other&p=11', '/other&page_id=11/', '/notes/a/#part' ) as $not_a_page ) {
 	ok( ! snt_alerts_is_real_page( $not_a_page ), "a path that holds a query or fragment mark is not a page's address: $not_a_page" );
 }
+// Core resolves more than a post's own address to that post: its numbered parts, its slug in capitals, doubled slashes.
+$GLOBALS['ids'] += array( '/notes/a/2/' => 11, '/notes/a/300/' => 11, '/Notes/A/' => 11, '//notes/a/' => 11 );
+foreach ( array( '/notes/a/2/', '/notes/a/300', '/Notes/A/', '//notes/a/', '//notes/', '///notes/tags/' ) as $not_its_address ) {
+	ok( ! snt_alerts_is_real_page( $not_its_address ), "a page is its own permalink or route, not another spelling of it: $not_its_address" );
+}
+ok( snt_alerts_is_real_page( '/notes/a//' ) && snt_alerts_is_real_page( '//' ), 'trailing slashes are one spelling, as in the stored rows' );
 ok( array() === snt_alerts_evaluate( array( 'errors' => array( '2026-10-02' => array( '/' => 9 ) ), 'real' => null ), $T ), 'with no resolver nothing breaks: the gate fails quiet, never open' );
 ok( 'snt_alerts_is_real_page' === snt_alerts_gather( 0 )['real'], 'the hourly gather hands the resolver to the evaluation' );
 
@@ -118,7 +125,9 @@ ok( null !== $ak( array( 'a' => $now - 60 ), array( 'at' => $now - 60, 'state' =
 ok( $ak( array( 'a' => $now - 60 ), array( 'at' => $now, 'state' => 'ok' ) ) !== $ak( array( 'a' => $now - 60, 'b' => $now - 60 ), array( 'at' => $now, 'state' => 'ok' ) ), 'another alert does' );
 ok( $ak( array(), array( 'at' => $now, 'state' => 'read_failed', 'error' => 'x' ) ) !== $ak( array( 'a' => $now - 60 ), array( 'at' => $now, 'state' => 'ok' ) ), 'and so does a different kind of trouble' );
 $w = snt_watch_ripe_alerts( array(), $now + 3600 );
-ok( $w['ripe'] && false !== strpos( $w['note'], 'spike|/a/|2026-10-03' ) && false !== strpos( $w['note'], 'last evaluated 2026-10-03 13:00 UTC' ), 'the watch is ripe for a day after a mail and names what fired and when' );
+ok( $w['ripe'] && 'mailed:break|/notes/a/|2026-10-02' === $w['key'] && false === strpos( $w['note'], 'spike' ) && false !== strpos( $w['note'], 'last evaluated 2026-10-03 13:00 UTC' ), 'the watch is ripe for a day after a mail and names the broken page and when, not the spike mailed beside it' );
+$w = snt_watch_ripe_alerts( array(), $now + 3600, array( 'sent' => array( 'spike_site||2026-10-03' => $now, 'spike|/a/|2026-10-03' => $now ), 'last' => array( 'at' => $now + 3600, 'state' => 'evaluated' ) ) );
+ok( ! $w['ripe'] && str_starts_with( $w['note'], 'only a traffic spike was mailed in the last 24 hours; ' ), 'mailed spikes alone leave it quiet, a page or the whole site: the email and the app already said it' );
 ok( ! snt_watch_ripe_alerts( array(), $now + 2 * 86400 )['ripe'], 'and quiet again after 24 hours' );
 $GLOBALS['opt'][ SNT_ALERTS_SENT_OPT ] = array(); $GLOBALS['mail_ok'] = false;
 $last = snt_alerts_run( $now );

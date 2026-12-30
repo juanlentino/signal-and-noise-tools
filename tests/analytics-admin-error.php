@@ -18,7 +18,8 @@ function add_filter( $h, $c, $p = 10, $a = 1 ) {}
 function current_user_can( $c ) { return $GLOBALS['__admin']; }
 function human_time_diff( $a, $b = 0 ) { return intdiv( $b - $a, 60 ) . ' mins'; }
 function sn_analytics_last_error( $since = 0 ) { return $GLOBALS['__err']; }
-function wp_admin_notice( $body, $args ) { echo '<div class="notice">' . $body . '</div>'; }
+function wp_admin_notice( $body, $args ) { echo '<div class="notice notice-' . $args['type'] . '">' . $body . '</div>'; }
+function sn_analytics_days_not_read_line( $now = null, $why = true ) { return ( $GLOBALS['__days'] ?? '' ) . ( $why ? $GLOBALS['__why'] ?? '' : '' ); }
 function snt_kit_esc( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function snt_kit_notice( $kind, $inner, $d = false ) { return '<os-notice tone="' . $kind . '">' . $inner . '</os-notice>'; }
 
@@ -46,6 +47,27 @@ ok( false === strpos( $c . $n, 'SECRETACCT' ) && false === strpos( $c . $n, 'fro
 
 $GLOBALS['__err'] = array( 'code' => 0, 'message' => 'timed out', 'url' => '', 'when' => 0 );
 ok( 'Network error, when it was recorded is not known.' === snt_analytics_render_error_data()['detail'], 'no HTTP code and no time: "Network error" and the unknown age, in words' );
+
+// The days that were not read outlive the five minutes of the error.
+$GLOBALS['__err']  = null;
+$GLOBALS['__days'] = 'Page views were not read in full for 2026-12-26 & after.';
+ok( '<div class="notice notice-warning">Page views were not read in full for 2026-12-26 &amp; after.</div>' === $classic(), 'classic: the days that were not read, as a warning, with no error stored' );
+ok( '<os-notice tone="warning">Page views were not read in full for 2026-12-26 &amp; after.</os-notice>' === $native(), 'native: the same sentence' );
+$GLOBALS['__err'] = array( 'code' => 422, 'message' => '', 'url' => '', 'when' => time() );
+ok( 2 === substr_count( $classic(), '<div class="notice' ) && 2 === substr_count( $native(), '<os-notice' ), 'with an error stored too, both notices on both twins' );
+
+// One outage, one reason: the error notice gives it while it stands, the days line after that.
+$GLOBALS['__days'] = 'Page views were not read in full for 2026-12-26.';
+$GLOBALS['__why']  = ' Last try: 2026-12-29 09:58, the page-view totals were not read: HTTP 503, service unavailable.';
+$GLOBALS['__err']  = array( 'code' => 503, 'message' => 'service unavailable', 'url' => '', 'when' => time() - 120 );
+foreach ( array( 'classic' => $classic, 'native' => $native ) as $twin => $paint ) {
+	$out = $paint();
+	ok( false !== strpos( $out, 'for 2026-12-26.' ) && 1 === substr_count( $out, 'HTTP 503' ) && 1 === substr_count( $out, 'service unavailable' ), "$twin: both notices, and the code and the message once" );
+}
+$GLOBALS['__err'] = null;
+foreach ( array( 'classic' => $classic, 'native' => $native ) as $twin => $paint ) {
+	ok( false !== strpos( $paint(), 'HTTP 503, service unavailable.' ), "$twin: once the error has aged out, the days line gives the reason" );
+}
 
 $GLOBALS['__admin'] = false;
 ok( '' === $classic() && '' === $native(), 'a viewer who cannot manage options sees neither twin' );

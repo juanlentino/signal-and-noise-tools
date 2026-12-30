@@ -53,8 +53,8 @@ function sn_analytics_live_pages_canon( $path ) {
  * dropped, top five by readers.
  *
  * @param array    $rows    AE rows { path, readers }.
- * @param callable $resolve path => array{0:string label,1:string url}|null.
- * @return array<int,array{label:string,url:string,readers:int}>
+ * @param callable $resolve path => array{0:string label,1:string url,2?:string language, when it is not English}|null.
+ * @return array<int,array{label:string,url:string,readers:int,lang?:string}>
  */
 function sn_analytics_live_pages_from_rows( array $rows, callable $resolve ) {
 	$by = array();
@@ -81,7 +81,7 @@ function sn_analytics_live_pages_from_rows( array $rows, callable $resolve ) {
 		if ( isset( $out[ $url ] ) ) {
 			$out[ $url ]['readers'] += (int) $readers;
 		} else {
-			$out[ $url ] = array( 'label' => (string) $hit[0], 'url' => $url, 'readers' => (int) $readers );
+			$out[ $url ] = array( 'label' => (string) $hit[0], 'url' => $url, 'readers' => (int) $readers ) + ( isset( $hit[2] ) ? array( 'lang' => (string) $hit[2] ) : array() );
 		}
 	}
 	$out = array_values( $out );
@@ -93,7 +93,7 @@ function sn_analytics_live_pages_from_rows( array $rows, callable $resolve ) {
  * The site's resolver: Home, or a published page or note with no password.
  *
  * @param string $path Canonical path.
- * @return array{0:string,1:string}|null
+ * @return array{0:string,1:string,2?:string}|null The title, the address, and 'es' for a page in Spanish.
  */
 function sn_analytics_live_pages_resolve( $path ) {
 	if ( '/' === $path ) {
@@ -117,7 +117,11 @@ function sn_analytics_live_pages_resolve( $path ) {
 		return null;
 	}
 	$title = html_entity_decode( (string) get_the_title( $id ), ENT_QUOTES, 'UTF-8' );
-	return '' === $title ? null : array( $title, (string) get_permalink( $id ) );
+	if ( '' === $title ) {
+		return null;
+	}
+	$es = function_exists( 'sn_lang_is_spanish_post' ) && sn_lang_is_spanish_post( $id );
+	return array_merge( array( $title, (string) get_permalink( $id ) ), $es ? array( 'es' ) : array() );
 }
 
 /**

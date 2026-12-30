@@ -179,7 +179,8 @@ sn_admin_render_agent_tools_section();
 $html_tools = ob_get_clean();
 $html = $html_connect . $html_doors . $html_tools;
 ok( 0 === substr_count( $html_connect, '<form' ) && 0 === substr_count( $html_connect, '<select' ) && 0 === substr_count( $html_connect, 'name="action"' ) && 0 === substr_count( $html_tools, '<form' ), '2026-11: MCP Clients is read-only again: no form, no select, no action; neither has Agent tools' );
-ok( 3 === substr_count( $html_doors, '<form' ) && 1 === substr_count( $html_connect, 'tab=settings&sub=ai">Settings › AI</a>' ), '2026-11: the three forms paint in the Settings > AI doors box, and MCP Clients links to it once' );
+ok( 3 === substr_count( $html_doors, '<form' ) && 2 === substr_count( $html_connect, 'tab=settings&sub=ai">Settings › AI</a>' ), '2026-11: the three forms paint in the Settings > AI doors box, and MCP Clients links to it from the line that says so and from the connect step' );
+ok( 1 === preg_match( '#<ol><li>Create an .*?</li><li>Select it for the read door, or bind it to the write door\. .*?</li><li>Use the read door’s address#s', $html_connect ), 'the connect steps: create the password, select it for a door, then use that door\'s address' );
 ok( false === strpos( $html_connect, 'read-only tools exposed' ) && false !== strpos( $html_tools, 'read-only tools exposed' ), '15.6.0: the read door\'s inventory paints on Agent tools, not on MCP Clients' );
 ok( false !== strpos( $html_connect, 'claude_desktop_config.json' ) && false === strpos( $html_tools, 'claude_desktop_config.json' ), '15.6.0: how to connect stays on MCP Clients' );
 ok( false !== strpos( $html_tools, 'On the page' ) && false !== strpos( $html_tools, 'Through MCP' ) && false !== strpos( $html_tools, 'Through Copilot' ) && false !== strpos( $html_tools, 'copilot-usage-stub' ), 'Agent tools: three doors in order, Copilot rendered through its own renderer' );
@@ -425,7 +426,7 @@ ok( false !== strpos( $bound_html, 'selected="selected"' ), 'bound state: the ma
 ok( false !== strpos( $bound_html, 'Rotate this Application Password' ), 'bound state: carries the rotation reminder' );
 ok( false === strpos( $bound_html, '<option value="">' ), 'bound state: the select lists the credentials only, no empty option to unbind by accident' );
 // Live check on #2022: Unbind sits in Save's row, still its own form (the form attribute), posting only the empty credential and sn_mcp_rw_unbind.
-ok( 1 === preg_match( '#<div class="sn-fieldset-actions"><button type="submit" class="button button-primary">Save write-door credential</button> <button type="submit" form="sn-mcp-rw-unbind" class="button button-link-delete" data-snt-confirm="Unbind the write-door credential\? Every write-door call is denied until you bind one again\." data-snt-confirm-danger="1">Unbind</button></div></form><form id="sn-mcp-rw-unbind" method="post" action="[^"]+" hidden><input[^>]*name="_wpnonce"[^>]*><input type="hidden" name="action" value="sn_bind_mcp_rw_credential"><input type="hidden" name="sn_mcp_rw_uuid" value=""><input type="hidden" name="sn_mcp_rw_unbind" value="1"></form>#', $bound_html ), 'bound state: Unbind sits in Save\'s row as its own confirmed submit, the form it submits holding only the empty credential and sn_mcp_rw_unbind' );
+ok( 1 === preg_match( '#<div class="sn-fieldset-actions"><button type="submit" class="button button-primary">Save write-door credential</button> <button type="submit" form="sn-mcp-rw-unbind" class="button button-link-delete" data-snt-confirm="Unbind the write-door credential\? Every write-door call is denied until you bind one again, and the REST API no longer accepts that Application Password\." data-snt-confirm-danger="1">Unbind</button></div></form><form id="sn-mcp-rw-unbind" method="post" action="[^"]+" hidden><input[^>]*name="_wpnonce"[^>]*><input type="hidden" name="action" value="sn_bind_mcp_rw_credential"><input type="hidden" name="sn_mcp_rw_uuid" value=""><input type="hidden" name="sn_mcp_rw_unbind" value="1"></form>#', $bound_html ), 'bound state: Unbind sits in Save\'s row as its own confirmed submit, the form it submits holding only the empty credential and sn_mcp_rw_unbind' );
 
 // ── Bound but NEVER used (last_used null): "Never used yet", no crash ──
 ok( sn_mcp_set_rw_bound_uuid( $uuid_b ), 'sanity: binding the second (never-used) fixture UUID succeeds' );
@@ -476,7 +477,7 @@ ok( 3 === substr_count( $html, 'name="action"' ), 'MIRROR RULE: every form decla
 ok( 1 === substr_count( $html, 'value="sn_bind_mcp_rw_credential"' ), 'MIRROR RULE: exactly one form carries the credential-bind action' );
 ok( 1 === substr_count( $html, 'value="sn_bind_mcp_read_credential"' ), 'MIRROR RULE: exactly one form carries the read-door bind action (2026-10-26)' );
 ok( 1 === substr_count( $html, 'value="sn_remote_toggle"' ), 'MIRROR RULE: exactly one form carries the remote_toggle action' );
-ok( 2 === substr_count( $html, '<select' ), 'MIRROR RULE: exactly TWO <select>s on the whole leaf (one per binding)' );
+ok( 1 === substr_count( $html, '<select' ), 'MIRROR RULE: exactly ONE <select> on the whole leaf (the write door\'s; the read door has a checkbox per password)' );
 ok( 3 === substr_count( $html, '<button' ), 'MIRROR RULE: exactly THREE <button>s on the whole leaf (one submit per form)' );
 ok( false === strpos( $html, '<textarea' ), 'MIRROR RULE: still no <textarea> anywhere in the leaf' );
 
@@ -548,6 +549,10 @@ function sn_test_render_status_cards( $state ) {
 	ob_start();
 	sn_admin_glance_grid( sn_admin_mcp_status_cards( $state ) );
 	return ob_get_clean();
+}
+foreach ( array( 0 => true, 1 => false ) as $selected => $says ) {
+	$read = sn_admin_mcp_status_cards( array_merge( $base_state, array( 'read_selected' => $selected ) ) )[0];
+	ok( $says === ( 'warn' === $read['pill']['kind'] ) && $says === ( false !== strpos( $read['meta_html'], 'No Application Password selected: every one is refused.' ) ) && '38 tools' === $read['value'] && false !== strpos( $read['meta_html'], '/mcp</code>' ), "the read card with $selected selected: " . ( $says ? 'says every Application Password is refused' : 'reads as an open door' ) );
 }
 $killed = sn_test_render_status_cards( array_merge( $base_state, array( 'rw_state' => 'constant_killed' ) ) );
 ok( false !== strpos( $killed, 'SN_MCP_RW_DISABLED' ), 'M3: the constant-killed card NAMES the constant' );
@@ -640,7 +645,7 @@ ok( is_int( $claude_fold_at ) && is_int( $oauth_at ) && is_int( $claude_fold_end
 	&& $claude_fold_at < $oauth_at && $oauth_at < $claude_fold_end,
 	'M4: the OAuth warning is inside the same fold' );
 ok( 3 === substr_count( $html, '<form' ), 'M4 MIRROR RULE: still exactly THREE <form>s on the leaf' );
-ok( 2 === substr_count( $html, '<select' ), 'M4 MIRROR RULE: still exactly TWO <select>s on the leaf' );
+ok( 1 === substr_count( $html, '<select' ), 'M4 MIRROR RULE: still exactly ONE <select> on the leaf' );
 ok( 3 === substr_count( $html, '<button' ), 'M4 MIRROR RULE: still exactly THREE <button>s on the leaf' );
 ok( 1 === substr_count( $html, '<pre>' ), 'M4 MIRROR RULE: still exactly ONE <pre> on the leaf' );
 ok( false === strpos( $html, '<textarea' ), 'M4 MIRROR RULE: still no <textarea> on the leaf' );

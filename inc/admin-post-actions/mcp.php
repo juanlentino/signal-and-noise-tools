@@ -51,7 +51,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * treated as absent, not cast.
  *
  * @param array $post Raw $_POST.
- * @return string Flash code: 'mcp_rw_bound' | 'mcp_rw_unbound' | 'mcp_rw_bind_invalid'.
+ * @return string Flash code. mcp_rw_replaced and mcp_rw_removed name a password that left the door; mcp_bind_failed, a write that did not take.
  */
 function sn_handle_bind_mcp_rw_credential( $post ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
@@ -69,17 +69,37 @@ function sn_handle_bind_mcp_rw_credential( $post ) {
 		if ( empty( $post['sn_mcp_rw_unbind'] ) && '' !== sn_mcp_rw_bound_uuid() ) {
 			return 'mcp_rw_bind_choose';
 		}
-		return ( sn_mcp_set_rw_bound_uuid( '' ) || '' === sn_mcp_rw_bound_uuid() ) ? 'mcp_rw_unbound' : 'mcp_rw_bind_invalid';
+		return sn_mcp_bind_answer( 'rw', sn_mcp_door_passwords( 'rw' ), sn_mcp_set_rw_bound_uuid( '' ) );
 	}
 
 	if ( ! sn_mcp_app_password_owned( $uuid ) ) {
 		return 'mcp_rw_bind_invalid'; // never bind a UUID this user doesn't hold.
 	}
-	if ( function_exists( 'sn_mcp_read_bound_uuid' ) && hash_equals( strtolower( sn_mcp_read_bound_uuid() ), strtolower( $uuid ) ) ) {
+	if ( in_array( strtolower( $uuid ), sn_mcp_door_passwords( 'read' ), true ) ) {
 		return 'mcp_rw_bind_same_as_read';
 	}
 
-	return ( sn_mcp_set_rw_bound_uuid( $uuid ) || strtolower( $uuid ) === sn_mcp_rw_bound_uuid() ) ? 'mcp_rw_bound' : 'mcp_rw_bind_invalid';
+	return sn_mcp_bind_answer( 'rw', sn_mcp_door_passwords( 'rw' ), sn_mcp_set_rw_bound_uuid( $uuid ) );
+}
+
+/**
+ * What a binding form answers once its setter ran, for either door.
+ *
+ * @param string   $door   read or rw.
+ * @param string[] $before The door's passwords before the setter ran.
+ * @param bool     $stored The setter's answer.
+ * @return string Flash code.
+ */
+function sn_mcp_bind_answer( $door, array $before, $stored ) {
+	if ( ! $stored ) {
+		return 'mcp_bind_failed';
+	}
+	$now  = sn_mcp_door_passwords( $door );
+	$left = array() !== array_diff( $before, $now );
+	if ( array() === $now ) {
+		return $left ? "mcp_{$door}_removed" : "mcp_{$door}_unbound";
+	}
+	return $left ? "mcp_{$door}_replaced" : "mcp_{$door}_bound";
 }
 
 /**
@@ -101,11 +121,12 @@ function sn_mcp_app_password_owned( $uuid ) {
 }
 
 /**
- * Bind (or unbind) the read door's optional credential (2026-10-26 audit, N0's
- * read half; inc/mcp/mcp-read-binding.php). Same contract as the write door's
- * handler above: the ownership check, Unbind as its own confirmed button, and
- * one difference: a password already bound to the write door is refused by
- * name, since each door's scope refuses the other door's routes.
+ * Save the Application Passwords selected for the read door
+ * (inc/mcp/mcp-read-binding.php). One checkbox each, `sn_mcp_read_uuids[<uuid>]`;
+ * the window sends an unticked box as an empty value, the classic form leaves
+ * it out. Same contract as the write door's handler above: the ownership check,
+ * clearing the door as its own confirmed button, and a password of the other
+ * door refused by name.
  *
  * @param array $post Raw $_POST.
  * @return string Flash code.
@@ -114,22 +135,25 @@ function sn_handle_bind_mcp_read_credential( $post ) {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return 'mcp_read_bind_invalid';
 	}
-	$raw  = isset( $post['sn_mcp_read_uuid'] ) && is_string( $post['sn_mcp_read_uuid'] ) ? $post['sn_mcp_read_uuid'] : '';
-	$uuid = trim( sanitize_text_field( wp_unslash( $raw ) ) );
-	if ( '' === $uuid ) {
-		if ( empty( $post['sn_mcp_read_unbind'] ) && '' !== sn_mcp_read_bound_uuid() ) {
-			return 'mcp_read_bind_choose';
+	$before = sn_mcp_door_passwords( 'read' );
+	if ( ! empty( $post['sn_mcp_read_unbind'] ) ) {
+		return sn_mcp_bind_answer( 'read', $before, sn_mcp_set_read_bound_uuids( array() ) );
+	}
+	$boxes  = isset( $post['sn_mcp_read_uuids'] ) && is_array( $post['sn_mcp_read_uuids'] ) ? $post['sn_mcp_read_uuids'] : array();
+	$ticked = array_map( static fn( $uuid ) => strtolower( sanitize_text_field( (string) $uuid ) ), array_keys( array_filter( $boxes ) ) );
+	if ( array() === $ticked ) {
+		return array() === $before ? 'mcp_read_unbound' : 'mcp_read_bind_choose';
+	}
+	foreach ( $ticked as $uuid ) {
+		if ( in_array( $uuid, sn_mcp_door_passwords( 'rw' ), true ) ) {
+			return 'mcp_read_bind_same_as_write';
 		}
-		// update_option() answers false for an unchanged value: already clear is cleared.
-		return ( sn_mcp_set_read_bound_uuid( '' ) || '' === sn_mcp_read_bound_uuid() ) ? 'mcp_read_unbound' : 'mcp_read_bind_invalid';
+		// One already selected may be another administrator's: keeping it is not adding it.
+		if ( ! in_array( $uuid, $before, true ) && ! sn_mcp_app_password_owned( $uuid ) ) {
+			return 'mcp_read_bind_invalid';
+		}
 	}
-	if ( ! sn_mcp_app_password_owned( $uuid ) ) {
-		return 'mcp_read_bind_invalid';
-	}
-	if ( hash_equals( strtolower( sn_mcp_rw_bound_uuid() ), strtolower( $uuid ) ) ) {
-		return 'mcp_read_bind_same_as_write';
-	}
-	return ( sn_mcp_set_read_bound_uuid( $uuid ) || strtolower( $uuid ) === sn_mcp_read_bound_uuid() ) ? 'mcp_read_bound' : 'mcp_read_bind_invalid';
+	return sn_mcp_bind_answer( 'read', $before, sn_mcp_set_read_bound_uuids( $ticked ) );
 }
 
 /**

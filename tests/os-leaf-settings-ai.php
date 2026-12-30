@@ -39,10 +39,12 @@ foreach ( array( array( 'ai', 'models-budget' ), array( 'ai', 'mcp-connect' ), a
 // ── 2) The pane holds the twelve settings and nothing else, on both twins:
 // the nine that moved here, the two door switches that had no control until
 // 2026-11 (tests/settings-switches-save.php), and each switch's sn_door.
-$nine = array( 'sn_door', 'sn_mcp_read_uuid', 'sn_mcp_rw_uuid', 'sn_read_door_enabled', 'sn_remote_enabled', 'sn_rw_door_enabled', 'snt_scheduled_reads_enabled', 'theme_ai_alt_model', 'theme_ai_model', 'theme_ai_monthly_budget', 'theme_jev_credit', 'theme_jev_cycle_day' );
+$nine = array( 'sn_door', 'sn_mcp_read_uuids', 'sn_mcp_rw_uuid', 'sn_read_door_enabled', 'sn_remote_enabled', 'sn_rw_door_enabled', 'snt_scheduled_reads_enabled', 'theme_ai_alt_model', 'theme_ai_model', 'theme_ai_monthly_budget', 'theme_jev_credit', 'theme_jev_cycle_day' );
+// The read door has one box per Application Password, sn_mcp_read_uuids[<uuid>]: one setting.
+$names = static fn( $html ) => array_values( array_unique( preg_replace( '/\[.*$/', '', snt_leaf_names( $html ) ) ) );
 $five = array( 'ai_settings_save', 'bind_mcp_read_credential', 'bind_mcp_rw_credential', 'mcp_doors_save', 'remote_toggle', 'scheduled_reads_save' );
-ok( '' !== $kit && $nine === snt_leaf_names( $kit ), 'native: exactly the twelve settings: ' . implode( ',', snt_leaf_names( $kit ) ) );
-ok( '' !== $classic && $nine === array_values( array_diff( snt_leaf_names( $classic ), array( 'submit' ) ) ), 'classic: exactly the twelve settings (submit_button()\'s own "submit" aside): ' . implode( ',', snt_leaf_names( $classic ) ) );
+ok( '' !== $kit && $nine === $names( $kit ), 'native: exactly the twelve settings: ' . implode( ',', $names( $kit ) ) );
+ok( '' !== $classic && $nine === array_values( array_diff( $names( $classic ), array( 'submit' ) ) ), 'classic: exactly the twelve settings (submit_button()\'s own "submit" aside): ' . implode( ',', $names( $classic ) ) );
 ok( $five === snt_leaf_actions( $kit ) && $five === snt_leaf_actions( $classic ), 'the seven actions, the same on both twins: ' . implode( ',', snt_leaf_actions( $classic ) ) );
 ok( array() === snt_leaf_classic_markers( $kit ) && false === strpos( $kit, '<os-disclosure' ), 'native: no wp-admin markup, and no fold: a setting on a settings pane is open' );
 ok( 1 === preg_match( '#^<div class="sn-2up"><form [^>]*class="sn-ai-settings-form">.*<h2 class="sn-fieldset-h">Models and budget</h2>.*</form><div class="sn-fieldset"><h2 class="sn-fieldset-h">MCP doors</h2>.*</div><form [^>]*class="sn-fieldset">.*<h2 class="sn-fieldset-h">Scheduled reads</h2>.*</form></div>$#s', $classic ), 'classic: three headed boxes in .sn-2up: Models and budget, MCP doors, Scheduled reads' );
@@ -151,7 +153,7 @@ foreach ( array( 'read_label', 'read_hint', 'rw_label', 'rw_hint' ) as $key ) {
 $box = static function ( $h ) use ( $k ) { $a = strpos( $k, '<os-section heading="' . $h . '"' ); return false === $a ? '' : substr( $k, $a, strpos( $k, '</os-section>', $a ) - $a ); };
 ok( false !== strpos( $box( 'Read door' ), 'sn_read_door_enabled' ) && strpos( $box( 'Read door' ), 'sn_read_door_enabled' ) < (int) strpos( $box( 'Read door' ), 'bind_mcp_read_credential' ) && false === strpos( $box( 'Read door' ), 'sn_rw_door_enabled' ), 'native: the read switch is first in the Read door box, and only there' );
 ok( false !== strpos( $box( 'Write door' ), 'sn_rw_door_enabled' ) && strpos( $box( 'Write door' ), 'sn_rw_door_enabled' ) < (int) strpos( $box( 'Write door' ), 'bind_mcp_rw_credential' ) && false === strpos( $box( 'Write door' ), 'sn_read_door_enabled' ), 'native: the write switch is first in the Write door box, and only there' );
-ok( strpos( $c, 'Read door</p>' ) < strpos( $c, 'sn_read_door_enabled' ) && strpos( $c, 'sn_read_door_enabled' ) < strpos( $c, 'Bind the read-door credential' ) && strpos( $c, 'Write door</p>' ) < strpos( $c, 'sn_rw_door_enabled' ) && strpos( $c, 'sn_rw_door_enabled' ) < strpos( $c, 'Bind the write-door credential' ), 'classic: each switch heads its door, before its credential' );
+ok( strpos( $c, 'Read door</p>' ) < strpos( $c, 'sn_read_door_enabled' ) && strpos( $c, 'sn_read_door_enabled' ) < strpos( $c, 'Read-door Application Passwords' ) && strpos( $c, 'Write door</p>' ) < strpos( $c, 'sn_rw_door_enabled' ) && strpos( $c, 'sn_rw_door_enabled' ) < strpos( $c, 'Bind the write-door credential' ), 'classic: each switch heads its door, before its credential' );
 // Locked last: the constant stays defined.
 define( 'SN_MCP_RW_DISABLED', true );
 $c = ai_classic(); $k = ai_kit();

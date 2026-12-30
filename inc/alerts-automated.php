@@ -10,8 +10,9 @@
  * inferred.
  *
  * The one Analytics Engine read the alerts make, asked only for a path that
- * fired a spike, so a quiet hour reads nothing. A failed read is null and the
- * mail says it could not be read, never 0.
+ * fired a spike, so a quiet hour reads nothing. A run reads the busiest few
+ * within a time budget; a spike it left out is false. A failed read is null
+ * and the mail says it could not be read, never 0.
  *
  * @package SignalNoiseTools
  */
@@ -21,6 +22,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/analytics-vid.php'; // SN_AE_VID: the visitor-day hash, the first 16 characters of index1.
+
+/** Spikes read per hourly run, the ones with the most views: the mail waits for these answers. */
+const SNT_ALERTS_AUTOMATED_MAX = 5;
+
+/** Seconds after which a run starts no further read. */
+const SNT_ALERTS_AUTOMATED_BUDGET = 10;
 
 /**
  * One UTC day's signal-bearing rows for one path: the shape
@@ -57,19 +64,29 @@ function snt_alerts_automated_sql( $path, $day, $source = '', $range = '' ) {
 
 /**
  * Each path spike gains `automated`: {day, visitor_days, likely} for the UTC
- * day of $now, or null when the read failed. The site-wide spike and every
- * other alert are left as they are.
+ * day of $now, null when the read failed, or false when the run did not read
+ * it (past SNT_ALERTS_AUTOMATED_MAX or the time budget). The site-wide spike
+ * and every other alert are left as they are.
  *
  * @param array<int,array<string,mixed>> $alerts From snt_alerts_evaluate().
  * @param int                            $now    Unix time.
+ * @param callable|null                  $clock  Seconds, for the budget; null reads microtime().
  * @return array<int,array<string,mixed>>
  */
-function snt_alerts_automated_attach( array $alerts, $now ) {
-	$day = gmdate( 'Y-m-d', (int) $now );
-	foreach ( $alerts as $i => $a ) {
-		if ( 'spike' !== ( $a['kind'] ?? '' ) ) {
+function snt_alerts_automated_attach( array $alerts, $now, $clock = null ) {
+	$day    = gmdate( 'Y-m-d', (int) $now );
+	$clock  = $clock ?? static fn() => microtime( true );
+	$start  = $clock();
+	$spikes = array_filter( $alerts, static fn( $a ) => 'spike' === ( $a['kind'] ?? '' ) );
+	uasort( $spikes, static fn( $a, $b ) => (int) $b['value'] <=> (int) $a['value'] );
+	$left = SNT_ALERTS_AUTOMATED_MAX;
+	foreach ( $spikes as $i => $a ) {
+		if ( $left < 1 || $clock() - $start >= SNT_ALERTS_AUTOMATED_BUDGET ) {
+			$left                      = 0;
+			$alerts[ $i ]['automated'] = false;
 			continue;
 		}
+		--$left;
 		$sets = sn_analytics_stitched_rows( static fn( $s, $r ) => snt_alerts_automated_sql( (string) $a['path'], $day, $s, $r ), $day, gmdate( 'Y-m-d H:i:s', (int) $now ) );
 		$scored = null === $sets ? null : ( sn_bot_signals_by_day( array_merge( ...$sets ) )[ $day ] ?? array( 'visitor_days' => 0, 'likely_automated' => 0 ) );
 		$alerts[ $i ]['automated'] = null === $scored ? null : array( 'day' => $day, 'visitor_days' => (int) $scored['visitor_days'], 'likely' => (int) $scored['likely_automated'] );
@@ -88,6 +105,9 @@ function snt_alerts_automated_line( array $a ) {
 		return '';
 	}
 	$r = $a['automated'];
+	if ( false === $r ) {
+		return sprintf( 'Likely automated: not read. An hourly run reads the %d spikes with the most views, and fewer when the answers are slow.', SNT_ALERTS_AUTOMATED_MAX );
+	}
 	if ( ! is_array( $r ) ) {
 		return 'Likely automated: could not be read just now, which is not the same as none.';
 	}

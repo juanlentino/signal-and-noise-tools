@@ -15,9 +15,10 @@
  * live wrapper (via the get_option()/rest_get_authenticated_app_password()
  * stubs) — this is the "injectable predicate" contract the spec pins.
  *
- * The read door (/mcp) never calls anything in this file — sn_mcp_permission()
- * in mcp-endpoint.php is untouched. That asymmetry (R1's "optional mutual
- * exclusion" is declined) is deliberate: only the rw door is restrictive.
+ * The read door (/mcp) has its own guard (mcp-read-guard.php) and its own
+ * selected Application Passwords (mcp-read-binding.php); its permission check
+ * calls nothing in this file. The scope filter of both doors
+ * (mcp-rw-credential-scope.php) reads the bound and the signed-in UUID here.
  *
  * @package SignalNoiseTools
  * @since 9.51.0
@@ -27,8 +28,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SN_MCP_RW_BOUND_UUID_OPTION = 'sn_mcp_rw_app_password_uuid';
-const SN_MCP_RW_ENABLED_OPTION    = 'sn_mcp_rw_enabled';
+require_once __DIR__ . '/mcp-door-passwords.php'; // Each door's selection and the retired list, shared with the read door's setter.
+
+const SN_MCP_RW_ENABLED_OPTION = 'sn_mcp_rw_enabled';
 
 /**
  * R2 kill-switch PURE predicate: is the rw door disabled? The wp-config
@@ -129,25 +131,24 @@ function sn_mcp_rw_credential_decision( $bound_uuid, $authenticated_uuid, $has_a
 }
 
 /**
- * Live: the rw-bound application-password UUID, or '' if never configured.
+ * Live: the rw-bound application-password UUID, lowercased, or '' if never configured.
  *
  * @return string
  */
 function sn_mcp_rw_bound_uuid() {
-	$uuid = get_option( SN_MCP_RW_BOUND_UUID_OPTION, '' );
-	return is_string( $uuid ) ? $uuid : '';
+	return sn_mcp_door_passwords( 'rw' )[0] ?? '';
 }
 
 /**
  * Live: the application-password UUID that authenticated the CURRENT request,
- * or '' if this request didn't authenticate via an application password (e.g.
- * cookie+nonce).
+ * lowercased, or '' if this request didn't authenticate via an application
+ * password (e.g. cookie+nonce).
  *
  * @return string
  */
 function sn_mcp_rw_authenticated_app_password_uuid() {
 	$uuid = rest_get_authenticated_app_password();
-	return is_string( $uuid ) ? $uuid : '';
+	return is_string( $uuid ) ? strtolower( $uuid ) : '';
 }
 
 /**
@@ -189,7 +190,8 @@ function sn_mcp_rw_uuid_shape_valid( $uuid ) {
  * having never called this at all, though both read back as '' via
  * sn_mcp_rw_bound_uuid()). A non-empty value that isn't a well-formed UUID is
  * rejected outright (returns false, option untouched) rather than stored and
- * trusted downstream.
+ * trusted downstream. The password that leaves the door is retired
+ * (inc/mcp/mcp-door-passwords.php).
  *
  * Note on update_option()'s slash asymmetry (project memory: update_option()
  * does NOT unslash): this setter stores a value that has already passed the
@@ -201,24 +203,24 @@ function sn_mcp_rw_uuid_shape_valid( $uuid ) {
  * belt-and-braces, even though this validator makes it moot for THIS option.
  *
  * @param string $uuid
- * @return bool True on a successful set (including an explicit clear); false
- *              when a non-empty value fails shape validation.
+ * @return bool True when the door now holds this value (including an explicit
+ *              clear); false when the value is refused or a write did not take.
  */
 function sn_mcp_set_rw_bound_uuid( $uuid ) {
 	$uuid = trim( (string) $uuid );
 	if ( '' === $uuid ) {
-		return update_option( SN_MCP_RW_BOUND_UUID_OPTION, '' );
+		return sn_mcp_store_door_passwords( 'rw', array() );
 	}
 	if ( ! sn_mcp_rw_uuid_shape_valid( $uuid ) ) {
 		return false;
 	}
 	// 2026-10-26: never the read door's bound password. Each door's scope
 	// refuses the other door's routes, so one password on both would be refused
-	// on both. Read by option name: the door guards do not import each other.
-	if ( hash_equals( strtolower( (string) get_option( 'sn_mcp_read_app_password_uuid', '' ) ), strtolower( $uuid ) ) ) {
+	// on both.
+	if ( in_array( strtolower( $uuid ), sn_mcp_door_passwords( 'read' ), true ) ) {
 		return false;
 	}
-	return update_option( SN_MCP_RW_BOUND_UUID_OPTION, strtolower( $uuid ) );
+	return sn_mcp_store_door_passwords( 'rw', array( strtolower( $uuid ) ) );
 }
 
 /**

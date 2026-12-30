@@ -5,10 +5,10 @@
  * Successful sign-ins and account, app-password and site changes are rows in
  * `sn_audit_events_v1`: { login_success: [...], changes: [...] }. WordPress
  * does not load it with every request; it is read when a row is added, shown,
- * exported, erased or pruned. The day counters are an option of their own
- * (`sn_audit_log_v1`, inc/audit-log.php).
+ * exported, erased or pruned. The day counts are rows of their own
+ * (inc/audit-log-counts.php).
  *
- * Earlier versions kept the rows beside the counters. Rows found there that are
+ * Earlier versions kept the rows beside the counters (`sn_audit_log_v1`). Rows found there that are
  * newer than the last one here are read too, and the next write moves them: the
  * rows are stored and confirmed here before the old lists are emptied. So no row
  * is shown twice: on the first run after an update, when a move is cut short or

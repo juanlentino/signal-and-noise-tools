@@ -112,12 +112,18 @@ function sn_jev_ask( $state, array $questions, $feature = 'other' ) {
 		if ( $meter ) {
 			$meter( $feature, 0, 0, false, true );
 		}
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'Jev did not answer: ' . $r->get_error_message() ); // the job that asked is stored as failed.
+		}
 		return $no( is_array( $data ) ? (int) ( $data['status'] ?? 0 ) : 0, $r->get_error_message() );
 	}
 	$parsed = is_object( $r ) && method_exists( $r, 'to_array' ) ? sn_jev_parse( $r->to_array() ) : null;
 	if ( null === $parsed ) {
 		if ( $meter ) {
 			$meter( $feature, 0, 0, false, true );
+		}
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'Jev did not answer: the reply could not be read' );
 		}
 		return $no( 200, 'unparsed' );
 	}

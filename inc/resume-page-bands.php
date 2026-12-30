@@ -11,11 +11,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** The headed bands, in page order (each h2's anchor slug). */
-const SN_RESUME_LANE_BANDS = array( 'built', 'experience', 'credentials', 'publications', 'skills' );
-
 /**
- * The headed bands a résumé document fills, in page order. PURE.
+ * The headed bands a résumé document fills (each h2's anchor slug), in the
+ * order of its Sections, as in the PDF. Education and affiliations are one band,
+ * credentials, where the first of the two is listed. PURE.
  *
  * @param array $doc The résumé's document (sn_resume_lane_doc()).
  * @return string[]
@@ -28,7 +27,8 @@ function sn_resume_lane_band_keys( $doc ) {
 		'publications' => ! empty( $doc['publications'] ),
 		'skills'       => ! empty( $doc['skills'] ),
 	);
-	return array_keys( array_filter( $has ) );
+	$keys = array_map( static fn( $s ) => in_array( $s, array( 'education', 'affiliations' ), true ) ? 'credentials' : $s, $doc['sections'] );
+	return array_values( array_filter( array_unique( $keys ), static fn( $key ) => ! empty( $has[ $key ] ) ) );
 }
 
 /**

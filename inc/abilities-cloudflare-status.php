@@ -30,6 +30,24 @@ function snt_ability_cloudflare_status_posture( array $posture ) {
 }
 
 /**
+ * The days of the 5xx window on which each edge reading was not read, in the
+ * words Traffic & edge uses.
+ *
+ * @param array<string,mixed>|null $errors The errors_5xx reading, for its window.
+ * @return array<string,string>|null Reading => sentence, '' when every day was read; null without the rollup.
+ */
+function snt_ability_cloudflare_status_not_read( $errors ) {
+	if ( ! is_array( $errors ) || ! function_exists( 'sn_edge_not_read' ) ) {
+		return null;
+	}
+	$out = array();
+	foreach ( array( 'totals', 'threats', 'locations', 'doors', 'errors' ) as $reading ) {
+		$out[ $reading ] = sn_edge_not_read( $reading, (string) $errors['from'], (string) $errors['to'] );
+	}
+	return $out;
+}
+
+/**
  * @param mixed $input Unused.
  * @return array<string,mixed>
  */
@@ -37,9 +55,10 @@ function snt_ability_cloudflare_status( $input = null ) {
 	unset( $input );
 	// 17.8.1 (#1002): the edge rollup's 5xx rows, independent of the monitor record.
 	$errors = function_exists( 'sn_edge_errors_reading' ) ? snt_edge_errors_for_agents( sn_edge_errors_reading( 7 ) ) : null;
+	$unread = snt_ability_cloudflare_status_not_read( $errors );
 	$record = sn_cf_monitor_read();
 	if ( ! is_array( $record ) ) {
-		return array( 'state' => 'never_run', 'fetched_at' => null, 'configured' => null, 'token' => null, 'zone' => null, 'firewall' => null, 'workers' => null, 'posture' => null, 'errors_5xx' => $errors );
+		return array( 'state' => 'never_run', 'fetched_at' => null, 'configured' => null, 'token' => null, 'zone' => null, 'firewall' => null, 'workers' => null, 'posture' => null, 'errors_5xx' => $errors, 'not_read' => $unread );
 	}
 	// 15.4.0: the posture record rides along; null when it has never been read.
 	$posture = function_exists( 'sn_cf_posture_read' ) ? sn_cf_posture_read() : null;
@@ -53,6 +72,7 @@ function snt_ability_cloudflare_status( $input = null ) {
 		'workers'    => $record['workers'] ?? null,
 		'posture'    => is_array( $posture ) ? snt_ability_cloudflare_status_posture( $posture ) : null,
 		'errors_5xx' => $errors,
+		'not_read'   => $unread,
 	);
 }
 
@@ -77,6 +97,7 @@ add_action( 'wp_abilities_api_init', function () {
 				'workers'    => array( 'type' => array( 'object', 'null' ), 'description' => 'available, needs_permission, scope, error, scripts[{script, requests, errors, error_share, subrequests, cpu_p50_ms, cpu_p99_ms, status{}}]; null on a record stored before 2026-10-19.' ),
 				'posture'    => array( 'type' => array( 'object', 'null' ), 'description' => 'fetched_at; settings{available,needs_permission,error,values{id:value}}; dnssec{available,needs_permission,error,status}; rules{available,needs_permission,error,rules[{id,description,action,enabled,expression}]}; since 2026-10-18 ratelimit{available,needs_permission,error,count,enabled,action,has_expression}; leaked{available,needs_permission,error,enabled}; each null on a record stored before.' ),
 				'errors_5xx' => array( 'type' => array( 'object', 'null' ), 'description' => 'Since 17.8.1, from the daily edge rollup (not the monitor): the last 7 days of 5xx on the site\'s own hosts (juanlentino.com and www; since 2026-11-08 other hosts on the zone are left out), counted as visitors asked since 2026-11-09 (a Worker\'s own request for a visitor\'s is who asked only), from, to, honest_from (17.9.1: sampled rows before this day were counted twice over; blank when no such day is stored), total, paths[{value,requests}] (which URLs failed) and sources[{value,label,requests}] (who answered: `edge=503 origin=503` is the origin failing, `origin=-` is Cloudflare or a Worker answering by itself). Since the break-alert change, paths_by_day[{day, stored, paths[{path, edge, origin, cache, asker, requests}]}]: each day\'s top five failing paths with who asked (visitor, worker, other, unrecorded); `stored: false, paths: null` is a day recorded before who-asked was stored, not a clean day. Local only: the remote edge-errors twin keeps its week. Since 2026-10-19, probes{total, paths}: 5xx on direct requests to core library files (.php under /wp-includes/ or /wp-admin/includes/) and, since 2026-11-08, any .php under /wp-content/themes/, scanners rather than the site failing, left out of total, paths and each day\'s total. Since 2026-11-06, when{rows[{at, asker, edge, colo, path, requests}], more, query{at, day, error, capped}}: each error\'s minute in UTC and Cloudflare colo, newest first, up to 100; more means older rows exist past that; no IP address is stored. query null means no run has stored an outcome, a non-empty error means that day was not read, and capped means the day reached the limit of 100 groups: an empty rows is none of those, only a read day with no errors. Days before this was stored have no rows. Local only.' ),
+				'not_read'   => array( 'type' => array( 'object', 'null' ), 'description' => 'Which of the last 7 days (the errors_5xx window) Cloudflare did not answer for, per reading of the daily edge rollup: totals, threats, locations, doors, errors. Each is a sentence with the day and the reason, or empty when every day was read. A day named here is a gap, never zero. Days stored before 2026-12-29 have no reason to name, except errors. Null when the edge rollup is not loaded.' ),
 			),
 		),
 		'meta'                => array(

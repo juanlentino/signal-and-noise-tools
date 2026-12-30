@@ -31,7 +31,7 @@ const SNT_NSM_TREND     = 12; // weeks on Home's trend; the figures above keep f
  */
 function snt_nsm_sections() {
 	return array(
-		'notes'      => array( 'label' => __( 'Notes', 'signal-and-noise-tools' ), 'prefixes' => array( '/notes/' ) ),
+		'notes'      => array( 'label' => __( 'Notes', 'signal-and-noise-tools' ), 'prefixes' => array( '/notes/', '/notas/' ) ),
 		'provenance' => array( 'label' => __( 'Provenance', 'signal-and-noise-tools' ), 'prefixes' => array( '/provenance', '/provhub' ) ),
 		'resume'     => array( 'label' => __( 'Resume', 'signal-and-noise-tools' ), 'prefixes' => array( '/resume' ) ),
 		'about'      => array( 'label' => __( 'About', 'signal-and-noise-tools' ), 'prefixes' => array( '/about' ) ),
@@ -64,8 +64,8 @@ function snt_nsm_config() {
 }
 
 /**
- * Is a path core reading? The notes index, its pages, tags and feed are
- * listings, not a note, so they never count.
+ * Is a path core reading? The notes index, in either language, its pages, tags
+ * and feed are listings, not a note, so they never count.
  *
  * @param string   $path     Request path.
  * @param string[] $prefixes Core prefixes.
@@ -73,7 +73,7 @@ function snt_nsm_config() {
  */
 function snt_nsm_is_core( $path, array $prefixes ) {
 	$path = (string) $path;
-	if ( 1 === preg_match( '#^/notes/?$|^/notes/(page|tags|feed)(/|$)#', $path ) ) {
+	if ( 1 === preg_match( '#^/(notes|notas)(/?$|/(page|tags|feed)(/|$))#', $path ) ) {
 		return false;
 	}
 	foreach ( $prefixes as $p ) {

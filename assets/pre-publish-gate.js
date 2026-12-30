@@ -63,6 +63,10 @@
 		return count;
 	}
 
+	// A stored reading that does not parse is said: an empty list would read as "nothing found".
+	var UNREADABLE = __( 'The stored Jev reading of this draft\u2019s argument could not be read. Save the draft again to have Jev read it.', 'signal-noise-tools' );
+	var UNREADABLE_TELLS = __( 'The stored Jev reading of this draft\u2019s paragraphs could not be read. Save the draft again to have Jev read it.', 'signal-noise-tools' );
+
 	// 16.4.0: the collision reading → warning strings. Pure; exported on the
 	// gate's namespace for the test's sake.
 	function collisionWarnings( raw ) {
@@ -74,7 +78,7 @@
 		try {
 			rec = JSON.parse( raw );
 		} catch ( e ) {
-			return out;
+			return [ UNREADABLE ];
 		}
 		if ( ! rec || ! Array.isArray( rec.rows ) ) {
 			return out;
@@ -125,7 +129,7 @@
 		try {
 			rec = JSON.parse( raw );
 		} catch ( e ) {
-			return out;
+			return [ UNREADABLE_TELLS ];
 		}
 		if ( ! rec ) {
 			return out;

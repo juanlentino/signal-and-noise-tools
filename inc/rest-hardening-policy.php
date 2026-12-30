@@ -80,7 +80,7 @@ function snt_rest_hardening_policy() {
 				'/wp/v2/comments',
 				'/batch/v1',
 			),
-			'strip'     => array( 'post', 'page' ),
+			'strip'     => array( 'post', 'page', 'sn_note_es' ),
 			'protected' => array( 'sn-prov/v1', 'signal-noise/v1' ),
 			'headers'   => array(
 				'TDM-Reservation' => SN_TDM_RESERVATION,

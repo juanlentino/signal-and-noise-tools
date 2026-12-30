@@ -37,21 +37,25 @@ function sn_handle_indexnow_regenerate( $post ) {
 
 /**
  * v5.1.0: one-shot backfill — submit the most-recent published posts so
- * IndexNow learns about content that predates enabling. Bounded to 100.
+ * IndexNow learns about content that predates enabling. Bounded to 100, and
+ * to 100 more for the notes in Spanish, of which only the read ones go.
  */
 function sn_handle_indexnow_ping_now( $post ) {
 	if ( ! sn_indexnow_is_enabled() || '' === sn_indexnow_get_key() ) {
 		return 'indexnow_disabled';
 	}
-	$ids = get_posts( array(
-		'post_type'      => array( 'post', 'page' ),
+	$recent = array(
 		'post_status'    => 'publish',
 		'posts_per_page' => 100,
-		'fields'         => 'ids',
 		'no_found_rows'  => true,
-	) );
-	$urls = array_map( 'get_permalink', $ids );
+	);
+	$ids    = get_posts( array( 'post_type' => array( 'post', 'page' ), 'fields' => 'ids' ) + $recent );
+	$es     = array_filter( get_posts( array( 'post_type' => 'sn_note_es' ) + $recent ), 'sn_post_is_indexable' );
+	$urls   = array_map( 'get_permalink', array_merge( $ids, $es ) );
 	$urls[] = home_url( '/notes/' );
+	if ( $es ) {
+		$urls[] = home_url( '/notas/' );
+	}
 	sn_indexnow_enqueue( $urls );
 	return 'indexnow_pinged';
 }

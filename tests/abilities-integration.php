@@ -435,7 +435,8 @@ if ( ! function_exists( 'snt_cron_history_for_hook' ) ) {
 	}
 }
 if ( ! function_exists( 'snt_cron_unschedule_event_impl' ) ) {
-	function snt_cron_unschedule_event_impl( $hook, $args = array() ) {
+	function snt_cron_unschedule_event_impl( $hook, $args = array(), $signature = '' ) {
+		$GLOBALS['__unschedule_called_with'] = array( $hook, $args, $signature );
 		if ( in_array( $hook, array( 'sn_analytics_rollup', 'snt_rss_prune', 'snt_deploy_webhook' ), true ) ) {
 			return new WP_Error( 'sn_owned', 'Refusing to unschedule an SN-owned hook.', array( 'status' => 400 ) );
 		}
@@ -465,9 +466,12 @@ if ( ! function_exists( 'snt_insights_run_scan' ) ) {
 		);
 	}
 }
+if ( ! function_exists( 'snt_insights_last_error' ) ) {
+	function snt_insights_last_error() { return $GLOBALS['__insights_err'] ?? null; }
+}
 if ( ! function_exists( 'snt_insights_last_scan' ) ) {
 	function snt_insights_last_scan() {
-		return array(
+		return ! empty( $GLOBALS['__insights_none'] ) ? null : array(
 			'scanned_at'      => 1900000000,
 			'elapsed_ms'      => 1240,
 			'recommendations' => array(),
@@ -802,7 +806,16 @@ ap_eq( 1, count( $out['recommendations'] ), 'run-insights-scan: 1 recommendation
 
 // get-insights
 $out = wp_get_ability( 'signal-noise/get-insights' )->execute( array() );
-ap_true( is_array( $out ) && isset( $out['scanned_at'] ), 'get-insights: required keys' );
+ap_true( is_array( $out ) && isset( $out['scanned_at'] ) && ! isset( $out['last_error'] ), 'get-insights: required keys' );
+$GLOBALS['__insights_err'] = array( 'code' => 'x', 'message' => 'Out of credit.', 'raw' => 'reply', 'budget' => null, 'at' => 1900000100 );
+$out = wp_get_ability( 'signal-noise/get-insights' )->execute( array() );
+ap_true( isset( $out['scanned_at'] ) && array( 'code' => 'x', 'message' => 'Out of credit.', 'at' => 1900000100 ) === ( $out['last_error'] ?? null ), 'get-insights: a later scan that did not finish is beside the kept one, with its reason and time' );
+$GLOBALS['__insights_none'] = true;
+$out = wp_get_ability( 'signal-noise/get-insights' )->execute( array() );
+ap_true( is_array( $out ) && null === $out['scanned_at'] && array() === $out['recommendations'] && 'Out of credit.' === ( $out['last_error']['message'] ?? '' ), 'get-insights: with no scan kept the reason is still there' );
+$GLOBALS['__insights_err'] = null;
+ap_true( null === wp_get_ability( 'signal-noise/get-insights' )->execute( array() ), 'get-insights: null when nothing is kept and nothing failed' );
+$GLOBALS['__insights_none'] = false;
 
 // ════════════════════════════════════════════════════════════════════
 // Category: read/diagnostics — capability denial (no manage_options)
@@ -893,6 +906,13 @@ $out = wp_get_ability( 'signal-noise/unschedule-cron-event' )->execute( array(
 ) );
 ap_true( is_array( $out ) && isset( $out['success'], $out['cleared'] ), 'unschedule-cron-event: required keys' );
 ap_eq( true, $out['success'], 'unschedule-cron-event: success=true for non-SN hook' );
+
+// unschedule-cron-event, by the signature list-cron-events gives
+wp_get_ability( 'signal-noise/unschedule-cron-event' )->execute( array( 'hook' => 'wp_version_check', 'args_signature' => '40cd750bba9870f18aada2478b24840a' ) );
+ap_eq( array( 'wp_version_check', array(), '40cd750bba9870f18aada2478b24840a' ), $GLOBALS['__unschedule_called_with'], 'unschedule-cron-event: args_signature reaches the impl' );
+
+$out = wp_get_ability( 'signal-noise/unschedule-cron-event' )->execute( array( 'hook' => 'wp_version_check', 'args' => array( 'Read this aloud' ) ) );
+ap_eq( array( array( 'Read this aloud' ), array(), 1 ), array( $GLOBALS['__unschedule_called_with'][1], $out['args'], $out['cleared'] ), 'unschedule-cron-event: the args reach the impl, and the answer shows them as list-cron-events does' );
 
 // unschedule-cron-event — refuses SN-owned hook
 $res = wp_get_ability( 'signal-noise/unschedule-cron-event' )->execute( array(

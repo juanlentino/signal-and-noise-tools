@@ -57,7 +57,7 @@ function snt_cron_health_output_schema() {
 add_action( 'wp_abilities_api_init', function() {
 	wp_register_ability( 'signal-noise/list-cron-events', array(
 		'label'               => 'List Cron Events',
-		'description'         => 'Returns scheduled WP-Cron events with next-run, recurrence, last-fired, args, has_handler flag, and is_sn_owned flag. Pass sn_only=true to filter to the SN-owned hooks (e.g. the RSS subscriber-prune hook). Pass hook (and optionally args_signature, which requires hook) to narrow to a single hook\'s events — this replaces the removed get-cron-event ability; no match returns an empty array, but args_signature without hook is an input error.',
+		'description'         => 'Returns scheduled WP-Cron events with next-run, recurrence, last-fired, args, has_handler flag, and is_sn_owned flag. Pass sn_only=true to filter to the SN-owned hooks (e.g. the RSS subscriber-prune hook). Pass hook (and optionally args_signature, which requires hook) to narrow to a single hook\'s events — this replaces the removed get-cron-event ability; no match returns an empty array, but args_signature without hook is an input error. `args` lists ids, flags, dates and plain names only; when an event carries anything else it is [] and `args_count` says how many args it has, with args_signature naming the event.',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),
@@ -94,6 +94,7 @@ add_action( 'wp_abilities_api_init', function() {
 					'schedule'       => array( 'type' => array( 'string', 'boolean' ) ),
 					'interval_s'     => array( 'type' => array( 'integer', 'null' ) ),
 					'args'           => array( 'type' => 'array' ),
+					'args_count'     => array( 'type' => 'integer' ),
 					'last_fired_ts'  => array( 'type' => array( 'integer', 'null' ) ),
 					'has_handler'    => array( 'type' => 'boolean' ),
 					'is_sn_owned'    => array( 'type' => 'boolean' ),
@@ -170,7 +171,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/unschedule-cron-event', array(
 		'label'               => 'Unschedule cron event',
-		'description'         => "Permanently removes a scheduled WP-Cron event (single OR recurring) by hook + args. Signal & Noise's own LIVE recurring hooks (analytics + edge rollups, audit + cron-history prune, insights, uptime heartbeat, discography, RSS) are refused with a clear error so the dashboard's data pipeline can't be killed by one call; retired or orphaned hooks stay removable (that is the point of cleanup). The matching event is identified by exact args match — pass [] for events scheduled without args. Returns the count cleared (0 if no match). Useful for pruning orphaned cron events left by uninstalled plugins.",
+		'description'         => "Permanently removes a scheduled WP-Cron event (single OR recurring) by hook + args. Signal & Noise's own LIVE recurring hooks (analytics + edge rollups, audit + cron-history prune, insights, uptime heartbeat, discography, RSS) are refused with a clear error so the dashboard's data pipeline can't be killed by one call; retired or orphaned hooks stay removable (that is the point of cleanup). The matching event is identified by exact args match (pass [] for events scheduled without args) or by the args_signature list-cron-events returns, which also finds args that are not a plain list of strings. Returns the count cleared (0 if no match). Useful for pruning orphaned cron events left by uninstalled plugins.",
 		'category'            => 'maintenance',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),
@@ -190,6 +191,10 @@ add_action( 'wp_abilities_api_init', function() {
 					'description' => 'Optional args array — must match the scheduled signature exactly. Pass [] for events scheduled without args.',
 					'default'     => array(),
 				),
+				'args_signature' => array(
+					'type'        => 'string',
+					'description' => 'Optional. The event\'s args_signature from list-cron-events. When given it names the event and args is not read.',
+				),
 			),
 			'additionalProperties' => false,
 		),
@@ -198,7 +203,7 @@ add_action( 'wp_abilities_api_init', function() {
 			'properties' => array(
 				'success' => array( 'type' => 'boolean' ),
 				'hook'    => array( 'type' => 'string' ),
-				'args'    => array( 'type' => 'array' ),
+				'args'    => array( 'type' => array( 'array', 'object' ), 'description' => 'The args of the event, as list-cron-events shows them; an object when they are keyed.' ),
 				'cleared' => array( 'type' => 'integer', 'description' => 'Number of events removed; 0 if no match.' ),
 			),
 		),
@@ -376,7 +381,34 @@ function snt_ability_list_cron_events( $input ) {
 			return true;
 		} ) );
 	}
-	return $events;
+	return array_map(
+		static function ( $row ) {
+			$args = (array) ( $row['args'] ?? array() );
+			return array_merge( $row, array( 'args' => snt_cron_args_shown( $args ), 'args_count' => count( $args ) ) );
+		},
+		$events
+	);
+}
+
+/**
+ * An event's args as the abilities answer them: numbers, flags, dates and the
+ * short names a plugin gives (keys too). An event with any other value, such
+ * as text or a nested list, answers none of its args. The admin screens show
+ * the stored args. PURE.
+ *
+ * @param array $args Stored args.
+ * @return array The args, or array().
+ */
+function snt_cron_args_shown( array $args ) {
+	foreach ( $args as $key => $value ) {
+		foreach ( array( $key, $value ) as $v ) {
+			$named = is_string( $v ) && preg_match( '/^(?:[a-z0-9_]{1,32}|\d{4}-\d{2}-\d{2})$/D', $v );
+			if ( ! $named && ! is_int( $v ) && ! is_float( $v ) && ! is_bool( $v ) && null !== $v ) {
+				return array();
+			}
+		}
+	}
+	return $args;
 }
 
 /**
@@ -401,7 +433,8 @@ function snt_ability_get_cron_history( $input ) {
 function snt_ability_unschedule_cron_event( $input ) {
 	$hook = isset( $input['hook'] ) ? (string) $input['hook'] : '';
 	$args = isset( $input['args'] ) && is_array( $input['args'] ) ? $input['args'] : array();
-	return snt_cron_unschedule_event_impl( $hook, $args );
+	$out  = snt_cron_unschedule_event_impl( $hook, $args, isset( $input['args_signature'] ) ? (string) $input['args_signature'] : '' );
+	return is_wp_error( $out ) ? $out : array_merge( $out, array( 'args' => snt_cron_args_shown( (array) $out['args'] ) ) );
 }
 
 /**

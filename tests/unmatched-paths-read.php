@@ -84,6 +84,12 @@ $check = sn_health_check_unmatched_paths();
 ok( 100 === count( $check['report']['people'] ) && array() === array_diff( array_column( $check['report']['people'], 'path' ), $GLOBALS['__suggested'] ), 'every people row shown was asked for a suggestion, none reads "No close match" unasked' );
 ok( in_array( 'https://example.test/provhub/', $GLOBALS['__probed'], true ) && array() === preg_grep( '/\{/', $GLOBALS['__probed'] ), 'the check asks the site\'s own host, on the path with its trailing slash' );
 
+// The rest of a day with more than 500 paths is one stored row, "(other)": no address, so no row of the report.
+$GLOBALS['wpdb']->rows = array( $day( '(other)', 40 ), $day( '/tools', 2 ) );
+$check = sn_health_check_unmatched_paths();
+ok( array( '/tools' ) === array_column( $check['report']['people'], 'path' ) && 2 === $check['report']['human_views'], '"(other)" is not listed as a path' );
+ok( true === $check['report']['capped'] && str_ends_with( sn_unmatched_headline( $check['report'] ), 'Rows past a cap are not listed, so the list may be short.' ), '   ...and the report says the list may be short' );
+
 $GLOBALS['wpdb']->rows       = array();
 $check = sn_health_check_unmatched_paths();
 ok( null === $check['skipped'] && 0 === $check['report']['people_total'], 'an empty table that read fine is a report of none, not a skip' );

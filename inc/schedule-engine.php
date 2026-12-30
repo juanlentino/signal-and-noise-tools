@@ -54,35 +54,28 @@ const SN_SCHEDULES_DB_VERSION_OPT  = 'sn_schedules_db_version';
 const SN_SCHEDULE_STATUSES         = array( 'queued', 'active', 'done', 'error' );
 
 /**
- * The cron hook fired at each window boundary. The save_post sync (Task 5) arms
- * and clears events on this hook; the flip + Cloudflare purge handler (Task 6)
- * registers against it. It lives in this foundational file, required first in
- * the bootstrap, so the constant is defined before either consumer references
- * it: the sync module references it, and Task 6's fire handler (which ships in
- * THIS file) will add_action on it at file load. One source of truth for the
- * hook name; no second definition.
+ * The WP-Cron hook of the next boundary. The site holds one event on it
+ * (sn_schedule_arm_next()), and it runs sn_schedule_reconcile(). It lives in
+ * this foundational file, required first in the bootstrap, so the constant is
+ * defined before any file that names it.
  */
 const SN_SCHEDULE_FIRE_HOOK        = 'sn_schedule_fire';
 
 /**
- * The recurring cron hook for the reconcile tick (Task 6). WP-Cron does not
- * drop a due event: wp-cron.php runs every event whose time has passed, late
- * if need be. A boundary event can still go missing at arm time:
- * wp_schedule_single_event() refuses an event with the same hook and args
- * within 10 minutes of an existing one, which is why each boundary carries its
- * own args (array( $row_id, 'start' ) and array( $row_id, 'end' )). A
- * 5-minute reconcile sweeps the queue,
- * catches up any boundary that should have fired but did not, retries a row
- * held in `error`, and
- * re-arms a row whose future boundaries have no single event left. The
- * reconcile is itself a WP-Cron event, so it does not help when cron is not
- * running. The handler ships in THIS file and add_action's on the constant at
- * file load; one source of truth for the hook name.
+ * The recurring hook of the same check. WP-Cron does not drop a due event:
+ * wp-cron.php runs every event whose time has passed, late if need be. What
+ * the event for the next boundary cannot cover is a row held in `error`, a
+ * post whose status changed without a save, and an event that was cleared or
+ * never armed. Every five minutes the check sweeps the list, catches up what is
+ * due and arms the next boundary. It is itself a WP-Cron event, so it does not
+ * help when cron is not running.
  */
 const SN_SCHEDULE_RECONCILE_HOOK   = 'sn_schedule_reconcile';
 
-// The rest of the module lives in 3 parts files, loaded in this order so
-// every hook keeps its place.
+// The rest of the module lives in 5 files, loaded in this order so every hook
+// keeps its place.
 require_once __DIR__ . '/schedule-engine-store-parts.php';
 require_once __DIR__ . '/schedule-engine-query-parts.php';
+require_once __DIR__ . '/schedule-limits.php';
+require_once __DIR__ . '/schedule-enclosures.php';
 require_once __DIR__ . '/schedule-engine-cron-parts.php';

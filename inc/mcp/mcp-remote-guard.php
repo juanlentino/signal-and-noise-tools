@@ -173,8 +173,10 @@ function sn_mcp_remote_verdicts() {
 		// 16.6.0 — the Jev meter: cents per feature per cycle. Local only.
 		'live'                 => $out( false, 'The site right now: live counts, the hour, pages, sources and the live-surge signal. No twin: a twin copies this payload\'s schema byte-identically, so a later change to it costs a contract bump and a worker release. Local only.' ),
 		'jev_spend'            => $out( false, 'The site\'s own priced ledger of Jev use this credit cycle. Cents, not secrets. No twin: a twin copies this payload\'s schema byte-identically, so a later change to it costs a contract bump and a worker release. Local only.' ),
+		'spanish_notes'        => $out( false, 'Local by the owner\'s plan (2026-12-29). The rows name scheduled notes by title, and the section carries the AI spend and its limit.' ),
 		'recompute'            => $out( false, 'The owner-run analytics history recompute: an admin operation in progress, read while running it at a desk. Local only.' ),
 		'bot_signals'          => $out( true, 'Ratified by the owner 2026-09-29 (contract 14): cohort sizes and signal fire rates, aggregate counts only, no hash, no network, no path. Observe-only; nothing is subtracted. Byte-identical twin.', 'signal-noise/remote-bot-signals' ),
+		'mail'                 => $out( false, 'Whether the mail server takes the site\'s own email, with its last refusal: operational detail about sending, read at a desk. Local only.' ),
 		'cache'                => $out( false, 'Is the site serving current content? A good remote candidate: the payload names no unpublished content. No twin yet: a twin copies this payload\'s schema byte-identically, so a later change to it costs a contract bump and a worker release. Local only.' ),
 		'search_crossexam'     => $out( true, 'Ratified by the owner 2026-09-01 (v13.67.0): a window-grain agreement verdict — impressions vs search-family fetch counts — with no paths in the payload; the ledger side is counts, not rows. Byte-identical twin.', 'signal-noise/remote-search-crossexam' ),
 		'cron_health'          => $out( true, 'The model the partition asked for (v13.52.0): status + derived summary + overdue evidence, sharing the Site Health overdue rule. Byte-identical twin of a section designed for the phone.', 'signal-noise/remote-cron-health-summary' ),
@@ -217,6 +219,7 @@ function sn_mcp_remote_verdicts() {
 		'tool_telemetry'       => $out( false, 'The MCP layer describing its own traffic — including, since v13.48.0, error_detail prose from failed calls. Diagnostics stay on the desktop.' ),
 		'configuration_drift'  => $out( false, 'Names configuration expected versus observed, which is a map of the site\'s own soft spots.' ),
 		'pattern_content'      => $out( false, 'OUT BY CONSTRUCTION: returns pattern BODIES, which is content on a credentialed path. Not proposable.' ),
+		'language_pairs'       => $out( false, 'Local by the owner\'s plan (2026-12-29): new fields for the notes in Spanish stay on the local doors. The addresses themselves are public.' ),
 	);
 }
 

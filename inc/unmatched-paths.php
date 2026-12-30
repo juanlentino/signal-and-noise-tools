@@ -51,8 +51,9 @@ function snt_unmatched_report_rows( array $rows, array $real, callable $suggest,
 	foreach ( $rows as $r ) {
 		$stored = (string) ( $r['path'] ?? '' );
 		// Served content, a coded résumé or CV link included (reported under Links): the path rows' own test.
+		// "(other)" is the rest of a stored day (inc/rollup-cap.php), not an address.
 		$canon = sn_analytics_canonical_path( (string) strtok( strtok( $stored, '?' ), '#' ) );
-		if ( '' === $stored || ( function_exists( 'sn_path_is_served' ) ? sn_path_is_served( $canon, $real ) : isset( $real[ $canon ] ) ) ) {
+		if ( '' === $stored || '(other)' === $stored || ( function_exists( 'sn_path_is_served' ) ? sn_path_is_served( $canon, $real ) : isset( $real[ $canon ] ) ) ) {
 			continue;
 		}
 		// A coded résumé or CV link is served and reported under Links, never unmatched (inc/link-codes.php).

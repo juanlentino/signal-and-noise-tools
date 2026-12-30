@@ -1,0 +1,130 @@
+<?php
+/**
+ * Signal & Noise Tools: the notes in Spanish, following the English ones.
+ *
+ * Scheduling or publishing a note queues it; its Spanish note publishes with
+ * it, or as soon as it is ready. A change in the English queues it again,
+ * unless the Spanish one was edited by hand: then it is marked out of date.
+ * They share the date. When the English note leaves the site its Spanish one,
+ * published or scheduled, goes back to draft, or to the Trash, and returns with
+ * it. Once it has been out, one that a person withdrew, put off or threw away
+ * does not come out by itself. Nothing here deletes.
+ *
+ * @package SignalNoiseTools
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * The English note was saved, or one of its search fields: bring its Spanish
+ * side in line. Asking twice does nothing twice.
+ *
+ * @param int $en_id A post.
+ * @return void
+ */
+function sn_note_es_follow( int $en_id ): void {
+	$en = get_post( $en_id );
+	if ( ! $en || 'post' !== $en->post_type || ! function_exists( 'sn_note_es_any' ) ) {
+		return;
+	}
+	$es   = sn_note_es_any( $en_id );
+	$open = sn_note_es_translatable( $en );
+	if ( ! $open || 'publish' !== $en->post_status ) {
+		array_map( 'sn_note_es_hold_back', sn_note_es_out( $en_id ) );
+	}
+	// Its date is the English one's. A scheduled one keeps the date a person gave it.
+	if ( $es && $open && 'future' !== get_post_status( $es ) && $en->post_date_gmt !== get_post( $es )->post_date_gmt ) {
+		sn_note_es_save( array( 'ID' => $es, 'post_date' => $en->post_date, 'post_date_gmt' => $en->post_date_gmt, 'edit_date' => true ) );
+	}
+	if ( ! $open || '' === sn_note_es_queue()['state'] || ! sn_note_es_ready() ) {
+		return;
+	}
+	$s = sn_note_es_state( $en_id );
+	if ( in_array( $s['state'], array( 'queued', 'working' ), true ) ) {
+		sn_note_es_arm(); // Back on the site with its place kept: it is work again.
+	}
+	if ( ! $es ) {
+		if ( ! in_array( $s['state'], array( 'queued', 'working' ), true ) && in_array( $en_id, sn_note_es_pending(), true ) && ( 'failed' !== $s['state'] || sn_note_es_hash( $en_id ) !== $s['hash'] ) ) {
+			sn_note_es_queue_note( $en_id );
+		}
+		return;
+	}
+	if ( sn_note_es_hash( $en_id ) === (string) get_post_meta( $es, SN_NOTE_ES_SOURCE_HASH, true ) ) {
+		delete_post_meta( $es, SN_NOTE_ES_STALE );
+		sn_note_es_release( $en_id );
+	} elseif ( sn_note_es_hand_edited( $es ) ) {
+		sn_note_es_mark_stale( $en_id );
+		sn_note_es_release( $en_id );
+	} elseif ( 'working' !== $s['state'] && ( 'failed' !== $s['state'] || sn_note_es_hash( $en_id ) !== $s['hash'] ) ) {
+		sn_note_es_queue_note( $en_id );
+	}
+}
+
+/** Every Spanish note of an English one that is on the site, or will be when its date comes. */
+function sn_note_es_out( int $en_id ): array {
+	return get_posts( array( 'post_type' => SN_NOTE_ES_TYPE, 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_key' => SN_LANG_PAIR_META, 'meta_value' => $en_id ) ); // phpcs:ignore WordPress.DB.SlowDBQuery -- when an English note is saved off the site.
+}
+
+/** A Spanish note that was out comes back with its English one. A scheduled one keeps the mark it had. */
+function sn_note_es_will_follow( int $es_id ): void {
+	if ( 'publish' === get_post_status( $es_id ) ) {
+		update_post_meta( $es_id, SN_NOTE_ES_FOLLOWS, '1' );
+	}
+}
+
+/** Take a Spanish note off the site until its English one is back. */
+function sn_note_es_hold_back( int $es_id ): void {
+	sn_note_es_will_follow( $es_id );
+	sn_note_es_save( array( 'ID' => $es_id, 'post_status' => 'draft' ) );
+}
+
+add_action( 'save_post_post', 'sn_note_es_follow', 20, 1 );
+
+// The search title and description are saved on their own, after the post.
+foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $sn_note_es_hook ) {
+	add_action(
+		$sn_note_es_hook,
+		static function ( $meta_id, $post_id, $key ) {
+			if ( in_array( $key, array( '_sn_seo_title', '_sn_meta_description' ), true ) ) {
+				sn_note_es_follow( (int) $post_id );
+			}
+		},
+		10,
+		3
+	);
+}
+unset( $sn_note_es_hook );
+
+/** Trash follows trash, and back: only a note this put there comes out again. */
+function sn_note_es_follow_trash( $new_status, $old_status, $post ): void {
+	if ( ! $post instanceof WP_Post || 'post' !== $post->post_type || $new_status === $old_status || ! function_exists( 'sn_note_es_any' ) ) {
+		return;
+	}
+	if ( 'trash' === $new_status ) {
+		foreach ( array_unique( array_filter( array( sn_note_es_any( $post->ID ), ...sn_note_es_out( $post->ID ) ) ) ) as $es ) {
+			sn_note_es_will_follow( $es );
+			update_post_meta( $es, SN_NOTE_ES_TRASHED, '1' );
+			wp_trash_post( $es );
+		}
+	} elseif ( 'trash' === $old_status ) {
+		foreach ( get_posts( array( 'post_type' => SN_NOTE_ES_TYPE, 'post_status' => 'trash', 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_key' => SN_LANG_PAIR_META, 'meta_value' => $post->ID ) ) as $es ) { // phpcs:ignore WordPress.DB.SlowDBQuery -- one note taken out of the Trash by hand.
+			if ( '1' === (string) get_post_meta( $es, SN_NOTE_ES_TRASHED, true ) ) {
+				delete_post_meta( $es, SN_NOTE_ES_TRASHED );
+				wp_untrash_post( $es );
+			}
+		}
+	}
+}
+add_action( 'transition_post_status', 'sn_note_es_follow_trash', 20, 3 );
+
+// Deleted without the Trash (REST, WP-CLI): the Spanish one may not stay on the site alone.
+add_action(
+	'before_delete_post',
+	static function ( $id ) {
+		if ( 'post' === get_post_type( $id ) && function_exists( 'sn_note_es_any' ) ) {
+			array_map( 'sn_note_es_hold_back', sn_note_es_out( (int) $id ) );
+		}
+	}
+);

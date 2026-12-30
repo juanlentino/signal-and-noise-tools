@@ -1,7 +1,7 @@
 // Runs assets/live-now.js (admin mode) against a fake "Being read now" list
 // carrying the scroll strings of inc/analytics-live-admin.php, answers its one
-// read with argv[2] (JSON), and prints each row as { text, depth }, depth
-// being the scroll line's text (null when the row has none). argv[3] 'public'
+// read with argv[2] (JSON), and prints each row as { text, depth, lang }, depth
+// being the scroll line's text and lang the title's (null when the row has none). argv[3] 'public'
 // runs it as the /stats strip (window.snLiveNow set); 'carrier' runs it as the
 // /stats strip reading its config from the JSON data block (argv[4]) the way
 // the page prints it since 2026-10-20. Used by tests/analytics-live-scroll.php
@@ -44,5 +44,5 @@ if ( pub ) {
 require( path.join( __dirname, '../../assets/live-now.js' ) );
 setTimeout( () => process.stdout.write( JSON.stringify( list.children.map( ( li ) => {
 	const d = li.children.find( ( c ) => /sn-live-admin__depth/.test( c.className ) );
-	return { text: li.children.map( ( c ) => c.textContent ).join( '|' ) || li.textContent, depth: d ? d.textContent : null };
+	return { text: li.children.map( ( c ) => c.textContent ).join( '|' ) || li.textContent, depth: d ? d.textContent : null, lang: ( li.children[ 0 ] || {} ).lang || null };
 } ) ) ), 20 );

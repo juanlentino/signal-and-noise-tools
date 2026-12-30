@@ -46,6 +46,13 @@ if ( ! defined( 'SN_HEALTH_EXTLINK_MAX_PROBES' ) ) {
 if ( ! defined( 'SN_HEALTH_EXTLINK_TIME_BUDGET' ) ) {
 	define( 'SN_HEALTH_EXTLINK_TIME_BUDGET', 20 ); // seconds of cumulative probing
 }
+// How long one link's answer stands. Longer than the internal check's day: at 15
+// new links a daily scan, a list longer than that is walked over several scans,
+// and an answer that ran out sooner would send every scan back to the start.
+// ponytail: 14 days covers 210 links; a longer list needs a longer life here.
+if ( ! defined( 'SN_HEALTH_EXTLINK_CACHE_TTL' ) ) {
+	define( 'SN_HEALTH_EXTLINK_CACHE_TTL', 14 * 86400 ); // days in seconds.
+}
 
 // The SSRF host-guard (resolve-then-range-check, blocking link-local +
 // loopback + RFC-1918 + reserved + CGNAT + IPv6 + encoded-IP bypasses, failing
@@ -186,13 +193,13 @@ function sn_health_external_link_status( $url ) {
 	// Cache DETERMINISTIC outcomes (a real HTTP status, or a skip) so they cost one
 	// probe per TTL, not one per scan. A network error (code 0) is NEVER cached: it
 	// is non-deterministic (a transient timeout / DNS / connection blip), so freezing
-	// it for 24h would keep a live citation flagged for a full day AND make "Re-run
+	// it would keep a live citation flagged for the whole TTL AND make "Re-run
 	// scan" return the stale failure instead of re-verifying. Leaving it uncached lets
 	// the next scan re-probe it; the GET retry above already absorbs most blips.
 	// 'probed'/'cached' are per-call and set AFTER the write so they never persist —
 	// a later cache hit must not look like a probe.
 	if ( 0 !== (int) $result['code'] ) {
-		set_transient( $cache_key, $result, SN_HEALTH_LINK_CACHE_TTL );
+		set_transient( $cache_key, $result, SN_HEALTH_EXTLINK_CACHE_TTL );
 	}
 	$result['cached'] = false;
 	$result['probed'] = true; // this call performed a live network request
@@ -209,11 +216,11 @@ function sn_health_check_external_links() {
 	global $wpdb;
 
 	$label     = 'External link rot';
-	$fix_hint  = 'Update or remove each rotted citation in the editor. Probe results cache for 24h; unverifiable (private/link-local), bot-challenged (e.g. a Cloudflare or Vercel checkpoint answering an automated probe with 403/429/503), or anti-bot-refused (e.g. LinkedIn returns HTTP 999) URLs are skipped, not flagged. An "Unreachable" result is a network error (timeout / DNS / connection) — the probe retries once with GET and never caches the failure, so a transient blip clears on the next scan; only a persistently unreachable link is genuinely rotted.';
+	$fix_hint  = 'Update or remove each rotted citation in the editor. Each scan asks up to 15 links it has no answer for, and an answer stands for 14 days, so a link that came back can stay listed until then; unverifiable (private/link-local), bot-challenged (e.g. a Cloudflare or Vercel checkpoint answering an automated probe with 403/429/503), or anti-bot-refused (e.g. LinkedIn returns HTTP 999) URLs are skipped, not flagged. An "Unreachable" result is a network error (timeout / DNS / connection): the probe retries once with GET and never caches the failure, so a transient blip clears on the next scan; only a persistently unreachable link is genuinely rotted.';
 	$findings  = array();
 	$site_host = wp_parse_url( home_url(), PHP_URL_HOST );
 	if ( ! $site_host ) {
-		return sn_health_pack_check( $label, $findings, $fix_hint );
+		return sn_health_pack_check( $label, $findings, $fix_hint, 'site host could not be resolved' );
 	}
 
 	$posts = $wpdb->get_results(
@@ -224,8 +231,8 @@ function sn_health_check_external_links() {
 		 LIMIT 500",
 		ARRAY_A
 	);
-	if ( ! is_array( $posts ) ) {
-		return sn_health_pack_check( $label, $findings, $fix_hint );
+	if ( ! is_array( $posts ) || '' !== (string) ( $wpdb->last_error ?? '' ) ) {
+		return sn_health_pack_check( $label, $findings, $fix_hint, 'post query failed' );
 	}
 
 	// Dedupe external URL → posts-using-it.
@@ -240,8 +247,14 @@ function sn_health_check_external_links() {
 	}
 
 	$network_probes = 0;
+	$missed         = 0;
 	$started        = microtime( true );
-	foreach ( $url_to_posts as $url => $usages ) {
+	// In a new order each scan: a link that never answers is asked again every
+	// time, and in a fixed order a few of those would take every scan's allowance.
+	$urls = array_keys( $url_to_posts );
+	shuffle( $urls );
+	foreach ( $urls as $url ) {
+		$usages = $url_to_posts[ $url ];
 		// Bound the synchronous scan: skip NEW network probes once either the
 		// per-run cap OR the cumulative wall-clock budget is hit. Already-cached
 		// URLs stay free and remain reportable regardless.
@@ -249,6 +262,7 @@ function sn_health_check_external_links() {
 			&& ( $network_probes >= SN_HEALTH_EXTLINK_MAX_PROBES
 				|| ( microtime( true ) - $started ) > SN_HEALTH_EXTLINK_TIME_BUDGET )
 		) {
+			++$missed;
 			continue;
 		}
 		$status = sn_health_external_link_status( $url );
@@ -264,7 +278,7 @@ function sn_health_check_external_links() {
 		$probe = ( 0 === (int) $status['code'] )
 			? 'Unreachable on probe' . ( ! empty( $status['error'] ) ? ' (' . $status['error'] . ')' : '' )
 			: sprintf( 'HTTP %d on probe', (int) $status['code'] );
-		$findings[] = array(
+		$findings[ $url ] = array(
 			'subject_type'  => 'external_link',
 			'subject_url'   => $url,
 			'subject_label' => $url,
@@ -273,6 +287,11 @@ function sn_health_check_external_links() {
 			'note'          => sprintf( '%s: cited in %d post(s). First use: %s', $probe, count( $usages ), $usages[0]['post_title'] ),
 		);
 	}
+	ksort( $findings ); // by address, so the list does not move between scans.
 
-	return sn_health_pack_check( $label, $findings, $fix_hint );
+	$partial = $missed > 0
+		/* translators: 1: number of links not reached, 2: number of links. */
+		? sprintf( __( '%1$d of %2$d links not reached in this scan', 'signal-and-noise-tools' ), $missed, count( $url_to_posts ) )
+		: null;
+	return sn_health_pack_check( $label, array_values( $findings ), $fix_hint, $partial );
 }

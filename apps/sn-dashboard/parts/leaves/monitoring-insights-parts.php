@@ -318,8 +318,11 @@ function insights_cache_probe_html() {
  * @return string
  */
 function insights_status_html( $last ) {
+	$failed = snt_insights_failed_scan_text();
 	if ( ! $last ) {
-		return \snt_kit_notice( 'warn', '<b>' . \snt_kit_esc( __( 'No scan run yet', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_badge( 'warn', __( 'Inactive', 'signal-and-noise-tools' ) ) . '<br>' . \snt_kit_esc( __( 'Click Run Analysis to populate recommendations. ~$0.01 per scan; 7-day cache.', 'signal-and-noise-tools' ) ) );
+		$title = '' === $failed ? __( 'No scan run yet', 'signal-and-noise-tools' ) : __( 'No scan to show', 'signal-and-noise-tools' );
+		$badge = '' === $failed ? __( 'Inactive', 'signal-and-noise-tools' ) : __( 'Not finished', 'signal-and-noise-tools' );
+		return \snt_kit_notice( 'warn', '<b>' . \snt_kit_esc( $title ) . '</b> ' . \snt_kit_badge( 'warn', $badge ) . '<br>' . ( '' === $failed ? '' : \snt_kit_esc( $failed ) . '<br>' ) . \snt_kit_esc( __( 'Click Run Analysis to populate recommendations. ~$0.01 per scan; 7-day cache.', 'signal-and-noise-tools' ) ) );
 	}
 	// 2026-10-12 audit: the counts describe the last scan (snt_insights_scan_counts()),
 	// and "All caught up" is good news, painted as information, not a warning.
@@ -333,5 +336,5 @@ function insights_status_html( $last ) {
 		\snt_kit_esc( snt_insights_scan_counts_text( $counts ) ),
 		\snt_kit_esc( snt_insights_scan_timing_text( (array) $last ) )
 	);
-	return \snt_kit_notice( $kind, \snt_kit_badge( $kind, $open ? __( 'Recommendations ready', 'signal-and-noise-tools' ) : __( 'All caught up', 'signal-and-noise-tools' ) ) . '<br>' . $body );
+	return \snt_kit_notice( $kind, \snt_kit_badge( $kind, $open ? __( 'Recommendations ready', 'signal-and-noise-tools' ) : __( 'All caught up', 'signal-and-noise-tools' ) ) . '<br>' . $body . ( '' === $failed ? '' : '<br>' . \snt_kit_esc( $failed ) ) );
 }

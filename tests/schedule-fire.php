@@ -13,7 +13,7 @@
  *     received per call, plus a toggle for its return (TRUE = dispatched /
  *     FALSE = unconfigured) so the advance-vs-error retry path is real;
  *   - a stubbable current_time so each boundary case pins a fixed UTC "now";
- *   - record-only wp_next_scheduled / wp_schedule_single_event so reconcile's
+ *   - WP-Cron as core keeps it (lib/cron-store-stub.php), so reconcile's
  *     re-arm is asserted without a live cron.
  *
  * The stub $wpdb is a trimmed copy of the engine test's: it stores rows, and
@@ -79,30 +79,11 @@ if ( ! function_exists( 'sn_schedule_fire_purge' ) ) {
 	}
 }
 
-function wp_json_encode_test( $v ) {
-	return json_encode( $v );
-}
-$GLOBALS['__next_scheduled_args'] = array(); // json(args) => bool, checked first.
-// Record-only cron stubs for reconcile's re-arm. wp_next_scheduled consults a
-// per-test map keyed by the row id arg so "already scheduled" can be simulated.
-$GLOBALS['__armed']            = array(); // list of array( 'ts' => , 'id' => )
-$GLOBALS['__next_scheduled']   = array(); // row_id => bool (already armed?)
-if ( ! function_exists( 'wp_next_scheduled' ) ) {
-	function wp_next_scheduled( $hook, $args = array() ) {
-		$key = wp_json_encode_test( $args );
-		if ( isset( $GLOBALS['__next_scheduled_args'][ $key ] ) ) {
-			return $GLOBALS['__next_scheduled_args'][ $key ];
-		}
-		$id = isset( $args[0] ) ? (int) $args[0] : 0;
-		return ! empty( $GLOBALS['__next_scheduled'][ $id ] );
-	}
-}
-if ( ! function_exists( 'wp_schedule_single_event' ) ) {
-	function wp_schedule_single_event( $ts, $hook, $args = array() ) {
-		$GLOBALS['__armed'][] = array( 'ts' => $ts, 'id' => isset( $args[0] ) ? (int) $args[0] : 0, 'args' => $args );
-		return true;
-	}
-}
+require_once __DIR__ . '/lib/cron-store-stub.php';
+$GLOBALS['__enclose'] = array();
+function get_post_status( $id = null ) { return 'publish'; }
+function get_post_type( $id = null ) { return 'post'; }
+function add_post_meta( $id, $key, $value, $unique = false ) { $GLOBALS['__enclose'][] = array( $id, $key ); return 1; } // the enclosures: tests/schedule-enclosures.php.
 
 $GLOBALS['__test_options'] = array();
 $GLOBALS['__test_dbdelta'] = array();
@@ -115,6 +96,7 @@ $GLOBALS['__test_dbdelta'] = array();
 class SF_Stub_wpdb {
 	public $prefix     = 'wp_';
 	public $last_error = '';
+	public $posts      = 'wp_posts';
 	public $insert_id  = 0;
 	public $rows       = array();
 	private $auto_id   = 1;
@@ -278,9 +260,7 @@ function reset_world() {
 	$GLOBALS['wpdb']->rows = array();
 	$GLOBALS['__purge_calls']    = array();
 	$GLOBALS['__purge_return']   = true;
-	$GLOBALS['__armed']          = array();
-	$GLOBALS['__next_scheduled'] = array();
-	$GLOBALS['__next_scheduled_args'] = array();
+	$GLOBALS['__cron_events']    = array();
 }
 
 // Fixed UTC instants. gmmktime builds a UTC unix timestamp regardless of the
@@ -310,15 +290,18 @@ $id = sn_schedule_upsert( array(
 	'status'      => 'queued',
 	'purge_urls'  => $PURGE_JSON,
 ) );
-$GLOBALS['__now'] = $START_TS;          // exactly at the reveal boundary.
+$GLOBALS['__now'] = $START_TS - 1;      // a second early.
 $GLOBALS['__purge_return'] = true;
-sn_schedule_fire( $id );
+ok( '' === sn_schedule_fire( $id ) && 'queued' === sn_schedule_get( $id )['status'] && array() === $GLOBALS['__purge_calls'], 'before the reveal boundary: nothing is due, nothing moves, no purge, and the answer is empty' );
+$GLOBALS['__now'] = $START_TS;          // exactly at the reveal boundary.
+ok( 'active' === sn_schedule_fire( $id ), 'reveal: it answers with the status the row moved to' );
 $row = sn_schedule_get( $id );
 ok( count( $GLOBALS['__purge_calls'] ) === 1, 'reveal: purge dispatched exactly once' );
 ok( $GLOBALS['__purge_calls'][0] === $PURGE_URLS, 'reveal: purge received the row\'s EXACT purge_urls' );
 ok( ! empty( $GLOBALS['__fire_purge_rows'] ) && isset( $GLOBALS['__fire_purge_rows'][0]['target_type'] ), 'v7.3.0: fire handler passes the FULL row to sn_schedule_fire_purge' );
 ok( $row['status'] === 'active', 'reveal: status advanced queued -> active' );
 ok( ! empty( $row['last_run'] ), 'reveal: last_run stamped' );
+ok( array( array( 10, '_encloseme' ) ) === $GLOBALS['__enclose'], 'reveal: core looks for the audio and video of the post again, once, and not a second early' );
 
 // ─── Case: HIDE (active, end passed) -> purge + done ──────────────────
 echo "\nGroup: hide transition\n";
@@ -334,11 +317,13 @@ $id = sn_schedule_upsert( array(
 	'purge_urls'  => $PURGE_JSON,
 ) );
 $GLOBALS['__now'] = $END_TS;            // at the hide boundary.
-sn_schedule_fire( $id );
+ok( 'done' === sn_schedule_fire( $id ), 'hide: it answers done' );
+ok( '' === sn_schedule_fire( $id ), 'hide: a finished row has nothing due' );
 $row = sn_schedule_get( $id );
 ok( count( $GLOBALS['__purge_calls'] ) === 1, 'hide: purge dispatched exactly once' );
 ok( $GLOBALS['__purge_calls'][0] === $PURGE_URLS, 'hide: purge received the EXACT purge_urls' );
 ok( $row['status'] === 'done', 'hide: status advanced active -> done' );
+ok( 1 === count( $GLOBALS['__enclose'] ), 'hide: nothing to look for' );
 
 // ─── Case: BOTH boundaries past (missed) -> ONE purge + done ──────────
 echo "\nGroup: both-boundaries-past (missed event)\n";
@@ -374,7 +359,7 @@ $id = sn_schedule_upsert( array(
 ) );
 $GLOBALS['__now'] = $START_TS + 10;
 $GLOBALS['__purge_return'] = false;     // unconfigured: purge cannot dispatch.
-sn_schedule_fire( $id );
+ok( 'error' === sn_schedule_fire( $id ), 'purge-false: it answers error' );
 $row = sn_schedule_get( $id );
 ok( $row['status'] === 'error', 'purge-false: status set to error (boundary NOT advanced past reveal)' );
 ok( $row['status'] !== 'active', 'purge-false: did NOT advance to active on a failed purge' );
@@ -388,6 +373,7 @@ $row = sn_schedule_get( $id );
 ok( count( $GLOBALS['__purge_calls'] ) === 1, 'retry: purge dispatched on the re-fire' );
 ok( $GLOBALS['__purge_calls'][0] === $PURGE_URLS, 'retry: purge received the EXACT purge_urls' );
 ok( $row['status'] === 'active', 'retry: error row with reveal due advances to active when purge succeeds' );
+ok( array( array( 10, '_encloseme' ), array( 13, '_encloseme' ) ) === $GLOBALS['__enclose'], 'retry: core was asked at the first try, not again at the retry' );
 
 // ─── Case: Cloudflare refuses, tick after tick ────────────────────────
 echo "\nGroup: a boundary tried again keeps the date pages send\n";
@@ -411,7 +397,7 @@ $GLOBALS['__purge_return'] = true;
 echo "\nGroup: missing row\n";
 reset_world();
 $GLOBALS['__now'] = $START_TS;
-sn_schedule_fire( 999999 );
+ok( '' === sn_schedule_fire( 999999 ), 'missing row: nothing moved' );
 ok( count( $GLOBALS['__purge_calls'] ) === 0, 'missing row: no purge, no fatal' );
 
 // ─── Case: reconcile catches up a missed boundary, idempotently ───────
@@ -429,7 +415,6 @@ $id = sn_schedule_upsert( array(
 	'purge_urls'  => $PURGE_JSON,
 ) );
 $GLOBALS['__now'] = $START_TS + 3600;   // an hour past the reveal: overdue.
-$GLOBALS['__next_scheduled'] = array( $id => false ); // event was dropped.
 sn_schedule_reconcile();
 $row = sn_schedule_get( $id );
 ok( count( $GLOBALS['__purge_calls'] ) === 1, 'reconcile: fires the missed reveal exactly once' );
@@ -450,8 +435,8 @@ $GLOBALS['__purge_calls'] = array();
 sn_schedule_reconcile();
 ok( count( $GLOBALS['__purge_calls'] ) === 1 && 'active' === sn_schedule_get( (int) $row['id'] )['status'], 'reconcile: a refused purge is tried again on a window with no start' );
 
-// ─── Case: reconcile re-arms a future boundary with no event ──────────
-echo "\nGroup: reconcile re-arm of a future boundary\n";
+// ─── Case: reconcile arms the next boundary ───────────────────────────
+echo "\nGroup: reconcile arms the next boundary\n";
 reset_world();
 $id = sn_schedule_upsert( array(
 	'schedule_id' => 'future-1',
@@ -464,101 +449,24 @@ $id = sn_schedule_upsert( array(
 	'purge_urls'  => $PURGE_JSON,
 ) );
 $GLOBALS['__now'] = $START_TS - 3600;   // an hour BEFORE the reveal: future.
-$GLOBALS['__next_scheduled'] = array( $id => false ); // its event was dropped.
 sn_schedule_reconcile();
 ok( count( $GLOBALS['__purge_calls'] ) === 0, 're-arm: a future boundary is NOT fired (nothing due)' );
-ok( count( $GLOBALS['__armed'] ) === 1, 're-arm: the dropped future event is re-scheduled' );
-ok( $GLOBALS['__armed'][0]['id'] === $id && (int) $GLOBALS['__armed'][0]['ts'] === $START_TS, 're-arm: re-scheduled at the row\'s start_ts for the row id' );
-
-// And when the future event IS already scheduled, reconcile does NOT double-arm.
-reset_world();
-$id = sn_schedule_upsert( array(
-	'schedule_id' => 'future-2',
-	'target_type' => 'fragment',
-	'target_ref'  => '16',
-	'action'      => 'reveal',
-	'starts_at'   => $START_STR,
-	'ends_at'     => null,
-	'status'      => 'queued',
-	'purge_urls'  => $PURGE_JSON,
-) );
-$GLOBALS['__now'] = $START_TS - 3600;
-$GLOBALS['__next_scheduled'] = array( $id => true );  // already armed.
+ok( array( array( 'ts' => $START_TS, 'hook' => SN_SCHEDULE_FIRE_HOOK, 'args' => array() ) ) === $GLOBALS['__cron_events'], 're-arm: one event at the row\'s start' );
 sn_schedule_reconcile();
-ok( count( $GLOBALS['__armed'] ) === 0, 're-arm: an already-scheduled future event is NOT double-armed' );
+ok( 1 === count( $GLOBALS['__cron_events'] ), 're-arm: a second pass does not arm another' );
 
-// ─── Case: per-boundary args: an armed start does not hide a missing end ──
-echo "\nGroup: reconcile re-arms each boundary on its own args\n";
-reset_world();
-$id = sn_schedule_upsert( array(
-	'schedule_id' => 'future-3',
-	'target_type' => 'fragment',
-	'target_ref'  => '17',
-	'action'      => 'reveal',
-	'starts_at'   => $START_STR,
-	'ends_at'     => gmdate( 'Y-m-d H:i:s', $START_TS + 300 ),
-	'status'      => 'queued',
-	'purge_urls'  => $PURGE_JSON,
-) );
-$GLOBALS['__now'] = $START_TS - 3600;
-$GLOBALS['__next_scheduled_args'] = array(
-	json_encode( array( $id, 'start' ) ) => true,  // start armed.
-	json_encode( array( $id, 'end' ) )   => false, // end refused or lost.
-	json_encode( array( $id ) )          => false, // no old-shape event.
-);
+// Two boundaries: the start is armed first, then, once it has run, the end.
+$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->prefix . SN_SCHEDULES_TABLE, array( 'ends_at' => gmdate( 'Y-m-d H:i:s', $START_TS + 300 ) ), array( 'id' => $id ) );
 sn_schedule_reconcile();
-ok( count( $GLOBALS['__armed'] ) === 1, 'per-boundary: only the missing end is re-armed' );
-ok( isset( $GLOBALS['__armed'][0] ) && array( $id, 'end' ) === $GLOBALS['__armed'][0]['args'] && (int) $GLOBALS['__armed'][0]['ts'] === $START_TS + 300, 'per-boundary: the end is armed at ends_at with array( id, end )' );
-
-// An old-shape event armed before this release still counts as armed.
-reset_world();
-$id = sn_schedule_upsert( array(
-	'schedule_id' => 'future-4',
-	'target_type' => 'fragment',
-	'target_ref'  => '18',
-	'action'      => 'reveal',
-	'starts_at'   => $START_STR,
-	'ends_at'     => null,
-	'status'      => 'queued',
-	'purge_urls'  => $PURGE_JSON,
-) );
-$GLOBALS['__now'] = $START_TS - 3600;
-$GLOBALS['__next_scheduled_args'] = array(
-	json_encode( array( $id, 'start' ) ) => false,
-	json_encode( array( $id ) )          => true, // armed by an earlier release.
-);
+ok( array( $START_TS ) === array_column( $GLOBALS['__cron_events'], 'ts' ), 're-arm: with an end five minutes later, the start is still the one armed' );
+$GLOBALS['__now']         = $START_TS + 1;
+$GLOBALS['__cron_events'] = array(); // WP-Cron takes an event off before it runs it.
 sn_schedule_reconcile();
-ok( count( $GLOBALS['__armed'] ) === 0, 'old shape: an event armed before this release is not doubled' );
-
-// The old-shape payload (row id only) still runs the transition.
-reset_world();
-$id = sn_schedule_upsert( array(
-	'schedule_id' => 'old-shape',
-	'target_type' => 'fragment',
-	'target_ref'  => '19',
-	'action'      => 'reveal',
-	'starts_at'   => $START_STR,
-	'ends_at'     => null,
-	'status'      => 'queued',
-	'purge_urls'  => $PURGE_JSON,
-) );
-$GLOBALS['__now'] = $START_TS + 60;
-sn_schedule_fire( $id );
-ok( 'active' === sn_schedule_get( $id )['status'], 'old shape: fire( id ) still reveals' );
-reset_world();
-$id = sn_schedule_upsert( array(
-	'schedule_id' => 'new-shape',
-	'target_type' => 'fragment',
-	'target_ref'  => '20',
-	'action'      => 'reveal',
-	'starts_at'   => $START_STR,
-	'ends_at'     => null,
-	'status'      => 'queued',
-	'purge_urls'  => $PURGE_JSON,
-) );
-$GLOBALS['__now'] = $START_TS + 60;
-sn_schedule_fire( $id, 'start' );
-ok( 'active' === sn_schedule_get( $id )['status'], 'new shape: fire( id, start ) reveals' );
+ok( 'active' === sn_schedule_get( $id )['status'] && array( $START_TS + 300 ) === array( wp_next_scheduled( SN_SCHEDULE_FIRE_HOOK ) ), 're-arm: the start runs, and the end is armed next' );
+$GLOBALS['__now']         = $START_TS + 301;
+$GLOBALS['__cron_events'] = array();
+sn_schedule_reconcile();
+ok( 'done' === sn_schedule_get( $id )['status'] && array() === $GLOBALS['__cron_events'], 're-arm: the end runs, and nothing is left to arm' );
 
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

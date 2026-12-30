@@ -41,6 +41,10 @@ const SN_ANALYTICS_REALTIME_TTL        = 30;                     // age (seconds
 const SN_ANALYTICS_REALTIME_RETENTION  = 5 * MINUTE_IN_SECONDS;  // stale value survives an API blip
 const SN_ANALYTICS_REALTIME_WINDOW_MIN = 5;                      // "now" = a visitor active in the last N minutes
 const SN_ANALYTICS_REALTIME_HOOK       = 'sn_analytics_realtime_refresh';
+const SN_ANALYTICS_REALTIME_PUBLIC_AT  = 'sn_analytics_realtime_public_at'; // when the last refresh a public read asked for was due.
+// Seconds between two refreshes that public reads ask for. Under the 5-minute
+// cron tick, so /stats still gets one on every tick.
+const SN_ANALYTICS_REALTIME_PUBLIC_GAP = 4 * MINUTE_IN_SECONDS;
 
 // Durable "views today so far" last-good, keyed to the SITE-local day. The realtime
 // transient above lives only ~5 min, so between dashboard visits it lapses and the
@@ -378,22 +382,33 @@ function sn_analytics_realtime_age() {
 
 /**
  * The throttle itself, with no capability check: one background refresh when
- * the cached pair is older than the 30 s threshold and none is already queued.
- * The admin warmer gates it on a capability; the public live route calls it
- * bare, so a reader on /stats queues the refresh without an admin present.
+ * the cached pair is older than the 30 s threshold and none is queued to run
+ * as soon. The admin warmer gates it on a capability; the public live route
+ * passes a gap, so the refresh it asks for is due that long after the last one
+ * a public read asked for, whether that one succeeded or not.
  * Queued is not run: with DISABLE_WP_CRON set the event waits for the next
  * system cron tick, so the pair can be about 5 minutes old.
- * However many callers arrive, at most one refresh is queued at a time.
+ * However many callers arrive, at most one refresh is queued at a time; an
+ * admin read brings a public one forward.
  *
+ * @param int $gap Seconds between two refreshes of a public read; 0 asks for one now.
  * @return bool True when this call scheduled a refresh.
  */
-function sn_analytics_realtime_schedule_if_stale() {
-	if ( ! sn_analytics_config() ) {
+function sn_analytics_realtime_schedule_if_stale( $gap = 0 ) {
+	if ( ! sn_analytics_config() || sn_analytics_realtime_age() <= SN_ANALYTICS_REALTIME_TTL ) {
 		return false;
 	}
-	if ( sn_analytics_realtime_age() <= SN_ANALYTICS_REALTIME_TTL || wp_next_scheduled( SN_ANALYTICS_REALTIME_HOOK ) ) {
+	$at   = $gap > 0 ? max( time(), (int) get_transient( SN_ANALYTICS_REALTIME_PUBLIC_AT ) + $gap ) : time();
+	$next = wp_next_scheduled( SN_ANALYTICS_REALTIME_HOOK );
+	if ( false !== $next && (int) $next <= $at ) {
 		return false;
 	}
-	return (bool) wp_schedule_single_event( time(), SN_ANALYTICS_REALTIME_HOOK );
+	if ( false !== $next ) {
+		wp_unschedule_event( (int) $next, SN_ANALYTICS_REALTIME_HOOK );
+	}
+	if ( $gap > 0 ) {
+		set_transient( SN_ANALYTICS_REALTIME_PUBLIC_AT, $at, $at - time() + $gap );
+	}
+	return (bool) wp_schedule_single_event( $at, SN_ANALYTICS_REALTIME_HOOK );
 }
 add_action( 'admin_init', 'sn_analytics_realtime_warm', 5 );

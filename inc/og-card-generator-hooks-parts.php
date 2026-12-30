@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * The removal covers every post type, because the admin-bar action, the
  * regenerate-og-card ability and the card-title writers can make a card for any
- * of them. A save makes one for posts and pages only.
+ * of them. A save makes one for posts, pages and notes in Spanish only.
  *
  * wp_publish_post() fires the same hook, so a scheduled post gets its card at
  * the moment it goes live. Two saves of one post can overlap, and the stored row
@@ -37,7 +37,7 @@ function sn_og_sync_card_on_save( $post_id, $post ) {
 		}
 		return false;
 	}
-	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+	if ( ! in_array( $post->post_type, array( 'post', 'page', 'sn_note_es' ), true ) ) {
 		return false;
 	}
 	return (bool) sn_generate_og_card( $post_id );

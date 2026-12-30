@@ -73,6 +73,7 @@ function snt_cron_sn_owned_hooks() {
 		// The daily IPv6-criterion store, so the watch reading it costs an option
 		// read rather than an uncached analytics query.
 		array( 'SNT_IPV6_CRITERION_HOOK', 'snt_ipv6_criterion_refresh' ),
+		array( 'SN_NOTE_ES_HOOK', 'sn_note_es_tick' ), // every five minutes while there are notes to take to Spanish.
 		array( 'SN_ARCHIVE_CONFIRM_HOOK', 'sn_archive_confirm_hourly' ), // hourly: did the Internet Archive capture what it was asked to.
 		array( 'SN_AI_MODELS_HOOK', 'snt_ai_models_refresh' ), // daily read of what the AI providers serve, for the model pickers.
 		array( 'SNT_PDF_ENGINE_HOOK', 'snt_pdf_engine_check' ), // daily latest-Dompdf read the watch consumes.

@@ -155,9 +155,13 @@ if ( ! function_exists( '_wp_put_post_revision' ) ) {
 			'post_title'   => (string) ( $post['post_title'] ?? '' ),
 			'post_excerpt' => (string) ( $post['post_excerpt'] ?? '' ),
 		) );
+		// Core keeps the revisioned meta with the revision, and a restore puts it back.
+		$GLOBALS['__post_meta'][ $rid ] = array_intersect_key( $GLOBALS['__post_meta'][ (int) ( $post['ID'] ?? 0 ) ] ?? array(), array( 'footnotes' => 1 ) );
 		return $rid;
 	}
 }
+require_once __DIR__ . '/lib/revision-meta.php';
+function wp_delete_post_revision( $id ) { $row = $GLOBALS['__posts'][ (int) $id ] ?? null; unset( $GLOBALS['__posts'][ (int) $id ], $GLOBALS['__post_meta'][ (int) $id ] ); return $row ? (object) $row : null; }
 if ( ! function_exists( 'wp_restore_post_revision' ) ) {
 	function wp_restore_post_revision( $revision_id ) {
 		$rev = $GLOBALS['__posts'][ (int) $revision_id ] ?? null;
@@ -167,6 +171,8 @@ if ( ! function_exists( 'wp_restore_post_revision' ) ) {
 		foreach ( array( 'post_content', 'post_title', 'post_excerpt' ) as $f ) {
 			$GLOBALS['__posts'][ $parent_id ][ $f ] = $rev[ $f ];
 		}
+		unset( $GLOBALS['__post_meta'][ $parent_id ]['footnotes'] );
+		$GLOBALS['__post_meta'][ $parent_id ] = ( $GLOBALS['__post_meta'][ $parent_id ] ?? array() ) + array_intersect_key( $GLOBALS['__post_meta'][ (int) $revision_id ] ?? array(), array( 'footnotes' => 1 ) );
 		return $parent_id;
 	}
 }
@@ -221,7 +227,13 @@ require __DIR__ . '/../inc/sn-apply/gates.php';
 require __DIR__ . '/../inc/sn-apply/validation.php';
 require __DIR__ . '/../inc/sn-apply/delete-draft.php'; // v10.58.0 (audit item 6): gate 2 + write + preview for change.type delete_draft
 require __DIR__ . '/../inc/sn-apply/link-reshape.php'; // v10.58.0 (audit item 5): pair validator + locator + identity-asserting splice for change.type link_reshape
+// The card generator (inc/og-card-generator.php has its own suites): what was stored when it drew.
+$GLOBALS['__cards_drawn'] = array(); $GLOBALS['__spanish_cards'] = array(); $GLOBALS['__card_ok'] = true;
+function sn_generate_og_card( $id ) { $m = $GLOBALS['__post_meta'][ $id ] ?? array(); $GLOBALS['__cards_drawn'][] = array( $id, $m['_sn_og_card_title'] ?? '', $m['_sn_meta_description'] ?? '' ); return $GLOBALS['__card_ok']; }
+function sn_og_sync_spanish_card( $id ) { $GLOBALS['__spanish_cards'][] = $id; }
+function sn_og_card_failure_message( $post ) { return 'why no card'; }
 require __DIR__ . '/../inc/sn-apply/restore-revision.php';
+require __DIR__ . '/../inc/sn-apply/waiting-changes.php';
 require __DIR__ . '/../inc/sn-apply/executors.php';
 require __DIR__ . '/../inc/abilities-sn-apply.php';
 
@@ -583,6 +595,28 @@ ok( null === snt_sn_apply_get_staged_meta( 950, '_sn_og_card_title' ), 'L.7: the
 $meta_applied = $rL['meta_applied'] ?? array();
 sort( $meta_applied );
 eq( array( '_sn_meta_description', '_sn_og_card_title' ), $meta_applied, 'L.8: meta_applied reports both keys' );
+eq( array( array( 950, 'New OG Title', 'New meta description' ) ), $GLOBALS['__cards_drawn'], 'L.9: the share card is drawn once more, after both settings are stored' );
+eq( array( 950 ), $GLOBALS['__spanish_cards'], 'L.10: and so is the card of its Spanish page, which may quote it' );
+ok( ! isset( $rL['message'] ), 'L.11: a card that was drawn needs no message' );
+
+// Which settings the card prints: the card title always, the meta description on a page only.
+$restore_with = static function ( $id, $type, $key, $draws ) {
+	tf_post( $id, array( 'post_type' => $type, 'post_content' => "Post $id live content." ) );
+	tf_post( $id + 1, array( 'post_type' => 'revision', 'post_parent' => $id, 'post_content' => "Post $id proposed content.", 'post_title' => "Post $id", 'post_excerpt' => '' ) );
+	snt_sn_apply_stage_meta( $id, $key, 'New value', 'fp' );
+	$GLOBALS['__cards_drawn'] = array();
+	$GLOBALS['__card_ok']     = $draws;
+	$r = snt_ability_sn_apply( array(
+		'target' => array( 'post_id' => $id ),
+		'change' => array( 'type' => 'restore_revision', 'fingerprint' => snt_corpus_content_hash( $GLOBALS['__posts'][ $id ]['post_content'] ), 'payload' => array( 'revision_id' => $id + 1 ) ),
+		'mode'   => 'publish', 'dry_run' => false,
+	) );
+	return array( count( $GLOBALS['__cards_drawn'] ), is_wp_error( $r ) ? $r : ( $r['message'] ?? null ), is_wp_error( $r ) ? null : $r['applied'] );
+};
+eq( array( 1, null, true ), $restore_with( 952, 'page', '_sn_meta_description', true ), 'L.12: a page\'s card prints its meta description: drawn again' );
+eq( array( 0, null, true ), $restore_with( 954, 'post', '_sn_meta_description', true ), 'L.13: a note\'s card does not: left alone' );
+eq( array( 0, null, true ), $restore_with( 956, 'post', '_sn_seo_title', true ), 'L.14: nor does any card print the search title' );
+eq( array( 1, 'why no card', true ), $restore_with( 958, 'post', '_sn_og_card_title', false ), 'L.15: the title is stored and no card could be drawn: the answer says why' );
 
 /* ════════════════════════════════════════════════════════════════════════
  * Test M: attachment-staged meta (a DIFFERENT target's own queue) is
@@ -664,6 +698,182 @@ foreach ( array( 'post_content' => 'Plain.<img src=x onerror=y>' . $script, 'pos
 tf_post( 931, array_merge( $GLOBALS['__posts'][930], array( 'ID' => 931, 'post_type' => 'revision', 'post_parent' => 930, 'post_content' => 'Older plain content.' . $script ) ) );
 $r = snt_ability_sn_apply( array( 'target' => array( 'post_id' => 930 ), 'change' => array( 'type' => 'restore_revision', 'fingerprint' => $fp930, 'payload' => array( 'revision_id' => 931 ) ), 'mode' => 'publish', 'dry_run' => true ) );
 ok( ! is_wp_error( $r ), 'AC: control: a script both versions carry, word for word, does not block a restore' );
+
+/* ════════════════════════════════════════════════════════════════════════
+ * Test S: accepting a staged change writes what was staged, over the text it
+ * was staged on, and nothing else.
+ * ════════════════════════════════════════════════════════════════════════ */
+$words  = static fn( $id ) => array_map( static fn( $f ) => $GLOBALS['__posts'][ $id ][ $f ], array( 'post_title', 'post_content', 'post_excerpt' ) );
+$accept = static fn( $id, $revision_id, $dry = false ) => snt_ability_sn_apply( array(
+	'target' => array( 'post_id' => $id ),
+	'change' => array( 'type' => 'restore_revision', 'fingerprint' => snt_corpus_content_hash( $GLOBALS['__posts'][ $id ]['post_content'] ), 'payload' => array( 'revision_id' => $revision_id ) ),
+	'mode'   => 'publish', 'dry_run' => $dry, 'idempotency_key' => $dry ? '' : uniqid( 'accept', true ),
+) );
+$refusal = static fn( $r ) => is_wp_error( $r ) ? array( $r->get_error_code(), (int) ( $r->get_error_data()['status'] ?? 0 ) ) : $r;
+$old     = array( 'snt_sn_apply_staged_change_outdated', 409 );
+
+echo "\nTest S1: an excerpt staged, then the title, the body and a footnote edited, then the excerpt accepted\n";
+tf_post( 1100, array( 'post_title' => 'Title', 'post_content' => 'As we said last week.', 'post_excerpt' => 'Old excerpt.' ) );
+$GLOBALS['__post_meta'][1100]['footnotes'] = 'note one';
+$s1 = snt_sn_apply_stage_revision( 1100, array( 'post_excerpt' => 'New excerpt.' ) )['revision_id'];
+$GLOBALS['__posts'][1100] = array_merge( $GLOBALS['__posts'][1100], array( 'post_title' => 'A better title', 'post_content' => 'The body as it is now.' ) );
+$GLOBALS['__post_meta'][1100]['footnotes'] = 'note one, corrected';
+$dry = $accept( 1100, $s1, true );
+eq( array( 'post_excerpt' ), $dry['diff']['fields_changed'] ?? null, 'S1.1: the dry run shows the excerpt as the one change' );
+eq( 'The body as it is now.', $dry['diff']['after']['post_content'] ?? null, 'S1.2: and the body that will still be there after it' );
+ok( ! str_contains( (string) json_encode( $dry['gates']['validation']['findings'] ?? 'last week' ), 'last week' ), 'S1.3: the checks read the note as it will be, not the body of staging day' );
+$r = $accept( 1100, $s1 );
+eq( true, $r['applied'] ?? null, 'S1.4: the excerpt is accepted' );
+eq( array( 'A better title', 'The body as it is now.', 'New excerpt.' ), $words( 1100 ), 'S1.5: the excerpt changed, and the later edits stand' );
+eq( 'note one, corrected', $GLOBALS['__post_meta'][1100]['footnotes'], 'S1.6: the later footnote too' );
+$back = $accept( 1100, (int) ( $r['rollback']['revision_id'] ?? 0 ) );
+eq( array( 'A better title', 'The body as it is now.', 'Old excerpt.' ), $words( 1100 ), 'S1.7: the rollback it offers puts back what was there before it' );
+$accept( 1100, $s1 );
+eq( 'New excerpt.', $words( 1100 )[2], 'S1.8: and after the rollback the same change can be accepted again' );
+ok( array() === array_filter( array_keys( $GLOBALS['__post_meta'][1100] ), static fn( $k ) => str_contains( $k, 'staged' ) ), 'S1.9: what a revision proposes is kept with the revision, not with the note' );
+
+echo "\nTest S2: two edits of one body staged, both accepted\n";
+tf_post( 1110, array( 'post_content' => 'One. Two.' ) );
+$a = snt_sn_apply_stage_revision( 1110, array( 'post_content' => 'ONE. Two.' ) )['revision_id'];
+$b = snt_sn_apply_stage_revision( 1110, array( 'post_content' => 'One. TWO.' ) )['revision_id'];
+$accept( 1110, $a );
+$rows = count( $GLOBALS['__posts'] );
+foreach ( array( true, false ) as $dry_run ) {
+	$r = $accept( 1110, $b, $dry_run );
+	eq( $old, $refusal( $r ), 'S2.1: the second is refused, ' . ( $dry_run ? 'dry run' : 'write' ) );
+	ok( is_wp_error( $r ) && str_contains( $r->get_error_message(), 'post_content' ) && str_contains( $r->get_error_message(), 'Stage the change again' ), 'S2.2: it names the field and says to stage the change again' );
+}
+eq( array( 'ONE. Two.', $rows ), array( $words( 1110 )[1], count( $GLOBALS['__posts'] ) ), 'S2.3: the first edit stands, and nothing was stored' );
+$GLOBALS['__posts'][1110]['post_content'] = 'One. TWO.';
+ok( ! is_wp_error( $accept( 1110, $b, true ) ), 'S2.4: a note that already says what was staged is not refused' );
+
+echo "\nTest S3: a revision that does not say what it proposes\n";
+$note = array( 'post_title' => 'T', 'post_content' => 'Body one.', 'post_excerpt' => 'E one.' );
+tf_post( 1120, $note );
+tf_post( 1121, array( 'post_type' => 'revision', 'post_parent' => 1120 ) + $note );
+tf_post( 1122, array( 'post_type' => 'revision', 'post_parent' => 1120, 'post_name' => '1120-autosave-v1', 'post_content' => 'Half a sen' ) + $note );
+tf_post( 1123, array( 'post_type' => 'revision', 'post_parent' => 1120, 'post_excerpt' => 'E two.' ) + $note );
+ok( ! is_wp_error( $accept( 1120, 1123, true ) ), 'S3.1: it differs from the note only where it changed something: accepted' );
+$GLOBALS['__posts'][1120]['post_content'] = 'Body two.';
+$r = $accept( 1120, 1123, true );
+eq( $old, $refusal( $r ), 'S3.2: it would also replace a body it did not change: refused' );
+ok( is_wp_error( $r ) && str_contains( $r->get_error_message(), 'post_content' ) && ! str_contains( $r->get_error_message(), 'post_excerpt' ), 'S3.3: and the answer names that field alone' );
+$GLOBALS['__posts'][1120]['post_content'] = " \n";
+ok( ! is_wp_error( $accept( 1120, 1123, true ) ), 'S3.4: an emptied body has no text to lose: the revision brings it back' );
+tf_post( 1124, array_merge( $GLOBALS['__posts'][1123], array( 'ID' => 1124 ) ) );
+$GLOBALS['__posts'][1120]['post_content'] = 'Body two.';
+$r = $accept( 1120, 1124, true );
+ok( $old === $refusal( $r ) && str_contains( $r->get_error_message(), 'post_content' ), 'S3.5: the same change stored twice is held to the same rule' );
+
+// A change staged without a word about what it proposes: the body, or the excerpt.
+$unmarked = static function ( $id, array $proposed ) {
+	$revision_id = snt_sn_apply_stage_revision( $id, $proposed )['revision_id'];
+	unset( $GLOBALS['__post_meta'][ $revision_id ][ SNT_SN_APPLY_STAGED_NOTE ] );
+	return $revision_id;
+};
+$save  = static function ( $id, array $fields = array() ) { // What core does on a save: the note, then a revision of it.
+	$GLOBALS['__posts'][ $id ] = array_merge( $GLOBALS['__posts'][ $id ], $fields );
+	tf_post( $GLOBALS['__next_id']++, array_merge( array_intersect_key( $GLOBALS['__posts'][ $id ], array( 'post_title' => 1, 'post_content' => 1, 'post_excerpt' => 1 ) ), array( 'post_type' => 'revision', 'post_parent' => $id ) ) );
+};
+$named = static fn( $r ) => is_wp_error( $r ) ? array_values( array_filter( array( 'post_title', 'post_content', 'post_excerpt' ), static fn( $f ) => str_contains( $r->get_error_message(), $f ) ) ) : 'accepted';
+
+echo "\nTest S3b: two of them wait on one note\n";
+foreach ( array( 'accepting the first' => null, 'an edit by hand' => 'Body by hand.' ) as $what => $by_hand ) {
+	$id = 1160 + (int) ( null !== $by_hand );
+	tf_post( $id, $note );
+	$save( $id );
+	$first  = $unmarked( $id, array( 'post_content' => 'Body two.' ) );
+	$second = $unmarked( $id, array( 'post_excerpt' => 'E two.' ) );
+	if ( null === $by_hand ) { $accept( $id, $first ); } else { $save( $id, array( 'post_content' => $by_hand ) ); }
+	$r = $accept( $id, $second );
+	eq( array( $old, array( 'post_content' ), $by_hand ?? 'Body two.' ), array( $refusal( $r ), $named( $r ), $words( $id )[1] ), "S3b.1: after $what, the second is refused, names the body, and the body stands" );
+}
+tf_post( 1162, $note );
+$save( 1162 );
+$unmarked( 1162, array( 'post_excerpt' => 'E two.' ) );
+$save( 1162, array( 'post_content' => 'Body two.' ) );
+$again = $unmarked( 1162, array( 'post_excerpt' => 'E two.' ) );
+ok( ! is_wp_error( $accept( 1162, $again, true ) ), 'S3b.2: the same excerpt staged again on a newer body can be accepted' );
+$save( 1162, array( 'post_content' => 'Body three.' ) );
+$r = $accept( 1162, $again );
+eq( array( $old, array( 'post_content' ), 'Body three.' ), array( $refusal( $r ), $named( $r ), $words( 1162 )[1] ), 'S3b.3: and is refused once that body was edited too' );
+tf_post( 1163, $note );
+$save( 1163 );
+$first = $unmarked( 1163, array( 'post_content' => 'Body two.' ) );
+$r     = $accept( 1163, $first );
+$back  = (int) $r['rollback_revision_id'];
+unset( $GLOBALS['__post_meta'][ $back ][ SNT_SN_APPLY_STAGED_NOTE ] );
+$accept( 1163, $back );
+eq( 'Body one.', $words( 1163 )[1], 'S3b.4: a way back that does not say it is one still undoes the accept' );
+eq( true, $accept( 1163, $first )['applied'] ?? null, 'S3b.5: and the change can be accepted again' );
+
+echo "\nTest S3c: on a note that was never saved before the first of them\n";
+tf_post( 1170, $note );
+$first  = $unmarked( 1170, array( 'post_content' => 'Body two.' ) );
+$second = $unmarked( 1170, array( 'post_excerpt' => 'E two.' ) );
+eq( true, $accept( 1170, $first )['applied'] ?? null, 'S3c.1: it replaces one field: accepted' );
+$r = $accept( 1170, $second );
+eq( array( $old, array( 'post_content', 'post_excerpt' ), 'Body two.' ), array( $refusal( $r ), $named( $r ), $words( 1170 )[1] ), 'S3c.2: the second would replace two, and no earlier save shows which is its own: refused, both named, nothing written' );
+tf_post( 1171, $note );
+$first = $unmarked( 1171, array( 'post_content' => 'Body two.' ) );
+$GLOBALS['__posts'][1171]['post_title'] = 'A better title';
+eq( array( 'post_title', 'post_content' ), $named( $accept( 1171, $first, true ) ), 'S3c.3: one change alone, after the title was edited: the same' );
+tf_post( 1172, $note );
+$first  = $unmarked( 1172, array( 'post_content' => 'Body two.' ) );
+$second = $unmarked( 1172, array( 'post_excerpt' => 'E two.' ) );
+$accept( 1172, $second );
+$r = $accept( 1172, $first );
+eq( array( array( 'post_content', 'post_excerpt' ), 'E two.' ), array( $named( $r ), $words( 1172 )[2] ), 'S3c.4: the other way round: the accepted excerpt stands' );
+
+echo "\nTest S4: a staged change is not used as the way back\n";
+tf_post( 1130, array( 'post_content' => 'Body one.', 'post_excerpt' => 'E one.' ) );
+$other = snt_sn_apply_stage_revision( 1130, array( 'post_content' => 'Body two.' ) )['revision_id'];
+$last  = snt_sn_apply_stage_revision( 1130, array( 'post_excerpt' => 'E two.' ) )['revision_id'];
+$accept( 1130, $last );
+$r = $accept( 1130, $other );
+ok( ! is_wp_error( $r ) && $last !== $r['rollback_revision_id'], 'S4.1: the newest revision matches the note, but it is a staged change: a new one is stored' );
+$GLOBALS['__posts'][1130]['post_title'] = 'Renamed';
+$GLOBALS['__posts'][1130]['post_excerpt'] = 'E one.';
+$accept( 1130, $last );
+eq( array( 'Renamed', 'Body two.', 'E two.' ), $words( 1130 ), 'S4.2: so it still writes its own field alone' );
+
+$GLOBALS['__post_meta'][1130]['footnotes'] = 'before';
+$all = snt_sn_apply_stage_revision( 1130, array( 'post_title' => 'All', 'post_content' => 'of', 'post_excerpt' => 'it' ) )['revision_id'];
+$GLOBALS['__post_meta'][1130]['footnotes'] = 'after';
+$accept( 1130, $all );
+eq( array( 'All', 'of', 'it', 'after' ), array_merge( $words( 1130 ), array( $GLOBALS['__post_meta'][1130]['footnotes'] ) ), 'S4.3: a change that stages all three fields leaves the footnotes too' );
+
+echo "\nTest S5: what a revision proposes could not be stored\n";
+tf_post( 1140, array( 'post_content' => 'Body one.' ) );
+$kept = snt_sn_apply_stage_revision( 1140, array( 'post_content' => 'Body two.' ) )['revision_id'];
+$rows = $GLOBALS['__posts'];
+$GLOBALS['__meta_refused'] = true;
+eq( array( 'snt_sn_apply_write_failed', 500 ), $refusal( snt_sn_apply_stage_revision( 1140, array( 'post_excerpt' => 'E.' ) ) ), 'S5.1: the change is not staged, and the answer says so' );
+eq( array( 'snt_sn_apply_write_failed', 500 ), $refusal( $accept( 1140, $kept ) ), 'S5.2: without a way back nothing is accepted' );
+eq( $rows, $GLOBALS['__posts'], 'S5.3: neither leaves anything behind' );
+$GLOBALS['__meta_refused'] = 'whole';
+eq( array( 'snt_sn_apply_write_failed', 500 ), $refusal( $accept( 1140, $kept ) ), 'S5.4: the mark of a way back could not be stored: nothing is accepted' );
+eq( $rows, $GLOBALS['__posts'], 'S5.5: and the way back is not left as if it were a staged change' );
+unset( $GLOBALS['__meta_refused'] );
+
+echo "\nTest S6: the staged changes of a note that wait, as sn-posts lists them\n";
+tf_post( 1150, array( 'post_title' => 'T', 'post_content' => 'Body one.', 'post_excerpt' => 'E one.' ) );
+eq( array(), snt_sn_apply_waiting_changes( 1150 ), 'S6.1: none staged: an empty list' );
+$body = snt_sn_apply_stage_revision( 1150, array( 'post_content' => 'Body two.' ) )['revision_id'];
+$text = snt_sn_apply_stage_revision( 1150, array( 'post_excerpt' => 'E two.' ) )['revision_id'];
+$GLOBALS['__posts'][1150]['post_content'] = 'Body by hand.';
+$list = snt_sn_apply_waiting_changes( 1150 );
+eq( array( $text, $body ), array_column( $list, 'revision_id' ), 'S6.2: both, newest first' );
+eq( array( array( 'post_excerpt' ), array( 'post_content' ) ), array_column( $list, 'fields' ), 'S6.3: each with the fields it proposes' );
+eq( array( true, false ), array_column( $list, 'can_accept' ), 'S6.4: and whether it can still be accepted' );
+eq( array( null, json_decode( $accept( 1150, $body, true )->get_error_message(), true )['error']['message'] ), array_column( $list, 'reason' ), 'S6.5: the reason is the one the accept itself gives' );
+$r = $accept( 1150, $text );
+eq( array( $body ), array_column( snt_sn_apply_waiting_changes( 1150 ), 'revision_id' ), 'S6.6: an accepted change no longer waits, and the way back it left is not a change' );
+$accept( 1150, (int) ( $r['rollback']['revision_id'] ?? 0 ) );
+eq( array( $body ), array_column( snt_sn_apply_waiting_changes( 1150 ), 'revision_id' ), 'S6.7: nor after its rollback' );
+$text = snt_sn_apply_stage_revision( 1150, array( 'post_excerpt' => 'E three.' ) )['revision_id'];
+wp_restore_post_revision( $text ); // The Revisions screen in wp-admin.
+eq( array( $body ), array_column( snt_sn_apply_waiting_changes( 1150 ), 'revision_id' ), 'S6.8: nor does a change the note already carries, whichever way it got there' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -22,6 +22,7 @@ if ( ! function_exists( 'add_filter' ) ) { function add_filter() { return true; 
 // overflow/ellipsis branch, which real font metrics could mask by accident.
 function sn_og_imagettfbbox( $size, $angle, $font, $text ) {
 	$w = 10 * mb_strlen( (string) $text, 'UTF-8' );
+	$GLOBALS['__longest'] = max( $GLOBALS['__longest'] ?? 0, (int) ( $w / 10 ) );
 	return array( 0, 0, $w, 0, $w, -10, 0, -10 );
 }
 
@@ -57,6 +58,16 @@ $short = 'aaaa bbbb';
 $lines3 = sn_og_wrap_lines( $short, 10, '/no/such/font.ttf', 500, 3 );
 ok( 1 === count( $lines3 ) && 'aaaa bbbb' === $lines3[0], 'a short title that fits on one line is untouched: got ' . implode( ' | ', $lines3 ) );
 ok( false === strpos( $lines3[0], '…' ), 'no ellipsis on a title that never overflows at all' );
+
+// Only the opening of a text can reach a card, so only that much is measured.
+$GLOBALS['__longest'] = 0;
+$long   = str_repeat( 'palabr\u{00ED}a ', 5000 );
+$lines4 = sn_og_wrap_lines( $long, 10, '/no/such/font.ttf', 900, 3 );
+ok( 3 === count( $lines4 ) && '…' === mb_substr( end( $lines4 ), -1, 1, 'UTF-8' ), 'a very long text still fills its lines and ends in an ellipsis' );
+ok( $GLOBALS['__longest'] > 0 && $GLOBALS['__longest'] <= SN_OG_WRAP_MAX_CHARS + 1, 'no more than SN_OG_WRAP_MAX_CHARS characters are ever measured: got ' . $GLOBALS['__longest'] );
+ok( 1 === preg_match( '//u', implode( '', $lines4 ) ), 'the cut keeps whole characters' );
+$fits = trim( str_repeat( 'aaaa ', 60 ) );
+ok( $fits === implode( ' ', sn_og_wrap_lines( $fits, 10, '/no/such/font.ttf', 900, 9 ) ), 'a text under the limit is printed whole' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -659,7 +659,7 @@ unset( $GLOBALS['__options']['sn_cf_last_html_refresh'] );
 $rows = \SignalNoise\OpenStationApp\attention_citations();
 ok( 2 === count( $rows['rows'] ), 'citations: never-checked and due are TWO rows -- one figure cannot say both' );
 ok( '3 citations have never been checked' === $rows['rows'][0]['subtitle'] && 'warning' === $rows['rows'][0]['tone'], '   ...never-checked warns: nobody has looked at those rows at all' );
-ok( '2 citations are due for a check (unchecked, or checked over 7 days ago)' === $rows['rows'][1]['subtitle'] && 'neutral' === $rows['rows'][1]['tone'], '   ...due is neutral: the verifier drains ten an hour' );
+ok( '2 citations are due for a check (unchecked, or checked over 7 days ago)' === $rows['rows'][1]['subtitle'] && 'neutral' === $rows['rows'][1]['tone'], '   ...due is neutral: the hourly check takes them in turn' );
 ok( array( 50, 7 ) === $GLOBALS['__cit_due_args'], '   ...the due read is BOUNDED (50 rows, a 7-day window), never an unbounded scan on a root paint' );
 $GLOBALS['__cit_due'] = array_fill( 0, 60, (object) array( 'id' => 1 ) );
 $rows = \SignalNoise\OpenStationApp\attention_citations();

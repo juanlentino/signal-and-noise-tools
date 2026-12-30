@@ -102,7 +102,7 @@ function snt_sn_scan_adapter_link_candidates( $allowed_ids ) {
 
 /* ════════════════════════════════════════════════════════════════════════
  * 6. orphan_media — structural, no ML kernel. NEW absorption: wraps the
- *    pure-SQL detector (sn_health_check_orphaned_media), never the
+ *    pure-SQL detector (sn_health_orphaned_media_scan), never the
  *    AI-gated ai-orphan-suggest path.
  * ════════════════════════════════════════════════════════════════════════ */
 
@@ -111,21 +111,24 @@ function snt_sn_scan_adapter_link_candidates( $allowed_ids ) {
  * @return array|WP_Error
  */
 function snt_sn_scan_adapter_orphan_media( $allowed_ids ) {
-	$result   = sn_health_check_orphaned_media();
-	$findings = is_array( $result['findings'] ?? null ) ? $result['findings'] : array();
+	$scan = sn_health_orphaned_media_scan();
 
 	// Sizing only (mirrors the detector's own WHERE clause) — never a
 	// re-implementation of sn_health_attachment_is_referenced()'s
 	// reference-detection logic.
 	global $wpdb;
 	$one_week_ago   = gmdate( 'Y-m-d H:i:s', time() - ( 7 * DAY_IN_SECONDS ) );
-	$posts_examined = (int) $wpdb->get_var( $wpdb->prepare(
+	$posts_examined = sn_health_reference_count( $wpdb->prepare(
 		"SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = 'attachment' AND post_mime_type LIKE 'image/%%' AND post_date_gmt < %s",
 		$one_week_ago
 	) );
+	if ( null === $scan['unchecked'] || null === $posts_examined ) {
+		// Nothing was measured: an empty candidate list would read as clean.
+		return new WP_Error( 'snt_orphan_media_skipped', $scan['reason'] ?: __( 'The images could not be counted. Try again.', 'signal-and-noise-tools' ), array( 'status' => 503 ) );
+	}
 
 	$candidates = array();
-	foreach ( $findings as $f ) {
+	foreach ( $scan['findings'] as $f ) {
 		$aid = (int) ( $f['subject_id'] ?? 0 );
 		if ( ! snt_sn_scan_in_scope( $aid, $allowed_ids ) ) {
 			continue;
@@ -173,7 +176,7 @@ function snt_sn_scan_adapter_orphan_media( $allowed_ids ) {
 	return array(
 		'candidates'     => $candidates,
 		'posts_examined' => $posts_examined,
-		'posts_skipped'  => 0,
+		'posts_skipped'  => $scan['unchecked'], // images the database did not answer for.
 		'truncated'      => false, // The detector's own LIMIT 500 is a memory guard, not reported by it as truncation.
 	);
 }

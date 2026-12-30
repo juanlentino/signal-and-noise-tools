@@ -14,7 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Daily rollup: pull the exact 1dGroups window + the adaptive snapshot of the
  * COMPLETE previous day (clamped to the node's discovered retention), parse,
- * and upsert. Dormant when unconfigured; per-dataset failure (null) is skipped.
+ * and upsert. Dormant when unconfigured; a dataset that was not read is skipped,
+ * and its day and reason are kept (inc/edge-not-read.php).
  *
  * The snapshot is [today 00:00 − 24h, today 00:00) and is stored under
  * YESTERDAY. It used to run to `now` and be stored under today, so two
@@ -48,9 +49,14 @@ function sn_edge_run_rollup( $today = null ) {
 
 	$daily_rows = array();
 	$dim_rows   = array();
+	$why        = '';
+	// '' when the answer has the list (an empty one is a reading), else why not.
+	$outcome    = static fn( $list, $why ) => is_array( $list ) ? '' : ( '' !== (string) $why ? (string) $why : 'no list in the answer' );
+	$not_read   = array();
 
 	// 1. Exact daily (httpRequests1dGroups).
-	$zone = sn_edge_query( sn_edge_daily_query(), array( 'from' => $from_day, 'to' => $today ) );
+	$zone = sn_edge_query( sn_edge_daily_query(), array( 'from' => $from_day, 'to' => $today ), $why );
+	$not_read['totals'] = $outcome( $zone['httpRequests1dGroups'] ?? null, $why );
 	if ( is_array( $zone ) && is_array( $zone['httpRequests1dGroups'] ?? null ) ) {
 		foreach ( $zone['httpRequests1dGroups'] as $g ) {
 			$day = (string) ( $g['dimensions']['date'] ?? '' );
@@ -86,7 +92,8 @@ function sn_edge_run_rollup( $today = null ) {
 
 	// 2. Threats (raw firewallEventsAdaptive, grouped here by action) — sampled,
 	// previous-day snapshot → yesterday. A raw row stands for sampleInterval events.
-	$zone = sn_edge_query( sn_edge_firewall_query(), array( 'from' => $since, 'to' => $until, 'hosts' => sn_edge_site_hosts() ) );
+	$zone = sn_edge_query( sn_edge_firewall_query(), array( 'from' => $since, 'to' => $until, 'hosts' => sn_edge_site_hosts() ), $why );
+	$not_read['threats'] = $outcome( $zone['firewallEventsAdaptive'] ?? null, $why );
 	if ( is_array( $zone ) && is_array( $zone['firewallEventsAdaptive'] ?? null ) ) {
 		$by_action = array();
 		foreach ( $zone['firewallEventsAdaptive'] as $ev ) {
@@ -101,7 +108,8 @@ function sn_edge_run_rollup( $today = null ) {
 	}
 
 	// 3. Per-colo (httpRequestsAdaptiveGroups) — sampled, previous-day snapshot → yesterday.
-	$zone = sn_edge_query( sn_edge_colo_query(), array( 'from' => $since, 'to' => $until, 'hosts' => sn_edge_site_hosts() ) );
+	$zone = sn_edge_query( sn_edge_colo_query(), array( 'from' => $since, 'to' => $until, 'hosts' => sn_edge_site_hosts() ), $why );
+	$not_read['locations'] = $outcome( $zone['httpRequestsAdaptiveGroups'] ?? null, $why );
 	if ( is_array( $zone ) && is_array( $zone['httpRequestsAdaptiveGroups'] ?? null ) ) {
 		foreach ( $zone['httpRequestsAdaptiveGroups'] as $g ) {
 			$colo = (string) ( $g['dimensions']['coloCode'] ?? '' );
@@ -115,7 +123,8 @@ function sn_edge_run_rollup( $today = null ) {
 
 	// 4. Attack-surface pressure (httpRequestsAdaptiveGroups, aliased doors+probes) —
 	// sampled, previous-day snapshot → yesterday. Marginalize the 4-dim door rows into atk_* keys.
-	$zone = sn_edge_query( sn_edge_attack_query(), array( 'from' => $since, 'to' => $until, 'hosts' => sn_edge_site_hosts() ) );
+	$zone = sn_edge_query( sn_edge_attack_query(), array( 'from' => $since, 'to' => $until, 'hosts' => sn_edge_site_hosts() ), $why );
+	$not_read['doors'] = $outcome( $zone['doors'] ?? null, $why );
 	if ( is_array( $zone ) ) {
 		$marg = array(); // dim => value => corrected sum
 		foreach ( (array) ( $zone['doors'] ?? array() ) as $g ) {
@@ -147,6 +156,8 @@ function sn_edge_run_rollup( $today = null ) {
 			}
 		}
 	}
+
+	sn_edge_not_read_keep( $snap, $not_read );
 
 	// 5. Server-error pressure (#1002). Its OWN query, so an unknown field here
 	// cannot take the doors/probes collection down with it, and a failure leaves
@@ -180,6 +191,13 @@ function sn_edge_run_rollup( $today = null ) {
 	$when_rows = is_array( $whenz ) ? (array) ( $whenz['errors'] ?? array() ) : array();
 	update_option( SN_EDGE_ERRORS_WHEN_OPT, array( 'at' => time(), 'day' => $snap, 'error' => (string) $when_q, 'capped' => SN_EDGE_ERRORS_WHEN_LIMIT <= count( $when_rows ) ), false );
 	$dim_rows = array_merge( $dim_rows, sn_edge_errors_when_rows( $when_rows ) );
+
+	// The job history stores this run as failed when a reading was refused.
+	if ( function_exists( 'snt_cron_report_failure' ) ) {
+		foreach ( array_filter( $not_read + array( 'errors' => (string) $err_q, 'error times' => (string) $when_q ), 'strlen' ) as $reading => $reason ) {
+			snt_cron_report_failure( 'Cloudflare did not answer for ' . $reading . ': ' . $reason );
+		}
+	}
 
 	if ( ! empty( $daily_rows ) ) {
 		sn_edge_daily_upsert( $daily_rows );

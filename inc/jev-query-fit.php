@@ -19,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/jev-error-words.php';
+
 const SN_JEV_FIT_OPTION          = 'sn_jev_query_fit';
 const SN_JEV_FIT_HOOK            = 'sn_jev_fit_weekly';
 const SN_JEV_FIT_MIN_IMPRESSIONS = 5; // 16.5.1: 20 left one note standing on a 469-impression month; the site's scale, not the rubric's
@@ -129,7 +131,8 @@ function sn_jev_fit_judge( array $answers, array $queries ) {
 
 /**
  * The pass: one Search Console read (page × query), one Jev request per
- * note with queries, one option. Weekly.
+ * note with queries, one option. Weekly. A note Jev did not answer for keeps
+ * its rows from the pass before; with no answer at all the whole pass stays.
  *
  * @return array{ok:bool,judged:int,failed:int,queries:int,error:string}
  */
@@ -141,9 +144,14 @@ function sn_jev_fit_sync() {
 	if ( is_wp_error( $rows ) ) {
 		$prev = sn_jev_fit_data();
 		update_option( SN_JEV_FIT_OPTION, array_merge( is_array( $prev ) ? $prev : array( 'synced_at' => 0, 'notes' => array() ), array( 'last_error' => gmdate( 'c' ) . ' ' . $rows->get_error_message() ) ), false );
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'Search Console did not answer: ' . $rows->get_error_message() ); // the job is stored as failed.
+		}
 		return array( 'ok' => false, 'judged' => 0, 'failed' => 0, 'queries' => 0, 'error' => $rows->get_error_message() );
 	}
 	$by     = sn_jev_fit_group( $rows, sn_jev_fit_path_map() );
+	$prev   = sn_jev_fit_data();
+	$stop   = false;
 	$notes  = array();
 	$judged = 0;
 	$failed = 0;
@@ -155,12 +163,15 @@ function sn_jev_fit_sync() {
 		if ( ! $post ) {
 			continue;
 		}
-		$r = sn_jev_ask( sn_jev_fit_state( $post, $queries ), sn_jev_fit_questions( $queries ), 'fit' );
-		if ( ! $r['ok'] ) {
-			$failed++;
-			$err = (string) $r['error'];
-			if ( in_array( (int) $r['code'], array( 401, 403 ), true ) ) {
-				break;
+		$r = $stop ? null : sn_jev_ask( sn_jev_fit_state( $post, $queries ), sn_jev_fit_questions( $queries ), 'fit' );
+		if ( null === $r || ! $r['ok'] ) {
+			if ( null !== $r ) {
+				$failed++;
+				$err  = (string) $r['error'];
+				$stop = in_array( (int) $r['code'], array( 401, 403 ), true ); // a refused key refuses every note.
+			}
+			if ( isset( $prev['notes'][ $id ] ) ) {
+				$notes[ $id ] = $prev['notes'][ $id ];
 			}
 			continue;
 		}
@@ -170,12 +181,13 @@ function sn_jev_fit_sync() {
 		$nq          += count( $fit );
 		$notes[ $id ] = array( 'title' => (string) $post->post_title, 'path' => snt_gsc_url_to_path( get_permalink( $id ) ), 'rows' => $fit );
 	}
-	update_option( SN_JEV_FIT_OPTION, array(
-		'synced_at'  => time(),
-		'window'     => snt_gsc_window(),
-		'notes'      => $notes,
-		'usage'      => array( 'requests' => $judged + $failed, 'input_tokens' => $tokens ),
-		'last_error' => '' !== $err ? gmdate( 'c' ) . ' ' . $err : '',
+	$answered = $judged > 0 || 0 === $failed;
+	update_option( SN_JEV_FIT_OPTION, array_merge(
+		$answered ? array( 'synced_at' => time(), 'window' => snt_gsc_window(), 'notes' => $notes ) : ( $prev ?? array( 'synced_at' => 0, 'notes' => array() ) ),
+		array(
+			'usage'      => array( 'requests' => $judged + $failed, 'input_tokens' => $tokens ),
+			'last_error' => '' !== $err ? gmdate( 'c' ) . ' ' . $err : '',
+		)
 	), false );
 	return array( 'ok' => 0 === $failed, 'judged' => $judged, 'failed' => $failed, 'queries' => $nq, 'error' => $err );
 }

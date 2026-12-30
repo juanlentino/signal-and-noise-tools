@@ -59,7 +59,7 @@ function sn_analytics_top_paths( $from, $to, $class = 'human', $limit = 25 ) {
 		        SUM(scroll_avg * views) / NULLIF(SUM(views), 0) AS scroll_avg,
 		        SUM(time_avg  * views) / NULLIF(SUM(views), 0) AS time_avg
 		 FROM {$table}
-		 WHERE day >= %s AND day <= %s AND class = %s
+		 WHERE day >= %s AND day <= %s AND class = %s AND path <> '(other)'
 		 GROUP BY {$path_expr}
 		 HAVING SUM(views) > 0 OR SUM(COALESCE(pageview_visits, visits)) > 0
 		 ORDER BY views DESC
@@ -510,7 +510,7 @@ function sn_analytics_low_engagement_paths( $from, $to, $class = 'human', $limit
 		        SUM(scroll_avg * views) / NULLIF(SUM(views), 0) AS scroll_avg,
 		        SUM(time_avg  * views) / NULLIF(SUM(views), 0) AS time_avg
 		 FROM {$table}
-		 WHERE day >= %s AND day <= %s AND class = %s
+		 WHERE day >= %s AND day <= %s AND class = %s AND path <> '(other)'
 		 GROUP BY {$path_expr}
 		 HAVING views >= %d
 		        AND scroll_avg < %d

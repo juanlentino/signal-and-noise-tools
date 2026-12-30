@@ -121,6 +121,16 @@ $mc = snt_health_glance_cards( $mixed );
 hca_eq( '2 findings', $mc[0]['value'], 'mixed scan counts only real findings' );
 hca_eq( 'warn', $mc[1]['pill']['kind'], 'real findings still drive the review pill' );
 
+echo "\nTest: a check that could not run is not a clear one\n";
+$part = array( 'scanned_at' => time(), 'elapsed_ms' => 5, 'checks' => array(
+	'missing_alt'  => array( 'count' => 0 ),
+	'broken_links' => array( 'count' => 0, 'skipped' => 'post query failed' ),
+) );
+$pc = snt_health_glance_cards( $part );
+hca_eq( array( 'kind' => 'warn', 'text' => '1 could not run' ), $pc[0]['pill'], 'no findings and one check that could not run: the pill says so, not "all clear"' );
+$part['checks']['missing_alt']['count'] = 2;
+hca_eq( 'issues found', snt_health_glance_cards( $part )[0]['pill']['text'], 'findings still come first' );
+
 // ── v8.0.1: elapsed humanizer — the live scan rendered "ran in 22206ms". ──
 echo "\nTest: snt_health_format_elapsed boundaries\n";
 hca_eq( '0ms', snt_health_format_elapsed( 0 ), '0 → 0ms' );

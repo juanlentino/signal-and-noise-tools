@@ -347,27 +347,33 @@ function sn_analytics_rollup_chunk_failed( $set = null ) {
  * Make a re-roll REPLACE the days it read instead of only upserting over them.
  * An upsert never removes a stored key the fresh result no longer has, so a
  * visitor the human rule newly excludes left their paths behind (measured
- * 2026-09-27: 139 stored 7-day human views against ~62 in AE). A failed, empty
- * or row-cap-truncated read ($complete false) only upserts, as before: deleting
- * on it would blank history. The caller judges completeness right after its own
- * query, because the truncation verdict describes the last query only. Deletes
- * the window's days (narrowed by $scope, e.g. one dim or role) and runs $write
- * in one transaction, rolled back when the write leaves a database error.
+ * 2026-09-27: 139 stored 7-day human views against ~62 in AE). A failed or
+ * empty read ($complete false) only upserts, as before: deleting on it would
+ * blank history. So does a row-cap-truncated read up to the day it was cut at
+ * ($after): the days after that one are whole. The caller judges its read right
+ * after its own query, because the truncation verdict describes the last query
+ * only. Deletes the window's days (narrowed by $scope, e.g. one dim or role) and
+ * runs $write in one transaction, rolled back when the write leaves a database
+ * error.
  * Every upsert chunk reports its own failure (sn_analytics_rollup_chunk_failed),
- * so a failed FIRST chunk rolls back as surely as a failed last one.
+ * so a failed FIRST chunk rolls back as surely as a failed last one. A replace
+ * that was rolled back stops the history recompute at its unit.
  *
- * @param bool     $complete The read was not null, not empty, not truncated.
+ * @param bool     $complete The read was not null and not empty.
  * @param string   $table    Table name without prefix.
  * @param string   $tz       The zone the read ran with ('' = UTC days).
  * @param callable $write    Writes the fresh rows.
  * @param array    $scope    Optional column => value (or list of values) the delete is limited to.
+ * @param string   $after    The day a truncated read was cut at (sn_rollup_cut_day()), '' for a whole one.
+ * @return bool False when the replace was rolled back: the stored days are the old ones.
  */
-function sn_analytics_rollup_replace( $complete, $table, $tz, callable $write, array $scope = array() ) {
+function sn_analytics_rollup_replace( $complete, $table, $tz, callable $write, array $scope = array(), $after = '' ) {
 	global $wpdb;
 	$days = $complete ? sn_analytics_rollup_window_days( $tz ) : array();
+	$days = array_values( array_filter( $days, static fn( $d ) => $d > $after ) );
 	if ( empty( $days ) || in_array( array(), $scope, true ) || ! is_object( $wpdb ) ) {
 		$write();
-		return;
+		return true;
 	}
 	$sql  = "DELETE FROM {$wpdb->prefix}{$table} WHERE day IN (" . implode( ',', array_fill( 0, count( $days ), '%s' ) ) . ')';
 	$args = $days;
@@ -385,10 +391,12 @@ function sn_analytics_rollup_replace( $complete, $table, $tz, callable $write, a
 	}
 	if ( false !== $gone && ! sn_analytics_rollup_chunk_failed() && '' === (string) $wpdb->last_error ) {
 		$wpdb->query( 'COMMIT' );
-		return;
+		return true;
 	}
 	$wpdb->query( 'ROLLBACK' );
+	sn_analytics_strict( 'the new rows of ' . $table . ' were not stored' );
 	error_log( '[sn-analytics] re-roll of ' . $table . ' rolled back after a failed write chunk, the stored days are unchanged. ' . (string) $wpdb->last_error );
+	return false;
 }
 
 /**

@@ -171,7 +171,7 @@ function sn_health_search_titles_rows() {
 		 LIMIT 500",
 		ARRAY_A
 	);
-	if ( ! is_array( $rows ) ) {
+	if ( ! is_array( $rows ) || '' !== (string) ( $wpdb->last_error ?? '' ) ) {
 		return null;
 	}
 	foreach ( $rows as &$r ) {

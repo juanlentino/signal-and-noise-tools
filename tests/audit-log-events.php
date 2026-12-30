@@ -3,7 +3,7 @@
  * Standalone test: the audit log's rows have an option of their own.
  *
  * Successful sign-ins and changes live in `sn_audit_events_v1`, which is not
- * loaded with every request; the day counters stay in `sn_audit_log_v1`. The
+ * loaded with every request; the counts of earlier versions stay in `sn_audit_log_v1`. The
  * first write after an update moves the rows an earlier version stored beside
  * the counters, and every reader shows each of them once, before and after.
  *
@@ -36,6 +36,7 @@ const EVENTS   = 'sn_audit_events_v1';
 
 function fresh( array $stored = array() ) {
 	$GLOBALS['db']          = array_map( 'serialize', $stored ); // what the table holds
+	$GLOBALS['counts']      = array(); // the day counts, a row each
 	$GLOBALS['none']        = array(); // core's notoptions
 	$GLOBALS['autoload']    = array();
 	$GLOBALS['writes']      = array();
@@ -46,6 +47,7 @@ function fresh( array $stored = array() ) {
 	$GLOBALS['failing']     = array(); // the numbers of the SELECTs that fail
 	$GLOBALS['error_text']  = 'no answer';
 }
+function delete_option( $k ) { unset( $GLOBALS['counts'][ $k ] ); return true; }
 function select_fails() { return in_array( ++$GLOBALS['selects'], $GLOBALS['failing'], true ); }
 function get_option( $k, $d = false ) {
 	if ( isset( $GLOBALS['none'][ $k ] ) ) { return $d; }
@@ -64,12 +66,13 @@ function update_option( $k, $v, $autoload = null ) {
 }
 function wp_cache_delete( $key, $group = '' ) { if ( 'notoptions' === $key ) { $GLOBALS['none'] = array(); } return true; }
 function maybe_unserialize( $v ) { return is_string( $v ) ? unserialize( $v ) : $v; }
+require __DIR__ . '/lib/audit-counts-db.php';
 $GLOBALS['wpdb'] = new class() {
-	public $options    = 'wp_options';
-	public $last_error = '';
-	public function prepare( $sql, ...$args ) { return vsprintf( str_replace( '%s', "'%s'", $sql ), $args ); }
+	use Audit_Counts_Table;
 	private $value     = null;
 	public function query( $sql ) {
+		$counted = $this->count_query( $sql );
+		if ( null !== $counted ) { return $counted; }
 		$fails            = $GLOBALS['fail_direct'] || select_fails();
 		$this->last_error = $fails ? $GLOBALS['error_text'] : '';
 		preg_match( "/^SELECT option_value FROM wp_options WHERE option_name = '([^']+)'$/", $sql, $m );
@@ -88,6 +91,7 @@ function sn_setting( $k, $d = null ) { return $d; }
 function add_action() {}
 function add_filter() {}
 function wp_next_scheduled() { return true; }
+$GLOBALS['wpdb']->store = 'counts';
 function __( $s, $d = null ) { return $s; }
 function get_user_by( $field, $value ) { return (object) array( 'user_login' => 'two' ); }
 
@@ -124,7 +128,7 @@ $GLOBALS['writes'] = array();
 for ( $i = 0; $i < 5; $i++ ) { snt_audit_increment_counter_impl( 'login_failed' ); }
 ok( 'ana' === ( stored( EVENTS, 'login_success' )[0]['user'] ?? '' ) && 'bob' === ( stored( EVENTS, 'changes' )[0]['subject'] ?? '' ), 'the sign-in and the change are rows in the events option' );
 ok( false === ( $GLOBALS['autoload'][ EVENTS ] ?? null ), 'the events option is not loaded with every request' );
-ok( array( COUNTERS ) === array_values( array_unique( $GLOBALS['writes'] ) ), 'five counted requests write the counters and nothing else' );
+ok( array() === $GLOBALS['writes'] && 5 === snt_audit_get_counters_impl( 1 )[0]['login_failed'], 'five counted requests are five, and write neither option' );
 ok( empty( stored( COUNTERS, 'login_success' ) ) && empty( stored( COUNTERS, 'changes' ) ), 'the counters option holds no row' );
 ok( 'ana' === users() && 'bob' === subjects(), 'both readers show them' );
 fresh();
@@ -169,7 +173,7 @@ $GLOBALS['fail_write'] = EVENTS;
 snt_audit_increment_counter_impl( 'login_failed' );
 snt_audit_record_login_success_impl( 1, 'four' );
 ok( 3 === count( (array) stored( COUNTERS, 'login_success' ) ) && 'one,two,three' === users() && 'first,second' === subjects(), 'when the events option cannot be written, the rows stay where they are and are shown' );
-ok( 1 === ( stored( COUNTERS, 'counters' )[ gmdate( 'Y-m-d' ) ]['login_failed'] ?? 0 ), 'and the count is still made' );
+ok( 1 === snt_audit_get_counters_impl( 1 )[0]['login_failed'], 'and the count is still made' );
 $GLOBALS['fail_write'] = COUNTERS;
 snt_audit_record_login_success_impl( 1, 'four' );
 ok( 3 === count( (array) stored( COUNTERS, 'login_success' ) ) && 'one,two,three,four' === users(), 'stopped after the events option is stored: each row is shown once' );

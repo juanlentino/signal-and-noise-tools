@@ -23,6 +23,7 @@ function get_option( $k, $d = false ) { return $GLOBALS['o'][ $k ] ?? $d; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['o'][ $k ] = $v; return true; }
 function wp_next_scheduled( $h ) { return in_array( $h, $GLOBALS['sched'], true ) ? ( $GLOBALS['sched_ts'][ $h ] ?? time() + 100 ) : false; }
 function wp_schedule_single_event( $ts, $h ) { $GLOBALS['sched'][] = $h; $GLOBALS['sched_ts'][ $h ] = $ts; return true; }
+function wp_unschedule_event( $ts, $h ) { $GLOBALS['sched'] = array_values( array_diff( $GLOBALS['sched'], array( $h ) ) ); unset( $GLOBALS['sched_ts'][ $h ] ); return true; }
 function spawn_cron() { $GLOBALS['spawned']++; }
 function current_user_can( $c ) { return (bool) $GLOBALS['cap']; }
 function wp_timezone() { return new DateTimeZone( 'UTC' ); }
@@ -117,7 +118,7 @@ reset_all();
 $GLOBALS['sched'] = array( SN_ANALYTICS_REALTIME_HOOK );
 $GLOBALS['sched_ts'][ SN_ANALYTICS_REALTIME_HOOK ] = time() + 100;
 sn_analytics_live_touch( true );
-ok( 0 === $GLOBALS['spawned'], 'a refresh queued for later is left to its time' );
+ok( 1 === $GLOBALS['spawned'] && 1 === count( $GLOBALS['sched'] ) && $GLOBALS['sched_ts'][ SN_ANALYTICS_REALTIME_HOOK ] <= time(), 'a refresh a public read queued for later is brought forward for the admin read, still one event' );
 reset_all();
 $GLOBALS['t'][ SN_ANALYTICS_REALTIME_KEY ] = array( 'counts' => array(), 'fetched' => time() );
 sn_analytics_live_touch( true );
@@ -147,6 +148,41 @@ reset_all();
 call_user_func( $GLOBALS['routes']['signal-noise/v1/live/admin']['callback'] );
 ok( 1 === $GLOBALS['spawned'], 'GET /live/admin (authenticated) on a cold cache runs cron now' );
 
+echo "\nGroup: a public read keeps four minutes between two refreshes\n";
+$public = $GLOBALS['routes']['signal-noise/v1/live']['callback'];
+$due    = static fn() => $GLOBALS['sched_ts'][ SN_ANALYTICS_REALTIME_HOOK ] ?? null;
+$run    = static function () { // the event leaves the schedule, then runs; Analytics Engine answers nothing here.
+	wp_unschedule_event( 0, SN_ANALYTICS_REALTIME_HOOK );
+	sn_analytics_realtime_refresh();
+};
+reset_all();
+$public();
+$first = $due();
+ok( null !== $first && $first <= time(), 'the first one is due at once' );
+$run();
+ok( ! isset( $GLOBALS['t'][ SN_ANALYTICS_REALTIME_KEY ] ), 'it failed: no counts were stored' );
+$public();
+ok( $first + 240 === $due(), 'the next one is due four minutes after it' );
+$public(); $public();
+ok( 1 === count( $GLOBALS['sched'] ) && $first + 240 === $due(), 'more public reads queue nothing more' );
+$run();
+$public();
+ok( $first + 480 === $due(), 'and one run early does not bring the one after it closer' );
+$GLOBALS['cap'] = true;
+sn_analytics_realtime_warm();
+ok( $due() <= time() && 1 === count( $GLOBALS['sched'] ), 'the admin warmer gets one now' );
+$public();
+ok( $due() <= time() && 1 === count( $GLOBALS['sched'] ), 'and a public read does not push that one back' );
+reset_all();
+sn_analytics_live_touch( true );
+$run();
+$public();
+ok( $due() <= time(), 'a refresh the admin read asked for does not delay the public one' );
+reset_all();
+$GLOBALS['t'][ SN_ANALYTICS_REALTIME_PUBLIC_AT ] = time() - 270;
+$public();
+ok( $due() <= time(), 'five-minute ticks: the refresh is due before the next one' );
+
 echo "\nGroup: being read now\n";
 $sql = sn_analytics_live_pages_sql();
 ok( false !== strpos( $sql, 'count(DISTINCT substring(index1, 1, 16)) AS readers' ) && false !== strpos( $sql, "INTERVAL '5' MINUTE" ) && false !== strpos( $sql, 'GROUP BY path' ), 'one grouped query: distinct readers per path over the same 5-minute window as Reading now' );
@@ -173,6 +209,9 @@ ok( 1 === count( $dup ) && 3 === $dup[0]['readers'], 'two spellings of one page 
 $listed = array();
 foreach ( array( '/notes/alpha/', '/draft/', '/locked/', '/hidden/', '/product/', '/' ) as $p ) { $listed[ $p ] = null !== sn_analytics_live_pages_resolve( $p ); }
 ok( array( '/notes/alpha/' => true, '/draft/' => false, '/locked/' => false, '/hidden/' => false, '/product/' => false, '/' => true ) === $listed, 'only a published, password-free, indexable note or page (or Home) resolves: draft, password, noindex and other post types never do' );
+function sn_lang_is_spanish_post( $id ) { return 1 === $id; } // inc/bilingual.php, pinned in tests/note-es.php.
+$es = sn_analytics_live_pages_from_rows( array( array( 'path' => '/notes/alpha/', 'readers' => 2 ), array( 'path' => '/', 'readers' => 1 ) ), 'sn_analytics_live_pages_resolve' );
+ok( array( 'label' => 'Title 1', 'url' => 'https://x.test/notes/alpha/', 'readers' => 2, 'lang' => 'es' ) === $es[0] && ! isset( $es[1]['lang'] ), 'a Spanish page says so beside its title; the others keep their shape' );
 $many = array();
 for ( $i = 0; $i < 9; $i++ ) { $many[] = array( 'path' => '/', 'readers' => 1 ); }
 ok( 1 === count( sn_analytics_live_pages_from_rows( $many, $resolve ) ), 'one page appears once' );

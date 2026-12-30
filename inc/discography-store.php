@@ -124,7 +124,9 @@ function sn_discography_normalize_entry( $raw ) {
 
 /**
  * Write the store: sort entries year-descending, recompute count, and record
- * the sync timestamp + last error. Non-autoloaded.
+ * the sync timestamp + last error. Non-autoloaded. A list that changed purges
+ * the cached pages: /music, its Spanish page and the index print it. The same
+ * list with a new time or error purges nothing.
  *
  * @param array<int,array<string,mixed>> $entries    Normalized entries.
  * @param int                            $synced_ts  Unix timestamp of this sync.
@@ -138,14 +140,21 @@ function sn_discography_set( array $entries, $synced_ts, $last_error ) {
 			return (int) $b['year'] <=> (int) $a['year'];
 		}
 	);
+	$changed = sn_discography_get()['entries'] !== $entries;
 	update_option(
 		SN_DISCOGRAPHY_OPTION,
 		array(
-			'entries'     => array_values( $entries ),
+			'entries'     => $entries,
 			'last_synced' => (int) $synced_ts,
 			'count'       => count( $entries ),
 			'last_error'  => (string) $last_error,
 		),
 		false
 	);
+	if ( '' !== (string) $last_error && function_exists( 'snt_cron_report_failure' ) ) {
+		snt_cron_report_failure( 'the discography sync: ' . $last_error ); // the job is stored as failed.
+	}
+	if ( $changed && function_exists( 'sn_cf_purge_tag' ) ) {
+		sn_cf_purge_tag( 'discography' );
+	}
 }

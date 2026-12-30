@@ -35,6 +35,9 @@ ok( ! file_exists( __DIR__ . '/../assets/freshness-dot.js' ) && false === strpos
 // value and its meta line are still painted (the figures, not the box).
 ok( false !== strpos( $html, '<os-chip>Views 7d · 1,204 · up 12%</os-chip>' ) && false !== strpos( $html, '<os-chip>Plugin · 15.3.2</os-chip>' ) && false !== strpos( $html, '<os-chip>Health · 0 findings</os-chip>' ), 'the meta line and the plain values still paint, each holding system as one chip: label, value, meta' );
 
+$gap = \SignalNoise\OpenStationHost\Dashboard\Leaves\systems_html( array( array( 'label' => 'Health', 'value' => '0 findings', 'pill' => array( 'kind' => 'warn', 'text' => '1 could not run' ), 'attention' => false, 'meta_html' => 'scanned 2 hours ago' ) ), array(), 'dashboard' );
+ok( false !== strpos( $gap, '<os-chip>Health · 0 findings · 1 could not run · scanned 2 hours ago</os-chip>' ), 'a chip in the Holding band keeps the words of a pill that is not green' );
+
 // ── 15.3.2: the Detail split. detail_html paints the audience panels only, with
 // the queries' unit; no audience panel paints nothing.
 $panels = array(

@@ -41,7 +41,8 @@ function esc_url_raw( $u ) { return (string) $u; }
 function sanitize_key( $k ) { return strtolower( (string) $k ); }
 function __return_false() { return false; }
 function current_user_can( $cap, ...$args ) { return true; }
-function get_post_type( $id ) { return 7 === (int) $id ? 'post' : 'page'; }
+function get_post_type( $id ) { return array( 7 => 'post', 9 => 'sn_note_es' )[ (int) $id ] ?? 'page'; }
+function register_post_type( $type, $args ) { return $args; }
 function wp_cache_get( $id, $group = '' ) { return 'post_meta' === $group ? ( $GLOBALS['__rows'][ $id ] ?? false ) : false; }
 
 require __DIR__ . '/lib/wp-html-api.php';
@@ -55,7 +56,7 @@ $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "  ok  - $m\n"; } else { $fail++; echo "  FAIL - $m\n"; } }
 
 $inc   = dirname( __DIR__ ) . '/inc/';
-$files = array( 'bilingual.php', 'jev-collision.php', 'jev-tells.php', 'post-settings.php' );
+$files = array( 'bilingual.php', 'jev-collision.php', 'jev-tells.php', 'note-es.php', 'post-settings.php' );
 foreach ( $files as $f ) { require_once $inc . $f; }
 do_action( 'init' );
 
@@ -76,7 +77,7 @@ $stored = static function ( $type ) {
 	}
 	return $rows;
 };
-$GLOBALS['__rows'] = array( 7 => $stored( 'post' ), 8 => $stored( 'page' ) );
+$GLOBALS['__rows'] = array( 7 => $stored( 'post' ), 8 => $stored( 'page' ), 9 => $stored( 'sn_note_es' ) );
 
 $public = array( '_sn_canonical_url', '_sn_evergreen', '_sn_noarchive', '_sn_nofollow', '_sn_noimageindex', '_sn_noindex', '_sn_og_image_url' );
 $pages  = array_merge( $public, array( '_sn_en_counterpart', '_sn_pillar', '_sn_pillar_designation', '_sn_prov_sign' ) );
@@ -94,6 +95,9 @@ ok( array() === $GLOBALS['__wrong'], 'core accepts every registration' . ( $GLOB
 echo "\nGroup: the view context\n";
 ok( $public === sorted_keys( answer( 7, 'view' ) ), 'a note answers the seven keys listed here and no other: ' . implode( ', ', array_diff( sorted_keys( answer( 7, 'view' ) ), $public ) ) );
 ok( $pages === sorted_keys( answer( 8, 'view' ) ), 'a page answers those seven, its pillar pair, signing and pairing keys, and no other: ' . implode( ', ', array_diff( sorted_keys( answer( 8, 'view' ) ), $pages ) ) );
+$spanish = array_merge( $public, array( '_sn_en_counterpart' ) );
+sort( $spanish );
+ok( $spanish === sorted_keys( answer( 9, 'view' ) ) && array_key_exists( '_sn_es_read', answer( 9, 'edit' ) ), 'a note in Spanish answers the seven and its pairing key; the read mark is in the edit answer only' );
 ok( 'stored _sn_canonical_url' === ( answer( 7, 'view' )['_sn_canonical_url'] ?? null ), 'and their stored values' );
 ok( null === answer( 7, 'embed' ), 'the embed context carries no meta' );
 

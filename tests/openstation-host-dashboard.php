@@ -529,7 +529,7 @@ namespace {
 		array( 'remote-nonce', 'sn_remote_toggle', array( 'sn_remote_enabled' => '1' ), 'success', true ),
 		array( 'rw-nonce', 'sn_bind_mcp_rw_credential', array( 'sn_mcp_rw_uuid' => 'a' ), 'success', true ),
 		array( 'rw-nonce', 'sn_bind_mcp_rw_credential', array( 'sn_mcp_rw_uuid' => '' ), 'error', false ),
-		array( 'read-nonce', 'sn_bind_mcp_read_credential', array( 'sn_mcp_read_uuid' => 'b' ), 'success', true ),
+		array( 'read-nonce', 'sn_bind_mcp_read_credential', array( 'sn_mcp_read_uuids[b]' => true ), 'success', true ),
 		array( 'stale', 'sn_remote_toggle', array( 'sn_remote_enabled' => '1' ), 'error', false ),
 	) as $case ) {
 		$app->actions['post']( $st5, $os2, array( 'values' => array( '_wpnonce' => $case[0], 'action' => $case[1] ) + $case[2] ) );

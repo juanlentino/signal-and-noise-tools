@@ -57,9 +57,9 @@ function sn_cit_resolve_target( $target ) {
 	return (int) $post_id;
 }
 
-const SN_CIT_RATE_IP_MAX      = 10; // claims per IP per hour.
+const SN_CIT_RATE_IP_MAX      = 10; // claims per sender per hour: an IPv4 address or an IPv6 /64.
 const SN_CIT_RATE_IP_WINDOW   = 3600;
-const SN_CIT_RATE_HOST_MAX    = 20; // recorded claims per source host per day.
+const SN_CIT_RATE_HOST_MAX    = 20; // recorded claims per day for one source host, from one sender.
 const SN_CIT_RATE_HOST_WINDOW = 86400;
 
 /**
@@ -91,6 +91,11 @@ function sn_cit_too_many( $code, $why, $retry ) {
 	return new WP_Error( $code, $why, array( 'status' => 429, 'retry_after' => (int) $retry ) );
 }
 
+/** @return WP_Error The 429 for a claim that finds the inbox full, or that nothing can count now. */
+function sn_cit_takes_none() {
+	return sn_cit_too_many( 'sn_cit_inbox_full', 'the citation inbox takes no new claim right now; try again later', SN_CIT_RATE_IP_WINDOW );
+}
+
 /**
  * Handle an inbound claim.
  *
@@ -119,10 +124,14 @@ function sn_cit_handle_webmention( $request ) {
 		return new WP_Error( $code, $why, array( 'status' => 400 ) );
 	};
 
-	// Every request counts against its IP, refusals included, before any
+	// Every request counts against its sender, refusals included, before any
 	// parsing or DB work: the budget exists to bound what a flood costs.
-	$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-	if ( ! sn_cit_rate_hit( 'ip|' . $ip, SN_CIT_RATE_IP_MAX, SN_CIT_RATE_IP_WINDOW ) ) {
+	$sender = sn_cit_rate_sender( isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '' );
+	$within = sn_cit_rate_hit( 'ip|' . $sender, SN_CIT_RATE_IP_MAX, SN_CIT_RATE_IP_WINDOW );
+	if ( null === $within ) {
+		return sn_cit_takes_none();
+	}
+	if ( ! $within ) {
 		return sn_cit_too_many( 'sn_cit_rate_limited_ip', 'too many claims from this address; try again later', SN_CIT_RATE_IP_WINDOW );
 	}
 
@@ -148,18 +157,24 @@ function sn_cit_handle_webmention( $request ) {
 		return $reject( 'sn_cit_target_not_found', 'target is not a publicly viewable resource on this site' );
 	}
 
-	// A host's budget is for the claims that take a place: counted before the
-	// write, so the limit holds when claims overlap, and given back when the
-	// write added no row.
-	if ( ! sn_cit_rate_hit( 'host|' . $host, SN_CIT_RATE_HOST_MAX, SN_CIT_RATE_HOST_WINDOW ) ) {
-		return sn_cit_too_many( 'sn_cit_rate_limited_host', 'too many claims from this source host today; try again tomorrow', SN_CIT_RATE_HOST_WINDOW );
+	// A host's budget is for the claims that take a place, and each sender has its
+	// own for every host it names: counted before the write, so the limit holds when
+	// claims overlap, and given back when the claim was refused or added no row.
+	$budget = 'host|' . $sender . '|' . $host;
+	$within = sn_cit_rate_hit( $budget, SN_CIT_RATE_HOST_MAX, SN_CIT_RATE_HOST_WINDOW );
+	if ( null === $within ) {
+		return sn_cit_takes_none();
+	}
+	if ( ! $within ) {
+		sn_cit_rate_give_back( $budget, SN_CIT_RATE_HOST_WINDOW );
+		return sn_cit_too_many( 'sn_cit_rate_limited_host', 'too many claims for this source host from this address today; try again tomorrow', SN_CIT_RATE_HOST_WINDOW );
 	}
 	$result = sn_cit_record( $ns, $target, $post_id );
 	if ( 'created' !== $result ) {
-		sn_cit_rate_give_back( 'host|' . $host, SN_CIT_RATE_HOST_WINDOW );
+		sn_cit_rate_give_back( $budget, SN_CIT_RATE_HOST_WINDOW );
 	}
 	if ( 'capped' === $result ) {
-		return sn_cit_too_many( 'sn_cit_inbox_full', 'the citation inbox takes no new claim right now; try again later', SN_CIT_RATE_IP_WINDOW );
+		return sn_cit_takes_none();
 	}
 	if ( 'invalid' === $result ) {
 		return $reject( 'sn_cit_not_recorded', 'the claim could not be recorded' );
@@ -196,13 +211,13 @@ function sn_cit_register_route() {
 	);
 }
 
-/** Should this request advertise an inbox? Only where a citation could land. */
+/** Should this request advertise an inbox? Only where a citation could land; a note's is the English one's. */
 function sn_cit_should_advertise() {
 	if ( ! is_singular() ) {
 		return false;
 	}
 	$id = get_queried_object_id();
-	return $id && is_post_publicly_viewable( $id );
+	return $id && 'sn_note_es' !== get_post_type( $id ) && is_post_publicly_viewable( $id );
 }
 
 /** The <link> half of discovery. */

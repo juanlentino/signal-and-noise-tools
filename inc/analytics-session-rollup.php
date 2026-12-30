@@ -59,6 +59,7 @@ function sn_session_rollup_maybe_install() {
 add_action( 'init', 'sn_session_rollup_maybe_install' );
 
 require_once __DIR__ . '/analytics-session-rollup-schedule-parts.php'; // the run time (06:15 UTC) and its one-time move.
+require_once __DIR__ . '/analytics-session-rollup-retry-parts.php'; // a day that was not read is queued again.
 
 /**
  * Normalize AE-derived rollup rows into typed, validated records.
@@ -146,7 +147,7 @@ function sn_session_exit_page_rows( array $summaries, $day ) {
 
 /**
  * Compute one UTC day's per-class visit-quality (yesterday unless the history
- * recompute names a day) and upsert it.
+ * recompute or a queued retry names a day) and upsert it.
  *
  * v9.66.0: the human-class pass ALSO bridges exit pages into the durable
  * pageroles table (see sn_session_exit_page_rows) — human-only because
@@ -161,20 +162,29 @@ function sn_session_rollup_run( $day = '' ) {
 	if ( ! sn_analytics_config() ) {
 		return;
 	}
-	// The nightly writes yesterday once, with no self-heal window: a failed
-	// over-cap list would store visit quality with automated visitor-days as
-	// readers. Write nothing; the day reads as not measured (2026-10-11).
+	$started = time();
+	$day     = ( is_string( $day ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) ) ? $day : gmdate( 'Y-m-d', $started - DAY_IN_SECONDS );
+	// The nightly writes yesterday once: a failed over-cap list would store
+	// visit quality with automated visitor-days as readers. Write nothing; the
+	// day reads as not measured (2026-10-11) and is queued again
+	// (inc/analytics-session-rollup-retry-parts.php).
 	if ( empty( sn_analytics_overcap_vdays()['ok'] ) ) {
+		sn_session_rollup_failed( $day, 'the list of automated visitor-days was not read', $started );
 		error_log( '[sn-analytics] session rollup skipped: the over-cap visitor-day list did not read' );
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'the list of automated visitor-days was not read; the day was not stored' );
+		}
 		return;
 	}
-	$day     = ( is_string( $day ) && 1 === preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) ) ? $day : gmdate( 'Y-m-d', time() - DAY_IN_SECONDS );
 	$strict  = function_exists( 'sn_analytics_strict' ) && sn_analytics_strict()['on'];
 	$allowed = defined( 'SN_ANALYTICS_CLASSES' ) ? SN_ANALYTICS_CLASSES : array( 'human', 'suspect', 'bot' );
 	$records = array();
 	foreach ( $allowed as $class ) {
 		$data = sn_analytics_fetch_session_events( $day, $day, $class );
 		if ( empty( $data['configured'] ) ) {
+			if ( 'human' === $class ) {
+				sn_session_rollup_failed( $day, 'the sessions were not read', $started );
+			}
 			continue;
 		}
 		// A row-cap-hit fetch sessionizes a TRUNCATED event set: the durable
@@ -229,7 +239,7 @@ function sn_session_rollup_run( $day = '' ) {
 				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}" . SN_ANALYTICS_PAGEROLES_TABLE . " WHERE day = %s AND role = 'exit'", $day ) );
 			}
 			if ( ! empty( $exit_rows ) ) {
-				$written = sn_analytics_pageroles_upsert( $exit_rows );
+				$written = sn_analytics_pageroles_upsert( $exit_rows, empty( $data['capped'] ) ? '' : $day ); // a capped read does not know the day's rest.
 				// The schedule only ever computes YESTERDAY — no self-heal
 				// window: a silently failed write night leaves this UTC-day's
 				// exits permanently absent with zero signal. Consult the
@@ -238,6 +248,9 @@ function sn_session_rollup_run( $day = '' ) {
 				// error_log IS the signal (never-silent rule).
 				$failed = false === $written || (int) $written < count( $exit_rows ) || '' !== (string) $wpdb->last_error;
 				if ( $failed ) {
+					if ( $strict ) {
+						sn_analytics_strict( 'the exit pages of ' . $day . ' were not all stored' );
+					}
 					error_log( sprintf(
 						'[sn-analytics] exit-page bridge wrote %d of %d rows for %s: %s',
 						(int) $written,
@@ -245,6 +258,9 @@ function sn_session_rollup_run( $day = '' ) {
 						$day,
 						(string) $wpdb->last_error
 					) );
+					if ( function_exists( 'snt_cron_report_failure' ) ) {
+						snt_cron_report_failure( 'the exit pages of ' . $day . ' were not all stored' );
+					}
 				}
 				if ( $replace ) {
 					if ( $failed ) {
@@ -260,8 +276,11 @@ function sn_session_rollup_run( $day = '' ) {
 		return;
 	}
 	$clean = sn_session_rollup_normalize( $records );
-	if ( ! empty( $clean ) ) {
-		sn_session_rollup_upsert( $clean );
+	if ( ! empty( $clean ) && sn_session_rollup_upsert( $clean ) < count( $clean ) && in_array( 'human', array_column( $clean, 'class' ), true ) ) {
+		sn_session_rollup_failed( $day, 'the sessions were read but not stored' );
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'the sessions of ' . $day . ' were read but not stored' );
+		}
 	}
 }
 require_once __DIR__ . '/analytics-generation.php';

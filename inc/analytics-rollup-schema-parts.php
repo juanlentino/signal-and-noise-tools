@@ -119,7 +119,7 @@ function sn_analytics_rollup_sql( $days, $tz = '' ) {
 		'FROM ' . sn_analytics_source( sn_analytics_trailing_from( $days ) ),
 		"WHERE timestamp >= {$lower}" . sn_analytics_window_upper( $tz ),
 		'GROUP BY day, path, class',
-		'ORDER BY day DESC, views DESC',
+		'ORDER BY day DESC, views DESC, path',
 	) );
 }
 

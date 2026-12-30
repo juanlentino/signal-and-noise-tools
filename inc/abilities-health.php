@@ -97,21 +97,36 @@ function snt_health_scan_output_schema() {
 	);
 }
 
+/**
+ * The local door's schema: the shared one plus skipped_elsewhere. The remote
+ * twin keeps the shared one, so its pinned contract does not move.
+ *
+ * @return array<string,mixed>
+ */
+function snt_health_scan_output_schema_local() {
+	$schema                                    = snt_health_scan_output_schema();
+	$schema['properties']['skipped_elsewhere'] = array_merge(
+		$schema['properties']['skipped'],
+		array( 'description' => 'Local door only: the checks shown on other screens (links, media, tags, content queues, trust and deploy checks) that could not run, or covered only a part, each with its reason, for example how many links the scan did not reach. Not in checks_skipped, which counts the Health tab\'s own checks. Empty when every one ran in full.' )
+	);
+	return $schema;
+}
+
 add_action( 'wp_abilities_api_init', function() {
 	wp_register_ability( 'signal-noise/get-health-scan', array(
 		'label'               => 'Get Content-Health Scan Summary',
-		'description'         => 'Returns a compact summary of the last cached Content-Health scan: the total finding count, the flagged checks ranked by count (each with its label, count, and fix hint), the passed/total check tally, and every skipped check with the reason it could not run. Returns null when no scan has run yet. Read-only — never triggers a scan (a scan walks all posts and probes links).',
+		'description'         => 'Returns a compact summary of the last cached Content-Health scan: the total finding count, the flagged checks ranked by count (each with its label, count, and fix hint), the passed/total check tally, and every skipped check with the reason it could not run (skipped_elsewhere: the same for the checks other screens show). Returns null when no scan has run yet. Read-only — never triggers a scan (a scan walks all posts and probes links).',
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),
-		'execute_callback'    => 'snt_ability_get_health_scan',
+		'execute_callback'    => 'snt_ability_get_health_scan_local',
 		'input_schema'        => array(
 			'type'                 => 'object',
 			'default'              => array(),
 			'properties'           => array(),
 			'additionalProperties' => false,
 		),
-		'output_schema'       => snt_health_scan_output_schema(),
+		'output_schema'       => snt_health_scan_output_schema_local(),
 		'meta'                => array(
 			'show_in_rest' => true,
 			'mcp'          => array( 'public' => true, 'type' => 'tool' ),
@@ -195,4 +210,17 @@ function snt_ability_get_health_scan( $input ) {
 		'flagged'        => $flagged,
 		'skipped'        => $skipped,
 	);
+}
+
+/**
+ * Ability execute callback: signal-noise/get-health-scan on the local door, the
+ * shared summary plus skipped_elsewhere. The remote twin runs
+ * snt_ability_get_health_scan() itself.
+ *
+ * @param array|null $input Unused.
+ * @return array|null|WP_Error
+ */
+function snt_ability_get_health_scan_local( $input ) {
+	$out = snt_ability_get_health_scan( $input );
+	return is_array( $out ) ? $out + array( 'skipped_elsewhere' => sn_health_skipped_elsewhere( sn_health_last_scan() ) ) : $out;
 }

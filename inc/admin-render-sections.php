@@ -150,6 +150,15 @@ function sn_admin_render_drift_section() {
 	do_action( 'sn_admin_drift_tab' );
 }
 
+/**
+ * Content → Notes in Spanish. The card is painted by inc/note-es-admin-card.php.
+ *
+ * @return void
+ */
+function sn_admin_render_note_es_section() {
+	do_action( 'sn_admin_note_es_tab' );
+}
+
 /** Content → RSS. The tracker module (inc/rss-feed-tracker.php) is always
  *  loaded by the bootstrap, so it always hooks sn_admin_rss_tab; the guard is
  *  a defensive no-op fallback should the module ever be filtered out. */

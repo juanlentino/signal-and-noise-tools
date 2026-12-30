@@ -64,6 +64,7 @@ function sn_cron_hooks() {
 		SN_UPTIME_STATUS_AVAIL_WARM_HOOK, // 18.1.0: hourly 30d availability warmer.
 		'snt_deploy_workers_warm',
 		SNT_PDF_ENGINE_HOOK, // 20.6.0: daily latest-Dompdf read.
+		SN_NOTE_ES_HOOK, // the queue of the notes in Spanish, while it has work.
 		SN_ARCHIVE_CONFIRM_HOOK, // hourly Internet Archive capture confirmation.
 		SN_AI_MODELS_HOOK,   // 21.0.0: daily AI model-list read.
 		SNT_ALERTS_HOOK, // 20.8.0: hourly spike and break alerts.

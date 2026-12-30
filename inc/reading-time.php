@@ -88,7 +88,7 @@ add_action( 'wp_after_insert_post', function( $post_id, $post, $update, $post_be
 	if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
 		return;
 	}
-	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+	if ( ! in_array( $post->post_type, array( 'post', 'page', 'sn_note_es' ), true ) ) {
 		return;
 	}
 	$minutes = sn_calculate_reading_time( $post );

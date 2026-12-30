@@ -247,12 +247,6 @@ function snt_cron_render_admin_tab() {
 			__( 'Unschedule: %s', 'signal-and-noise-tools' ),
 			$row['hook']
 		);
-		// Encode the args array as a JSON data attribute so the JS can
-		// echo it back unchanged on the REST call. Empty args = '[]'.
-		$args_json = wp_json_encode( $row['args'] );
-		if ( ! is_string( $args_json ) ) {
-			$args_json = '[]';
-		}
 		echo '<td>';
 		if ( ! $row['has_handler'] ) {
 			echo '<button class="button button-small" type="button" disabled aria-label="' . esc_attr( $run_aria ) . '" title="' . ( esc_attr__( 'No handler registered', 'signal-and-noise-tools' ) ) . '">' . esc_html__( 'Run now', 'signal-and-noise-tools' ) . '</button>';
@@ -274,7 +268,7 @@ function snt_cron_render_admin_tab() {
 		if ( $row['is_sn_owned'] ) {
 			echo '<button class="button button-small" type="button" disabled aria-label="' . esc_attr( $unschedule_aria ) . '" title="' . ( esc_attr__( 'Signal & Noise-owned: disable the owning module from its settings tab instead', 'signal-and-noise-tools' ) ) . '">' . esc_html__( 'Unschedule', 'signal-and-noise-tools' ) . '</button>';
 		} else {
-			echo '<button class="button button-small button-link-delete sn-cron-unschedule" type="button" aria-label="' . esc_attr( $unschedule_aria ) . '" data-args="' . esc_attr( $args_json ) . '">' . esc_html__( 'Unschedule', 'signal-and-noise-tools' ) . '</button>';
+			echo '<button class="button button-small button-link-delete sn-cron-unschedule" type="button" aria-label="' . esc_attr( $unschedule_aria ) . '">' . esc_html__( 'Unschedule', 'signal-and-noise-tools' ) . '</button>';
 		}
 		echo '</td>';
 

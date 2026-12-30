@@ -145,10 +145,18 @@ if ( ! function_exists( 'sn_schedule_future_posts' ) ) {
 }
 
 // ─── Ops-seam stubs (input-aware, so handler behaviour is observable) ─────────
-// sn_schedule_fire records the row id it was called with.
+// sn_schedule_fire records the row id it was called with, and answers with the
+// status the test gives that row ('' when nothing was due).
 $GLOBALS['__fired_ids'] = array();
+$GLOBALS['__fire_answers'] = array();
 if ( ! function_exists( 'sn_schedule_fire' ) ) {
-	function sn_schedule_fire( $row_id ) { $GLOBALS['__fired_ids'][] = (int) $row_id; }
+	function sn_schedule_fire( $row_id ) {
+		$GLOBALS['__fired_ids'][] = (int) $row_id;
+		return $GLOBALS['__fire_answers'][ (int) $row_id ] ?? 'active';
+	}
+}
+if ( ! function_exists( 'sn_schedule_boundary_ts' ) ) {
+	function sn_schedule_boundary_ts( $value ) { return $value ? strtotime( $value . ' UTC' ) : null; }
 }
 // sn_schedule_get returns a row keyed by id from a fixture map.
 $GLOBALS['__rows'] = array();
@@ -165,7 +173,7 @@ if ( ! function_exists( 'sn_schedule_purge_urls' ) ) {
 	function sn_schedule_purge_urls( array $urls ) {
 		$GLOBALS['__purged_with'] = $urls;
 		$GLOBALS['__purge_called']++;
-		return true;
+		return $GLOBALS['__purge_answer'] ?? true;
 	}
 }
 
@@ -265,6 +273,25 @@ $empty = ob_get_clean();
 ok( false !== stripos( $empty, 'No scheduled content' ), 'empty state shows a friendly "No scheduled content" row' );
 ok( false === strpos( $empty, 'sn-glance' ), 'empty state shows no glance hero (nothing to glance)' );
 
+// The limits: said on the screen when one is reached, by the post and for the list.
+function get_post( $id ) { return (object) array( 'ID' => $id, 'post_content' => (string) $GLOBALS['__blocks_of'][ $id ] ); }
+function sn_schedule_blocks_by_id( $content ) { return array_fill( 0, (int) $content, array() ); }
+if ( ! function_exists( 'number_format_i18n' ) ) { function number_format_i18n( $n ) { return number_format( $n ); } }
+if ( ! function_exists( 'wp_admin_notice' ) ) { require __DIR__ . '/lib/wp-admin-notice-stub.php'; }
+$limit_rows  = static fn( $n, $post ) => array_fill( 0, $n, array( 'id' => 1, 'target_type' => 'fragment', 'target_ref' => (string) $post, 'action' => 'reveal', 'starts_at' => '2030-01-01 00:00:00', 'ends_at' => null, 'status' => 'queued' ) );
+$limit_paint = static function ( array $rows ) {
+	$GLOBALS['__schedule_all'] = $rows;
+	ob_start();
+	sn_admin_render_scheduled_content_section();
+	return html_entity_decode( ob_get_clean() );
+};
+$GLOBALS['__blocks_of'] = array( 60 => 62, 61 => 50 );
+$over = $limit_paint( array_merge( $limit_rows( 50, 60 ), $limit_rows( 50, 61 ), $limit_rows( 3, 63 ) ) );
+ok( 1 === substr_count( $over, 'Scheduled blocks, and the first' ) && false !== strpos( $over, '“Post 60” has 62 Scheduled blocks, and the first 50 are listed here. The others still open and close on their dates' ), 'a post with more blocks than the list takes is named, with both numbers; one exactly at the limit is not' );
+ok( false === strpos( $over, 'This list is full' ), 'and the list is not called full' );
+ok( false !== strpos( $limit_paint( $limit_rows( 1000, 61 ) ), 'This list is full: it holds 1,000 Scheduled blocks.' ), 'a full list says so' );
+ok( array() === sn_schedule_limit_notes( $limit_rows( 49, 60 ) ), 'below the limits there is nothing to say' );
+
 // ════════════════════════════════════════════════════════════════════════════
 // GROUP 2: output is ESCAPED. A <script> post title is esc_html'd, never raw.
 // ════════════════════════════════════════════════════════════════════════════
@@ -300,9 +327,18 @@ ok( isset( $handlers['schedule_repurge'] ) && function_exists( $handlers['schedu
 // ════════════════════════════════════════════════════════════════════════════
 // Run now WITH a row_id fires that exact id.
 $GLOBALS['__fired_ids'] = array();
+$GLOBALS['__rows']      = array( 7 => array( 'id' => 7 ) );
 $flash = sn_handle_schedule_run_now( array( 'row_id' => '7' ) );
 ok( $GLOBALS['__fired_ids'] === array( 7 ), 'run_now with row_id=7 calls sn_schedule_fire(7)' );
 ok( 'schedule_fired' === $flash, 'run_now returns schedule_fired' );
+
+// What the row did decides what the owner reads.
+foreach ( array( 'active' => 'schedule_fired', 'done' => 'schedule_fired', '' => 'schedule_not_due', 'error' => 'schedule_purge_failed' ) as $moved => $code ) {
+	$GLOBALS['__fire_answers'] = array( 7 => (string) $moved );
+	ok( $code === sn_handle_schedule_run_now( array( 'row_id' => '7' ) ), "run_now on a row that answers '$moved' returns $code" );
+}
+$GLOBALS['__fire_answers'] = array();
+ok( 'schedule_invalid' === sn_handle_schedule_run_now( array( 'row_id' => '8' ) ), 'run_now on a row that is gone says it was not found' );
 
 // Run now WITHOUT a row_id is a safe no-op returning the invalid code.
 $GLOBALS['__fired_ids'] = array();
@@ -324,6 +360,9 @@ ok( 1 === $GLOBALS['__purge_called'], 're-purge calls sn_schedule_purge_urls exa
 ok( $GLOBALS['__purged_with'] === array( 'https://example.test/a/', 'https://example.test/b/' ),
 	're-purge forwards the row\'s exact decoded purge_urls array' );
 ok( 'schedule_repurged' === $flash, 're-purge returns schedule_repurged' );
+$GLOBALS['__purge_answer'] = false;
+ok( 'schedule_repurge_failed' === sn_handle_schedule_repurge( array( 'row_id' => '13' ) ), 'a re-purge that did not go out says so' );
+unset( $GLOBALS['__purge_answer'] );
 
 // Re-purge with no row_id / missing row is a safe no-op returning the invalid code.
 $GLOBALS['__purged_with']  = null;
@@ -375,7 +414,20 @@ ok( isset( $handlers['schedule_swap_run_now'] ) && function_exists( (string) $ha
 	'schedule_swap_run_now maps to a defined function (' . ( $handlers['schedule_swap_run_now'] ?? '?' ) . ')' );
 
 // Behaviour: a valid pair fires BOTH rows (hide first), returns the fired code.
+// Before its time a swap fires nothing.
 $GLOBALS['__rows'] = array( 21 => $swap_rows[0], 22 => $swap_rows[1] );
+$GLOBALS['__fired_ids'] = array();
+$later = gmdate( 'Y-m-d H:i:s', time() + 3600 );
+$GLOBALS['__rows'][21]['ends_at']   = $later;
+$GLOBALS['__rows'][22]['starts_at'] = $later;
+ok( 'schedule_not_due' === sn_handle_schedule_swap_run_now( array( 'hide_id' => '21', 'show_id' => '22' ) ) && array() === $GLOBALS['__fired_ids'], 'a swap whose time has not come fires neither row and says that nothing changed' );
+$GLOBALS['__rows'][21]['ends_at']   = '2020-02-01 09:00:00';
+$GLOBALS['__rows'][22]['starts_at'] = '2020-02-01 09:00:00';
+foreach ( array( array( '', '', 'schedule_not_due' ), array( 'done', '', 'schedule_swap_fired' ), array( 'done', 'error', 'schedule_purge_failed' ), array( 'error', 'active', 'schedule_purge_failed' ) ) as $case ) {
+	$GLOBALS['__fire_answers'] = array( 21 => $case[0], 22 => $case[1] );
+	ok( $case[2] === sn_handle_schedule_swap_run_now( array( 'hide_id' => '21', 'show_id' => '22' ) ), "a swap whose rows answer '{$case[0]}' and '{$case[1]}' returns {$case[2]}" );
+}
+$GLOBALS['__fire_answers'] = array();
 $GLOBALS['__fired_ids'] = array();
 $flash = function_exists( 'sn_handle_schedule_swap_run_now' )
 	? sn_handle_schedule_swap_run_now( array( 'hide_id' => '21', 'show_id' => '22' ) )

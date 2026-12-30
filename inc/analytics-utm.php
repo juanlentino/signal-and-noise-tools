@@ -137,7 +137,7 @@ function sn_analytics_utm_rollup_sql( $days ) {
 			'FROM ' . $source,
 			"WHERE blob1 = 'pv' AND (blob17 != '' OR blob18 != '' OR blob19 != '' OR blob20 != '') AND timestamp >= toStartOfDay(now() - INTERVAL '{$days}' DAY)" . sn_analytics_excluded_path_sql() . sn_analytics_overcap_where() . sn_analytics_window_upper(),
 			'GROUP BY day, us, um, uc, utc, class',
-			'ORDER BY day DESC, views DESC',
+			'ORDER BY day DESC, views DESC, us, um, uc, utc',
 		) );
 	}
 
@@ -150,7 +150,7 @@ function sn_analytics_utm_rollup_sql( $days ) {
 		'FROM ' . $source,
 		"WHERE blob1 = 'pv' AND blob20 != '' AND timestamp >= toStartOfDay(now() - INTERVAL '{$days}' DAY)" . sn_analytics_excluded_path_sql() . sn_analytics_overcap_where() . sn_analytics_window_upper(),
 		'GROUP BY day, packed, class',
-		'ORDER BY day DESC, views DESC',
+		'ORDER BY day DESC, views DESC, packed',
 	) );
 }
 
@@ -159,13 +159,14 @@ function sn_analytics_utm_rollup_sql( $days ) {
  * utm table. The packed value is split here; empty source/medium/campaign fields
  * normalize to '(none)'. Rows are skipped when the day isn't YYYY-MM-DD, the
  * class is unknown, or the tuple carries no campaign signal at all (every field
- * empty). Each surviving tuple gets a sha1 `sig` for the UNIQUE key. Batched per
+ * empty). Each stored tuple gets a sha1 `sig` for the UNIQUE key. Batched per
  * 100 to stay under MySQL's 65,535-placeholder limit.
  *
- * @param array $rows
+ * @param array  $rows
+ * @param string $cut The day the answer was cut at (sn_rollup_cut_day()).
  * @return int Rows written.
  */
-function sn_analytics_utm_upsert( $rows ) {
+function sn_analytics_utm_upsert( $rows, $cut = '' ) {
 	if ( ! is_array( $rows ) || empty( $rows ) ) {
 		return 0;
 	}
@@ -198,8 +199,6 @@ function sn_analytics_utm_upsert( $rows ) {
 			continue;
 		}
 
-		$sig = sha1( $day . '|' . $source . '|' . $medium . '|' . $campaign . '|' . $class );
-
 		$clean[] = array(
 			'day'      => $day,
 			'source'   => $source,
@@ -208,11 +207,14 @@ function sn_analytics_utm_upsert( $rows ) {
 			'class'    => $class,
 			'views'    => max( 0, (int) round( (float) ( $r['views'] ?? 0 ) ) ),
 			'visits'   => max( 0, (int) round( (float) ( $r['visits'] ?? 0 ) ) ),
-			'sig'      => $sig,
 		);
 	}
 
-	return sn_rollup_write( SN_ANALYTICS_UTM_TABLE, sn_rollup_chunks( $clean, array( 'sig' ) ) );
+	$sign  = static fn( $c ) => array_replace( $c, array( 'sig' => sha1( implode( '|', array( $c['day'], $c['source'], $c['medium'], $c['campaign'], $c['class'] ) ) ) ) );
+	$names = array( 'source', 'medium', 'campaign' );
+	$clean = array_map( $sign, sn_rollup_sent_names( $clean, $names ) ); // signed under the names they are stored with.
+	$clean = sn_rollup_cap( $clean, array( 'day', 'class' ), $names, array( 'sig' ), SN_ANALYTICS_UTM_TABLE, $cut );
+	return sn_rollup_write( SN_ANALYTICS_UTM_TABLE, sn_rollup_chunks( array_map( $sign, $clean ), array( 'sig' ) ) ); // signed again: the "(other)" row has a name of its own.
 }
 
 /**
@@ -229,13 +231,14 @@ function sn_analytics_utm_run_rollup() {
 	if ( ! is_array( $rows ) ) {
 		return;
 	}
-	$rows = sn_analytics_utm_pack_rows( $rows );
-	$write = static function () use ( $rows ) {
+	$cut   = sn_rollup_cut_day( $rows );
+	$rows  = sn_analytics_utm_pack_rows( $rows );
+	$write = static function () use ( $rows, $cut ) {
 		if ( ! empty( $rows ) ) {
-			sn_analytics_utm_upsert( $rows );
+			sn_analytics_utm_upsert( $rows, $cut );
 		}
 	};
-	sn_analytics_rollup_replace( ! empty( $rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ), SN_ANALYTICS_UTM_TABLE, '', $write );
+	sn_analytics_rollup_replace( ! empty( $rows ), SN_ANALYTICS_UTM_TABLE, '', $write, array(), $cut );
 }
 
 /**

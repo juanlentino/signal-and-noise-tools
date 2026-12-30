@@ -397,6 +397,18 @@ eq( 402, $r4b2['target']['attachment_id'] ?? null, 'Test 4b.4: the response is a
 eq( 'Second target alt text describing image two', $GLOBALS['__post_meta'][402]['_wp_attachment_image_alt'] ?? null, 'Test 4b.5: attachment 402 actually received ITS OWN write — the executor genuinely ran' );
 eq( 'First target alt text describing image one', $GLOBALS['__post_meta'][401]['_wp_attachment_image_alt'] ?? null, 'Test 4b.6: attachment 401 keeps its own value — the two executions never crossed' );
 
+// The same words again, after they were changed: a new write, once the time a retry needs is over.
+tf_post( 404, array( 'post_type' => 'attachment', 'post_status' => 'inherit' ) );
+$say404 = static fn( $text ) => snt_ability_sn_apply( array( 'target' => array( 'attachment_id' => 404 ), 'change' => array( 'type' => 'alt_text', 'payload' => array( 'text' => $text ) ), 'mode' => 'publish', 'dry_run' => false ) );
+$one    = 'A cat on a windowsill in morning light';
+$say404( $one );
+$say404( 'A cat asleep on a wooden windowsill at dusk' );
+foreach ( $GLOBALS['__options'][ SN_APPLY_IDEMPOTENCY_OPTION ]['rows'] as &$row404 ) { $row404['ts'] -= 11 * 60; }
+unset( $row404 );
+$third = $say404( $one );
+eq( array( true, false, $one ), array( $third['applied'] ?? null, $third['replayed'] ?? null, $GLOBALS['__post_meta'][404]['_wp_attachment_image_alt'] ?? null ), 'Test 4b.10: asked for again after a change, the first text is written again' );
+eq( true, $say404( $one )['replayed'] ?? null, 'Test 4b.11: control: the retry of that write replays it' );
+
 // Both (key, target) store entries independently retrievable.
 $g401 = snt_sn_apply_gate_idempotency( 'batch-item-1', 'attachment:401' );
 $g402 = snt_sn_apply_gate_idempotency( 'batch-item-1', 'attachment:402' );

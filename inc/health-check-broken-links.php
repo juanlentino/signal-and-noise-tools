@@ -48,7 +48,7 @@ function sn_health_check_broken_links() {
 		 LIMIT 500",
 		ARRAY_A
 	);
-	if ( ! is_array( $posts ) ) { return sn_health_pack_check( 'Broken internal links', $findings, '', 'post query failed' ); }
+	if ( ! is_array( $posts ) || '' !== (string) ( $wpdb->last_error ?? '' ) ) { return sn_health_pack_check( 'Broken internal links', $findings, '', 'post query failed' ); }
 
 	// Build a deduplicated URL → posts-using-it map first.
 	$url_to_posts = array();

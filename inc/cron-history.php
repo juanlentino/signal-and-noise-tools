@@ -23,6 +23,8 @@
  *     snt_cron_history_record directly with its own measured
  *     elapsed_ms + success/error from the try-catch. The pair above is
  *     not registered there, so that is the run's only row.
+ *   - Either way a job that reported a failure (inc/cron-report-failure.php)
+ *     is stored as failed, with its reasons.
  *
  * @package SignalNoiseTools
  * @since 3.2.0
@@ -31,6 +33,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/cron-report-failure.php'; // a job says that it failed.
 
 define( 'SNT_CRON_HISTORY_TABLE',          'snt_cron_history' );
 define( 'SNT_CRON_HISTORY_DB_VERSION',     '1' );
@@ -85,10 +89,9 @@ add_action( 'init', 'snt_cron_history_maybe_install' );
  * @param string      $hook           The cron hook name.
  * @param array       $args           The event args (any non-array becomes []).
  * @param float|null  $elapsed_ms     Best-effort elapsed time; null if unknown.
- * @param bool        $success        Defaults true; only the Run-now path
- *                                    overrides on Throwable.
- * @param string|null $error_message  Throwable->getMessage() for Run-now
- *                                    failures, else null.
+ * @param bool        $success        Defaults true; false for a run that
+ *                                    reported a failure, died or threw.
+ * @param string|null $error_message  Why it failed, else null.
  * @return bool                       INSERT success.
  */
 function snt_cron_history_record( $hook, $args = array(), $elapsed_ms = null, $success = true, $error_message = null ) {
@@ -186,6 +189,7 @@ function snt_cron_history_pre_cb() {
 	}
 	$starts =& snt_cron_history_starts_ref();
 	$starts[ $hook ] = microtime( true );
+	snt_cron_take_failures(); // this run answers for its own.
 	// 2026-10-22: a run that dies (a fatal, the time limit) never reaches the
 	// post callback and used to leave no row at all; the weekly insights scan
 	// went seven weeks missing that way. Shutdown still runs after a fatal.
@@ -234,7 +238,8 @@ function snt_cron_history_post_cb() {
 
 	$elapsed_ms = null === $start ? null : ( ( microtime( true ) - $start ) * 1000 );
 
-	snt_cron_history_record( $hook, $args, $elapsed_ms );
+	$why = snt_cron_take_failures();
+	snt_cron_history_record( $hook, $args, $elapsed_ms, '' === $why, '' === $why ? null : $why );
 }
 
 /**

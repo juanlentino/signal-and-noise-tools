@@ -51,6 +51,12 @@
  * restore ANY revision of a post, and narrowing this tool below the human's
  * own capability buys nothing but a confusing extra refusal.
  *
+ * It also holds a staged change to the text it was staged on
+ * (inc/sn-apply/staged-fields.php): when a field it proposes was edited since,
+ * the answer is a 409 that names the field, and the change is staged again. A
+ * revision that does not say what it proposes is refused the same way when it
+ * would replace live text in a field that is not known to be its own change.
+ *
  * ── Gate 1: a REAL fingerprint scheme, not a skip ──
  *
  * inc/sn-apply/validation.php's snt_sn_apply_gate1_fingerprint() binds to
@@ -182,6 +188,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   snt_sn_apply_bad_payload           (422) — revision_id missing/non-positive
  *   snt_sn_apply_revision_not_found    (404)
  *   snt_sn_apply_revision_wrong_parent (409) — names BOTH ids
+ *   snt_sn_apply_staged_change_outdated (409): names the fields edited since
  *   snt_sn_apply_active_content        (422): names what the restore would add
  */
 function snt_sn_apply_restore_revision_precheck( $post_id, array $payload ) {
@@ -224,11 +231,15 @@ function snt_sn_apply_restore_revision_precheck( $post_id, array $payload ) {
 		);
 	}
 
-	// A restore is a live write: what it adds is held to the same rule as an edit.
 	$diff = snt_sn_apply_revision_diff( $revision_id );
 	if ( is_wp_error( $diff ) ) {
 		return $diff;
 	}
+	$outdated = snt_sn_apply_staged_change_error( $post_id, $revision_id, $diff );
+	if ( $outdated ) {
+		return $outdated;
+	}
+	// A restore is a live write: what it adds is held to the same rule as an edit.
 	foreach ( $diff['fields_changed'] as $field ) {
 		$active = snt_sn_apply_splice_active_error( $diff['before'][ $field ], $diff['after'][ $field ], $field . ' of the revision' );
 		if ( is_wp_error( $active ) ) {
@@ -242,7 +253,8 @@ function snt_sn_apply_restore_revision_precheck( $post_id, array $payload ) {
 /**
  * Gate 2 for change.type "restore_revision" — validated against the
  * REVISION's fields (the would-be live state), never the live post's
- * current fields. See this file's docblock for which check families apply
+ * current fields. A field the revision does not propose stays live, so it is
+ * read live here too. See this file's docblock for which check families apply
  * and why post_title has none.
  *
  * @param array $resolved Output of snt_sn_apply_resolve_target() — carries post_id.
@@ -252,9 +264,9 @@ function snt_sn_apply_restore_revision_precheck( $post_id, array $payload ) {
 function snt_sn_apply_gate2_restore_revision( array $resolved, array $change ) {
 	$payload     = (array) ( $change['payload'] ?? array() );
 	$revision_id = (int) ( $payload['revision_id'] ?? 0 );
-	$revision    = $revision_id > 0 ? get_post( $revision_id ) : null;
+	$diff        = snt_sn_apply_revision_diff( $revision_id );
 
-	if ( ! $revision ) {
+	if ( is_wp_error( $diff ) ) {
 		// Structurally unreachable in practice — snt_sn_apply_restore_revision_precheck()
 		// already refused a missing/foreign revision before gate 2 ever runs.
 		// Defensive only: no applicable checks rather than a fatal.
@@ -263,11 +275,11 @@ function snt_sn_apply_gate2_restore_revision( array $resolved, array $change ) {
 
 	$post_id  = (int) ( $resolved['post_id'] ?? 0 );
 	$checks   = array( 'body' );
-	$findings = snt_sn_validate_check_body( (string) $revision->post_content, $post_id );
+	$findings = snt_sn_validate_check_body( $diff['after']['post_content'], $post_id );
 
-	if ( '' !== trim( (string) $revision->post_excerpt ) ) {
+	if ( '' !== trim( $diff['after']['post_excerpt'] ) ) {
 		$checks[]  = 'excerpt';
-		$findings  = array_merge( $findings, snt_sn_validate_check_excerpt( (string) $revision->post_excerpt, $post_id ) );
+		$findings  = array_merge( $findings, snt_sn_validate_check_excerpt( $diff['after']['post_excerpt'], $post_id ) );
 	}
 
 	return array( 'checks' => $checks, 'findings' => $findings );
@@ -278,7 +290,9 @@ function snt_sn_apply_gate2_restore_revision( array $resolved, array $change ) {
  * live state. Reuses the newest existing revision if its three allowlisted
  * fields already match live — never duplicates; stages a fresh snapshot
  * (session 6a's snt_sn_apply_stage_revision(), never touches the live row)
- * otherwise.
+ * otherwise. The snapshot is marked whole, so it puts all three fields back.
+ * A staged change is never the snapshot, even when it matches: it keeps
+ * writing only what it proposed.
  *
  * @param int $post_id
  * @return int|WP_Error The rollback revision's ID.
@@ -296,8 +310,7 @@ function snt_sn_apply_ensure_rollback_snapshot( $post_id ) {
 	// snt_sn_apply_stage_revision() below still runs its OWN
 	// post_type_supports()/wp_revisions_to_keep() checks (loud, never
 	// silent) if a fresh snapshot turns out to be needed.
-	$revisions = wp_get_post_revisions( $post_id, array( 'check_enabled' => false ) );
-	$revisions = is_array( $revisions ) ? array_values( $revisions ) : array();
+	$revisions = snt_sn_apply_revisions_newest_first( $post_id );
 
 	// MEDIUM 1 fix (REJECT #10): "the newest revision" must skip
 	// autosaves, exactly as real core does — wp_save_post_revision()
@@ -314,10 +327,7 @@ function snt_sn_apply_ensure_rollback_snapshot( $post_id ) {
 	// non-autosave row in iteration order IS "the newest revision, but
 	// not an autosave" — never a duplicate of core's own semantics.
 	foreach ( $revisions as $candidate ) {
-		$candidate   = (array) $candidate;
-		$post_name   = (string) ( $candidate['post_name'] ?? '' );
-		$is_autosave = ! str_contains( $post_name, $post_id . '-revision' );
-		if ( ! $is_autosave ) {
+		if ( snt_sn_apply_is_saved_revision( $candidate ) ) {
 			$newest = $candidate;
 			break;
 		}
@@ -325,25 +335,24 @@ function snt_sn_apply_ensure_rollback_snapshot( $post_id ) {
 
 	$matches_live = false;
 	if ( $newest ) {
-		$newest       = (array) $newest;
-		$matches_live = ( (string) ( $newest['post_title'] ?? '' ) === (string) ( $live['post_title'] ?? '' ) )
+		$note         = snt_sn_apply_staged_note( $newest['ID'] );
+		$matches_live = ( null === $note || ! empty( $note['whole'] ) )
+			&& ( (string) ( $newest['post_title'] ?? '' ) === (string) ( $live['post_title'] ?? '' ) )
 			&& ( (string) ( $newest['post_content'] ?? '' ) === (string) ( $live['post_content'] ?? '' ) )
 			&& ( (string) ( $newest['post_excerpt'] ?? '' ) === (string) ( $live['post_excerpt'] ?? '' ) );
 	}
 
 	if ( $newest && $matches_live ) {
-		return (int) ( $newest['ID'] ?? 0 );
+		$kept = snt_sn_apply_keep_staged_note( $newest['ID'], array( 'whole' => true ) );
+		return is_wp_error( $kept ) ? $kept : (int) $newest['ID'];
 	}
 
 	$snapshot = snt_sn_apply_stage_revision( $post_id, array(
 		'post_title'   => (string) ( $live['post_title'] ?? '' ),
 		'post_content' => (string) ( $live['post_content'] ?? '' ),
 		'post_excerpt' => (string) ( $live['post_excerpt'] ?? '' ),
-	) );
-	if ( is_wp_error( $snapshot ) ) {
-		return $snapshot;
-	}
-	return (int) $snapshot['revision_id'];
+	), true );
+	return is_wp_error( $snapshot ) ? $snapshot : (int) $snapshot['revision_id'];
 }
 
 /**
@@ -411,6 +420,25 @@ function snt_sn_apply_apply_staged_meta_for_post( $post_id ) {
 }
 
 /**
+ * The restore's own save drew the share card before the staged settings were
+ * stored. Draw it again when one of them is printed on it: the card title, or
+ * on a page the meta description (sn_og_card_dek_source()).
+ *
+ * @param int      $post_id
+ * @param string[] $meta_applied The settings just stored.
+ * @return string Why no card was drawn, or ''.
+ */
+function snt_sn_apply_redraw_card( $post_id, array $meta_applied ) {
+	$post = get_post( $post_id );
+	if ( ! in_array( '_sn_og_card_title', $meta_applied, true ) && ! ( 'page' === $post->post_type && in_array( '_sn_meta_description', $meta_applied, true ) ) ) {
+		return '';
+	}
+	$drawn = sn_generate_og_card( $post_id );
+	sn_og_sync_spanish_card( $post_id );
+	return $drawn ? '' : sn_og_card_failure_message( $post );
+}
+
+/**
  * Gate-passed, non-dry-run write for change.type "restore_revision" — the
  * acceptance path. See this file's docblock ("The write step") for the
  * full ordering rationale.
@@ -454,6 +482,7 @@ function snt_sn_apply_write_restore_revision( $post_id, $revision_id, $apply_sta
 	if ( is_wp_error( $restored ) ) {
 		return $restored;
 	}
+	snt_sn_apply_mark_accepted( $revision_id );
 
 	// Step 4: apply + clear the staged-meta queue, if asked.
 	$meta_applied = array();
@@ -474,6 +503,7 @@ function snt_sn_apply_write_restore_revision( $post_id, $revision_id, $apply_sta
 			'restored_revision_id' => $revision_id,
 			'rollback_revision_id' => $rollback_revision_id,
 			'meta_applied'         => $meta_applied,
+			'message'              => snt_sn_apply_redraw_card( $post_id, $meta_applied ),
 		),
 	);
 }

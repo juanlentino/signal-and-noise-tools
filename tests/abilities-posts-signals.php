@@ -44,7 +44,7 @@ function sn_analytics_posts_signals() {
 	return array(
 		'rows'   => array( array(
 			'id' => 2584, 'title' => 'Nobody can sign an absence', 'permalink' => 'https://x.test/notes/n/', 'publish_ts' => 1788000000, 'modified_ts' => 1789000000, 'body_changed_ts' => 1788500000,
-			'age' => $f( 13 ), 'words' => $f( 640 ), 'index' => $f( false ), 'coverage_state' => 'Discovered - currently not indexed', 'last_crawl' => $f( null, 'never crawled' ),
+			'age' => $f( 13 ), 'words' => $f( 640 ), 'index' => $f( false ), 'coverage_state' => 'Discovered - currently not indexed', 'coverage_note' => 'Google did not answer on 2026-12-28 (HTTP 429). This is its answer from 2026-12-21.', 'last_crawl' => $f( null, 'never crawled' ),
 			'impressions' => $f( null, 'not shown by Google in this window' ), 'clicks' => $f( null, 'not shown by Google in this window' ), 'position' => $f( null, 'not shown by Google in this window' ),
 			'inbound' => $f( 2 ), 'anchor' => $f( array( 'version' => 2, 'block' => 965180, 'followed_key' => true ) ), 'related' => $f( array( 'count' => 4, 'top' => 0.7 ) ), 'views' => $f( 3 ),
 			'flags' => array( 'not_indexed' => true, 'stale_crawl' => false, 'orphaned' => false ),
@@ -62,6 +62,7 @@ ok( array( 'value' => null, 'why' => 'not shown by Google in this window' ) === 
 ok( '2026-09-10T00:26:40+00:00' === $row['modified_at'] && '2026-09-04T05:33:20+00:00' === $row['body_changed_at'], 'timestamps as ISO strings; body_changed_at rides beside modified_at' );
 ok( array( 'value' => null, 'why' => 'never crawled' ) === $row['last_crawl'], 'a null last crawl stays null with its reason' );
 ok( 'Discovered - currently not indexed' === $row['coverage_state'], 'coverage_state verbatim' );
+ok( false !== strpos( (string) ( $row['coverage_note'] ?? '' ), 'its answer from 2026-12-21' ), 'coverage_note says when the answer is kept from an earlier check' );
 ok( ! array_key_exists( 'machine_reads', $row ) && 71627 === $r['strip']['machine_reads']['value'], 'machine reads are in the strip, never on a row' );
 ok( ! array_key_exists( 'decay', $row ) && ! array_key_exists( 'refresh_candidate', $row ), 'no decay shape, no refresh candidate' );
 ok( false !== strpos( $r['note'], 'Never read a null as zero' ), 'the note says how to read it' );

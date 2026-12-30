@@ -34,6 +34,7 @@ function is_wp_error( $t ) { return $t instanceof WP_Error; }
 class WP_Error { public function get_error_message() { return 'boom'; } }
 function wp_remote_retrieve_response_code( $r ) { return (int) ( $r['code'] ?? 0 ); }
 function wp_remote_retrieve_body( $r ) { return (string) ( $r['body'] ?? '' ); }
+function wp_remote_retrieve_header( $r, $h ) { return $r['headers'][ strtolower( $h ) ] ?? ''; }
 function wp_remote_request( $url, $args ) { if ( isset( $GLOBALS['__z']['during'] ) && 'PUT' === $args['method'] ) { ( $GLOBALS['__z']['during'] )(); } $GLOBALS['__z']['log'][] = array( 'url' => $url, 'method' => $args['method'], 'headers' => $args['headers'], 'body' => $args['body'] ?? null, 'redirection' => $args['redirection'] ); $k = $args['method'] . ' ' . preg_replace( '/\?.*$/', '', $url ); return $GLOBALS['__z']['http'][ $k ] ?? array( 'code' => 404, 'body' => '{"message":"not found"}' ); }
 function wp_safe_remote_get( $url, $args ) { return $GLOBALS['__z']['http'][ 'GET ' . $url ] ?? array( 'code' => 404, 'body' => '' ); }
 function wp_next_scheduled( $h, $a = array() ) { return $GLOBALS['__z']['scheduled'][ $h ] ?? false; }
@@ -149,7 +150,8 @@ ok( 'not-published' === sn_zenodo_readiness( 99 )['reason'], 'an unknown post is
 
 echo "\nGroup E: the deposit flow over a fake transport\n";
 update_option( SN_ZENODO_ENV_OPT, 'sandbox' );
-$GLOBALS['__z']['http']['GET https://juanlentino.com/notes/two-kinds-of-provenance/'] = array( 'code' => 200, 'body' => "---\ntitle: x\n---\nBody" );
+$markdown = array( 'content-type' => 'text/markdown; charset=utf-8' ); // what a note's address says of its Markdown.
+$GLOBALS['__z']['http']['GET https://juanlentino.com/notes/two-kinds-of-provenance/'] = array( 'code' => 200, 'headers' => $markdown, 'body' => "---\ntitle: x\n---\nBody" );
 $GLOBALS['__z']['http']['GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-7/v1.json'] = array( 'code' => 200, 'body' => '{"signature":"s"}' );
 $GLOBALS['__z']['http']['GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-7/v1.ots'] = array( 'code' => 200, 'body' => 'OTS' );
 $GLOBALS['__z']['http']['POST https://sandbox.zenodo.org/api/deposit/depositions'] = array( 'code' => 201, 'body' => json_encode( array( 'id' => 542201, 'links' => array( 'bucket' => 'https://sandbox.zenodo.org/api/files/b-1' ) ) ) );
@@ -159,8 +161,10 @@ $GLOBALS['__z']['http']['PUT https://sandbox.zenodo.org/api/files/b-1/two-kinds-
 $GLOBALS['__z']['http']['PUT https://sandbox.zenodo.org/api/deposit/depositions/542201'] = array( 'code' => 200, 'body' => '{}' );
 $GLOBALS['__z']['http']['POST https://sandbox.zenodo.org/api/deposit/depositions/542201/actions/publish'] = array( 'code' => 202, 'body' => json_encode( array( 'id' => 542201, 'doi' => '10.5072/zenodo.542201', 'conceptdoi' => '10.5072/zenodo.542200' ) ) );
 $GLOBALS['__z']['log'] = array();
+function sn_cf_refresh_record( $id, $trigger ) { $GLOBALS['__z']['refreshed'][] = array( $id, $trigger, (string) get_post_meta( $id, SN_ZENODO_DOI_META, true ), (int) get_post_meta( $id, SN_ZENODO_VERSION_META, true ) > 0 ); }
 $r = sn_zenodo_deposit( 7 );
 ok( true === $r['ok'] && 'published' === $r['state'] && '10.5072/zenodo.542201' === $r['doi'], 'the flow publishes and returns the DOI' );
+ok( array( array( 7, 'zenodo', '10.5072/zenodo.542201', true ) ) === ( $GLOBALS['__z']['refreshed'] ?? null ), 'the page that prints the DOI is refreshed once, after the DOI and its version are stored' );
 $methods = array_map( static function ( $l ) { return $l['method'] . ' ' . preg_replace( '#^https://sandbox.zenodo.org/api/#', '', $l['url'] ); }, $GLOBALS['__z']['log'] );
 ok( array( 'POST deposit/depositions', 'PUT files/b-1/two-kinds-of-provenance.md', 'PUT files/b-1/two-kinds-of-provenance.provenance.json', 'PUT files/b-1/two-kinds-of-provenance.ots', 'PUT deposit/depositions/542201', 'POST deposit/depositions/542201/actions/publish' ) === $methods, 'THE PIN: create → three uploads → metadata → publish, in that order' );
 $meta_sent = json_decode( $GLOBALS['__z']['log'][4]['body'], true );
@@ -172,7 +176,7 @@ ok( '' === sn_zenodo_doi_for( 7 ), 'a sandbox DOI never flows back to a public s
 // Interrupted flow: the publish fails; the draft id is kept; the next call resumes with GET, not POST.
 mkpost( 9, 'the-pen', 'The pen is not the notary' );
 $GLOBALS['__z']['chain'][9] = array( array( 'version' => 1, 'status' => 'confirmed', 'pubkey_id' => 'k', 'bitcoin_block' => 1 ) );
-$GLOBALS['__z']['http']['GET https://juanlentino.com/notes/the-pen/'] = array( 'code' => 200, 'body' => 'md' );
+$GLOBALS['__z']['http']['GET https://juanlentino.com/notes/the-pen/'] = array( 'code' => 200, 'headers' => $markdown, 'body' => 'md' );
 $GLOBALS['__z']['http']['GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-9/v1.json'] = array( 'code' => 200, 'body' => '{}' );
 $GLOBALS['__z']['http']['GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-9/v1.ots'] = array( 'code' => 200, 'body' => 'OTS' );
 $GLOBALS['__z']['http']['POST https://sandbox.zenodo.org/api/deposit/depositions'] = array( 'code' => 201, 'body' => json_encode( array( 'id' => 777, 'links' => array( 'bucket' => 'https://sandbox.zenodo.org/api/files/b-9' ) ) ) );
@@ -200,7 +204,7 @@ unset( $GLOBALS['__z']['posts'][14], $GLOBALS['__z']['meta'][14], $GLOBALS['__z'
 // 16.1.3: a resume read that fails with a 5xx KEEPS the draft id (the next pass tries the same draft again); only a 404 forgets it.
 mkpost( 11, 'resume-500', 'Resume 500' );
 $GLOBALS['__z']['chain'][11] = array( array( 'version' => 1, 'status' => 'confirmed' ) );
-$GLOBALS['__z']['http']['GET https://juanlentino.com/notes/resume-500/'] = array( 'code' => 200, 'body' => "---\ntitle: x\n---\nBody" );
+$GLOBALS['__z']['http']['GET https://juanlentino.com/notes/resume-500/'] = array( 'code' => 200, 'headers' => $markdown, 'body' => "---\ntitle: x\n---\nBody" );
 $GLOBALS['__z']['http']['GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-11/v1.json'] = array( 'code' => 200, 'body' => '{"signature":"s"}' );
 $GLOBALS['__z']['http']['GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-11/v1.ots'] = array( 'code' => 200, 'body' => 'OTS' );
 update_post_meta( 11, sn_zenodo_draft_meta_key( 'sandbox' ), '888' );
@@ -257,15 +261,50 @@ unset( $GLOBALS['__z']['posts'][12], $GLOBALS['__z']['meta'][12], $GLOBALS['__z'
 // Bundle gate: no proof, no deposit.
 mkpost( 10, 'no-proof', 'No proof' );
 $GLOBALS['__z']['chain'][10] = array( array( 'version' => 1, 'status' => 'confirmed' ) );
-$GLOBALS['__z']['http']['GET https://juanlentino.com/notes/no-proof/'] = array( 'code' => 200, 'body' => 'md' );
+$GLOBALS['__z']['http']['GET https://juanlentino.com/notes/no-proof/'] = array( 'code' => 200, 'headers' => $markdown, 'body' => 'md' );
 $GLOBALS['__z']['http']['GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-10/v1.json'] = array( 'code' => 200, 'body' => '{}' );
 $GLOBALS['__z']['log'] = array();
 $r = sn_zenodo_deposit( 10 );
 ok( 'bundle' === $r['state'] && 'ledger-unavailable' === $r['error'] && array() === $GLOBALS['__z']['log'], 'a bundle without its proof aborts BEFORE any Zenodo request' );
 
+// A record is permanent, so each file is what its name says before anything is sent.
+mkpost( 13, 'as-named', 'As named' );
+$sha = str_repeat( 'a', 64 );
+$GLOBALS['__z']['chain'][13] = array( array( 'version' => 1, 'status' => 'confirmed', 'content_hash' => $sha ) );
+$note = 'GET https://juanlentino.com/notes/as-named/';
+$rec  = 'GET https://raw.githubusercontent.com/juanlentino/signal-and-noise-provenance/main/notes/uid-13/v1.json';
+$GLOBALS['__z']['http'][ str_replace( '.json', '.ots', $rec ) ] = array( 'code' => 200, 'body' => 'OTS' );
+$try = static function ( $headers, $record ) use ( $note, $rec ) {
+	$GLOBALS['__z']['http'][ $note ] = array( 'code' => 200, 'headers' => $headers, 'body' => '# As named' );
+	$GLOBALS['__z']['http'][ $rec ]  = array( 'code' => 200, 'body' => $record );
+	$GLOBALS['__z']['log']           = array();
+	return sn_zenodo_deposit( 13 );
+};
+$good = json_encode( array( 'content_hash' => 'sha256:' . $sha ) );
+foreach ( array( 'a web page' => array( 'content-type' => 'text/html; charset=UTF-8' ), 'no type' => array(), 'a type that only mentions it' => array( 'content-type' => 'text/html; was=text/markdown' ) ) as $what => $headers ) {
+	$r = $try( $headers, $good );
+	ok( 'bundle' === $r['state'] && 'markdown-unavailable' === $r['error'] && array() === $GLOBALS['__z']['log'] && '' === get_post_meta( 13, SN_ZENODO_DOI_META ), "the note answers 200 with $what: nothing is sent to Zenodo, and the row says why" );
+}
+foreach ( array( 'not JSON' => '<html>', 'JSON without a hash' => '{}', 'the hash of another text' => json_encode( array( 'content_hash' => str_repeat( 'b', 64 ) ) ) ) as $what => $record ) {
+	$r = $try( $markdown, $record );
+	ok( 'bundle' === $r['state'] && 'ledger-unavailable' === $r['error'] && array() === $GLOBALS['__z']['log'], "the ledger record is $what: nothing is sent to Zenodo" );
+}
+$row = array_values( array_filter( sn_zenodo_status_shape( 'sandbox', true, sn_zenodo_ledger() )['missing'], static fn( $m ) => 13 === $m['id'] ) )[0] ?? array();
+ok( str_contains( $row['error'] ?? '', 'ledger-unavailable' ), 'zenodo-status lists the document with the reason' );
+$r = $try( array( 'content-type' => array( 'Text/Markdown', 'text/markdown' ) ), $good );
+ok( 'bundle' !== $r['state'] && array() !== $GLOBALS['__z']['log'], 'control: Markdown and the record of this text go on to Zenodo, a repeated header included' );
+unset( $GLOBALS['__z']['posts'][13], $GLOBALS['__z']['meta'][13], $GLOBALS['__z']['chain'][13] );
+
 echo "\nGroup F: production flow-back\n";
 update_post_meta( 7, SN_ZENODO_DOI_META, '10.5281/zenodo.42' ); update_post_meta( 7, SN_ZENODO_ENV_META, 'production' );
 ok( '10.5281/zenodo.42' === sn_zenodo_doi_for( 7 ), 'a production DOI flows back' );
+foreach ( array( 'post_password' => 'pw', 'post_status' => 'private' ) as $k => $v ) {
+	$keep = $GLOBALS['__z']['posts'][7];
+	$GLOBALS['__z']['posts'][7] = (object) ( array( $k => $v ) + (array) $keep );
+	ok( '' === sn_zenodo_doi_for( 7 ), "a document with $k $v names no DOI on its page" );
+	ok( '10.5281/zenodo.42' === get_post_meta( 7, SN_ZENODO_DOI_META ), 'and the stored DOI is what it was' );
+	$GLOBALS['__z']['posts'][7] = $keep;
+}
 update_post_meta( 7, SN_ZENODO_ENV_META, 'sandbox' );
 ok( '' === sn_zenodo_doi_for( 7 ), 'a DOI recorded under the sandbox environment does not, whatever its prefix' );
 update_post_meta( 7, SN_ZENODO_ENV_META, 'production' );

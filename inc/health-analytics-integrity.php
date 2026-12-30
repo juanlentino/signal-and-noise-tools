@@ -19,14 +19,15 @@
  *   - option present but NOT an array (mangled import, serialized garbage)
  *     → check FLAGS as unreadable/corrupt. The alarm's only reader must never
  *       fail toward silence: present-but-unreadable is not "no alarm".
- *   - a violation record NEVER auto-expires: a stale record still flags, and
- *     the finding says "last violation Xd ago" rather than pretending none
- *     happened. Clearing is the owner's explicit call (delete the option)
- *     after the underlying bug is investigated.
+ *   - a violation record never expires by AGE: a stale record still flags, and
+ *     the finding says "last violation Xd ago". It ends on evidence: every scan
+ *     reads the same stored days again, and a record whose days are right now
+ *     (a later run replaced them) is removed and the check passes, saying so.
+ *     Days that cannot be read, or were not measured, keep the record.
  *
  * Detection-only — the fix is a rollup/worker investigation, not a post
  * mutation, so it is NOT in the AI-suggest set (mirrors the Cloudflare-headers
- * and edge-workers checks). Read-only: never mutates or clears the alert.
+ * and edge-workers checks).
  *
  * @package SignalNoiseTools
  * @since 9.65.0
@@ -111,7 +112,7 @@ function sn_health_analytics_integrity_findings( $alert, $now ) {
 			'subject_label' => $scope,
 			'edit_url'      => '',
 			'note'          => sprintf(
-				'The never-invert guard recorded views < pageview_visits %1$s for %2$s (class %3$s). %4$s. That inequality is impossible by construction, so this is a genuine rollup/sampling bug; the values were served un-clamped and the record stays until cleared.',
+				'The never-invert guard recorded views < pageview_visits %1$s for %2$s (class %3$s). %4$s. That inequality is impossible by construction, so the stored days were not whole when they were read. The values were served as stored, and the record stays until those days read right.',
 				$values,
 				$scope,
 				$class,
@@ -143,6 +144,17 @@ function sn_health_check_analytics_integrity() {
 		);
 	}
 
+	$now = sn_health_analytics_integrity_now( $alert );
+	if ( null !== $now && $now[0] >= $now[1] ) {
+		delete_option( $opt );
+		error_log( '[sn-analytics] integrity record ended: the stored days read right again. ' . sn_health_analytics_integrity_scope( $alert ) );
+		return sn_health_pack_check(
+			$label,
+			array(),
+			sn_health_analytics_integrity_scope( $alert ) . sprintf( ' A later run stored those days again and they now hold %d views and %d visits, so the record is over.', $now[0], $now[1] ), null
+		);
+	}
+
 	// The scope leads the hint: get-health-scan and its remote twin return a
 	// flagged check's label, count and fix_hint, not its findings, so a reader
 	// saw "1 flagged" and needed wp-cli to learn which day and path. The stamp
@@ -152,8 +164,41 @@ function sn_health_check_analytics_integrity() {
 		$label,
 		$findings,
 		sn_health_analytics_integrity_scope( $alert ) . ' '
-		. 'views < pageview_visits is arithmetically impossible (every gated visit implies at least one view), so a recorded violation is a genuine rollup/sampling bug (since 2026-11-25 the nightly rollup records one only when its two Analytics Engine queries agreed on the page views; a disagreement between their samples is logged, not recorded. Investigate the AE rollup queries and the collector worker for the recorded scope. The record never expires on its own: after the investigation, clear it explicitly (`wp option delete sn_analytics_integrity_alert`) to reset this check. Values were served un-clamped throughout) the alarm is the feature.'
+		. 'A visit with a page view implies a page view, so fewer views than visits means the stored days are not whole. The rollup reads the last seven days again several times an hour, and the days are read again on every scan: the finding ends when they are right. If it stays for a day, look at the rollup queries and the analytics worker for the recorded scope. Values are served as stored.'
 	);
+}
+
+/**
+ * The recorded days as they are stored now: [views, visits], or null when they
+ * did not read, were not measured, or a range holds no page views to judge by.
+ * A single row that a later run no longer has reads [0, 0].
+ *
+ * @param mixed $alert The stored record.
+ * @return int[]|null
+ */
+function sn_health_analytics_integrity_now( $alert ) {
+	if ( ! is_array( $alert ) ) {
+		return null;
+	}
+	$class = (string) ( $alert['class'] ?? 'human' );
+	if ( 'read-range' === (string) ( $alert['scope'] ?? '' ) ) {
+		$t = sn_analytics_range_totals( (string) ( $alert['from'] ?? '' ), (string) ( $alert['to'] ?? '' ), $class, true );
+		return isset( $t['pageview_visits'] ) && (int) $t['views'] > 0 ? array( (int) $t['views'], (int) $t['pageview_visits'] ) : null;
+	}
+	if ( ! isset( $alert['day'], $alert['path'] ) ) {
+		return null;
+	}
+	global $wpdb;
+	$table = $wpdb->prefix . SN_ANALYTICS_DAILY_TABLE;
+	// phpcs:ignore WordPress.DB.PreparedSQL -- the table is prefix + a plugin constant, every value is bound.
+	$row   = $wpdb->get_row( $wpdb->prepare( "SELECT views, pageview_visits FROM {$table} WHERE day = %s AND path = %s AND class = %s", (string) $alert['day'], (string) $alert['path'], $class ), ARRAY_A );
+	if ( '' !== (string) $wpdb->last_error ) {
+		return null;
+	}
+	if ( null === $row ) {
+		return array( 0, 0 );
+	}
+	return isset( $row['pageview_visits'] ) ? array( (int) $row['views'], (int) $row['pageview_visits'] ) : null;
 }
 
 /**

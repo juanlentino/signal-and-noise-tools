@@ -277,6 +277,8 @@ if ( ! function_exists( 'sn_health_pack_check' ) ) {
 	}
 }
 
+function wp_cache_delete() { return true; }
+function _n( $one, $many, $n ) { return 1 === $n ? $one : $many; }
 class SN_Test_Wpdb_Scan {
 	public $posts = 'wp_posts';
 	public $postmeta = 'wp_postmeta';
@@ -306,12 +308,21 @@ class SN_Test_Wpdb_Scan {
 		return 0;
 	}
 	public function get_results( $sql, $output = null ) {
+		if ( ! $this->answers( $sql ) ) { return array(); }
 		$cutoff = $this->last_quoted( $sql );
 		return array_values( array_filter( $GLOBALS['__attachments'], static function ( $a ) use ( $cutoff ) {
 			return $a['post_date_gmt'] < $cutoff;
 		} ) );
 	}
+	public $last_error = '';
+	/** As core: a read clears last_error, a failed one sets it. */
+	private function answers( $sql ) {
+		$fails            = $GLOBALS['__db_fails'] ?? '';
+		$this->last_error = '' !== $fails && 1 === preg_match( $fails, $sql ) ? 'Lost connection' : '';
+		return '' === $this->last_error;
+	}
 	public function get_col( $sql ) {
+		if ( ! $this->answers( $sql ) ) { return array(); }
 		if ( false !== strpos( $sql, '_thumbnail_id' ) ) {
 			return $GLOBALS['__featured'];
 		}
@@ -324,6 +335,7 @@ class SN_Test_Wpdb_Scan {
 		} ) ) );
 	}
 	public function get_var( $sql ) {
+		if ( ! $this->answers( $sql ) ) { return null; }
 		if ( false !== strpos( $sql, "post_mime_type LIKE 'image/%'" ) ) {
 			// The sizing COUNT(*) query (health check's own or this adapter's).
 			$cutoff = $this->last_quoted( $sql );
@@ -733,6 +745,17 @@ ok( 702 === $om['candidates'][0]['targets'][0]['attachment_id'], 'the flagged ca
 // operations, and force-deleting an attachment is not one.
 ok( null === $om['candidates'][0]['apply_hint'], 'orphan_media apply_hint is NULL — it will not name a tool no door exposes' );
 ok( 2 === $om['corpus_state']['posts_examined'], 'orphan_media corpus_state reports the total attachments sized (sizing-only COUNT, no detection logic)' );
+
+// A read that did not answer is not an unused image.
+$GLOBALS['__db_fails'] = '/orphan\.jpg/';
+$om = snt_ability_sn_scan( array( 'scan_type' => 'orphan_media' ) );
+ok( array() === $om['candidates'] && 1 === $om['corpus_state']['posts_skipped'], 'orphan_media: an image it could not check is no candidate, and is counted as skipped' );
+foreach ( array( 'the featured images' => '/_thumbnail_id/', 'the number of images' => "/COUNT.*post_mime_type/" ) as $what => $fails ) {
+	$GLOBALS['__db_fails'] = $fails;
+	$om = snt_ability_sn_scan( array( 'scan_type' => 'orphan_media' ) );
+	ok( is_wp_error( $om ) && 503 === $om->get_error_data()['status'], "orphan_media: $what not read answers an error, not an empty list" );
+}
+$GLOBALS['__db_fails'] = '';
 
 $om_scoped = snt_ability_sn_scan( array( 'scan_type' => 'orphan_media', 'scope' => array( 'kind' => 'post_ids', 'post_ids' => array( 701 ) ) ) );
 ok( 0 === count( $om_scoped['candidates'] ), 'orphan_media scope.post_ids (attachment IDs) filters the finding away' );

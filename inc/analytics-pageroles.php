@@ -107,10 +107,11 @@ add_action( 'init', 'sn_analytics_pageroles_maybe_install' );
  * malformed day (not YYYY-MM-DD), a role outside {entry,exit}, or a blank path
  * are skipped. Paths truncate to 190 chars. Batched per 100.
  *
- * @param array $rows Array of assoc arrays with keys: day, role, path, views, visits.
- * @return int Rows written; every valid row given counts when all of them are stored.
+ * @param array  $rows Array of assoc arrays with keys: day, role, path, views, visits.
+ * @param string $cut  The day the answer was cut at (sn_rollup_cut_day()).
+ * @return int Rows written; every valid row given counts when the statements are all stored.
  */
-function sn_analytics_pageroles_upsert( $rows ) {
+function sn_analytics_pageroles_upsert( $rows, $cut = '' ) {
 	if ( ! is_array( $rows ) || empty( $rows ) ) {
 		return 0;
 	}
@@ -138,7 +139,8 @@ function sn_analytics_pageroles_upsert( $rows ) {
 		);
 	}
 
-	$chunks  = sn_rollup_chunks( $clean, array( 'day', 'role', 'path' ) );
+	$key     = array( 'day', 'role', 'path' );
+	$chunks  = sn_rollup_chunks( sn_rollup_cap( $clean, array( 'day', 'role' ), array( 'path' ), $key, SN_ANALYTICS_PAGEROLES_TABLE, $cut ), $key );
 	$written = sn_rollup_write( SN_ANALYTICS_PAGEROLES_TABLE, $chunks );
 	return array_sum( array_map( 'count', $chunks ) ) === $written ? count( $clean ) : $written; // callers compare with the rows they gave.
 }
@@ -175,7 +177,7 @@ function sn_analytics_pageroles_top( $role, $from, $to, $limit = 25 ) {
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $path_expr is a constant expression over a literal column name; no input reaches it.
 		"SELECT {$path_expr} AS path, SUM(views) AS views, SUM(visits) AS visits
 		 FROM {$table}
-		 WHERE day >= %s AND day <= %s AND role = %s
+		 WHERE day >= %s AND day <= %s AND role = %s AND path <> '(other)'
 		 GROUP BY {$path_expr}
 		 ORDER BY views DESC
 		 LIMIT %d",
@@ -273,7 +275,7 @@ function sn_analytics_pageroles_rollup_sql( $days, $tz = '' ) {
 		"AND ( blob3 = '' OR blob3 NOT IN ('{$host}','www.{$host}') )" . sn_analytics_not_internal_click_sql(),
 		"AND timestamp >= {$lower}" . sn_analytics_window_upper( $tz ),
 		'GROUP BY day, path',
-		'ORDER BY day DESC, views DESC',
+		'ORDER BY day DESC, views DESC, path',
 	) );
 }
 
@@ -302,7 +304,7 @@ function sn_analytics_pageroles_run_rollup() {
 	if ( ! is_array( $rows ) ) {
 		return;
 	}
-	$complete = ! empty( $rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() );
+	$cut = sn_rollup_cut_day( $rows );
 
 	$tagged = array();
 	foreach ( $rows as $row ) {
@@ -312,11 +314,11 @@ function sn_analytics_pageroles_run_rollup() {
 		}
 	}
 
-	$write = static function () use ( $tagged ) {
+	$write = static function () use ( $tagged, $cut ) {
 		if ( ! empty( $tagged ) ) {
-			sn_analytics_pageroles_upsert( $tagged );
+			sn_analytics_pageroles_upsert( $tagged, $cut );
 		}
 	};
 	// Entry rows only: exit rows are the session rollup's, keyed by UTC day.
-	sn_analytics_rollup_replace( $complete, SN_ANALYTICS_PAGEROLES_TABLE, $tz, $write, array( 'role' => 'entry' ) );
+	sn_analytics_rollup_replace( ! empty( $rows ), SN_ANALYTICS_PAGEROLES_TABLE, $tz, $write, array( 'role' => 'entry' ), $cut );
 }

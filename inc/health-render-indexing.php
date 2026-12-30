@@ -83,6 +83,7 @@ function sn_indexing_headline( array $report ) {
 	if ( empty( $report['coverage_run_at'] ) ) {
 		return __( 'The weekly URL Inspection run has not stored a map yet, so nothing can be listed.', 'signal-and-noise-tools' );
 	}
+	$unanswered = (int) ( $report['unanswered'] ?? 0 );
 	return sprintf(
 		/* translators: 1: URLs to request, 2: URLs stuck 30+ days, 3: publish-check failures, 4: date of the last inspection run. */
 		__( '%1$d URLs to request (not indexed after 7 days), %2$d stuck past 30 days, %3$d publish-check warnings. Inspection map from %4$s.', 'signal-and-noise-tools' ),
@@ -90,7 +91,11 @@ function sn_indexing_headline( array $report ) {
 		(int) ( $report['stuck_total'] ?? 0 ),
 		count( (array) ( $report['publish_check']['failures'] ?? array() ) ),
 		gmdate( 'Y-m-d', (int) $report['coverage_run_at'] )
-	);
+	) . ( $unanswered > 0 ? ' ' . sprintf(
+		/* translators: %s: pages. */
+		_n( 'Google did not answer for %s page on the last check; a page it answered about before keeps that answer.', 'Google did not answer for %s pages on the last check; a page it answered about before keeps that answer.', $unanswered, 'signal-and-noise-tools' ),
+		number_format_i18n( $unanswered )
+	) : '' );
 }
 
 /**

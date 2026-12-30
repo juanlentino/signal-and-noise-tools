@@ -16,6 +16,7 @@ function wp_mail( $to, $subject, $body, $headers = '' ) {
 	$alt = snt_test_mail_alt();
 	if ( 'throw' === $GLOBALS['__mail_mode'] ) { throw new RuntimeException( 'mailer exploded' ); }
 	$GLOBALS['__mail'][] = compact( 'to', 'subject', 'body', 'headers', 'alt' );
+	if ( 'core' === $GLOBALS['__mail_mode'] ) { $GLOBALS['__did']['wp_mail_succeeded'] = 1; return true; } // core's wp_mail() fires it.
 	return 'ok' === $GLOBALS['__mail_mode'];
 }
 require __DIR__ . '/../inc/mail-send.php';
@@ -41,6 +42,29 @@ sn_mail_send_text( 'a@b.test', 'Subj <x>', "Title\n=====\n\nKey: value" );
 $m = $GLOBALS['__mail'][0];
 ok( "Title\n=====\n\nKey: value" === $m['alt'] && 0 === strpos( $m['body'], '<!DOCTYPE html><html lang="en">' ), 'send_text: the text is the alternative, the HTML is a document in English' );
 ok( false !== strpos( $m['body'], '<title>Subj &lt;x&gt;</title>' ), 'send_text: the subject is the escaped document title' );
+
+// A replaced wp_mail() can answer without core's two actions. Its answer is
+// kept as theirs is; when core's action did run, nothing is kept twice.
+echo "\nTest: the answer is kept\n";
+$GLOBALS['__opt'] = array();
+$GLOBALS['__did'] = array();
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
+$GLOBALS['__reported'] = array();
+function get_option( $k, $d = false ) { return $GLOBALS['__opt'][ $k ] ?? $d; }
+function update_option( $k, $v, $a = null ) { $GLOBALS['__opt'][ $k ] = $v; return true; }
+require __DIR__ . '/../inc/mail-outcome.php';
+$GLOBALS['__mail_mode'] = 'fail';
+sn_mail_send_text( 'a@b.test', 'S', 't' );
+ok( is_array( snt_mail_outcome_get()['last_failure'] ), 'a refusal with no action behind it is kept' );
+ok( array( 'the mail server refused an email' ) === $GLOBALS['__reported'], 'a scheduled job whose email was refused is told' );
+$GLOBALS['__mail_mode'] = 'ok';
+sn_mail_send_text( 'a@b.test', 'S', 't' );
+ok( 1 === snt_mail_outcome_get()['accepted'], 'an acceptance with no action behind it is counted' );
+$GLOBALS['__mail_mode'] = 'core';
+sn_mail_send_text( 'a@b.test', 'S', 't' );
+ok( 1 === snt_mail_outcome_get()['accepted'], 'core\'s own action already kept it: not counted twice' );
+ok( 1 === count( $GLOBALS['__reported'] ), 'an accepted email reports nothing' );
+$GLOBALS['__mail_mode'] = 'ok';
 
 echo "\nTest: structured text reads as HTML\n";
 $text = "Weekly <digest>\n" . str_repeat( '=', 20 ) . "\n\nQuiet week: no <script>alert(1)</script> blocks.\n\nLogin guard (edge layer)\n  Checked: 1,204\n  Blocked: 12 (1% of checked)\n\nMitigation:\n  - GitHub: define a token & retry.\n\nOpen the dashboard: https://example.test/wp-admin/admin.php?page=x&y=1\nSee https://core.trac.wordpress.org/ticket/1 for more.\nThis has a stop. Then: a colon later.";

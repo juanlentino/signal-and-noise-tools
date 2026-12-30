@@ -187,20 +187,23 @@ function sn_cf_save_is_narrow( $post_id, $post, $post_before ) {
 
 /**
  * Purge one note's tag and the lists' tag in one call, its sitemaps by URL,
- * and schedule the post-save probe. A call Cloudflare refused outright falls
- * back to the whole tag.
+ * and schedule the post-save probe. Other notes the change shows on go in the
+ * same call: a tag clears every copy, whatever the query in its address. A call
+ * Cloudflare refused outright falls back to the whole tag.
  *
  * @param int    $post_id Post ID.
  * @param object $post    The post as saved.
+ * @param int[]  $also    Other notes to clear with it.
  * @return bool Handled (confirmed or queued to retry).
  */
-function sn_cf_purge_note( $post_id, $post ) {
+function sn_cf_purge_note( $post_id, $post, array $also = array() ) {
 	// The theme owns the tag names; PHPStan reads a function_exists guard only
 	// in the function that holds it, so this one carries its own.
 	if ( ! function_exists( 'sn_edge_cache_note_tag' ) ) {
 		return sn_cf_purge_tag();
 	}
-	$tags      = array( (string) sn_edge_cache_note_tag( (int) $post_id ), (string) constant( 'SN_EDGE_CACHE_LIST_TAG' ) );
+	$tags      = array_map( 'sn_edge_cache_note_tag', array_merge( array( (int) $post_id ), array_values( $also ) ) );
+	$tags[]    = (string) constant( 'SN_EDGE_CACHE_LIST_TAG' );
 	$confirmed = sn_cf_api_send( 'purge_cache', array( 'tags' => $tags ) );
 	$handled   = $confirmed || 'queued' === sn_cf_send_last();
 	if ( ! $handled ) {

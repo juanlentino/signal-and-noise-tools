@@ -38,6 +38,7 @@ function wp_remote_get( $url, $args = array() ) {
 	$id = basename( $url );
 	return $GLOBALS['spotify'][ $id ] ?? answer( 200, json_encode( array( 'id' => $id, 'album' => array( 'id' => "album-$id", 'album_type' => 'single', 'release_date' => '2020-02-02', 'images' => array( array( 'url' => "https://img.example/$id" ) ) ) ) ) );
 }
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
 function sn_muso_fetch_credits() { return $GLOBALS['muso']; }
 function sn_muso_albums_from_credits( $items ) { return $items; }
 
@@ -73,6 +74,7 @@ function good_day() {
 
 $before = good_day();
 ok( 'album-r1' === $before['r1']['spotify_id'] && '' === sn_discography_get()['last_error'], 'a good day stores the Spotify album and no error' );
+ok( empty( $GLOBALS['__reported'] ), 'and its job reports no failure' );
 
 $failures = array(
 	'401'                 => answer( 401, '{"error":{"status":401}}' ),
@@ -86,6 +88,7 @@ $failures = array(
 foreach ( $failures as $name => $failure ) {
 	good_day();
 	$GLOBALS['spotify'] = array( 'r1' => $failure, 'r3' => answer( 404, '{"error":{"status":404}}' ) );
+	$GLOBALS['__reported'] = array();
 	$GLOBALS['muso'][0] = release( 'r1', array( 'title' => 'New title' ) );
 	$after              = sync();
 	$error              = sn_discography_get()['last_error'];
@@ -94,6 +97,7 @@ foreach ( $failures as $name => $failure ) {
 	ok( '' === $after['r3']['spotify_id'] && '' === $after['r3']['image'], "$name: a release Spotify says it does not have is cleared" );
 	ok( str_contains( $error, 'Spotify failed for 1 of 3 releases' ) && str_contains( $error, is_wp_error( $failure ) ? 'timed out' : 'HTTP ' . $failure['response']['code'] ), "$name: the stored error names Spotify, the count and the answer ($error)" );
 	ok( true === $GLOBALS['result'], "$name: the sync itself counts as done, the Muso credits are new" );
+	ok( array( 'the discography sync: ' . $error ) === $GLOBALS['__reported'], "$name: the job is stored as failed, with the reason" );
 }
 
 good_day();

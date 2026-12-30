@@ -167,6 +167,7 @@ function snt_ai_orphan_suggest_impl( $attachment_id ) {
  * WP_Error codes:
  *   snt_ai_capability      (403) — caller lacks delete_post on $attachment_id
  *   snt_ai_not_attachment  (422) — post doesn't exist or isn't an attachment (TOCTOU)
+ *   snt_orphan_not_checked (503): the database did not say whether it is referenced; nothing was deleted
  *   snt_orphan_no_longer   (409) — attachment became referenced since the scan (TOCTOU)
  *   snt_ai_delete_failed   (500) — wp_delete_attachment() returned false/null
  *
@@ -189,7 +190,11 @@ function snt_ai_orphan_apply_impl( $attachment_id ) {
 	// site logo/icon, post meta). Re-run the full scan-time signal battery
 	// before the irreversible force-delete. The verdict transient is left in
 	// place so the finding stays reviewable.
-	if ( sn_health_attachment_is_referenced_now( $attachment_id, (string) $attachment->guid ) ) {
+	$used = sn_health_attachment_is_referenced_now( $attachment_id, (string) $attachment->guid );
+	if ( null === $used ) {
+		return new WP_Error( 'snt_orphan_not_checked', __( 'Could not check whether this image is in use, so nothing was deleted. Try again.', 'signal-and-noise-tools' ), array( 'status' => 503 ) );
+	}
+	if ( false !== $used ) {
 		return new WP_Error( 'snt_orphan_no_longer', __( 'Attachment is now referenced (featured image, post body, meta, or site logo/icon) and was not deleted. Re-run the health scan.', 'signal-and-noise-tools' ), array( 'status' => 409 ) );
 	}
 

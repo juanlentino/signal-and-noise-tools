@@ -42,7 +42,9 @@ function tags_fit_html() {
 	}
 	// 2026-10-12 audit: the pass in counts of notes READ ("3 notes, read 2
 	// hours ago" counted only the flagged ones), the time the kit's own.
-	$read = '<p class="snt-prose">' . sprintf( \snt_kit_esc( \sn_tag_fit_read_format( $data, count( $rows ) ) ), \snt_kit_relative_time( (int) $data['synced_at'] ) );
+	$unread = \sn_jev_tags_unread_words( $data );
+	$read   = ( '' !== $unread ? '<p class="snt-prose">' . \snt_kit_esc( $unread ) . '</p>' : '' )
+		. '<p class="snt-prose">' . sprintf( \snt_kit_esc( \sn_tag_fit_read_format( $data, count( $rows ) ) ), \snt_kit_relative_time( (int) $data['synced_at'] ) );
 	if ( array() === $rows ) {
 		return \snt_kit_section( $heading, $read . '</p>' . $about . $run );
 	}

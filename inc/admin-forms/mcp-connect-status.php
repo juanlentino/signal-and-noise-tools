@@ -28,6 +28,7 @@ require_once __DIR__ . '/mcp-adapter-offered.php'; // how many of our abilities 
  * @param array $state {
  *     @type int|null $read_count     Live read-door allowlist size, or null if unknown.
  *     @type string   $read_url       Read-door REST URL.
+ *     @type int      $read_selected  Application Passwords selected for the read door; absent when unknown.
  *     @type int|null $rw_count       Live write-door allowlist size, or null if unknown.
  *     @type string   $rw_url         Write-door REST URL.
  *     @type string   $rw_state       constant_killed|option_off|inactive|bound|unresolvable.
@@ -69,6 +70,10 @@ function sn_admin_mcp_status_cards( array $state ) {
 		);
 	} else {
 		$read_card['value'] = __( 'allowlist unavailable', 'signal-and-noise-tools' );
+	}
+	if ( 0 === ( $state['read_selected'] ?? null ) ) {
+		$read_card['meta_html'] = esc_html__( 'No Application Password selected: every one is refused.', 'signal-and-noise-tools' ) . ' · ' . $read_card['meta_html'];
+		$read_card['pill']      = array( 'kind' => 'warn', 'text' => __( 'none selected', 'signal-and-noise-tools' ) );
 	}
 
 	switch ( $rw_state ) {
@@ -270,6 +275,7 @@ function sn_admin_mcp_status_state() {
 	return array(
 		'read_count'     => $read_count,
 		'read_url'       => $read_url,
+		'read_selected'  => count( sn_mcp_door_passwords( 'read' ) ),
 		'rw_count'       => $rw_count,
 		'rw_url'         => $rw_url,
 		'rw_state'       => $rw_state,

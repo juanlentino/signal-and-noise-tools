@@ -52,17 +52,19 @@ function paint_chrome_empty( array $ctx ) {
 }
 
 /**
- * chrome/error: the last AE read error (admins only), from the SAME data the
- * classic renderer prints.
+ * chrome/error: the days that were not read and the last AE read error (admins
+ * only), from the SAME data the classic renderer prints.
  *
  * @param array<string,mixed> $ctx Frame context (unused — the reader is global-scoped, same as the classic renderer).
  * @return string
  */
 function paint_chrome_error( array $ctx ) {
 	unset( $ctx );
+	$days = snt_analytics_days_notice();
+	$html = '' === $days ? '' : \snt_kit_notice( 'warning', \snt_kit_esc( $days ) );
 	$data = snt_analytics_render_error_data();
 	if ( null === $data ) {
-		return '';
+		return $html;
 	}
 	// The same sentence as the classic notice: code and age, never the URL.
 	$inner = '<b>' . \snt_kit_esc( __( 'Analytics read failed.', 'signal-and-noise-tools' ) ) . '</b> ' . \snt_kit_esc( $data['detail'] );
@@ -70,7 +72,7 @@ function paint_chrome_error( array $ctx ) {
 		$inner .= '<br>' . \snt_kit_esc( $data['message'] );
 	}
 	// Not dismissible: the classic markup carries no is-dismissible class.
-	return \snt_kit_notice( 'error', $inner );
+	return $html . \snt_kit_notice( 'error', $inner );
 }
 
 add_filter(

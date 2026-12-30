@@ -165,7 +165,7 @@ function sn_note_dossier_trust( $post_id, $fetcher = null ) {
 				'tier'    => array( 'text' => $tier, 'tone' => sn_note_dossier_tone( sn_cit_tier_pill_kind( $tier ) ) ),
 				// The citing page by its host, as the aside under the note names it: its title is its own text, and this table reaches a model's context.
 				'source'  => '' !== $host ? snt_arows_host( $host ) : '(invalid)',
-				'checked' => sn_cit_ago_label( $r->last_checked_gmt ?? null ),
+				'checked' => sn_cit_last_check_phrase( $r ),
 				// The Citations leaf's own reader, so this table and the aside under the note agree.
 				'note'    => sn_cit_approval_state( $r ),
 			);

@@ -39,7 +39,7 @@ if ( ! function_exists( 'number_format_i18n' ) ) { function number_format_i18n( 
 if ( ! function_exists( 'human_time_diff' ) ) { function human_time_diff( $a, $b = 0 ) { return '3 hours'; } }
 if ( ! function_exists( 'admin_url' ) ) { function admin_url( $p = '' ) { return 'https://example.test/wp-admin/' . $p; } }
 // v8.7.0: the freshness card now reads sn_last_purge_report; default = no report → no line.
-if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false ) { return $d; } }
+if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false ) { return $GLOBALS['__opts'][ $k ] ?? $d; } }
 
 // ── Stubbed plugin accessors (the card builder is function_exists-guarded) ──
 $GLOBALS['__d'] = array(
@@ -253,6 +253,22 @@ foreach ( $cards_noscan as $c ) {
 dg_assert( null !== $health_card, 'a Health card is still emitted when no scan has run' );
 dg_assert( null !== $health_card && 'no scan' === ( $health_card['value'] ?? '' ), 'no-scan Health card reads "no scan"' );
 dg_assert( null !== $health_card && 'warn' === ( $health_card['pill']['kind'] ?? '' ), 'no-scan Health card carries a warn pill' );
+// A check that could not run: the pill says so, and only a scan that measured
+// nothing at all asks for attention.
+$dg_health = static function () {
+	foreach ( snt_dashboard_glance_cards() as $c ) { if ( 'Health' === ( $c['label'] ?? '' ) ) { return $c; } }
+	return array();
+};
+$GLOBALS['__d']['health'] = array( 'scanned_at' => time() - 3600, 'checks' => array( 'missing_alt' => array( 'count' => 0 ), 'broken_links' => array( 'count' => 0, 'skipped' => 'post query failed' ) ) );
+$part_card = $dg_health();
+dg_assert( array( 'kind' => 'warn', 'text' => '1 could not run' ) === ( $part_card['pill'] ?? null ), 'the Health card with a check that could not run says "1 could not run", not "all clear"' );
+dg_assert( $part_card && ! sn_admin_card_wants_attention( $part_card ) && 'ok' === sn_dash_verdict( array( $part_card ) )['state'], 'and it is said on the card without raising the page\'s verdict' );
+$GLOBALS['__d']['health']['checks']['missing_alt']['skipped'] = 'post query failed';
+dg_assert( 'warn' === sn_dash_verdict( array( $dg_health() ) )['state'], 'a scan in which no check could run does raise it' );
+$GLOBALS['__d']['health']['checks']['missing_alt'] = array( 'count' => 1 );
+dg_assert( 'issues found' === $dg_health()['pill']['text'] && 'warn' === sn_dash_verdict( array( $dg_health() ) )['state'], 'findings beside a check that could not run still need attention' );
+$GLOBALS['__d']['health']['checks'] = array();
+dg_assert( array( 'kind' => 'warn', 'text' => 'no checks ran' ) === $dg_health()['pill'] && 'warn' === sn_dash_verdict( array( $dg_health() ) )['state'], 'a scan with no checks in it is not "all clear": the pill and the page say the same' );
 // Restore a healthy scan for Test E.
 $GLOBALS['__d']['health'] = array(
 	'scanned_at' => time() - 3600,
@@ -325,6 +341,21 @@ $texts = array_column( snt_dashboard_attention_items( array(), 0 ), 'text', 'lab
 $all   = array_column( snt_dashboard_attention_items( array(), 0 ), 'text' );
 dg_assert( in_array( '3 health findings in the last scan.', $all, true ) && in_array( 'The health scan is stale: it last ran 3 hours ago.', $all, true ) && '2 scheduled cron events have no handler, so nothing runs when they fire.' === ( $texts['Cron'] ?? '' ), 'each item is the problem as a sentence, and names its system (Health, Cron)' );
 $GLOBALS['__d']['cron']['orphans'] = 0;
+
+// Mail the server refuses is said here, on both twins, not only by mail.
+require_once __DIR__ . '/../inc/mail-outcome.php';
+$GLOBALS['__d']['health'] = array( 'scanned_at' => time() - 60, 'elapsed_ms' => 900, 'checks' => array( 'missing_alt' => array( 'count' => 0 ) ) );
+dg_assert( array() === snt_dashboard_attention_items( array(), 0 ), 'no refusal on record: nothing about mail' );
+$GLOBALS['__opts'][ SN_MAIL_OUTCOME_OPTION ] = array( 'accepted' => 3, 'since' => 1, 'refused_since' => time() - 10800, 'last_failure' => array( 'at' => time(), 'code' => 'x', 'message' => 'The account was <b>not</b> authorized.' ) );
+$mail = snt_dashboard_attention_items( array(), 0 );
+dg_assert( 1 === count( $mail ) && 'Mail' === $mail[0]['label'] && 'The mail server refused an email 3 hours ago and has taken none since. Its last answer: The account was <b>not</b> authorized.' === $mail[0]['text'], 'refused mail is one item with how long and the reason: ' . ( $mail[0]['text'] ?? 'none' ) );
+dg_assert( 'https://example.test/wp-admin/admin.php?page=sn-theme-options&tab=settings&sub=notifications' === ( $mail[0]['href'] ?? '' ), 'it links the screen with the test sends' );
+ob_start();
+snt_dashboard_render_attention_strip( array(), 0 );
+dg_contains( ob_get_clean(), 'Its last answer: The account was &lt;b&gt;not&lt;/b&gt; authorized.', 'the classic strip prints it escaped' );
+$GLOBALS['__opts'][ SN_MAIL_OUTCOME_OPTION ]['last_failure']['message'] = '';
+dg_assert( 'The mail server refused an email 3 hours ago and has taken none since. Its last answer: no reason given.' === snt_dashboard_attention_items( array(), 0 )[0]['text'], 'a refusal that came without words says so' );
+$GLOBALS['__opts'] = array();
 
 // The classic diagnostics: a heading, the sentence Home says, the names open.
 $GLOBALS['__d']['overrides_ids'] = array( (object) array( 'post_type' => 'wp_template', 'post_name' => 'home' ), (object) array( 'post_type' => 'wp_navigation', 'post_name' => 'navigation' ) );

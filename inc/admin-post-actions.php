@@ -55,6 +55,7 @@ require_once __DIR__ . '/admin-post-actions/mcp.php';
 require_once __DIR__ . '/admin-post-actions/mcp-doors.php'; // the read and write door switches, the write-door email, the related-notes source
 require_once __DIR__ . '/admin-post-actions/rights-evidence.php'; // 20.0.0: view a held month's payloads, lift the hold
 require_once __DIR__ . '/admin-post-actions/rights-evidence-retract.php'; // 20.1.0: post one signed retraction
+require_once __DIR__ . '/admin-post-actions/note-es.php'; // start and stop the queue of the notes in Spanish
 require_once __DIR__ . '/admin-post-actions/archive-push-existing.php'; // 21.1.0: start or resume the Internet Archive run over older notes
 require_once __DIR__ . '/admin-post-actions/citations.php'; // forget one citation claim that is shown to nobody
 require_once __DIR__ . '/admin-post-actions/owner-devices.php'; // 2026.10.18: enroll, revoke, revoke all (SN Traffic Lanes)

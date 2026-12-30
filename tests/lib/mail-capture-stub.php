@@ -15,6 +15,17 @@ if ( ! function_exists( 'add_action' ) ) {
 if ( ! function_exists( 'remove_action' ) ) {
 	function remove_action( $hook, $cb ) { $GLOBALS['__hooks'][ $hook ] = array_values( array_filter( $GLOBALS['__hooks'][ $hook ] ?? array(), static fn( $c ) => $c !== $cb ) ); return true; }
 }
+if ( ! function_exists( 'did_action' ) ) {
+	function did_action( $hook ) { return $GLOBALS['__did'][ $hook ] ?? 0; }
+}
+if ( ! class_exists( 'WP_Error' ) ) {
+	class WP_Error {
+		private $c; private $m;
+		public function __construct( $c = '', $m = '' ) { $this->c = $c; $this->m = $m; }
+		public function get_error_code() { return $this->c; }
+		public function get_error_message() { return $this->m; }
+	}
+}
 if ( ! function_exists( 'esc_url' ) ) {
 	function esc_url( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF-8' ); }
 }

@@ -100,10 +100,12 @@ require_once SNT_PATH . 'inc/config-drift.php'; // R6a: durable effective-settin
 require_once SNT_PATH . 'inc/beacon-owner-exclusion.php'; // v6.23.0: the excluded-role list and the legacy sn_owner=1 device cookie (beacon suppression removed for SN Traffic Lanes)
 require_once SNT_PATH . 'inc/seo.php';
 require_once SNT_PATH . 'inc/bilingual.php'; // English/Spanish storefront pairs: _sn_en_counterpart, hreflang, lang, toggle data, English fallback (docs/BILINGUAL.md)
+require_once SNT_PATH . 'inc/note-es-translate.php'; // the notes go to Spanish: the translation, its queue and its admin (after inc/note-es.php).
 require_once SNT_PATH . 'inc/security-headers.php';
 require_once SNT_PATH . 'inc/core-fingerprint.php';   // No core version in ver, no generator, no object cache counters; no admin emoji.
 require_once SNT_PATH . 'inc/deploy-core-status.php'; // core + runtime rows for get-deploy-status.
 require_once SNT_PATH . 'inc/rest-hardening.php'; // v9.83.0: anonymous REST surface — route removal (users/comments/batch), rendered-field stripping on posts/pages, TDM headers on every dispatch
+require_once SNT_PATH . 'inc/rest-sign-in-answer.php'; // A refused REST sign-in reads the same whatever the reason was; the audit log keeps the reason.
 // v11.10.0: purge VERIFICATION must load before cloudflare-purge.php, which
 // reads SN_CF_PROBE_HOOK/SN_CF_PROBE_DELAY when scheduling its probe.
 require_once SNT_PATH . 'inc/cloudflare-purge-verify.php'; // pure: render normalization + staleness decision
@@ -303,6 +305,7 @@ require_once SNT_PATH . 'inc/resume-draft.php';              // Unreleased: /res
 require_once SNT_PATH . 'inc/resume-pdf/template.php';       // Resume PDF (docs/RESUME-PDF.md): the ONE template the generator renders
 require_once SNT_PATH . 'inc/resume-pdf/engine-status.php';  // 20.6.0: Dompdf installed/patched/latest, and the bump watch
 require_once SNT_PATH . 'inc/resume-pdf/generate.php';       // Resume PDF: Dompdf (lib/pdf) -> uploads/resume, hash option, Download link
+require_once SNT_PATH . 'inc/resume-pdf/withdraw.php';       // its file goes when /resume stops being public
 require_once SNT_PATH . 'inc/resume-pdf/text-check.php';     // Unreleased: what a generated PDF says (control characters, ligatures, phone, pages)
 require_once SNT_PATH . 'inc/resume-pdf/operations.php';     // Unreleased: the operations résumé PDF, built by the same Generate press, never linked
 require_once SNT_PATH . 'inc/resume-es.php';                 // The Spanish résumé: /cv/ and JuanLentino_CV.pdf from the stored sn_resume_doc_es (the bundled JSON only seeds)
@@ -341,9 +344,9 @@ require_once SNT_PATH . 'inc/mcp/mcp-server.php';
 require_once SNT_PATH . 'inc/mcp/mcp-protocol-seen.php'; // which protocol version each door's clients announce: evidence before a generation is dropped.
 require_once SNT_PATH . 'inc/mcp/mcp-modern.php'; // v14.2.0: the 2026-07-28 revision, dual-era; after mcp-server.php because it reuses its envelope helpers and the same tool/resource/prompt handlers.
 require_once SNT_PATH . 'inc/mcp/mcp-rw-guard.php'; // v9.51.0: rw-door credential split + kill switch (lane SEC-A) — before mcp-endpoint.php, which calls it.
-require_once SNT_PATH . 'inc/mcp/mcp-read-binding.php'; // 2026-10-26 audit N0, read half: the read door's optional bound credential.
+require_once SNT_PATH . 'inc/mcp/mcp-read-binding.php'; // The Application Passwords selected for the read door.
 require_once SNT_PATH . 'inc/mcp/mcp-run-route-name.php'; // a run request names one ability, the one in its path: before the scope and the door guards read it.
-require_once SNT_PATH . 'inc/mcp/mcp-rw-credential-scope.php'; // 2026-10-26 audit N5/N0: the write door's bound credential reaches /mcp-rw and its tools' run routes only.
+require_once SNT_PATH . 'inc/mcp/mcp-rw-credential-scope.php'; // Each door's own credential reaches its door and that door's run routes only; one that left a door reaches no REST route.
 require_once SNT_PATH . 'inc/mcp/mcp-read-guard.php'; // v10.9.0: read-door kill switch (isolated from the rw guard by design) — before mcp-endpoint.php, which calls it.
 require_once SNT_PATH . 'inc/mcp/mcp-remote-guard.php'; // R3 §3D Increment 1: remote analytics kill switch (fail-CLOSED on absence) — isolated from the read/rw guards by design.
 require_once SNT_PATH . 'inc/mcp/mcp-bridge-route.php'; // R3 §3D Increment 1 bridge half: Worker→origin channel, registered only when the switch is on AND SN_BRIDGE_TOKEN is defined.
@@ -627,6 +630,7 @@ require_once __DIR__ . '/inc/corpus-inspect.php';      // v10.6.0: read-only cor
 require_once __DIR__ . '/inc/abilities-corpus.php';    // v10.6.0: corpus reads (draft-echoes, keyword-candidates, link-candidates, topic-clusters, cadence-flags, list-posts, get-post-content)
 require_once __DIR__ . '/inc/abilities-sn-posts.php';      // v10.26.0: MCP consolidation — sn_posts, absorbs list-posts + get-post-content (both stay live)
 require_once __DIR__ . '/inc/abilities-sn-site-facts.php'; // v10.26.0: MCP consolidation — sn_site_facts, absorbs 10 of 11 site-facts reads (get-design-system-summary retired, not absorbed)
+require_once __DIR__ . '/inc/abilities-mail-outcome.php'; // the site's mail as data: the sn-status{mail} source.
 require_once __DIR__ . '/inc/abilities-sn-status.php';  // v13.1.0: read-door coherence — sectioned batch over the ten narrow status reads (new-alongside-old; needs sn-site-facts' dispatcher above)
 require_once __DIR__ . '/inc/forms-spam.php'; // content spam rules on AllTerrain Forms' verdict filter, plus the sweep abilities
 require_once __DIR__ . '/inc/forms-blocked-tally.php'; // the contact form's blocked attempts, counted per guard per day (Integrity › Reports)

@@ -80,6 +80,7 @@ ok( ! empty( $ops['commoncrawl']['families'] ), 'and Common Crawl does have a fa
 ok( ! empty( $ops['microsoft']['sources'] ), 'and Microsoft does have a source' );
 
 echo "\nGroup: non-AI crawler families are NOT operators\n";
+ok( ! isset( $ops['apple'] ) && isset( $unmapped['apple-ai'] ), 'apple-ai is a robots.txt name that never fetches, so no company row stands on it' );
 foreach ( array( 'search', 'seo', 'feed', 'uptime', 'other-bot', 'unclassified-machine' ) as $f ) {
 	ok( ! in_array( $f, $mapped_families, true ), "'$f' belongs to no operator: it is not an AI company" );
 	ok( isset( $unmapped[ $f ] ), "'$f' is on the unmapped list with a reason" );

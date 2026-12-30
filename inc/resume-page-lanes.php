@@ -63,6 +63,7 @@ function sn_resume_lane_doc( $raw, $lane ) {
 	if ( ! in_array( 'experience', $cfg['sections'], true ) ) {
 		$doc['earlier']['entries'] = array();
 	}
+	$doc['sections'] = $cfg['sections']; // the order of the page's bands.
 	$doc['kicker'] = $cfg['kicker'] ?? '';
 	$doc['built'] = in_array( 'built', $cfg['sections'], true ) ? sn_resume_built_for( $raw, 'operations' ) : array( 'intro' => '', 'items' => array() );
 	if ( ! empty( $cfg['earlier_compact'] ) ) {
@@ -122,7 +123,7 @@ function sn_resume_page_body( $raw, $pdf = null ) {
 
 /**
  * The résumé's bands, keyed: its hero and stats, then each headed band its
- * document fills (SN_RESUME_LANE_BANDS), numbered as they fall, each h2 with
+ * document fills (sn_resume_lane_band_keys()), numbered as they fall, each h2 with
  * an anchor (#resume-experience). The document holds only the sections the
  * operations settings list (sn_resume_lane_doc()).
  *

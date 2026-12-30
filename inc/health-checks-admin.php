@@ -104,10 +104,7 @@ function snt_health_glance_cards( $scan ) {
 		array(
 			'label'     => 'Findings',
 			'value'     => sprintf( '%d finding%s', $total, 1 === $total ? '' : 's' ),
-			'pill'      => array(
-				'kind' => $total > 0 ? 'warn' : 'ok',
-				'text' => $total > 0 ? 'issues found' : 'all clear',
-			),
+			'pill'      => sn_health_findings_pill( $scan ),
 			'meta_html' => esc_html( $findings_meta ),
 		),
 		array(
@@ -285,7 +282,10 @@ function sn_health_elsewhere_index( $scan ) {
 		foreach ( $checks as $key => $check ) {
 			$n        = (int) ( $check['count'] ?? 0 );
 			$label    = (string) ( $check['label'] ?? $key );
-			$labels[] = $n > 0 ? sprintf( '%s (%s)', $label, number_format_i18n( $n ) ) : $label;
+			// What the check could not cover, or why it could not run: this list is all this screen says about it.
+			$why      = is_string( $check['skipped'] ?? null ) ? trim( $check['skipped'] ) : '';
+			$said     = array_filter( array( $n > 0 ? number_format_i18n( $n ) : '', $why ), 'strlen' );
+			$labels[] = $said ? sprintf( '%s (%s)', $label, implode( '; ', $said ) ) : $label;
 		}
 		sort( $labels );
 		$out[] = array( 'title' => $meta[0], 'why' => $meta[1], 'labels' => $labels, 'links' => array_values( array_filter( $meta[2], static fn( $l ) => '' !== $l['tab'] || '' !== $l['url'] ) ) );

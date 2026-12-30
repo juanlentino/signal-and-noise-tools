@@ -122,8 +122,8 @@ $GLOBALS['wpdb'] = new SN_Test_Wpdb_Posts();
 $wpdb            = $GLOBALS['wpdb'];
 if ( ! function_exists( 'apply_filters' ) ) { function apply_filters( $h, $v ) { return $v; } }
 if ( ! function_exists( 'wp_json_encode' ) ) { function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); } }
-if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false ) { return $d; } }
-if ( ! function_exists( 'update_option' ) ) { function update_option( $k, $v, $a = null ) { return true; } }
+if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false ) { return $GLOBALS['__options'][ $k ] ?? $d; } }
+if ( ! function_exists( 'update_option' ) ) { function update_option( $k, $v, $a = null ) { $GLOBALS['__options'][ $k ] = $v; return true; } }
 if ( ! function_exists( 'dbDelta' ) ) { function dbDelta( $sql ) {} }
 if ( ! function_exists( 'wp_rand' ) ) { function wp_rand( $a, $b ) { return $b; } } // never fire the prune gate in this fixture.
 if ( ! defined( 'DAY_IN_SECONDS' ) ) { define( 'DAY_IN_SECONDS', 86400 ); }
@@ -441,6 +441,25 @@ $diff = (string) file_get_contents( __DIR__ . '/../inc/sn-apply/executors-diff-p
 ok( 0 === preg_match( "/'_sn_(meta_description|seo_title|og_card_title|focus_keyword)'/", $diff ), 'sn-apply\'s surfaces diff and revision write spell no meta key of their own: one map, in inc/surface-fields.php' );
 $GLOBALS['__meta'] = array();
 
+
+echo "Group: the staged changes that wait, per row\n";
+/** The reader's own answers are pinned in tests/abilities-sn-apply-restore-revision.php. */
+function snt_sn_apply_waiting_changes( $post_id ) { return 1 === (int) $post_id ? array( array( 'revision_id' => 71 ) ) : array(); }
+require __DIR__ . '/../inc/sn-apply/restore-revision.php';
+require __DIR__ . '/../inc/sn-apply/revision.php';
+snt_sn_apply_stage_meta( 2, '_sn_meta_description', 'A description that waits.' );
+$staged = static fn( $input, $ids = array( 1, 2 ) ) => snt_ability_sn_posts( $input + array( 'include_staged_changes' => true, 'scope' => array( 'kind' => 'post_ids', 'post_ids' => $ids ) ) );
+ok( 'boolean' === ( $a['input_schema']['properties']['include_staged_changes']['type'] ?? null ), 'the schema declares include_staged_changes' );
+eq( array( array( array( 'revision_id' => 71 ) ), array() ), array_column( $staged( array() )['posts'] ?? array(), 'staged_changes' ), 'each row has its list, empty when nothing waits' );
+ok( ! isset( snt_ability_sn_posts( array( 'scope' => array( 'kind' => 'post_ids', 'post_ids' => array( 1 ) ) ) )['posts'][0]['staged_changes'] ), 'without the flag the row has no such key' );
+eq( array( 'post_id' => 1, 'staged_changes' => array( array( 'revision_id' => 71 ) ) ), $staged( array( 'fields' => array( 'staged_changes' ) ), array( 1 ) )['posts'][0] ?? null, "'staged_changes' is selectable with the flag" );
+eq( array( array(), array( '_sn_meta_description' => 'A description that waits.' ) ), array_column( $staged( array() )['posts'] ?? array(), 'staged_meta_pending' ), 'a search description staged alone makes no revision: it is in the row as staged_meta_pending' );
+eq( array( 'post_id' => 2, 'staged_meta_pending' => array( '_sn_meta_description' => 'A description that waits.' ) ), $staged( array( 'fields' => array( 'staged_meta_pending' ) ), array( 2 ) )['posts'][0] ?? null, "'staged_meta_pending' is selectable with the flag" );
+ok( str_contains( $a['description'], 'staged_meta_pending' ), 'the description names it' );
+$r = snt_ability_sn_posts( array( 'include_staged_changes' => true ) );
+ok( is_wp_error( $r ) && 422 === $r->get_error_data()['status'] && str_contains( $r->get_error_message(), 'post_ids' ), 'on a walk it is refused, and the answer names the scope to use' );
+$r = $staged( array(), range( 1, SNT_SN_POSTS_MAX_DOSSIER_IDS + 1 ) );
+ok( is_wp_error( $r ) && 422 === $r->get_error_data()['status'], 'over the cap it is refused, never cut short' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

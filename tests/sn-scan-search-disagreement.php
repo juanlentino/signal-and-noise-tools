@@ -71,6 +71,12 @@ ok( null === $r['candidates'][0]['evidence']['coverage'], 'and null — not a gu
 $rce = snt_search_disagreement_impl( $posts, $pages, array(), array(), array( '/notes/long-unseen' => array( 'error' => 'snt_gsc_api_error' ) ) );
 ok( array( 'error' => 'snt_gsc_api_error' ) === array_values( array_filter( $rce['candidates'], static fn( $c ) => 'no_impressions' === $c['evidence']['detector'] ) )[0]['evidence']['coverage'], 'an inspection error is reported as an error, never as not-indexed' );
 
+$kept = array( 'indexed' => true, 'coverage_state' => 'Submitted and indexed', 'last_crawl_time' => '', 'verdict' => 'PASS', 'inspected_at' => 1787000000 );
+$ref  = array( 'last_error' => 'snt_gsc_api_error', 'last_error_message' => 'HTTP 429', 'last_error_at' => 1788000000 );
+$cov_of = static fn( $e ) => array_values( array_filter( snt_search_disagreement_impl( $posts, $pages, array(), array(), array( '/notes/long-unseen' => $e ) )['candidates'], static fn( $c ) => 'no_impressions' === $c['evidence']['detector'] ) )[0]['evidence']['coverage'];
+$got = $cov_of( $kept + $ref );
+ok( true === $got['indexed'] && $ref === array_intersect_key( $got, $ref ) && 1787000000 === ( $got['inspected_at'] ?? 0 ) && ! isset( $cov_of( $kept )['last_error'] ), 'an answer kept from an earlier check comes with its date and the refusal; an answered page carries none' );
+
 // ─── (1c) v13.65.0: inbound_links rides no_impressions ───
 $ri = snt_search_disagreement_impl( $posts, $pages, array(), array(), array(), array( '/notes/long-unseen' => array( 'inbound' => 2 ) ) );
 ok( 2 === array_values( array_filter( $ri['candidates'], static fn( $c ) => 'no_impressions' === $c['evidence']['detector'] ) )[0]['evidence']['inbound_links'], 'no_impressions carries inbound_links when counts are passed' );

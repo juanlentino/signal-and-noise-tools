@@ -40,7 +40,7 @@ function snt_mq_grouped( array $spec, $from, $to, $class ) {
 	}
 	$self   = 'referrer' === $base ? sn_analytics_self_hosts() : array();
 	$by_day = in_array( 'day', $spec['dims'], true );
-	$label  = array( 'path' => 'sn_analytics_label_path', 'source' => 'sn_analytics_label_source' )[ $dim ] ?? 'strval';
+	$label  = array( 'path' => 'sn_analytics_label_path', 'source' => 'sn_analytics_label_stored_source' )[ $dim ] ?? 'strval';
 	$shown  = array();
 	$out    = array();
 	foreach ( $rows as $r ) {

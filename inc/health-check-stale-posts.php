@@ -93,7 +93,7 @@ function sn_health_stale_posts_scan() {
 		$cutoff
 	), ARRAY_A );
 
-	$ok = is_array( $rows );
+	$ok = is_array( $rows ) && '' === (string) ( $wpdb->last_error ?? '' );
 	if ( $ok ) {
 		foreach ( $rows as $r ) {
 			// Name the clock that produced the verdict. A reader who sees

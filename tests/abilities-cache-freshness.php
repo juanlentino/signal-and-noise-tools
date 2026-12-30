@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 $GLOBALS['__sum'] = null;
 function add_action( $h, $c, $p = 10, $a = 1 ) {}
 function snt_cf_freshness_summary() { return $GLOBALS['__sum']; }
+function sn_cf_purge_failure() { return $GLOBALS['__failure'] ?? null; }
 function snt_cf_freshness_headline( $last ) { return 'HEADLINE:' . $last; }
 
 require __DIR__ . '/../inc/abilities-cache-freshness.php';
@@ -79,6 +80,15 @@ ok( 'stale' === $r['last'] && 3 === $r['post_save']['stale'] && 2 === $r['post_s
 $GLOBALS['__sum'] = array( 'last' => 'unknown', 'last_time' => 0, 'headline' => 'x', 'phrase' => '', 'total' => 0, 'stale' => 0, 'escalated' => 0 );
 $r = snt_ability_cache_freshness( null );
 ok( null === $r['last_time'] && null === $r['last_iso'], 'a zero timestamp reports null, never 1970' );
+
+// --- a refresh Cloudflare refused, or never answered -----------------------
+$GLOBALS['__failure'] = array( 'time' => 1788400100, 'http' => 503, 'endpoint' => 'purge_cache', 'attempts' => 4, 'scope' => 'abc', 'what' => 'tags' );
+ok( array( 'time' => 1788400100, 'iso' => gmdate( 'c', 1788400100 ), 'http' => 503, 'what' => 'tags', 'attempts' => 4 ) === snt_ability_cache_freshness( null )['refused'], 'a refresh that did not go out is there: when, the answer, what it was for and how many tries' );
+$GLOBALS['__sum'] = null;
+ok( 503 === snt_ability_cache_freshness( null )['refused']['http'], '   ...also before any probe was recorded' );
+$GLOBALS['__failure'] = null;
+$r = snt_ability_cache_freshness( null );
+ok( array_key_exists( 'refused', $r ) && null === $r['refused'], '   ...and null when nothing is waiting' );
 
 // --- the ledger description says what a healthy week looks like now -------
 // Since 2026.10.10 a note save writes two rows (save, then related when the

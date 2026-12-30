@@ -204,6 +204,7 @@ function snt_cron_opt_in_gates() {
 		array( 'SN_JEV_TAGS_HOOK',              'sn_jev_tags_weekly',        'sn_jev_is_ready' ),
 		array( 'SN_RIGHTS_EVIDENCE_HOOK',       'sn_rights_evidence_daily',  'sn_rights_evidence_is_ready' ),
 		array( 'SN_UPTIME_STATUS_AVAIL_WARM_HOOK', 'sn_uptime_availability_hourly', 'sn_uptime_status_configured' ), // 18.1.0.
+		array( 'SN_NOTE_ES_HOOK',               'sn_note_es_tick',           'sn_note_es_due' ), // only while the queue is on and has work.
 		array( 'SN_ARCHIVE_CONFIRM_HOOK',       'sn_archive_confirm_hourly', 'sn_archive_confirm_enabled' ), // on with the Internet Archive keys.
 		// v13.63.0 — same readiness predicate, weekly.
 		array( 'SNT_GSC_COVERAGE_HOOK',         'sn_gsc_coverage_weekly',    'snt_gsc_sync_is_ready' ),

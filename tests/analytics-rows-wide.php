@@ -169,7 +169,7 @@ function add_action() {}
 function snt_analytics_range_dates( $r ) { return 'all' === $r ? array( '2025-06-01', '2026-10-31' ) : array( '2026-10-' . sprintf( '%02d', 32 - (int) $r ), '2026-10-31' ); }
 function sn_analytics_exact_metrics_since() { return '2026-07-11'; }
 define( 'SN_ANALYTICS_DAILY_TABLE', 'sn_analytics_daily' ); define( 'SN_ANALYTICS_DIMS_TABLE', 'sn_analytics_dims' ); define( 'ARRAY_A', 'ARRAY_A' );
-class FakeDb { public $prefix = 'wp_'; public $last_error = ''; public $q = ''; public function esc_like( $s ) { return $s; } public function prepare( $sql, $args ) { $this->q = $sql; return $sql; } public function get_results( $q, $o ) { return array( array( 'city' => 'Boston', 'views' => 4, 'visits' => 2 ) ); } }
+class FakeDb { public $prefix = 'wp_'; public $last_error = ''; public $q = ''; public function esc_like( $s ) { return $s; } public $args = array(); public $rows = array( array( 'city' => 'Boston', 'views' => 4, 'visits' => 2 ) ); public function prepare( $sql, $args ) { $this->q = $sql; $this->args = $args; return $sql; } public function get_results( $q, $o ) { return $this->rows; } }
 $GLOBALS['wpdb'] = new FakeDb();
 require $root . '/inc/analytics-rows-fetch.php';
 require $root . '/inc/abilities-analytics-rows.php';
@@ -183,6 +183,26 @@ $future = snt_ability_analytics_rows( array( 'dimensions' => array( 'city' ), 'f
 ok( is_wp_error( $future ) && 400 === $future->get_error_data()['status'], 'a window that starts after today is refused, not answered empty' );
 $old = snt_ability_analytics_rows( array( 'dimensions' => array( 'hour' ), 'range' => 'all' ) );
 ok( is_wp_error( $old ) && false !== strpos( $old->message, 'must start on 2026-08-03' ), 'all of history by hour: refused with the first day Analytics Engine holds' );
+
+echo "\nGroup: the rest of a stored day of many sources, by door\n";
+require_once $root . '/inc/rollup-chunks.php';
+require_once $root . '/inc/rollup-cap.php';
+$many = array_map( static fn( $i ) => array( 'day' => '2026-10-30', 'dim' => 'referrer', 'value' => "s$i.example", 'class' => 'human', 'views' => 2, 'visits' => 1 ), range( 1, 600 ) );
+$GLOBALS['wpdb']->rows = array_map( static fn( $r ) => array( 'referrer' => $r['value'], 'views' => $r['views'], 'visits' => $r['visits'] ), sn_rollup_cap( $many, array( 'day', 'dim', 'class' ), array( 'value' ), array( 'day', 'dim', 'value', 'class' ), SN_ANALYTICS_DIMS_TABLE ) );
+$ask   = array( 'dimensions' => array( 'referrer' ), 'range' => 7, 'limit' => 500 );
+$rest  = $ask + array( 'referrer' => '(other)' );
+$named = static fn( $a ) => is_wp_error( $a ) ? array() : array_intersect_key( array_column( $a['rows'], 'views', 'referrer' ), array( '(other)' => 1, '(invalid)' => 1 ) );
+ok( 501 === count( $GLOBALS['wpdb']->rows ) && array( '(invalid)' => 200 ) === $named( snt_ability_analytics_rows( $ask ) ), 'the remote twin answers it as "(invalid)"' );
+ok( array( '(other)' => 200 ) === $named( snt_ability_analytics_rows_local( $ask ) ), 'the local ability names it "(other)"' );
+$twin = snt_ability_analytics_rows( $rest );
+ok( is_wp_error( $twin ) && 'ability_invalid_input' === $twin->code && 400 === $twin->get_error_data()['status'], 'the remote twin refuses the filter "(other)"' );
+$GLOBALS['wpdb']->args = array();
+ok( array( '(other)' => 200 ) === $named( snt_ability_analytics_rows_local( $rest ) ) && in_array( '(other)', $GLOBALS['wpdb']->args, true ), 'the local ability takes it as a filter' );
+$GLOBALS['answers'] = array( array( array( 'referrer' => '(other)', 'country' => 'US', 'views' => 2, 'visits' => 1 ) ), array( array( 'referrer' => '(other)', 'country' => 'US', 'pageview_visits' => 1 ) ) );
+ok( array( '(invalid)' => 2 ) === $named( snt_ability_analytics_rows_local( array( 'dimensions' => array( 'referrer', 'country' ), 'range' => 7 ) ) ), 'Analytics Engine keeps no such row: a referrer sent with that name reads "(invalid)" there' );
+$GLOBALS['answers'] = array();
+$none = snt_ability_analytics_rows_local( array( 'dimensions' => array( 'path' ), 'range' => 7, 'referrer' => '(other)' ) );
+ok( is_wp_error( $none ) && 'ability_invalid_input' === $none->code && false !== strpos( $none->message, 'stored rows' ), 'the filter is refused where the answer would come from Analytics Engine' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

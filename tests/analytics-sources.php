@@ -140,6 +140,12 @@ ok( $by['some-blog.example']['hosts'] === array( 'some-blog.example' ), 'unknown
 $wide = end( $GLOBALS['__src_dim_calls'] );
 ok( (int) $wide[4] >= 100, 'top_sources fetches a wide raw top-N before folding' );
 
+echo "\nGroup: the rest of a day with many sources\n";
+$GLOBALS['__src_dim']['referrer|bot'] = array( array( 'value' => '(other)', 'views' => 9, 'visits' => 9 ), array( 'value' => 'a.example', 'views' => 1, 'visits' => 1 ) );
+$rest = sn_analytics_top_sources( '2026-06-01', '2026-06-07', 'bot', 10 );
+ok( array( 'value' => '(other)', 'views' => 9, 'visits' => 9, 'hosts' => array() ) === $rest[0], '(other) is a row of its own with no member hosts: it cannot be opened' );
+ok( 'other' === sn_analytics_source_category_of_label( '(other)' ), '   ...in the Other category' );
+
 echo "\nGroup: top_sources limit\n";
 $src2 = sn_analytics_top_sources( '2026-06-01', '2026-06-07', 'human', 2 );
 ok( count( $src2 ) === 2, 'limit slices the folded+sorted list' );

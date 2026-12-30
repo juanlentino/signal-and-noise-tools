@@ -47,8 +47,9 @@ function sn_edge_top_dim( $dim, $from, $to, $limit = 10 ) {
 		'atk_country' => array( array( 'value' => 'CN', 'requests' => 5000, 'bytes' => 0 ) ),
 		'atk_asn'     => array( array( 'value' => 'DIGITALOCEAN-ASN', 'requests' => 3000, 'bytes' => 0 ) ),
 	);
-	return $map[ $dim ] ?? array();
+	return empty( $GLOBALS['__edge_empty'] ) ? ( $map[ $dim ] ?? array() ) : array();
 }
+function sn_edge_not_read( $reading, $from, $to ) { return 'doors' === $reading ? ( $GLOBALS['__edge_not_read'] ?? '' ) : ''; }
 
 $GLOBALS['__cfg'] = null;
 $GLOBALS['__q']   = array();
@@ -163,6 +164,18 @@ ok( strpos( $g, '<div class="postbox sn-an-postbox"><div class="postbox-header">
 ok( substr_count( $g, 'class="postbox sn-an-postbox' ) >= 4,
 	'Overview + top tables + door-knock all carry the shared sn-an-postbox marker' );
 ok( substr_count( $g, '<div' ) === substr_count( $g, '</div>' ), 'fully-configured view output is div-balanced' );
+
+// A day Cloudflare refused is said, and is never a zero.
+$GLOBALS['__edge_not_read'] = 'Not read on 2026-06-18: HTTP "503".';
+ob_start(); sn_login_defense_view_render(); $gp = ob_get_clean();
+ok( false !== strpos( $gp, '8400' ) && false !== strpos( $gp, 'Not read on 2026-06-18: HTTP' ), 'glance: the hits of the other days, and the day that was not read' );
+$GLOBALS['__edge_empty'] = true;
+ob_start(); sn_login_defense_view_render(); $gn = ob_get_clean();
+ok( false !== strpos( $gn, 'Not read on 2026-06-18: HTTP' ) && false === strpos( $gn, 'hits on /wp-login.php' ), 'glance: not read is not "0 hits"' );
+$GLOBALS['__edge_not_read'] = '';
+ob_start(); sn_login_defense_view_render(); $gz = ob_get_clean();
+ok( false !== strpos( $gz, '<p>0 hits on /wp-login.php' ) && false === strpos( $gz, 'Not read' ), 'glance: read and none is 0 hits' );
+$GLOBALS['__edge_empty'] = false;
 
 // --- Frame parity: header / body split --------------------------------------
 $GLOBALS['__cfg']      = array( 'account_id' => 'x', 'token' => 'y' );

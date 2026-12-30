@@ -32,6 +32,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 const SN_OG_DIRNAME = 'sn-og';
 const SN_OG_WIDTH   = 1200;
 const SN_OG_HEIGHT  = 630;
+// Three lines on a card hold about 150 characters, 200 of the narrowest letters.
+const SN_OG_WRAP_MAX_CHARS = 400;
 
 // The rest of the module: the colors, then three parts files, loaded in this
 // order so every hook registration keeps its place.

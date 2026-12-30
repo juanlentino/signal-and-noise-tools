@@ -22,6 +22,9 @@ Some work on a published, signed note. Each one has its own setting in the AI pl
      (`tests/ai-editorial-notes-signed-text.php`).
    - Editorial Updates and WebMCP: both save through the editor's own save, so the label step
      treats them like a hand edit (`inc/editor-change-label.php`).
+   - Content Translation: it translates the notes to Spanish (`inc/note-es-translate.php`). Its
+     editor button writes over the text on screen, so its script is left out of the editor of an
+     English note or page (`inc/ai-official-complement.php`). Everywhere else it is there.
 2. **Alt text and tags stay on both sides** (owner decision, 2026-06-23). The two do different
    jobs in different places:
    - Alt text: this plugin starts from the health check that finds images without it

@@ -111,6 +111,9 @@ ok( array( 'sn-note-7', 'sn-lists' ) === $r['tags'], 'one call carrying the note
 ok( 'https://example.test/wp-sitemap.xml' === ( $r['files'][0] ?? '' ) && 2 === count( $r['files'] ) && 1 === preg_match( '#^https://example\.test/notes/[^/]+/\?output_format=markdown$#', (string) ( $r['files'][1] ?? '' ) ), 'the only URLs sent are core\'s sitemap and the note\'s Markdown twin, at their plain addresses: ' . implode( ' ', (array) $r['files'] ) );
 ok( array( 'save', 'note', true ) === array( $r['ledger'][0]['trigger'] ?? '', $r['ledger'][0]['scope'] ?? '', $r['ledger'][0]['edge'] ?? null ) && 1 === count( $r['ledger'] ), 'one ledger row, scope note, edge confirmed' );
 ok( $r['probe'], 'the post-save probe is scheduled for the note' );
+$GLOBALS['__http'] = array();
+sn_cf_purge_note( 7, new WP_Post( $base ), array( 3 ) );
+ok( array( 'sn-note-7', 'sn-note-3', 'sn-lists' ) === ( $GLOBALS['__http'][0]['tags'] ?? null ), 'another note the change shows on goes in the same call, by its tag' );
 ok( ! $whole( save() ), 'a save that changed nothing at all is narrow too' );
 ok( ! $whole( save( array( 'post_content' => $body . ' five more words here now' ) ) ), 'a sentence added at the end, inside the same reading minute, is narrow' );
 ok( ! $whole( save( array( 'post_content' => $body . ' <a href="/notes/a-note.md">md</a>' ) ) ), 'a link to a .md copy is not a link to a note (the theme\'s cited-by boundary)' );

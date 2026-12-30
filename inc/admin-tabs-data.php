@@ -157,6 +157,8 @@ function sn_admin_top_tabs() {
 				'resume'           => array( 'label' => 'Resume Page', 'render' => 'sn_admin_render_resume_section', 'wide' => true ),
 				// /workflow, same regenerate-on-save architecture.
 				'workflow'         => array( 'label' => 'Workflow', 'render' => 'sn_admin_render_workflow_section' ),
+				// The queue that takes the notes to Spanish: figures, start and stop.
+				'spanish'          => array( 'label' => 'Notes in Spanish', 'render' => 'sn_admin_render_note_es_section', 'wide' => true ),
 				// ── The content scanners. ──
 				'tags'             => array( 'label' => 'Tags', 'render' => 'sn_admin_render_tag_cleanup_section', 'wide' => true ),
 				'pattern-adoption' => array( 'label' => 'Pattern Adoption', 'render' => 'sn_admin_render_pattern_adoption_section', 'wide' => true ),

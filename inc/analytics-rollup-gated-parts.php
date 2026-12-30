@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+const SN_ANALYTICS_ANSWERS_MIN = 10; // page views in a week; below this, two answers are not compared.
+
 require_once __DIR__ . '/analytics-vid.php'; // SN_AE_VID: the visitor-day hash, the first 16 characters of index1.
 
 /**
@@ -81,6 +83,34 @@ function sn_analytics_rollup_gated_query( $sql ) {
 		return null;
 	}
 	return $rows;
+}
+
+/**
+ * Whether the run's two answers describe the same week. Both count the same
+ * page-view events, so the presumed-human page views of the first and the
+ * page-view mass (pv_weight) of the second are one figure, read twice. The
+ * source can answer 200 with part of the rows. Two samples of a busy day differ
+ * by some; a factor of two is not a sample. A second query that failed is null
+ * and settled by the merge. PURE.
+ *
+ * @param array      $rows  Main rollup rows.
+ * @param array|null $gated Gated query rows, or null on failure.
+ * @return bool
+ */
+function sn_analytics_rollup_answers_agree( array $rows, $gated ) {
+	if ( ! is_array( $gated ) ) {
+		return true;
+	}
+	$human = static function ( array $list, $key ) {
+		$sum = 0.0;
+		foreach ( $list as $r ) {
+			$sum += is_array( $r ) && 'human' === ( $r['class'] ?? '' ) ? (float) sn_analytics_rollup_nullable_num( $r, $key ) : 0.0;
+		}
+		return $sum;
+	};
+	$views = $human( $rows, 'views' );
+	$mass  = $human( $gated, 'pv_weight' );
+	return max( $views, $mass ) < SN_ANALYTICS_ANSWERS_MIN || 2 * min( $views, $mass ) >= max( $views, $mass );
 }
 
 /**

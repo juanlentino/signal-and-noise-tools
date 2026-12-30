@@ -22,6 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 require_once __DIR__ . '/indexable.php';
+require_once __DIR__ . '/search-console-coverage-keep.php';
 
 const SNT_GSC_INDEX_WATCH_DAYS = 14;
 
@@ -110,15 +111,17 @@ function snt_watch_ripe_index_gap( $watch, $now, $data = false, $published = nul
 	$all      = count( $stuck );
 	$stuck    = array_values( array_filter( $stuck, static fn( $r ) => ! in_array( $r['path'], $quiet, true ) ) );
 	$waiting  = $all - count( $stuck );
+	$missed   = snt_gsc_coverage_unanswered( $entries )['count'];
+	$unread   = $missed > 0 ? sprintf( 1 === $missed ? 'no answer from Google for %d page on the last check' : 'no answer from Google for %d pages on the last check', $missed ) : '';
 	if ( array() === $stuck && $waiting > 0 ) {
-		return array( 'ripe' => false, 'note' => sprintf( '%d waiting on Google after your request', $waiting ) );
+		return array( 'ripe' => false, 'note' => sprintf( '%d waiting on Google after your request', $waiting ) . ( '' !== $unread ? '; ' . $unread : '' ) );
 	}
 	if ( array() === $stuck ) {
 		$young = 0;
 		foreach ( $entries as $e ) {
 			$young += snt_gsc_index_gap_candidate( $e ) ? 1 : 0;
 		}
-		return array( 'ripe' => false, 'note' => 'none past ' . SNT_GSC_INDEX_WATCH_DAYS . ' days' . ( $young ? sprintf( '; %d newer still waiting', $young ) : '' ) );
+		return array( 'ripe' => false, 'note' => 'none past ' . SNT_GSC_INDEX_WATCH_DAYS . ' days' . ( $young ? sprintf( '; %d newer still waiting', $young ) : '' ) . ( '' !== $unread ? '; ' . $unread : '' ) );
 	}
 	$parts = array();
 	foreach ( $stuck as $r ) {
@@ -132,6 +135,7 @@ function snt_watch_ripe_index_gap( $watch, $now, $data = false, $published = nul
 		'key'  => implode( '|', $paths ), // the state is which pages are out; the note also counts days and reads Bing.
 		'note' => sprintf( '%d published notes or pages not indexed after %d days: ', count( $stuck ), SNT_GSC_INDEX_WATCH_DAYS ) . implode( ' | ', $parts )
 			. '. The API cannot request indexing: open each link and click Request indexing.'
-			. ( $waiting > 0 ? sprintf( ' %d more waiting on Google after your request.', $waiting ) : '' ),
+			. ( $waiting > 0 ? sprintf( ' %d more waiting on Google after your request.', $waiting ) : '' )
+			. ( '' !== $unread ? ' There was ' . $unread . '; an earlier answer still counts.' : '' ),
 	);
 }

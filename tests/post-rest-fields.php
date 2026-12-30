@@ -17,7 +17,8 @@ function register_rest_field( $type, $name, $args = array() ) { $GLOBALS['__rest
 $GLOBALS['__routes'] = array();
 function register_rest_route( $ns, $route, $args = array() ) { $GLOBALS['__routes'][ $ns . $route ] = $args; }
 $GLOBALS['__caps'] = array();
-function current_user_can( $cap ) { return $GLOBALS['__caps'][ $cap ] ?? true; }
+function current_user_can( $cap ) { return $GLOBALS['__caps'][ $cap ] ?? false; }
+function get_post( $id ) { return (object) ( ( $GLOBALS['__state'][ (int) $id ] ?? array() ) + array( 'ID' => (int) $id, 'post_status' => 'publish', 'post_password' => '' ) ); }
 $GLOBALS['__meta'] = array();
 $GLOBALS['__meta_writes'] = array();
 function get_post_meta( $post_id, $key = '', $single = false ) { return $GLOBALS['__meta'][ $post_id ][ $key ] ?? ''; }
@@ -78,6 +79,15 @@ $GLOBALS['__chains'][14] = array( array( 'version' => 1, 'status' => 'unanchored
 $prov = snt_post_provenance_field( array( 'id' => 14 ) );
 ok( null === $prov['uid'], 'a Note without a persisted UID reports null: no fabricated key' );
 ok( array() === $GLOBALS['__meta_writes'], 'NO MINTING ON READ: the field never writes post meta' );
+
+foreach ( array( array( 'post_password' => 'pw' ), array( 'post_status' => 'private' ) ) as $state ) {
+	$GLOBALS['__state'][12]      = $state;
+	$GLOBALS['__caps']['edit_post'] = false;
+	ok( null === snt_post_provenance_field( array( 'id' => 12 ) ), 'a Note with ' . json_encode( $state ) . ' yields null to a reader' );
+	$GLOBALS['__caps']['edit_post'] = true;
+	ok( 'uuid-12' === ( snt_post_provenance_field( array( 'id' => 12 ) )['uid'] ?? null ), 'and its chain to whoever can edit it: the Posts window keeps its column' );
+}
+unset( $GLOBALS['__state'][12] );
 
 echo "\nGroup: the Explorer is gone\n";
 ok( ! file_exists( __DIR__ . '/../inc/desktop-mode-explorer.php' ) && ! file_exists( __DIR__ . '/../assets/desktop-mode-explorer.js' ), 'the inert Explorer module and its script are removed' );

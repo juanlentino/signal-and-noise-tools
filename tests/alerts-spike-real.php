@@ -26,7 +26,7 @@ function url_to_postid( $u ) { return $GLOBALS['ids'][ substr( $u, 20 ) ] ?? 0; 
 function get_post_status( $id ) { return 'publish'; }
 // The site's own addresses: one published note, no tags.
 function get_posts() { return array( '/notes/0a1b2c3d4e5f6a7b/' ); }
-function get_permalink( $p ) { return home_url( $p ); }
+function get_permalink( $p ) { return home_url( is_int( $p ) ? (string) array_search( $p, $GLOBALS['ids'], true ) : $p ); }
 function get_terms() { return array(); }
 function wp_parse_url( $u, $c = -1 ) { return parse_url( $u, $c ); }
 // Analytics Engine, stubbed: the SQL each read sent, and the rows it answers.
@@ -67,12 +67,25 @@ ok( null === snt_alerts_automated_attach( array( $spike ), $now )[0]['automated'
 $GLOBALS['ae_fail'] = false; $GLOBALS['ae'] = array();
 ok( array( 'day' => '2026-10-18', 'visitor_days' => 0, 'likely' => 0 ) === snt_alerts_automated_attach( array( $spike ), $now )[0]['automated'], 'no signal-bearing row is zero visitor-days scored, which the mail calls not measured' );
 
+// The five spikes with the most views are read; the rest say that they were not.
+$GLOBALS['sql'] = array(); $GLOBALS['ae'] = array( $row( 'a', 1 ) );
+$many = array( $site );
+foreach ( array( 20, 90, 30, 80, 40, 70, 50 ) as $v ) { $many[] = array( 'path' => "/notes/$v/", 'value' => $v ) + $spike; }
+$read = snt_alerts_automated_attach( $many, $now );
+$got  = array();
+foreach ( $read as $a ) { $got[] = $a['path'] . ( array_key_exists( 'automated', $a ) ? ( is_array( $a['automated'] ) ? ' read' : ' ' . var_export( $a['automated'], true ) ) : '' ); }
+ok( array( '', '/notes/20/ false', '/notes/90/ read', '/notes/30/ false', '/notes/80/ read', '/notes/40/ read', '/notes/70/ read', '/notes/50/ read' ) === $got && 5 === count( $GLOBALS['sql'] ), 'seven spikes: five reads, for the five busiest, and the order of the mail stays: ' . implode( ', ', $got ) );
+$GLOBALS['sql'] = array(); $t = 100.0;
+$slow = snt_alerts_automated_attach( array_slice( $many, 1, 4 ), $now, static function () use ( &$t ) { return $t += 4.0; } );
+ok( array( false, true, false, true ) === array_map( static fn( $a ) => is_array( $a['automated'] ), $slow ) && 2 === count( $GLOBALS['sql'] ), 'slow answers: no new read starts once ten seconds are used' );
+
 echo "\nThe mail line\n";
 $mail = static fn( $auto ) => snt_alerts_compose( array( array( 'automated' => $auto ) + $spike ), array(), 'S', 'u' )[1];
 $m    = $mail( array( 'day' => '2026-10-18', 'visitor_days' => 4, 'likely' => 2 ) );
 ok( false !== strpos( $m, 'Likely automated (inferred from beacon signals, shown only, never subtracted): 2 of 4 presumed-human visitor-days on this path (50%), UTC day 2026-10-18.' ), 'the share, its basis and its day' );
 ok( false !== strpos( $mail( array( 'day' => '2026-10-18', 'visitor_days' => 0, 'likely' => 0 ) ), 'Likely automated: not measured; no presumed-human visitor-day on this path carried beacon signals (UTC day 2026-10-18).' ), 'nothing scored says not measured, never 0%' );
 ok( false !== strpos( $mail( null ), 'Likely automated: could not be read just now, which is not the same as none.' ), 'a failed read says so' );
+ok( false !== strpos( $mail( false ), 'Likely automated: not read. An hourly run reads the 5 spikes with the most views, and fewer when the answers are slow.' ), 'a spike past the limit says it was not read, never none and never a failure' );
 ok( false === strpos( snt_alerts_compose( array( $site ), array(), 'S', 'u' )[1], 'Likely automated' ), 'the site-wide spike carries no such line' );
 ok( 1 === substr_count( $m, "\n" . 'SPIKE: ' ) && 2 === count( explode( "\n", trim( explode( "\n\n", $m )[1] ) ) ), 'one line added under the spike line, nothing else moves' );
 ok( false === strpos( $m, "\u{2014}" ), 'no em dashes' );
@@ -80,13 +93,17 @@ ok( false === strpos( $m, "\u{2014}" ), 'no em dashes' );
 echo "\nThe watch's note\n";
 $sent = static fn( $k ) => snt_watch_ripe_alerts( array(), $now, array( 'sent' => array( $k => $now - 60 ), 'last' => array( 'at' => $now, 'state' => 'evaluated' ) ) );
 $held = static fn( $k ) => snt_watch_ripe_alerts( array(), $now, array( 'sent' => array(), 'last' => array( 'at' => $now, 'state' => 'evaluated', 'fired' => array( $k ), 'error' => 'wp_mail returned false' ) ) );
-foreach ( array( 'spike_site||2026-10-18', 'cache|everything|2026-10-18 10:00:00', 'cache|12 urls|2026-10-18 10:00:00', 'spike|/notes/a/|2026-10-18', 'break|/|2026-10-18', 'hn_new||hn42' ) as $k ) {
+foreach ( array( 'cache|everything|2026-10-18 10:00:00', 'cache|12 urls|2026-10-18 10:00:00', 'break|/|2026-10-18', 'hn_new||hn42' ) as $k ) {
 	ok( str_starts_with( $sent( $k )['note'], "mailed in the last 24 hours: $k; " ), "$k prints as it is" );
 }
-foreach ( array( 'spike|/notes/0a1b2c3d4e5f6a7b/|2026-10-18', 'break|/notes/0a1b2c3d4e5f6a7b|2026-10-18', 'hn_new|/r/abcd1234|hn42' ) as $k ) {
+// A mailed spike is quiet, so a spike is only named here when its mail did not leave.
+foreach ( array( 'spike_site||2026-10-18', 'spike|/notes/a/|2026-10-18', 'spike|/notes/0a1b2c3d4e5f6a7b/|2026-10-18' ) as $k ) {
+	ok( ! $sent( $k )['ripe'] && $held( $k )['ripe'] && str_starts_with( $held( $k )['note'], "fired but NOT mailed (wp_mail returned false): $k; " ), "$k is named only when its mail did not leave" );
+}
+foreach ( array( 'break|/notes/0a1b2c3d4e5f6a7b|2026-10-18', 'hn_new|/r/abcd1234|hn42' ) as $k ) {
 	ok( str_starts_with( $sent( $k )['note'], "mailed in the last 24 hours: $k; " ), "$k is the site's own address, so its name stays" );
 }
-ok( str_starts_with( $sent( 'spike|/notes/9f8e7d6c5b4a3f2e/|2026-10-18' )['note'], 'mailed in the last 24 hours: spike|/notes/{hash}/|2026-10-18; ' ), 'a name of the same shape that is no page is cleaned' );
+ok( str_starts_with( $sent( 'break|/notes/9f8e7d6c5b4a3f2e/|2026-10-18' )['note'], 'mailed in the last 24 hours: break|/notes/{hash}/|2026-10-18; ' ), 'a name of the same shape that is no page is cleaned' );
 $k = 'hn_new|/two words, and a comma/reader@example.test/5551234567/|hn42';
 ok( str_starts_with( $sent( $k )['note'], 'mailed in the last 24 hours: hn_new|/{text}/{email}/{number}/|hn42; ' ), "a story's address prints cleaned, its kind and its story as they are" );
 ok( str_starts_with( $held( $k )['note'], 'fired but NOT mailed (wp_mail returned false): hn_new|/{text}/{email}/{number}/|hn42; ' ), 'and the same when the mail did not leave' );

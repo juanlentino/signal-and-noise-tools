@@ -19,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 if ( ! defined( 'HOUR_IN_SECONDS' ) ) { define( 'HOUR_IN_SECONDS', 3600 ); }
 if ( ! defined( 'DAY_IN_SECONDS' ) ) { define( 'DAY_IN_SECONDS', 86400 ); }
 function __( $s, $d = null ) { return $s; }
+function _n( $a, $b, $n, $d = null ) { return 1 === (int) $n ? $a : $b; }
+function number_format_i18n( $n, $dec = 0 ) { return number_format( (float) $n, (int) $dec ); }
 $GLOBALS['__hooks'] = array();
 function add_action( $t, $c, $p = 10, $a = 1 ) { $GLOBALS['__hooks'][] = array( $t, $c ); return true; }
 function add_filter( $t, $c, $p = 10, $a = 1 ) { return true; }
@@ -254,7 +256,8 @@ ok( is_array( $f ) && 1 === count( $GLOBALS['__posted'] ) && 100 === get_option(
 $good = get_option( SNT_GSC_COVERAGE_OPTION )['entries']['/notes/new-note'];
 unset( $GLOBALS['__api']['https://example.test/notes/new-note/'] );
 $f = snt_gsc_inspect_one( 900, 0, true );
-ok( is_array( $f ) && isset( $f['error'] ) && $good === get_option( SNT_GSC_COVERAGE_OPTION )['entries']['/notes/new-note'], '   ...a FORCED pass that errors returns the error and keeps the good entry' );
+$kept = get_option( SNT_GSC_COVERAGE_OPTION )['entries']['/notes/new-note'];
+ok( is_array( $f ) && isset( $f['error'] ) && $good === array_intersect_key( $kept, $good ) && 'snt_gsc_api_error' === ( $kept['last_error'] ?? '' ), '   ...a FORCED pass that errors returns the error and keeps the good entry, the refusal beside it' );
 $GLOBALS['__api']['https://example.test/notes/new-note/'] = array( 'inspectionResult' => array( 'indexStatusResult' => array( 'coverageState' => 'Discovered - currently not indexed', 'verdict' => 'NEUTRAL' ) ) );
 $GLOBALS['__opt'][ SNT_GSC_COVERAGE_OPTION ]['synced_at'] = $sync_before;
 $GLOBALS['__posted'] = array();
@@ -278,6 +281,57 @@ ok( in_array( 'https://example.test/notes/alpha/', $tg, true ), '   ...an indexa
 $GLOBALS['__opt'][ SNT_GSC_COVERAGE_OPTION ] = null;
 $GLOBALS['__posted'] = array();
 ok( null === snt_gsc_inspect_one( 14, 3 ) && array() === $GLOBALS['__posted'], '   ...and the single inspection skips /verify too' );
+
+echo "\nGroup: a refused inspection keeps the last answer, and says so\n";
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
+$GLOBALS['__posts'] = array( 11 => 'https://example.test/notes/alpha/', 12 => 'https://example.test/notes/beta/', 13 => 'https://example.test/notes/gamma/' );
+$GLOBALS['__terms'] = array(); $GLOBALS['__meta'] = array();
+$old_at = time() - 7 * DAY_IN_SECONDS;
+$seed   = static fn( $state, $id, $slug ) => array( 'coverage_state' => $state, 'indexed' => 0 === strpos( $state, 'Submitted' ), 'inspected_at' => $old_at, 'kind' => 'post', 'post_id' => $id, 'term_id' => 0, 'url' => "https://example.test/notes/$slug/" );
+$map0   = array( 'property' => 'https://example.test/', 'synced_at' => $old_at, 'started_at' => $old_at, 'complete' => true, 'inspected' => 4, 'errors' => 0, 'skipped' => 0, 'capped' => false, 'entries' => array(
+	'/notes/alpha' => $seed( 'Submitted and indexed', 11, 'alpha' ),
+	'/notes/beta'  => $seed( 'Crawled - currently not indexed', 12, 'beta' ),
+	'/notes/gamma' => $seed( 'Submitted and indexed', 13, 'gamma' ),
+	'/notes/gone'  => $seed( 'Submitted and indexed', 99, 'gone' ),
+) );
+$GLOBALS['__opt'] = array( SNT_GSC_COVERAGE_OPTION => $map0 );
+$GLOBALS['__api'] = array(); $GLOBALS['__posted'] = array(); $GLOBALS['__seen_mid_run'] = array();
+$GLOBALS['__reported'] = array();
+$r = snt_gsc_coverage_sync(); // Google refuses every one.
+ok( array( 'Search Console did not answer for any page: HTTP 500' ) === $GLOBALS['__reported'], 'all refused: the job is stored as failed, with the reason once' );
+$s = snt_gsc_coverage_summary( $r );
+ok( 3 === count( $GLOBALS['__posted'] ), 'week-old answers are asked again' );
+ok( 2 === $s['indexed'] && 1 === $s['not_indexed'] && 3 === $s['errors'], 'all refused: the counts are the last answers, and the three refusals are counted too' );
+ok( $old_at === $r['entries']['/notes/alpha']['inspected_at'] && 'snt_gsc_api_error' === $r['entries']['/notes/alpha']['last_error'] && 'HTTP 500' === $r['entries']['/notes/alpha']['last_error_message'] && $r['entries']['/notes/alpha']['last_error_at'] >= $old_at + 6 * DAY_IN_SECONDS, '   ...each keeps the date of its answer, with the refusal, its words and its date beside it' );
+ok( ! isset( $r['entries']['/notes/alpha']['error'] ), '   ...and never the `error` key, which readers take for "no answer at all"' );
+ok( $old_at === $r['synced_at'], '   ...the map keeps the date it was last answered' );
+ok( false === snt_gsc_coverage_last_status()['ok'] && 3 === snt_gsc_coverage_last_status()['errors'], '   ...and the run is recorded as not ok' );
+ok( ! isset( $r['entries']['/notes/gone'] ), 'a page no longer in the walk leaves the map' );
+ok( 3 === count( $GLOBALS['__seen_mid_run'][0]['entries'] ) && $old_at === $GLOBALS['__seen_mid_run'][0]['synced_at'] && false === $GLOBALS['__seen_mid_run'][0]['complete'], 'a run that stops at its first inspection has lost nothing' );
+$w = snt_gsc_coverage_unanswered_words( $r['entries'] );
+ok( false !== strpos( $w, '3 pages' ) && false !== strpos( $w, 'HTTP 500' ) && false !== strpos( $w, gmdate( 'Y-m-d' ) ), 'the panel sentence gives how many, the reason and the day: ' . $w );
+ok( '' === snt_gsc_coverage_unanswered_words( $map0['entries'] ), '   ...and is empty when every page was answered' );
+$w = snt_gsc_coverage_kept_words( $r['entries']['/notes/alpha'] );
+ok( false !== strpos( $w, 'HTTP 500' ) && false !== strpos( $w, gmdate( 'Y-m-d' ) ) && false !== strpos( $w, gmdate( 'Y-m-d', $old_at ) ), 'one page\'s sentence gives both days and the reason: ' . $w );
+$w = array( 'indexed' => true, 'inspected_at' => $old_at, 'last_error' => 'x', 'last_error_message' => 'Quota exceeded.', 'last_error_at' => $old_at );
+ok( false === strpos( snt_gsc_coverage_kept_words( $w ) . snt_gsc_coverage_unanswered_words( array( $w ) ), '.)' ), 'a reason that ends in a period is not given a second one' );
+ok( '' === snt_gsc_coverage_kept_words( $map0['entries']['/notes/alpha'] ), '   ...and is empty for a page Google answered' );
+
+$GLOBALS['__api'] = array( 'https://example.test/notes/beta/' => $indexed( 'https://example.test/notes/beta/' ) );
+$GLOBALS['__reported'] = array();
+$r = snt_gsc_coverage_sync();
+ok( array() === $GLOBALS['__reported'], 'one page answered: the job did its work' );
+ok( true === $r['entries']['/notes/beta']['indexed'] && ! isset( $r['entries']['/notes/beta']['last_error'] ) && 2 === $r['errors'], 'the next answer replaces the kept one and drops its refusal' );
+ok( true === snt_gsc_coverage_last_status()['ok'] && $r['synced_at'] > $old_at, '   ...one page answered: the run is ok and the map\'s date moves' );
+$GLOBALS['__posted'] = array();
+snt_gsc_coverage_sync();
+ok( 2 === count( $GLOBALS['__posted'] ), 'a page whose last inspection was refused is asked again, a fresh one is not' );
+
+// The day-3 and day-10 pass keeps a good answer too.
+$GLOBALS['__opt'][ SNT_GSC_COVERAGE_OPTION ] = $map0; $GLOBALS['__api'] = array();
+$f = snt_gsc_inspect_one( 11, 3 );
+$m = get_option( SNT_GSC_COVERAGE_OPTION );
+ok( isset( $f['error'] ) && true === $m['entries']['/notes/alpha']['indexed'] && 'HTTP 500' === $m['entries']['/notes/alpha']['last_error_message'] && $old_at === $m['synced_at'], 'a refused single pass reports the refusal and keeps the answer and the map\'s date' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

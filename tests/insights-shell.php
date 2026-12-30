@@ -50,6 +50,7 @@ if ( ! function_exists( 'update_option' ) ) { function update_option( $n, $v, $a
 // snt_ai_is_available() is defined by ai-bootstrap.php (required below) and
 // returns false here with no AI client — fine, we assert on placement, not
 // on the enabled/disabled state of the run buttons.
+function snt_insights_last_error() { return $GLOBALS['__insights_err'] ?? null; }
 if ( ! function_exists( 'snt_insights_last_scan' ) ) {
 	function snt_insights_last_scan() {
 		if ( ! empty( $GLOBALS['__no_scan'] ) ) { return null; }
@@ -157,6 +158,19 @@ $run_b     = strpos( $html_b, 'Run Analysis' );
 ish_assert( is_int( $rail_b ) && false !== $noscan_at && $noscan_at > $rail_b, 'no-scan status sits in the rail' );
 ish_assert( is_int( $rail_b ) && false !== $run_b && $run_b < $rail_b, 'Run Analysis stays in the main column with no scan' );
 ish_assert( 1 === substr_count( $html_b, '<aside class="sn-shell__rail"' ) && 1 === substr_count( $html_b, '</aside>' ), 'rail aside balanced with no scan' );
+
+// ─── Scenario C: the last scan did not finish ──
+echo "\nScenario C: a scan that did not finish says so, alone and beside an earlier one\n";
+$GLOBALS['__insights_err'] = array( 'code' => 'x', 'message' => 'The provider <refused>.', 'at' => 1798426800 );
+ob_start();
+snt_insights_render_status_section( null );
+$html_c = ob_get_clean();
+ish_assert( false === strpos( $html_c, 'No scan run yet' ) && false !== strpos( $html_c, 'did not finish: The provider &lt;refused&gt;.' ) && false !== strpos( $html_c, '2026' ), 'no scan kept: the box gives the date and the reason: ' . strip_tags( $html_c ) );
+ob_start();
+snt_insights_render_status_section( array( 'scanned_at' => 1797000000, 'elapsed_ms' => 1000, 'recommendations' => array() ) );
+$html_c = ob_get_clean();
+ish_assert( false !== strpos( $html_c, 'Last scan' ) && false !== strpos( $html_c, 'did not finish: The provider &lt;refused&gt;.' ), 'an earlier scan stays, with the reason beside it' );
+$GLOBALS['__insights_err'] = null;
 
 // (v9.5.0 R2) The weekly-digest surface was retired (interpretation now lives as
 // inline annotations across the Analytics dashboard), so the Insights shell no

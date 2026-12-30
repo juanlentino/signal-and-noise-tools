@@ -2,9 +2,9 @@
 /**
  * S&N Dashboard: AI › MCP Clients, how to connect a client.
  *
- * 2026-10-12 redesign: one section. The credential first (an Application
- * Password, the only grant a client gets), the two door addresses a client
- * points at, then Claude Code at full width, and the Claude desktop app's
+ * 2026-10-12 redesign: one section. The credential first, in three numbered
+ * steps (create an Application Password, select it for a door, take that
+ * door's address), the two door addresses, then Claude Code at full width, and the Claude desktop app's
  * steps beside the config they paste. It was two sections that each pointed at
  * the other ("the proxy config above", "Door 1 above") with names no card used.
  *
@@ -28,8 +28,11 @@ function mcp_connect_owner_steps_html( array $state = array() ) {
 	$rw_url      = (string) ( $state['rw_url'] ?? '' );
 	$profile_url = get_edit_profile_url() . '#application-passwords-section';
 
-	$lead = '<p class="snt-prose">' . sprintf( /* translators: %s: a door to the Application Passwords section. */ \snt_kit_esc( __( 'Create an %s under your own WordPress user. MCP clients authenticate as you, over Basic auth, never with your normal password.', 'signal-and-noise-tools' ) ), \snt_kit_door( __( 'Application Password', 'signal-and-noise-tools' ), $profile_url ) )
-		. ' ' . \snt_kit_esc( __( 'Use the read door’s address for a client that only reads, and the write door’s for one you trust to change things.', 'signal-and-noise-tools' ) ) . '</p>';
+	$lead = \snt_kit_steps( array(
+		sprintf( /* translators: %s: a door to the Application Passwords section. */ \snt_kit_esc( __( 'Create an %s under your own WordPress user. MCP clients authenticate as you, over Basic auth, never with your normal password.', 'signal-and-noise-tools' ) ), \snt_kit_door( __( 'Application Password', 'signal-and-noise-tools' ), $profile_url ) ),
+		\snt_kit_esc( \sn_admin_mcp_select_step() ) . ' ' . \snt_kit_go( __( 'Settings › AI', 'signal-and-noise-tools' ), array( 'tab' => 'settings', 'sub' => 'ai', 'current' => 'ai' ) ) . '.',
+		\snt_kit_esc( __( 'Use the read door’s address for a client that only reads, and the write door’s for one you trust to change things.', 'signal-and-noise-tools' ) ),
+	) );
 	$addresses = \snt_kit_kv( array_filter( array(
 		array( 'label' => __( 'Read door', 'signal-and-noise-tools' ), 'value' => \snt_kit_code( $native_url, false ), 'html' => true ),
 		'' !== $rw_url ? array( 'label' => __( 'Write door', 'signal-and-noise-tools' ), 'value' => \snt_kit_code( $rw_url, false ), 'html' => true ) : null,

@@ -72,6 +72,12 @@ function sn_admin_flash_messages() {
 		'rights_evidence_posted_now'      => array( 'success', 'Posted. The worker signed every composed record of the month and committed it to the ledger; it is anchored with the next OpenTimestamps pass.' ),
 		'rights_evidence_post_now_partial' => array( 'error', 'Not everything posted: the worker refused a record (the month is now held, the reason is shown under Rights evidence) or could not be reached (the daily pass retries).' ),
 		'rights_evidence_post_now_unconfigured' => array( 'error', 'Nothing posted: the provenance worker URL or its secret is not set.' ),
+		'note_es_started'               => array( 'success', 'Started. The first note is taken in about a minute, then about one every five minutes; this page shows the count.' ),
+		'note_es_running'               => array( 'info', 'Already running; nothing was started twice.' ),
+		'note_es_nothing'               => array( 'info', 'Nothing to translate now. New and changed notes will be taken by themselves.' ),
+		'note_es_theme'                 => array( 'error', 'Nothing started: the installed theme cannot show the notes in Spanish yet.' ),
+		'note_es_off'                   => array( 'error', 'Nothing started: Content Translation is off in the AI plugin.' ),
+		'note_es_stopped'               => array( 'success', 'Stopped. The notes keep their place in the queue.' ),
 		'archive_existing_started'      => array( 'success', 'Started. The first note is asked for in about a minute, then about one every five to ten minutes; this page shows the count.' ),
 		'archive_existing_running'      => array( 'info', 'Already running; nothing was started twice.' ),
 		'archive_existing_nothing'      => array( 'info', 'Nothing to push: every published note already has a push on record.' ),
@@ -101,7 +107,7 @@ function sn_admin_flash_messages() {
 		'tag_merge_ok'              => array( 'success', 'Tags merged.' ),
 		'tag_merge_error'           => array( 'error', 'Tag merge failed: one or more tags were no longer valid.' ),
 		'tag_fit_read'              => array( 'success', 'Jev read every note against the tags it carries: review its picks in Jev: tag fit.' ),
-		'tag_fit_failed'            => array( 'error', 'The tag-fit pass failed; the Jev meter and the connector say why.' ),
+		'tag_fit_failed'            => array( 'error', 'The tag-fit pass did not finish: Jev: tag fit gives the reason.' ),
 		'tag_fit_unavailable'       => array( 'error', 'Install Tribar Connector for TypeSafe Jev and add the key under Settings › Connectors.' ),
 		'tag_fit_applied'           => array( 'success', 'Tags removed; the next pass re-reads the notes.' ),
 		'tag_fit_nothing'           => array( 'warning', 'Nothing applied: no checked row was one Jev listed.' ),
@@ -139,6 +145,7 @@ function sn_admin_flash_messages() {
 		'keyring_duplicate'         => array( 'error', 'That value is already on another row. Two rows sharing a value means one leak opens both; use a different one.' ),
 		'cf_monitor_unavailable'    => array( 'error', 'The Cloudflare monitor module is not loaded.' ),
 		'wh_updated'                => array( 'success', 'Webhook updated.' ),
+		'wh_update_refused'         => array( 'error', 'Nothing was saved: a webhook needs a name and a valid https:// address. It keeps the ones it had.' ),
 		'wh_deleted'                => array( 'success', 'Webhook deleted. Pending retries (if any) will drop on next dispatch.' ),
 		'wh_invalid'                => array( 'error', 'Could not add webhook: name and valid URL are required.' ),
 		'wh_not_found'              => array( 'error', 'Webhook not found.' ),
@@ -228,6 +235,7 @@ function sn_admin_flash_messages() {
 		'indexnow_pinged'           => array( 'success', 'Recent content queued for IndexNow submission.' ),
 		'indexnow_disabled'         => array( 'error', 'Enable IndexNow first, then run the backfill.' ),
 		'zenodo_env_saved'          => array( 'success', 'Zenodo environment saved. Sandbox DOIs are test DOIs and never reach a public surface.' ),
+		'zenodo_doi_invalid'        => array( 'error', 'Nothing was saved: the ledger concept DOI is not a DOI. Paste it as <code>10.5281/zenodo.1234567</code> or as its doi.org link. An empty box clears it.' ),
 		'zenodo_doi_line_saved'     => array( 'success', 'Saved. The downloads line on /provenance follows the next page load; it stays hidden while the Zenodo snapshot is missing or more than two days old.' ),
 		'zenodo_no_token'           => array( 'error', 'No Zenodo token for this environment. Add it under Settings &rsaquo; Accounts and connections first.' ),
 		'zenodo_batch_done'         => array( 'success', 'Deposited. The DOI is on the record and flows into the schema and the citation on the next paint.' ),
@@ -240,22 +248,26 @@ function sn_admin_flash_messages() {
 		'schedule_fired'              => array( 'success', 'Scheduled-content boundary fired. The row was advanced and its URLs purged.' ),
 		'schedule_repurged'           => array( 'success', 'Scheduled-content URLs re-purged from Cloudflare.' ),
 		'schedule_swap_fired'         => array( 'success', 'Version swap fired: the old version hid, the new one revealed, one edge purge dispatched.' ),
+		'schedule_not_due'            => array( 'info', 'The page did not change: this row has no change due now. The page follows the dates in the block, so to bring a change forward, edit them there.' ),
+		'schedule_purge_failed'       => array( 'error', 'The change is due, but its cache purge did not go out, so visitors can still get the old version. It is tried again every five minutes.' ),
+		'schedule_repurge_failed'     => array( 'error', 'The cache purge did not go out, so the cached copies stay as they were. Check S&amp;N &rsaquo; Connections &rsaquo; Cloudflare, then press Re-purge again.' ),
 		'schedule_invalid'            => array( 'error', 'That scheduled-content row was not found.' ),
 		'queue_weekday_saved'         => array( 'success', 'Weekday rule saved. The SN Queue card and Cadence read it on their next refresh.' ),
 		'queue_weekday_removed'       => array( 'success', 'Weekday rule removed.' ),
 		'queue_weekday_invalid'       => array( 'error', 'Weekday rule not saved: the start must be a date, the end empty or on or after it, and at least one weekday checked (none removes the rule that starts that day, if there is one).' ),
 		// R9 (v9.51.0, lane SEC-C): MCP write-door credential binding.
 		'mcp_rw_bound'                => array( 'success', 'Write-door credential bound. <code>/mcp-rw</code> now accepts calls authenticated with that Application Password.' ),
-		'mcp_rw_unbound'              => array( 'info', 'Write-door credential unbound: every call to <code>/mcp-rw</code> is denied until you bind one again.' ),
+		'mcp_rw_unbound'              => array( 'info', 'No Application Password is bound to the write door: every call to <code>/mcp-rw</code> is denied until you bind one.' ),
+		'mcp_bind_failed'             => array( 'error', 'Nothing changed: the selection could not be stored. The door keeps the Application Passwords it had; save again.' ),
 		'mcp_rw_bind_invalid'         => array( 'error', 'Could not bind that Application Password: it doesn&rsquo;t belong to your account, or no longer exists.' ),
 		'mcp_rw_bind_choose'          => array( 'error', 'Nothing changed: choose an Application Password to bind. To unbind the write door, use Unbind.' ),
-		'mcp_rw_bind_same_as_read'    => array( 'error', 'Not bound: that Application Password is bound to the read door. Each door needs its own, or neither door would accept it.' ),
-		// 2026-10-26 audit N0: the read door's optional credential binding.
-		'mcp_read_bound'              => array( 'success', 'Read-door credential bound. That Application Password now works only on <code>/mcp</code> and the read door&rsquo;s tools.' ),
-		'mcp_read_unbound'            => array( 'info', 'Read-door credential unbound: that Application Password is no longer limited, and the read door works as before.' ),
-		'mcp_read_bind_invalid'       => array( 'error', 'Could not bind that Application Password: it doesn&rsquo;t belong to your account, or no longer exists.' ),
-		'mcp_read_bind_choose'        => array( 'error', 'Nothing changed: choose an Application Password to bind. To unbind the read door, use Unbind.' ),
-		'mcp_read_bind_same_as_write' => array( 'error', 'Not bound: that Application Password is bound to the write door. Each door needs its own, or neither door would accept it.' ),
+		'mcp_rw_bind_same_as_read'    => array( 'error', 'Not bound: that Application Password is selected for the read door. Each door needs its own, or neither door would accept it.' ),
+		// The Application Passwords selected for the read door.
+		'mcp_read_bound'              => array( 'success', 'Read-door Application Passwords saved. The read door accepts the selected ones and refuses every other one; each works only on <code>/mcp</code> and the read door&rsquo;s tools.' ),
+		'mcp_read_unbound'            => array( 'info', 'No Application Password is selected for the read door: it refuses every one until you select one.' ),
+		'mcp_read_bind_invalid'       => array( 'error', 'Nothing changed: one of those Application Passwords doesn&rsquo;t belong to your account, or no longer exists.' ),
+		'mcp_read_bind_choose'        => array( 'error', 'Nothing changed: tick at least one Application Password. To clear the read door, use Unselect all.' ),
+		'mcp_read_bind_same_as_write' => array( 'error', 'Nothing changed: one of those Application Passwords is bound to the write door. Each door needs its own, or neither door would accept it.' ),
 		// v9.85.0 (Session 3): Machine Readers sensor settings.
 		'machine_readers_saved'       => array( 'success', 'Machine Readers sensor settings saved. The panels read with the new credentials on the next load.' ),
 		'gsc_credential_saved'        => array( 'success', 'Search Console credential saved. The private key is never displayed; Measurement › Search Console shows which key is stored.' ),
@@ -344,6 +356,16 @@ function sn_admin_flash_to_notice( $flash ) {
 	}
 
 	// Live-data codes — message computed from current state at render time.
+	// A password left an MCP door: it stays in WordPress, so the notice links to where it is revoked.
+	$left_a_door = array(
+		'mcp_rw_replaced'   => 'Write-door credential replaced: <code>/mcp-rw</code> now accepts only the new Application Password. The one it had no longer works on the REST API.',
+		'mcp_rw_removed'    => 'Write-door credential unbound: every call to <code>/mcp-rw</code> is denied until you bind one again. The Application Password it had no longer works on the REST API.',
+		'mcp_read_replaced' => 'Read-door Application Passwords saved. The ones you unticked no longer work on the REST API.',
+		'mcp_read_removed'  => 'Read door cleared: it refuses every Application Password until you select one. The ones it had no longer work on the REST API.',
+	);
+	if ( isset( $left_a_door[ $flash ] ) ) {
+		return array( 'success', $left_a_door[ $flash ] . ' WordPress keeps Application Passwords until you <a href="' . esc_url( get_edit_profile_url() . '#application-passwords-section' ) . '">revoke them in your profile</a>.' );
+	}
 	if ( 'login_saved' === $flash ) {
 		$slug_now  = sn_setting( 'login.slug', 'sn-login' );
 		$login_url = home_url( '/' . $slug_now );
@@ -378,7 +400,7 @@ function sn_admin_flash_to_notice( $flash ) {
 	if ( 'insights_failed' === $flash ) {
 		$err = snt_insights_last_error();
 		if ( is_array( $err ) && ! empty( $err['message'] ) ) {
-			$detail = esc_html( substr( (string) $err['message'], 0, 300 ) );
+			$detail = esc_html( mb_substr( (string) $err['message'], 0, 300, 'UTF-8' ) );
 			if ( ! empty( $err['code'] ) ) {
 				$detail .= ' (<code>' . esc_html( (string) $err['code'] ) . '</code>)';
 			}
@@ -388,7 +410,7 @@ function sn_admin_flash_to_notice( $flash ) {
 			// v7.1.1: widened 200 → 400 chars — a 200-char cut hid WHERE a truncated
 			// array actually ended, which is the diagnostic that matters most.
 			if ( ! empty( $err['raw'] ) ) {
-				$notice .= ' The model returned: <code>' . esc_html( substr( (string) $err['raw'], 0, 400 ) ) . '</code>';
+				$notice .= ' The model returned: <code>' . esc_html( mb_substr( (string) $err['raw'], 0, 400, 'UTF-8' ) ) . '</code>';
 			}
 			// v13.20.4: show the call's TOKEN ACCOUNTING beside its text. A short
 			// reply next to an exhausted output budget is a budget failure wearing

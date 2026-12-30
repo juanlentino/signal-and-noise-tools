@@ -132,7 +132,9 @@ class WP_Error {
 	public $code; public $message;
 	public function __construct( $c = '', $m = '' ) { $this->code = $c; $this->message = $m; }
 	public function get_error_message() { return $this->message; }
+	public function get_error_code() { return $this->code; }
 }
+function wp_unslash( $v ) { return is_array( $v ) ? array_map( 'wp_unslash', $v ) : ( is_string( $v ) ? stripslashes( $v ) : $v ); }
 function is_wp_error( $v ) { return $v instanceof WP_Error; }
 
 // Deterministic resolver seam for the shared SSRF guard. Literal IPs pass
@@ -220,13 +222,38 @@ wh_eq( $old_secret, $updated['secret'], 'secret unchanged without rotate flag' )
 $updated = sn_webhook_update( $created['id'], array( 'rotate_secret' => '1' ) );
 wh_true( $updated['secret'] !== $old_secret, 'secret changes with rotate_secret=1' );
 wh_eq( 48, strlen( $updated['secret'] ), 'rotated secret is still 48 chars' );
-// Fix C: an http:// update is ignored — the existing https URL is preserved.
-$prev_url = $updated['url'];
-$updated  = sn_webhook_update( $created['id'], array( 'url' => 'http://insecure.example/hook' ) );
-wh_eq( $prev_url, $updated['url'], 'http:// update ignored — https URL preserved (https-only contract)' );
+// A refused address refuses the whole update, as create does: nothing is saved.
+$before = sn_webhook_find( $created['id'] );
+foreach ( array( 'http://insecure.example/hook', 'not an address', '' ) as $refused ) {
+	$res = sn_webhook_update( $created['id'], array( 'name' => 'renamed', 'url' => $refused, 'enabled' => '', 'rotate_secret' => '1' ) );
+	wh_true( $res instanceof WP_Error && 'sn_webhook_invalid_url' === $res->code, "\"$refused\" is refused, not skipped" );
+	wh_eq( $before, sn_webhook_find( $created['id'] ), 'and the webhook is as it was: name, address, switch and secret' );
+}
+$res = sn_webhook_update( $created['id'], array( 'name' => ' ', 'url' => $before['url'] ) );
+wh_true( $res instanceof WP_Error && 'sn_webhook_invalid_name' === $res->code, 'an emptied name is refused, as create refuses it' );
+wh_eq( $before, sn_webhook_find( $created['id'] ), 'and nothing is saved' );
 // And a valid https update DOES apply.
 $updated = sn_webhook_update( $created['id'], array( 'url' => 'https://new.example/hook' ) );
 wh_eq( 'https://new.example/hook', $updated['url'], 'https:// update applied' );
+
+// ─── Test 4b: the edit form's save ───────────────────────────────────
+echo "\nTest 4b: sn_handle_webhook_update\n";
+require_once __DIR__ . '/../inc/admin-post-actions/webhooks.php';
+$edited = sn_webhook_create( array( 'name' => 'edited', 'url' => 'https://edited.example/hook', 'enabled' => '1', 'events' => array( 'post.updated', 'post.deleted' ) ) );
+$form   = array( 'webhook_id' => $edited['id'], 'name' => 'edited', 'url' => 'https://edited.example/hook', 'enabled' => '1', 'events' => array( 'post.updated', 'post.deleted' ) );
+wh_eq( 'wh_updated', sn_handle_webhook_update( $form ), 'a plain save is an update' );
+wh_eq( $edited, sn_webhook_find( $edited['id'] ), 'and what was ticked stays ticked' );
+wh_eq( 'wh_updated', sn_handle_webhook_update( array_diff_key( $form, array( 'enabled' => 1 ) ) ), 'Enabled unticked: a browser posts nothing for it' );
+wh_eq( false, sn_webhook_find( $edited['id'] )['enabled'], 'and the webhook is off' );
+wh_eq( 'wh_updated', sn_handle_webhook_update( array_diff_key( $form, array( 'events' => 1 ) ) ), 'every event unticked: nothing is posted for them either' );
+wh_eq( array( 'post.published' ), sn_webhook_find( $edited['id'] )['events'], 'and post.published is used, as the form says' );
+$before = sn_webhook_find( $edited['id'] );
+wh_eq( 'wh_update_refused', sn_handle_webhook_update( array( 'url' => 'http://insecure.example/hook', 'rotate_secret' => '1' ) + $form ), 'a refused address is not reported as an update, nor as a new secret' );
+wh_eq( $before, sn_webhook_find( $edited['id'] ), 'and nothing is saved' );
+wh_eq( 'wh_rotated_' . $edited['id'], sn_handle_webhook_update( array( 'rotate_secret' => '1' ) + $form ), 'a rotated secret is shown once' );
+wh_eq( 'wh_not_found', sn_handle_webhook_update( array( 'webhook_id' => 'wh_gone' ) + $form ), 'an unknown webhook is not found' );
+wh_eq( 'wh_deleted', sn_handle_webhook_delete( array( 'webhook_id' => $edited['id'] ) ), 'a deleted webhook is deleted' );
+wh_eq( 'wh_not_found', sn_handle_webhook_delete( array( 'webhook_id' => $edited['id'] ) ), 'deleting it again deletes nothing and says so' );
 
 // ─── Test 5: delete ──────────────────────────────────────────────────
 echo "\nTest 5: sn_webhook_delete\n";
@@ -636,11 +663,16 @@ foreach ( $ssrf_cases as $url => $desc ) {
 // NON-BREAKING: a legitimate public https host still creates fine.
 $ssrf_ok = sn_webhook_create( array( 'name' => 'ok', 'url' => 'https://hooks.public.example/x', 'enabled' => '1' ) );
 wh_true( is_array( $ssrf_ok ), 'create accepts a legitimate public https webhook (non-breaking)' );
-// Update call site: an encoded-metadata candidate is IGNORED — the existing
-// https URL is preserved (mirrors the https-only ignore path).
-$prev_ssrf_url = $ssrf_ok['url'];
-$upd_ssrf      = sn_webhook_update( $ssrf_ok['id'], array( 'url' => 'https://2852039166/latest/meta-data/' ) );
-wh_eq( $prev_ssrf_url, $upd_ssrf['url'], 'update ignores an encoded-metadata candidate (https URL preserved)' );
+// Update call site: the same refusal, and the stored address stays.
+$upd_ssrf = sn_webhook_update( $ssrf_ok['id'], array( 'url' => 'https://2852039166/latest/meta-data/' ) );
+wh_true( $upd_ssrf instanceof WP_Error && 'sn_webhook_invalid_url' === $upd_ssrf->code, 'update refuses an encoded-metadata candidate' );
+wh_eq( $ssrf_ok['url'], sn_webhook_find( $ssrf_ok['id'] )['url'], 'and the stored address stays' );
+// An endpoint that stopped resolving can still be switched off: the form sends
+// the stored address back, and every delivery checks its address again.
+$gone = array_map( static function ( $w ) use ( $ssrf_ok ) { return $w['id'] === $ssrf_ok['id'] ? array( 'url' => 'https://unresolvable.example/hook' ) + $w : $w; }, sn_webhooks_all() );
+update_option( SN_WEBHOOKS_OPTION, $gone, false );
+$upd_ssrf = sn_webhook_update( $ssrf_ok['id'], array( 'name' => 'ok', 'url' => 'https://unresolvable.example/hook', 'enabled' => '' ) );
+wh_true( is_array( $upd_ssrf ) && false === $upd_ssrf['enabled'], 'a webhook whose host no longer resolves can still be switched off' );
 // And a valid public https update still applies (guard does not over-block).
 $upd_ssrf = sn_webhook_update( $ssrf_ok['id'], array( 'url' => 'https://hooks2.public.example/y' ) );
 wh_eq( 'https://hooks2.public.example/y', $upd_ssrf['url'], 'update applies a legitimate public https candidate' );

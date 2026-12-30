@@ -38,6 +38,7 @@ $GLOBALS['__cache']     = array( 'state' => 'no_data', 'summary' => array(), 'be
 $GLOBALS['__cron_on']   = false;
 
 function snt_insights_last_scan() { return is_array( $GLOBALS['__transient'] ) ? $GLOBALS['__transient'] : null; }
+function snt_insights_last_error() { return $GLOBALS['__insights_err'] ?? null; }
 function snt_ai_is_available() { return (bool) $GLOBALS['__ai_ready']; }
 function snt_insights_state_read() { return $GLOBALS['__state']; }
 // Real filtering logic (mirrors inc/insights.php snt_insights_filter_active()
@@ -101,6 +102,14 @@ $in_pane  = snt_leaf_paint( 'settings', 'analytics' );
 $in_cpane = snt_leaf_classic_html( 'sn_admin_render_settings_analytics_section' );
 ok( 1 === preg_match( '#<os-section heading="Insights" stack><p class="snt-prose">A weekly automated scan can be enabled here\. Defaults off\. When enabled, fires weekly\. You can still click Run Analysis any time\.</p><os-form[^>]*submit-label="Save settings"[^>]*>(?:(?!</os-form>).)*name="insights_weekly_cron"(?:(?!</os-form>).)*value="sn_save_insights_settings"#s', $in_pane ) && false === strpos( $in_pane, '<os-disclosure' ), 'the pane paints it as an open Insights box: the same line, checkbox, action and Save' );
 ok( false !== strpos( $in_cpane, '<h2 class="sn-fieldset-h">Insights</h2><form method="post" action="https://example.test/wp-admin/admin-post.php"><input type="hidden" name="_wpnonce" value="nonce-sn_save_insights_settings"><p class="sn-fieldset-intro">A weekly automated scan can be enabled here. Defaults off. When enabled, fires weekly. You can still click Run Analysis any time.</p>' ) && false !== strpos( $in_cpane, '<label><input type="checkbox" name="insights_weekly_cron" value="1"> Run a weekly scan automatically</label>' ) && false !== strpos( $in_cpane, '<input type="hidden" name="_wpnonce" value="nonce-sn_save_insights_settings">' ) && false !== strpos( $in_cpane, '<button type="submit" name="action" value="sn_save_insights_settings" class="button button-primary">Save settings</button>' ) && false === strpos( $in_cpane, 'name="tab"' ), 'classic: the box is the form the leaf had (label around its checkbox, nonce, action, Save), headed Insights, with no hidden tab or sub' );
+
+// ── State 1b: the last scan did not finish, alone and beside an earlier one. ──
+$GLOBALS['__insights_err'] = array( 'code' => 'x', 'message' => 'The provider <refused>.', 'at' => 1798426800 );
+$alone  = \SignalNoise\OpenStationHost\Dashboard\Leaves\insights_status_html( null );
+$beside = \SignalNoise\OpenStationHost\Dashboard\Leaves\insights_status_html( array( 'scanned_at' => 1797000000, 'elapsed_ms' => 1000, 'recommendations' => array() ) );
+ok( false === strpos( $alone, 'No scan run yet' ) && false !== strpos( $alone, 'did not finish: The provider &lt;refused&gt;.' ) && false !== strpos( $alone, '2026' ) && false !== strpos( $alone, 'tone="warning"' ), 'no scan kept: the box gives the date and the reason: ' . strip_tags( $alone ) );
+ok( false !== strpos( $beside, 'Last scan' ) && false !== strpos( $beside, 'did not finish: The provider &lt;refused&gt;.' ), 'an earlier scan stays, with the reason beside it' );
+$GLOBALS['__insights_err'] = null;
 
 // ── State 2: AI unavailable — the setup-steps notice + gated form. ──
 $GLOBALS['__ai_ready'] = false;

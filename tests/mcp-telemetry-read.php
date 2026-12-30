@@ -20,7 +20,7 @@ if ( ! function_exists( 'add_filter' ) ) { function add_filter() { return true; 
 if ( ! function_exists( 'add_action' ) ) { function add_action() { return true; } }
 if ( ! function_exists( 'wp_json_encode' ) ) { function wp_json_encode( $d, $f = 0 ) { return json_encode( $d, $f ); } }
 if ( ! function_exists( '__' ) ) { function __( $s, $d = null ) { return $s; } }
-$GLOBALS['__opts'] = array();
+$GLOBALS['__opts'] = array( 'sn_mcp_read_app_password_uuid' => 'uuid-read' ); // An open read door: one Application Password selected.
 if ( ! function_exists( 'get_option' ) ) { function get_option( $k, $d = false ) { return $GLOBALS['__opts'][ $k ] ?? $d; } }
 if ( ! function_exists( 'update_option' ) ) { function update_option( $k, $v, $a = null ) { $GLOBALS['__opts'][ $k ] = $v; return true; } }
 
@@ -186,8 +186,12 @@ $__writer   = sn_mcp_rw_allowlist()[0];
 ok( 'not_measured' === $__z[ $__twin ]['verdict'] && 'the remote door is off now' === $__z[ $__twin ]['reason'], 'remote door off: an uncalled twin is not measured, "the remote door is off now" (the state now, not over the window), never a retirement candidate' );
 ok( 'not_measured' === $__z[ $__writer ]['verdict'] && 'the write door is unbound now' === $__z[ $__writer ]['reason'], 'write door unbound: an uncalled write tool is not measured, "the write door is unbound now"' );
 ok( 'unused' === $__z[ sn_mcp_allowlist()[1] ]['verdict'] && '' === $__z[ sn_mcp_allowlist()[1] ]['reason'], 'the read door is open: an uncalled read tool is still a retirement candidate' );
+$GLOBALS['__opts'] = array();
+$__z = array_column( sn_mcp_telemetry_usage( 90 )['zero_call'], null, 'slug' );
+ok( 'not_measured' === $__z[ sn_mcp_allowlist()[1] ]['verdict'] && 'the read door has no Application Password selected now' === $__z[ sn_mcp_allowlist()[1] ]['reason'], 'no Application Password selected for the read door: no client could call it, so its zeros are not measured' );
+$GLOBALS['__opts'] = array( 'sn_mcp_read_app_password_uuid' => 'uuid-read' );
 $GLOBALS['__opts'][ SN_MCP_REMOTE_ENABLED_OPTION ] = true;
-$GLOBALS['__opts'][ SN_MCP_RW_BOUND_UUID_OPTION ]  = 'uuid-bound';
+$GLOBALS['__opts']['sn_mcp_rw_app_password_uuid'] = 'uuid-bound';
 $__z = array_column( sn_mcp_telemetry_usage( 90 )['zero_call'], null, 'slug' );
 ok( 'unused' === $__z[ $__twin ]['verdict'] && 'unused' === $__z[ $__writer ]['verdict'], 'doors open (remote switched on, write door bound): the same zeros are retirement candidates again' );
 $GLOBALS['__opts'][ SN_MCP_RW_ENABLED_OPTION ] = false;
@@ -198,7 +202,7 @@ ok( 'not_measured' === $__z[ $__writer ]['verdict'] && 'the write door is off no
 $GLOBALS['__opts'][ SN_MCP_READ_ENABLED_OPTION ] = false;
 $__z = array_column( sn_mcp_telemetry_usage( 90 )['zero_call'], null, 'slug' );
 ok( 'not_measured' === $__z[ sn_mcp_allowlist()[1] ]['verdict'] && 'the read door is off now' === $__z[ sn_mcp_allowlist()[1] ]['reason'], 'read door switched off: an uncalled read tool is not measured, "the read door is off now", never a retirement candidate' );
-$GLOBALS['__opts'] = array();
+$GLOBALS['__opts'] = array( 'sn_mcp_read_app_password_uuid' => 'uuid-read' );
 
 echo "\nGroup: MIN(ts) is taken across ALL groups, not the first row\n";
 $second_tool = sn_mcp_tool_name_from_slug( sn_mcp_allowlist()[1] );

@@ -159,7 +159,7 @@ ok( array( 'subtabs:site', 'section:performance', 'fn:sn_admin_render_performanc
 
 // Content: page editors + the three sibling content scanners (finding 5 —
 // Tags / Pattern Adoption / Block Migrations were in three different tabs).
-ok( array_keys( $by_tab['content']['sub_tabs'] ) === array( 'now', 'uses', 'resume', 'workflow', 'tags', 'pattern-adoption', 'block-migrations', 'vocabulary' ),
+ok( array_keys( $by_tab['content']['sub_tabs'] ) === array( 'now', 'uses', 'resume', 'workflow', 'spanish', 'tags', 'pattern-adoption', 'block-migrations', 'vocabulary' ),
 	'content leaves: now, uses, resume, workflow, tags, pattern-adoption, block-migrations, vocabulary (three scanners reunited + the v11.2.0 drift mirror; workflow joins the generated pages)' );
 // All four scanners own their own .sn-fieldset card, so all four must be
 // 'wide' — a capped leaf would wrap that card in a second one. block-migrations

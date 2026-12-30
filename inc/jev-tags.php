@@ -23,6 +23,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/jev-error-words.php';
+
 const SN_JEV_TAGS_OPTION  = 'sn_jev_tags';
 const SN_JEV_TAGS_HOOK    = 'sn_jev_tags_weekly';
 const SN_JEV_TAGS_OPENING = 1200;
@@ -117,7 +119,9 @@ function sn_jev_tag_is_misfit( $t ) {
 }
 
 /**
- * The pass: one request per published or scheduled note, one option.
+ * The pass: one request per published or scheduled note, one option. A note
+ * Jev did not answer for keeps its last reading, for the tags it still
+ * carries; `synced_at` is the last pass that got an answer.
  *
  * @return array{ok:bool,judged:int,failed:int,misfits:int,error:string}
  */
@@ -126,6 +130,8 @@ function sn_jev_tags_sync() {
 		return array( 'ok' => false, 'judged' => 0, 'failed' => 0, 'misfits' => 0, 'error' => 'no-key' );
 	}
 	$pool    = sn_jev_tag_pool();
+	$prev    = sn_jev_tags_data();
+	$stop    = false;
 	$notes   = array();
 	$judged  = 0;
 	$failed  = 0;
@@ -143,12 +149,16 @@ function sn_jev_tags_sync() {
 		if ( array() === $attached ) {
 			continue; // Nothing to read; what a note carries is the owner's call.
 		}
-		$r = sn_jev_ask( sn_jev_tags_state( $post, $attached, $pool ), sn_jev_tags_questions( $attached ), 'tags' );
-		if ( ! $r['ok'] ) {
-			$failed++;
-			$err = (string) $r['error'];
-			if ( in_array( (int) $r['code'], array( 401, 403 ), true ) ) {
-				break;
+		$r = $stop ? null : sn_jev_ask( sn_jev_tags_state( $post, $attached, $pool ), sn_jev_tags_questions( $attached ), 'tags' );
+		if ( null === $r || ! $r['ok'] ) {
+			if ( null !== $r ) {
+				$failed++;
+				$err  = (string) $r['error'];
+				$stop = in_array( (int) $r['code'], array( 401, 403 ), true ); // a refused key refuses every note.
+			}
+			$kept = array_values( array_filter( (array) ( $prev['notes'][ (int) $id ]['attached'] ?? array() ), static fn( $t ) => in_array( (int) ( $t['id'] ?? 0 ), $attached, true ) ) );
+			if ( array() !== $kept ) {
+				$notes[ (int) $id ] = array( 'title' => (string) $post->post_title, 'attached' => $kept );
 			}
 			continue;
 		}
@@ -163,7 +173,7 @@ function sn_jev_tags_sync() {
 		$notes[ (int) $id ] = array( 'title' => (string) $post->post_title, 'attached' => $rows );
 	}
 	update_option( SN_JEV_TAGS_OPTION, array(
-		'synced_at'  => time(),
+		'synced_at'  => $judged > 0 || 0 === $failed ? time() : (int) ( $prev['synced_at'] ?? 0 ),
 		'tags'       => count( $pool ),
 		'notes'      => $notes,
 		'usage'      => array( 'requests' => $judged + $failed, 'input_tokens' => $tokens ),
@@ -258,6 +268,17 @@ function sn_jev_tags_forget( array $removed ) {
 function sn_jev_tags_data() {
 	$d = get_option( SN_JEV_TAGS_OPTION, null );
 	return is_array( $d ) && isset( $d['notes'] ) ? $d : null;
+}
+
+/** What the last pass could not read, in plain words, or ''. */
+function sn_jev_tags_unread_words( $data ) {
+	$err = (string) ( $data['last_error'] ?? '' );
+	if ( '' === $err ) {
+		return '';
+	}
+	/* translators: %s: when, and Jev's reason. */
+	$words = sprintf( __( 'Jev did not answer for every note on the last pass (%s).', 'signal-and-noise-tools' ), sn_jev_error_words( $err ) );
+	return empty( $data['notes'] ) ? $words : $words . ' ' . __( 'A note it did not read keeps its earlier reading, if it had one.', 'signal-and-noise-tools' );
 }
 
 add_action( SN_JEV_TAGS_HOOK, 'sn_jev_tags_sync' );

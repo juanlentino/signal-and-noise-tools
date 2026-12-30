@@ -20,6 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/rights-evidence-read.php'; // a month's aggregate, in pieces when one read is cut.
+
 /** What train_credited leaves out, said in every record that carries it. */
 const SN_RIGHTS_EVIDENCE_CREDITED_NOTE = 'crawling.train_credited is crawling.train less the reads the sensor could check that failed the check: a crawler Cloudflare verifies that it did not verify, a client outside the vendor\'s own networks, or a network that sent %d or more vendors\' crawler names with none verified. Reads that could not be checked stay credited.';
 
@@ -63,7 +65,7 @@ function sn_rights_evidence_train_credited( $family, array $month, array $rows, 
 function sn_rights_evidence_reread_credited( $family, array $prev, $now, &$read ) {
 	if ( null === $read ) {
 		$read = array();
-		$got  = sn_rights_evidence_in_window( $prev['ts'], $now ) ? snt_mr_fetch( sn_rights_evidence_read_days( $prev['start'], $now ) ) : array();
+		$got  = sn_rights_evidence_in_window( $prev['ts'], $now ) ? sn_rights_evidence_read( $prev['start'], $prev['end'], $now ) : array();
 		$rows = (array) ( $got['rows'] ?? array() );
 		// Oldest first: a truncated read covers the month only when it reaches a later day.
 		if ( ! empty( $got['ok'] ) && ( empty( $got['truncated'] ) || max( array_merge( array( '' ), array_column( $rows, 'day' ) ) ) > $prev['end'] ) ) {

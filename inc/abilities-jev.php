@@ -21,7 +21,7 @@ function sn_jev_status_shape( $data, $ready ) {
 		'ok'         => true,
 		'source'     => 'typesafe-jev',
 		'ready'      => (bool) $ready,
-		'synced'     => true,
+		'synced'     => (int) $data['synced_at'] > 0,
 		'synced_at'  => (int) $data['synced_at'],
 		'model'      => (string) ( $data['model'] ?? '' ),
 		'judged'     => (int) $j['judged'],
@@ -183,7 +183,7 @@ function snt_ability_jev_fit_now( $input = array() ) {
 function snt_ability_jev_query_fit( $input = array() ) {
 	$d = sn_jev_fit_data();
 	if ( null === $d || empty( $d['synced_at'] ) ) {
-		return array( 'ok' => true, 'judged' => false, 'at' => 0, 'gaps' => array(), 'stray' => array(), 'note' => 'No fit pass yet; run jev-fit-now.' );
+		return array( 'ok' => true, 'judged' => false, 'at' => 0, 'gaps' => array(), 'stray' => array(), 'error' => (string) ( $d['last_error'] ?? '' ), 'note' => 'No fit pass with an answer yet; run jev-fit-now.' );
 	}
 	$r = sn_jev_fit_readings( $d );
 	return array( 'ok' => true, 'judged' => true, 'at' => (int) $d['synced_at'], 'window' => (array) ( $d['window'] ?? array() ), 'notes' => count( (array) $d['notes'] ), 'judged_notes' => (object) (array) $d['notes'], 'gaps' => $r['gaps'], 'stray' => $r['stray'], 'input_tokens' => (int) ( $d['usage']['input_tokens'] ?? 0 ), 'error' => (string) ( $d['last_error'] ?? '' ), 'note' => 'judged_notes: every note judged with its rows (query, counts, score, confidence). gaps: queries with 5+ impressions in the window the note scores under 1 of 2 on (the next note). stray: clicks on a query scored under 0.5 (a title chasing the wrong search).' );
@@ -307,8 +307,8 @@ function snt_ability_jev_tags_now( $input = array() ) {
 
 function snt_ability_jev_tags( $input = array() ) {
 	$d = sn_jev_tags_data();
-	if ( null === $d ) {
-		return array( 'ok' => true, 'judged' => false, 'at' => 0, 'notes' => new stdClass(), 'by_tag' => array(), 'note' => 'No tag-fit pass yet; run jev-tags-now.' );
+	if ( null === $d || empty( $d['synced_at'] ) ) {
+		return array( 'ok' => true, 'judged' => false, 'at' => 0, 'notes' => new stdClass(), 'by_tag' => array(), 'error' => (string) ( $d['last_error'] ?? '' ), 'note' => 'No tag-fit pass with an answer yet; run jev-tags-now.' );
 	}
 	$flagged = array();
 	foreach ( (array) $d['notes'] as $id => $n ) {

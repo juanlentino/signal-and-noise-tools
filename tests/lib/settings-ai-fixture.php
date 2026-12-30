@@ -36,7 +36,6 @@ function get_edit_profile_url() { return 'https://example.test/wp-admin/profile.
 function sn_mcp_allowlist() { return array( 'signal-noise/sn-status' ); }
 function sn_mcp_rw_allowlist() { return array( 'signal-noise/sn-apply' ); }
 function sn_mcp_rw_bound_uuid() { return $GLOBALS['__rw_bound_uuid'] ?? ''; }
-function sn_mcp_read_bound_uuid() { return $GLOBALS['__read_bound_uuid'] ?? ''; }
 function sn_mcp_rw_kill_switch_constant_disabled() { return ! empty( $GLOBALS['__rw_constant_killed'] ); }
 function sn_mcp_rw_enabled_option() { return $GLOBALS['__rw_option_on'] ?? true; }
 function sn_mcp_read_kill_switch_engaged() { return ! empty( $GLOBALS['__read_off'] ); }

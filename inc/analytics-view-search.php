@@ -172,7 +172,9 @@ function snt_gsc_render_kpis() {
 				number_format_i18n( (int) $cov['inspected'] )
 			),
 			/* translators: %s: not-indexed count. */
-			'sub' => sprintf( __( '%s not indexed', 'signal-and-noise-tools' ), number_format_i18n( (int) ( $cov['not_indexed'] ?? 0 ) ) ),
+			'sub' => sprintf( __( '%s not indexed', 'signal-and-noise-tools' ), number_format_i18n( (int) ( $cov['not_indexed'] ?? 0 ) ) )
+				/* translators: %s: pages Google did not answer about. */
+				. ( (int) ( $cov['errors'] ?? 0 ) > 0 ? sprintf( __( ', %s not answered on the last check', 'signal-and-noise-tools' ), number_format_i18n( (int) $cov['errors'] ) ) : '' ),
 		);
 	}
 
@@ -352,6 +354,10 @@ function snt_analytics_render_view_search() {
 			esc_html( human_time_diff( (int) $cov['synced_at'], time() ) )
 		);
 		echo '</p>';
+		$unanswered = snt_gsc_coverage_unanswered_words( (array) ( snt_gsc_coverage_data()['entries'] ?? array() ) );
+		if ( '' !== $unanswered ) {
+			echo '<p>' . esc_html( $unanswered ) . '</p>';
+		}
 		snt_gsc_coverage_history_render_classic();
 		snt_gsc_sitemaps_render_classic();
 		if ( ! empty( $cov['not_indexed_paths'] ) ) {

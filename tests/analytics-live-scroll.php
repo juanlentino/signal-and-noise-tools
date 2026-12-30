@@ -118,6 +118,8 @@ if ( '' === $node ) {
 	ok( '1 past a quarter' === ( $li[4]['depth'] ?? null ) && 'Alpha|4|1 past a quarter, 2 past halfway, 1 at the end' === ( $li[0]['text'] ?? '' ), 'zero parts are left out; the title and count stay as they were' );
 	$p = $run( array( 'pages' => array( array( 'label' => 'Alpha', 'url' => 'u1', 'readers' => 4, 'scroll' => $s( 4, 3, 1, 4 ) ) ) ), 'public' );
 	ok( isset( $p[0] ) && null === $p[0]['depth'] && false !== strpos( $p[0]['text'], 'Alpha' ), 'the public strip never draws it, even if an answer carried it' );
+	$p = $run( array( 'pages' => array( array( 'label' => 'Título', 'url' => 'u1', 'readers' => 1, 'lang' => 'es' ), array( 'label' => 'Beta', 'url' => 'u2', 'readers' => 1 ) ) ), 'public' );
+	ok( 'es' === ( $p[0]['lang'] ?? null ) && null === $p[1]['lang'], 'a Spanish title is marked as Spanish, and no other' );
 }
 
 echo "\nGroup: coded résumé links, admin only (2026-10-31)\n";

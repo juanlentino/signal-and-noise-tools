@@ -91,7 +91,9 @@ function snt_insights_filter_active( $recommendations ) {
 }
 
 /**
- * Run a full scan: collect signals → call AI → parse → cache.
+ * Run a full scan: collect signals → call AI → parse → cache. A scan that
+ * fails keeps its error here, whoever asked for it (the button, the weekly job
+ * or the ability); only a fresh scan clears it, never a kept one handed back.
  *
  * @param bool $force If true, bypass the 7-day cache.
  * @return array|WP_Error Scan result OR WP_Error.
@@ -110,6 +112,7 @@ function snt_insights_run_scan( $force = false ) {
 	$structured = false;
 	$raw        = snt_insights_call_ai( $signals, $structured );
 	if ( is_wp_error( $raw ) ) {
+		snt_insights_store_last_error( $raw );
 		return $raw;
 	}
 
@@ -118,7 +121,9 @@ function snt_insights_run_scan( $force = false ) {
 		// v13.20.4: a parse failure is frequently NOT a parse problem — the
 		// parser can only report what it was handed. Attach the call's token
 		// accounting so the admin page can say why the text was unusable.
-		return snt_insights_annotate_budget( $parsed, $raw );
+		$parsed = snt_insights_annotate_budget( $parsed, $raw );
+		snt_insights_store_last_error( $parsed );
+		return $parsed;
 	}
 
 	$result = array(
@@ -134,20 +139,10 @@ function snt_insights_run_scan( $force = false ) {
 	);
 
 	set_transient( SN_INSIGHTS_CACHE_KEY, $result, SN_INSIGHTS_CACHE_TTL );
+	snt_insights_clear_last_error();
 	return $result;
 }
 
-/**
- * Persist the most recent scan FAILURE so the admin surface can report the real
- * error (code + message) instead of a blanket "configure AI" catch-all. A short
- * TTL is right: this is an ephemeral diagnostic consumed by the very next admin
- * render (Post/Redirect/Get), not durable state. A non-WP_Error is a no-op, so
- * the slot never holds anything but a genuine error.
- *
- * @param WP_Error $err The error returned by snt_insights_run_scan().
- * @return void
- * @since 7.0.1
- */
 /**
  * Attach the just-made call's TOKEN ACCOUNTING to a parse failure.
  *
@@ -193,29 +188,45 @@ function snt_insights_annotate_budget( $err, $raw ) {
 	return new WP_Error( $err->get_error_code(), $err->get_error_message(), $data );
 }
 
+/**
+ * Persist the most recent scan FAILURE so the admin surface can report the real
+ * error (code + message) instead of a blanket "configure AI" catch-all. An
+ * option, not a transient: the weekly job fails with nobody at the screen, so
+ * the error waits for the next fresh scan, and an update empties transients.
+ * A non-WP_Error is a no-op, so the slot never holds anything but a genuine
+ * error.
+ *
+ * @param WP_Error $err The error of the scan that just failed.
+ * @return void
+ * @since 7.0.1
+ */
 function snt_insights_store_last_error( $err ) {
 	if ( ! is_wp_error( $err ) ) {
 		return;
 	}
+	if ( function_exists( 'snt_cron_report_failure' ) ) {
+		snt_cron_report_failure( 'the Insights scan: ' . $err->get_error_message() ); // the weekly job is stored as failed.
+	}
 	// v7.1.0: also capture the model's RAW output when the error carries it (the
 	// invalid-json error attaches `raw` = the first 500 chars of the response), so
 	// the admin notice can show exactly what came back — the definitive diagnostic
-	// for a parse failure. Bounded to 300 chars for the transient + the notice.
+	// for a parse failure. Cut between two characters: the database refuses a text
+	// cut inside one.
 	$data = $err->get_error_data();
 	$raw  = ( is_array( $data ) && isset( $data['raw'] ) ) ? (string) $data['raw'] : '';
-	set_transient(
+	update_option(
 		SN_INSIGHTS_LAST_ERROR_KEY,
 		array(
 			'code'    => (string) $err->get_error_code(),
 			'message' => (string) $err->get_error_message(),
-			'raw'     => '' !== $raw ? substr( $raw, 0, 500 ) : '',
+			'raw'     => '' !== $raw ? mb_substr( $raw, 0, 500, 'UTF-8' ) : '',
 			// v13.20.4: carry the token accounting through the flatten, so the
 			// admin notice can explain a near-empty answer instead of only
 			// showing it. Absent for every error that is not a parse failure.
 			'budget'  => ( is_array( $data ) && isset( $data['budget'] ) && is_array( $data['budget'] ) ) ? $data['budget'] : null,
 			'at'      => time(),
 		),
-		15 * MINUTE_IN_SECONDS
+		false
 	);
 }
 
@@ -226,19 +237,19 @@ function snt_insights_store_last_error( $err ) {
  * @since 7.0.1
  */
 function snt_insights_last_error() {
-	$err = get_transient( SN_INSIGHTS_LAST_ERROR_KEY );
+	$err = get_option( SN_INSIGHTS_LAST_ERROR_KEY, null );
 	return is_array( $err ) ? $err : null;
 }
 
 /**
- * Clear any stored last-scan error (called after a scan succeeds, so a stale
- * failure never lingers on the surface).
+ * Clear any stored last-scan error (called when a fresh scan is stored, so a
+ * stale failure never lingers on the surface).
  *
  * @return void
  * @since 7.0.1
  */
 function snt_insights_clear_last_error() {
-	delete_transient( SN_INSIGHTS_LAST_ERROR_KEY );
+	delete_option( SN_INSIGHTS_LAST_ERROR_KEY );
 }
 
 /**

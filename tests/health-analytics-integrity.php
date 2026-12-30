@@ -28,6 +28,14 @@ function get_option( $key, $default = false ) {
 	return array_key_exists( $key, $GLOBALS['__hai_options'] ) ? $GLOBALS['__hai_options'][ $key ] : $default;
 }
 function update_option( $key, $value, $autoload = null ) { $GLOBALS['__hai_options'][ $key ] = $value; return true; }
+function delete_option( $key ) { unset( $GLOBALS['__hai_options'][ $key ] ); return true; }
+// The stored days, read again: what the range read and the one row answer now.
+define( 'ARRAY_A', 'ARRAY_A' ); const SN_ANALYTICS_DAILY_TABLE = 'sn_analytics_daily';
+$GLOBALS['__hai_now'] = array( 'range' => array( 'views' => 40, 'pageview_visits' => 47 ), 'row' => array( 'views' => '2', 'pageview_visits' => '5' ), 'error' => '' );
+function sn_analytics_range_totals( $from, $to, $class = 'human', $refresh = false ) { $GLOBALS['__hai_asked'] = array( $from, $to, $class, $refresh ); return $GLOBALS['__hai_now']['range']; }
+$GLOBALS['wpdb'] = new class() { public $prefix = 'wp_'; public $last_error = '';
+	function prepare( $q, ...$a ) { return vsprintf( str_replace( '%s', "'%s'", $q ), $a ); }
+	function get_row( $q ) { $GLOBALS['__hai_asked'] = $q; $this->last_error = $GLOBALS['__hai_now']['error']; return $GLOBALS['__hai_now']['row']; } };
 
 // sn_health_pack_check lives in inc/health-checks.php (not loadable standalone —
 // it declares 11 sibling checks + WP-heavy code). Mirror the REAL envelope
@@ -127,8 +135,7 @@ $GLOBALS['__hai_options'] = array( 'sn_analytics_integrity_alert' => $rollup_ale
 $check2 = sn_health_check_analytics_integrity();
 ok( 1 === $check2['count'], 'stored violation → check FLAGS (1 finding)' );
 ok( false !== strpos( $check2['findings'][0]['note'], '(2 < 5)' ), 'flagged finding surfaces the stored payload values' );
-ok( false !== strpos( $check2['fix_hint'], 'sn_analytics_integrity_alert' ), 'fix hint names the option to clear after investigating' );
-ok( false !== strpos( $check2['fix_hint'], 'never expires' ), 'fix hint states the record never expires on its own' );
+ok( false !== strpos( $check2['fix_hint'], 'read again on every scan' ) && false === strpos( $check2['fix_hint'], 'wp option' ), 'fix hint says the days are read again on every scan, and asks for no command' );
 // 2026-11-17: get-health-scan returns the hint, not the findings, so the hint
 // must name the scope itself (the owner read "1 flagged" and needed wp-cli).
 ok( 0 === strpos( $check2['fix_hint'], 'Recorded ' . gmdate( 'Y-m-d H:i', $rollup_alert['time'] ) . ' UTC: day 2026-07-16, path /, class human, views 2, pageview_visits 5.' ),
@@ -138,7 +145,8 @@ ok( false !== strpos( sn_health_analytics_integrity_scope( array( 'day' => '2026
 ok( false !== strpos( sn_health_analytics_integrity_scope( array( 'scope' => 'read-range', 'from' => '2026-11-01', 'to' => '2026-11-07', 'views' => 1, 'pageview_visits' => 3 ) ), 'range 2026-11-01..2026-11-07' ),
 	'scope sentence: the read-guard shape names its range' );
 ok( $GLOBALS['__hai_options']['sn_analytics_integrity_alert'] === $rollup_alert,
-	'the check is READ-ONLY: the stored alert is untouched (clearing is the owner\'s explicit call)' );
+	'the stored day is still wrong: the record stays' );
+ok( false !== strpos( $GLOBALS['__hai_asked'], "day = '2026-07-16' AND path = '/' AND class = 'human'" ), 'and it was read again: that day, path and class' );
 
 echo "\nGroup: sn_health_check_analytics_integrity — stale option (staleness matrix)\n";
 $stale                    = $read_alert;
@@ -147,6 +155,25 @@ $GLOBALS['__hai_options'] = array( 'sn_analytics_integrity_alert' => $stale );
 $check3 = sn_health_check_analytics_integrity();
 ok( 1 === $check3['count'], 'a 30-day-old record still FLAGS — no silent age cutoff' );
 ok( false !== strpos( $check3['findings'][0]['note'], '30d ago' ), 'the check says "last violation 30d ago" instead of pretending none happened' );
+
+echo "\nGroup: the record ends when the stored days are right again\n";
+$again = static function ( $alert, array $now ) { $GLOBALS['__hai_options'] = array( 'sn_analytics_integrity_alert' => $alert ); $GLOBALS['__hai_now'] = $now + $GLOBALS['__hai_now']; return array( sn_health_check_analytics_integrity(), isset( $GLOBALS['__hai_options']['sn_analytics_integrity_alert'] ) ); };
+list( $c, $kept ) = $again( $read_alert, array( 'range' => array( 'views' => 126, 'pageview_visits' => 93 ) ) );
+ok( 0 === $c['count'] && ! $kept, 'the range reads 126 views and 93 visits now: the check passes and the record is gone' );
+ok( array( '2026-07-01', '2026-07-07', 'human', true ) === $GLOBALS['__hai_asked'], 'the same range and class, read fresh' );
+ok( false !== strpos( $c['fix_hint'], '2026-07-01..2026-07-07' ) && false !== strpos( $c['fix_hint'], 'views 40, pageview_visits 47' ) && false !== strpos( $c['fix_hint'], '126 views and 93 visits' ), 'and it says what was recorded and what is stored now: ' . $c['fix_hint'] );
+foreach ( array( 'still wrong' => array( 'views' => 40, 'pageview_visits' => 47 ), 'not measured' => array( 'views' => 40, 'pageview_visits' => null ), 'no days stored' => array( 'views' => 0, 'pageview_visits' => 0 ) ) as $what => $r ) {
+	list( $c, $kept ) = $again( $read_alert, array( 'range' => $r ) );
+	ok( 1 === $c['count'] && $kept, "the range, $what: the finding and the record stay" );
+}
+list( $c, $kept ) = $again( $rollup_alert, array( 'row' => array( 'views' => '6', 'pageview_visits' => '5' ) ) );
+ok( 0 === $c['count'] && ! $kept, 'one row, right now: the record is gone' );
+list( $c, $kept ) = $again( $rollup_alert, array( 'row' => null ) );
+ok( 0 === $c['count'] && ! $kept, 'one row, replaced by a run that no longer has it: the record is gone' );
+list( $c, $kept ) = $again( $rollup_alert, array( 'row' => null, 'error' => 'gone away' ) );
+ok( 1 === $c['count'] && $kept, 'one row, and the database did not answer: the record stays' );
+list( $c, $kept ) = $again( $no_values, array( 'row' => array( 'views' => '6', 'pageview_visits' => null ), 'error' => '' ) );
+ok( 1 === $c['count'] && $kept, 'one row whose visits were not measured: the record stays' );
 
 echo "\nGroup: sn_health_check_analytics_integrity — corrupt option FLAGS\n";
 $GLOBALS['__hai_options'] = array( 'sn_analytics_integrity_alert' => 'garbage' );

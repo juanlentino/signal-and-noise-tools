@@ -51,7 +51,7 @@ if ( ! function_exists( 'wp_json_encode' ) ) {
 // line. Default post_type 'post' keeps every existing Note fixture unchanged.
 if ( ! function_exists( 'get_post' ) ) {
 	function get_post( $id = 0 ) {
-		return (object) array( 'ID' => (int) $id, 'post_type' => $GLOBALS['__pr_post_type'] ?? 'post' );
+		return (object) ( ( $GLOBALS['__pr_state'] ?? array() ) + array( 'ID' => (int) $id, 'post_type' => $GLOBALS['__pr_post_type'] ?? 'post', 'post_status' => 'publish', 'post_password' => '' ) );
 	}
 }
 if ( ! function_exists( 'home_url' ) ) {
@@ -163,6 +163,12 @@ rp_eq( true, $vm6['is_genesis_only'], 'genesis-only flagged' );
 rp_eq( true, $vm6['genesis_caveat'], 'genesis caveat on' );
 
 echo "\nTask 2: render helpers\n";
+foreach ( array( array( 'post_password' => 'pw' ), array( 'post_status' => 'draft' ), array( 'post_status' => 'private' ) ) as $state ) {
+	$GLOBALS['__pr_state'] = $state;
+	rp_eq( array( null, '', '' ), array( sn_prov_view_data( 5 ), sn_prov_render_chip( 5 ), sn_prov_render_panel( 5 ) ), 'signed, with ' . json_encode( $state ) . ': no view-model, chip or panel' );
+	rp_true( array() !== sn_prov_get_chain( 5 ), 'and sn_prov_get_chain() answers as before' );
+}
+unset( $GLOBALS['__pr_state'] );
 $chip = sn_prov_render_chip( 5 );  // version 2, pending
 rp_true( false !== strpos( $chip, 'sn-prov-chip' ), 'chip has its class' );
 rp_true( false !== strpos( $chip, 'Pending' ), 'chip shows pending label' );

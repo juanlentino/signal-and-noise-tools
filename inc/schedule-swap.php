@@ -97,7 +97,9 @@ function sn_schedule_swap_pairs( array $rows ) {
 }
 
 /**
- * Force-fire BOTH sides of a version swap as one operation.
+ * Fire BOTH sides of a version swap as one operation, once its instant has
+ * passed. The page follows the dates in the blocks, so before that there is
+ * nothing to apply and neither row is touched.
  *
  * Validates that the two rows exist and actually form a pair (defense in
  * depth — the admin op posts ids, and ids are attacker-shaped input even
@@ -107,8 +109,9 @@ function sn_schedule_swap_pairs( array $rows ) {
  *
  * @param int $hide_id Row id of the old-version container (ends at T).
  * @param int $show_id Row id of the new-version container (starts at T).
- * @return bool True when both fires ran; false when the ids do not resolve
- *              to a valid pair (nothing is fired in that case).
+ * @return string|false 'done', 'error' when a purge did not go out, or '' when
+ *                      nothing was due; false when the ids do not resolve to a
+ *                      valid pair (nothing is fired in that case).
  */
 function sn_schedule_swap_run( $hide_id, $show_id ) {
 	$hide_id = (int) $hide_id;
@@ -132,11 +135,16 @@ function sn_schedule_swap_run( $hide_id, $show_id ) {
 		return false;
 	}
 
+	if ( (int) sn_schedule_boundary_ts( $pairs[0]['swap_at'] ) > (int) current_time( 'timestamp', true ) ) {
+		return '';
+	}
+
 	// Hide first, then show — same order the boundary instant implies. Each
 	// fire re-reads its row and applies the due-branch state machine; the
 	// purge memo collapses the duplicate edge dispatch.
-	sn_schedule_fire( $hide_id );
-	sn_schedule_fire( $show_id );
-
-	return true;
+	$moved = array( sn_schedule_fire( $hide_id ), sn_schedule_fire( $show_id ) );
+	if ( in_array( 'error', $moved, true ) ) {
+		return 'error';
+	}
+	return array( '', '' ) === $moved ? '' : 'done';
 }

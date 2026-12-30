@@ -86,5 +86,12 @@ ok( is_string( $editor_script ) && 0 !== strpos( $editor_script, 'file:' ), "met
 $editor_style = isset( $meta['editorStyle'] ) ? $meta['editorStyle'] : null;
 ok( is_string( $editor_style ) && '' !== $editor_style, 'meta: editorStyle is a non-empty string' );
 
+// The editor counts a post's Scheduled blocks against the limit of the list.
+defined( 'ABSPATH' ) || define( 'ABSPATH', '/' );
+require_once dirname( __DIR__ ) . '/inc/schedule-limits.php';
+$js = (string) file_get_contents( dirname( __DIR__ ) . '/blocks/scheduled/editor.js' );
+ok( 1 === preg_match( '/var MAX_LISTED\s*= (\d+);/', $js, $m ) && SN_SCHEDULE_MAX_PER_POST === (int) $m[1], 'editor: its limit is the one the list keeps' );
+ok( 1 === preg_match( "/getGlobalBlockCount\( 'signal-noise\/scheduled' \)/", $js ), 'editor: and it counts the blocks of the whole post' );
+
 echo "\n$pass passed, $fail failed\n";
 exit( $fail > 0 ? 1 : 0 );

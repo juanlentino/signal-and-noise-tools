@@ -52,6 +52,9 @@ function wp_schedule_event( $ts, $recurrence, $hook ) {
 	return true;
 }
 
+require __DIR__ . '/../inc/cron-report-failure.php';
+// A scan in which one check asked Cloudflare and was refused.
+function sn_health_run_scan() { $GLOBALS['__scans'] = ( $GLOBALS['__scans'] ?? 0 ) + 1; snt_cron_report_failure( 'Cloudflare did not answer an analytics read: HTTP 503' ); }
 require __DIR__ . '/../inc/health-scan-cron.php';
 
 echo "Group: the hook exists and is wired\n";
@@ -60,6 +63,10 @@ ok( isset( $GLOBALS['__actions'][ SN_HEALTH_CRON_HOOK ] ), 'something is hooked 
 ok( in_array( 'sn_health_cron_run', (array) ( $GLOBALS['__actions'][ SN_HEALTH_CRON_HOOK ] ?? array() ), true ),
 	'and it is a NAMED function, so the event stays unschedulable and the callback assertable' );
 ok( function_exists( 'sn_health_cron_run' ), 'the callback resolves' );
+
+echo "\nGroup: a check that could not run is the check's line, not a failed scan\n";
+sn_health_cron_run();
+ok( 1 === $GLOBALS['__scans'] && '' === snt_cron_take_failures(), 'the scan ran and names the check itself, so its own row in the job history is not a failure' );
 
 echo "\nGroup: the slot is the next 08:00 UTC, computed in UTC\n";
 // 06:00 UTC — the slot is later the SAME day.

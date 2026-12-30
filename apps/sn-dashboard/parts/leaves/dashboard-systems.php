@@ -109,7 +109,8 @@ function systems_finding( array $by ) {
 
 /**
  * A cluster of chips, one per system: the label alone, or with its figures
- * (value and meta line) when the band shows readings.
+ * (value, the words of a pill that is not green, and meta line) when the band
+ * shows readings.
  *
  * @param array<int,array<string,mixed>> $cards   Cards.
  * @param bool                           $figures Whether to carry the value and meta.
@@ -120,6 +121,7 @@ function system_chips( array $cards, $figures ) {
 	foreach ( $cards as $c ) {
 		$text   = array( (string) ( $c['label'] ?? '' ) );
 		$text[] = $figures ? (string) ( $c['value'] ?? '' ) : '';
+		$text[] = $figures && 'ok' !== (string) ( $c['pill']['kind'] ?? 'ok' ) ? (string) ( $c['pill']['text'] ?? '' ) : '';
 		$text[] = $figures ? trim( html_entity_decode( strip_tags( (string) ( $c['meta_html'] ?? '' ) ), ENT_QUOTES, 'UTF-8' ) ) : '';
 		$chips .= \snt_kit_chip( implode( ' · ', array_filter( $text, 'strlen' ) ) );
 	}

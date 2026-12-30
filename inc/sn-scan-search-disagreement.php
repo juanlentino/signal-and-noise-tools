@@ -82,6 +82,9 @@ function snt_search_disagreement_impl( $posts, $pages, $queries, $keywords, $cov
 				'last_crawl_time' => (string) ( $cov['last_crawl_time'] ?? '' ),
 				'verdict'         => (string) ( $cov['verdict'] ?? '' ),
 			) );
+			if ( isset( $cov['last_error'] ) ) { // an answer kept from an earlier check: its date, and what the last one said.
+				$c['evidence']['coverage'] += array_intersect_key( $cov, array_flip( array( 'inspected_at', 'last_error', 'last_error_message', 'last_error_at' ) ) );
+			}
 			// v13.65.0: the lever for the not-indexed half. null = not computed.
 			$c['evidence']['inbound_links'] = is_array( $inbound ) ? (int) ( $inbound[ $path ]['inbound'] ?? 0 ) : null;
 			$candidates[] = $c;

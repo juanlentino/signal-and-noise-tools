@@ -4,7 +4,8 @@
  * sentence on both twins.
  *
  * The items: health findings, a stale or missing scan, theme items served
- * from the database, cron events with no handler, and a failed deploy. Each
+ * from the database, cron events with no handler, mail the server refuses, and
+ * a failed deploy. Each
  * carries the system it is about (`label`, the same word as that system's
  * card), so S&N Home lists a problem once (2026.10.4 audit: "Health, 3
  * findings" sat over "3 health findings"), and its `text` is the problem as a
@@ -66,6 +67,16 @@ function snt_dashboard_attention_items( $runs, $override_count ) {
 				'href'  => admin_url( 'admin.php?page=sn-theme-options&tab=connections&sub=cron' ),
 			);
 		}
+	}
+
+	$refused = function_exists( 'snt_mail_outcome_refused' ) ? snt_mail_outcome_refused() : null;
+	if ( $refused ) {
+		$items[] = array(
+			'label' => __( 'Mail', 'signal-and-noise-tools' ),
+			/* translators: 1: how long ago ("3 hours"), 2: the mail server's reason. */
+			'text'  => sprintf( __( 'The mail server refused an email %1$s ago and has taken none since. Its last answer: %2$s.', 'signal-and-noise-tools' ), human_time_diff( $refused['since'], time() ), rtrim( $refused['message'], '. ' ) ?: __( 'no reason given', 'signal-and-noise-tools' ) ),
+			'href'  => admin_url( 'admin.php?page=sn-theme-options&tab=settings&sub=notifications' ),
+		);
 	}
 
 	foreach ( snt_dashboard_failed_deploys( $runs ) as $failed ) {

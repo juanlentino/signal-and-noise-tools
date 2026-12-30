@@ -31,6 +31,8 @@ file_put_contents(
 	. 'function get_post_modified_time( $f, $gmt, $post ) { return ' . SSC_MODIFIED . '; }'
 	. 'function get_post_meta( $id, $key, $single = false ) { return ""; }'
 	. 'function get_option( $k, $d = false ) { return $d; }'
+	. 'function sn_note_es_for( $id ) { return 0; }'
+	. 'function sn_note_es_original( $id ) { return 0; }'
 	. 'function wp_unslash( $v ) { return $v; }'
 	. 'function has_shortcode( $content, $tag ) { return false; }'
 	. 'function status_header( $code, $description = "" ) { http_response_code( $code ); echo "STATUS $code\n"; }'

@@ -146,7 +146,7 @@ function sn_analytics_dims_rollup_sql( $dim, $days, $tz = '' ) {
 		'FROM ' . $source,
 		"WHERE blob1 = 'pv' AND timestamp >= {$lower}" . sn_analytics_excluded_path_sql() . sn_analytics_overcap_where() . sn_analytics_window_upper( $tz ),
 		'GROUP BY day, value, class',
-		'ORDER BY day DESC, views DESC',
+		'ORDER BY day DESC, views DESC, value',
 	) );
 }
 
@@ -156,10 +156,11 @@ function sn_analytics_dims_rollup_sql( $dim, $days, $tz = '' ) {
  * a known class are required. A blank value becomes '(direct)' for referrer /
  * '(unknown)' otherwise; values truncate to 160 chars. Batched per 100.
  *
- * @param array $rows
+ * @param array  $rows
+ * @param string $cut The day the answer was cut at (sn_rollup_cut_day()).
  * @return int Rows written.
  */
-function sn_analytics_dims_upsert( $rows ) {
+function sn_analytics_dims_upsert( $rows, $cut = '' ) {
 	if ( ! is_array( $rows ) || empty( $rows ) ) {
 		return 0;
 	}
@@ -192,7 +193,9 @@ function sn_analytics_dims_upsert( $rows ) {
 		);
 	}
 
-	return sn_rollup_write( SN_ANALYTICS_DIMS_TABLE, sn_rollup_chunks( $clean, array( 'day', 'dim', 'value', 'class' ) ) );
+	$key   = array( 'day', 'dim', 'value', 'class' );
+	$clean = sn_rollup_cap( $clean, array( 'day', 'dim', 'class' ), array( 'value' ), $key, SN_ANALYTICS_DIMS_TABLE, $cut );
+	return sn_rollup_write( SN_ANALYTICS_DIMS_TABLE, sn_rollup_chunks( $clean, $key ) );
 }
 
 /**
@@ -206,8 +209,10 @@ function sn_analytics_dims_run_rollup() {
 	}
 
 	// One batched write; the delete covers only the dims whose own read was complete.
+	// A dim whose answer was cut is written apart: its delete starts after the cut.
 	$all      = array();
 	$complete = array();
+	$cuts     = array();
 	// The site's day, like the daily rollup; a zoned query that fails falls back
 	// to UTC for the whole run, so every dim of one run keys its days one way
 	// and the delete below names the same days the reads covered.
@@ -215,21 +220,26 @@ function sn_analytics_dims_run_rollup() {
 	$days = sn_analytics_rollup_window()['days'];
 	foreach ( array_keys( SN_ANALYTICS_DIM_COLUMNS ) as $dim ) {
 		$rows = sn_analytics_query( sn_analytics_dims_rollup_sql( $dim, $days, $tz ) );
-		if ( '' !== $tz && ! is_array( $rows ) && array() === $all ) {
+		if ( '' !== $tz && ! is_array( $rows ) && array() === $all && array() === $cuts ) {
 			$tz   = '';
 			$rows = sn_analytics_query( sn_analytics_dims_rollup_sql( $dim, $days, '' ) );
 		}
 		if ( ! is_array( $rows ) ) {
 			continue;
 		}
-		if ( ! empty( $rows ) && ( ! function_exists( 'sn_analytics_last_result_truncated' ) || ! sn_analytics_last_result_truncated() ) ) {
-			$complete[] = $dim;
-		}
+		$cut    = sn_rollup_cut_day( $rows );
+		$tagged = array();
 		foreach ( $rows as $row ) {
 			if ( is_array( $row ) ) {
 				$row['dim'] = $dim;
-				$all[]      = $row;
+				$tagged[]   = $row;
 			}
+		}
+		if ( '' !== $cut ) {
+			$cuts[ $dim ] = array( $tagged, $cut );
+		} elseif ( ! empty( $rows ) ) {
+			$complete[] = $dim;
+			$all        = array_merge( $all, $tagged );
 		}
 	}
 
@@ -239,6 +249,12 @@ function sn_analytics_dims_run_rollup() {
 		}
 	};
 	sn_analytics_rollup_replace( true, SN_ANALYTICS_DIMS_TABLE, $tz, $write, array( 'dim' => $complete ) );
+	foreach ( $cuts as $dim => list( $tagged, $cut ) ) {
+		$write = static function () use ( $tagged, $cut ) {
+			sn_analytics_dims_upsert( $tagged, $cut );
+		};
+		sn_analytics_rollup_replace( true, SN_ANALYTICS_DIMS_TABLE, $tz, $write, array( 'dim' => $dim ), $cut );
+	}
 }
 
 /**

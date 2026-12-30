@@ -12,6 +12,9 @@
  * page: a link to a Spanish page outside the switch. Exit code 1 when it
  * finds any. The page reader is tools/lib/spanish-page.php.
  *
+ * A note in Spanish that the owner has not read yet says noindex: then it is
+ * right to have no hreflang and to be out of the sitemap.
+ *
  * tests/bilingual-links-on-core.php holds the same rule in CI, on the code
  * that writes the links.
  *
@@ -29,8 +32,8 @@ if ( ! preg_match( '~^https?://[^/]+$~', $base ) ) {
 	exit( 2 );
 }
 
-$sitemap = sn_crawl_get( array( $base . '/wp-sitemap-posts-page-1.xml' ) );
-preg_match_all( '~<loc>([^<]+)</loc>~', (string) reset( $sitemap )['body'], $m );
+$sitemap = sn_crawl_get( array( $base . '/wp-sitemap-posts-page-1.xml', $base . '/wp-sitemap-posts-sn_note_es-1.xml' ) );
+preg_match_all( '~<loc>([^<]+)</loc>~', implode( '', array_column( $sitemap, 'body' ) ), $m );
 $listed = array_map( 'sn_crawl_key', $m[1] );
 $pages  = array();
 $todo   = array_unique( array_merge( array( $base . '/', $base . '/inicio/' ), $m[1] ) );
@@ -57,13 +60,13 @@ foreach ( $pages as $url => $page ) {
 	foreach ( $page['links'] as $link ) {
 		$to = $pages[ sn_crawl_key( $link['url'] ) ] ?? null;
 		if ( $link['switch'] ) {
-			if ( sn_crawl_key( $link['url'] ) !== sn_crawl_key( $page['alternates'][ $es ? 'en' : 'es' ] ?? '' ) && $page['alternates'] ) {
+			if ( sn_crawl_key( $link['url'] ) !== $page['pair'] ) {
 				$say( "the switch goes to {$link['url']}, not to this page's pair" );
 			}
 			continue;
 		}
-		if ( null === $to ) {
-			continue;
+		if ( null === $to || ( $es && $link['says'] && 200 === $to['status'] && sn_crawl_key( $link['url'] ) === $page['pair'] ) ) {
+			continue; // The second: a Spanish note names its original, and says it is in English.
 		}
 		if ( ! $es ) {
 			if ( 'es' === $to['lang2'] ) {
@@ -73,8 +76,8 @@ foreach ( $pages as $url => $page ) {
 		}
 		if ( $to['status'] >= 400 ) {
 			$say( "\"{$link['name']}\" is broken: {$link['url']} ({$to['status']})" );
-		} elseif ( 'es' !== $to['lang2'] && isset( $to['alternates']['es'] ) ) {
-			$say( "\"{$link['name']}\" goes to English {$link['url']}; the Spanish page is {$to['alternates']['es']}" );
+		} elseif ( 'es' !== $to['lang2'] && '' !== $to['pair'] ) {
+			$say( "\"{$link['name']}\" goes to English {$link['url']}; the Spanish page is {$to['pair']}" );
 		} elseif ( 'es' !== $to['lang2'] && ( ! $link['says'] || 'en' !== $link['hreflang'] ) ) {
 			$say( "\"{$link['name']}\" does not say that {$link['url']} is in English" );
 		}
@@ -82,17 +85,17 @@ foreach ( $pages as $url => $page ) {
 	if ( ! $es || 200 !== $page['status'] ) {
 		continue;
 	}
-	$en = $pages[ sn_crawl_key( $page['alternates']['en'] ?? '' ) ] ?? null;
+	$en = $pages[ $page['pair'] ] ?? null;
 	foreach ( array(
 		"lang is {$page['lang']}"                       => 'es-AR' === $page['lang'],
 		"canonical is {$page['canonical']}"             => sn_crawl_key( $page['canonical'] ) === $url,
 		"og:locale is {$page['locale']}"                => 'es_AR' === $page['locale'],
-		'hreflang is not en, es and x-default'          => array( 'en', 'es', 'x-default' ) === array_keys( $page['alternates'] ),
-		'the English page does not name this one back'  => $en && sn_crawl_key( $en['alternates']['es'] ?? '' ) === $url,
+		'hreflang is not right'                         => ( $page['noindex'] ? array() : array( 'en', 'es', 'x-default' ) ) === array_keys( $page['alternates'] ),
+		'the English page does not name this one back'  => $en && $en['pair'] === $url && isset( $en['alternates']['es'] ) !== $page['noindex'],
 		'the title is missing or the English one'       => '' !== $page['title'] && $en && $en['title'] !== $page['title'],
 		'the description is missing or in English'      => '' !== $page['description'] && ! preg_match( '~\b(?:the|and|with|for)\b~i', $page['description'] ),
 		'it has no switch'                              => (bool) array_filter( array_column( $page['links'], 'switch' ) ),
-		'the sitemap does not list it'                  => in_array( $url, $listed, true ),
+		'the sitemap and its robots line disagree'      => in_array( $url, $listed, true ) !== $page['noindex'],
 	) as $what => $right ) {
 		if ( ! $right ) {
 			$say( $what );

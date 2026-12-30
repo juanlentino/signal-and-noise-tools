@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * query — even an empty result on an idle day — stamps freshness so the 15-min
  * warmer doesn't re-fire on every admin pageview. A run with a result that
  * sn_analytics_query() found truncated at the row cap logs one line and gets no
- * fresh stamp.
+ * fresh stamp; the warmer still waits the TTL before the next one.
  */
 function sn_analytics_run_rollup() {
 	if ( ! sn_analytics_config() ) {
@@ -29,18 +29,23 @@ function sn_analytics_run_rollup() {
 	if ( function_exists( 'sn_analytics_any_result_truncated' ) ) {
 		sn_analytics_any_result_truncated( false ); // this run answers for its own reads.
 	}
+	$started = time();
 	// Every table this pass replaces is read under the human rule, and the rule
 	// needs the over-cap list. A list that did not read would store the week with
 	// automated visitor-days counted as readers (2026-10-11: Oct 6 stored 762
 	// human views, not 10, until the next run). Keep the stored days; no fresh
 	// stamp, so the next poke retries.
 	if ( empty( sn_analytics_overcap_vdays()['ok'] ) ) {
+		sn_analytics_days_read_failed( 'the list of automated visitor-days was not read', $started );
 		error_log( '[sn-analytics] rollup skipped: the over-cap visitor-day list did not read; the stored days are kept' );
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'the list of automated visitor-days was not read; the stored days are kept' );
+		}
 		return;
 	}
 
 	if ( ! sn_analytics_pageviews_run_rollup() ) {
-		return; // the main read failed: no breakdowns, no fresh stamp (as before the split).
+		return; // no whole read of the page views: no breakdowns, no fresh stamp.
 	}
 
 	// P3: roll the referrer/country/device breakdowns in the same pass (their
@@ -73,6 +78,10 @@ function sn_analytics_run_rollup() {
 
 	if ( function_exists( 'sn_analytics_any_result_truncated' ) && sn_analytics_any_result_truncated() ) {
 		error_log( '[sn-analytics] rollup: a read reached its row limit; this run is not marked fresh' );
+		set_transient( SN_ANALYTICS_ROLLUP_CUT_KEY, 1, SN_ANALYTICS_ROLLUP_TTL ); // the same read again would be cut again: the warmer waits.
+		if ( function_exists( 'snt_cron_report_failure' ) ) {
+			snt_cron_report_failure( 'an analytics read reached its row limit, so its figures can be too low' );
+		}
 		return;
 	}
 
@@ -86,7 +95,8 @@ function sn_analytics_run_rollup() {
  * The page-view family alone (main + pageview-gated query, one day-replacing
  * write). Split out so the history recompute can run it as its own unit.
  *
- * @return bool False when the main read failed (nothing written).
+ * @return bool False when the main read failed or the two reads do not agree
+ *              (nothing written).
  */
 function sn_analytics_pageviews_run_rollup() {
 	if ( ! sn_analytics_config() ) {
@@ -98,8 +108,9 @@ function sn_analytics_pageviews_run_rollup() {
 	// never goes stale on account of the zone syntax alone — it degrades to the
 	// pre-v9.26.4 behavior, no worse. A successful-but-empty zoned result is []
 	// (is_array), so the fallback only fires on a real failure.
-	$tz   = sn_analytics_site_tz_name();
-	$days = sn_analytics_rollup_window()['days'];
+	$tz      = sn_analytics_site_tz_name();
+	$days    = sn_analytics_rollup_window()['days'];
+	$started = time();
 	foreach ( array_unique( array( $tz, '' ) ) as $used_tz ) {
 		$rows = sn_analytics_query( sn_analytics_rollup_sql( $days, $used_tz ) );
 		if ( is_array( $rows ) ) {
@@ -107,11 +118,14 @@ function sn_analytics_pageviews_run_rollup() {
 		}
 	}
 	if ( ! is_array( $rows ) ) {
+		sn_analytics_days_read_failed( 'the page-view totals were not read', $started );
 		return false; // transport / non-200 / parse failure — already captured by the read-client.
 	}
 	// Judged NOW: the gated query below resets the truncation verdict. An
 	// empty window is breakage-shaped here, never a reason to clear history.
-	$complete = ! empty( $rows ) && ! sn_analytics_last_result_truncated();
+	$cut      = sn_rollup_cut_day( $rows );
+	$complete = ! empty( $rows ) && '' === $cut;
+	$stored   = true;
 
 	if ( ! empty( $rows ) ) {
 		// Second query (P0.1 Fallback A): pageview-gated distinct visitor-days,
@@ -123,10 +137,37 @@ function sn_analytics_pageviews_run_rollup() {
 		// absent (SQL NULL — "never measured"), never a fabricated 0; the main
 		// rows still write, so a flaky second query degrades, not corrupts.
 		$gated = sn_analytics_rollup_gated_query( sn_analytics_rollup_gated_sql( $days, $used_tz ) );
-		$write = static function () use ( $rows, $gated ) {
-			sn_analytics_rollup_upsert( sn_analytics_rollup_merge_gated( $rows, $gated ) );
+		if ( $complete && ! sn_analytics_rollup_answers_agree( $rows, $gated ) ) {
+			// One of the two is not whole. Keep the stored days and leave no fresh
+			// stamp: the next poke reads both again. The history recompute stops here.
+			$why = 'the two page-view answers do not agree';
+			sn_analytics_strict( $why );
+			sn_analytics_days_read_failed( $why );
+			error_log( '[sn-analytics] rollup skipped: ' . $why . '; the stored days are kept' );
+			if ( 0 === (int) sn_analytics_rollup_window()['until'] && function_exists( 'snt_cron_report_failure' ) ) {
+				snt_cron_report_failure( $why . '; the stored days are kept' );
+			}
+			return false;
+		}
+		$write = static function () use ( $rows, $gated, $cut ) {
+			sn_analytics_rollup_upsert( sn_analytics_rollup_merge_gated( $rows, $gated ), $cut );
 		};
-		sn_analytics_rollup_replace( $complete, SN_ANALYTICS_DAILY_TABLE, $used_tz, $write );
+		$stored = sn_analytics_rollup_replace( true, SN_ANALYTICS_DAILY_TABLE, $used_tz, $write, array(), $cut );
+	}
+	// Which days are read in full is kept beside the rows (inc/analytics-days-read.php):
+	// a day this never reached is unread, not a day without readers. Only a
+	// complete answer that was stored counts.
+	$why = '';
+	if ( $complete && $stored ) {
+		sn_analytics_days_read_ok( $used_tz );
+	} else {
+		$why = $complete ? 'the page-view totals were read but not stored' : ( empty( $rows ) ? 'the source answered with no page views' : 'the page-view answer reached its row limit' );
+		sn_analytics_days_read_failed( $why );
+	}
+	// The run reports the row limit itself, once for all its reads. A bounded
+	// history batch (the recompute) keeps its own status.
+	if ( '' !== $why && ( $complete || empty( $rows ) ) && 0 === (int) sn_analytics_rollup_window()['until'] && function_exists( 'snt_cron_report_failure' ) ) {
+		snt_cron_report_failure( $why );
 	}
 	return true;
 }
@@ -223,7 +264,8 @@ function sn_analytics_class_totals( $from, $to ) {
 /**
  * Admin warmer: schedule a non-blocking background rollup when the freshness
  * stamp is older than the TTL. Capability-gated so we don't warm for users who
- * can never see the stats; wp_next_scheduled() prevents event stacking.
+ * can never see the stats; wp_next_scheduled() prevents event stacking. A run
+ * that reached the row limit is not fresh, and is repeated after the TTL too.
  * The event is queued, not run in this request: with DISABLE_WP_CRON set
  * (inc/wp-cron-offload.php) it waits for the system cron, every 5 minutes, so
  * the rollup an admin sees can be the 15-minute TTL plus up to 5 minutes old.
@@ -239,7 +281,7 @@ function sn_analytics_rollup_warm() {
 	$fresh = (int) get_transient( SN_ANALYTICS_ROLLUP_FRESH_KEY );
 	$age   = $fresh > 0 ? ( time() - $fresh ) : PHP_INT_MAX;
 
-	if ( $age > SN_ANALYTICS_ROLLUP_TTL && ! wp_next_scheduled( SN_ANALYTICS_ROLLUP_HOOK ) ) {
+	if ( $age > SN_ANALYTICS_ROLLUP_TTL && ! get_transient( SN_ANALYTICS_ROLLUP_CUT_KEY ) && ! wp_next_scheduled( SN_ANALYTICS_ROLLUP_HOOK ) ) {
 		wp_schedule_single_event( time(), SN_ANALYTICS_ROLLUP_HOOK );
 	}
 }

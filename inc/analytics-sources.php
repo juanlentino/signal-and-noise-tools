@@ -229,8 +229,8 @@ function sn_analytics_source_category_of_label( $label ) {
  * Top traffic sources for [from,to]/class, brand-folded. Reads a WIDE raw top-N
  * (so a fold can't drop a row that should rank), merges views/visits by canonical
  * label, records each label's member hosts (for the drill-down), sorts by views,
- * and slices to $limit. '(direct)' never carries member hosts — it aggregates but
- * is not drillable.
+ * and slices to $limit. '(direct)' and '(other)' never carry member hosts: they
+ * aggregate but are not drillable.
  *
  * Contract (v9.68.1): null = the underlying dims read FAILED (propagated —
  * a database failure must not fold into an empty source list); [] = an empty
@@ -273,7 +273,7 @@ function sn_analytics_top_sources( $from, $to, $class = 'human', $limit = 10 ) {
 		// BOTH 'www.facebook.com' and 'facebook.com' even though they DISPLAY as one
 		// "Facebook".
 		$raw         = strtolower( trim( $value ) );
-		$is_sentinel = ( '' === $raw || '(direct)' === $raw || '(unknown)' === $raw );
+		$is_sentinel = in_array( $raw, array( '', '(direct)', '(unknown)', '(other)' ), true ); // "(other)" is many hosts, none of them named (inc/rollup-cap.php).
 		if ( '(direct)' !== $label && ! $is_sentinel ) {
 			$acc[ $label ]['hosts'][ $raw ] = true;
 		}

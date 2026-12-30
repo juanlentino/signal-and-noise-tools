@@ -215,7 +215,7 @@ namespace {
 	if ( ! function_exists( 'snt_cron_is_sn_owned' ) ) { function snt_cron_is_sn_owned( $h ) { return 0 === strpos( (string) $h, 'sn_' ); } }
 	$GLOBALS['__ran'] = array(); $GLOBALS['__cleared'] = array();
 	if ( ! function_exists( 'snt_cron_run_event_impl' ) ) { function snt_cron_run_event_impl( $hook, $args ) { $GLOBALS['__ran'][] = array( $hook, $args ); return array( 'success' => true, 'elapsed_ms' => 1.0 ); } }
-	if ( ! function_exists( 'snt_cron_unschedule_event_impl' ) ) { function snt_cron_unschedule_event_impl( $hook, $args ) { $GLOBALS['__cleared'][] = array( $hook, $args ); return array( 'success' => true, 'hook' => $hook, 'args' => $args, 'cleared' => 2 ); } }
+	if ( ! function_exists( 'snt_cron_unschedule_event_impl' ) ) { function snt_cron_unschedule_event_impl( $hook, $args, $signature = '' ) { $GLOBALS['__cleared'][] = array( $hook, $args, $signature ); return array( 'success' => true, 'hook' => $hook, 'args' => $args, 'cleared' => $GLOBALS['__clears'] ?? 2 ); } }
 	require_once SNT_PATH . 'inc/abilities-permission-helpers.php';
 	require_once SNT_PATH . 'inc/abilities-cron.php';
 	foreach ( (array) ( $GLOBALS['__actions']['wp_abilities_api_init'] ?? array() ) as $cb ) { $cb(); }
@@ -241,8 +241,8 @@ namespace {
 	ok( $has_cron && 1 === count( $os5->toasts ) && false !== strpos( (string) end( $os5->toasts ), 'SN-owned hooks are not dispatchable via this ability' ), 'the toast is the ability`s own SN-owned refusal, in its words: ' . json_encode( $os5->toasts ) );
 	if ( $has_cron ) { $app->actions['cron_run']( $st5, $os5, array( 'hook' => 'other_plugin_cron', 'args' => '{"foo":"bar"}' ) ); }
 	ok( $has_cron && array( array( 'other_plugin_cron', array( 'foo' => 'bar' ) ) ) === $GLOBALS['__ran'] && 'Dispatched other_plugin_cron.' === end( $os5->toasts ), 'a foreign hook runs through the impl with its os-arg-args JSON decoded back to the scheduled signature, and the toast says so' );
-	if ( $has_cron ) { $app->actions['cron_unschedule']( $st5, $os5, array( 'hook' => 'some_orphan_hook', 'args' => '{"foo":"bar"}' ) ); }
-	ok( $has_cron && array( array( 'some_orphan_hook', array( 'foo' => 'bar' ) ) ) === $GLOBALS['__cleared'] && 'Unscheduled 2 events on some_orphan_hook.' === end( $os5->toasts ), 'cron_unschedule clears through the impl with the row`s args and toasts the count' );
+	if ( $has_cron ) { $app->actions['cron_unschedule']( $st5, $os5, array( 'hook' => 'some_orphan_hook', 'args_signature' => 'a_row_signature' ) ); }
+	ok( $has_cron && array( array( 'some_orphan_hook', array(), 'a_row_signature' ) ) === $GLOBALS['__cleared'] && 'Unscheduled 2 events on some_orphan_hook.' === end( $os5->toasts ), 'cron_unschedule clears through the impl by the row`s signature and toasts the count' );
 	ok( $has_cron && array( 'signal-noise/run-cron-event', 'signal-noise/run-cron-event', 'signal-noise/unschedule-cron-event' ) === $GLOBALS['__got'], 'each press resolves its own registered ability, never do_action() on the hook' );
 	ok( $has_cron && $before5 === $st5->all(), 'neither control touches state: sub, params (sn_watch), flash and notice survive, so a poll tick between presses changes nothing' );
 	if ( $has_cron ) { $app->actions['cron_run']( $st5, $os5, array( 'hook' => '' ) ); }
@@ -265,6 +265,12 @@ namespace {
 	$GLOBALS['__can'] = true;
 	ok( $has_cron && 'Nothing was saved: your account is not allowed to change these settings.' === end( $os5->toasts ) && 'Nothing was saved: your account is not allowed to change these settings.' === $os5->toasts[ count( $os5->toasts ) - 2 ], 'an account without manage_options is refused on both controls with the capability sentence' );
 	ok( $has_cron && $got_before === $GLOBALS['__got'] && $ran_before === $GLOBALS['__ran'] && $cleared_before === $GLOBALS['__cleared'] && 4 === $GLOBALS['__perm_asked'], '...before any ability is resolved: may_manage() closes first, so nothing was looked up, asked or run' );
+	// A row painted before its button carried a signature still names its event by the args it shows.
+	if ( $has_cron ) { $app->actions['cron_unschedule']( $st5, $os5, array( 'hook' => 'some_orphan_hook', 'args' => '["a"]' ) ); }
+	ok( $has_cron && array( 'some_orphan_hook', array( 'a' ), '' ) === end( $GLOBALS['__cleared'] ), 'cron_unschedule without a signature sends the args, never an empty list in their place' );
+	$GLOBALS['__clears'] = 0;
+	if ( $has_cron ) { $app->actions['cron_unschedule']( $st5, $os5, array( 'hook' => 'some_orphan_hook', 'args_signature' => 'gone' ) ); }
+	ok( $has_cron && 'Nothing was removed: the schedule no longer holds that event on some_orphan_hook.' === end( $os5->toasts ), 'nothing cleared: the toast says that nothing was removed: ' . end( $os5->toasts ) );
 
 	echo "\nGroup 4: PORT COMPLETE -- every leaf has a kit painter\n";
 	foreach ( (array) glob( SNT_PATH . 'apps/sn-dashboard/parts/leaves/*.php' ) as $leaf_file ) { require_once $leaf_file; }

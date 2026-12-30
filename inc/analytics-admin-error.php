@@ -48,11 +48,27 @@ function snt_analytics_render_error_data() {
 }
 
 /**
- * Surface the last AE read error (admins only) so a blank dashboard is debuggable.
+ * The days whose page views were not read, for admins: the one sentence both
+ * twins print as a warning. While the error above is stored its own notice gives
+ * the reason; once it has aged out this sentence does.
+ *
+ * @return string Plain text; '' when every day was read.
+ */
+function snt_analytics_days_notice() {
+	return current_user_can( 'manage_options' ) ? sn_analytics_days_not_read_line( null, null === snt_analytics_render_error_data() ) : '';
+}
+
+/**
+ * Surface the last AE read error (admins only) so a blank dashboard is debuggable,
+ * and the days that were not read.
  *
  * @return void
  */
 function snt_analytics_render_error() {
+	$days = snt_analytics_days_notice();
+	if ( '' !== $days ) {
+		wp_admin_notice( esc_html( $days ), array( 'type' => 'warning', 'additional_classes' => array( 'notice-alt', 'inline' ) ) );
+	}
 	$data = snt_analytics_render_error_data();
 	if ( null === $data ) {
 		return;

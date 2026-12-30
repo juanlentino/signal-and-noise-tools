@@ -36,7 +36,8 @@ function snt_unmatched_stored_rows() {
 	if ( '' !== (string) $wpdb->last_error || ! is_array( $rows ) ) {
 		return array( 'rows' => array(), 'capped' => false, 'error' => __( 'The analytics read failed, so the paths are not known.', 'signal-and-noise-tools' ) );
 	}
-	return array( 'rows' => array_slice( $rows, 0, SNT_UNMATCHED_MAX_STORED ), 'capped' => count( $rows ) > SNT_UNMATCHED_MAX_STORED, 'error' => null );
+	$capped = count( $rows ) > SNT_UNMATCHED_MAX_STORED || in_array( '(other)', array_column( $rows, 'path' ), true ); // a day past its own cap (inc/rollup-cap.php) names no more paths either.
+	return array( 'rows' => array_slice( $rows, 0, SNT_UNMATCHED_MAX_STORED ), 'capped' => $capped, 'error' => null );
 }
 
 /**

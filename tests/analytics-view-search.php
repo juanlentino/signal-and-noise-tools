@@ -25,6 +25,7 @@ function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES ); }
 function esc_html__( $s, $d = null ) { return esc_html( $s ); }
 function esc_attr( $s ) { return esc_html( $s ); }
 function __( $s, $d = null ) { return $s; }
+function _n( $a, $b, $n, $d = null ) { return 1 === (int) $n ? $a : $b; }
 function number_format_i18n( $n, $dec = 0 ) { return number_format( (float) $n, (int) $dec ); }
 function human_time_diff( $a, $b = 0 ) { return '2 hours'; }
 function sn_setting( $p, $d = null ) { return 'search_console.property' === $p ? $GLOBALS['__property'] : $d; }
@@ -71,8 +72,11 @@ $GLOBALS['__totals']   = null;
 $GLOBALS['__coverage'] = null;
 function snt_gsc_window_totals() { return $GLOBALS['__totals']; }
 function snt_gsc_coverage_data() { return $GLOBALS['__coverage']; }
+function snt_gsc_coverage_history_render_classic() {}
+function snt_gsc_sitemaps_render_classic() {}
 function snt_gsc_coverage_summary( $d, $inbound = null ) { return is_array( $d ) ? $d : null; }
 
+require __DIR__ . '/../inc/search-console-coverage-keep.php';
 require __DIR__ . '/../inc/analytics-view-search.php';
 require __DIR__ . '/../inc/analytics-view-search-bing.php';
 
@@ -172,6 +176,13 @@ $GLOBALS['__totals'] = array( 'clicks' => 3, 'impressions' => 233, 'days' => 28,
 $out = render();
 ok( false !== strpos( $out, 'floor' ), 'a capped total says FLOOR rather than presenting as exact' );
 ok( false === strpos( $out, '[Impressions=233|over 28 days]' ), 'and drops the unqualified descriptor' );
+
+// Pages Google did not answer about on the last check are on the card and explained in the panel.
+$GLOBALS['__totals']   = array( 'clicks' => 3, 'impressions' => 233, 'days' => 28, 'capped' => false );
+$GLOBALS['__coverage'] = array( 'synced' => true, 'synced_at' => 1, 'inspected' => 37, 'indexed' => 24, 'not_indexed' => 13, 'unknown' => 0, 'errors' => 1, 'entries' => array( '/a' => array( 'indexed' => true, 'last_error' => 'x', 'last_error_message' => 'HTTP 429', 'last_error_at' => 1788000000 ) ) );
+$out = render();
+ok( false !== strpos( $out, '[Indexed=24 of 37|13 not indexed, 1 not answered on the last check]' ), 'the card says how many pages were not answered' );
+ok( false !== strpos( $out, 'Google did not answer for 1 page on the last check' ) && false !== strpos( $out, 'HTTP 429' ), 'the coverage panel gives the reason' );
 
 // Coverage is OMITTED, not blanked, when it has not synced — it runs weekly.
 $GLOBALS['__totals'] = array( 'clicks' => 3, 'impressions' => 233, 'days' => 28, 'capped' => false );

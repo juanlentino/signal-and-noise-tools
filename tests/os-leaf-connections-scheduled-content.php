@@ -130,9 +130,10 @@ ok( false !== strpos( $kit, 'name="row_id" value="201"' ) && false !== strpos( $
 // 2026-10-12 audit: Run now and Run swap now change the public site at once
 // and asked nothing; they ask now, in the same words on both surfaces.
 // Re-purge only refreshes the cache and stays one click.
-foreach ( array( 'Run this scheduled change now', 'Run this swap now' ) as $q ) {
+foreach ( array( 'Apply this change now if its date has passed?', 'Apply this swap now if its time has passed?' ) as $q ) {
 	ok( 1 === preg_match( '/os-confirm="(' . preg_quote( $q, '/' ) . '[^"]*)"/', $kit, $m ) && false !== strpos( $classic, 'data-snt-confirm="' . $m[1] . '"' ), "asks first on both surfaces: $q" );
 }
+ok( false === strpos( $kit . $classic, 'instead of at its time' ), 'and neither promises a change ahead of its date' );
 preg_match_all( '/<os-form\b[^>]*>(?:(?!<\/os-form>).)*value="sn_schedule_repurge"/s', $kit, $rp );
 ok( array() !== $rp[0] && array() === array_filter( $rp[0], static fn( $f ) => false !== strpos( $f, 'os-confirm' ) ), 'Re-purge still runs in one click' );
 
@@ -141,6 +142,16 @@ $GLOBALS['__sched_fragments'][0]['action'] = '"><script>x</script>';
 $kit = snt_leaf_paint( 'connections', 'scheduled-content' );
 ok( false === strpos( $kit, '<script>' ) && false !== strpos( $kit, '&lt;script&gt;' ) && array() === snt_leaf_folds( $kit ), 'a hostile action value is escaped; no fold' );
 $GLOBALS['__sched_fragments'][0]['action'] = 'reveal';
+
+// ── The limits: the same sentence on both surfaces.
+if ( ! function_exists( 'get_post' ) ) { function get_post( $id ) { return (object) array( 'ID' => $id, 'post_content' => '62' ); } }
+function sn_schedule_blocks_by_id( $content ) { return array_fill( 0, 62, array() ); }
+$held = $GLOBALS['__sched_fragments'];
+$GLOBALS['__sched_fragments'] = array_fill( 0, 50, array( 'id' => 9, 'target_type' => 'fragment', 'target_ref' => '55', 'action' => 'reveal', 'starts_at' => iso( 60 ), 'ends_at' => null, 'status' => 'queued' ) );
+$note = 'has 62 Scheduled blocks, and the first 50 are listed here. The others still open and close on their dates';
+ok( false !== strpos( snt_leaf_paint( 'connections', 'scheduled-content' ), $note ) && false !== strpos( snt_leaf_classic_html( 'sn_admin_render_scheduled_content_section' ), $note ), 'a post with more blocks than the list takes is named on both surfaces' );
+$GLOBALS['__sched_fragments'] = $held;
+ok( false === strpos( snt_leaf_paint( 'connections', 'scheduled-content' ), 'are listed here' ), 'and nothing is said below the limit' );
 
 // ── Empty state: no fragments, no posts.
 $GLOBALS['__sched_fragments'] = array();

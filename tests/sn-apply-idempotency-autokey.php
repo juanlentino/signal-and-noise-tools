@@ -101,6 +101,24 @@ ok( is_array( $g2['replay'] ) && 'first-response' === $g2['replay']['marker'], '
 $g3 = snt_sn_apply_gate_idempotency( snt_sn_apply_effective_idempotency_key( '', 'sentence_replace', 'publish', false, $other_payload, 'post:42' ), 'post:42' );
 ok( null === $g3['replay'], 'and a DIFFERENT edit to the same post is untouched by the dedupe' );
 
+echo "\nGroup: an automatic key covers a retry for ten minutes, a caller's own key as long as its answer is kept\n";
+$age   = static function ( $seconds ) { foreach ( $GLOBALS['__options'][ SN_APPLY_IDEMPOTENCY_OPTION ]['rows'] as &$row ) { $row['ts'] = time() - $seconds; } };
+$again = static fn( $key ) => snt_sn_apply_gate_idempotency( $key, 'post:42' )['replay']['marker'] ?? null;
+$put   = static function ( $key, $marker ) { snt_sn_apply_idempotency_record( $key, 'post:42', array( 'applied' => true, 'marker' => $marker ) ); };
+$put( 'my-key', 'mine' );
+$put( 'auto:my-key', 'mine too' );
+$age( 9 * 60 );
+ok( 'first-response' === $again( $auto ), 'nine minutes on, a repeat without a key is still a retry' );
+$put( $auto, 'a late second answer' );
+ok( 'first-response' === $again( $auto ), 'and the first answer stands while it covers the retry' );
+$age( 11 * 60 );
+ok( null === $again( $auto ), 'eleven minutes on, it is a new write' );
+ok( 'mine' === $again( 'my-key' ) && 'mine too' === $again( 'auto:my-key' ), 'a key the caller made is replayed as before, whatever it starts with' );
+$put( $auto, 'second-write' );
+$put( 'my-key', 'not mine' );
+ok( 'second-write' === $again( $auto ), 'the new write\'s own answer is the one its retry gets' );
+ok( 'mine' === $again( 'my-key' ), 'and under a caller\'s key the first answer still stands' );
+
 echo "\nGroup: no PHP notices\n";
 ok( array() === $GLOBALS['__php_errors'], 'zero notices/warnings: ' . implode( ' | ', $GLOBALS['__php_errors'] ) );
 

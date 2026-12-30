@@ -100,6 +100,10 @@ function sn_note_dossier_state( $post_id ) {
 			if ( '' !== $crawl ) {
 				$meta .= ( '' !== $meta ? '. ' : '' ) . sprintf( /* translators: %s: RFC3339 time. */ __( 'Last crawl %s.', 'signal-and-noise-tools' ), $crawl );
 			}
+			$kept = snt_gsc_coverage_kept_words( $e );
+			if ( '' !== $kept ) {
+				$meta = rtrim( $meta, '.' ) . ( '' !== $meta ? '. ' : '' ) . $kept;
+			}
 			if ( true === ( $e['indexed'] ?? null ) ) {
 				$blocks[] = sn_note_dossier_status( 'state', __( 'Search index', 'signal-and-noise-tools' ), 'success', __( 'Indexed', 'signal-and-noise-tools' ), $meta, __( 'Search Console inspection', 'signal-and-noise-tools' ), $sc_door );
 			} elseif ( false === ( $e['indexed'] ?? null ) ) {
@@ -126,16 +130,26 @@ function sn_note_dossier_state( $post_id ) {
 	}
 
 	// ── Scheduled fragments ──────────────────────────────────────────────
-	$mine = array();
-	foreach ( (array) sn_schedule_all() as $row ) {
+	global $wpdb;
+	$mine   = array();
+	$listed = (array) sn_schedule_all();
+	$unread = '' !== (string) ( $wpdb->last_error ?? '' ); // Asked at once: the next query clears it.
+	foreach ( $listed as $row ) {
 		if ( is_array( $row ) && 'fragment' === (string) ( $row['target_type'] ?? '' ) && (string) ( $row['target_ref'] ?? '' ) === (string) $post->ID ) {
 			$mine[] = $row;
 		}
 	}
 	$sched_door = $door( __( 'Open Scheduled in S&N Dashboard', 'signal-and-noise-tools' ), 'sn-connections', 'scheduled-content' );
-	if ( array() === $mine ) {
+	$has        = count( sn_schedule_blocks_by_id( (string) $post->post_content ) );
+	if ( $unread ) {
+		$blocks[] = sn_note_dossier_status( 'state', __( 'Scheduled fragments', 'signal-and-noise-tools' ), 'warning', __( 'The list of Scheduled blocks could not be read.', 'signal-and-noise-tools' ), __( 'The blocks open and close on their dates all the same.', 'signal-and-noise-tools' ), __( 'schedule', 'signal-and-noise-tools' ), $sched_door );
+	} elseif ( $has > count( $mine ) ) { // A limit of the list was reached (inc/schedule-limits.php).
+		/* translators: 1: blocks listed, 2: blocks in the note. */
+		$blocks[] = sn_note_dossier_status( 'state', __( 'Scheduled fragments', 'signal-and-noise-tools' ), 'warning', sprintf( __( '%1$s of its %2$s Scheduled blocks are listed.', 'signal-and-noise-tools' ), number_format_i18n( count( $mine ) ), number_format_i18n( $has ) ), sn_schedule_unlisted_words(), __( 'schedule', 'signal-and-noise-tools' ), $sched_door );
+	} elseif ( array() === $mine ) {
 		$blocks[] = sn_note_dossier_status( 'state', __( 'Scheduled fragments', 'signal-and-noise-tools' ), 'neutral', __( 'No scheduled fragments target this note.', 'signal-and-noise-tools' ), '', __( 'schedule', 'signal-and-noise-tools' ), $sched_door );
-	} else {
+	}
+	if ( array() !== $mine ) {
 		$now  = (int) current_time( 'timestamp', true );
 		$rows = array();
 		foreach ( $mine as $row ) {

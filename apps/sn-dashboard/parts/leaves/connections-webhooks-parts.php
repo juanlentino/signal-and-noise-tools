@@ -51,8 +51,8 @@ function webhooks_code( $text ) {
 
 /**
  * A native `<form>` for `webhook_update` / `webhook_add`: the `events[]`
- * group in this form (and, riding along, `enabled`/`rotate_secret`) must be
- * native inputs so a real `FormData` carries them — `<os-form>` collects its
+ * group in this form (and, riding along, `name`, `url`, `enabled` and
+ * `rotate_secret`) must be native inputs so a real `FormData` carries them: `<os-form>` collects its
  * values by name, later-wins, and reads every checkbox as a boolean
  * (os-form.ts `getValues()`/`_readField()`, OpenStation 1.1.6), which would
  * collapse four `events[]` boxes into one and turn `enabled`/`rotate_secret`
@@ -84,6 +84,26 @@ function webhooks_native_form( $sn_action, array $hidden, $inner, $submit ) {
 			'os-action' => 'post',
 		),
 		$fields . $inner . \snt_kit_tag( 'button', array( 'type' => 'submit', 'class' => 'snt-submit' ), \snt_kit_esc( $submit ) )
+	);
+}
+
+/**
+ * A native text field in a labeled row, for webhooks_native_form(): FormData
+ * reads the form's own inputs, and a kit field keeps its input in its shadow
+ * root. The row's label is a span in the row, so the input names itself.
+ *
+ * @param string               $type  `text` or `url`.
+ * @param string               $name  Field name.
+ * @param string               $label Label.
+ * @param string               $value Current value.
+ * @param array<string,string> $opts  hint, placeholder.
+ * @return string
+ */
+function webhooks_native_text( $type, $name, $label, $value, array $opts = array() ) {
+	return \snt_kit_tag(
+		'os-field-row',
+		array( 'label' => (string) $label, 'hint' => $opts['hint'] ?? null ),
+		\snt_kit_tag( 'input', array( 'type' => (string) $type, 'name' => (string) $name, 'value' => (string) $value, 'placeholder' => $opts['placeholder'] ?? null, 'aria-label' => (string) $label ) )
 	);
 }
 

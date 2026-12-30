@@ -73,7 +73,7 @@ function snt_audit_get_login_successes_impl( $days ) {
 $GLOBALS['__cron_sn_only'] = null;
 function snt_cron_get_events_impl( $sn_only = false ) {
 	$GLOBALS['__cron_sn_only'] = $sn_only;
-	return array(
+	return $GLOBALS['__cron_rows'] ?? array(
 		array( 'hook' => 'hook_a', 'args_signature' => 'sig1', 'next_run_ts' => 100 ),
 		array( 'hook' => 'hook_a', 'args_signature' => 'sig2', 'next_run_ts' => 200 ),
 		array( 'hook' => 'hook_b', 'args_signature' => '',     'next_run_ts' => 300 ),
@@ -196,6 +196,27 @@ t_eq( true, $GLOBALS['__cron_sn_only'], 'C.8 sn_only passthrough unchanged' );
 // C.7 no-MATCH contract (which stays an empty array).
 $out = snt_ability_list_cron_events( array( 'args_signature' => 'sig1' ) );
 t( is_wp_error( $out ), 'C.9 args_signature without hook → WP_Error nudge, not a silent cross-hook filter' );
+
+// args: ids, flags, dates and the plugin's own names; free text is a count.
+$GLOBALS['__cron_rows'] = array();
+foreach ( array(
+	array( 12, 'after_update', '2026-12-01', true, null, 1.5 ),
+	array( 'day' => '2026-12-01' ),
+	array(),
+	array( 'Read this aloud' ),
+	array( 7, array( 'subject' => 'Read this aloud' ) ),
+	array( 'Read this aloud' => 1 ),
+	array( 'https://example.com/a' ),
+	array( str_repeat( 'a', 33 ) ),
+) as $i => $args ) {
+	$GLOBALS['__cron_rows'][] = array( 'hook' => 'hook_a', 'args_signature' => 'sig' . $i, 'next_run_ts' => 1, 'args' => $args );
+}
+$out = snt_ability_list_cron_events( array() );
+t_eq( array( array( 12, 'after_update', '2026-12-01', true, null, 1.5 ), array( 'day' => '2026-12-01' ), array(), array(), array(), array(), array(), array() ), array_column( $out, 'args' ), 'C.10 args with free text, an address or a nested value are left out' );
+t_eq( array( 6, 1, 0, 1, 2, 1, 1, 1 ), array_column( $out, 'args_count' ), 'C.11 every row says how many args its event has' );
+t_eq( 'sig3', $out[3]['args_signature'], 'C.12 and args_signature still names the event' );
+t( isset( $lc['output_schema']['items']['properties']['args_count'] ) && false !== strpos( $lc['description'], 'args_count' ), 'C.13 the schema and the description carry args_count' );
+unset( $GLOBALS['__cron_rows'] );
 
 // ════ get-deploy-status — force_refresh ══════════════════════════════
 echo "\nGroup D: get-deploy-status force_refresh\n";

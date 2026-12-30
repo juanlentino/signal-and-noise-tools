@@ -179,6 +179,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/staged-fields.php'; // What a staged change proposes, kept with its revision.
+
 if ( ! defined( 'SNT_SN_APPLY_STAGED_META_OPTION_PREFIX' ) ) {
 	define( 'SNT_SN_APPLY_STAGED_META_OPTION_PREFIX', 'snt_sn_apply_staged_meta_' );
 }
@@ -196,6 +198,7 @@ if ( ! function_exists( 'snt_sn_apply_stage_revision' ) ) {
 	 *
 	 * @param int   $post_id  Target post.
 	 * @param array $proposed Any of post_content / post_title / post_excerpt.
+	 * @param bool  $whole    A rollback snapshot, which puts all three back.
 	 * @return array{revision_id:int,post_id:int,fields_staged:array}|WP_Error
 	 *
 	 * WP_Error codes:
@@ -208,7 +211,7 @@ if ( ! function_exists( 'snt_sn_apply_stage_revision' ) ) {
 	 *
 	 * @since 10.40.0
 	 */
-	function snt_sn_apply_stage_revision( $post_id, array $proposed ) {
+	function snt_sn_apply_stage_revision( $post_id, array $proposed, $whole = false ) {
 		$post_id = (int) $post_id;
 
 		$live = get_post( $post_id, ARRAY_A );
@@ -306,6 +309,12 @@ if ( ! function_exists( 'snt_sn_apply_stage_revision' ) ) {
 		}
 		if ( empty( $revision_id ) ) {
 			return new WP_Error( 'snt_sn_apply_write_failed', __( 'Revision insert failed.', 'signal-and-noise-tools' ), array( 'status' => 500 ) );
+		}
+		// A revision that cannot say what it proposes is not a staged change.
+		$kept = snt_sn_apply_keep_staged_note( $revision_id, $whole ? array( 'whole' => true ) : snt_sn_apply_staged_note_for( $live, $fields_staged ) );
+		if ( is_wp_error( $kept ) ) {
+			wp_delete_post_revision( $revision_id );
+			return $kept;
 		}
 
 		return array(
@@ -439,6 +448,10 @@ if ( ! function_exists( 'snt_sn_apply_restore_revision' ) ) {
 	 * than WP_Error — translated here so every failure path in this file
 	 * carries the same {status:N} shape.
 	 *
+	 * A staged change writes the fields it proposed and nothing else, so it is
+	 * a plain post update: wp_restore_post_revision() takes a list of fields,
+	 * but always puts back the revisioned meta (footnotes) as well.
+	 *
 	 * @param int $revision_id
 	 * @return array{post_id:int,revision_id:int}|WP_Error
 	 *
@@ -449,7 +462,10 @@ if ( ! function_exists( 'snt_sn_apply_restore_revision' ) ) {
 	 */
 	function snt_sn_apply_restore_revision( $revision_id ) {
 		$revision_id = (int) $revision_id;
-		$parent_id   = wp_restore_post_revision( $revision_id );
+		$staged      = isset( snt_sn_apply_staged_note( $revision_id )['fields'] ) ? get_post( $revision_id, ARRAY_A ) : null;
+		$parent_id   = $staged
+			? wp_update_post( wp_slash( array( 'ID' => (int) $staged['post_parent'] ) + array_intersect_key( $staged, array_flip( snt_sn_apply_revision_fields( $revision_id ) ) ) ) )
+			: wp_restore_post_revision( $revision_id );
 
 		if ( false === $parent_id || empty( $parent_id ) ) {
 			return new WP_Error( 'snt_sn_apply_revision_not_found', __( 'Revision not found or restore failed.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
@@ -467,7 +483,8 @@ if ( ! function_exists( 'snt_sn_apply_revision_diff' ) ) {
 	 * Diff a revision against the CURRENT live post (not against the post
 	 * as it stood when the revision was created — sn_apply's fingerprint
 	 * gate is what protects against a stale comparison; this is a reporting
-	 * helper, not a concurrency check).
+	 * helper, not a concurrency check). `after` is the post as a restore would
+	 * leave it: a field the revision does not propose keeps its live value.
 	 *
 	 * @param int $revision_id
 	 * @return array{before:array,after:array,fields_changed:array}|WP_Error
@@ -493,12 +510,13 @@ if ( ! function_exists( 'snt_sn_apply_revision_diff' ) ) {
 			return new WP_Error( 'snt_sn_apply_post_not_found', __( 'Parent post not found.', 'signal-and-noise-tools' ), array( 'status' => 404 ) );
 		}
 
+		$writes          = snt_sn_apply_revision_fields( $revision_id );
 		$before          = array();
 		$after           = array();
 		$fields_changed  = array();
 		foreach ( SNT_SN_APPLY_REVISION_CONTENT_FIELDS as $field ) {
 			$live_value      = (string) ( $live[ $field ] ?? '' );
-			$revision_value  = (string) ( $revision[ $field ] ?? '' );
+			$revision_value  = in_array( $field, $writes, true ) ? (string) ( $revision[ $field ] ?? '' ) : $live_value;
 			$before[ $field ] = $live_value;
 			$after[ $field ]  = $revision_value;
 			if ( $live_value !== $revision_value ) {

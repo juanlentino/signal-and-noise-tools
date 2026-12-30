@@ -64,6 +64,9 @@ function paint_connections_scheduled_content( array $ctx ) {
 	if ( $d['total'] > 0 ) {
 		$out .= \snt_kit_tag( 'section', array( 'aria-label' => __( 'Scheduled content at a glance', 'signal-and-noise-tools' ) ), \snt_kit_glance( \snt_schedule_glance_cards( $d['fragments'], $d['posts'] ) ) );
 	}
+	foreach ( \sn_schedule_limit_notes( $d['fragments'] ) as $note ) {
+		$out .= \snt_kit_notice( 'warn', \snt_kit_esc( $note ) );
+	}
 
 	// 2026-10-12 (queue phase 2): clusters and gaps, as the classic twin.
 	// 2026-10-13 (item 2): a suggested slot per draft, from the same read.
@@ -88,10 +91,10 @@ function paint_connections_scheduled_content( array $ctx ) {
 
 	$out .= scheduled_content_swaps_html( $d['pairs'] );
 
-	$out .= '<p class="snt-prose">' . \snt_kit_esc( __( 'Hand-authored content scheduled to reveal or hide on a date (signal-noise/scheduled blocks), plus WordPress posts and pages waiting to auto-publish. Times shown in the site timezone.', 'signal-and-noise-tools' ) ) . '</p>';
+	$out .= '<p class="snt-prose">' . \snt_kit_esc( __( 'Hand-authored content scheduled to reveal or hide on a date (signal-noise/scheduled blocks in published, scheduled and private posts and pages), plus WordPress posts and pages waiting to auto-publish. Times shown in the site timezone.', 'signal-and-noise-tools' ) ) . '</p>';
 
 	if ( 0 === $d['total'] ) {
-		$out .= \snt_kit_empty( __( 'No scheduled content. Add a signal-noise/scheduled block to a page, or schedule a post for the future, and it will appear here.', 'signal-and-noise-tools' ) );
+		$out .= \snt_kit_empty( __( 'No scheduled content. Add a signal-noise/scheduled block to a published page, or schedule a post for the future, and it will appear here.', 'signal-and-noise-tools' ) );
 		return $out;
 	}
 

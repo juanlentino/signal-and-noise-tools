@@ -34,7 +34,7 @@ require_once __DIR__ . '/indexable.php';
  * which the virtual route serves noindex. Now it asks sn_post_is_indexable(),
  * the same question the URL Inspection targets and IndexNow ask.
  *
- * @param string $post_type 'post' or 'page'.
+ * @param string $post_type One of SN_INDEXABLE_TYPES.
  * @return int[]
  */
 function sn_sitemap_excluded_ids( $post_type ) {
@@ -45,7 +45,7 @@ function sn_sitemap_excluded_ids( $post_type ) {
 }
 
 add_filter( 'wp_sitemaps_posts_query_args', function( $args, $post_type ) {
-	if ( ! in_array( $post_type, array( 'post', 'page' ), true ) ) {
+	if ( ! in_array( $post_type, SN_INDEXABLE_TYPES, true ) ) {
 		return $args;
 	}
 	$excluded = sn_sitemap_excluded_ids( $post_type );

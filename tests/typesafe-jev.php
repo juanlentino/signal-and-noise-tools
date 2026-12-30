@@ -20,6 +20,7 @@ function delete_transient( $k ) { return true; }
 function sn_setting( $path, $d = null ) { return $GLOBALS['__j']['settings'][ $path ] ?? $d; }
 function get_post_meta( $id, $k = '', $single = false ) { return $GLOBALS['__j']['meta'][ $id ][ $k ] ?? ''; }
 function get_posts( $a ) { return array_keys( array_filter( $GLOBALS['__j']['posts'], static fn( $p ) => false !== ( $a['has_password'] ?? null ) || '' === ( $p->post_password ?? '' ) ) ); }
+function wp_date( $f, $ts = null ) { return gmdate( $f, $ts ?? time() ); }
 function get_post( $id ) { return $GLOBALS['__j']['posts'][ $id ] ?? null; }
 function get_permalink( $id ) { return "https://x.test/notes/$id/"; }
 function admin_url( $p ) { return 'https://x.test/wp-admin/' . $p; }
@@ -68,6 +69,9 @@ ok( 0.0 === sn_jev_parse( array( 'answers' => array( 'q' => array( 'type' => 'sc
 ok( 1.0 === sn_jev_parse( array( 'answers' => array( 'n' => array( 'type' => 'noul', 'noul' => 7 ) ) ) )['answers']['n']['noul'], 'a noul is clamped to 0..1' );
 ok( true === sn_jev_is_sure( array( 'confidence' => 0.9 ) ) && false === sn_jev_is_sure( array( 'confidence' => 0.89 ) ) && false === sn_jev_is_sure( array() ), 'the floor is 0.9 inclusive; no confidence is not sure' );
 
+function snt_cron_report_failure( $reason ) { $GLOBALS['__reported'][] = (string) $reason; } // inc/cron-report-failure.php, pinned in tests/cron-history.php.
+$GLOBALS['__reported'] = array();
+
 echo "\nGroup B: the request\n";
 ok( 'no-key' === sn_jev_ask( 's', array( 'q' => array( 'type' => 'noul', 'instructions' => 'x' ) ) )['error'], 'no key: no request' );
 $GLOBALS['__j']['opt']['sn_typesafe_api_key'] = 'ts-secret';
@@ -112,15 +116,19 @@ ok( array_key_exists( 'previous', $d['notes'][8] ) && null === $d['notes'][8]['p
 $GLOBALS['__j']['answer'] = $ok200( array( 'title_query' => array( 'type' => 'score', 'score' => 1.7, 'confidence' => 0.8 ), 'description_says' => array( 'type' => 'score', 'score' => 2.0, 'confidence' => 0.9 ), 'opening_names' => array( 'type' => 'noul', 'noul' => 0.5 ) ) );
 sn_jev_sync();
 ok( 0.2 === sn_jev_data()['notes'][8]['previous']['title']['score'] && 1.7 === sn_jev_data()['notes'][8]['verdict']['title']['score'], '16.8.1: the second pass keeps the first verdict as previous' );
-$GLOBALS['__j']['answer'] = array( 'response' => array( 'code' => 529 ), 'body' => '{"message":"overloaded"}' );
+$GLOBALS['__j']['answer'] = array( 'response' => array( 'code' => 529 ), 'body' => '{"message":"overloaded"}' ); $GLOBALS['__reported'] = array();
+$GLOBALS['__j']['opt'][ SN_JEV_DATA_OPTION ]['synced_at'] = 500;
 $r = sn_jev_sync();
 $d = sn_jev_data();
+ok( 500 === $d['synced_at'], 'a pass Jev answered nothing of does not move the date' );
+ok( array() !== $GLOBALS['__reported'] && array( 'Jev did not answer: ' . $r['error'] ) === array_values( array_unique( $GLOBALS['__reported'] ) ), 'the job that asked is told, with the reason' );
 ok( false === $r['ok'] && 2 === $r['failed'] && 1.7 === $d['notes'][8]['verdict']['title']['score'] && false !== strpos( $d['notes'][8]['error'], 'HTTP 529' ) && false !== strpos( $d['last_error'], 'HTTP 529' ), 'a failed request keeps the previous verdict with the error beside it' );
 $GLOBALS['__j']['answer'] = array( 'response' => array( 'code' => 401 ), 'body' => '{"message":"nope"}' ); $GLOBALS['__j']['calls'] = array();
 sn_jev_sync();
 ok( 1 === count( $GLOBALS['__j']['calls'] ), 'a refused key stops the pass after one request' );
-$GLOBALS['__j']['opt']['sn_typesafe_api_key'] = '';
+$GLOBALS['__j']['opt']['sn_typesafe_api_key'] = ''; $GLOBALS['__reported'] = array();
 ok( 'no-key' === sn_jev_sync()['error'] && ! sn_jev_is_ready(), 'no key: not ready, no pass' );
+ok( 'no-key' === sn_jev_ask( 's', array( 'q' => array( 'type' => 'noul' ) ) )['error'] && array() === $GLOBALS['__reported'], 'no key: nothing was asked, so nothing failed' );
 foreach ( $GLOBALS['__j']['actions']['init'] as $cb ) { $cb(); }
 ok( ! isset( $GLOBALS['__j']['scheduled'][ SN_JEV_SYNC_HOOK ] ), 'no key: nothing scheduled' );
 $GLOBALS['__j']['opt']['sn_typesafe_api_key'] = 'ts-secret';
@@ -155,6 +163,17 @@ ok( false !== strpos( (string) sn_health_check_jev_notes()['skipped'], 'has not 
 $GLOBALS['__j']['opt'][ SN_JEV_DATA_OPTION ] = array( 'synced_at' => 1, 'notes' => array( 8 => array( 'title' => 'A', 'verdict' => array( 'title' => array( 'score' => 0.3, 'confidence' => 0.4, 'sure' => false ), 'description' => array( 'score' => 2, 'confidence' => 0.9, 'sure' => true ), 'opening' => array( 'noul' => 0.5 ) ), 'at' => 1, 'error' => '' ) ) );
 $c = sn_health_check_jev_notes();
 ok( 1 === $c['count'] && null === $c['skipped'] && false !== strpos( $c['fix_hint'], '1 of them Jev is unsure about' ) && false !== strpos( $c['label'], 'below "names the subject"' ), 'a pass with one low unsure reading: ONE finding (routed to the human), the check RAN, the hint says Jev is unsure about it' );
+
+// The last pass was refused: the reading stays and the check says from when, and why.
+$sn_read = $GLOBALS['__j']['opt'][ SN_JEV_DATA_OPTION ];
+$sn_read['notes'][8]['at'] = 1788000000;
+$GLOBALS['__j']['opt'][ SN_JEV_DATA_OPTION ] = array( 'last_error' => '2026-12-28T03:00:00+00:00 HTTP 529.' ) + $sn_read;
+$c = sn_health_check_jev_notes();
+ok( 1 === $c['count'] && false !== strpos( (string) $c['skipped'], '(December 28, 2026 3:00 am: HTTP 529).' ) && false !== strpos( (string) $c['skipped'], 'from ' . gmdate( 'F j, Y', 1788000000 ) . '.' ) && false !== strpos( (string) $c['skipped'], '1 note has no reading' ), 'a refused pass: the finding stays, with the reason, the date of the newest reading and the notes with none: ' . $c['skipped'] );
+$GLOBALS['__j']['opt'][ SN_JEV_DATA_OPTION ] = array( 'synced_at' => 0, 'notes' => array( 8 => array( 'title' => 'A', 'verdict' => null, 'at' => 0, 'error' => 'x' ) ), 'last_error' => '2026-12-28T03:00:00+00:00 HTTP 529' );
+$c = sn_health_check_jev_notes();
+ok( 0 === $c['count'] && false !== strpos( (string) $c['skipped'], 'no reading yet' ) && false === snt_ability_jev_notes()['synced'], 'a first pass refused: could not run, never a pass, and the ability says nothing is synced' );
+$GLOBALS['__j']['opt'][ SN_JEV_DATA_OPTION ] = array_diff_key( $sn_read, array( 'last_error' => 1 ) );
 
 echo "
 Group F: the key is the connector's (16.5.2)

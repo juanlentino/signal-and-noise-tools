@@ -24,7 +24,7 @@ function sn_schema_article() {
 	// too. The bridge's get-citation reads the page's own Article; without one
 	// the site's most citable pages answered "not a note", and search engines
 	// saw a plain WebPage for a 5,000-word essay.
-	if ( ! is_singular( 'post' ) && ! sn_schema_is_pillar_page() ) {
+	if ( ! is_singular( array( 'post', 'sn_note_es' ) ) && ! sn_schema_is_pillar_page() ) {
 		return null;
 	}
 	$post = get_queried_object();
@@ -55,10 +55,9 @@ function sn_schema_article() {
 		// post_modified only for a post with no commit.
 		'dateModified'     => sn_schema_date_modified( $post ),
 		'mainEntityOfPage' => $permalink,
-		// v4.4.3 (Bug-E1): read from Identity locale setting (same as WebSite
-		// schema on line 83 and WebPage schema on line 194). Hardcoded 'en-US'
-		// would diverge if the locale setting is ever changed.
-		'inLanguage'       => str_replace( '_', '-', sn_setting( 'identity.locale', 'en_US' ) ),
+		// The language of the page viewed, as the WebPage node says it: the
+		// Identity locale setting, or es-AR on a Spanish page or note.
+		'inLanguage'       => function_exists( 'sn_lang_schema_language' ) ? sn_lang_schema_language() : str_replace( '_', '-', sn_setting( 'identity.locale', 'en_US' ) ),
 		'author'           => array(
 			'@id' => home_url( '/' ) . '#/schema/Person',
 		),
@@ -69,6 +68,13 @@ function sn_schema_article() {
 
 	if ( '' !== $description ) {
 		$article['description'] = $description;
+	}
+
+	// A Spanish note names the English note it translates, by that note's own @id.
+	$original = function_exists( 'sn_note_es_original' ) ? sn_note_es_original( (int) $post->ID ) : 0;
+	if ( $original && 'publish' === get_post_status( $original ) ) {
+		$original_url                 = (string) get_permalink( $original );
+		$article['translationOfWork'] = array( '@type' => 'Article', '@id' => $original_url . '#article', 'url' => $original_url );
 	}
 
 	// 15.9.2: what the headers already say, in the schema an answer engine

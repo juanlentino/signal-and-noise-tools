@@ -11,8 +11,8 @@
  *   - sn_schedule_future_posts(): WordPress posts/pages in `future` status,
  *                                 native-scheduled to auto-publish.
  *
- * It is read-mostly: the only writes are two per-fragment ops, "Run now" (force
- * the boundary fire) and "Re-purge" (re-dispatch the row's Cloudflare purge).
+ * It is read-mostly: the only writes are two per-fragment ops, "Run now" (apply
+ * the boundary that is due) and "Re-purge" (re-dispatch the row's Cloudflare purge).
  * Both POST through admin-post.php to sn_handle_admin_post() on the
  * page=sn-connections route, so the cap check (manage_options) + the
  * per-action nonce (sn_<action>) are enforced by the dispatcher BEFORE either
@@ -56,6 +56,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/schedule-limits.php'; // sn_schedule_limit_notes(), said on both Scheduled screens.
 
 /**
  * Display cap for the scheduled-content wall (IA SCHED1). Truncates the LIST
@@ -117,6 +119,9 @@ function sn_admin_render_scheduled_content_section() {
 		sn_admin_glance_grid( snt_schedule_glance_cards( $fragments, $posts ) );
 		echo '</section>';
 	}
+	foreach ( sn_schedule_limit_notes( $fragments ) as $note ) {
+		wp_admin_notice( esc_html( $note ), array( 'type' => 'warning', 'additional_classes' => array( 'inline' ) ) );
+	}
 
 	// 2026-10-12 (queue phase 2): clusters and gaps in the scheduled notes,
 	// the same sentences as the native leaf and the SN Queue card.
@@ -138,11 +143,11 @@ function sn_admin_render_scheduled_content_section() {
 	// stay listed below (they carry the per-row detail + individual ops).
 	sn_admin_render_schedule_swaps( sn_schedule_swap_pairs( $fragments ) );
 
-	echo '<p class="sn-field-helper">' . esc_html__( 'Hand-authored content scheduled to reveal or hide on a date (signal-noise/scheduled blocks), plus WordPress posts and pages waiting to auto-publish. Times shown in the site timezone.', 'signal-and-noise-tools' ) . '</p>';
+	echo '<p class="sn-field-helper">' . esc_html__( 'Hand-authored content scheduled to reveal or hide on a date (signal-noise/scheduled blocks in published, scheduled and private posts and pages), plus WordPress posts and pages waiting to auto-publish. Times shown in the site timezone.', 'signal-and-noise-tools' ) . '</p>';
 
 	if ( 0 === $total ) {
 		echo '<table class="widefat striped"><tbody><tr><td>'
-			. esc_html__( 'No scheduled content. Add a signal-noise/scheduled block to a page, or schedule a post for the future, and it will appear here.', 'signal-and-noise-tools' )
+			. esc_html__( 'No scheduled content. Add a signal-noise/scheduled block to a published page, or schedule a post for the future, and it will appear here.', 'signal-and-noise-tools' )
 			. '</td></tr></tbody></table>';
 		return;
 	}
@@ -268,7 +273,7 @@ function sn_admin_render_schedule_swaps( array $pairs ) {
 			echo '<input type="hidden" name="action" value="sn_schedule_swap_run_now">';
 			echo '<input type="hidden" name="hide_id" value="' . esc_attr( (string) $hide_id ) . '">';
 			echo '<input type="hidden" name="show_id" value="' . esc_attr( (string) $show_id ) . '">';
-			echo '<button type="submit" class="button button-small" data-snt-confirm="' . esc_attr__( 'Run this swap now instead of at its time? The old version comes down and the new one goes live on the public site immediately.', 'signal-and-noise-tools' ) . '" data-snt-confirm-label="' . esc_attr__( 'Run swap now', 'signal-and-noise-tools' ) . '">' . esc_html__( 'Run swap now', 'signal-and-noise-tools' ) . '</button>';
+			echo '<button type="submit" class="button button-small" data-snt-confirm="' . esc_attr__( 'Apply this swap now if its time has passed? The page follows the dates in the two blocks. This clears its cached copies, so visitors get the new version right away.', 'signal-and-noise-tools' ) . '" data-snt-confirm-label="' . esc_attr__( 'Run swap now', 'signal-and-noise-tools' ) . '">' . esc_html__( 'Run swap now', 'signal-and-noise-tools' ) . '</button>';
 			echo '</form>';
 		} else {
 			echo '<small>' . esc_html__( 'none', 'signal-and-noise-tools' ) . '</small>';
@@ -407,7 +412,7 @@ function sn_admin_render_schedule_op_button( $row_id, $action, $label ) {
 	echo '<input type="hidden" name="action" value="sn_' . esc_attr( $action ) . '">';
 	echo '<input type="hidden" name="row_id" value="' . esc_attr( (string) $row_id ) . '">';
 	// Run now changes the public site; Re-purge only refreshes the cache.
-	$confirm = 'schedule_run_now' === $action ? ' data-snt-confirm="' . esc_attr__( 'Run this scheduled change now instead of at its time? It reaches the public site immediately.', 'signal-and-noise-tools' ) . '" data-snt-confirm-label="' . esc_attr( $label ) . '"' : '';
+	$confirm = 'schedule_run_now' === $action ? ' data-snt-confirm="' . esc_attr__( 'Apply this change now if its date has passed? The page follows the dates in the block. This clears its cached copies, so visitors get the change right away.', 'signal-and-noise-tools' ) . '" data-snt-confirm-label="' . esc_attr( $label ) . '"' : '';
 	echo '<button type="submit" class="button button-small"' . $confirm . '>' . esc_html( $label ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $confirm is built from escaped parts.
 	echo '</form>';
 }
@@ -562,19 +567,31 @@ function sn_admin_schedule_ordered_rows( $fragments, $posts ) {
 }
 
 /**
- * Ops handler: "Run now" forces the boundary fire for one fragment row. The cap
- * + nonce are enforced by sn_handle_admin_post() before this runs.
+ * Ops handler: "Run now" applies the boundary that is due on one fragment row,
+ * without waiting for its event. The page follows the dates in the block, so a
+ * row with nothing due leaves it as it is and the owner is told so. The cap + nonce
+ * are enforced by sn_handle_admin_post() before this runs.
  *
  * @param array $post The raw $_POST from the dispatcher.
  * @return string An sn_flash code.
  */
 function sn_handle_schedule_run_now( array $post ) {
 	$row_id = isset( $post['row_id'] ) ? (int) $post['row_id'] : 0;
-	if ( $row_id <= 0 ) {
+	if ( $row_id <= 0 || null === sn_schedule_get( $row_id ) ) {
 		return 'schedule_invalid';
 	}
-	sn_schedule_fire( $row_id );
-	return 'schedule_fired';
+	return sn_schedule_run_flash( sn_schedule_fire( $row_id ), 'schedule_fired' );
+}
+
+/**
+ * The flash for what a run did. PURE.
+ *
+ * @param string $moved   sn_schedule_fire()'s or sn_schedule_swap_run()'s answer.
+ * @param string $applied The code for a change that was applied.
+ * @return string An sn_flash code.
+ */
+function sn_schedule_run_flash( $moved, $applied ) {
+	return array( '' => 'schedule_not_due', 'error' => 'schedule_purge_failed' )[ $moved ] ?? $applied;
 }
 
 /**
@@ -597,13 +614,12 @@ function sn_handle_schedule_repurge( array $post ) {
 	}
 
 	$urls = (array) json_decode( (string) ( $row['purge_urls'] ?? '' ), true );
-	sn_schedule_purge_urls( $urls );
-	return 'schedule_repurged';
+	return sn_schedule_purge_urls( $urls ) ? 'schedule_repurged' : 'schedule_repurge_failed';
 }
 
 /**
- * Ops handler (v8.0.0): "Run swap now" force-fires BOTH sides of a version
- * swap as one operation. The cap + nonce are enforced by sn_handle_admin_post()
+ * Ops handler (v8.0.0): "Run swap now" fires BOTH sides of a version
+ * swap as one operation, once its time has passed. The cap + nonce are enforced by sn_handle_admin_post()
  * before this runs; sn_schedule_swap_run() re-validates that the two ids are a
  * real pair (ids are attacker-shaped input) and refuses anything else without
  * firing.
@@ -617,5 +633,6 @@ function sn_handle_schedule_swap_run_now( array $post ) {
 	if ( $hide_id <= 0 || $show_id <= 0 ) {
 		return 'schedule_invalid';
 	}
-	return sn_schedule_swap_run( $hide_id, $show_id ) ? 'schedule_swap_fired' : 'schedule_invalid';
+	$moved = sn_schedule_swap_run( $hide_id, $show_id );
+	return false === $moved ? 'schedule_invalid' : sn_schedule_run_flash( $moved, 'schedule_swap_fired' );
 }

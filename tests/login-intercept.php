@@ -97,7 +97,7 @@ function resetIntercept() {
 
 // === Test 0: where the address filter runs ===
 foreach ( array( 'site_url', 'network_site_url' ) as $h ) {
-	assertEq( 2, $GLOBALS['__filters'][ $h ]['sn_login_filter_url'][1] ?? null, "the address filter is on $h, with both arguments" );
+	assertEq( 10, $GLOBALS['__filters'][ $h ]['sn_login_filter_site_url'][0] ?? null, "the address filter is on $h" );
 }
 assertEq( true, ( $GLOBALS['__filters']['wp_redirect']['sn_login_filter_redirect'][0] ?? 99 ) < $GLOBALS['__filters']['wp_redirect']['sn_login_guard_redirect'][0], 'on a redirect it runs before the guard, so the guard reads the final address' );
 

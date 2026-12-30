@@ -45,17 +45,19 @@ function sn_health_check_indexing() {
  *
  * @param array $report sn_indexing_report().
  * @param int   $now
- * @return array{request_status:array,indexed_after_request:array,checked_now:?array}
+ * @return array{request_status:array,indexed_after_request:array,checked_now:?array,unanswered:int}
  */
 function sn_indexing_request_extras( array $report, $now ) {
 	$d     = snt_gsc_coverage_data();
 	$paths = array_merge( array_column( (array) ( $report['request_list'] ?? array() ), 'path' ), array_column( (array) ( $report['stuck'] ?? array() ), 'path' ) );
-	$x     = snt_gsc_request_statuses( is_array( $d ) ? (array) ( $d['entries'] ?? array() ) : array(), snt_gsc_requested_marks(), $paths, $now );
+	$map   = is_array( $d ) ? (array) ( $d['entries'] ?? array() ) : array();
+	$x     = snt_gsc_request_statuses( $map, snt_gsc_requested_marks(), $paths, $now );
 	$last  = get_option( SNT_GSC_CHECK_NOW_LAST, null );
 	return array(
 		'request_status'        => $x['status'],
 		'indexed_after_request' => $x['indexed_after_request'],
 		'checked_now'           => is_array( $last ) ? $last : null,
+		'unanswered'            => snt_gsc_coverage_unanswered( $map )['count'],
 	);
 }
 

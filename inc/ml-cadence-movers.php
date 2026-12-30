@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-require_once __DIR__ . '/analytics-visitor-text.php'; // sn_analytics_label_path(), sn_analytics_label_source().
+require_once __DIR__ . '/analytics-visitor-text.php'; // sn_analytics_label_path(), sn_analytics_label_stored_source().
 
 const SNT_ML_RHYTHM_MOVERS_TOP = 3; // Movers named per dimension.
 const SNT_MOVERS_FLOOR = 3;          // Usual weekly visits under this are noise, folded into (withheld).
@@ -127,7 +127,7 @@ function snt_ml_views_movers( array $rows, array $history_starts, $current_start
 				break;
 			}
 			foreach ( $read as $r ) {
-				$source = sn_analytics_label_source( (string) ( $r['value'] ?? '' ) );
+				$source = sn_analytics_label_stored_source( (string) ( $r['value'] ?? '' ) );
 				$sources[ $source ][ $start ]['views']  = ( $sources[ $source ][ $start ]['views'] ?? 0 ) + (int) ( $r['views'] ?? 0 );
 				$sources[ $source ][ $start ]['visits'] = ( $sources[ $source ][ $start ]['visits'] ?? 0 ) + (int) ( $r['visits'] ?? 0 );
 			}

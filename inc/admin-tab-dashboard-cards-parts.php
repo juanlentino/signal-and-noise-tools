@@ -121,10 +121,10 @@ function snt_dashboard_glance_cards() {
 				'label'     => 'Health',
 			'href'      => admin_url( 'admin.php?page=sn-theme-options&tab=monitoring&sub=health' ),
 				'value'     => sprintf( '%d finding%s', $findings, 1 === $findings ? '' : 's' ),
-				'pill'      => array(
-					'kind' => $findings > 0 ? 'warn' : 'ok',
-					'text' => $findings > 0 ? 'issues found' : 'all clear',
-				),
+				'pill'      => sn_health_findings_pill( $scan ),
+				// A check that could not run is said on the card and asks for
+				// nothing, unless the scan measured nothing at all.
+				'attention' => $findings > 0 || count( sn_health_skipped_checks( $scan ) ) === sn_health_check_total( $scan ),
 				'meta_html' => esc_html( 'scanned ' . $age ),
 			);
 		} else {

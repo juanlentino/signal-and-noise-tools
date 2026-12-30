@@ -90,8 +90,16 @@ status for one person's site, and the door fails closed.
 ## Claim
 
 Ask, via {$contact}, and say who you are and what you intend to read. If the
-owner agrees, they create a WordPress application password scoped to an account
-holding the `manage_options` capability and send it to you out of band.
+owner agrees, it goes in this order:
+
+1. The owner creates a WordPress application password for this use, on an
+   account holding the `manage_options` capability.
+2. The owner selects that password for this door in the site's settings.
+3. Only then does the owner send it to you, out of band.
+
+The door accepts only the application passwords selected for it. A selected
+password works on this endpoint and its read tools, and on no other route of
+this site's REST API.
 
 ## Exchange
 
@@ -103,9 +111,10 @@ HTTP Basic against the MCP endpoint:
 
     Authorization: Basic base64(username:application_password)
 
-The authenticated user must hold `manage_options`. An anonymous or
-under-privileged request receives `401`. A `401` from this endpoint means the
-credential is missing or insufficient — not that the endpoint is wrong.
+The authenticated user must hold `manage_options`. A request with no credential,
+or with one that WordPress refuses, receives `401`. An account without that
+capability receives `403`, and so does a password that is not selected for this
+door. Either answer is about the credential, not about the endpoint.
 
 Only read tools are reachable on this door. The write door is a separate
 endpoint, is never advertised in any discovery document, and is not obtainable
@@ -113,10 +122,11 @@ through this process.
 
 ## Handle revoke
 
-Application passwords are revoked by the owner from the WordPress user profile
-that issued them. Revocation is immediate and unannounced: treat any sudden
-`401` as revocation, stop retrying, and ask again through the same contact path.
-Do not treat a `401` as a transient error to back off and retry indefinitely.
+The owner takes a password off this door in the site's settings, or revokes it
+in the WordPress user profile that issued it. Both are immediate and
+unannounced: treat any sudden `401` or `403` as revocation, stop retrying, and
+ask again through the same contact path. Do not treat either as a transient
+error to back off and retry indefinitely.
 
 MD;
 }

@@ -80,6 +80,13 @@ snt_gsc_inspect_one( 900, 3 );
 ok( 1 === count( snt_gsc_coverage_history() ), 'a single-URL inspection is not a run: no reading appended' );
 ok( null === snt_gsc_coverage_history_record( array( 'complete' => false, 'synced_at' => $now, 'entries' => array() ) ) && 1 === count( snt_gsc_coverage_history() ), 'an incomplete map is never recorded' );
 
+// A run Google answered nothing of is not a reading.
+$before_h = snt_gsc_coverage_history();
+$answers  = $GLOBALS['__api']; $GLOBALS['__api'] = array();
+snt_gsc_coverage_sync( true );
+ok( $before_h === snt_gsc_coverage_history(), 'a run with every inspection refused files no reading' );
+$GLOBALS['__api'] = $answers;
+
 // ─── (2) order and cap ───
 $mk = static fn( $i ) => array( 'synced_at' => 1_700_000_000 + $i * 7 * DAY_IN_SECONDS, 'inspected' => 70, 'indexed' => 40 + $i, 'not_indexed' => 30 - $i, 'crawled_not_indexed' => 5, 'unknown' => 0, 'errors' => 0, 'median_crawl_age_days' => 8.0, 'crawl_times' => 70 );
 $hist = array();

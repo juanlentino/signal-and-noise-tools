@@ -94,15 +94,17 @@ function wp_remote_retrieve_response_code( $resp ) { return is_array( $resp ) ? 
 // wp_remote_retrieve_headers() returning the response's header bag.
 function wp_remote_retrieve_headers( $resp ) { return is_array( $resp ) ? ( $resp['response']['headers'] ?? array() ) : array(); }
 function get_transient( $k ) { return $GLOBALS['__ext']['transient'][ $k ] ?? false; }
-function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['__ext']['transient'][ $k ] = $v; return true; }
+function set_transient( $k, $v, $ttl = 0 ) { $GLOBALS['__ext']['transient'][ $k ] = $v; $GLOBALS['__ext']['ttl'][ $k ] = $ttl; return true; }
+function __( $s, $d = '' ) { return $s; }
 function sn_health_pack_check( $label, $findings, $fix_hint = '', $skipped = null ) {
 	return array( 'count' => count( $findings ), 'findings' => $findings, 'label' => $label, 'fix_hint' => $fix_hint, 'skipped' => ( is_string( $skipped ) && '' !== $skipped ) ? $skipped : null );
 }
 
 // $wpdb stub
 $GLOBALS['wpdb'] = new class {
-	public $posts = 'wp_posts';
-	public function get_results( $sql, $output = null ) { return $GLOBALS['__ext']['rows']; }
+	public $posts      = 'wp_posts';
+	public $last_error = '';
+	public function get_results( $sql, $output = null ) { return $GLOBALS['__ext']['rows']; } // null in 'rows': the query failed.
 };
 
 require_once __DIR__ . '/lib/wp-html-api.php'; // core's real HTML API: the code under test reads markup through it.
@@ -405,6 +407,55 @@ $GLOBALS['__ext']['rows'] = array(
 $res = sn_health_check_external_links();
 ok( 1 === $res['count'], 'a genuinely unreachable citation (HEAD+GET both fail) is STILL flagged — real rot is not hidden' );
 ok( strpos( $res['findings'][0]['note'], 'Unreachable' ) !== false && strpos( $res['findings'][0]['note'], 'HTTP 0' ) === false, 'the note reads "Unreachable (<reason>)", not the opaque "HTTP 0 on probe"' );
+
+// ─── 4. A list longer than one scan's allowance is walked to the end, and a scan
+// that left links out says how many. ───
+
+/** The next day's scan: the answers kept for a day or less are gone. */
+function ext_next_day() {
+	foreach ( (array) ( $GLOBALS['__ext']['ttl'] ?? array() ) as $k => $ttl ) {
+		if ( $ttl <= DAY_IN_SECONDS ) { unset( $GLOBALS['__ext']['transient'][ $k ] ); }
+	}
+	$GLOBALS['__ext']['head_args'] = array();
+	return sn_health_check_external_links();
+}
+/** One post citing $n links on their own hosts; $http answers for some of them. */
+function ext_list( $n, array $http ) {
+	$html = '';
+	for ( $i = 1; $i <= $n; $i++ ) {
+		$GLOBALS['__resolve'][ "walk$i.example" ] = '93.184.216.34';
+		$html .= '<a href="https://walk' . $i . '.example/x">a</a> ';
+	}
+	$GLOBALS['__ext'] = array_merge( $GLOBALS['__ext'], array( 'transient' => array(), 'ttl' => array(), 'http' => $http, 'http_get' => $http ) );
+	$GLOBALS['__ext']['rows'] = array( array( 'ID' => 60, 'post_title' => 'Walk', 'post_content' => $html ) );
+}
+
+ext_list( 8, array( 'https://walk8.example/x' => array( 'code' => 404 ) ) );
+$day1 = ext_next_day();
+ok( '5 of 8 links not reached in this scan' === $day1['skipped'], 'the first scan says it left 5 of 8 links out' );
+$day2 = ext_next_day();
+ok( '2 of 8 links not reached in this scan' === $day2['skipped'], 'the next day it goes on with links it has no answer for' );
+$day3 = ext_next_day();
+ok( null === $day3['skipped'], 'on the third day every link has an answer, so nothing is left out' );
+ok( 1 === $day3['count'] && false !== strpos( $day3['findings'][0]['subject_url'], 'walk8.example' ), 'the dead link at the end of the list is found' );
+
+// Links that never answer are asked again on every scan. They cannot use up the
+// allowance for good: the other links still get their turn.
+ext_list( 8, array( 'https://walk1.example/x' => 'ERR', 'https://walk2.example/x' => 'ERR', 'https://walk3.example/x' => 'ERR', 'https://walk8.example/x' => array( 'code' => 404 ) ) );
+for ( $i = 0; $i < 60; $i++ ) { ext_next_day(); }
+ok( 5 === count( $GLOBALS['__ext']['transient'] ), 'the 5 links behind 3 unreachable ones are all reached' );
+
+// A scan that could not read its list is not a clean scan.
+$GLOBALS['__ext']['rows'] = null;
+$res = sn_health_check_external_links();
+ok( 0 === $res['count'] && 'post query failed' === $res['skipped'], 'a failed post query reads as could not run' );
+// What the database class really gives back for one: an empty list, and its error.
+$GLOBALS['__ext']['rows']   = array();
+$GLOBALS['wpdb']->last_error = 'Lost connection to MySQL server during query';
+$res = sn_health_check_external_links();
+ok( 0 === $res['count'] && 'post query failed' === $res['skipped'], 'an empty list that came with a database error reads as could not run too' );
+$GLOBALS['wpdb']->last_error = '';
+ok( null === sn_health_check_external_links()['skipped'], 'an empty list with no error is a scan that ran and found nothing' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

@@ -100,7 +100,7 @@ echo "sn_site_facts (consolidated) — plugin v10.26.0\n\n";
 
 // ─── Fact map: external + additive internal facts; retired source absent ───
 $map = snt_sn_site_facts_map();
-ok( 15 === count( $map ), 'the fact map has exactly 15 entries (editorial_conventions by v14.7.0, the fact to call before composing markup; configuration_drift added by R6a; pattern_content by v13.3.0)' );
+ok( 16 === count( $map ), 'the fact map has exactly 16 entries (language_pairs 2026-12-29; editorial_conventions by v14.7.0, the fact to call before composing markup; configuration_drift added by R6a; pattern_content by v13.3.0)' );
 ok( ! in_array( 'signal-and-noise/get-design-system-summary', $map, true ), 'the retired ability is not a source for any fact' );
 $expected_map = array(
 	'theme_version'      => 'signal-and-noise/get-theme-version',
@@ -118,6 +118,7 @@ $expected_map = array(
 	'tool_telemetry'     => 'internal:tool-telemetry-summary',
 	'configuration_drift' => 'internal:configuration-drift-status',
 	'pattern_content'    => 'internal:pattern-content',
+	'language_pairs'     => 'internal:language-pairs',
 );
 ok( $expected_map === $map, 'the fact->source-slug map matches the verified live registrations exactly' );
 ok( array( 'reading_time', 'seo_route_meta', 'active_template' ) === snt_sn_site_facts_slug_required(), 'R1 fix: reading_time + seo_route_meta + active_template all require slug (active_template\'s source ability has no no-args default path — see the file docblock)' );
@@ -239,7 +240,7 @@ ok( 'snt_ability_perm_manage_options' === ( $a['permission_callback'] ?? '' ), '
 ok( true === ( $a['meta']['annotations']['readonly'] ?? false ) && false === ( $a['meta']['annotations']['destructive'] ?? true ) && true === ( $a['meta']['annotations']['idempotent'] ?? false ), 'sn-site-facts is annotated readonly + non-destructive + idempotent' );
 ok( array( 'facts' ) === ( $a['input_schema']['required'] ?? array() ), 'sn-site-facts requires facts' );
 ok( 'object' === ( $a['input_schema']['type'] ?? '' ), 'sn-site-facts input type is plain object (required field present, no bodyless-GET union)' );
-ok( 15 === count( $a['input_schema']['properties']['facts']['items']['enum'] ?? array() ), 'the advertised facts[] enum lists exactly 15 values' );
+ok( 16 === count( $a['input_schema']['properties']['facts']['items']['enum'] ?? array() ), 'the advertised facts[] enum lists exactly 16 values' );
 
 /* ════════════════════════════════════════════════════════════════════════
  * scan_telemetry (v10.61.0) — plugin-internal fact, the active_template

@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SN_POST_SETTINGS_POST_TYPES = array( 'post', 'page' );
+const SN_POST_SETTINGS_POST_TYPES = array( 'post', 'page', 'sn_note_es' );
 
 /**
  * Register the meta keys.

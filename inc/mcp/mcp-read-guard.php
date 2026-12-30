@@ -14,7 +14,8 @@
  *   - This file NEVER calls into mcp-rw-guard.php, and vice versa — the two
  *     doors' guards stay isolated, per the read/write split.
  * What changed is the read route's permission_callback: now the layered
- * sn_mcp_read_permission() (the frozen floor first, then the kill switch);
+ * sn_mcp_read_permission() (the frozen floor first, then the kill switch, then
+ * the Application Passwords selected for the door, mcp-read-binding.php);
  * the pinned contract in tests/mcp-endpoint.php was amended the same day.
  *
  * Same decision semantics as the rw switch, same reasoning:
@@ -32,6 +33,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/mcp-read-binding.php'; // Which Application Passwords the door accepts.
 
 const SN_MCP_READ_ENABLED_OPTION = 'sn_mcp_read_enabled';
 
@@ -524,5 +527,5 @@ function sn_mcp_read_permission() {
 			array( 'status' => 403 )
 		);
 	}
-	return true;
+	return sn_mcp_read_credential_error() ?? true;
 }

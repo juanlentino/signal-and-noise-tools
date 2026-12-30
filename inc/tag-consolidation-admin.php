@@ -238,6 +238,10 @@ function sn_admin_tag_render_fit_section() {
 	$rows   = null === $data ? array() : sn_jev_tags_rows( $data );
 	/* translators: %s: how long ago ("2 hours"). */
 	$ago = null === $data ? '' : sprintf( __( '%s ago', 'signal-and-noise-tools' ), human_time_diff( (int) $data['synced_at'], time() ) );
+	$unread = sn_jev_tags_unread_words( $data );
+	if ( '' !== $unread ) {
+		echo '<p>' . esc_html( $unread ) . '</p>';
+	}
 	if ( null === $data ) {
 		echo '<p>' . esc_html( sn_tag_fit_about() ) . '</p>';
 	} elseif ( array() === $rows ) {

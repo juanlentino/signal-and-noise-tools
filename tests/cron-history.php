@@ -305,6 +305,40 @@ $expected_sig = md5( serialize( array( 'post-id-42', 'some-arg' ) ) );
 $empty_sig    = md5( serialize( array() ) );
 ch_assert_eq( $expected_sig, $rows[0]['args_signature'] ?? null, 'args_signature reflects the REAL args the hook fired with' );
 ok_ne( $empty_sig, $rows[0]['args_signature'] ?? null, 'args_signature is NOT the always-empty-args hash (#1228)' );
+// ─── Test 11b: a job that says it failed leaves a failed row with its reasons ──
+echo "\nTest 11b: a job that reports a failure is a failed row, and only that job\n";
+$report = static function ( $why ) { if ( function_exists( 'snt_cron_report_failure' ) ) { snt_cron_report_failure( $why ); } };
+$report( 'left over from a page view' );
+$GLOBALS['__test_current_action'] = 'sn_refused_hook';
+snt_cron_history_pre_cb();
+$report( 'HTTP 503' );
+$report( ' HTTP 503 ' );
+$report( '' );
+$report( 'the list was not read' );
+snt_cron_history_post_cb();
+$row = snt_cron_history_for_hook( 'sn_refused_hook', 1 )[0] ?? array();
+ch_assert_eq( false, $row['success'] ?? null, 'the row is failed' );
+ch_assert_eq( 'HTTP 503; the list was not read', $row['error_message'] ?? null, 'with every reason once, and none from before the run' );
+$GLOBALS['__test_current_action'] = 'sn_next_hook';
+snt_cron_history_pre_cb();
+snt_cron_history_post_cb();
+$row = snt_cron_history_for_hook( 'sn_next_hook', 1 )[0] ?? array();
+ch_assert_true( true === ( $row['success'] ?? null ) && null === $row['error_message'], 'the next job in the same request is not blamed for it' );
+$GLOBALS['__test_current_action'] = 'sn_long_hook';
+snt_cron_history_pre_cb();
+for ( $i = 0; $i < 40; $i++ ) { $report( $i . str_repeat( 'x', 900 ) ); }
+snt_cron_history_post_cb();
+$row = snt_cron_history_for_hook( 'sn_long_hook', 1 )[0] ?? array();
+ch_assert_true( false === ( $row['success'] ?? null ) && strlen( (string) $row['error_message'] ) <= 4096 && 0 === strpos( (string) $row['error_message'], '0xxx' ), 'a job that reports without end stays within the column' );
+
+echo "\nTest 11c: whether a job's last run failed\n";
+$last = static fn( $rows ) => function_exists( 'snt_cron_last_run_failed' ) ? snt_cron_last_run_failed( $rows ) : 'missing';
+$run  = static fn( $ok, $ts, $ms = 1000 ) => array( 'success' => $ok, 'fired_at_ts' => $ts, 'elapsed_ms' => $ms );
+ch_assert_eq( null, $last( array() ), 'no recorded run: nothing to say' );
+ch_assert_eq( true, $last( array( $run( false, 500 ), $run( true, 100 ) ) ), 'the last run failed' );
+ch_assert_eq( false, $last( array( $run( true, 500 ), $run( false, 100 ) ) ), 'a clean run after a failed one: over' );
+ch_assert_eq( true, $last( array( $run( true, 500, 2000 ), $run( false, 498 ) ) ), 'WordPress could not reschedule it in the same request as this clean run: still failed' );
+
 // ─── Test 12: a run that dies leaves a failed row, not nothing ──
 echo "\nTest 12: a hook that starts and never finishes is recorded as died mid-run\n";
 $GLOBALS['__test_current_action'] = 'sn_dies_hook';

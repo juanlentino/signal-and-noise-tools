@@ -11,7 +11,9 @@
  * own content (a published post or page, a tag archive, the home page or a
  * known archive route); everything else collapses into "(unmatched)". A
  * referrer is returned only as a strict lowercase hostname or one of the three
- * sentinels the analytics worker writes; everything else is "(invalid)".
+ * sentinels the analytics worker writes; everything else is "(invalid)". The
+ * local door also names "(other)", the rest of a stored day with many sources
+ * (inc/rollup-cap.php); the remote twin answers it as "(invalid)".
  * Removing either rule lets a visitor write into the reader. Do not simplify.
  *
  * THE ONE EXCEPTION (owner, 2026-10-29): on the local door only, path
@@ -45,7 +47,7 @@ const SNT_AROWS_SENTINELS  = array( '(direct)', '(internal)', '(unknown)' ); // 
  * A query, refused or normalized. PURE.
  *
  * @param mixed $input           The ability input.
- * @param bool  $allow_unmatched The "(unmatched)" breakdown: only the local door passes true; every other caller, the remote twin's included, is refused (fails closed).
+ * @param bool  $allow_unmatched The "(unmatched)" breakdown, and "(other)" as a referrer: only the local door passes true; every other caller, the remote twin's included, is refused (fails closed).
  * @return array|WP_Error {dims:string[], range:int|string, class:string, path:?string, referrer:?string, sort:string, limit:int, unmatched:bool}
  */
 function snt_arows_validate( $input, $allow_unmatched = false ) {
@@ -120,7 +122,7 @@ function snt_arows_validate( $input, $allow_unmatched = false ) {
 	}
 	$referrer = null;
 	if ( isset( $in['referrer'] ) ) {
-		$referrer = snt_arows_host( $in['referrer'] );
+		$referrer = $allow_unmatched && '(other)' === $in['referrer'] ? '(other)' : snt_arows_host( $in['referrer'] );
 		if ( '(invalid)' === $referrer || $unmatched ) {
 			return $bad( 'referrer must be a hostname, and not with the "(unmatched)" breakdown.' );
 		}
@@ -201,7 +203,7 @@ function snt_arows_clean( $dim, $value, array $real ) {
  * 2026-10-23): a value seen once is named; the public /stats page keeps its own.
  *
  * @param array<int,array<string,mixed>> $rows  Stored rows.
- * @param array                          $q     From snt_arows_validate().
+ * @param array                          $q     From snt_arows_validate(); with `rest` set, a referrer "(other)" keeps its name.
  * @param array<string,bool>             $real  Canonical paths that are site content.
  * @return array{rows:array,row_count:int,truncated:bool}
  */
@@ -210,7 +212,7 @@ function snt_arows_shape( array $rows, array $q, array $real ) {
 	foreach ( $rows as $r ) {
 		$keys = array();
 		foreach ( $q['dims'] as $d ) {
-			$keys[ $d ] = snt_arows_clean( $d, $r[ $d ] ?? '', $real );
+			$keys[ $d ] = 'referrer' === $d && ! empty( $q['rest'] ) && '(other)' === ( $r[ $d ] ?? '' ) ? '(other)' : snt_arows_clean( $d, $r[ $d ] ?? '', $real );
 		}
 		$id = implode( "\n", $keys );
 		$m  = $keyed[ $id ] ?? array( 'keys' => $keys, 'views' => 0, 'visits' => 0, 'pv' => null, 'ts' => null, 'te' => null, 'se' => null, 'ss' => null );

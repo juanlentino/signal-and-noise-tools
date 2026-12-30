@@ -19,7 +19,7 @@ function wp_remote_retrieve_header( $response, $name ) { return $response['heade
 function sanitize_key( $k ) { return preg_replace( '/[^a-z0-9_]/', '_', strtolower( (string) $k ) ); }
 $GLOBALS['__st'] = array();
 function get_site_transient( $k ) { return $GLOBALS['__st'][ $k ] ?? false; }
-function set_site_transient( $k, $v, $t = 0 ) { $GLOBALS['__st'][ $k ] = $v; return true; }
+function set_site_transient( $k, $v, $t = 0 ) { $GLOBALS['__st'][ $k ] = $v; $GLOBALS['__ttl'][ $k ] = $t; return true; }
 function get_option( $k, $d = false ) { return 'admin_email' === $k ? 'owner@example.com' : $d; }
 function is_email( $e ) { return false !== strpos( (string) $e, '@' ); }
 function human_time_diff( $a, $b = 0 ) { return '40 minutes'; }
@@ -29,7 +29,7 @@ require __DIR__ . '/lib/mail-capture-stub.php';
 $GLOBALS['__mail'] = array();
 function wp_mail( $to, $subject, $body, $headers = '' ) {
 	$GLOBALS['__mail'][] = array( 'to' => $to, 'subject' => $subject, 'body' => $body, 'headers' => $headers, 'alt' => snt_test_mail_alt() );
-	return true;
+	return $GLOBALS['__mail_ok'] ?? true;
 }
 require __DIR__ . '/../inc/api-rate-monitor.php';
 
@@ -50,6 +50,13 @@ ok( false !== strpos( $m['alt'], "\n\nThe API limits are on the Signal & Noise d
 ok( array() === snt_test_mail_hooks(), 'the plain-text hook is removed, so it cannot leak into another email' );
 snt_rate_limit_maybe_warn( 'api.github.com', array( 'label' => 'GitHub API', 'remaining' => 1, 'limit' => 60, 'reset_at' => time() + 2400 ) );
 ok( 1 === count( $GLOBALS['__mail'] ), 'the once-a-day throttle still holds' );
+$lock = SNT_RATE_WARN_LOCK_PREFIX . sanitize_key( 'api.github.com' );
+ok( DAY_IN_SECONDS === $GLOBALS['__ttl'][ $lock ], 'a warning that left is not repeated for a day' );
+$GLOBALS['__st']      = array();
+$GLOBALS['__mail_ok'] = false;
+snt_rate_limit_maybe_warn( 'api.github.com', array( 'label' => 'GitHub API', 'remaining' => 1, 'limit' => 60, 'reset_at' => time() + 2400 ) );
+ok( isset( $GLOBALS['__st'][ $lock ] ) && 3600 === $GLOBALS['__ttl'][ $lock ], 'a warning the mail server refused is tried again after an hour, not on the next call and not a day later' );
+$GLOBALS['__mail_ok'] = true;
 
 echo "\nTest: the http_response filter\n";
 $GLOBALS['__st'] = array();

@@ -44,7 +44,7 @@ The connector does not register as an `ai_provider` yet: on save, Core checks ea
 
 ## What is deliberately not built
 
-- No model rewrites a note. Suggestions land in a field the author sees; the click is the author's.
+- No model rewrites a note. Suggestions land in a field the author sees; the click is the author's. The notes in Spanish are the one place where a model's text is published as it is, and the page says so: a separate, unsigned translation beside an English note that stays untouched. The author starts it; every tag and address is checked against the original, one reading checks the Spanish alone and another compares the two, and search engines are told about a translation once the author has read it.
 - This plugin makes no model call while a page is served to a reader, in a public endpoint, or in a comment form.
 - No second key path. Each provider's key has one holder; the plugin's own TypeSafe row was removed in 16.5.2 the day the connector existed.
 - No third-party agent skills in the repos (ADR-0001). The TypeSafe API as a service is fine; a skill file that tells an agent how to work here is not.

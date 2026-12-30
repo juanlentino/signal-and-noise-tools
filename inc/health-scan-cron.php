@@ -75,6 +75,9 @@ function sn_health_cron_next_slot( $now = null ) {
  */
 function sn_health_cron_run() {
 	sn_health_run_scan();
+	if ( function_exists( 'snt_cron_take_failures' ) ) {
+		snt_cron_take_failures(); // the scan names each check that could not run: the job that ran it did not fail.
+	}
 }
 
 add_action( SN_HEALTH_CRON_HOOK, 'sn_health_cron_run' );

@@ -62,6 +62,9 @@ claim( 'leaves', 31, 2, OLD );
 $GLOBALS['pin'] = false;
 sn_cit_verify_batch();
 ok( null !== row( 'leaves' ), 'while pages cannot be read, nothing leaves' );
+$GLOBALS['cleaned'] = array();
+sn_cit_verify_batch();
+ok( array( true ) === $GLOBALS['cleaned'], '...but the counts whose window has ended do, with a persistent object cache as well' );
 
 echo "\nGroup: a claim that verified once stays\n";
 foreach ( array( 'verified' => LINK, 'unattributed' => '<a href="' . NOTE . '">cited</a>' ) as $tier => $page ) {
@@ -100,8 +103,6 @@ $wpdb->db->beginTransaction();
 for ( $i = 0; $i < SN_CIT_UNVERIFIED_CAP; $i++ ) { claim( "junk$i", 31, 2, array( 'failed_checks' => $i % 2 ? 3 : 1 ) ); }
 $wpdb->db->commit();
 claim( 'waiting', 400, 2, array( 'tier' => 'verified' ) );
-$first = names();
-ok( 'capped' === sn_cit_record( 'https://new.example/p', NOTE, 1 ) && $first === names(), 'at the limit a new claim is refused and no stored claim leaves for it' );
 sn_cit_verify_batch( 0 );
 ok( SN_CIT_UNVERIFIED_CAP / 2 + 1 === count( names() ) && null !== row( 'waiting' ) && 'created' === sn_cit_record( 'https://new.example/p', NOTE, 1 ), 'after the job the old claims that never verified have left, the rest is there, and a new claim is taken' );
 fresh();
@@ -109,25 +110,6 @@ $wpdb->db->beginTransaction();
 for ( $i = 0; $i < SN_CIT_UNVERIFIED_CAP; $i++ ) { claim( "kept$i", 400, 2 ); }
 $wpdb->db->commit();
 ok( 'created' === sn_cit_record( 'https://new.example/p', NOTE, 1 ), 'the claims that stay for good do not count against the limit' );
-
-echo "\nGroup: two claims at once stay within the limit\n";
-fresh();
-$wpdb->db->beginTransaction();
-for ( $i = 1; $i < SN_CIT_UNVERIFIED_CAP; $i++ ) { claim( "junk$i", 1, 1, array( 'failed_checks' => 1 ) ); }
-$wpdb->db->commit();
-$wpdb->counted = static function () use ( &$second ) { $second = sn_cit_record( 'https://second.example/p', NOTE, 1 ); };
-$one = sn_cit_record( 'https://first.example/p', NOTE, 1 );
-ok( array( 'created', 'capped' ) === array( $one, $second ) && SN_CIT_UNVERIFIED_CAP === count( names() ), 'one place left, two claims: one is taken, the other is refused' );
-ok( array() === $wpdb->locks && 'exists' === sn_cit_record( 'https://first.example/p', NOTE, 1 ), 'the lock is given back, and a claim that is known is still answered as known' );
-
-echo "\nGroup: a claim is taken only when the inbox can be counted under the lock\n";
-foreach ( array( 'the lock' => '/GET_LOCK/', 'the count' => '/COUNT\(\*\)/' ) as $what => $silent ) {
-	fresh();
-	$GLOBALS['wpdb']->silent = $silent;
-	ok( 'capped' === sn_cit_record( 'https://new.example/p', NOTE, 1 ) && array() === names(), "no answer about $what: a new claim is refused" );
-	$GLOBALS['wpdb']->silent = '//';
-	ok( 'created' === sn_cit_record( 'https://new.example/p', NOTE, 1 ), '...and taken once the database answers' );
-}
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

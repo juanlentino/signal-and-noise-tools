@@ -12,7 +12,8 @@
  * records a fatal or an unfinished tick as partial. A run whose last_tick is
  * older than the stale window reads "stalled" and can be resumed from the
  * cursor. Strict mode (sn_analytics_strict) still stops a unit at the first
- * failed or truncated AE result before it writes; the cursor does not move.
+ * failed or truncated AE result before it writes, and at rows that were not
+ * stored; the cursor does not move.
  * Every unit's write replaces its own days (19.4.2), so re-running is safe.
  *
  * @package SignalNoiseTools

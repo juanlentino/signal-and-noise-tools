@@ -159,6 +159,14 @@ if ( null !== $contact_funnel ) {
 	ok( 1 === $last['reached'], 'services -> contact -> contact-music completes the contact funnel end-to-end' );
 }
 
+echo "\nGroup: a note in Spanish is a note\n";
+$post_funnel = $defs[0]['steps'];
+$es_visit    = array( vs_events( array( ev( 'G', 0, 'pv', '/' ), ev( 'G', 5, 'pv', '/notas/una-nota' ), ev( 'G', 9, 'ce', '/notas/una-nota', 'subscribe' ) ) ) );
+ok( array( 1, 1, 1 ) === array_column( sn_funnel_report( $es_visit, $post_funnel ), 'reached' ), 'home, a note in Spanish, subscribe: the post funnel is complete' );
+$step = static fn( $value, $prefix, $path ) => sn_funnel_step_matches( array( 'match' => 'path', 'value' => $value, 'prefix' => $prefix ), array( 'ev' => 'pv', 'path' => $path, 'ce' => '' ) );
+ok( $step( '/notes', false, '/notas' ) && $step( '/notas', false, '/notas' ), 'the list in Spanish counts as the notes list, and a step can still name it' );
+ok( ! $step( '/notas/', true, '/notes/x' ) && ! $step( '/notes', true, '/notastic' ) && ! $step( '/about', false, '/notas' ), 'a step on the Spanish address keeps to it, and no other path is read as a note' );
+
 echo "\nGroup: sn_goal_attribution (v9.1.0)\n";
 // Credit each converting visit to its entry page — "where did the visitors who
 // actually contacted first land?" Computed from the same within-day summaries.

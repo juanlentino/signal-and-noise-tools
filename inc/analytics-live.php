@@ -13,10 +13,12 @@
  *
  * Either one schedules a refresh when the pair is older than 30 s, through
  * the same throttle the admin warmer uses, so at most one refresh is queued
- * however many readers poll. Only the authenticated admin read may also run
- * it now with spawn_cron(); the public route never spawns a loopback request
- * (2026-10-16 audit), so anonymous polling cannot drive origin work. Cookieless as the beacon is: the counts are the
- * daily visitor hashes the edge already keeps; nothing new is collected.
+ * however many readers poll. The refresh a public read asks for is due four
+ * minutes after the last one a public read asked for. Only the authenticated
+ * admin read asks for one now and runs it with spawn_cron(); the public route
+ * never spawns a loopback request (2026-10-16 audit). Cookieless as the beacon
+ * is: the counts are the daily visitor hashes the edge already keeps; nothing
+ * new is collected.
  *
  * Null and 0 stay apart: a cold cache answers null ("not measured"), a
  * warmed quiet site answers 0.
@@ -120,7 +122,7 @@ function sn_analytics_live_can_read() {
  * @return void
  */
 function sn_analytics_live_touch( $may_spawn = false ) {
-	$due = sn_analytics_realtime_schedule_if_stale();
+	$due = sn_analytics_realtime_schedule_if_stale( $may_spawn ? 0 : SN_ANALYTICS_REALTIME_PUBLIC_GAP );
 	if ( ! $due && sn_analytics_realtime_age() > SN_ANALYTICS_REALTIME_TTL ) {
 		// A stale cache with a refresh already queued and overdue: the run
 		// spawned for it died (a plugin update's maintenance mode does that).

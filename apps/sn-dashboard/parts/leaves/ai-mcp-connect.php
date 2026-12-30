@@ -57,7 +57,7 @@ function mcp_connect_tiles_html( array $state, array $cards ) {
 	$tile  = static fn( array $card, $label, $caption ) => \snt_kit_stat( (string) ( $card['value'] ?? '' ), $label, $caption, (string) ( $card['pill']['kind'] ?? '' ) );
 	return \snt_kit_grid(
 		array(
-			$tile( $read, __( 'Read door', 'signal-and-noise-tools' ), __( 'read-only, behind an Application Password', 'signal-and-noise-tools' ) ),
+			$tile( $read, __( 'Read door', 'signal-and-noise-tools' ), 0 === ( $state['read_selected'] ?? null ) ? __( 'no Application Password selected: every one is refused', 'signal-and-noise-tools' ) : __( 'read-only, behind an Application Password', 'signal-and-noise-tools' ) ),
 			$tile( $write, __( 'Write door', 'signal-and-noise-tools' ), $tools( $state['rw_count'] ?? null ) ),
 			$tile( $remote, __( 'Remote door', 'signal-and-noise-tools' ), __( 'through the Cloudflare Worker', 'signal-and-noise-tools' ) ),
 			$tile( $adapter, __( 'Core MCP adapter', 'signal-and-noise-tools' ), '' !== $served ? $served : __( 'a separate WordPress plugin', 'signal-and-noise-tools' ) ),

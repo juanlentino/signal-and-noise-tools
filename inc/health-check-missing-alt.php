@@ -64,7 +64,7 @@ function sn_health_check_missing_alt() {
 		 LIMIT 500",
 		ARRAY_A
 	);
-	if ( ! is_array( $rows ) ) {
+	if ( ! is_array( $rows ) || '' !== (string) ( $wpdb->last_error ?? '' ) ) {
 		$failed[] = 'attachments without alt';
 	}
 	if ( is_array( $rows ) ) {
@@ -93,7 +93,7 @@ function sn_health_check_missing_alt() {
 		 LIMIT 500",
 		ARRAY_A
 	);
-	if ( ! is_array( $alt_rows ) ) {
+	if ( ! is_array( $alt_rows ) || '' !== (string) ( $wpdb->last_error ?? '' ) ) {
 		$failed[] = 'attachments with alt';
 	}
 	if ( is_array( $alt_rows ) ) {
@@ -129,7 +129,7 @@ function sn_health_check_missing_alt() {
 		 LIMIT 1000",
 		ARRAY_A
 	);
-	if ( ! is_array( $content_rows ) ) {
+	if ( ! is_array( $content_rows ) || '' !== (string) ( $wpdb->last_error ?? '' ) ) {
 		$failed[] = 'published bodies';
 	}
 	if ( is_array( $content_rows ) ) {

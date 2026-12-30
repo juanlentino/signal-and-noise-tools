@@ -26,6 +26,7 @@ if ( ! function_exists( 'get_bloginfo' ) ) { function get_bloginfo( $k = '' ) { 
 if ( ! function_exists( 'wp_specialchars_decode' ) ) { function wp_specialchars_decode( $s, $q = 0 ) { return $s; } }
 if ( ! function_exists( 'number_format_i18n' ) ) { function number_format_i18n( $n ) { return number_format( (float) $n ); } }
 if ( ! function_exists( 'human_time_diff' ) ) { function human_time_diff( $a, $b = 0 ) { return '1 hour'; } }
+if ( ! function_exists( 'wp_date' ) ) { function wp_date( $f, $ts = null ) { return gmdate( $f, null === $ts ? time() : (int) $ts ); } }
 if ( ! function_exists( 'is_email' ) ) { function is_email( $e ) { return false !== strpos( (string) $e, '@' ); } }
 
 // ── settings store ──
@@ -300,7 +301,6 @@ ok( false === strpos( $b2, 'unavailable (module not loaded)' ), 'compose: the lo
 
 // ── 2026-10-24: the last mail refusal, from core's wp_mail_failed ──
 echo "\nTest: mail outcome\n";
-if ( ! function_exists( 'wp_date' ) ) { function wp_date( $f, $ts = null ) { return gmdate( $f, null === $ts ? time() : (int) $ts ); } }
 $GLOBALS['__options']['sn_mail_outcome_v1'] = array( 'accepted' => 42, 'since' => time() - 30 * DAY_IN_SECONDS, 'last_failure' => array( 'at' => time() - 2 * DAY_IN_SECONDS, 'code' => 'wp_mail_failed', 'message' => 'SMTP Error: Could not authenticate.' ) );
 $dm = snt_security_digest_collect();
 ok( 'wp_mail_failed' === ( $dm['mail']['code'] ?? '' ) && 42 === ( $dm['mail']['accepted'] ?? -1 ), 'collect: a refusal inside the window is carried with the accepted count' );

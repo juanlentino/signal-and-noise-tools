@@ -16,6 +16,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
+ * The passwords that left a door, by name, with the way to the profile screen
+ * (sn_admin_mcp_retired_text(), the classic twin's own words), or ''.
+ *
+ * @param string $door read or rw.
+ * @return string
+ */
+function mcp_connect_retired_html( $door ) {
+	$text = \sn_admin_mcp_retired_text( $door );
+	return '' === $text ? '' : '<p class="snt-prose">' . \snt_kit_esc( $text ) . ' ' . \snt_kit_door( __( 'Your profile', 'signal-and-noise-tools' ), get_edit_profile_url() . '#application-passwords-section' ) . '</p>';
+}
+
+/**
  * The write-door credential-binding form, painted on Settings > AI since
  * 2026-11 (mcp_connect_controls_html(), ai-mcp-connect.php). Same states (off, unbound, bound, unresolvable), same "no
  * Application Passwords yet" fallback (a door to the profile screen, no form
@@ -50,7 +62,7 @@ function mcp_connect_rw_binding_html( $rw_state = '', $explain = '' ) {
 		$status = \snt_kit_notice( 'warn', \snt_kit_esc( __( 'A write-door credential is bound, but it no longer matches any of your own Application Passwords: it may have been revoked, or belongs to a different user. Bind a current one.', 'signal-and-noise-tools' ) ) );
 	}
 
-	$status = ( function_exists( __NAMESPACE__ . '\\switches_door_html' ) ? switches_door_html( 'rw' ) : '' ) . $status;
+	$status = ( function_exists( __NAMESPACE__ . '\\switches_door_html' ) ? switches_door_html( 'rw' ) : '' ) . $status . mcp_connect_retired_html( 'rw' );
 	if ( empty( $passwords ) ) {
 		$profile = get_edit_profile_url() . '#application-passwords-section';
 		return \snt_kit_section(
@@ -66,7 +78,7 @@ function mcp_connect_rw_binding_html( $rw_state = '', $explain = '' ) {
 		'sn_mcp_rw_uuid',
 		__( 'Application Password', 'signal-and-noise-tools' ),
 		null !== $bound_password ? $bound_uuid : '',
-		array( 'options' => $options, 'hint' => __( 'The same list as your profile’s Application Passwords: this only scopes one of them to the write door.', 'signal-and-noise-tools' ) )
+		array( 'options' => $options, 'hint' => __( 'The same list as your profile’s Application Passwords.', 'signal-and-noise-tools' ) . ' ' . \sn_admin_mcp_pick_note() )
 	);
 	// Live check on #2022: Unbind was a second form with an empty body under
 	// Save, a blank band, styled like Save. Now both buttons share one row:
@@ -84,7 +96,7 @@ function mcp_connect_rw_binding_html( $rw_state = '', $explain = '' ) {
 			'submit'  => __( 'Unbind', 'signal-and-noise-tools' ),
 			'class'   => 'snt-form--saves-inline',
 			'hidden'  => array( 'sn_mcp_rw_uuid' => '', 'sn_mcp_rw_unbind' => '1' ),
-			'confirm' => __( 'Unbind the write-door credential? Every write-door call is denied until you bind one again.', 'signal-and-noise-tools' ),
+			'confirm' => __( 'Unbind the write-door credential? Every write-door call is denied until you bind one again, and the REST API no longer accepts that Application Password.', 'signal-and-noise-tools' ),
 			'danger'  => true,
 		)
 	);
