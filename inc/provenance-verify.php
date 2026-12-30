@@ -448,8 +448,9 @@ node verify.mjs<?php echo '' !== $uid ? ' ' . esc_html( $uid ) : ' &lt;note_uid&
 		<a href="<?php echo esc_url( 'https://github.com/' . $owner . '/' . $repo ); ?>" rel="noopener"><?php esc_html_e( 'Git ledger', 'signal-and-noise-tools' ); ?></a>
 		<?php
 		$other = sn_prov_verify_language_link( $uid, $version, $kind );
-		if ( '' !== $other ) {
-			echo '<span aria-hidden="true">&middot;</span>' . $other; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the function.
+		if ( $other ) {
+			// The class of the site's EN | ES switch: sn_lang_links_in_spanish() leaves its address as it is.
+			printf( '<span aria-hidden="true">&middot;</span><a class="sn-lang-switch__seg" href="%1$s" hreflang="%2$s" lang="%2$s">%3$s</a>', esc_url( $other[0] ), esc_attr( $other[1] ), esc_html( $other[2] ) );
 		}
 		?>
 	</footer>

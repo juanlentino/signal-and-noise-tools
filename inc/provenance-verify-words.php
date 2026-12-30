@@ -29,22 +29,20 @@ function sn_prov_verify_words_tag() {
 }
 
 /**
- * The link to this page in the other language, with the note being checked. ''
- * while there is only one, or the theme cannot show the Spanish one. It has the
- * class of the site's EN | ES switch, so sn_lang_links_in_spanish() leaves its
- * address as it is.
+ * The link to this page in the other language, with the note being checked. []
+ * while there is only one, or the theme cannot show the Spanish one.
  *
  * @param string $uid     Checked note id, or ''.
  * @param int    $version Checked version, or 0.
  * @param string $kind    'note' or 'page'.
- * @return string
+ * @return string[] Address, language and name, or [].
  */
 function sn_prov_verify_language_link( $uid, $version, $kind ) {
 	$pair = function_exists( 'sn_lang_pages_ready' ) && sn_lang_pages_ready() ? sn_lang_pair_urls() : array();
 	if ( empty( $pair['en'] ) || empty( $pair['es'] ) ) {
-		return '';
+		return array();
 	}
 	$note = '' === $uid ? array() : array_filter( array( 'note' => $uid, 'v' => $version, 'kind' => 'page' === $kind ? $kind : '' ) );
 	list( $url, $lang, $name ) = sn_es_drawing() ? array( $pair['en'], 'en', 'English' ) : array( $pair['es'], SN_LANG_ES_TAG, 'Español' );
-	return '<a class="sn-lang-switch__seg" href="' . esc_url( add_query_arg( $note, $url ) ) . '" hreflang="' . esc_attr( $lang ) . '" lang="' . esc_attr( $lang ) . '">' . esc_html( $name ) . '</a>';
+	return array( add_query_arg( $note, $url ), $lang, $name );
 }

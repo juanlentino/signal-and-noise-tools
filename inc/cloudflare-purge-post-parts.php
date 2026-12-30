@@ -236,11 +236,38 @@ function sn_cf_sitemap_urls( $post_type ) {
  */
 function sn_cf_purge_post_copies( $post_id, $post ) {
 	if ( sn_cf_tagged() ) {
+		$urls = array_merge( sn_cf_sitemap_urls( $post->post_type ), sn_cf_markdown_twin_urls( $post ) );
+		if ( isset( $GLOBALS['sn_cf_purge_held'] ) ) { // sn_cf_purge_together() sends them.
+			$GLOBALS['sn_cf_purge_held'] = array_merge( $GLOBALS['sn_cf_purge_held'], $urls );
+			return;
+		}
 		sn_cf_purge_tag();
-		sn_cf_purge_urls( array_merge( sn_cf_sitemap_urls( $post->post_type ), sn_cf_markdown_twin_urls( $post ) ) );
+		sn_cf_purge_urls( $urls );
 		return;
 	}
 	sn_cf_purge_urls( sn_cf_post_purge_urls( $post_id, $post ) );
+}
+
+/**
+ * Save several posts and clear the edge once, at the end: with a theme that
+ * tags its answers, one purge by tag reaches them all, so a purge for each
+ * would only make the request wait.
+ *
+ * @param callable $step Saves the posts.
+ * @return void
+ */
+function sn_cf_purge_together( callable $step ) {
+	$GLOBALS['sn_cf_purge_held'] = array();
+	try {
+		$step();
+	} finally {
+		$urls = $GLOBALS['sn_cf_purge_held'];
+		unset( $GLOBALS['sn_cf_purge_held'] );
+		if ( $urls ) {
+			sn_cf_purge_tag();
+			sn_cf_purge_urls( $urls );
+		}
+	}
 }
 
 // A published post deleted without the trash runs no save hook. After the

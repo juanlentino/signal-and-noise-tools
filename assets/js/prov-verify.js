@@ -718,6 +718,12 @@
 		};
 		kind = kind || config.kind;
 
+		// The link to the other language carries the note being checked.
+		var other = root.querySelector( '.sn-verify-foot .sn-lang-switch__seg' );
+		if ( other ) {
+			other.search = '?note=' + encodeURIComponent( uid ) + ( version ? '&v=' + encodeURIComponent( version ) : '' ) + ( 'page' === kind ? '&kind=page' : '' );
+		}
+
 		resetChecks();
 		// A retraction from a previous lookup must never carry over onto the
 		// next record; stale here would withdraw an innocent Note.

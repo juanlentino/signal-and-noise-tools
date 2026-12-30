@@ -85,7 +85,10 @@ function sn_note_es_search_fields( WP_Post $en ): array {
 function sn_note_es_no_place( WP_Post $en ): ?WP_Error {
 	$path = 'page' === $en->post_type ? (string) ( sn_lang_page_row( $en->ID )['path'] ?? '' ) : '';
 	$why  = '' === $path ? '' : sn_lang_address_refusal( $path, $en->ID );
-	return '' === $why ? null : new WP_Error( 'no parent page' === $why ? 'sn_note_es_parent' : 'sn_note_es_address', $why . ': /' . $path . '/' );
+	if ( 'no parent page' === $why ) {
+		return new WP_Error( 'sn_note_es_parent', $why . ': /' . dirname( $path ) . '/' );
+	}
+	return '' === $why ? null : new WP_Error( 'sn_note_es_address', $why . ': /' . $path . '/' );
 }
 
 /**
@@ -115,7 +118,8 @@ function sn_note_es_new_row( WP_Post $en, string $title ): array {
 
 /**
  * Once, on the first admin page with a theme that can show them: each Page to
- * translate goes to the queue. It runs only if the owner had started it.
+ * translate goes to the queue, which runs only if the owner had started it, and
+ * the notes translated so far get the marks of sn_note_es_remember().
  */
 function sn_note_es_queue_pages(): void {
 	$done = (array) get_option( SN_LANG_SEED_OPT, array() );
@@ -123,9 +127,13 @@ function sn_note_es_queue_pages(): void {
 		return;
 	}
 	update_option( SN_LANG_SEED_OPT, array( 'queued' => time() ) + $done, false );
-	foreach ( sn_note_es_pending( 'page' ) as $id ) {
-		sn_note_es_queue_note( $id );
+	foreach ( sn_note_es_map( array( 'publish', 'future', 'draft' ) ) as $en_id => $es_id ) {
+		sn_note_es_remember( $en_id, $es_id );
 	}
+	foreach ( sn_note_es_pending( 'page' ) as $id ) {
+		sn_note_es_give_place( $id );
+	}
+	sn_note_es_arm();
 }
 add_action( 'admin_init', 'sn_note_es_queue_pages', 20 ); // After the seed.
 

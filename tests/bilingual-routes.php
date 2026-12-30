@@ -19,6 +19,7 @@ function get_queried_object_id() { return (int) ( $GLOBALS['q']->ID ?? 0 ); }
 function is_404() { return $GLOBALS['is404']; }
 function is_feed() { return $GLOBALS['feed']; }
 function is_paged() { return $GLOBALS['paged']; }
+function is_home() { return false; }
 function is_tag() { return $GLOBALS['q'] instanceof WP_Term; }
 function is_singular( $t = '' ) { return $GLOBALS['q'] instanceof WP_Post && ( ! $t || in_array( $GLOBALS['q']->post_type, (array) $t, true ) ); }
 function get_bloginfo( $k ) { return 'name' === $k ? 'A site' : ''; }

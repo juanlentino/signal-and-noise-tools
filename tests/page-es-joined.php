@@ -131,4 +131,6 @@ foreach ( array( true, false ) as $ready ) { $w['pages'] = $ready; $_SERVER['REQ
 $w['pages'] = true;
 $mark = static fn( $path ) => static fn() => sn_public_stats_link_lang( $path );
 ok( array( '', ' lang="es"', ' hreflang="en" lang="en"', '' ) === array( $draw( $stats, '/stats/', $mark( '/now/' ) ), $draw( $stats, '/stats/', $mark( '/ahora/' ) ), $draw( sn_note_es_any( $stats ), '/estadisticas/', $mark( '/now/' ) ), $draw( sn_note_es_any( $stats ), '/estadisticas/', $mark( '/ahora/' ) ) ), 'Most read marks the title in the other language, on both pages' );
+$GLOBALS['by_path'] = 0; new_request();
+ok( ! sn_note_es_ids( 'queued' ) && ! sn_note_es_due() && 0 === $GLOBALS['by_path'], 'with nothing queued, asking whether there is work looks no Page up' );
 done();

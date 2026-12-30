@@ -61,8 +61,8 @@ function sn_note_es_look_again( int $en_id ): int {
  * @return int[]
  */
 function sn_note_es_ids( string $state ): array {
-	$pages = sn_lang_pages_ready() ? array_flip( sn_note_es_pages() ) : array();
-	$posts = array_filter( get_posts( array( 'post_type' => $pages ? array( 'post', 'page' ) : 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true, 'meta_key' => SN_NOTE_ES_STATE, 'meta_value' => $state ) ), 'sn_note_es_translatable' ); // phpcs:ignore WordPress.DB.SlowDBQuery -- admin and cron only, about a hundred notes.
+	$posts = array_filter( get_posts( array( 'post_type' => sn_lang_pages_ready() ? array( 'post', 'page' ) : 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true, 'meta_key' => SN_NOTE_ES_STATE, 'meta_value' => $state ) ), 'sn_note_es_translatable' ); // phpcs:ignore WordPress.DB.SlowDBQuery -- admin and cron only, about a hundred notes.
+	$pages = in_array( 'page', array_column( $posts, 'post_type' ), true ) ? array_flip( sn_note_es_pages() ) : array(); // Looked up one by one, so only for a Page to place.
 	$place = static function ( $p ) use ( $pages ) {
 		if ( isset( $pages[ $p->ID ] ) ) {
 			return array( sn_note_es_state( $p->ID )['tries'], 2, $pages[ $p->ID ] );

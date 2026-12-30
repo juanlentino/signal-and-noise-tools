@@ -26,11 +26,6 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function sn_lang_pages(): array {
 	$rows = array(
-		'provenance'                      => array( 'procedencia', 'Procedencia' ),
-		'provenance/over-detection'       => array( 'procedencia/over-detection', '=' ),
-		'provenance/as-substrate'         => array( 'procedencia/as-substrate', '=' ),
-		'provenance/without-institutions' => array( 'procedencia/without-institutions', '=' ),
-		'provenance/objections'           => array( 'procedencia/objeciones', 'Objeciones' ),
 		'notes/start-here'                => array( 'notas/empeza-aca', 'Empezá acá' ),
 		'accessibility'                   => array( 'accesibilidad', 'Accesibilidad' ),
 		'privacy-policy'                  => array( 'privacidad', 'Política de privacidad' ),
@@ -52,6 +47,8 @@ function sn_lang_pages(): array {
 		'maturity/ml-maturity'            => array( 'madurez/aprendizaje-automatico', 'Aprendizaje automático', 'Cómo calcula este sitio qué notas se parecen, y qué decide una persona.' ),
 		'maturity/roadmap'                => array( 'madurez/hoja-de-ruta', 'Hoja de ruta', 'Qué está hecho, qué está planificado y qué se está pensando en cada sistema de este sitio.' ),
 	);
+	/** Rows to add or take out, in the shape above. A page whose Spanish address is not decided has none: it stays in English. */
+	$rows = (array) apply_filters( 'sn_lang_pages', $rows );
 	return array_map(
 		static fn( $row ) => array(
 			'path'        => $row[0],

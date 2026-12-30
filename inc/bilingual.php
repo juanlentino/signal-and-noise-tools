@@ -184,7 +184,8 @@ function sn_lang_pair_urls() {
 	if ( $route ) {
 		return $route;
 	}
-	if ( ! is_singular( array( 'page', 'post', SN_NOTE_ES_TYPE ) ) ) {
+	// The page of the posts (/notes/) is a list to WordPress, not a singular page.
+	if ( ! is_singular( array( 'page', 'post', SN_NOTE_ES_TYPE ) ) && ! ( is_home() && ! is_front_page() ) ) {
 		return array();
 	}
 	$id = (int) get_queried_object_id();

@@ -47,7 +47,15 @@ function sn_note_es_queue_set( array $change ): void {
 
 /** Is there work, and may it run? The event exists exactly then. A Page that is held is no work. */
 function sn_note_es_due(): bool {
-	return 'on' === sn_note_es_queue()['state'] && ( array_filter( sn_note_es_ids( 'queued' ), static fn( $id ) => ! sn_note_es_is_held( $id ) ) || sn_note_es_ids( 'working' ) || sn_text_es_left() );
+	if ( 'on' !== sn_note_es_queue()['state'] ) {
+		return false;
+	}
+	foreach ( sn_note_es_ids( 'queued' ) as $id ) {
+		if ( ! sn_note_es_is_held( $id ) ) {
+			return true;
+		}
+	}
+	return sn_note_es_ids( 'working' ) || sn_text_es_left();
 }
 
 /** Keep the event equal to that. */

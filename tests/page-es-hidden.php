@@ -22,6 +22,7 @@ require __DIR__ . '/lib/note-es-world.php';
 require __DIR__ . '/lib/note-es-ai.php';
 require __DIR__ . '/../inc/note-es-translate.php';
 require __DIR__ . '/lib/page-es-site.php';
+require __DIR__ . '/lib/pages-with-papers.php';
 foreach ( array( 'content-surfaces', 'sn-apply/plan-changes', 'now-page', 'uses-page', 'page-sync-engine', 'workflow-page', 'workflow-page-render' ) as $f ) { require_once __DIR__ . "/../inc/$f.php"; }
 $w = &$GLOBALS['w'];
 wp_set_current_user( 1 );
@@ -155,8 +156,28 @@ echo "\nGroup: blocks that draw themselves\n";
 add_shortcode( 'sn_stamp', '__return_empty_string' ); $w['answer'] = 'snt_test_spanish';
 $en = $make( 'provenance', $p( 'One.' ) . "<!-- wp:shortcode -->\n[sn_stamp]\n<!-- /wp:shortcode -->\n\n[sn_stamp]\n\n<!-- wp:signal-noise/pillar-essays /-->" );
 ok( $live( $en ) && 2 === substr_count( $body( sn_note_es_any( $en ) ), '[sn_stamp]' ) && str_contains( $body( sn_note_es_any( $en ) ), 'pillar-essays /-->' ), 'the rail of papers and a shortcode with no words go as they are' );
+foreach ( array( 'over-detection', 'as-substrate' ) as $paper ) {
+	$html = (string) file_get_contents( __DIR__ . "/fixtures/pages/$paper.html" );
+	$one  = sn_note_es_values( $html );
+	ok( str_contains( $html, '<!-- wp:post-date' ) && is_array( $one ) && count( $one ) > 5, "a paper is read, with the date in its byline: $paper" );
+}
 foreach ( array( 'another block of the theme' => '<!-- wp:signal-noise/tides /-->', 'a shortcode around words' => "<!-- wp:shortcode -->\n[sn_stamp]Some words[/sn_stamp]\n<!-- /wp:shortcode -->", 'a phrase in a shortcode' => "<!-- wp:shortcode -->\n[sn_stamp title=\"Some words\"]\n<!-- /wp:shortcode -->", 'one the site does not have' => "<!-- wp:shortcode -->\n[nope]\n<!-- /wp:shortcode -->" ) as $label => $html ) {
 	$one = sn_note_es_values( $p( 'One.' ) . $html );
 	ok( is_wp_error( $one ) && 'sn_note_es_unreadable' === $one->get_error_code(), "refused by name: $label" );
 }
+
+echo "\nGroup: a note translated before the marks were kept\n";
+$made = static function ( $slug ) use ( $p, $all, $put ) {
+	sn_note_es_start(); $en = $put( $slug, $p( 'One.' ) . $p( 'The price is ten.' ), 'post' ); $all();
+	delete_post_meta( sn_note_es_any( $en ), SN_NOTE_ES_SOURCE_TEXTS ); delete_post_meta( sn_note_es_any( $en ), SN_NOTE_ES_HIDDEN_TEXTS );
+	return $en;
+};
+$same = $made( 'before-one' ); $moved = $made( 'before-two' );
+$es   = sn_note_es_any( $moved ); update_post_meta( $es, SN_NOTE_ES_SOURCE_HASH, 'another' );
+ok( $live( $same ) && $live( $moved ), 'both are out' );
+$seen = (array) get_option( SN_LANG_SEED_OPT, array() ); unset( $seen['queued'] ); update_option( SN_LANG_SEED_OPT, $seen );
+new_request(); sn_note_es_queue_pages(); new_request();
+ok( array( sn_note_es_mark( 'One.' ), sn_note_es_mark( 'The price is ten.' ) ) === get_post_meta( sn_note_es_any( $same ), SN_NOTE_ES_SOURCE_TEXTS, true ) && '' === get_post_meta( $es, SN_NOTE_ES_SOURCE_TEXTS, true ), 'it gets them on the first admin page, when English is still what it was made from' );
+sn_note_es_stop(); $save( $same, array( 'post_content' => $p( 'One.' ) . $hide( $p( 'The price is ten.' ) ) ) );
+ok( ! $live( $same ) && 'draft' === get_post_status( sn_note_es_any( $same ) ), 'so a paragraph that is hidden later takes it off the site too' );
 done();

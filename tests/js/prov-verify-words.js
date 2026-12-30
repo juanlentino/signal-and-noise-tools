@@ -114,6 +114,7 @@ const settle = ( ms ) => new Promise( ( r ) => { setTimeout( r, ms ); } );
 		attrs[ name ] = { ...el.own, hidden: el.hidden };
 		Object.entries( el.seen ).forEach( ( [ sub, k ] ) => { if ( 'compare' !== name && k.read ) { said[ name + ' ' + ( sub.match( /data-role="([^"]+)"/ ) || [] )[ 1 ] ] = k.read; } } );
 	} );
+	attrs.other = { search: root.querySelector( '.sn-verify-foot .sn-lang-switch__seg' ).search };
 	const walk = root.querySelector( '[data-role="walk-steps"]' ).kids.map( ( li ) => li.kids[ 3 ].own[ 'data-source' ] );
 	console.log( JSON.stringify( { said, attrs, walk } ) );
 } )();

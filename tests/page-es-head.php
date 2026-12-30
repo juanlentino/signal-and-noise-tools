@@ -79,6 +79,15 @@ $GLOBALS['site'][30]->post_status = 'draft'; $GLOBALS['changed']++;
 ok( ! isset( head( 31 )[2]['WebPage']['translationOfWork'] ), 'an original that is not public is not named' );
 $GLOBALS['site'][30]->post_status = 'publish'; $GLOBALS['changed']++;
 
+echo "\nGroup: a pillar, translated and with no mark\n";
+put( 40, 'page', 'publish', 'over-detection', array( '_sn_pillar' => '1' ) ); put( 41, 'page', 'publish', 'over-detection-es', $made( 40 ) );
+ok( ! sn_note_es_is_read( 41 ) && array_fill( 0, 6, true ) === $all( 41 ) && $both( 41 ) && $both( 40 ), 'indexed, in every list and with hreflang from both sides, from the first day' );
+meta( 11, '_sn_pillar', '1' ); $note = sn_note_es_is_unread( 21 ); meta( 11, '_sn_pillar', '' );
+ok( true === $note, 'only a Page can be one: a note waits, whatever its English one holds' );
+meta( 40, '_sn_pillar', '' );
+ok( array_fill( 0, 6, false ) === $all( 41 ) && ! $both( 40 ), 'the mark of its English Page decides: without it, it waits as the others do' );
+unset( $GLOBALS['site'][40], $GLOBALS['site'][41] ); $GLOBALS['changed']++;
+
 echo "\nGroup: the other kinds, with no mark\n";
 foreach ( array( 33 => 'coded', 35 => 'written' ) as $id => $kind ) {
 	ok( $kind === sn_lang_page_kind( $id ) && array_fill( 0, 6, true ) === $all( $id ) && $both( $id ) && ! isset( head( $id )[2]['WebPage']['translationOfWork'] ), "$kind: indexed, with hreflang, from the first day" );

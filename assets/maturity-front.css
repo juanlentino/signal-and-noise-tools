@@ -20,7 +20,15 @@
 /* Layer + question columns stay compact so the engine column carries the prose. */
 :is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td:first-child{font-family:var(--wp--preset--font-family--body,'DM Mono','Courier New',monospace);font-size:max(calc(.76rem * var(--wp--custom--font-size--small-text-scale,1)),min(.76rem,11px));font-weight:var(--wp--custom--font-weight--label,600);white-space:nowrap}
 :is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td:nth-child(2){white-space:nowrap;font-style:italic;color:var(--wp--preset--color--rust,#666666)}
-@media (max-width:600px){:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td:nth-child(2){white-space:normal}}
+/* On a narrow screen each row is a block: name, question, answer. 48em is 768px at 16px text. */
+@media (max-width:48em){
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table),:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) :is(tbody,tr,td){display:block}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) tr{padding:.7em .85em;border-bottom:var(--wp--custom--line--thin,1px) solid var(--wp--preset--color--concrete,#d9d9d9)}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) tbody tr:last-child{border-bottom:0}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td{padding:.1em 0;border-bottom:0}
+:is(.sn-maturity-table,.sn-a11y-maturity-table,.sn-ai-maturity-table,.sn-ops-maturity-table,.sn-ml-maturity-table,.sn-machine-maturity-table,.sn-prov-maturity-table) td:not(:last-child){white-space:normal}
+}
 
 /* The principles: a spaced, ruled list with a mono dash in the gutter. */
 :is(.sn-maturity-principles,.sn-a11y-maturity-principles,.sn-ai-maturity-principles,.sn-ops-maturity-principles,.sn-ml-maturity-principles,.sn-machine-maturity-principles,.sn-prov-maturity-principles){list-style:none;margin:0;padding:0;font-size:max(calc(.9rem * var(--wp--custom--font-size--small-text-scale,1)),min(.9rem,11px))}

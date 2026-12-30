@@ -109,6 +109,27 @@ function sn_note_es_still_out( WP_Post $es, array $made_of ): array {
 }
 
 /**
+ * Give the marks to a Spanish side that was made before they were kept. The
+ * hash says that English still is what it was made from; else it gets them with
+ * its next translation.
+ *
+ * @param int $en_id English note or Page.
+ * @param int $es_id Its Spanish side.
+ */
+function sn_note_es_remember( int $en_id, int $es_id ): void {
+	$en = get_post( $en_id );
+	if ( ! $en || '' !== get_post_meta( $es_id, SN_NOTE_ES_SOURCE_TEXTS, true ) || sn_note_es_hash( $en_id ) !== (string) get_post_meta( $es_id, SN_NOTE_ES_SOURCE_HASH, true ) ) {
+		return;
+	}
+	$made_of = sn_note_es_marks( sn_note_es_body( $en ) );
+	$hidden  = sn_note_es_hidden( $en );
+	if ( null !== $made_of && null !== $hidden ) {
+		update_post_meta( $es_id, SN_NOTE_ES_SOURCE_TEXTS, $made_of );
+		update_post_meta( $es_id, SN_NOTE_ES_HIDDEN_TEXTS, $hidden );
+	}
+}
+
+/**
  * A person published a Spanish one that is held back for what English hides:
  * that is decided, and what it was made of is forgotten until the next
  * translation. Nothing here publishes one that is withheld.

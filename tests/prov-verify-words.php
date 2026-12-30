@@ -74,6 +74,7 @@ ok( 'Nota 3fa85f64-5717-4562-b3fc-2c963f66afa6 · versión 2 · el autor etiquet
 ok( 'PASS' === $es['attrs']['signature']['data-state'] && 'pass' === $es['attrs']['verdict']['data-level'], 'the state and the level stay in the words the stylesheet reads' );
 ok( array( 'site credential + independent ledger agree', 'independent ledger', 'site credential', 'Bitcoin chain (mempool-confirmed)' ) === $es['walk'] && false !== strpos( $es['said']['walk-steps'], 'la credencial del sitio y el libro independiente coinciden' ), 'so does the source of each value, which is read in Spanish' );
 ok( false !== strpos( $es['said']['compare'], 'v1: ancla pendiente de confirmación, firmada el 2026-10-01T10:00:00Z' ) && false !== strpos( $es['said']['compare'], '{The words of the note' ), 'two versions side by side: the labels in Spanish, the signed text marked as English' );
+ok( '?note=3fa85f64-5717-4562-b3fc-2c963f66afa6' === ( $es['attrs']['other']['search'] ?? '' ), 'the link to the other language carries the note being checked' );
 $es = $run( $file, 'retracted' );
 ok( 'El editor retiró este registro (2026-10-05). {The hash covered the wrong bytes.} Puede que la firma y los bytes estén intactos. Lo que se retiró es lo que el registro afirma: no te bases en eso.' === $es['said']['verdict-line'], 'a withdrawn record: the publisher\'s reason stays in English and says so' );
 ok( false !== strpos( $es['said']['retraction-rows'], 'Qué estaba mal' ) && false !== strpos( $es['said']['retraction-rows'], '{block: 912346}. No lo tomes como vigente' ), 'and so do its details' );

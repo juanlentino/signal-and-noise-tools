@@ -54,6 +54,10 @@ foreach ( array( '', '-table', '-principles', '-compact-intro', '-strip', '-badg
 	if ( 0 === min( $uses ) || 1 !== count( array_unique( $uses ) ) ) { $short[] = $part . ' ' . json_encode( $uses ); }
 }
 ok( array() === $short, 'every rule of the shared sheet reaches every system page' . ( $short ? ' (uneven: ' . implode( '; ', $short ) . ')' : '' ) );
+// On a narrow screen each row is a block, so a long Spanish word cannot push the table past the screen. The width
+// is in em, which follows the reader's own text size. The heads stay for a screen reader.
+$phone = preg_match( '/@media \(max-width:48em\)\{\n(.*?)\n\}/s', $look, $m ) ? $m[1] : '';
+ok( 1 === preg_match( '/^(:is\([^()]+-table\)),\1 :is\(tbody,tr,td\)\{display:block\b/m', $phone ) && 1 === preg_match( '/ thead\{position:absolute;[^}]*clip-path:inset\(50%\)/', $phone ) && ! str_contains( $phone, 'display:none' ), 'on a narrow screen the layer table is a stack of rows, and its heads stay for a screen reader' );
 // The compact intro is a paragraph too: its margin wins only with the root and the element in the selector (0,2,1 against 0,1,1).
 ok( 1 === preg_match( '/^:is\([^()]+\) p\{margin:0 0 1\.25rem\}$/m', $look ) && 1 === preg_match( '/^:is\([^()]+\) p:is\([^()]+-compact-intro\)\{margin:0 0 \.75rem\}$/m', $look ), 'the compact intro keeps its own margin over the generic paragraph rule' );
 echo "Result: $pass passed, $fail failed.\n";

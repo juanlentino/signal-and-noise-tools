@@ -12,6 +12,7 @@ require __DIR__ . '/lib/note-es-world.php';
 require __DIR__ . '/lib/note-es-ai.php';
 require __DIR__ . '/../inc/note-es-translate.php';
 require __DIR__ . '/lib/page-es-site.php';
+require __DIR__ . '/lib/pages-with-papers.php';
 $w = &$GLOBALS['w'];
 wp_set_current_user( 1 );
 add_shortcode( 'sn_stamp', '__return_empty_string' );

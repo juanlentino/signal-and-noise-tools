@@ -88,10 +88,10 @@ function get_queried_object_id() { return (int) $GLOBALS['q']; }
 function get_queried_object() { return $GLOBALS['tag'] ?? get_post( $GLOBALS['q'] ); }
 function get_the_ID() { return (int) $GLOBALS['q']; }
 function is_404() { return $GLOBALS['is404']; }
-function is_singular( $t = '' ) { $type = get_post_type( $GLOBALS['q'] ); return ! $GLOBALS['is404'] && $type && ( ! $t || in_array( $type, (array) $t, true ) ); }
+function is_singular( $t = '' ) { $type = get_post_type( $GLOBALS['q'] ); return ! $GLOBALS['is404'] && ! is_home() && $type && ( ! $t || in_array( $type, (array) $t, true ) ); }
 function is_page( $s = '' ) { return is_singular( 'page' ) && ( '' === $s || get_queried_object()->post_name === $s ); }
 function is_front_page() { return 1 === (int) $GLOBALS['q']; }
-function is_home() { return false; }
+function is_home() { return ! $GLOBALS['is404'] && ! empty( $GLOBALS['posts_page'] ) && $GLOBALS['posts_page'] === (int) $GLOBALS['q']; } // The page of the posts, when a suite names one.
 function is_tag() { return isset( $GLOBALS['tag'] ); } // A suite puts the viewed tag here.
 
 function __( $s, $d = null ) { return $s; }

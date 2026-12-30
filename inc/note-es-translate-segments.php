@@ -129,8 +129,8 @@ function sn_note_es_walk( array $block, callable $each ) {
 }
 
 /**
- * Does this block go to the Spanish side as it is? The rail of papers, which
- * the theme draws in the page's language, and a shortcode of this site with no
+ * Does this block go to the Spanish side as it is? The rail of papers and the
+ * date, which are drawn in the page's language, and a shortcode of this site with no
  * words of its own, in its block or outside any.
  *
  * @param string $name  Block name; '' for markup outside a block.
@@ -138,7 +138,7 @@ function sn_note_es_walk( array $block, callable $each ) {
  * @return bool
  */
 function sn_note_es_passes_untouched( string $name, array $block ): bool {
-	if ( 'signal-noise/pillar-essays' === $name ) {
+	if ( in_array( $name, array( 'signal-noise/pillar-essays', 'core/post-date' ), true ) ) {
 		return true;
 	}
 	$html = (string) ( $block['innerHTML'] ?? '' );

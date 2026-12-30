@@ -162,28 +162,30 @@ function sn_lang_seed_pages() {
 		'created' => (array) ( $prev['created'] ?? array() ),
 		'skipped' => (array) ( $prev['skipped'] ?? array() ),
 	);
-	foreach ( array_intersect_key( sn_lang_seed_map(), array_flip( $todo ) ) as $slug => $spec ) {
-		$en = '' === $spec[1] ? (int) get_option( 'page_on_front' ) : (int) ( get_page_by_path( $spec[1] )->ID ?? 0 );
-		if ( $en < 1 ) {
-			$result['skipped'][ $slug ] = 'no English page';
-			continue;
+	sn_cf_purge_together( static function () use ( $todo, &$result ) {
+		foreach ( array_intersect_key( sn_lang_seed_map(), array_flip( $todo ) ) as $slug => $spec ) {
+			$en = '' === $spec[1] ? (int) get_option( 'page_on_front' ) : (int) ( get_page_by_path( $spec[1] )->ID ?? 0 );
+			if ( $en < 1 ) {
+				$result['skipped'][ $slug ] = 'no English page';
+				continue;
+			}
+			$why = sn_lang_address_refusal( $slug, $en );
+			if ( 'no parent page' === $why ) {
+				continue; // Not written down: the next admin page asks again.
+			}
+			$row = '' === $why ? sn_lang_seed_row( $slug, $spec, $en ) : $why;
+			if ( is_string( $row ) ) {
+				$result['skipped'][ $slug ] = $row;
+				continue;
+			}
+			$id = wp_insert_post( wp_slash( $row ), true );
+			if ( is_wp_error( $id ) ) {
+				$result['skipped'][ $slug ] = $id->get_error_message();
+				continue;
+			}
+			$result['created'][ $slug ] = (int) $id;
 		}
-		$why = sn_lang_address_refusal( $slug, $en );
-		if ( 'no parent page' === $why ) {
-			continue; // Not written down: the next admin page asks again.
-		}
-		$row = '' === $why ? sn_lang_seed_row( $slug, $spec, $en ) : $why;
-		if ( is_string( $row ) ) {
-			$result['skipped'][ $slug ] = $row;
-			continue;
-		}
-		$id = wp_insert_post( wp_slash( $row ), true );
-		if ( is_wp_error( $id ) ) {
-			$result['skipped'][ $slug ] = $id->get_error_message();
-			continue;
-		}
-		$result['created'][ $slug ] = (int) $id;
-	}
+	} );
 	if ( in_array( 'contacto', $todo, true ) && isset( $result['created']['contacto'] ) ) {
 		sn_lang_seed_availability();
 	}

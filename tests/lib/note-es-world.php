@@ -45,6 +45,7 @@ function number_format_i18n( $n, $d = 0 ) { return number_format( (float) $n, $d
 function wp_date( $f, $t = null ) { return gmdate( $f, $t ?? time() ); }
 function esc_html__( $s, $d = null ) { return esc_html( $s ); }
 function esc_attr__( $s, $d = null ) { return esc_attr( $s ); }
+function sn_cf_purge_together( $step ) { $step(); }
 function absint( $n ) { return abs( (int) $n ); }
 function is_utf8_charset() { return true; }
 function _canonical_charset( $c ) { return "UTF-8"; }
@@ -156,7 +157,7 @@ function wp_is_post_autosave( $id ) { return false; }
 const OBJECT = 'OBJECT';
 function get_page_uri( $p ) { $p = get_post( $p ); $up = $p->post_parent ? get_post( $p->post_parent ) : null; return ( $up ? get_page_uri( $up ) . '/' : '' ) . $p->post_name; }
 // As in core: a type named alone finds a media file at the address too, a list finds its types only, and '.' is the name of a draft that has none yet.
-function get_page_by_path( $path, $out = OBJECT, $type = 'page' ) { $media = null; $path = trim( $path, './' ); foreach ( array_keys( $GLOBALS['w']['posts'] ) as $id ) { $p = get_post( $id ); if ( ( '' === $p->post_name && 'auto-draft' !== $p->post_status ) || 'trash' === $p->post_status || get_page_uri( $p ) !== $path ) { continue; } if ( in_array( $p->post_type, (array) $type, true ) ) { return $p; } if ( ! is_array( $type ) && 'attachment' === $p->post_type ) { $media = $p; } } return $media; }
+function get_page_by_path( $path, $out = OBJECT, $type = 'page' ) { $GLOBALS['by_path'] = ( $GLOBALS['by_path'] ?? 0 ) + 1; $media = null; $path = trim( $path, './' ); foreach ( array_keys( $GLOBALS['w']['posts'] ) as $id ) { $p = get_post( $id ); if ( ( '' === $p->post_name && 'auto-draft' !== $p->post_status ) || 'trash' === $p->post_status || get_page_uri( $p ) !== $path ) { continue; } if ( in_array( $p->post_type, (array) $type, true ) ) { return $p; } if ( ! is_array( $type ) && 'attachment' === $p->post_type ) { $media = $p; } } return $media; }
 function get_post_field( $f, $id ) { return get_post( $id )->$f ?? ''; }
 function wp_schedule_single_event( $at, $h, $a = array() ) { $GLOBALS['w']['once'][] = array( $h, $a ); return true; }
 function wp_parse_url( $u, $part = -1 ) { return parse_url( $u, $part ); }

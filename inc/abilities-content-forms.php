@@ -21,8 +21,8 @@ add_action(
 	'wp_abilities_api_init',
 	static function () {
 		$form = array( 'type' => 'string', 'enum' => array( 'now', 'uses', 'workflow' ) );
-		$text = array( 'type' => 'string' );
-		$row  = static fn( array $keys ) => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'properties' => array_fill_keys( $keys, $text ), 'additionalProperties' => false ) );
+		$text = array( 'type' => 'string', 'maxLength' => 20000 );
+		$row  = static fn( array $keys ) => array( 'type' => 'array', 'maxItems' => 200, 'items' => array( 'type' => 'object', 'properties' => array_fill_keys( $keys, $text ), 'additionalProperties' => false ) );
 		wp_register_ability(
 			'signal-noise/content-form-status',
 			array(
@@ -45,7 +45,7 @@ add_action(
 			'signal-noise/content-form-apply',
 			array(
 				'label'                 => __( 'Content forms: apply', 'signal-and-noise-tools' ),
-				'description'           => __( 'Changes the Now, Uses or Workflow form of S&N > Content and saves it as the form does: its Page is written again, and the Spanish Page follows. changes holds only the parts to replace, in the shape signal-noise/content-form-status gives, and a list is replaced whole. now and uses: groups. workflow: title, dek, sample (some of its fields), map_heading, map, rules_heading, rules, proof_heading, proof. map and proof are the rows on the page: a row sent is shown, one left out is removed, and rows that stay off the page keep their place and their text. Refused: an old fingerprint (409), a text the form would not keep as it was sent, a shortcode, an emptied form, and a page with a scheduled or hidden block. It is a dry run unless dry_run is false; the answer names the parts changed, the new fingerprint, the Page and its Spanish one. The Page is written whole: when page.matches_form is false in the dry run, what was edited on the Page itself goes.', 'signal-and-noise-tools' ),
+				'description'           => __( 'Changes the Now, Uses or Workflow form of S&N > Content and saves it as the form does: its Page is written again, and the Spanish Page follows. changes holds only the parts to replace, in the shape signal-noise/content-form-status gives, and a list is replaced whole. now and uses: groups. workflow: title, dek, sample (some of its fields), map_heading, map, rules_heading, rules, proof_heading, proof. map and proof are the rows on the page: a row sent is shown, one left out is removed, and rows that stay off the page keep their place and their text. Refused: an old fingerprint (409), a text the form would not keep as it was sent, a shortcode that is not of this site on now or uses (workflow shows any as text), an emptied form, and a page with a scheduled or hidden block. It is a dry run unless dry_run is false; the answer names the parts changed, the new fingerprint, the Page and its Spanish one. The Page is written whole: when page.matches_form is false in the dry run, what was edited on the Page itself goes.', 'signal-and-noise-tools' ),
 				'category'              => 'content',
 				'permission_callback'   => 'snt_ability_perm_manage_options',
 				'required_capabilities' => array( 'manage_options' ),
@@ -59,7 +59,7 @@ add_action(
 							'type'                 => 'object',
 							'properties'           => array(
 								// The items are texts on now and {name, note} on uses.
-								'groups'        => array( 'type' => 'array', 'items' => array( 'type' => 'object', 'properties' => array( 'label' => $text, 'items' => array( 'type' => 'array', 'items' => array( 'type' => array( 'string', 'object' ) ) ) ) ) ),
+								'groups'        => array( 'type' => 'array', 'maxItems' => 200, 'items' => array( 'type' => 'object', 'properties' => array( 'label' => $text, 'items' => array( 'type' => 'array', 'maxItems' => 200, 'items' => array( 'type' => array( 'string', 'object' ), 'maxLength' => 20000, 'properties' => array( 'name' => $text, 'note' => $text ) ) ) ) ) ),
 								'title'         => $text,
 								'dek'           => $text,
 								'sample'        => array( 'type' => 'object', 'properties' => array_fill_keys( array( 'label', 'title', 'intro', 'body', 'outcome' ), $text ), 'additionalProperties' => false ),

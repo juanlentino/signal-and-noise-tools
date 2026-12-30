@@ -17,7 +17,7 @@ $page = static fn( $path, $body = '', $more = array() ) => wp_insert_post( wp_sl
 
 echo "Group: the map\n";
 $map = sn_lang_pages();
-ok( 25 === count( $map ) && 13 === count( array_keys( array_column( $map, 'kind' ), 'translated', true ) ) && 12 === count( array_keys( array_column( $map, 'kind' ), 'coded', true ) ), 'twenty-five Pages: thirteen the engine translates, twelve that code prints' );
+ok( 20 === count( $map ) && 8 === count( array_keys( array_column( $map, 'kind' ), 'translated', true ) ) && 12 === count( array_keys( array_column( $map, 'kind' ), 'coded', true ) ), 'twenty Pages: eight the engine translates, twelve that code prints' );
 ok( array() === array_filter( $map, static fn( $r ) => array( 'path', 'title', 'kind', 'description' ) !== array_keys( $r ) || '' === $r['title'] || ( 'coded' === $r['kind'] ) !== ( '' !== $r['description'] ) ), 'each row has its four parts; the coded ones carry their Spanish description' );
 ok( 'Qué se lee en este sitio y desde dónde llegan los lectores, con cifras propias y sin seguir a nadie.' === $map['stats']['description'], 'what /estadisticas/ says it holds' );
 ok( str_contains( $map['maturity/roadmap']['description'], 'qué está planificado' ), 'the roadmap says "planificado", as its board does' );
@@ -25,7 +25,11 @@ $paths = array_column( $map, 'path' );
 ok( count( $paths ) === count( array_unique( $paths ) ), 'no two share an address' );
 $early = array_filter( $paths, static fn( $p, $i ) => str_contains( $p, '/' ) && ! in_array( dirname( $p ), array_merge( array_slice( $paths, 0, $i ), array( 'notas', 'sobre-mi' ) ), true ), ARRAY_FILTER_USE_BOTH );
 ok( array() === $early, 'a parent comes before its children' );
-ok( '=' === $map['provenance/over-detection']['title'] && 'procedencia/objeciones' === $map['provenance/objections']['path'], 'a paper keeps its English title' );
+ok( array() === preg_grep( '~^provenance~', array_keys( $map ) ) && null === sn_lang_page_row( $page( 'provenance' ) ), 'the Provenance pages have no Spanish address, so none is made for them' );
+require __DIR__ . '/lib/pages-with-papers.php';
+$more = sn_lang_pages();
+ok( 25 === count( $more ) && 'provenance' === array_key_first( $more ) && '=' === $more['provenance/over-detection']['title'] && 'translated' === $more['provenance/objections']['kind'], 'sn_lang_pages adds rows: a paper keeps its English title' );
+unset( $GLOBALS['hooks']['sn_lang_pages'] );
 ok( false === sn_lang_pages_ready(), 'not ready with a theme that does not say so' );
 $w['pages'] = true;
 ok( true === sn_lang_pages_ready(), 'ready with one that does' );

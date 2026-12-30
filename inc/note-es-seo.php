@@ -35,15 +35,18 @@ function sn_note_es_is_ours( int $es_id ): bool {
 
 /**
  * Does this wait for the owner to read it? A Spanish note, or a Spanish Page
- * that the engine translated, without the mark. A Page the owner wrote and one
- * whose words are in the code never wait. Every public list asks here, with
- * any theme.
+ * that the engine translated, without the mark. A Page the owner wrote, one
+ * whose words are in the code and a pillar (`_sn_pillar` on its English Page)
+ * never wait. Every public list asks here, with any theme.
  *
  * @param int $id Post id.
  * @return bool
  */
 function sn_note_es_is_unread( int $id ): bool {
-	return sn_note_es_is_ours( $id ) && ! sn_note_es_is_read( $id );
+	if ( ! sn_note_es_is_ours( $id ) || sn_note_es_is_read( $id ) ) {
+		return false;
+	}
+	return 'page' !== get_post_type( $id ) || '1' !== (string) get_post_meta( sn_lang_en_counterpart( $id ), '_sn_pillar', true );
 }
 
 /**
@@ -95,7 +98,7 @@ function sn_note_es_hreflang_pair( $pair ) {
 	if ( $pair && is_tag() ) {
 		return ! is_paged() && sn_lang_tag_is_ready( get_queried_object() ) ? $pair : array();
 	}
-	if ( ! $pair || ! is_singular() ) {
+	if ( ! $pair || ! ( is_singular() || is_home() ) ) {
 		return $pair;
 	}
 	$id    = get_queried_object_id();

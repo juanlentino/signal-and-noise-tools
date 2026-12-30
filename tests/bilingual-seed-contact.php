@@ -31,7 +31,9 @@ function sn_note_es_any( $en ) { foreach ( $GLOBALS['rows'] as $id => $row ) { i
 function sn_redirect_target( $u ) { return in_array( $u, $GLOBALS['redirects'], true ) ? '/x' : ''; }
 function wp_slash( $v ) { return $v; }
 function is_wp_error( $v ) { return false; }
+function sn_cf_purge_together( $step ) { $GLOBALS['together'] = true; $step(); $GLOBALS['together'] = false; }
 function wp_insert_post( $row, $e ) {
+	$GLOBALS['alone'] = ( $GLOBALS['alone'] ?? 0 ) + (int) empty( $GLOBALS['together'] );
 	$id                      = 100 + count( $GLOBALS['rows'] );
 	$GLOBALS['rows'][ $id ]  = $row;
 	$parent                  = array_search( $row['post_parent'] ?? 0, $GLOBALS['pages'], true );
@@ -60,6 +62,7 @@ echo "Group: the live site's next admin load\n";
 site()();
 [ $a, $b ] = array_values( $GLOBALS['rows'] ) + array( array(), array() );
 ok( 2 === count( $GLOBALS['rows'] ), 'two pages, and none of the five before them again' );
+ok( 0 === ( $GLOBALS['alone'] ?? 0 ), 'the pages are made together, so the edge is cleared once' );
 ok( 'contacto' === $a['post_name'] && 'publish' === $a['post_status'] && 8 === $a['meta_input']['_sn_en_counterpart'], '/contacto/ is published and paired with /contact/' );
 ok( 'personal' === $b['post_name'] && 100 === $b['post_parent'] && 9 === $b['meta_input']['_sn_en_counterpart'], '/contacto/personal/ is its child, paired with /contact/personal/' );
 ok( 1 === substr_count( $a['post_content'], '[allterrain_form id="41"]' ) && false === strpos( $a['post_content'], '[contact_form]' ), 'it shows the form the English page shows, whichever that is' );

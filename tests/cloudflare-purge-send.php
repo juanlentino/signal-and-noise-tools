@@ -246,7 +246,7 @@ ok( array() === $moved( array( array( 403, false ) ), static fn() => sn_cf_purge
 unset( $GLOBALS['sn_cf_send_keeps_date'] );
 ok( array() === $moved( array( array( 200, true ), array( 200, true ) ), static function () { sn_cf_purge_urls( array( 'https://x.test/a/' ) ); sn_cf_api_send( 'purge_cache', array( 'tags' => array( 'sn-note-7', 'sn-lists' ) ) ); } ), 'a URL list, or one note\'s tags: no other page changed, so no date moves' );
 ok( in_array( array( 'transition_post_status', 'sn_cf_purge_on_site_editor_unpublish', 3 ), $GLOBALS['__actions'], true ) && in_array( array( 'before_delete_post', 'sn_cf_purge_on_site_editor_delete', 2 ), $GLOBALS['__actions'], true ), 'the unpublish and delete hooks are registered' );
-ok( 1 === substr_count( $purge_src, "sn_cf_purge_tag();" ) && false !== strpos( $purge_src, 'if ( sn_cf_tagged() ) {' ), 'the save handler purges the tag in one place, ahead of the older-theme path' );
+ok( 2 === substr_count( $purge_src, "sn_cf_purge_tag();" ) && 1 === substr_count( $purge_src, "\t\tsn_cf_purge_tag();\n\t\tsn_cf_purge_urls( \$urls );\n\t\treturn;" ) && false !== strpos( $purge_src, 'if ( sn_cf_tagged() ) {' ), 'the save handler purges the tag in one place, ahead of the older-theme path' );
 
 echo "\nGroup: a code update deletes the edge-cached feeds (2026-10-17)\n";
 if ( ! function_exists( 'home_url' ) ) { function home_url( $p = '' ) { return 'https://example.com' . $p; } }

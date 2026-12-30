@@ -14,6 +14,7 @@ function snt_ai_spend_this_month_by_feature() { return array(); }
 function snt_ai_estimate_cost( $model, $in, $out ) { return 0.01; }
 require __DIR__ . '/../inc/note-es-translate.php';
 require __DIR__ . '/lib/page-es-site.php';
+require __DIR__ . '/lib/pages-with-papers.php';
 $w = &$GLOBALS['w'];
 wp_set_current_user( 1 );
 $booked = static fn() => isset( $GLOBALS['w']['cron'][ SN_NOTE_ES_HOOK ] );
@@ -35,7 +36,7 @@ $w['answer'] = 'snt_test_spanish';
 ok( 'failed' === $state( $hub ) && 'queued' === $state( $paper ) && 'queued' === $state( $object ), 'it failed; the two below it keep their place' );
 ok( ! $booked(), 'nothing can be taken, so there is no event' );
 ok( 'Nothing is running. 2 pages wait for the Spanish page above them.' === $line(), 'and the card says so' );
-ok( str_contains( $cell( $paper ), 'no parent page: /procedencia/over-detection/' ) && str_contains( $cell( $object ), 'no parent page' ), 'so does the row of each' );
+ok( str_contains( $cell( $paper ), 'no parent page: /procedencia/' ) && str_contains( $cell( $object ), 'no parent page' ), 'so does the row of each' );
 ok( array( array( 'note_es_start', 'Translate 3 pages' ) ) === $press(), 'one button, for the three' );
 new_request(); do_action( 'admin_init' );
 ok( ! $booked(), 'an admin page books no event for them' );
@@ -49,7 +50,7 @@ echo "\nGroup: a parent that the engine does not make\n";
 $uses = $page( 'about/uses', $p( 'A desk.' ) );
 sn_note_es_queue_note( $uses );
 ok( 'queued' === $state( $uses ) && ! $booked() && 'Nothing is running. 1 page waits for the Spanish page above it.' === $line(), 'it has its place and is no work' );
-ok( str_contains( $cell( $uses ), 'no parent page: /sobre-mi/lo-que-uso/' ), 'its row says what it waits for, before any pass' );
+ok( str_contains( $cell( $uses ), 'no parent page: /sobre-mi/' ), 'its row says what it waits for, before any pass' );
 ok( array() === $press() && 'nothing' === sn_note_es_start() && ! $booked(), 'nothing to press: Start would not make it' );
 $flow = $page( 'workflow', $p( 'First, read.' ) ); sn_note_es_queue_note( $flow );
 ok( $booked() && str_contains( $line(), 'Running. 1 page is waiting' ), 'beside other work only the other is counted' );
