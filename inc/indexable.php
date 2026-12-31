@@ -13,7 +13,8 @@
  * it is a published post or page, has no password, is not `_sn_noindex`, has
  * no canonical pointing elsewhere (`_sn_canonical_url`), and its path is not
  * one the plugin itself serves as noindex. A note in Spanish, and a Page that
- * was translated, must also be read by the owner first (inc/note-es-seo.php).
+ * was translated, must also be read by the owner first, but for a pillar and
+ * the research pages (inc/note-es-seo.php).
  *
  * @package SignalNoiseTools
  */

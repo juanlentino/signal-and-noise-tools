@@ -39,7 +39,7 @@ surface( '/madurez/', static fn() => sn_maturity_index_shortcode() );
 $board = surface( '/madurez/hoja-de-ruta/', static fn() => sn_maturity_roadmap_shortcode() );
 ok( false === strpos( $board, 'lang="en"' ), 'every line of the board in the code has its Spanish' );
 $formats = static fn( $draw ) => implode( '', array_map( static fn( $f ) => $draw( array( 'format' => $f ) ), array( 'full', 'table', 'principles', 'scope', 'compact' ) ) );
-foreach ( array( 'analitica' => 'analytics', 'prueba-de-origen' => 'prov', 'ia' => 'ai', 'operaciones' => 'ops', 'accesibilidad' => 'a11y', 'aprendizaje-automatico' => 'ml', 'lectura-por-maquinas' => 'machine' ) as $slug => $page ) {
+foreach ( array( 'analitica' => 'analytics', 'firma-y-verificacion' => 'prov', 'ia' => 'ai', 'operaciones' => 'ops', 'accesibilidad' => 'a11y', 'aprendizaje-automatico' => 'ml', 'lectura-por-maquinas' => 'machine' ) as $slug => $page ) {
 	surface( "/madurez/$slug/", static fn() => $formats( "sn_{$page}_maturity_shortcode" ), OPERATORS );
 }
 $machine = static fn() => sn_machine_maturity_shortcode();
@@ -54,7 +54,7 @@ foreach ( array( 'measured once, an hour ago' => array( 'captured_at' => time() 
 }
 surface( 'its sentence for one operator that has no count', static fn() => snt_mr_giveback_sentence( array( 'label' => 'OpenAI', 'status' => 'not_measurable' ) ) . snt_mr_giveback_sentence( array( 'label' => 'OpenAI' ) ) );
 
-surface( 'the steps of /procedencia/', static fn() => sn_prov_verify_shortcode( array() ), array( 'Ed25519', 'KEY=', 'vN.json', 'payload.algo', 'sn-normalize-v1', 'sn-normalize-v2', 'content_hash', 'signature', 'ots verify vN.ots' ) );
+surface( 'the steps of /firma-de-origen/', static fn() => sn_prov_verify_shortcode( array() ), array( 'Ed25519', 'KEY=', 'vN.json', 'payload.algo', 'sn-normalize-v1', 'sn-normalize-v2', 'content_hash', 'signature', 'ots verify vN.ots' ) );
 foreach ( array( 'one' => array( 'documents' => 1, 'all_time' => 1, 'last_30' => 1 ), 'many' => array( 'documents' => 3, 'all_time' => 40, 'last_30' => 7 ), 'no last 30 days' => array( 'documents' => 3, 'all_time' => 40, 'last_30' => null ) ) as $n => $reading ) {
 	surface( "its line of DOI downloads, $n", static fn() => snt_prov_doi_line_html( $reading, array( 'label' => '' ) ), array( 'Zenodo' ) );
 }

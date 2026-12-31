@@ -67,6 +67,13 @@ $f = sn_health_search_titles_judge( array(
 ) );
 ok( array( 4, 5, 7 ) === array_column( $f, 'subject_id' ), 'a long note, a long page override and an unshaped note are findings; a page WITHOUT an override is not' );
 ok( false !== strpos( $f[0]['note'], '75 characters' ) && 'page' === $f[1]['subject_type'] && false !== strpos( $f[2]['note'], 'repeats the aphorism' ), 'the length note says the count; a page finding says page; the shape note is unchanged' );
+$f = sn_health_search_titles_judge( array(
+	array( 'ID' => 8, 'post_title' => 'La lapicera no es el escribano', 'post_type' => 'sn_note_es', 'seo_title' => str_repeat( 'ñ', 66 ), 'permalink' => 'p8', 'edit_url' => 'e8' ),
+	array( 'ID' => 9, 'post_title' => 'La puerta no es la firma', 'post_type' => 'sn_note_es', 'seo_title' => str_repeat( 'ñ', 65 ), 'permalink' => 'p9', 'edit_url' => 'e9' ),
+	array( 'ID' => 10, 'post_title' => 'Cinco capas', 'post_type' => 'sn_note_es', 'seo_title' => 'Cinco capas', 'permalink' => 'p10', 'edit_url' => 'e10' ),
+	array( 'ID' => 11, 'post_title' => 'Cinco capas', 'post_type' => 'sn_note_es', 'seo_title' => '', 'permalink' => 'p11', 'edit_url' => 'e11' ),
+) );
+ok( array( 8 ) === array_column( $f, 'subject_id' ) && 'p8' === $f[0]['subject_url'] && 'e8' === $f[0]['edit_url'] && str_contains( $f[0]['note'], '66 characters' ), 'a Spanish note is judged on length only, like a page: 66 is a finding that links to it; 65, a title that repeats the heading and none at all are not' );
 
 echo "\nGroup 3: the check through the query\n";
 $GLOBALS['wpdb'] = new SN_Fake_Wpdb();
@@ -74,7 +81,7 @@ $GLOBALS['wpdb']->rows = array( array( 'ID' => 7, 'post_title' => 'Nobody signs 
 $r = sn_health_check_search_titles();
 ok( 1 === $r['count'] && null === $r['skipped'], 'one bare note is one finding, and the check RAN' );
 ok( 'https://x.test/notes/7/' === $r['findings'][0]['subject_url'] && false !== strpos( $r['findings'][0]['edit_url'], 'post=7' ), 'the query row gains its permalink and edit link' );
-ok( false !== strpos( $GLOBALS['wpdb']->sql, "post_status IN ( 'publish', 'future' )" ) && false !== strpos( $GLOBALS['wpdb']->sql, "post_type = 'post' OR ( p.post_type = 'page' AND pm.meta_value IS NOT NULL )" ) && false !== strpos( $GLOBALS['wpdb']->sql, '_sn_seo_title' ), 'the query reads published AND scheduled posts, plus pages that carry an override, and the override meta (a note carries its title before it goes out)' );
+ok( false !== strpos( $GLOBALS['wpdb']->sql, "post_status IN ( 'publish', 'future' )" ) && false !== strpos( $GLOBALS['wpdb']->sql, "post_type = 'post' OR ( p.post_type IN ( 'page', 'sn_note_es' ) AND pm.meta_value IS NOT NULL )" ) && false !== strpos( $GLOBALS['wpdb']->sql, '_sn_seo_title' ), 'the query reads published AND scheduled posts, plus pages and Spanish notes that carry an override, and the override meta (a note carries its title before it goes out)' );
 ok( false !== strpos( $r['fix_hint'], 'H1 stays the aphorism' ), 'the fix hint says the voice is untouched' );
 $GLOBALS['wpdb']->rows = null;
 $r = sn_health_check_search_titles();

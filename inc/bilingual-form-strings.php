@@ -27,7 +27,7 @@ function sn_lang_form_owner_strings() {
 		'Your email'                       => 'Tu email',
 		'What is this about?'              => '¿De qué se trata?',
 		'Choose one'                       => 'Elegí una opción',
-		'Citing or building on the provenance research' => 'Citar la investigación sobre procedencia o usarla como base',
+		'Citing or building on the provenance research' => 'Citar o usar como base la investigación sobre la Firma de Origen',
 		'Press or analyst enquiry'         => 'Consulta de prensa o de analistas',
 		'Speaking, panel or closed-door discussion' => 'Charla, panel o conversación a puertas cerradas',
 		'Remote music work (mixing, mastering, songwriting, production)' => 'Trabajo musical a distancia (mezcla, masterización, composición, producción)',

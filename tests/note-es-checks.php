@@ -56,11 +56,22 @@ ok( 1 === count( $w['asked'] ), 'the note goes in one request' );
 $ask = $w['asked'][0];
 ok( array( 'content', 'target_language' ) === array_keys( $ask['input'] ) && 'es-es' === $ask['input']['target_language'], 'the ability gets the content and the language, and no post' );
 ok( str_contains( $ask['input']['content'], '<p data-n="2">Boats &amp; tides</p>' ), 'each value is numbered' );
-ok( 0 === strpos( $ask['instruction'], 'KEEP THE TAGS.' ) && str_contains( $ask['instruction'], 'voseo' ) && str_contains( $ask['instruction'], 'procedencia' ), 'the plugin\'s own instruction stays; the site\'s voice is added' );
+ok( 0 === strpos( $ask['instruction'], 'KEEP THE TAGS.' ) && str_contains( $ask['instruction'], 'voseo' ), 'the plugin\'s own instruction stays; the site\'s voice is added' );
 ok( str_contains( $ask['instruction'], 'from the start' ) && str_contains( $ask['instruction'], 'clause by clause' ) && ! str_contains( $ask['instruction'], 'leave nothing out' ), 'it asks for Spanish written as Spanish, not for the English order' );
 ok( str_contains( $ask['instruction'], 'Take the way it is written, not its words:' . "\nENGLISH: " ) && 6 === substr_count( $ask['instruction'], "\nSPANISH: " ), 'with a text of the site beside its English as the model for the tone' );
 ok( str_contains( $ask['instruction'], 'Signs of a translation' ) && str_contains( $ask['instruction'], 'keeps one Spanish form' ), 'it names the signs of a translation, and one word for one thing' );
 ok( str_contains( $ask['instruction'], 'Every fact, figure, name, date, condition and limit stays' ), 'and for the same facts' );
+$told = array( 'the translation' => $ask['instruction'], 'the reading of the Spanish alone' => sn_note_es_reads_well(), 'the reading beside the English' => sn_note_es_says_the_same() );
+foreach ( $told as $who => $text ) {
+	ok( str_contains( $text, 'Firma de Origen' ) && str_contains( $text, '"procedencia" only where' ) && str_contains( $text, 'never "firma digital"' ), "provenance is \"Firma de Origen\", for $who" );
+	ok( ! preg_match( '~"Provenance" is "procedencia"|"procedencia" for provenance~i', $text ), "and not by its old name, for $who" );
+}
+foreach ( $told as $who => $text ) {
+	ok( 1 === substr_count( $text, SN_NOTE_ES_FIRMA ), "$who is told how the name is used in a sentence" );
+}
+ok( array() === array_filter( array( '"la firma firma"', '"la Firma de Origen firma"', '"respalda"', '"al firmar, afirmás"', 'drop one', 'nationality', '"las FdO"' ), static fn( $part ) => ! str_contains( SN_NOTE_ES_FIRMA, $part ) ), 'it never signs: another verb or another subject; one "firma" of two, no nationality, and its plural' );
+ok( str_word_count( SN_NOTE_ES_FIRMA ) < 60, 'in few words, because they go with every request' );
+ok( str_contains( $ask['instruction'], '"la Firma de Origen (FdO)"' ) && str_contains( $ask['instruction'], '"de dónde viene"' ) && str_contains( $ask['instruction'], 'no more of it than the English' ), 'with its initials the first time, the general idea in plain words, and no claim the English does not make' );
 ok( 'medium' === $ask['effort'] && 'low' === apply_filters( 'snt_insights_anthropic_effort', 'low' ), 'the translation gets more room to think than the other features, in its own calls only' );
 $b = $ask['builder']->got;
 ok( array( 'default-model', 'fallback-model' ) === $b['using_model_preference'] && 16000 === $b['using_max_tokens'][0] && array( 'effort' => 'medium' ) === $b['using_model_config'][0]->o, 'the owner\'s model, with room to think' );

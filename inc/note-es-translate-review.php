@@ -86,7 +86,7 @@ function sn_note_es_read( array $values, array $out, $reading ) {
 	$items = array();
 	foreach ( $out['texts'] as $i => $text ) {
 		$both    = 'sn_note_es_reads_well' === $reading ? $text : '<en>' . $values[ $i ]['text'] . '</en><es>' . $text . '</es>';
-		$items[] = '<item n="' . ( $i + 1 ) . '">' . $both . '</item>';
+		$items[] = '<item n="' . ( $i + 1 ) . '"' . sn_note_es_label( $values[ $i ], 'is' ) . '>' . $both . '</item>';
 	}
 	foreach ( sn_note_es_review_parts( $items ) as $part ) {
 		$answer = snt_ai_generate_with_constraints( implode( "\n", $part ), $reading(), 4096, 'note_es_check', '', '', 'sn_note_es_reading_options', SN_NOTE_ES_REVIEW_SCHEMA );

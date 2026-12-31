@@ -10,7 +10,7 @@ return array(
 		'Analytics' => 'Analítica',
 		'What does the site know about itself?' => '¿Qué sabe el sitio sobre sí mismo?',
 		'First-party measurement, no third-party trackers, and zero never confused with unknown.' => 'Medición propia, sin rastreadores de terceros, que nunca confunde un cero con un dato que falta.',
-		'Proof of origin' => 'Prueba de origen',
+		'Proof of origin' => 'Firma y verificación',
 		'What can the site prove about its work?' => '¿Qué puede probar el sitio sobre su trabajo?',
 		'Every note signed at publish, Bitcoin-anchored, and verifiable in the reader\'s own browser.' => 'Cada nota se firma al publicarse, se ancla en Bitcoin y se puede verificar en el navegador de quien la lee.',
 		'How does AI participate, and where does it stop?' => '¿Cómo participa la IA y hasta dónde llega?',

@@ -62,6 +62,9 @@ ok( $each( $h, static fn( $t ) => str_contains( $t, '1 note could not be transla
 $h = $both( array( 'pending' => 2 ) );
 ok( $each( $h, static fn( $t ) => str_contains( $t, '2 notes have no Spanish version.' ) && ! str_contains( $t, 'Up to date' ) && str_contains( $t, 'Translate 2 notes' ) ), 'notes without a Spanish one: it says so beside the button' );
 
+$h = $both( array( 'moves' => array( array( 'id' => 6, 'title' => 'Uno <i>x</i>', 'reason' => 'It did not move to /notas/<i>dos</i>/: slug taken', 'at' => 0 ) ) ) );
+ok( $each( $h, static fn( $t ) => str_contains( $t, 'Uno' ) && str_contains( $t, 'slug taken' ) && str_contains( $t, 'post=6' ) && str_contains( $t, 'Up to date.' ) && ! str_contains( $t, 'Jan 1' ) ) && ! str_contains( $h['classic'] . $h['kit'], '<i>' ), 'both: a note that did not get its new address, with the reason and its editor, and no time' );
+
 $pages = static fn( array $rows, array $more = array() ) => array( 'pages' => $more + array( 'total' => count( $rows ), 'queued' => 0, 'pending' => 0, 'estimate' => 0.0, 'failed' => array(), 'rows' => $rows ) );
 $h = $both( $pages( array() ) );
 ok( $each( $h, static fn( $t ) => ! str_contains( $t, 'Pages in Spanish' ) ), 'no Page yet: no word about them on either' );

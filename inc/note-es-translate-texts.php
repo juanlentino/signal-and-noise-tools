@@ -14,9 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 const SN_NOTE_ES_CHUNK   = 12000; // Characters in one request. The answer to it fits SN_NOTE_ES_CEILING with room to think.
 const SN_NOTE_ES_RETRIES = 8;     // Values of one note asked again alone; more than that is an answer out of shape.
 
+/** The mark of a text that has a length of its own (SN_NOTE_ES_LENGTHS), as an attribute; '' for any other. */
+function sn_note_es_label( array $value, string $attribute ): string {
+	$is = array( 'seo_title' => 'search title', 'description' => 'search description' )[ $value['is'] ?? '' ] ?? '';
+	return '' === $is ? '' : " $attribute=\"$is\"";
+}
+
 /** One value as the numbered paragraph that is sent. */
 function sn_note_es_paragraph( array $value, int $n ) {
-	return '<p data-n="' . $n . '">' . $value['text'] . '</p>';
+	return '<p data-n="' . $n . '"' . sn_note_es_label( $value, 'data-is' ) . '>' . $value['text'] . '</p>';
 }
 
 /** Numbered paragraphs, in as few requests as they fit; a value is never cut. */

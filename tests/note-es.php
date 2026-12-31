@@ -90,6 +90,8 @@ ok( 'Autoría' === $tag( 'authorship', 'Authorship' ) && 'New Tag' === $tag( 'ne
 $in_use = explode( ' ', 'ai-detection ai-disclosure ai-music ai-training artist-verification authorship black-box-royalties c2pa content-authenticity creation-time-capture cryptographic-signatures digital-identity fair-use freelance-business independent-artists legacy-catalog music-distribution music-industry music-metadata music-production music-rights music-royalties practical provenance-adoption standards verification-limits writing' );
 ok( 27 === count( $in_use ) && ! array_diff( $in_use, array_keys( sn_note_es_tag_labels() ) ), 'every tag in use has one' );
 ok( ! preg_grep( '~[<>&]|\x{2014}~u', sn_note_es_tag_labels() ), 'plain text' );
+ok( 'Regalías black box' === $tag( 'black-box-royalties', 'Black Box Royalties' ), 'the royalties nobody could match keep the name the trade gives them' );
+ok( 'Adopción de la Firma de Origen' === $tag( 'provenance-adoption', 'Provenance Adoption' ), 'and the tag about provenance has its Spanish name' );
 
 echo "\nGroup: the address rule\n";
 $GLOBALS['options']['rewrite_rules'] = array( 'notes/([^/]+)/?$' => 'index.php?name=$matches[1]' );

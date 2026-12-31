@@ -2,7 +2,7 @@
 /**
  * Standalone test: the map of the Pages in Spanish, what kind each one is, when
  * its address is refused, and the ones the seed publishes
- * (inc/bilingual-pages.php, inc/bilingual-seed.php).
+ * (inc/bilingual-pages.php, inc/bilingual-address.php, inc/bilingual-seed.php).
  *
  * Run: php tests/bilingual-pages.php (SNT_WP_HTML_API points at core's html-api)
  */
@@ -17,7 +17,7 @@ $page = static fn( $path, $body = '', $more = array() ) => wp_insert_post( wp_sl
 
 echo "Group: the map\n";
 $map = sn_lang_pages();
-ok( 20 === count( $map ) && 8 === count( array_keys( array_column( $map, 'kind' ), 'translated', true ) ) && 12 === count( array_keys( array_column( $map, 'kind' ), 'coded', true ) ), 'twenty Pages: eight the engine translates, twelve that code prints' );
+ok( 25 === count( $map ) && 13 === count( array_keys( array_column( $map, 'kind' ), 'translated', true ) ) && 12 === count( array_keys( array_column( $map, 'kind' ), 'coded', true ) ), 'twenty-five Pages: thirteen the engine translates, twelve that code prints' );
 ok( array() === array_filter( $map, static fn( $r ) => array( 'path', 'title', 'kind', 'description' ) !== array_keys( $r ) || '' === $r['title'] || ( 'coded' === $r['kind'] ) !== ( '' !== $r['description'] ) ), 'each row has its four parts; the coded ones carry their Spanish description' );
 ok( 'Qué se lee en este sitio y desde dónde llegan los lectores, con cifras propias y sin seguir a nadie.' === $map['stats']['description'], 'what /estadisticas/ says it holds' );
 ok( str_contains( $map['maturity/roadmap']['description'], 'qué está planificado' ), 'the roadmap says "planificado", as its board does' );
@@ -25,10 +25,16 @@ $paths = array_column( $map, 'path' );
 ok( count( $paths ) === count( array_unique( $paths ) ), 'no two share an address' );
 $early = array_filter( $paths, static fn( $p, $i ) => str_contains( $p, '/' ) && ! in_array( dirname( $p ), array_merge( array_slice( $paths, 0, $i ), array( 'notas', 'sobre-mi' ) ), true ), ARRAY_FILTER_USE_BOTH );
 ok( array() === $early, 'a parent comes before its children' );
-ok( array() === preg_grep( '~^provenance~', array_keys( $map ) ) && null === sn_lang_page_row( $page( 'provenance' ) ), 'the Provenance pages have no Spanish address, so none is made for them' );
+$seed    = sn_lang_seed_map();
+$spanish = array_map( static fn( $r ) => $r['path'], $map ) + array_combine( array_column( $seed, 1 ), array_keys( $seed ) );
+$apart   = array_filter( $spanish, static fn( $es, $en ) => dirname( $es ) !== ( str_contains( $en, '/' ) ? $spanish[ dirname( $en ) ] : '.' ), ARRAY_FILTER_USE_BOTH );
+ok( array() === $apart, 'each one is below the Spanish Page of its English parent' );
+$research = array_filter( $map, static fn( $en ) => str_starts_with( $en, 'provenance' ), ARRAY_FILTER_USE_KEY );
+ok( array( 'provenance' => 'firma-de-origen', 'provenance/over-detection' => 'firma-de-origen/over-detection', 'provenance/as-substrate' => 'firma-de-origen/as-substrate', 'provenance/without-institutions' => 'firma-de-origen/without-institutions', 'provenance/objections' => 'firma-de-origen/objeciones' ) === array_map( static fn( $r ) => $r['path'], $research ), 'the research pages are at /firma-de-origen/ and under it' );
+ok( array( 'Firma de Origen', '=', '=', '=', 'Objeciones' ) === array_column( $research, 'title' ) && array( 'translated' ) === array_unique( array_column( $research, 'kind' ) ), 'the engine translates them, and a paper keeps its English title' );
 require __DIR__ . '/lib/pages-with-papers.php';
 $more = sn_lang_pages();
-ok( 25 === count( $more ) && 'provenance' === array_key_first( $more ) && '=' === $more['provenance/over-detection']['title'] && 'translated' === $more['provenance/objections']['kind'], 'sn_lang_pages adds rows: a paper keeps its English title' );
+ok( 'provenance' === array_key_first( $more ) && 'notes/start-here' === array_key_first( $map ) && $map == $more, 'the sn_lang_pages filter changes the rows: here their order, and nothing else' );
 unset( $GLOBALS['hooks']['sn_lang_pages'] );
 ok( false === sn_lang_pages_ready(), 'not ready with a theme that does not say so' );
 $w['pages'] = true;
@@ -66,21 +72,28 @@ ok( 'slug taken' === sn_lang_address_refusal( 'ahora', $now ), 'another Page has
 ok( 'already paired' === sn_lang_address_refusal( 'privacidad', $privacy ), 'this English Page has its Spanish one there' );
 ok( 'already paired' === sn_lang_address_refusal( 'otra', $privacy ), 'or anywhere else' );
 $w['redirects'] = array( '/colofon' );
+$ai = $page( 'maturity/ai-maturity', 'x', array( 'post_parent' => $page( 'maturity', 'x' ) ) );
 ok( 'redirect exists' === sn_lang_address_refusal( 'colofon', $stats ), 'a redirect uses it' );
-ok( 'no parent page' === sn_lang_address_refusal( 'madurez/ia', $stats ), 'its parent is not there yet' );
-$notas = $page( 'notas', '', array( 'meta_input' => array( '_sn_en_counterpart' => $page( 'notes' ) ) ) );
-ok( '' === sn_lang_address_refusal( 'notas/empeza-aca', $stats ), 'below the list of notes' );
+ok( 'no parent page' === sn_lang_address_refusal( 'madurez/ia', $ai ), 'its parent is not there yet' );
+$notas = $page( 'notas', '', array( 'meta_input' => array( '_sn_en_counterpart' => $page( 'notes' ) ) ) ); $start = $page( 'notes/start-here' );
+ok( '' === sn_lang_address_refusal( 'notas/empeza-aca', $start ) && $notas === sn_lang_parent_page( 'notas/empeza-aca', $start ), 'below the list of notes' );
 $file = static fn( $slug, $up = 0 ) => wp_insert_post( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_name' => $slug, 'post_parent' => $up ) );
-$file( 'madurez' );
+$media = $file( 'madurez' );
 ok( 'slug taken' === sn_lang_address_refusal( 'madurez', $stats ), 'a media file has it' );
-ok( 'no parent page' === sn_lang_address_refusal( 'madurez/ia', $stats ), 'and is no parent for the Page below' );
+ok( 'no parent page' === sn_lang_address_refusal( 'madurez/ia', $ai ), 'and is no parent for the Page below' );
+unset( $w['posts'][ $media ] ); $other = $page( 'madurez', 'Another page.' );
+ok( 'no parent page' === sn_lang_address_refusal( 'madurez/ia', $ai ) && 0 === sn_lang_parent_page( 'madurez/ia', $ai ), 'nor is a Page that has the address and is not the Spanish one of its English parent' );
+$pair = $page( 'los-sistemas', 'x', array( 'meta_input' => array( '_sn_en_counterpart' => get_page_by_path( 'maturity' )->ID ) ) );
+ok( '' === sn_lang_address_refusal( 'madurez/ia', $ai ) && $pair === sn_lang_parent_page( 'madurez/ia', $ai ), 'it goes below that one, at whatever address you gave it' );
+$page( 'los-sistemas/ia', 'x' );
+ok( 'slug taken' === sn_lang_address_refusal( 'madurez/ia', $ai ), 'and that is where the address is looked at' );
 $file( 'empeza-aca' );
-ok( '' === sn_lang_address_refusal( 'notas/empeza-aca', $stats ), 'one with that name at another address is not in the way' );
+ok( '' === sn_lang_address_refusal( 'notas/empeza-aca', $start ), 'one with that name at another address is not in the way' );
 $own = $file( 'empeza-aca', $notas );
-ok( 'slug taken' === sn_lang_address_refusal( 'notas/empeza-aca', $stats ), 'one attached to the parent is' );
+ok( 'slug taken' === sn_lang_address_refusal( 'notas/empeza-aca', $start ), 'one attached to the parent is' );
 unset( $w['posts'][ $own ] ); snt_test_changed(); new_request();
 wp_insert_post( array( 'post_type' => 'sn_note_es', 'post_status' => 'publish', 'post_name' => 'empeza-aca' ) );
-ok( 'slug taken' === sn_lang_address_refusal( 'notas/empeza-aca', $stats ), 'where a note in Spanish has it' );
+ok( 'slug taken' === sn_lang_address_refusal( 'notas/empeza-aca', $start ), 'where a note in Spanish has it' );
 
 echo "\nGroup: the seed publishes the coded Pages\n";
 $w['posts'] = $w['meta'] = $w['opt'] = $w['redirects'] = array(); $w['pages'] = false; new_request();

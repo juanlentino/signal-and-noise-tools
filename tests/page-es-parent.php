@@ -36,7 +36,7 @@ $w['answer'] = 'snt_test_spanish';
 ok( 'failed' === $state( $hub ) && 'queued' === $state( $paper ) && 'queued' === $state( $object ), 'it failed; the two below it keep their place' );
 ok( ! $booked(), 'nothing can be taken, so there is no event' );
 ok( 'Nothing is running. 2 pages wait for the Spanish page above them.' === $line(), 'and the card says so' );
-ok( str_contains( $cell( $paper ), 'no parent page: /procedencia/' ) && str_contains( $cell( $object ), 'no parent page' ), 'so does the row of each' );
+ok( str_contains( $cell( $paper ), 'no parent page: /firma-de-origen/' ) && str_contains( $cell( $object ), 'no parent page' ), 'so does the row of each' );
 ok( array( array( 'note_es_start', 'Translate 3 pages' ) ) === $press(), 'one button, for the three' );
 new_request(); do_action( 'admin_init' );
 ok( ! $booked(), 'an admin page books no event for them' );

@@ -102,7 +102,7 @@ function sn_note_es_new_row( WP_Post $en, string $title ): array {
 	$row = array(
 		'post_type'      => SN_NOTE_ES_TYPE,
 		'post_status'    => 'draft',
-		'post_name'      => sanitize_title( $title ),
+		'post_name'      => sn_note_es_slug( $title ),
 		'post_author'    => (int) $en->post_author,
 		'post_date'      => $en->post_date,
 		'post_date_gmt'  => $en->post_date_gmt,
@@ -113,7 +113,7 @@ function sn_note_es_new_row( WP_Post $en, string $title ): array {
 		return $row;
 	}
 	$path = sn_lang_page_row( $en->ID )['path'];
-	return array( 'post_type' => 'page', 'post_name' => basename( $path ), 'post_parent' => sn_lang_parent_page( $path ) ) + $row;
+	return array( 'post_type' => 'page', 'post_name' => basename( $path ), 'post_parent' => sn_lang_parent_page( $path, $en->ID ) ) + $row;
 }
 
 /**

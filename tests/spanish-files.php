@@ -104,5 +104,15 @@ foreach ( glob( $root . 'languages/es/*' ) as $file ) {
 $two = array_keys( array_filter( $said, static fn( $ways ) => count( $ways ) > 1 ) );
 ok( count( $said ) > 600 && array() === $two, count( $said ) . ' sentences, each said one way in every file' . ( $two ? ': ' . implode( ' / ', $two ) : '' ) );
 
+echo "\nThe name of provenance\n";
+// Someone else's word stays: the art market's, a vendor's, the one the note is about, the standards', and twice that of a software build.
+$stays = array( 'arte, «procedencia» es', 'como «procedencia para', 'palabra «procedencia» hay', 'de procedencia de', 'de procedencia de', 'de procedencia del' );
+$found = array();
+foreach ( array_merge( array( $root . 'data/notes-es.json', $root . 'inc/resume-markdown.php' ), glob( $root . 'inc/seed-content/*' ), glob( $root . 'inc/bilingual-*.php' ), glob( $root . 'languages/es/*' ) ) as $file ) {
+	preg_match_all( '~\S+ \S*procedencia\S* \S+|firma (?:digital|electrónica)|prueba de (?:autoría|origen)~iu', (string) file_get_contents( $file ), $m );
+	$found = array_merge( $found, $m[0] );
+}
+ok( $stays === $found, 'the Spanish of the plugin says "Firma de Origen", and "procedencia" only where it is someone else\'s word' . ( $stays === $found ? '' : ': ' . implode( ' / ', array_merge( array_diff( $found, $stays ), array_diff( $stays, $found ) ) ) ) );
+
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

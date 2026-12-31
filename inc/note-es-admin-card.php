@@ -84,12 +84,13 @@ function sn_note_es_card(): void {
 	}
 	echo '</tbody></table>';
 	sn_note_es_card_pages( $f['pages']['rows'] ?? array() );
-	$failed = array_merge( $f['failed'], $f['pages']['failed'] ?? array(), $f['texts']['failed'] ?? array() );
+	$failed = array_merge( $f['failed'], $f['pages']['failed'] ?? array(), $f['texts']['failed'] ?? array(), $f['moves'] ?? array() );
 	if ( $failed ) {
 		echo '<h3>' . esc_html__( 'Failed', 'signal-and-noise-tools' ) . '</h3><ul class="ul-disc">';
 		foreach ( $failed as $one ) {
 			$name = $one['id'] ? '<a href="' . esc_url( admin_url( 'post.php?post=' . $one['id'] . '&action=edit' ) ) . '">' . esc_html( $one['title'] ) . '</a>' : esc_html( $one['title'] ); // A sentence has no editor of its own.
-			echo '<li>' . $name . ': ' . esc_html( $one['reason'] ) . ' (' . esc_html( wp_date( 'M j, H:i', $one['at'] ) ) . ')</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $name is escaped above.
+			$when = $one['at'] ? ' (' . wp_date( 'M j, H:i', $one['at'] ) . ')' : '';
+			echo '<li>' . $name . ': ' . esc_html( $one['reason'] . $when ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $name is escaped above.
 		}
 		echo '</ul>';
 	}

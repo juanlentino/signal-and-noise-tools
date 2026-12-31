@@ -136,7 +136,7 @@ foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( __DIR__
 	if ( 'php' === $file->getExtension() && preg_match( '/^(?!function).*\bsn_mcp_rw_alone\(/m', (string) file_get_contents( $file->getPathname() ) ) ) { $users[] = $file->getFilename(); }
 }
 sort( $users );
-ok( array( 'citations-store.php', 'gates.php', 'jev-meter.php', 'mcp-rw-audit.php', 'note-es-translate-queue.php', 'one-writer.php', 'owner-devices-store.php', 'purge-ledger.php', 'spend.php', 'usage-log.php' ) === $users, 'the lock is asked for by the write door, its two logs, the purge ledger, the owner device lists, the citation inbox, the ledgers of AI costs and the queue of the notes in Spanish: a save in the editor asks for no post\'s lock' );
+ok( array( 'citations-store.php', 'gates.php', 'jev-meter.php', 'mcp-rw-audit.php', 'note-es-mend.php', 'note-es-translate-queue.php', 'one-writer.php', 'owner-devices-store.php', 'purge-ledger.php', 'spend.php', 'usage-log.php' ) === $users, 'the lock is asked for by the write door, its two logs, the purge ledger, the owner device lists, the citation inbox, the ledgers of AI costs, and the queue and the renames of the notes in Spanish: a save in the editor asks for no post\'s lock' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

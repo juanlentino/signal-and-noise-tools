@@ -31,6 +31,7 @@ require_once __DIR__ . '/note-es-translate-voice.php';
 require_once __DIR__ . '/note-es-translate-call.php';
 require_once __DIR__ . '/note-es-translate-texts.php';
 require_once __DIR__ . '/note-es-translate-review.php';
+require_once __DIR__ . '/note-es-mend.php';
 require_once __DIR__ . '/note-es-translate-write.php';
 require_once __DIR__ . '/note-es-translate-hidden.php';
 require_once __DIR__ . '/note-es-translate-page.php';
@@ -123,7 +124,7 @@ function sn_note_es_translate( int $en_post_id ) {
 	if ( is_wp_error( $body ) ) {
 		return $body;
 	}
-	$values = array_values( array_map( static fn( $text ) => array( 'text' => esc_html( $text ), 'kind' => 'plain' ), $fields ) );
+	$values = array_map( static fn( $name, $text ) => array( 'text' => esc_html( $text ), 'kind' => 'plain', 'is' => $name ), array_keys( $fields ), $fields );
 	$values = array_merge( $values, $body );
 	$texts  = sn_note_es_texts( $values );
 	$read   = is_wp_error( $texts ) ? $texts : sn_note_es_review( $values, $texts );

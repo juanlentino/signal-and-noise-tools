@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** @return array<string,mixed> The figures of the notes, each counted now; those of the Pages under `pages` and of the stored sentences under `texts`, with the same names. */
+/** @return array<string,mixed> The figures of the notes, each counted now; those of the Pages under `pages` and of the stored sentences under `texts`, with the same names; under `moves` those that did not get a new address or title. */
 function sn_note_es_facts(): array {
 	$notes = array_filter( get_posts( array( 'post_type' => 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true ) ), 'sn_note_es_translatable' );
 	$pages = sn_lang_pages_ready() ? array_map( 'get_post', sn_note_es_pages() ) : array();
@@ -18,6 +18,7 @@ function sn_note_es_facts(): array {
 	return sn_note_es_count( $notes, sn_note_es_pending() ) + array(
 		'pages' => sn_note_es_count( $pages, sn_note_es_pending( 'page' ) ) + array( 'rows' => sn_note_es_page_rows( $pages ) ),
 		'texts' => sn_text_es_facts(),
+		'moves' => sn_note_es_not_renamed(),
 		'queue' => sn_note_es_queue(),
 		'ready' => sn_note_es_ready(),
 		'month' => snt_ai_spend_this_month(),

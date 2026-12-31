@@ -21,7 +21,7 @@ return array(
 		'The manifest carries the site\'s own machine-readable summary and its recent notes, so an answer engine can quote this site\'s framing rather than reconstruct it' => 'El manifiesto trae un resumen hecho por el propio sitio, en un formato que una máquina puede leer, y las notas recientes: un motor de respuestas puede citar cómo se presenta este sitio en vez de reconstruirlo',
 		'Stamped' => 'Sellado',
 		'Can machines trust what they took?' => '¿Las máquinas pueden confiar en lo que se llevaron?',
-		'Artifacts that leave the site keep a way home: share-card images carry an embedded provenance stamp, and notes carry signed records any reader can verify' => 'Lo que sale del sitio dice de dónde salió: las imágenes para compartir llevan incrustado un sello de procedencia, y las notas, registros firmados que cualquier lector puede verificar',
+		'Artifacts that leave the site keep a way home: share-card images carry an embedded provenance stamp, and notes carry signed records any reader can verify' => 'Lo que sale del sitio dice de dónde salió: las imágenes para compartir llevan incrustado un sello con la Firma de Origen, y las notas, registros firmados que cualquier lector puede verificar',
 		'Agent-readable' => 'Legible para agentes',
 		'Can agents work with it?' => '¿Los agentes pueden trabajar con él?',
 		'AI agents get a dedicated, allowlisted interface to the site\'s own operational picture - a door rather than a scrape, bounded the same way the AI page describes' => 'Los agentes de IA tienen una interfaz propia, con lista de permitidos, para ver el estado operativo del sitio: una puerta en vez de scraping, con los mismos límites que describe la página de IA',

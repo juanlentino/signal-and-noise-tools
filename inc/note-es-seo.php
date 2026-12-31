@@ -4,6 +4,8 @@
  * told about a Spanish note, and about a Spanish Page that the engine
  * translated. Until the owner marks it as read it asks to stay out of the
  * index, and neither it nor its English original names the other in hreflang.
+ * A pillar (`_sn_pillar` on the English Page), /provenance/ and the pages below
+ * it are open from the day they are published.
  * The Article, the title and Open Graph are built where every note's are
  * (inc/seo-*.php).
  *
@@ -36,8 +38,8 @@ function sn_note_es_is_ours( int $es_id ): bool {
 /**
  * Does this wait for the owner to read it? A Spanish note, or a Spanish Page
  * that the engine translated, without the mark. A Page the owner wrote, one
- * whose words are in the code and a pillar (`_sn_pillar` on its English Page)
- * never wait. Every public list asks here, with any theme.
+ * whose words are in the code, a pillar and a page of the research never wait.
+ * Every public list asks here, with any theme.
  *
  * @param int $id Post id.
  * @return bool
@@ -46,7 +48,8 @@ function sn_note_es_is_unread( int $id ): bool {
 	if ( ! sn_note_es_is_ours( $id ) || sn_note_es_is_read( $id ) ) {
 		return false;
 	}
-	return 'page' !== get_post_type( $id ) || '1' !== (string) get_post_meta( sn_lang_en_counterpart( $id ), '_sn_pillar', true );
+	$en = 'page' === get_post_type( $id ) ? sn_lang_en_counterpart( $id ) : 0;
+	return ! $en || ( '1' !== (string) get_post_meta( $en, '_sn_pillar', true ) && 0 !== strpos( get_page_uri( $en ) . '/', 'provenance/' ) );
 }
 
 /**

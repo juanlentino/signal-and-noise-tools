@@ -32,7 +32,7 @@ const SNT_NSM_TREND     = 12; // weeks on Home's trend; the figures above keep f
 function snt_nsm_sections() {
 	return array(
 		'notes'      => array( 'label' => __( 'Notes', 'signal-and-noise-tools' ), 'prefixes' => array( '/notes/', '/notas/' ) ),
-		'provenance' => array( 'label' => __( 'Provenance', 'signal-and-noise-tools' ), 'prefixes' => array( '/provenance', '/provhub' ) ),
+		'provenance' => array( 'label' => __( 'Provenance', 'signal-and-noise-tools' ), 'prefixes' => array( '/provenance', '/provhub', '/firma-de-origen' ) ),
 		'resume'     => array( 'label' => __( 'Resume', 'signal-and-noise-tools' ), 'prefixes' => array( '/resume' ) ),
 		'about'      => array( 'label' => __( 'About', 'signal-and-noise-tools' ), 'prefixes' => array( '/about' ) ),
 	);
