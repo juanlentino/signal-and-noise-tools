@@ -17,18 +17,20 @@ require_once __DIR__ . '/edge-errors-agent-paths.php'; // snt_edge_agent_path().
  * evaluation fired and its mail did not leave. The agent-readable twin of
  * the email: what fired, when, and whether it was sent. A traffic spike that
  * was mailed stays quiet: the email and the app said it, and nothing needs fixing.
+ * So does a cache refresh once a later one covered it (sn_cf_purge_failure()).
  *
  * @param array      $watch The watch row.
  * @param int        $now   Unix time.
- * @param array|null $state Test seam: {sent, last}.
+ * @param array|null $state Test seam: {sent, last, cache}; without `cache` the failure still stands.
  * @return array{ripe:bool,note:string,key?:string}
  */
 function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 	unset( $watch );
-	$state  = is_array( $state ) ? $state : array( 'sent' => get_option( SNT_ALERTS_SENT_OPT, array() ), 'last' => get_option( SNT_ALERTS_LAST_OPT, array() ) );
+	$state  = is_array( $state ) ? $state : array( 'sent' => get_option( SNT_ALERTS_SENT_OPT, array() ), 'last' => get_option( SNT_ALERTS_LAST_OPT, array() ), 'cache' => sn_cf_purge_failure() );
 	$last   = (array) $state['last'];
 	$mailed = array_keys( array_filter( (array) $state['sent'], static fn( $at ) => (int) $at > (int) $now - DAY_IN_SECONDS ) );
-	$recent = array_values( array_filter( $mailed, static fn( $id ) => ! preg_match( '~^spike(_site)?\|~', (string) $id ) ) );
+	$quiet  = array_key_exists( 'cache', $state ) && null === $state['cache'] ? '~^(spike|spike_site|cache)\|~' : '~^spike(_site)?\|~';
+	$recent = array_values( array_filter( $mailed, static fn( $id ) => ! preg_match( $quiet, (string) $id ) ) );
 	$when   = empty( $last['at'] ) ? 'never evaluated' : 'last evaluated ' . gmdate( 'Y-m-d H:i', (int) $last['at'] ) . ' UTC (' . (string) ( $last['state'] ?? '' ) . ')';
 	// `key`: the state is what fired, never $when, which moves with every hourly evaluation (inc/watch-remedies.php).
 	$key = static function ( array $ids ) {
@@ -63,5 +65,6 @@ function snt_watch_ripe_alerts( $watch, $now, $state = null ) {
 	if ( $recent ) {
 		return array( 'ripe' => true, 'note' => 'mailed in the last 24 hours: ' . $said( array_slice( $recent, 0, 5 ) ) . '; ' . $when, 'key' => 'mailed:' . $key( $recent ) );
 	}
-	return array( 'ripe' => false, 'note' => ( $mailed ? 'only a traffic spike was mailed' : 'nothing mailed' ) . ' in the last 24 hours; ' . $when );
+	$only = array_filter( array( preg_grep( '~^spike~', $mailed ) ? 'a traffic spike' : '', preg_grep( '~^cache\|~', $mailed ) ? 'a cache refresh that has gone through since' : '' ) );
+	return array( 'ripe' => false, 'note' => ( $only ? 'only ' . implode( ' and ', $only ) . ( isset( $only[0], $only[1] ) ? ' were mailed' : ' was mailed' ) : 'nothing mailed' ) . ' in the last 24 hours; ' . $when );
 }

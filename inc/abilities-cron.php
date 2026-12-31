@@ -221,7 +221,7 @@ add_action( 'wp_abilities_api_init', function() {
 
 	wp_register_ability( 'signal-noise/cron-health-summary', array(
 		'label'               => 'Cron health, summarized',
-		'description'         => "Is cron healthy? One answer: status (good|recommended|critical), a derived summary sentence, and the evidence — overdue jobs (with cadence and how far behind), expected-but-unscheduled jobs, and whether DISABLE_WP_CRON is starving the trigger. The MODEL the 2026-08-11 remote partition asked for: it says whether anything is WRONG, where list-cron-events says only what exists. Shares its overdue rule (last firing older than 2x cadence) with the Site Health check — one derivation, two consumers. Detail (args, next-run times, full rows) stays on list-cron-events. Read-only.",
+		'description'         => "Is cron healthy? One answer: status (good|recommended|critical), a derived summary sentence, and the evidence — overdue jobs (with cadence and how far behind), expected-but-unscheduled jobs, and whether DISABLE_WP_CRON is starving the trigger. The MODEL the 2026-08-11 remote partition asked for: it says whether anything is WRONG, where list-cron-events says only what exists. Shares its overdue rule with the Site Health check (last firing older than 2x cadence; a job that runs only while it has work and was booked again since then counts from its first round) — one derivation, two consumers. Detail (args, next-run times, full rows) stays on list-cron-events. Read-only.",
 		'category'            => 'diagnostics',
 		'permission_callback' => 'snt_ability_perm_manage_options',
 		'required_capabilities' => array( 'manage_options' ),

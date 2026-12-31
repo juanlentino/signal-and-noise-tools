@@ -36,7 +36,7 @@ $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; $c ? ++$pass : ++$fail; echo ( $c ? 'PASS' : 'FAIL' ) . ": $m\n"; }
 if ( ! function_exists( 'sn_cf_refresh_record' ) ) { function sn_cf_refresh_record() {} } // the red run prints FAIL lines.
 $go = static function ( $id, $trigger, $purge = true, $code = 200, $configured = true ) {
-	$GLOBALS['posts'] = array( 7 => (object) array( 'ID' => 7, 'post_type' => 'post', 'post_status' => 'publish', 'post_name' => 'a-note' ), 8 => (object) array( 'ID' => 8, 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => 'about' ), 9 => (object) array( 'ID' => 9, 'post_type' => 'post', 'post_status' => 'draft', 'post_name' => 'draft' ) );
+	$GLOBALS['posts'] = array( 7 => (object) array( 'ID' => 7, 'post_type' => 'post', 'post_status' => 'publish', 'post_name' => 'a-note' ), 11 => (object) array( 'ID' => 11, 'post_type' => 'sn_note_es', 'post_status' => 'publish', 'post_name' => 'una-nota' ), 8 => (object) array( 'ID' => 8, 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => 'about' ), 9 => (object) array( 'ID' => 9, 'post_type' => 'post', 'post_status' => 'draft', 'post_name' => 'draft' ) );
 	$GLOBALS['meta']  = array(); $GLOBALS['ledger'] = array(); $GLOBALS['http'] = array(); $GLOBALS['sched'] = array(); $GLOBALS['order'] = array(); $GLOBALS['code'] = $code;
 	$GLOBALS['opts']  = $configured ? array( SN_CF_TOKEN_OPT => 'T', SN_CF_ZONE_OPT => 'Z' ) : array();
 	sn_cf_refresh_record( $id, $trigger, $purge );
@@ -50,6 +50,8 @@ ok( array( 'files' => array( 'https://example.test/a-note/?output_format=markdow
 $row = $GLOBALS['ledger'][0] ?? array();
 ok( 1 === count( $GLOBALS['ledger'] ) && 'provenance' === $row['trigger'] && 'note' === $row['scope'] && true === $row['edge'], 'one ledger row names what asked' );
 ok( array() === $GLOBALS['sched'], 'no post-save probe: nothing was saved' );
+$go( 11, 'surfaces' );
+ok( array( array( 'tags' => array( 'sn-note-11' ) ), array( 'files' => array( 'https://example.test/una-nota/?output_format=markdown' ) ) ) === $GLOBALS['http'], 'a Spanish note goes by its own tag too, which reaches every address it is stored at' );
 $go( 8, 'zenodo' );
 ok( array( array( 'files' => array( 'https://example.test/about/' ) ), array( 'files' => array( 'https://example.test/about/?output_format=markdown' ) ) ) === $GLOBALS['http'], 'a signed page has no tag of its own: it goes by address' );
 ok( 'zenodo' === ( $GLOBALS['ledger'][0]['trigger'] ?? '' ) && 'note' === $GLOBALS['ledger'][0]['scope'], 'with its own row, one page only' );

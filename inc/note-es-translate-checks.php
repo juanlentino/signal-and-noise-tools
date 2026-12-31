@@ -116,7 +116,8 @@ function sn_note_es_allowed( $html ) {
  * @return array<int,string>
  */
 function sn_note_es_numbered( $answer ) {
-	preg_match_all( '~<p data-n="(\d+)"(?: data-is="[^"]*")?>(.*?)</p>~s', (string) $answer, $m, PREG_SET_ORDER );
+	// The mark is on either side of the number: core's filter, in WordPress 7.2, writes the attributes of a tag in the order of the alphabet.
+	preg_match_all( '~<p(?: data-is="[^"]*")? data-n="(\d+)"(?: data-is="[^"]*")?>(.*?)</p>~s', (string) $answer, $m, PREG_SET_ORDER );
 	$times = array_count_values( array_column( $m, 1 ) );
 	$out   = array();
 	$last  = 0;

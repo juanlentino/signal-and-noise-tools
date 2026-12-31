@@ -238,6 +238,7 @@ require __DIR__ . '/../inc/ai-alt-text-suggest.php';
 require __DIR__ . '/../inc/ai-drift-phrase-suggest.php';
 require __DIR__ . '/../inc/ai-link-suggest.php';
 require __DIR__ . '/../inc/abilities-permission-helpers.php';
+function sn_cf_refresh_record( $id ) { update_post_meta( $id, '_sn_head_touched', time() ); } // inc/cloudflare-purge-record.php, without an edge.
 require __DIR__ . '/../inc/abilities-update-post-surfaces.php';
 require __DIR__ . '/../inc/abilities-content.php';
 require __DIR__ . '/../inc/abilities-provenance.php';

@@ -19,6 +19,7 @@ const NAMES_IT = array(
 	'inc/bilingual-routes.php'                 => 'the addresses under the list, and its feed',
 	'inc/bilingual.php'                        => 'language and pairing',
 	'inc/citations-endpoint.php'               => 'no reply inbox on a Spanish note',
+	'inc/cloudflare-purge-record.php'          => 'cleared by its own tag',
 	'inc/health-check-search-titles.php'       => 'the length of its search title',
 	'inc/indexable.php'                        => 'indexable once read; the sitemap and IndexNow read its list',
 	'inc/indexnow.php'                         => 'sent once read',

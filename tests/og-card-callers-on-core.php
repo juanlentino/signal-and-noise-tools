@@ -42,6 +42,7 @@ if ( ! function_exists( 'imagettftext' ) ) { function imagettftext() {} }
 require __DIR__ . '/lib/og-posts-table.php';
 require __DIR__ . '/lib/wp-html-api.php';
 snt_test_require_core( dirname( snt_test_html_api_dir() ), array( 'class-wp-error.php', 'plugin.php', 'class-wp-filter-sentinel.php', 'rest-api.php', 'abilities-api/class-wp-ability.php' ) );
+function sn_cf_refresh_record( $id ) { update_post_meta( $id, '_sn_head_touched', time() ); } // inc/cloudflare-purge-record.php, without an edge.
 foreach ( array( 'og-card-generator.php', 'abilities-rate-gate.php', 'corpus-inspect.php', 'abilities-update-post-surfaces.php', 'abilities-content.php', 'ai-og-card-title.php', 'abilities-ai-post-editor.php', 'admin-bar-menu-parts.php', 'sn-validate-checks.php', 'sn-apply/validation-gate2-parts.php' ) as $file ) {
 	require_once __DIR__ . '/../inc/' . $file;
 }

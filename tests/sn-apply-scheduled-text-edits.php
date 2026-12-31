@@ -20,6 +20,7 @@
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { ++$pass; echo "PASS: $m\n"; } else { ++$fail; echo "FAIL: $m\n"; } }
+function sn_cf_refresh_record( $id ) { update_post_meta( $id, '_sn_head_touched', time() ); } // inc/cloudflare-purge-record.php, without an edge.
 require __DIR__ . '/lib/sn-apply-door.php';
 function wp_get_post_revision( &$id ) { $row = get_post( $id ); return $row && 'revision' === $row->post_type ? $row : null; }
 /** As core: the revision's three fields go through wp_update_post(). */

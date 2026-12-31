@@ -56,7 +56,7 @@ const SN_CF_API_BASE        = 'https://api.cloudflare.com/client/v4';
 
 require_once __DIR__ . '/cloudflare-purge-send.php'; // blocking send, retry, failure record (20.9.0).
 require_once __DIR__ . '/cloudflare-purge-save.php'; // a note save that changed no list purges that note's tags (2026-10-13).
-require_once __DIR__ . '/cloudflare-purge-record.php'; // a signature, a confirmation or a DOI refreshes the page that shows it.
+require_once __DIR__ . '/cloudflare-purge-record.php'; // a signature, a confirmation, a DOI or a new search title refreshes the page that shows it.
 require_once __DIR__ . '/cloudflare-purge-words.php'; // the Cache box's shared phrases (2026-10-13).
 require_once __DIR__ . '/cloudflare-purge-tags.php'; // the tags and the no-store rule for pages, feeds, files and REST answers.
 require_once __DIR__ . '/cloudflare-purge-site-editor.php'; // a menu, template, template part or synced pattern save purges the whole-site tag (2026-10-13).

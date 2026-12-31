@@ -128,7 +128,9 @@ function sn_cf_api_send( $endpoint, $body, $attempt = 0 ) {
 	// it. One already waiting with the same arguments (WordPress refuses a
 	// duplicate within ten minutes) is a retry all the same.
 	if ( $retry && isset( $delays[ $attempt ] ) && function_exists( 'wp_schedule_single_event' ) ) {
-		$args = array( $endpoint, $body, $attempt + 1 );
+		// Calls by tag share one retry, of the whole-site tag: it covers them
+		// all, and a retry for each would bring the same burst back.
+		$args = array( $endpoint, isset( $body['tags'] ) && sn_cf_tagged() ? sn_cf_site_tag_body() : $body, $attempt + 1 );
 		if ( ( function_exists( 'wp_next_scheduled' ) && wp_next_scheduled( SN_CF_RETRY_HOOK, $args ) )
 			|| true === wp_schedule_single_event( time() + $delays[ $attempt ], SN_CF_RETRY_HOOK, $args ) ) {
 			$GLOBALS['sn_cf_send_last'] = 'queued';
@@ -168,8 +170,9 @@ function sn_cf_body_refreshes_html( array $body ) {
 
 /**
  * Clear the failure record when a confirmed call covers what failed: the
- * whole zone, or the same call again. A success for some other URL list, or
- * for the theme's tag, leaves it: that content may still be stale.
+ * whole zone, the whole-site tag when a call by tag failed, or the same call
+ * again. A success for some other URL list or some other tag leaves it: that
+ * content may still be stale.
  *
  * @param array  $body     The confirmed call's body.
  * @param string $endpoint The endpoint that confirmed it.
@@ -177,21 +180,29 @@ function sn_cf_body_refreshes_html( array $body ) {
  */
 function sn_cf_purge_failure_clear( array $body, $endpoint = 'purge_cache' ) {
 	// Only the whole zone covers everything. The theme's tag covers tagged
-	// pages, not a directly purged file (the resume PDF) or an asset.
-	// And only a PURGE of it: an invalidate keeps the old copy at the edge, so
-	// it does not stand in for a failed purge of content that was removed.
+	// pages, so every other call by tag, but not a directly purged file (the
+	// resume PDF) or an asset.
+	// And only a PURGE of either: an invalidate keeps the old copy at the edge,
+	// so it does not stand in for a failed purge of content that was removed.
 	$wide = isset( $body['purge_everything'] ) && 'purge_cache' === $endpoint;
+	$site = ! $wide && 'purge_cache' === $endpoint && sn_cf_body_refreshes_html( $body );
 	// A zone refresh covers every narrower call still waiting to retry; left
 	// scheduled, one could fail later and report content already fresh.
 	if ( $wide && function_exists( 'wp_unschedule_hook' ) ) {
 		wp_unschedule_hook( SN_CF_RETRY_HOOK );
+	}
+	// The tag's own retries, whichever try they wait for: just done.
+	if ( $site && function_exists( 'wp_clear_scheduled_hook' ) ) {
+		foreach ( array_keys( SN_CF_RETRY_DELAYS ) as $i ) {
+			wp_clear_scheduled_hook( SN_CF_RETRY_HOOK, array( 'purge_cache', sn_cf_site_tag_body(), $i + 1 ) );
+		}
 	}
 	$f = get_option( SN_CF_FAILURE_OPT, false );
 	if ( ! is_array( $f ) ) {
 		return;
 	}
 	$same = md5( (string) wp_json_encode( $body ) ) === (string) ( $f['scope'] ?? '' ) && ( 'purge_cache' === $endpoint || $endpoint === (string) ( $f['endpoint'] ?? '' ) );
-	if ( $wide || $same ) {
+	if ( $wide || $same || ( $site && 'tags' === ( $f['what'] ?? '' ) ) ) {
 		delete_option( SN_CF_FAILURE_OPT );
 	}
 }
@@ -226,6 +237,17 @@ function sn_cf_tagged() {
 }
 
 /**
+ * The body of a purge of the whole-site tag. One place, because cron finds a
+ * waiting retry by its exact arguments. Ask sn_cf_tagged() first.
+ *
+ * @return array{tags:string[]}
+ */
+function sn_cf_site_tag_body() {
+	// constant(): PHPStan reads a defined() guard only in the function that holds it.
+	return array( 'tags' => array( (string) constant( 'SN_EDGE_CACHE_TAG' ) ) );
+}
+
+/**
  * Purge everything that carries SN_EDGE_CACHE_TAG: the theme's cached pages,
  * feeds and machine files (15.2.0), and every other answer WordPress gives
  * (inc/cloudflare-purge-tags.php). One call covers every address a save can
@@ -240,8 +262,7 @@ function sn_cf_purge_tag( $trigger = 'save' ) {
 	if ( ! sn_cf_tagged() ) {
 		return false;
 	}
-	// constant(): PHPStan reads a defined() guard only in the function that holds it.
-	$confirmed = sn_cf_api_send( 'purge_cache', array( 'tags' => array( (string) constant( 'SN_EDGE_CACHE_TAG' ) ) ) );
+	$confirmed = sn_cf_api_send( 'purge_cache', sn_cf_site_tag_body() );
 	// 2026-10-05: one tag purge empties every tagged page, so it is a purge
 	// the ledger must count; since #1850 every save sent one and none was
 	// recorded, and the week's count read low. Same rule as a zone purge:
@@ -253,7 +274,7 @@ function sn_cf_purge_tag( $trigger = 'save' ) {
 }
 
 /**
- * The failure nothing could retry, or null. Cleared by the next confirmed call.
+ * The failure nothing could retry, or null. Cleared by a confirmed call that covers it.
  *
  * @return array{time:int,http:int,endpoint:string,attempts:int,what:string}|null
  */

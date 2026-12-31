@@ -232,9 +232,10 @@ function snt_ability_update_post_surfaces( $input ) {
 	// description/canonical-relevant fields). Stamp a touch time the seo.php
 	// 304 validator max()s against post_modified. (excerpt is excluded: it
 	// already goes through wp_update_post() above, which bumps post_modified
-	// itself.)
+	// itself.) And clear the page at the edge: no save runs after these writes,
+	// so a stored copy would be served for up to two hours.
 	if ( null !== $meta_desc || null !== $og_title || null !== $seo_title || null !== $focus_kw ) {
-		update_post_meta( $post_id, '_sn_head_touched', wp_slash( time() ) );
+		sn_cf_refresh_record( $post_id, 'surfaces' );
 	}
 
 	$throttle_key = 'snt_surfaces_writes_' . $post_id;

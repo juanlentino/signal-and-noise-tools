@@ -63,7 +63,11 @@ function sn_note_es_arm(): void {
 	$next = wp_next_scheduled( SN_NOTE_ES_HOOK );
 	$due  = sn_note_es_due();
 	if ( $due && ! $next ) {
-		wp_schedule_event( time() + MINUTE_IN_SECONDS, 'sn_five_minutes', SN_NOTE_ES_HOOK );
+		$first = time() + MINUTE_IN_SECONDS;
+		if ( function_exists( 'snt_cron_record_first_round' ) ) {
+			snt_cron_record_first_round( SN_NOTE_ES_HOOK, $first ); // The last run may be from hours ago: cron health counts from here.
+		}
+		wp_schedule_event( $first, 'sn_five_minutes', SN_NOTE_ES_HOOK );
 	} elseif ( ! $due && $next ) {
 		wp_clear_scheduled_hook( SN_NOTE_ES_HOOK );
 	}
