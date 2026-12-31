@@ -19,7 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   - 'good'        : every EXPECTED hook scheduled, none stale, cron not
  *                     silently off (config-off features are exempt — see
  *                     snt_cron_hook_is_expected)
- *   - 'recommended' : any expected-but-unscheduled / stale (>2× interval) /
+ *   - 'recommended' : any expected-but-unscheduled / stale (see
+ *                     snt_cron_health_model) /
  *                     cron disabled without a declared system-cron
  *                     replacement
  *
@@ -116,8 +117,11 @@ function snt_cron_site_health_result() {
  * check and the cron-health-summary ability consume ONE derivation — the
  * overdue rule (scheduled, fired before, and the last firing older than 2x the
  * recurrence) must never exist twice, or the dashboard and the phone would
- * eventually disagree about whether the same job is late. Facts only: no HTML,
- * no i18n, no admin URLs — presentation stays with each consumer.
+ * eventually disagree about whether the same job is late. A job that records
+ * its bookings (snt_cron_record_first_round()) comes and goes with its work, so
+ * its last firing may be from before a pause: its first round since must be one
+ * interval past due as well. Facts only: no HTML, no i18n, no admin URLs;
+ * presentation stays with each consumer.
  *
  * @since 13.52.0
  * @param int|null $now Unix time; injectable for tests.
@@ -129,6 +133,7 @@ function snt_cron_health_model( $now = null ) {
 	$issues         = array();
 	$overdue_hooks  = array();
 	$fired_recently = false;
+	$first_rounds   = snt_cron_first_rounds();
 
 	foreach ( snt_cron_sn_owned_hooks() as $hook ) {
 		$next       = wp_next_scheduled( $hook );
@@ -138,7 +143,10 @@ function snt_cron_health_model( $now = null ) {
 		$on_demand  = snt_cron_hook_is_on_demand( $hook );
 
 		$scheduled = ( false !== $next && is_numeric( $next ) );
-		$overdue   = ( $scheduled && ! $on_demand && $interval > 0 && null !== $last_fired && ( $now - (int) $last_fired ) > ( 2 * $interval ) );
+		// When the round after the last firing was due, or the first one since
+		// the job was booked again. Never $next: core moves that before each run.
+		$due       = max( (int) $last_fired + $interval, (int) ( $first_rounds[ $hook ] ?? 0 ) );
+		$overdue   = ( $scheduled && ! $on_demand && $interval > 0 && null !== $last_fired && ( $now - $due ) > $interval );
 		$missing   = ( ! $scheduled && $expected && ! $on_demand );
 
 		if ( $missing || $overdue ) {
@@ -160,6 +168,7 @@ function snt_cron_health_model( $now = null ) {
 			'on_demand'  => (bool) $on_demand,
 			'scheduled'  => $scheduled,
 			'overdue'    => $overdue,
+			'due'        => null === $last_fired ? null : $due,
 		);
 	}
 
@@ -187,8 +196,7 @@ function snt_cron_health_model( $now = null ) {
  * schema layer, applied at the prose layer.
  *
  * Facts share snt_cron_health_model() with the Site Health check: ONE overdue
- * rule (scheduled, fired before, last firing older than 2x cadence), two
- * consumers, zero copies.
+ * rule (it is written there), two consumers, zero copies.
  *
  * @since 13.52.0
  * @param int|null $now Unix time; injectable for tests.
@@ -210,7 +218,7 @@ function snt_cron_health_summary_impl( $now = null ) {
 			$overdue[] = array(
 				'job'        => (string) $row['hook'],
 				'cadence'    => (int) $row['interval'],
-				'overdue_by' => max( 0, $now - (int) $row['last_fired'] - (int) $row['interval'] ),
+				'overdue_by' => max( 0, $now - (int) $row['due'] ),
 			);
 		} elseif ( ! $row['scheduled'] ) {
 			$missing[] = (string) $row['hook'];

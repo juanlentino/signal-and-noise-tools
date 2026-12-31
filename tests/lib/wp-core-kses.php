@@ -40,6 +40,14 @@ if ( ! defined( 'SNT_KSES_IS_CORE' ) ) {
 			}
 		}
 		require_once dirname( $snt_kses_api ) . '/kses.php';
+		// WordPress 7.2 reads with its HTML API because core's default-filters.php turns the older reader off.
+		// A suite with core's own hooks gets the same; one whose add_filter() is a stub keeps the older reader.
+		if ( function_exists( 'wp_sanitize_html_kses' ) && class_exists( 'WP_Hook', false ) ) {
+			foreach ( array( 'class-wp-html-doctype-info', 'class-wp-html-unsupported-exception', 'class-wp-html-active-formatting-elements', 'class-wp-html-open-elements', 'class-wp-html-token', 'class-wp-html-stack-event', 'class-wp-html-processor-state', 'class-wp-html-processor' ) as $snt_kses_part ) {
+				require_once $snt_kses_api . '/' . $snt_kses_part . '.php';
+			}
+			add_filter( 'wp_kses_force_legacy_parser', static fn() => false );
+		}
 		// The active-content reader also asks core for the block comments and the registered shortcodes.
 		if ( ! class_exists( 'WP_Block_Processor' ) ) { require_once dirname( $snt_kses_api ) . '/class-wp-block-processor.php'; }
 		$GLOBALS['shortcode_tags'] ??= array_fill_keys( array( 'caption', 'gallery', 'embed', 'video', 'audio', 'playlist', 'current_year', 'sn_build', 'sn_email', 'sn_reading_time', 'sn_updated_date' ), '__return_empty_string' );

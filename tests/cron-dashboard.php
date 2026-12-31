@@ -538,6 +538,33 @@ $line26   = substr( $r26['description'], (int) strpos( $r26['description'], esc_
 assert_true( false !== strpos( $line26, 'overdue' ), 'a past next_run_ts is reported as overdue: ' . $line26 );
 assert_true( false === strpos( $line26, 'next run in' ), 'a past next_run_ts is never reported as "next run in <time>": ' . $line26 );
 
+echo "\nTest 27: snt_cron_health_model, a job booked again after a pause counts from its first round, and one whose runs do not finish is late\n";
+fix4_reset_healthy_fixture();
+$GLOBALS['__test_schedules']['sn_test_5min'] = array( 'interval' => 300 );
+$now27  = time();
+// $next: when it is booked for. Core books the round after this one before the handler runs, so a job that dies in every run has it ahead too.
+// $first: when the first round after its last booking was due, for a job that records it.
+$late27 = static function ( $hook, $next, $fired, $first = null ) use ( $now27 ) {
+	$GLOBALS['__test_schedule_slug'][ $hook ]                           = 'sn_test_5min';
+	$GLOBALS['__test_next_scheduled'][ $hook ]                          = $now27 + $next;
+	$GLOBALS['__test_options'][ 'snt_cron_last_fired_' . md5( $hook ) ] = $now27 + $fired;
+	$GLOBALS['__test_options']['snt_cron_first_rounds']                 = null === $first ? array() : array( $hook => $now27 + $first );
+	$by = array_column( snt_cron_health_summary_impl( $now27 )['overdue'], 'overdue_by', 'job' );
+	unset( $GLOBALS['__test_options'][ 'snt_cron_last_fired_' . md5( $hook ) ] );
+	return $by[ $hook ] ?? null;
+};
+assert_eq( null, $late27( 'sn_note_es_tick', 60, -57600, 60 ), 'booked again after 16 hours without work, first round ahead: not late' );
+assert_eq( null, $late27( 'sn_note_es_tick', -299, -57600, -299 ), 'its first round is due and cron is on its way: not late' );
+assert_eq( 301, $late27( 'sn_note_es_tick', -301, -57600, -301 ), 'its first round is missed by over one interval: late, counted from when that round was due' );
+assert_eq( null, $late27( 'sn_note_es_tick', -300, -600, -9000 ), 'a running job that stops is not late at twice its interval' );
+assert_eq( 301, $late27( 'sn_note_es_tick', -301, -601, -9000 ), 'and is late one second after, the same moment as a job that records no booking' );
+assert_eq( 10500, $late27( 'sn_note_es_tick', 120, -10800, -20000 ), 'it ran, and then no run finished for three hours: late, with its next round ahead' );
+assert_eq( 10800, $late27( 'sn_note_es_tick', 120, -57600, -10800 ), 'no run finished since it was booked again: late, counted from its first round' );
+foreach ( array_keys( snt_cron_opt_in_gates() ) as $hook27 ) {
+	assert_eq( 57300, $late27( $hook27, 60, -57600 ), "$hook27: with no booking recorded it is late by its last firing alone, whatever its next run says" );
+}
+assert_eq( 57300, $late27( 'sn_rss_tracker_daily_prune', 60, -57600 ), 'a job that always has a schedule: the same' );
+
 
 /* ════════════════════════════════════════════════════════════════════════
  * v13.49.0 — snt_cron_schedule_event_impl(): booking, not dispatching.

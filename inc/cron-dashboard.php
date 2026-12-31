@@ -162,6 +162,28 @@ function snt_cron_last_fired_for( $hook ) {
 }
 
 /**
+ * First-round storage, for a job whose event exists only while it has work: the
+ * job says, each time it books the event, when the first round is due. Cron
+ * health counts from there when that is later than the round after its last
+ * firing, which may be from before the pause. The time of the next run cannot
+ * say it: core books that one before the handler runs, so it is ahead for a job
+ * that dies in every run too.
+ *
+ * @param string $hook Hook name.
+ * @param int    $at   Unix time of the first round.
+ * @return void
+ */
+function snt_cron_record_first_round( $hook, $at ) {
+	update_option( 'snt_cron_first_rounds', array( (string) $hook => (int) $at ) + snt_cron_first_rounds(), false );
+}
+
+/** @return array<string,int> hook => when the first round after its last booking was due. */
+function snt_cron_first_rounds() {
+	$all = get_option( 'snt_cron_first_rounds', array() );
+	return is_array( $all ) ? $all : array();
+}
+
+/**
  * Named callback referenced by both wp_loaded path (registered for each
  * cron hook during DOING_CRON requests) and the synchronous run-now
  * path (registered ad-hoc in snt_cron_run_event_impl). Uses

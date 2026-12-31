@@ -209,6 +209,19 @@ $cf = array( 'time' => gmmktime( 14, 5, 0, 10, 3, 2026 ), 'http' => 401, 'endpoi
 $a  = $eval( array( 'cache' => $cf ) );
 ok( array( 'cache|12 urls|2026-10-03 14:05:00' ) === $keys( $a ), 'a recorded failure is one alert, keyed on the failure\'s own time' );
 ok( array() === $eval( array( 'cache' => $cf, 'sent' => array( 'cache|12 urls|2026-10-03 14:05:00' => 1 ) ) ) && array() === $eval( array( 'cache' => null ) ), 'mailed once; no record, no alert' );
+// The watch: a mailed cache failure is due only while it is recorded, whatever else was mailed is due for its 24 hours.
+$cw = static fn( $cache, $more = array() ) => snt_watch_ripe_alerts( array(), $now, array( 'sent' => array( 'cache|tags|2026-10-03 14:05:00' => $now - 60 ) + $more, 'last' => array( 'at' => $now, 'state' => 'evaluated' ), 'cache' => $cache ) );
+ok( $cw( $cf )['ripe'], 'a mailed cache failure is due while it is recorded' );
+$w = $cw( null );
+ok( ! $w['ripe'] && false !== strpos( $w['note'], 'cache refresh that has gone through since' ), 'and no longer once a later refresh covered it: ' . $w['note'] );
+$w = $cw( null, array( 'break|/a/|2026-10-03' => $now - 60 ) );
+ok( $w['ripe'] && false !== strpos( $w['note'], '/a/' ) && false === strpos( $w['note'], 'cache|' ), 'a page that broke the same day stays due, without the cache failure in its note' );
+$GLOBALS['opt'][ SNT_ALERTS_SENT_OPT ] = array( 'cache|tags|2026-10-03 14:05:00' => $now - 60 );
+$GLOBALS['cf_fail'] = null;
+$w = snt_watch_ripe_alerts( array(), $now )['ripe'];
+$GLOBALS['cf_fail'] = $cf;
+ok( ! $w && snt_watch_ripe_alerts( array(), $now )['ripe'], 'the live read asks for the record itself, with one and without' );
+$GLOBALS['cf_fail'] = null;
 $m = snt_alerts_compose( $a, array(), 'S', 'u' );
 ok( '[S] Alert: cache refresh failed' === $m[0] && false !== strpos( $m[1], 'CACHE: Cloudflare did not accept a cache refresh (12 urls) at 2026-10-03 14:05:00 UTC: HTTP 401 after 1 try.' ) && false === strpos( $m[1], 'Top sources' ), 'the mail says what failed and how, and is neither a spike nor a break' );
 function sn_cf_purge_failure() { return $GLOBALS['cf_fail'] ?? null; }

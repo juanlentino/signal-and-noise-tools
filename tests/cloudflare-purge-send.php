@@ -21,7 +21,16 @@ $GLOBALS['__sched_ok'] = true; $GLOBALS['__pending'] = false;
 function snt_purge_ledger_add( array $row ) { $GLOBALS['__ledger'][] = $row; }
 function snt_purge_trigger() { return 'manual'; }
 function wp_unschedule_hook( $hook ) { $GLOBALS['__unsched'][] = $hook; return 1; }
-function wp_next_scheduled( $hook, $args = array() ) { return $GLOBALS['__pending'] ? time() + 30 : false; }
+// Cron finds an event by its hook and its exact args, and so do these two.
+function wp_next_scheduled( $hook, $args = array() ) {
+	foreach ( $GLOBALS['__sched'] as $e ) { if ( array( $hook, $args ) === array( $e[1], $e[2] ) ) { return time() + $e[0]; } }
+	return $GLOBALS['__pending'] ? time() + 30 : false;
+}
+function wp_clear_scheduled_hook( $hook, $args = array() ) {
+	$was = count( $GLOBALS['__sched'] );
+	$GLOBALS['__sched'] = array_values( array_filter( $GLOBALS['__sched'], static fn( $e ) => array( $hook, $args ) !== array( $e[1], $e[2] ) ) );
+	return $was - count( $GLOBALS['__sched'] );
+}
 function wp_schedule_single_event( $at, $hook, $args = array() ) { if ( ! $GLOBALS['__sched_ok'] ) { return false; } $GLOBALS['__sched'][] = array( $at - time(), $hook, $args ); return true; }
 // Replies are consumed in order; the last one repeats.
 function wp_remote_post( $url, $args = array() ) {
@@ -115,10 +124,10 @@ sn_cf_api_send( 'purge_cache', array( 'files' => array( 'https://x/z' ) ) );
 ok( array() === $GLOBALS['__unsched'], 'a narrow success leaves other waiting retries alone' );
 unset( $GLOBALS['__opts']['sn_cf_last_zone_purge'] );
 sn_cf_api_send( 'purge_cache', array( 'tags' => array( 'sn-render' ) ) );
-ok( array() === $GLOBALS['__unsched'] && ! isset( $GLOBALS['__opts']['sn_cf_last_zone_purge'] ), 'a confirmed tag purge cancels nothing: the tag does not cover a directly purged file or an asset' );
+ok( array() === $GLOBALS['__unsched'] && ! isset( $GLOBALS['__opts']['sn_cf_last_zone_purge'] ), 'a confirmed purge by tag leaves the retries of other calls alone: a tag does not cover a directly purged file or an asset' );
 $GLOBALS['__opts']['sn_cf_purge_failure'] = array( 'time' => 1, 'http' => 401, 'scope' => 'pdf', 'what' => '2 urls', 'attempts' => 1, 'endpoint' => 'purge_cache' );
 sn_cf_api_send( 'purge_cache', array( 'tags' => array( 'sn-render' ) ) );
-ok( null !== sn_cf_purge_failure(), 'and leaves a recorded failure standing' );
+ok( null !== sn_cf_purge_failure(), 'and leaves the record of a failed URL purge standing' );
 unset( $GLOBALS['__opts']['sn_cf_purge_failure'] );
 reset_all( array( array( 503, false ) ) );
 sn_cf_purge_everything();
@@ -187,6 +196,11 @@ unset( $GLOBALS['__opts']['sn_cf_purge_failure'] );
 echo "\nGroup: the theme's cache tag\n";
 reset_all( array( array( 200, true ) ) );
 ok( false === sn_cf_purge_tag() && array() === $GLOBALS['__http'], 'a theme that does not tag yet: no call' );
+reset_all( array( array( 429, false ) ) );
+$note = static fn( $id ) => array( 'tags' => array( 'sn-note-' . $id, 'sn-lists' ) );
+sn_cf_api_send( 'purge_cache', $note( 5 ) );
+ok( array( array( 60, 'sn_cf_purge_retry', array( 'purge_cache', $note( 5 ), 1 ) ) ) === $GLOBALS['__sched'], 'and a call by tag is tried again as it was sent' );
+reset_all( array( array( 200, true ) ) );
 define( 'SN_EDGE_CACHE_TAG', 'sn-render' );
 $GLOBALS['__ledger'] = array();
 ok( true === sn_cf_purge_tag() && 'purge_cache' === $GLOBALS['__http'][0][0] && '{"tags":["sn-render"]}' === $GLOBALS['__http'][0][1]['body'], 'one purge_cache call carrying the one tag' );
@@ -213,6 +227,55 @@ unset( $GLOBALS['__opts']['sn_cf_last_html_refresh'] );
 reset_all( array( array( 503, false ) ) );
 sn_cf_purge_tag( 'probe' );
 ok( ! isset( $GLOBALS['__opts']['sn_cf_last_html_refresh'] ), 'a tag purge still waiting on a retry does not: nothing was refreshed yet' );
+
+echo "\nGroup: calls by tag that wait share one retry, of the whole-site tag\n";
+$site  = array( 'tags' => array( 'sn-render' ) );
+$retry = static fn( $body, $try, $wait ) => array( $wait, 'sn_cf_purge_retry', array( 'purge_cache', $body, $try ) );
+unset( $GLOBALS['__opts']['sn_cf_purge_failure'] );
+reset_all( array( array( 429, false ) ) );
+sn_cf_api_send( 'purge_cache', $note( 1 ) );
+ok( 'queued' === sn_cf_send_last() && array( $retry( $site, 1, 60 ) ) === $GLOBALS['__sched'], "a throttled purge of one note's tags is tried again as a purge of the whole-site tag" );
+$ends = array();
+for ( $i = 2; $i < 12; $i++ ) { sn_cf_api_send( 'purge_cache', $note( $i ) ); $ends[] = sn_cf_send_last(); }
+sn_cf_purge_tag();
+ok( array( 'queued' ) === array_unique( $ends ) && 'queued' === sn_cf_send_last() && 12 === count( $GLOBALS['__http'] ) && array( $retry( $site, 1, 60 ) ) === $GLOBALS['__sched'] && null === sn_cf_purge_failure(), 'eleven more in the same minutes wait for that one retry, and none is a failure' );
+$GLOBALS['__sched'] = array(); // cron takes an event off before it runs it.
+sn_cf_api_send( 'purge_cache', $site, 1 );
+sn_cf_api_send( 'purge_cache', $note( 12 ), 1 );
+ok( array( $retry( $site, 2, 300 ) ) === $GLOBALS['__sched'], 'a second refusal books the next try once, also for a retry that still carries its own tags' );
+reset_all( array( array( 429, false ) ) );
+$own = array( array( 'files' => array( 'https://x/a' ) ), array( 'prefixes' => array( 'x/uploads/a' ) ), array( 'purge_everything' => true ) );
+foreach ( $own as $body ) { sn_cf_api_send( 'purge_cache', $body ); }
+ok( array_map( static fn( $body ) => $retry( $body, 1, 60 ), $own ) === $GLOBALS['__sched'], 'a call by URL, by prefix and for the whole zone each keep a retry of their own' );
+$GLOBALS['__sched_ok'] = false;
+reset_all( array( array( 429, false ) ) );
+sn_cf_api_send( 'purge_cache', $note( 1 ) );
+$GLOBALS['__sched_ok'] = true;
+ok( 'tags' === ( sn_cf_purge_failure()['what'] ?? '' ) && md5( json_encode( $note( 1 ) ) ) === sn_cf_purge_failure()['scope'], 'a retry that could not be stored: the record is of the call that was sent' );
+
+echo "\nGroup: a confirmed purge of the whole-site tag covers every other call by tag\n";
+$record = static function ( $what ) { $GLOBALS['__opts']['sn_cf_purge_failure'] = array( 'time' => 1, 'http' => 429, 'scope' => 'x', 'what' => $what, 'attempts' => 4, 'endpoint' => 'purge_cache' ); };
+$others = array( $retry( $own[0], 1, 60 ), $retry( $own[1], 2, 300 ), $retry( $own[2], 3, 900 ) );
+$waits  = array_merge( array( $retry( $site, 1, 60 ), $retry( $site, 2, 300 ), $retry( $site, 3, 900 ) ), $others );
+$after  = static function ( $what, $endpoint, $body ) use ( $record, $waits ) {
+	reset_all( array( array( 200, true ) ) );
+	$GLOBALS['__unsched'] = array();
+	$GLOBALS['__sched']   = $waits;
+	$record( $what );
+	sn_cf_api_send( $endpoint, $body );
+	return array( sn_cf_purge_failure()['what'] ?? '', $GLOBALS['__sched'] );
+};
+ok( array( '', $others ) === $after( 'tags', 'purge_cache', $site ) && array() === $GLOBALS['__unsched'], 'it clears the record of a failed call by tag and takes away the retries of the tag, all three tries; the other retries stay' );
+unset( $GLOBALS['__opts']['sn_cf_purge_failure'] );
+$GLOBALS['__sched'] = $waits;
+sn_cf_purge_tag();
+ok( $others === $GLOBALS['__sched'], 'the retries go with no failure on record too' );
+foreach ( array( '2 urls', '1 urls', 'everything' ) as $what ) {
+	ok( array( $what, $others ) === $after( $what, 'purge_cache', $site ), "a failure on record for $what stays, and so do the other retries: the tag does not cover a file or an asset" );
+}
+ok( array( 'tags', $waits ) === $after( 'tags', 'invalidate_cache', $site ), 'an invalidate of the tag clears nothing and takes nothing away' );
+ok( array( 'tags', $waits ) === $after( 'tags', 'purge_cache', $note( 3 ) ), "nor does a confirmed purge of one note's tags" );
+unset( $GLOBALS['__opts']['sn_cf_purge_failure'] );
 
 echo "\nGroup: a Site Editor save purges the whole-site tag (2026-10-13)\n";
 reset_all( array( array( 200, true ) ) );

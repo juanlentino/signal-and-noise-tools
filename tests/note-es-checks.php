@@ -37,7 +37,11 @@ $seen = 'See <a href="https://x.test/a/">this</a> now';
 foreach ( array( '<a href="https://evil.test/x"', '<a href="https://evil.test/x" ', '<a href=https://evil.test/x ', "<a href='https://evil.test/x", '<img src=x onerror=alert(1) ', '<em' ) as $cut ) {
 	ok( ! $ok( 'Mirá <a href="https://x.test/a/">esto</a> ahora ' . $cut, 'rich', $seen ), "a tag without its end is refused: $cut" );
 }
-ok( ! $ok( 'Mirá <a href="https://x.test/a/"href="https>://evil.test/">esto</a> ahora', 'rich', $seen ), 'a tag that the filter would leave without its address is refused' );
+// The older reader leaves this tag without its address, the one of WordPress 7.2 with the first of the two.
+$two = sn_note_es_accept( $seen, 'Mirá <a href="https://x.test/a/"href="https>://evil.test/">esto</a> ahora', 'rich' );
+ok( is_wp_error( $two ) || 'Mirá <a href="https://x.test/a/">esto</a> ahora' === $two, 'a tag with two addresses is refused, or has the one of the original and no other' );
+ok( array( 1 => 'Uno', 2 => 'Dos', 3 => 'Tres' ) === sn_note_es_numbered( '<p data-is="search title" data-n="1">Uno</p> <p data-n="2" data-is="search description">Dos</p> <p data-n="3">Tres</p>' ), 'a numbered text is found with its mark before the number, after it or without one' );
+ok( array() === sn_note_es_numbered( '<p class="x" data-n="1">Uno</p><p data-n="2" onclick="x">Dos</p>' ), 'and not with anything else in its tag' );
 ok( ! $ok( 'Mirá <a href="https://x.test/a/">esto</a>, 3 < 4 ahora', 'rich', $seen ) && $ok( 'Mirá <a href="https://x.test/a/">esto</a>, 3 &lt; 4 ahora', 'rich', $seen ), 'a bare <, where the filter would cut the text, is refused; written as a sign it passes' );
 ok( 'Mirá <a href="https://x.test/a/">esto</a> ahora' === sn_note_es_accept( $seen, "Mirá <a\n href='https://x.test/a/'>esto</a> ahora", 'rich' ), 'and what is stored is what the filter leaves' );
 $long = str_repeat( 'The harbor closes at night and opens in the morning. ', 4 );

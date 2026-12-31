@@ -100,7 +100,7 @@ function snt_watches() {
 		array(
 			'id'        => 'alerts_fired',
 			'label'     => 'an alert fired: a page broke or a check failed',
-			'why'       => 'The hourly alert run mails the owner once per alert per day when a path or the whole site passes its spike line, or a front-end page shows 3 or more stored 5xx in a day. Ripe for 24 hours after a mail about anything but a traffic spike, while an alert fired and its mail did not leave, or while a stored read failed and the run could not evaluate. The note names what fired and when the run last evaluated.',
+			'why'       => 'The hourly alert run mails the owner once per alert per day when a path or the whole site passes its spike line, or a front-end page shows 3 or more stored 5xx in a day. Ripe for 24 hours after a mail about anything but a traffic spike (about a refused cache refresh, only until a later one covers it), while an alert fired and its mail did not leave, or while a stored read failed and the run could not evaluate. The note names what fired and when the run last evaluated.',
 			'read'      => 'S&N Analytics (the day\'s pages and sources); signal-noise/edge-errors-summary (5xx)',
 			'date_only' => false,
 			'due'       => '',

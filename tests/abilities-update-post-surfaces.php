@@ -111,6 +111,8 @@ if ( ! function_exists( 'get_post_type_object' ) ) {
 require __DIR__ . '/../inc/corpus-inspect.php';
 require __DIR__ . '/../inc/og-card-generator-resolve-parts.php';
 require __DIR__ . '/../inc/sn-apply/plan-changes.php';
+// What inc/cloudflare-purge-record.php does first; the call is kept with the title stored at that moment.
+function sn_cf_refresh_record( $id, $trigger ) { update_post_meta( $id, '_sn_head_touched', time() ); $GLOBALS['__refreshed'][] = array( $id, $trigger, (string) ( $GLOBALS['__meta'][ $id ]['_sn_seo_title'] ?? '' ) ); }
 require __DIR__ . '/../inc/abilities-update-post-surfaces.php';
 
 $pass = 0; $fail = 0;
@@ -207,6 +209,16 @@ ok( is_array( $r ) && true === $r['ok'], 'the throttle is PER POST — a differe
 $GLOBALS['__meta'][10]['_sn_head_touched'] = null;
 $r = snt_ability_update_post_surfaces( array( 'post_id' => 10, 'seo_title' => 'Touched' ) );
 ok( is_array( $r ) && true === $r['ok'] && is_int( $GLOBALS['__meta'][10]['_sn_head_touched'] ?? null ), 'a meta-only surface write stamps _sn_head_touched with an int timestamp' );
+
+// ── the page is cleared at the edge after its head changed, once, with the new values stored ──
+$cleared = static function ( $input ) {
+	$GLOBALS['__refreshed'] = array();
+	snt_ability_update_post_surfaces( $input );
+	return $GLOBALS['__refreshed'];
+};
+$GLOBALS['__meta'][10]['_sn_seo_title'] = 'Before';
+ok( array( array( 10, 'surfaces', 'After' ) ) === $cleared( array( 'post_id' => 10, 'seo_title' => 'After', 'meta_description' => 'Both in one call.' ) ), 'a new search title clears the page once, after it is stored' );
+ok( array() === $cleared( array( 'post_id' => 10, 'excerpt' => 'A summary that is long enough to be one.' ) ), 'a summary alone is a save of the post, which clears the page itself' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

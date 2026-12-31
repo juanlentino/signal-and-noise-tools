@@ -12,6 +12,7 @@ if ( PHP_SAPI !== 'cli' ) { http_response_code( 404 ); exit; }
 require __DIR__ . '/lib/note-es-world.php';
 require __DIR__ . '/lib/note-es-ai.php';
 require __DIR__ . '/../inc/note-es-translate.php';
+require __DIR__ . '/../inc/cron-dashboard.php';
 require __DIR__ . '/../inc/cron-report-failure.php'; // the job history stores a run as failed with what is reported here.
 $w = &$GLOBALS['w'];
 $w['caps'][1] = true;
@@ -138,6 +139,21 @@ new_request(); $w['queries'] = 0; do_action( 'admin_init' );
 ok( isset( $w['cron']['sn_note_es_tick'] ) && 0 === $w['queries'], 'with the event booked an admin page looks no notes up' );
 $w['cron'] = array(); new_request(); do_action( 'admin_init' );
 ok( isset( $w['cron']['sn_note_es_tick'] ), 'an event that got lost is booked again by the next admin page' );
+
+// Cron health counts from the first round of a job that was booked again (snt_cron_health_model()).
+$first = static fn() => $GLOBALS['w']['opt']['snt_cron_first_rounds']['sn_note_es_tick'] ?? 0;
+function wp_get_schedule( $h, $a = array() ) { return wp_next_scheduled( $h ) ? 'sn_five_minutes' : false; }
+function wp_get_schedules() { return array( 'sn_five_minutes' => array( 'interval' => 5 * MINUTE_IN_SECONDS ) ); }
+$late  = static function ( $now ) { new_request(); return array_column( snt_cron_health_summary_impl( $now )['overdue'], 'overdue_by', 'job' )['sn_note_es_tick'] ?? null; };
+$w['opt'][ 'snt_cron_last_fired_' . md5( 'sn_note_es_tick' ) ] = time() - 16 * HOUR_IN_SECONDS;
+$round = $first();
+ok( $round > time() && $round === $w['cron']['sn_note_es_tick'], 'the booking records when its first round is due' );
+ok( null === $late( time() ) && null === $late( $round + 300 ) && 301 === $late( $round + 301 ), 'booked again 16 hours after its last run: late once that round is missed by more than one interval' );
+$w['opt']['snt_cron_first_rounds']['sn_note_es_tick'] = $round -= 10800; new_request(); sn_note_es_arm();
+ok( $round === $first() && 10740 === $late( $round + 10740 ), 'three hours on, with no run finished and the next one ahead: asking for the event again moves nothing, and it is late' );
+$w['cron'] = array(); $w['opt']['snt_cron_first_rounds']['sn_note_es_tick'] = 1; new_request(); sn_note_es_arm();
+ok( $w['cron']['sn_note_es_tick'] === $first(), 'booked again: the new first round is recorded' );
+
 $w['opt']['sn_note_es_queue']['state'] = 'stopped'; $tick();
 ok( ! isset( $w['cron']['sn_note_es_tick'] ), 'a pass that finds the queue stopped takes the event off' );
 ok( ( 2 + SN_NOTE_ES_RETRIES + ( 2 + 3 ) * 2 ) * SN_NOTE_ES_WAIT < SN_NOTE_ES_TTL, 'the lock lasts longer than a long note at its slowest: two requests, its retries, and two and three parts of the two readings, each asked twice' );
