@@ -1,8 +1,9 @@
 <?php
 /**
  * What the head of a Page in Spanish says, by its kind (sn_lang_page_kind()):
- * one the engine translated waits to be read, as a note does; one the owner
- * wrote and one whose words are in the code never wait. Then the lists that
+ * one the engine translated waits to be read, as a note does, but for a pillar
+ * and the research; one the owner wrote and one whose words are in the code
+ * never wait. Then the lists that
  * name Pages in public, and the head and the sitemap of the tags in Spanish.
  *
  * Run: php tests/page-es-head.php
@@ -27,7 +28,7 @@ function is_paged() { return false; }
 function wp_get_document_title() { return 'Notas: Metadata musical — Site'; }
 function parse_blocks( $s ) { return array(); }
 function has_blocks( $s ) { return false; }
-function get_page_uri( $p ) { return get_post( $p )->post_name; }
+function get_page_uri( $p ) { $p = get_post( $p ? $p : null ); /* Core: none named is the one being viewed. */ return $p ? ( $p->post_parent ? get_page_uri( $p->post_parent ) . '/' : '' ) . $p->post_name : false; }
 function wp_count_terms( $a ) { return 3; }
 function get_term_link( $t ) { return home_url( '/notes/tag/' . $t->slug . '/' ); }
 function term_description( $t ) { return "<p>About {$t->name}.</p>"; }
@@ -87,6 +88,20 @@ ok( true === $note, 'only a Page can be one: a note waits, whatever its English 
 meta( 40, '_sn_pillar', '' );
 ok( array_fill( 0, 6, false ) === $all( 41 ) && ! $both( 40 ), 'the mark of its English Page decides: without it, it waits as the others do' );
 unset( $GLOBALS['site'][40], $GLOBALS['site'][41] ); $GLOBALS['changed']++;
+
+echo "\nGroup: the research, /provenance/ and what is below it, translated and with no mark\n";
+put( 50, 'page', 'publish', 'provenance' ); put( 51, 'page', 'publish', 'firma-de-origen', $made( 50 ) );
+put( 52, 'page', 'publish', 'objections', array(), array( 'post_parent' => 50 ) ); put( 53, 'page', 'publish', 'objeciones', $made( 52 ), array( 'post_parent' => 51 ) );
+foreach ( array( 50 => 51, 52 => 53 ) as $en => $es ) {
+	ok( ! sn_note_es_is_read( $es ) && '' === get_post_meta( $en, '_sn_pillar' ) && array_fill( 0, 6, true ) === $all( $es ) && $both( $es ) && $both( $en ), get_page_uri( $es ) . ': indexed, in every list and with hreflang from both sides, from the first day, and no pillar' );
+	$GLOBALS['q'] = $es;
+	ok( ! isset( apply_filters( 'wp_headers', array() )['X-Robots-Tag'] ), 'and its header says nothing against it' );
+}
+put( 54, 'page', 'publish', 'provenance-x' ); put( 55, 'page', 'publish', 'otra', $made( 54 ) );
+ok( array_fill( 0, 6, false ) === $all( 55 ) && ! $both( 54 ), 'a Page whose address only begins with that word waits' );
+put( 56, 'page', 'publish', 'suelta', $made( 0 ) ); $GLOBALS['q'] = 50;
+ok( true === sn_note_es_is_unread( 56 ), 'one with no English Page waits, whatever page is being viewed' );
+foreach ( range( 50, 56 ) as $id ) { unset( $GLOBALS['site'][ $id ] ); } $GLOBALS['changed']++;
 
 echo "\nGroup: the other kinds, with no mark\n";
 foreach ( array( 33 => 'coded', 35 => 'written' ) as $id => $kind ) {

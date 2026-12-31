@@ -5,7 +5,7 @@
 			"Miembro votante, Academia de la Grabación",
 			"Miembro votante, Academia Latina de la Grabación",
 			"MBA · Inteligencia Artificial Aplicada a los Negocios",
-			"Investigador en procedencia musical"
+			"Investigador publicado (SSRN)"
 		],
 		"contact_line": "Buenos Aires, Argentina",
 		"linkedin": "",
@@ -40,11 +40,11 @@
 			"location": "Remoto",
 			"roles": [
 				{
-					"title": "Investigador, procedencia y atribución musical · ene. 2025 - actualidad",
+					"title": "Investigador, autoría y atribución musical · ene. 2025 - actualidad",
 					"bullets": [
-						"Publiqué <strong>tres working papers en SSRN</strong> sobre procedencia criptográfica e identidad de colaboradores para la infraestructura de derechos y regalías musicales; Provenance as Substrate está <strong>en revisión en el Journal of the Audio Engineering Society</strong>.",
+						"Publiqué <strong>tres working papers en SSRN</strong> sobre cómo probar quién hizo una grabación y mantener los créditos y las regalías ligados a las personas correctas; Provenance as Substrate está <strong>en revisión en el Journal of the Audio Engineering Society</strong>.",
 						"Soy <strong>revisor de LAMIR 2026</strong>, el workshop latinoamericano de Music Information Retrieval.",
-						"Publico notas de investigación en juanlentino.com/notes sobre procedencia, atribución e infraestructura de derechos."
+						"Publico notas de investigación en juanlentino.com/notes sobre la Firma de Origen, la atribución y la infraestructura de derechos."
 					]
 				}
 			]
@@ -86,7 +86,7 @@
 						"title": "Productor e ingeniero independiente · ene. 2005 - dic. 2015",
 						"bullets": [
 							"Produje y grabé de forma continua en paralelo a un puesto de marketing de tiempo completo, con artistas y sellos independientes de Buenos Aires, siempre por relación y no por contratación formal.",
-							"Trabajé en un mercado donde ni el crédito ni el empleo quedaban registrados formalmente, una condición de la economía argentina tanto como de su industria musical. Esa brecha es el tema de la investigación sobre procedencia que figura más abajo.",
+							"Trabajé en un mercado donde ni el crédito ni el empleo quedaban registrados formalmente, una condición de la economía argentina tanto como de su industria musical. Esa brecha es el tema de la investigación que figura más abajo.",
 							"Construí las relaciones con clientes y sellos de Buenos Aires sobre las que se fundó Panacea Studio en 2016."
 						]
 					}
@@ -151,7 +151,7 @@
 		{ "category": "Alianzas y desarrollo de negocios", "items": "Alianzas estratégicas, negociación de contratos, acuerdos de distribución, acuerdos de coproducción, licencias, gestión de socios, desarrollo de negocios internacional, captación de clientes, retención de clientes" },
 		{ "category": "Relación con artistas y sellos", "items": "Desarrollo de artistas, A&R, estrategia de lanzamientos, estrategia de salida al mercado, dirección creativa, identidad sonora, relación con sellos" },
 		{ "category": "Mercados", "items": "Mercados de América Latina, mercado de Estados Unidos, circuitos de lanzamiento internacionales" },
-		{ "category": "Derechos y procedencia", "items": "Procedencia y atribución musical, identificadores criptográficos, hashing y sellado de tiempo de contenidos, infraestructura de derechos y regalías, identidad y créditos de colaboradores, estándares de procedencia de contenidos (C2PA, TDMRep, RSL)" },
+		{ "category": "Derechos y autoría", "items": "Autoría y atribución musical, identificadores criptográficos, hashing y sellado de tiempo de contenidos, infraestructura de derechos y regalías, identidad y créditos de colaboradores, estándares de procedencia de contenidos (C2PA, TDMRep, RSL)" },
 		{ "category": "Estrategia y políticas de IA", "items": "Estrategia de IA aplicada, diseño y adopción de flujos de trabajo con IA, gestión del cambio, herramientas de LLM (Claude, MCP), cumplimiento de la Ley de IA de la UE y opt-out de TDM, panorama de derechos de autor e IA, gobernanza de crawlers de IA" },
 		{ "category": "Técnico", "items": "Desarrollo de temas y plugins de WordPress, PHP, CI y automatización de pruebas, Cloudflare, automatización con n8n, Git y GitHub, analítica web y Search Console" },
 		{ "category": "Investigación y escritura", "items": "Investigación académica (SSRN), revisión de pares (LAMIR), escritura técnica, divulgación" },
@@ -161,7 +161,7 @@
 	"pdf": {
 		"headline": "FUNDADOR Y EJECUTIVO MUSICAL",
 		"tagline": "Relación con artistas | Alianzas | Derechos | IA",
-		"summary": "Fundador y director con más de 15 años construyendo negocios musicales entre Estados Unidos y América Latina. Llevó Panacea Studio de cero a una rentabilidad sostenida en Buenos Aires, condujo sus precios y su estrategia a través de una inestabilidad cambiaria constante y negoció las alianzas internacionales que llevaron a sus artistas a Colombia, México y Estados Unidos. Estuvo a cargo de los resultados, estuvo en el estudio y cerró los acuerdos, muchas veces en la misma semana. Miembro votante de la Academia de la Grabación y de la Academia Latina de la Grabación; investigador publicado en procedencia musical y en la infraestructura de derechos de la que hoy depende la IA generativa.",
+		"summary": "Fundador y director con más de 15 años construyendo negocios musicales entre Estados Unidos y América Latina. Llevó Panacea Studio de cero a una rentabilidad sostenida en Buenos Aires, condujo sus precios y su estrategia a través de una inestabilidad cambiaria constante y negoció las alianzas internacionales que llevaron a sus artistas a Colombia, México y Estados Unidos. Estuvo a cargo de los resultados, estuvo en el estudio y cerró los acuerdos, muchas veces en la misma semana. Miembro votante de la Academia de la Grabación y de la Academia Latina de la Grabación; investigador publicado en autoría musical y en la infraestructura de derechos de la que hoy depende la IA generativa.",
 		"location": "Buenos Aires, Argentina",
 		"competencies": [
 			"P&L y estrategia de precios",

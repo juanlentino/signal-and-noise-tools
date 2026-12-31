@@ -73,7 +73,7 @@ $ns_c = sa_form( $classic, 'form', 'north_star_save' );
 $ns_k = sa_form( $kit, 'os-form', 'north_star_save' );
 ok( '' !== $ns_c && '' !== $ns_k && $nsm === snt_leaf_names( $ns_c ) && $nsm === snt_leaf_names( $ns_k ), 'north star: one form on each twin, and both post the same six names: ' . implode( ',', snt_leaf_names( $ns_c ) ) );
 $ns_same = true;
-foreach ( array( 'Notes (/notes/, /notas/)', 'Provenance (/provenance, /provhub)', 'Resume (/resume)', 'About (/about)', 'Read at scroll depth (%)', 'Or after time on page (seconds)', 'Counts', 'Does not count', 'Save north star' ) as $word ) {
+foreach ( array( 'Notes (/notes/, /notas/)', 'Provenance (/provenance, /provhub, /firma-de-origen)', 'Resume (/resume)', 'About (/about)', 'Read at scroll depth (%)', 'Or after time on page (seconds)', 'Counts', 'Does not count', 'Save north star' ) as $word ) {
 	$ns_same = $ns_same && false !== strpos( $ns_c, $word ) && false !== strpos( $ns_k, $word );
 }
 $ns_words = array( 'Counts Notes; a read is 60% scroll or 45 s on the page.', 'The north star counts human visitors, per day, who read at least one page in the groups this box lists: past the scroll depth OR the time on page. The notes index, its pages, tags and feed never count; a listing is not a read.' );

@@ -46,7 +46,7 @@ eval( 'namespace WordPress\\AiClient\\Providers\\Models\\DTO; class ModelConfig 
 
 /** A model that behaves: every value comes back with its tags, in "Spanish". */
 function snt_test_spanish( $content ) {
-	return preg_replace_callback( '~(<p data-n="\d+">)(.*?)(</p>)~s', static function ( $m ) {
+	return preg_replace_callback( '~(<p data-n="\d+"[^>]*>)(.*?)(</p>)~s', static function ( $m ) {
 		$out = '';
 		foreach ( wp_html_split( $m[2] ) as $k => $t ) { $out .= $k % 2 || ! preg_match( '/\p{L}/u', $t ) ? $t : preg_replace( '/([a-z])(?=[^a-z&;]|$)/u', '$1o', $t ); }
 		return $m[1] . $out . $m[3];

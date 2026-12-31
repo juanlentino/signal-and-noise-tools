@@ -15,7 +15,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * What failed, each with its reason and its editor.
+ * What failed, each with its reason and its editor; one that did not get its new
+ * address or title too, with no time.
  *
  * @param array $failed From sn_note_es_facts().
  * @return string
@@ -30,7 +31,7 @@ function spanish_failed_html( array $failed ) {
 			'_key'   => $one['id'] ? $one['id'] : 'text-' . $i,
 			'note'   => $one['id'] ? array( 'html' => \snt_kit_door( $one['title'], \admin_url( 'post.php?post=' . $one['id'] . '&action=edit' ) ), 'text' => $one['title'] ) : $one['title'], // A sentence has no editor of its own.
 			'reason' => $one['reason'],
-			'when'   => \wp_date( 'M j, H:i', $one['at'] ),
+			'when'   => $one['at'] ? \wp_date( 'M j, H:i', $one['at'] ) : '',
 		);
 	}
 	$columns = array(
@@ -93,7 +94,7 @@ function paint_content_spanish( array $ctx ) {
 		. '<os-cluster gap="8">' . $buttons . \snt_kit_door( __( 'Open the list of notes in Spanish', 'signal-and-noise-tools' ), \sn_note_es_list_url() ) . '</os-cluster>';
 	return \snt_kit_section( __( 'Notes in Spanish', 'signal-and-noise-tools' ), $inner, \sn_note_es_card_intro() )
 		. spanish_pages_html( $f['pages']['rows'] ?? array() )
-		. spanish_failed_html( array_merge( $f['failed'], $f['pages']['failed'] ?? array(), $f['texts']['failed'] ?? array() ) );
+		. spanish_failed_html( array_merge( $f['failed'], $f['pages']['failed'] ?? array(), $f['texts']['failed'] ?? array(), $f['moves'] ?? array() ) );
 }
 
 add_filter(

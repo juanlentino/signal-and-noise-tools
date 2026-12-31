@@ -52,7 +52,7 @@ ok( array( 'failed', 'The Spanish page was not updated: slug taken: /accesibilid
 $object = $page( 'provenance/objections', $p( 'Some say no.' ) );
 $save( get_post( $object )->post_parent, array( 'post_status' => 'draft' ) );
 sn_note_es_queue_note( $object ); $tick();
-ok( array( 'working', 'The Spanish page is being translated. It waits: no parent page: /procedencia/', '' ) === $line( $object ), 'one that waits for its parent says so' );
+ok( array( 'working', 'The Spanish page is being translated. It waits: no parent page: /firma-de-origen/', '' ) === $line( $object ), 'one that waits for its parent says so' );
 ok( 'none' === $line( $es )[0] && 'none' === $line( 99999 )[0], 'a Spanish Page, or none at all, has no line of its own' );
 
 done();

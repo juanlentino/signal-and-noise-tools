@@ -43,7 +43,7 @@ function sn_lang_is_page( $slug ) { return $GLOBALS['__ctx']['page'] && SN_PROVE
 $GLOBALS['__es'] = 0;
 function get_page_by_path( $path ) { return SN_PROVENANCE_SLUG === $path ? (object) array( 'ID' => 5 ) : null; }
 function sn_lang_es_counterpart( $id ) { return 5 === $id ? $GLOBALS['__es'] : 0; }
-function get_permalink( $id ) { return 6 === $id ? 'https://example.test/procedencia/' : ''; }
+function get_permalink( $id ) { return 6 === $id ? 'https://example.test/firma-de-origen/' : ''; }
 function is_main_query() { return $GLOBALS['__ctx']['main']; }
 function in_the_loop() { return $GLOBALS['__ctx']['loop']; }
 function is_feed() { return $GLOBALS['__ctx']['feed']; }
@@ -92,7 +92,7 @@ ok( array( array( 'https://example.test/provenance/' ) ) === $GLOBALS['__purged'
 $GLOBALS['__es']     = 6;
 $GLOBALS['__purged'] = array();
 snt_prov_doi_purge_if_changed( 'another line' );
-ok( array( array( 'https://example.test/provenance/', 'https://example.test/procedencia/' ) ) === $GLOBALS['__purged'], 'with a Spanish page, both are purged' );
+ok( array( array( 'https://example.test/provenance/', 'https://example.test/firma-de-origen/' ) ) === $GLOBALS['__purged'], 'with a Spanish page, both are purged' );
 $GLOBALS['__es']     = 0;
 $GLOBALS['__purged'] = array();
 snt_prov_doi_purge_if_changed( snt_prov_doi_line() );

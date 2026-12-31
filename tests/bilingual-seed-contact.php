@@ -25,6 +25,8 @@ function update_option( $k, $v, $a = null ) { $GLOBALS['options'][ $k ] = $v; }
 function add_option( $k, $v ) { if ( isset( $GLOBALS['options'][ $k ] ) ) { return false; } $GLOBALS['options'][ $k ] = $v; return true; }
 function delete_option( $k ) { unset( $GLOBALS['options'][ $k ] ); }
 function get_page_by_path( $p, $o = '', $t = 'page' ) { return isset( $GLOBALS['pages'][ $p ] ) ? (object) array( 'ID' => $GLOBALS['pages'][ $p ] ) : null; }
+function get_post( $id ) { return (object) array( 'post_parent' => 9 === $id ? 8 : 0 ); } // /contact/personal/ is below /contact/.
+function get_page_uri( $id ) { return (string) array_search( $id, $GLOBALS['pages'], true ); }
 function get_post_meta( $id, $k, $s ) { return $GLOBALS['rows'][ $id ]['meta_input'][ $k ] ?? ( 8 === $id && '_wp_page_template' === $k ? 'page-contact' : '' ); }
 function get_post_field( $f, $id ) { return $GLOBALS['body'][ $id ] ?? ''; }
 function sn_note_es_any( $en ) { foreach ( $GLOBALS['rows'] as $id => $row ) { if ( $en === ( $row['meta_input']['_sn_en_counterpart'] ?? 0 ) && in_array( $id, $GLOBALS['pages'], true ) ) { return $id; } } return 0; }
@@ -41,6 +43,7 @@ function wp_insert_post( $row, $e ) {
 	return $id;
 }
 require __DIR__ . '/../inc/bilingual-pages.php';
+require __DIR__ . '/../inc/bilingual-address.php';
 require __DIR__ . '/../inc/bilingual-seed.php';
 
 /** The live site today: five pairs seeded, the English contact pages, the form on the first. */
@@ -81,7 +84,7 @@ echo "\nGroup: what stops it\n";
 $run = site(); $GLOBALS['can'] = false; $run();
 ok( ! $GLOBALS['rows'], 'a visitor who cannot publish pages' );
 $run = site(); $GLOBALS['pages']['contacto'] = 77; $run();
-ok( 'slug taken' === $GLOBALS['options'][ SN_LANG_SEED_OPT ]['skipped']['contacto'] && 1 === count( $GLOBALS['rows'] ) && 77 === reset( $GLOBALS['rows'] )['post_parent'], 'a page already at /contacto/ is left as it is' );
+ok( array( 'contacto' => 'slug taken' ) === $GLOBALS['options'][ SN_LANG_SEED_OPT ]['skipped'] && ! $GLOBALS['rows'], 'a page already at /contacto/ is left as it is, and nothing is put below it: /contacto/personal/ waits' );
 ok( ! isset( $GLOBALS['options']['sn_settings']['identity']['availability_es'] ), 'and the settings with it' );
 $run = site(); $GLOBALS['redirects'] = array( '/contacto' ); $run();
 ok( ! $GLOBALS['rows'] && ! isset( $GLOBALS['options'][ SN_LANG_SEED_OPT ]['skipped']['contacto/personal'] ), 'a redirect at /contacto: neither page, no orphan child; the child waits for its parent' );

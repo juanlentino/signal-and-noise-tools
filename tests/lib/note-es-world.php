@@ -119,6 +119,7 @@ function wp_insert_post( $row, $err = false ) {
 	unset( $GLOBALS['copy']['posts'][ $id ], $GLOBALS['copy']['meta'][ $id ] );
 	snt_test_changed();
 	do_action( 'transition_post_status', $new['post_status'], $old['post_status'] ?? 'new', get_post( $id ) );
+	if ( $old ) { do_action( 'post_updated', $id, get_post( $id ), new WP_Post( $old ) ); }
 	do_action( "save_post_{$new['post_type']}", $id, get_post( $id ), null !== $old );
 	do_action( 'wp_after_insert_post', $id, get_post( $id ), null !== $old, $old ? new WP_Post( $old ) : null );
 	return $id;

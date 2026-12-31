@@ -47,7 +47,7 @@ function sn_lang_seed_map() {
 		'musica'    => array( 'Música', 'music' ),
 		'servicios' => array( 'Servicios', 'services' ),
 		'cv'        => array( 'Curriculum vitae', 'resume' ), // 2026-10-15: the owner's call, "CV" as Argentines say it.
-		'contacto'  => array( 'Contacto', 'contact', 'contacto.html', 'Contacto para consultas sobre la investigación de procedencia, prensa, charlas, reservas de estudio en Panacea, Buenos Aires, producción a distancia y contratación.' ),
+		'contacto'  => array( 'Contacto', 'contact', 'contacto.html', 'Contacto por la investigación sobre la Firma de Origen, prensa, charlas, reservas de estudio en Panacea, Buenos Aires, producción a distancia y contratación.' ),
 		'contacto/personal' => array( 'Mensajes personales', 'contact/personal', 'contacto-personal.html', 'Por qué los mensajes que piden llamadas, reuniones o favores reciben un no, y qué canales de la página de contacto reciben una respuesta real.' ),
 	);
 	if ( current_theme_supports( 'sn-notes-in-spanish' ) ) {
@@ -59,6 +59,11 @@ function sn_lang_seed_map() {
 		}
 	}
 	return $map;
+}
+
+/** The English page of a sn_lang_seed_map() row, by id, or 0. */
+function sn_lang_seed_english( array $spec ): int {
+	return '' === $spec[1] ? (int) get_option( 'page_on_front' ) : (int) ( get_page_by_path( $spec[1] )->ID ?? 0 );
 }
 
 /**
@@ -81,7 +86,7 @@ function sn_lang_seed_row( $path, $spec, $en ) {
 		'meta_input'   => array( SN_LANG_PAIR_META => $en ),
 	);
 	if ( basename( $path ) !== $path ) {
-		$row['post_parent'] = sn_lang_parent_page( $path ); // sn_lang_address_refusal() saw it.
+		$row['post_parent'] = sn_lang_parent_page( $path, $en ); // sn_lang_address_refusal() saw it.
 	}
 	if ( empty( $spec[3] ) ) {
 		return $row;
@@ -140,8 +145,9 @@ function sn_lang_seed_pages() {
 	$prev = get_option( SN_LANG_SEED_OPT );
 	$prev = is_array( $prev ) ? $prev : array();
 	$done = array_keys( (array) ( $prev['created'] ?? array() ) + (array) ( $prev['skipped'] ?? array() ) );
-	$todo = array_diff( array_keys( sn_lang_seed_map() ), $done );
-	$todo = array_filter( $todo, static fn( $path ) => false === strpos( $path, '/' ) || in_array( dirname( $path ), $todo, true ) || sn_lang_parent_page( $path ) ); // A child waits for its parent, and writes nothing meanwhile.
+	$map  = sn_lang_seed_map();
+	$todo = array_diff( array_keys( $map ), $done );
+	$todo = array_filter( $todo, static fn( $path ) => false === strpos( $path, '/' ) || in_array( dirname( $path ), $todo, true ) || sn_lang_parent_page( $path, sn_lang_seed_english( $map[ $path ] ) ) ); // A child waits for its parent, and writes nothing meanwhile.
 	if ( ! $todo || ! current_user_can( 'publish_pages' ) ) {
 		return;
 	}
@@ -162,9 +168,9 @@ function sn_lang_seed_pages() {
 		'created' => (array) ( $prev['created'] ?? array() ),
 		'skipped' => (array) ( $prev['skipped'] ?? array() ),
 	);
-	sn_cf_purge_together( static function () use ( $todo, &$result ) {
-		foreach ( array_intersect_key( sn_lang_seed_map(), array_flip( $todo ) ) as $slug => $spec ) {
-			$en = '' === $spec[1] ? (int) get_option( 'page_on_front' ) : (int) ( get_page_by_path( $spec[1] )->ID ?? 0 );
+	sn_cf_purge_together( static function () use ( $map, $todo, &$result ) {
+		foreach ( array_intersect_key( $map, array_flip( $todo ) ) as $slug => $spec ) {
+			$en = sn_lang_seed_english( $spec );
 			if ( $en < 1 ) {
 				$result['skipped'][ $slug ] = 'no English page';
 				continue;

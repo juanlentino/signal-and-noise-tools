@@ -36,6 +36,10 @@ foreach ( array( '/notes/', '/notes', '/notes/page/2/', '/notes/tags/', '/notes/
 	ok( ! snt_nsm_is_core( $p, $all ), "not core: $p" );
 }
 ok( snt_nsm_is_core( '/provenance/', $all ) && snt_nsm_is_core( '/resume/', $all ), 'hub and resume are core when selected' );
+$c = array( 'sections' => array( 'provenance' ), 'scroll' => 50, 'dwell_s' => 30 );
+$GLOBALS['snt_test_settings']['north_star'] = $c;
+$c = snt_nsm_config()['prefixes'];
+ok( snt_nsm_is_core( '/firma-de-origen/', $c ) && snt_nsm_is_core( '/firma-de-origen/objeciones/', $c ) && ! snt_nsm_is_core( '/notas/la-firma/', $c ), 'the research pages in Spanish count with /provenance/' );
 
 // Tally.
 $cfg = array( 'prefixes' => array( '/notes/', '/resume' ), 'scroll' => 50, 'dwell_ms' => 30000 );

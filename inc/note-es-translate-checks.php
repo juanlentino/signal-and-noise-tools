@@ -116,7 +116,7 @@ function sn_note_es_allowed( $html ) {
  * @return array<int,string>
  */
 function sn_note_es_numbered( $answer ) {
-	preg_match_all( '~<p data-n="(\d+)">(.*?)</p>~s', (string) $answer, $m, PREG_SET_ORDER );
+	preg_match_all( '~<p data-n="(\d+)"(?: data-is="[^"]*")?>(.*?)</p>~s', (string) $answer, $m, PREG_SET_ORDER );
 	$times = array_count_values( array_column( $m, 1 ) );
 	$out   = array();
 	$last  = 0;

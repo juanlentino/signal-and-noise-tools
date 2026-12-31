@@ -39,7 +39,7 @@ function sn_resume_markdown_words( $lang ) {
 		'to'       => $es ? 'a' : 'to',
 		'present'  => $es ? 'actualidad' : 'present',
 		'meaning'  => $es
-			? 'Esta página lleva una prueba de autoría anclada en Bitcoin; el enlace verify_url la comprueba en el navegador.'
+			? 'Esta página lleva una Firma de Origen anclada en Bitcoin; el enlace verify_url la comprueba en el navegador.'
 			: 'This page carries a Bitcoin-anchored authorship proof; verify_url checks it in the browser.',
 	);
 }

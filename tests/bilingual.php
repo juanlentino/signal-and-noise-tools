@@ -100,7 +100,7 @@ $GLOBALS['theme_draws_notas'] = true;
 ok( 'notes' === ( sn_lang_seed_map()['notas'][1] ?? '' ) && 8 === count( sn_lang_seed_map() ), 'and /notas/, paired to notes, once the theme can draw it' );
 // What the seed writes: tests/bilingual-seed-contact.php.
 ok( false !== strpos( $src, 'add_option( SN_LANG_SEED_LOCK' ) && strpos( $src, 'add_option( SN_LANG_SEED_LOCK' ) < strpos( $src, 'wp_insert_post( wp_slash' ), 'a lock is taken before any insert: two admin requests at once cannot both seed' );
-ok( false !== strpos( $src, 'array_diff( array_keys( sn_lang_seed_map() ), $done )' ), 'a slug added to the map later is seeded; handled slugs are never retried' );
+ok( false !== strpos( $src, 'array_diff( array_keys( $map ), $done )' ), 'a slug added to the map later is seeded; handled slugs are never retried' );
 ok( false !== strpos( $src, 'sn_lang_address_refusal( $slug, $en )' ), 'a taken slug or a redirect is skipped, never overwritten (tests/bilingual-pages.php)' );
 
 echo "\n$pass passed, $fail failed\n";

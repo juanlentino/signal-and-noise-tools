@@ -2,7 +2,7 @@
 /**
  * Signal & Noise Tools: the tags' names in Spanish, by slug. A tag that is not
  * here shows its English name. Trade terms and "metadata" stay as they are
- * said, "provenance" is "procedencia" (docs/BILINGUAL.md).
+ * said, "provenance" is "Firma de Origen" (docs/BILINGUAL.md).
  *
  * Loaded by inc/note-es.php.
  *
@@ -26,7 +26,7 @@ function sn_note_es_tag_labels() {
 		'ai-training'              => 'Entrenamiento de IA',
 		'artist-verification'      => 'Verificación de artistas',
 		'authorship'               => 'Autoría',
-		'black-box-royalties'      => 'Regalías en la caja negra',
+		'black-box-royalties'      => 'Regalías black box',
 		'c2pa'                     => 'C2PA',
 		'content-authenticity'     => 'Autenticidad del contenido',
 		'creation-time-capture'    => 'Registro en el momento de crear',
@@ -43,7 +43,7 @@ function sn_note_es_tag_labels() {
 		'music-rights'             => 'Derechos musicales',
 		'music-royalties'          => 'Regalías musicales',
 		'practical'                => 'Guías prácticas',
-		'provenance-adoption'      => 'Adopción de la procedencia',
+		'provenance-adoption'      => 'Adopción de la Firma de Origen',
 		'standards'                => 'Estándares',
 		'verification-limits'      => 'Límites de la verificación',
 		'writing'                  => 'Escritura',

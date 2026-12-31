@@ -13,11 +13,12 @@
  * by the same row (note-es.php).
  *
  * The parts files: bilingual-pages.php (the Pages that have a Spanish version,
- * and what kind each is), bilingual-routes.php and bilingual-feed.php (the tags,
- * the feed, /verificar/), bilingual-head.php (hreflang, lang, locale), bilingual-
- * render.php (template + English fallback), bilingual-links.php (links stay in
- * Spanish), bilingual-form.php (the contact form in Spanish), bilingual-seed.php
- * (the pages, once). docs/BILINGUAL.md is the owner-facing write-up.
+ * and what kind each is), bilingual-address.php (where one can be), bilingual-
+ * routes.php and bilingual-feed.php (the tags, the feed, /verificar/),
+ * bilingual-head.php (hreflang, lang, locale), bilingual-render.php (template +
+ * English fallback), bilingual-links.php (links stay in Spanish), bilingual-
+ * form.php (the contact form in Spanish), bilingual-seed.php (the pages, once).
+ * docs/BILINGUAL.md is the owner-facing write-up.
  *
  * @package SignalNoiseTools
  */
@@ -210,6 +211,7 @@ function sn_lang_pair_urls() {
 
 require_once __DIR__ . '/note-es.php';
 require_once __DIR__ . '/bilingual-pages.php';
+require_once __DIR__ . '/bilingual-address.php';
 require_once __DIR__ . '/bilingual-routes.php';
 require_once __DIR__ . '/bilingual-routes-head.php';
 require_once __DIR__ . '/bilingual-feed.php';

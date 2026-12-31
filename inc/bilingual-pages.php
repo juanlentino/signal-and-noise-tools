@@ -29,17 +29,22 @@ function sn_lang_pages(): array {
 		'notes/start-here'                => array( 'notas/empeza-aca', 'Empezá acá' ),
 		'accessibility'                   => array( 'accesibilidad', 'Accesibilidad' ),
 		'privacy-policy'                  => array( 'privacidad', 'Política de privacidad' ),
-		'built-on-core'                   => array( 'hecho-sobre-el-core', 'Hecho sobre el core' ),
-		'call'                            => array( 'llamada', 'Llamada' ),
+		'built-on-core'                   => array( 'hecho-sobre-el-core', 'Hecho sobre el core de WordPress' ),
+		'call'                            => array( 'llamada', 'Reservá una llamada de 15 minutos' ),
 		'now'                             => array( 'ahora', 'Ahora' ),
 		'about/uses'                      => array( 'sobre-mi/lo-que-uso', 'Lo que uso' ),
 		'workflow'                        => array( 'como-trabajo-con-ia', 'Cómo trabajo con IA' ),
+		'provenance'                      => array( 'firma-de-origen', 'Firma de Origen' ),
+		'provenance/over-detection'       => array( 'firma-de-origen/over-detection', '=' ),
+		'provenance/as-substrate'         => array( 'firma-de-origen/as-substrate', '=' ),
+		'provenance/without-institutions' => array( 'firma-de-origen/without-institutions', '=' ),
+		'provenance/objections'           => array( 'firma-de-origen/objeciones', 'Objeciones' ),
 		'stats'                           => array( 'estadisticas', 'Estadísticas', 'Qué se lee en este sitio y desde dónde llegan los lectores, con cifras propias y sin seguir a nadie.' ),
 		'colophon'                        => array( 'colofon', 'Colofón', 'Cómo está hecho juanlentino.com, quién lo mantiene y cómo se firma y se fecha cada nota.' ),
 		'verify'                          => array( 'verificar', 'Verificar una nota', 'Comprobá en tu navegador que una nota es la que se firmó y cuándo se registró.' ),
 		'maturity'                        => array( 'madurez', 'Madurez', 'Los sistemas que sostienen este sitio, uno por página: qué hace cada uno y hasta dónde llega.' ),
 		'maturity/analytics'              => array( 'madurez/analitica', 'Analítica', 'Cómo cuenta este sitio sus lecturas: qué mide, qué estima y qué no guarda.' ),
-		'maturity/proof-of-origin'        => array( 'madurez/prueba-de-origen', 'Prueba de origen', 'Cómo se firma, se fecha y se puede comprobar cada nota de este sitio.' ),
+		'maturity/proof-of-origin'        => array( 'madurez/firma-y-verificacion', 'Firma y verificación', 'Cómo se firma, se fecha y se puede comprobar cada nota de este sitio.' ),
 		'maturity/ai-maturity'            => array( 'madurez/ia', 'IA', 'Cómo participa la IA en este sitio: qué propone, quién lo revisa y dónde están sus límites.' ),
 		'maturity/machine-readability'    => array( 'madurez/lectura-por-maquinas', 'Lectura por máquinas', 'Cómo leen las máquinas este sitio: índices, derechos, datos estructurados y accesos con límites.' ),
 		'maturity/ops-maturity'           => array( 'madurez/operaciones', 'Operaciones', 'Cómo se vigila este sitio a sí mismo: controles, avisos y cambios con versión.' ),
@@ -131,32 +136,4 @@ function sn_lang_page_kind( int $page_id ): string {
 function sn_lang_has_own_text( string $html ): bool {
 	$left = preg_replace_callback( '/' . get_shortcode_regex() . '/', static fn( $m ) => '[' === $m[1] && ']' === $m[6] ? $m[0] : $m[5], $html );
 	return '' !== trim( wp_strip_all_tags( (string) $left ) ) || preg_match( '~<[^>]+\s(?:alt|title|aria-label|placeholder)\s*=\s*["\'][^"\']*\p{L}~iu', (string) $left );
-}
-
-/** The Page that an address is under, by id; 0 with none. A media file there is no parent. */
-function sn_lang_parent_page( string $path ): int {
-	return false === strpos( $path, '/' ) ? 0 : (int) ( get_page_by_path( dirname( $path ), OBJECT, array( 'page' ) )->ID ?? 0 );
-}
-
-/**
- * Why a Spanish Page cannot be made at an address, or '' when it can. Nothing
- * that is there is ever written over: a Page, a note, a media file. Core gives
- * a Page another address when a media file has the one it asks for.
- *
- * @param string $path  Spanish path, without the outer slashes.
- * @param int    $en_id English Page id.
- * @return string '', 'slug taken', 'already paired', 'redirect exists' or 'no parent page'.
- */
-function sn_lang_address_refusal( string $path, int $en_id ): string {
-	if ( sn_note_es_any( $en_id ) ) {
-		return 'already paired';
-	}
-	$note = 0 === strpos( $path, SN_NOTE_ES_SLUG . '/' ) ? substr( $path, strlen( SN_NOTE_ES_SLUG ) + 1 ) : '';
-	if ( get_page_by_path( $path, OBJECT, array( 'page', 'post', 'attachment' ) ) || ( '' !== $note && sn_lang_note_at( $note ) ) ) {
-		return 'slug taken';
-	}
-	if ( sn_redirect_target( '/' . $path ) ) {
-		return 'redirect exists';
-	}
-	return false !== strpos( $path, '/' ) && ! sn_lang_parent_page( $path ) ? 'no parent page' : '';
 }

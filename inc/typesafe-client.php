@@ -82,7 +82,7 @@ add_action( 'plugins_loaded', 'sn_jev_migrate_legacy_key', 20 );
  *
  * @since 16.3.0
  * @param string|array $state     Text, an object of named fields, or an array of texts.
- * @param array        $questions Map of question objects (type noul|score|choice).
+ * @param array        $questions Map of question objects (type noul|score|choice); instructions are a text, or { question, note }.
  * @param string       $feature   16.6.0: the meter's bucket (notes | collision | lane_map | fit | other).
  */
 function sn_jev_ask( $state, array $questions, $feature = 'other' ) {
@@ -98,6 +98,16 @@ function sn_jev_ask( $state, array $questions, $feature = 'other' ) {
 	if ( array() === $questions ) {
 		return $no( 0, 'no-questions' );
 	}
+	// The connector takes instructions as text: the question, then its note.
+	$questions = array_map(
+		static function ( $q ) {
+			if ( is_array( $q['instructions'] ?? null ) ) {
+				$q['instructions'] = trim( implode( "\n", array_merge( array( 'question' => '' ), $q['instructions'] ) ) );
+			}
+			return $q;
+		},
+		$questions
+	);
 	// 16.6.0: a hit on the connector's cache is a request that costs nothing.
 	// The payload is built the way the connector builds it (state, model,
 	// questions, then its filter) so the key matches; a miss here and a hit

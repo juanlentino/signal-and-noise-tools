@@ -7,7 +7,7 @@
  * ledger, the owner device lists and the ledgers of AI costs. An edit stores
  * the whole text of a post. The citation inbox counts its claims before it
  * stores one. The queue of the notes in Spanish is one option that Stop and a
- * pass both write.
+ * pass both write, and the step that renames them is done once.
  * Here a call waits for the one before it, then reads the stored value again.
  * The wait is the database's own named lock. It belongs to the connection, so
  * it ends with the request, however the request ends. A save in the editor
@@ -25,8 +25,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * and take the value out of the cache, so the step reads what the database
  * holds. The step runs in any case and is told whether the lock is held. The
  * door's logs, the AI costs and the queue of the notes in Spanish are written
- * without it. An edit does not write without it. The purge ledger, the device
- * lists and the citation inbox write only when the database gave the lock.
+ * without it. An edit and the step that renames the notes in Spanish do not
+ * write without it. The purge ledger, the device lists and the citation inbox
+ * write only when the database gave the lock.
  *
  * @param string|int $key   The value's cache key: an option's name, a post's id.
  * @param string     $group Its cache group: 'options', 'posts' or 'sn_cit'.

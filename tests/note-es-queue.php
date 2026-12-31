@@ -133,6 +133,7 @@ ok( 'off' === sn_note_es_start(), 'the feature switched off: Start says so' );
 $w['ability'] = true;
 
 // The event and an admin page.
+do_action( 'admin_init' ); // The first one after an update looks at the titles and addresses, once.
 new_request(); $w['queries'] = 0; do_action( 'admin_init' );
 ok( isset( $w['cron']['sn_note_es_tick'] ) && 0 === $w['queries'], 'with the event booked an admin page looks no notes up' );
 $w['cron'] = array(); new_request(); do_action( 'admin_init' );

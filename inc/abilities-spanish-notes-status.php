@@ -16,6 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 function snt_spanish_notes_status() {
 	$f      = sn_note_es_facts();
 	$cost   = sn_note_es_sum( $f, 'estimate' );
+	$stays  = array_column( $f['moves'], 'reason', 'id' );
 	$priced = $cost > 0 || ! sn_note_es_sum( $f, 'pending' );
 	$count  = static fn( $c, $word, $draft ) => array( $word => $c['total'], 'published' => $c['translated'], $draft => $c['waiting'], 'read' => $c['read'], 'out_of_date' => $c['stale'], 'failed' => count( $c['failed'] ), 'queued' => $c['queued'], 'left' => $c['pending'] );
 	$posts  = array_filter( get_posts( array( 'post_type' => 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true ) ), 'sn_note_es_translatable' );
@@ -30,21 +31,26 @@ function snt_spanish_notes_status() {
 			'estimate_is'       => 'An estimate from the length of the texts left and the price of the model; null when the model has no price here. monthly_limit_usd 0 means no limit.',
 			'limit_stops_it'    => sn_note_es_limit_stops_it( $f ),
 		),
-		'notes'   => array_values( array_map( 'snt_spanish_status_row', $posts ) ),
-		'pages'   => snt_spanish_pages_status(),
+		'notes'   => array_values( array_map( static fn( $post ) => snt_spanish_status_row( $post, $stays ), $posts ) ),
+		'pages'   => snt_spanish_pages_status( $stays ),
 		'missing' => array_map( static fn( $row ) => $row + array( 'reason' => sn_text_es_store()[ md5( $row['en'] ) ]['reason'] ?? '' ), function_exists( 'sn_es_missing' ) ? sn_es_missing() : array() ),
 	);
 }
 
-/** One English note or Page and its Spanish one. */
-function snt_spanish_status_row( WP_Post $post ): array {
+/**
+ * One English note or Page and its Spanish one.
+ *
+ * @param WP_Post             $post  English note or Page.
+ * @param array<int,string>   $stays Spanish id => why it did not get its new address or title.
+ */
+function snt_spanish_status_row( WP_Post $post, array $stays ): array {
 	$es   = sn_note_es_any( $post->ID );
 	$side = snt_spanish_note_side( $post->ID );
 	return array(
 		'id'             => (int) $post->ID,
 		'title'          => (string) $post->post_title,
 		'state'          => $side['state'] ?? 'none',
-		'reason'         => (string) sn_note_es_state( $post->ID )['reason'],
+		'reason'         => implode( '; ', array_filter( array( (string) sn_note_es_state( $post->ID )['reason'], $stays[ $es ] ?? '' ) ) ),
 		'spanish_id'     => $es,
 		'spanish_url'    => $side['url'] ?? '',
 		'published'      => $es && 'publish' === get_post_status( $es ),
@@ -59,16 +65,18 @@ function snt_spanish_status_row( WP_Post $post ): array {
  * The Pages, each with its kind. One that the owner wrote or that code prints
  * has no translation to wait for, to read or to edit: it is there, or it is
  * not, with the reason the seed wrote down.
+ *
+ * @param array<int,string> $stays As in snt_spanish_status_row().
  */
-function snt_spanish_pages_status(): array {
+function snt_spanish_pages_status( array $stays ): array {
 	$paths   = sn_lang_pages();
 	$skipped = (array) ( ( (array) get_option( SN_LANG_SEED_OPT, array() ) )['skipped'] ?? array() );
 	$out     = array();
 	foreach ( sn_note_es_all_pages() as $id ) {
 		$kind = sn_lang_page_kind( $id );
-		$row  = snt_spanish_status_row( get_post( $id ) );
+		$row  = snt_spanish_status_row( get_post( $id ), $stays );
 		if ( 'translated' !== $kind ) {
-			$why = $row['spanish_id'] ? '' : (string) ( $skipped[ $paths[ get_page_uri( $id ) ]['path'] ?? '' ] ?? '' );
+			$why = $row['spanish_id'] ? ( $stays[ $row['spanish_id'] ] ?? '' ) : (string) ( $skipped[ $paths[ get_page_uri( $id ) ]['path'] ?? '' ] ?? '' );
 			$row = array_replace( $row, array( 'state' => $row['spanish_id'] ? 'done' : ( '' === $why ? 'none' : 'failed' ), 'reason' => $why, 'read' => null, 'edited_by_hand' => false ) );
 		}
 		$out[] = array_slice( $row, 0, 2 ) + array( 'kind' => $kind ) + $row;
@@ -119,7 +127,7 @@ add_action(
 			'signal-noise/spanish-notes-status',
 			array(
 				'label'                 => __( 'Notes and pages in Spanish: status', 'signal-and-noise-tools' ),
-				'description'           => __( 'Where the notes and the pages in Spanish stand. totals, the pages apart under pages; queue (not_started, on or stopped, with the reason when it is on hold); ai (the month\'s AI spend, the monthly limit with 0 for none, what this feature spent, an estimate for the texts left, and whether the limit would stop the run before the end, null when that is not known); notes, one per published or scheduled English note: state (none, queued, working, done, failed), reason, Spanish address, corrections (how many texts the two readings after the translation changed), read by the owner, out of date, edited by hand; pages, the same for each English page with a Spanish side, and its kind: translated by the engine, coded when code prints its words, written by the owner (read is null for the last two); missing, the stored sentences a visitor reads (roadmap lines, tag descriptions) with no Spanish yet, and why. Reads only; signal-noise/spanish-notes on the write door acts.', 'signal-and-noise-tools' ),
+				'description'           => __( 'Where the notes and the pages in Spanish stand. totals, the pages apart under pages; queue (not_started, on or stopped, with the reason when it is on hold); ai (the month\'s AI spend, the monthly limit with 0 for none, what this feature spent, an estimate for the texts left, and whether the limit would stop the run before the end, null when that is not known); notes, one per published or scheduled English note: state (none, queued, working, done, failed), reason (why it failed or waits, and why a new address or title was not set), Spanish address, corrections (how many texts the two readings after the translation changed), read by the owner, out of date, edited by hand; pages, the same for each English page with a Spanish side, and its kind: translated by the engine, coded when code prints its words, written by the owner (read is null for the last two); missing, the stored sentences a visitor reads (roadmap lines, tag descriptions) with no Spanish yet, and why. Reads only; signal-noise/spanish-notes on the write door acts.', 'signal-and-noise-tools' ),
 				'category'              => 'content',
 				'permission_callback'   => 'snt_ability_perm_manage_options',
 				'required_capabilities' => array( 'manage_options' ),

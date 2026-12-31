@@ -16,6 +16,10 @@
  * there, and no other surface owns it. It is here so the gap cannot silently
  * reopen with the next scheduled note.
  *
+ * The Pages and the notes in Spanish (SN_NOTE_ES_TYPE), published and scheduled,
+ * are read on length only: a search title over the ceiling is a finding that
+ * links to that page or Spanish note, and one without a search title is not.
+ *
  * The judge is PURE (rows in, findings out) so the rule is testable without
  * WordPress; the query is the thin part.
  *
@@ -94,7 +98,7 @@ function sn_health_title_is_query_shaped( $title ) {
  * Judge the rows. PURE.
  *
  * @since 15.9.0
- * @param array $rows [{ID, post_title, seo_title, permalink, edit_url}].
+ * @param array $rows [{ID, post_title, post_type, seo_title, permalink, edit_url}].
  * @return array Findings in the health row shape.
  */
 function sn_health_search_titles_judge( $rows ) {
@@ -104,24 +108,25 @@ function sn_health_search_titles_judge( $rows ) {
 			continue;
 		}
 		$seo     = trim( (string) ( $r['seo_title'] ?? '' ) );
-		$is_page = 'page' === (string) ( $r['post_type'] ?? 'post' );
+		$type    = (string) ( $r['post_type'] ?? 'post' );
+		$is_note = 'post' === $type;
 		$note    = '';
-		if ( ! $is_page && ! sn_health_search_title_is_shaped( $seo, $r['post_title'] ?? '' ) ) {
+		if ( $is_note && ! sn_health_search_title_is_shaped( $seo, $r['post_title'] ?? '' ) ) {
 			$note = '' !== $seo
 				? 'The SEO title repeats the aphorism. Keep the aphorism as the H1; make the SEO title the plain words a reader would search, or "Aphorism: plain words".'
 				: 'No SEO title: the title tag is the aphorism alone. Add "Aphorism: plain words a reader would search" in the post\'s Signal & Noise box.';
 		} elseif ( sn_health_search_title_is_long( $seo ) ) {
 			// 16.1.2: a good query with no ceiling. Bing flags a title past
 			// 70 characters and Google shows about 60; 18 pages ran 71 to 91
-			// on 2026-09-18. Pages are judged on length only: a page without
-			// an override is not a finding.
+			// on 2026-09-18. Pages and Spanish notes are judged on length only:
+			// one without an override is not a finding.
 			$note = sprintf( 'The SEO title runs %d characters; Bing flags past 70 and Google shows about 60. Cut it to %d or fewer, the query kept.', sn_health_search_title_length( $seo ), SN_HEALTH_SEARCH_TITLE_MAX );
 		}
 		if ( '' === $note ) {
 			continue;
 		}
 		$findings[] = array(
-			'subject_type'  => $is_page ? 'page' : 'post',
+			'subject_type'  => 'page' === $type ? 'page' : 'post',
 			'subject_id'    => (int) ( $r['ID'] ?? 0 ),
 			'subject_url'   => (string) ( $r['permalink'] ?? '' ),
 			'subject_label' => (string) ( $r['post_title'] ?? '' ),
@@ -149,7 +154,8 @@ function sn_health_search_title_is_long( $seo_title ) {
 /**
  * The rows: every published AND scheduled note with its override. Scheduled
  * on the owner's word (2026-09-17): a note should carry its title before it
- * goes out, not be caught by the check the morning after.
+ * goes out, not be caught by the check the morning after. A Page or a Spanish
+ * note is a row only when it has an override.
  *
  * @since 15.9.0
  * @return array|null Rows, or null when the query could not run.
@@ -166,7 +172,7 @@ function sn_health_search_titles_rows() {
 		        ON pm.post_id = p.ID
 		       AND pm.meta_key = '_sn_seo_title'
 		 WHERE p.post_status IN ( 'publish', 'future' )
-		   AND ( p.post_type = 'post' OR ( p.post_type = 'page' AND pm.meta_value IS NOT NULL ) )
+		   AND ( p.post_type = 'post' OR ( p.post_type IN ( 'page', 'sn_note_es' ) AND pm.meta_value IS NOT NULL ) )
 		 ORDER BY p.post_date_gmt DESC
 		 LIMIT 500",
 		ARRAY_A
