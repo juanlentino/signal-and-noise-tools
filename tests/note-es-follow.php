@@ -31,6 +31,7 @@ ok( $es && 'draft' === get_post_status( $es ) && 'done' === $state( $s ), 'its S
 $GLOBALS['w']['posts'][ $s ]['post_date_gmt'] = $GLOBALS['w']['posts'][ $s ]['post_date'] = '2026-01-02 10:00:00'; new_request();
 wp_set_current_user( 0 ); $set( $s, array( 'post_status' => 'publish' ) ); wp_set_current_user( 1 );
 ok( $es === sn_note_es_for( $s ) && '2026-01-02 10:00:00' === get_post( $es )->post_date, 'and publishes in the same request, with the same date' );
+ok( abs( time() - (int) get_post_meta( $es, '_sn_es_out_at', true ) ) < 60 && sn_note_es_open_since( $es ) === (int) get_post_meta( $es, '_sn_es_out_at', true ), 'and when it went out is written down' );
 ok( 'done' === $state( $s ), 'nothing is translated twice' );
 
 // Published at once.
@@ -61,9 +62,9 @@ $tick();
 $pe = sn_note_es_for( $p );
 $set( $pe, array( 'post_title' => 'La marea' ) );
 $set( $p, $text( 'The tide stands still.' ) );
-ok( 'done' === $state( $p ) && '1' === get_post_meta( $pe, '_sn_es_stale', true ) && 'La marea' === get_post( $pe )->post_title, 'the Spanish one was edited by hand: marked out of date, not queued' );
+ok( 'queued' === $state( $p ) && '1' === get_post_meta( $pe, '_sn_es_stale', true ) && 'La marea' === get_post( $pe )->post_title, 'the Spanish one was edited by hand: marked out of date, and queued' );
 $set( $p, $text( 'The tide goes out.' ) ); update_post_meta( $p, '_sn_seo_title', 'Tides' );
-ok( '' === get_post_meta( $pe, '_sn_es_stale', true ), 'the English went back to the text it was made from: no longer out of date' );
+ok( '' === get_post_meta( $pe, '_sn_es_stale', true ), 'the English went back to the text it was made from: no longer out of date' ); $n = count( $w['checked'] ?? array() ) + count( $w['asked'] ); $tick(); ok( 'done' === $state( $p ) && $n === count( $w['checked'] ?? array() ) + count( $w['asked'] ), 'and its place in the queue costs nothing' );
 
 // A failed note is tried again when it changes, not at every save.
 $w['answer'] = static fn() => 'No.';
@@ -153,7 +154,7 @@ ok( false === wp_next_scheduled( 'sn_note_es_tick' ) && 'queued' === $state( $c 
 $set( $c, array( 'post_status' => 'publish' ) );
 ok( false !== wp_next_scheduled( 'sn_note_es_tick' ), 'published again: the event is there' );
 $tick(); ok( sn_note_es_for( $c ) > 0, 'and it is translated' );
-$ce = sn_note_es_for( $c ); sn_note_es_act( 'again', $c ); $set( $c, array( 'post_status' => 'draft' ) ); $tick(); $set( $c, array( 'post_status' => 'publish' ) );
+$ce = sn_note_es_for( $c ); sn_note_es_act( $c ); $set( $c, array( 'post_status' => 'draft' ) ); $tick(); $set( $c, array( 'post_status' => 'publish' ) );
 ok( 'queued' === $state( $c ) && false !== wp_next_scheduled( 'sn_note_es_tick' ), 'the same for one that is translated again' );
 
 // Without the theme nothing moves toward the public.

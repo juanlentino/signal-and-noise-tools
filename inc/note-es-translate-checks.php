@@ -28,8 +28,8 @@ function sn_note_es_accept( $source, $answer, $kind ) {
 	if ( ! sn_note_es_has_words( $answer ) ) {
 		return $no( __( 'no text came back', 'signal-and-noise-tools' ) );
 	}
-	// A comment could open a block and a bracket a shortcode.
-	if ( preg_match( '~<[!?]~', $answer ) || substr_count( $answer, '[' ) > substr_count( $source, '[' ) || sn_note_es_shortcodes( $answer ) !== sn_note_es_shortcodes( $source ) ) {
+	// A comment could open a block and a bracket a shortcode. An end tag with no name is a comment too. Core's filter takes control characters out, so none may come.
+	if ( preg_match( '~<[!?]|</(?![a-z])|[\x00-\x08\x0B\x0C\x0E-\x1F]~i', $answer ) || ! sn_note_es_same_codes( $answer, (string) $source ) ) {
 		return $no( __( 'it holds more than text', 'signal-and-noise-tools' ) );
 	}
 	$long  = mb_strlen( sn_note_es_plain( $source ) );
@@ -48,14 +48,6 @@ function sn_note_es_accept( $source, $answer, $kind ) {
 		return $no( __( 'its tags or its links differ from the original', 'signal-and-noise-tools' ) );
 	}
 	return $clean;
-}
-
-/** The shortcodes of this site in a value, as written and sorted. */
-function sn_note_es_shortcodes( $html ) {
-	$names = implode( '|', array_map( 'preg_quote', array_keys( (array) ( $GLOBALS['shortcode_tags'] ?? array() ) ) ) );
-	preg_match_all( "/\\[\\/?(?:$names)(?![\\w-])[^\\]]*/", sn_note_es_decode( $html ), $m );
-	sort( $m[0] );
-	return $m[0];
 }
 
 /** The words of a value, without tags. */
@@ -83,18 +75,77 @@ function sn_note_es_tags( $html ) {
 			}
 			continue;
 		}
-		$attributes = array();
-		foreach ( (array) $tags->get_attribute_names_with_prefix( '' ) as $attr ) {
-			$attributes[ $attr ] = $tags->get_attribute( $attr );
-		}
-		ksort( $attributes );
-		$out[] = $name . wp_json_encode( $attributes );
+		$out[] = sn_note_es_tag( $tags );
 		if ( ! in_array( $name, array( 'BR', 'IMG', 'WBR', 'HR' ), true ) ) {
 			$open[] = $name;
 		}
 	}
 	sort( $out );
 	return $open || $tags->paused_at_incomplete_token() ? null : $out;
+}
+
+/** The tag that $tags stands at: its name, and its attributes in order. */
+function sn_note_es_tag( WP_HTML_Tag_Processor $tags ): string {
+	$attributes = array();
+	foreach ( (array) $tags->get_attribute_names_with_prefix( '' ) as $attr ) {
+		$attributes[ $attr ] = $tags->get_attribute( $attr );
+	}
+	ksort( $attributes );
+	return $tags->get_tag() . wp_json_encode( $attributes );
+}
+
+/**
+ * A Spanish text with the tags that its English one has now, each in the place
+ * of the one that it had before. Its words stay. What it gives back passed
+ * sn_note_es_accept(), also when there was no tag to change.
+ *
+ * @param string  $text The text.
+ * @param array   $en   Value of the English one, { text, kind }.
+ * @param ?string $had  From sn_note_es_tags_mark(), for the English before.
+ * @return ?string Null when it has other tags than the English had, or it is not certain which goes in the place of which.
+ */
+function sn_note_es_retag( string $text, array $en, ?string $had ): ?string {
+	if ( sn_note_es_tags_mark( $text ) !== $had ) {
+		return null;
+	}
+	$by    = static function ( array $pieces ) { // Name => tag => where it stands.
+		$out = array();
+		foreach ( $pieces as $i => $piece ) {
+			$tags = new WP_HTML_Tag_Processor( $piece );
+			if ( $tags->next_tag() ) {
+				$out[ $tags->get_tag() ][ sn_note_es_tag( $tags ) ][] = $i;
+			}
+		}
+		return $out;
+	};
+	$html  = wp_html_split( $text );
+	$other = wp_html_split( $en['text'] );
+	$now   = $by( $other );
+	foreach ( $by( $html ) as $name => $tags ) {
+		$gone = array_values( array_diff_key( $tags, $now[ $name ] ?? array() ) );
+		$come = array_values( array_diff_key( $now[ $name ] ?? array(), $tags ) );
+		$html = array_replace( $html, $gone && $come ? array_fill_keys( $gone[0], $other[ $come[0][0] ] ) : array() ); // One for one: with more of either, it does not pass here below.
+	}
+	$text = sn_note_es_accept( $en['text'], implode( '', $html ), $en['kind'] );
+	return is_wp_error( $text ) ? null : $text;
+}
+
+/** Those tags as one mark; '' for a value with none. Tags that cross or stay open have that of the whole value. */
+function sn_note_es_tags_mark( $html ): string {
+	$tags = sn_note_es_tags( $html );
+	return array() === $tags ? '' : md5( null === $tags ? 'open ' . $html : (string) wp_json_encode( $tags ) );
+}
+
+/** The same with the words that each tag stands between, so a link that went to other words shows. */
+function sn_note_es_places_mark( string $html ): string {
+	$pieces = array_map(
+		static function ( $piece ) {
+			$tags = new WP_HTML_Tag_Processor( $piece );
+			return $tags->next_tag() ? sn_note_es_tag( $tags ) : ( str_starts_with( $piece, '</' ) ? strtoupper( $piece ) : sn_note_es_plain( $piece ) );
+		},
+		wp_html_split( $html )
+	);
+	return count( $pieces ) > 1 ? md5( implode( "\n", array_filter( $pieces, 'strlen' ) ) ) : '';
 }
 
 /** The tags and attributes a value already has, in wp_kses()'s shape. */

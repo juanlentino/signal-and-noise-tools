@@ -105,6 +105,14 @@ $live = sn_indexing_report();
 ok( array( 'request_list', 'request_total', 'stuck', 'stuck_total', 'publish_check', 'generated_at', 'coverage_run_at' ) === array_keys( $live ), 'request_list, stuck, publish_check, generated_at, coverage_run_at' );
 ok( null === $live['coverage_run_at'] && array() === $live['request_list'], 'never synced: no run time, an empty list (not a guess)' );
 
+echo "\nGroup: a translated page counts from the day it opened\n";
+if ( ! function_exists( 'get_posts' ) ) { // here, so the live report above ran with no post to read.
+	function get_posts( $a ) { return array_map( 'get_post', array( 1, 2 ) ); }
+	function get_post_time( $f, $gmt, $id ) { return 1000; }
+	function sn_note_es_open_since( $id ) { return 2 === (int) $id ? 5000 : 0; }
+}
+ok( array( 1000, 5000 ) === array_column( sn_indexing_subjects(), 'published' ), 'its date, or the day it opened when that is later' );
+
 echo "\nGroup: the health report's own extras\n";
 if ( ! function_exists( 'snt_gsc_coverage_data' ) ) { // here, so the live report above ran with no map to read.
 	function snt_gsc_coverage_data() { return $GLOBALS['__map']; }

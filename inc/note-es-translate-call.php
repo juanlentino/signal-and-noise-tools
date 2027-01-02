@@ -24,6 +24,11 @@ function sn_note_es_models() {
 	return array_values( array_unique( array_filter( array( (string) apply_filters( 'snt_ai_model_preference', SN_AI_DEFAULT_MODEL, '', '', 'note_es_translate' ), SN_AI_FALLBACK_MODEL ) ) ) );
 }
 
+/** Why no text can be translated now, or null: the ability is not there. */
+function sn_note_es_off(): ?WP_Error {
+	return function_exists( 'wp_has_ability' ) && wp_has_ability( SN_NOTE_ES_ABILITY ) ? null : new WP_Error( 'sn_note_es_off', __( 'Content Translation is off in the AI plugin.', 'signal-and-noise-tools' ) );
+}
+
 /**
  * One request to the ability.
  *
@@ -31,8 +36,9 @@ function sn_note_es_models() {
  * @return string|WP_Error
  */
 function sn_note_es_ask( $content ) {
-	if ( ! function_exists( 'wp_has_ability' ) || ! wp_has_ability( SN_NOTE_ES_ABILITY ) ) {
-		return new WP_Error( 'sn_note_es_off', __( 'Content Translation is off in the AI plugin.', 'signal-and-noise-tools' ) );
+	$off = sn_note_es_off();
+	if ( $off ) {
+		return $off;
 	}
 	$budget = (float) sn_setting( 'theme.ai_monthly_budget', 0 );
 	if ( $budget > 0 && snt_ai_spend_this_month() >= $budget ) {

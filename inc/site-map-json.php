@@ -45,7 +45,7 @@ function sn_site_map_papers() {
 
 /**
  * Is a published post visible to the public index? Password, noindex out, and
- * a Spanish Page that waits to be read.
+ * a translated Page whose English one is.
  *
  * @param WP_Post $p
  * @return bool

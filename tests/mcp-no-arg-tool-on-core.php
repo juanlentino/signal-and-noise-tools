@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) { define( 'ABSPATH', '/' ); }
 if ( ! defined( 'WPINC' ) ) { define( 'WPINC', 'wp-includes' ); }
 
 require __DIR__ . '/lib/wp-html-api.php';
-snt_test_require_core( dirname( snt_test_html_api_dir() ), array( 'class-wp-error.php', 'plugin.php', 'class-wp-filter-sentinel.php', 'rest-api.php', 'json-schema.php' ) );
+snt_test_require_core( dirname( snt_test_html_api_dir() ), array( 'class-wp-error.php', 'plugin.php', 'class-wp-filter-sentinel.php', 'formatting.php', 'rest-api.php', 'json-schema.php' ) );
 
 function __( $s, $d = null ) { return $s; }
 function _n( $s, $p, $n, $d = null ) { return 1 === (int) $n ? $s : $p; }
@@ -82,6 +82,16 @@ $typed = sn_mcp_normalize_schema( array( 'type' => 'object', 'properties' => arr
 ok( null === sn_mcp_input_schema_violation( array( 'n' => 7 ), $typed ), 'a valid typed call passes' );
 ok( is_string( sn_mcp_input_schema_violation( array( 'n' => 'seven' ), $typed ) ), 'a wrong type is refused' );
 ok( is_string( sn_mcp_input_schema_violation( array(), $typed ) ), 'a missing required argument is refused' );
+
+echo "6. a word that a tool no longer takes: the refusal names those it does\n";
+function wp_register_ability( $n, $a ) { $GLOBALS['abilities'][ $n ] = $a; }
+add_filter( 'wp_sprintf', 'wp_sprintf_l', 10, 2 ); // As core does.
+require __DIR__ . '/../inc/abilities-spanish-notes.php';
+do_action( 'wp_abilities_api_init' );
+$notes = sn_mcp_normalize_schema( $GLOBALS['abilities']['signal-noise/spanish-notes']['input_schema'] );
+$v     = verdict( static fn() => sn_mcp_input_schema_violation( array( 'do' => 'read', 'ids' => array( 7 ), 'dry_run' => false ), $notes ) );
+ok( 'arguments[do] is not one of start, stop, and again.' === $v, 'spanish-notes sent do: read (got ' . var_export( $v, true ) . ')' );
+ok( null === sn_mcp_input_schema_violation( array( 'do' => 'again', 'ids' => array( 7 ) ), $notes ), 'do: again passes' );
 
 echo "\nResult: $pass passed, $fail failed.\n";
 exit( $fail > 0 ? 1 : 0 );

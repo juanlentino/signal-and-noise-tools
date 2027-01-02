@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/note-es-translate-segments.php';
 require_once __DIR__ . '/note-es-translate-checks.php';
+require_once __DIR__ . '/note-es-translate-active.php';
 require_once __DIR__ . '/note-es-translate-voice.php';
 require_once __DIR__ . '/note-es-translate-call.php';
 require_once __DIR__ . '/note-es-translate-texts.php';
@@ -34,6 +35,11 @@ require_once __DIR__ . '/note-es-translate-review.php';
 require_once __DIR__ . '/note-es-mend.php';
 require_once __DIR__ . '/note-es-translate-write.php';
 require_once __DIR__ . '/note-es-translate-hidden.php';
+require_once __DIR__ . '/note-es-translate-before.php';
+require_once __DIR__ . '/note-es-translate-place.php';
+require_once __DIR__ . '/note-es-translate-inside.php';
+require_once __DIR__ . '/note-es-translate-still.php';
+require_once __DIR__ . '/note-es-translate-catch-up.php';
 require_once __DIR__ . '/note-es-translate-page.php';
 require_once __DIR__ . '/note-es-translate-queue.php';
 require_once __DIR__ . '/text-es-store.php';
@@ -93,6 +99,11 @@ function sn_note_es_fields( WP_Post $post ) {
 	return array_filter( array_diff_key( $all, sn_note_es_given( $post ) ), 'sn_note_es_has_words' );
 }
 
+/** Those, and the summary of a note whose Spanish one was given: once a person edited the note, it is checked like the rest. */
+function sn_note_es_all_fields( WP_Post $post ) {
+	return sn_note_es_fields( $post ) + array_filter( 'post' === $post->post_type ? array( 'excerpt' => (string) $post->post_excerpt ) : array(), 'sn_note_es_has_words' );
+}
+
 /**
  * Make or refresh the Spanish note of an English one.
  *
@@ -107,10 +118,7 @@ function sn_note_es_translate( int $en_post_id ) {
 	if ( ! sn_note_es_translatable( $en ) ) {
 		return sn_note_es_no_source();
 	}
-	$had = sn_note_es_any( $en->ID );
-	if ( sn_note_es_hand_edited( $had ) ) {
-		return sn_note_es_keeps_the_edit();
-	}
+	$had      = sn_note_es_any( $en->ID );
 	$no_place = $had ? null : sn_note_es_no_place( $en );
 	if ( $no_place ) {
 		return $no_place;
@@ -119,6 +127,9 @@ function sn_note_es_translate( int $en_post_id ) {
 	$en               = clone $en;
 	$en->post_content = sn_note_es_body( $en ); // Read once: a block that opens or closes from here on is the next try's.
 	$hash             = sn_note_es_hash( $en->ID, $en->post_content );
+	if ( sn_note_es_hand_edited( $had ) ) {
+		return sn_note_es_catch_up( $en, $hash, $hidden, sn_note_es_all_fields( $en ), $had );
+	}
 	$fields           = sn_note_es_fields( $en );
 	$body             = sn_note_es_values( $en->post_content );
 	if ( is_wp_error( $body ) ) {
@@ -136,7 +147,7 @@ function sn_note_es_no_source() {
 	return new WP_Error( 'sn_note_es_source', __( 'It is not published or scheduled, or it has a password.', 'signal-and-noise-tools' ) );
 }
 
-/** One edited by hand is never written over. */
+/** One edited by hand is never translated over. */
 function sn_note_es_keeps_the_edit() {
 	return new WP_Error( 'sn_note_es_hand', __( 'The Spanish version was edited by hand, so it stays as it is. To start again, move it to the Trash first.', 'signal-and-noise-tools' ) );
 }

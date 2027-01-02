@@ -42,6 +42,16 @@ function sn_note_es_marks( string $body ): ?array {
 	return array_map( static fn( $html ) => sn_note_es_mark( sn_note_es_plain( $html ) ), array_merge( array_column( $values, 'text' ), $code[2], $pictures[1] ) );
 }
 
+const SN_NOTE_ES_SOURCE_MORE = '_sn_es_source_more'; // What the marks of the English texts do not hold: its title, summary and search texts as they were, the tags of each text that has some and where they stand in it, each block without its texts, and the Spanish of texts that left.
+
+/** That, for the English side as it was sent. */
+function sn_note_es_more( WP_Post $en, array $fields ): array {
+	$texts = array_column( sn_note_es_values( $en->post_content ), 'text' );
+	$texts = array_combine( array_map( static fn( $text ) => sn_note_es_mark( sn_note_es_plain( $text ) ), $texts ), $texts );
+	$parts = sn_note_es_parts( $en->post_content );
+	return array( 'fields' => $fields, 'tags' => array_filter( array_map( 'sn_note_es_tags_mark', $texts ) ), 'places' => array_filter( array_map( 'sn_note_es_places_mark', $texts ) ), 'frames' => is_wp_error( $parts ) ? array() : array_map( 'sn_note_es_frame', $parts ) );
+}
+
 /**
  * Marks of the Workflow rows that the public page leaves out. Only their marks:
  * the words go nowhere.
@@ -118,7 +128,16 @@ function sn_note_es_still_out( WP_Post $es, array $made_of ): array {
  */
 function sn_note_es_remember( int $en_id, int $es_id ): void {
 	$en = get_post( $en_id );
-	if ( ! $en || '' !== get_post_meta( $es_id, SN_NOTE_ES_SOURCE_TEXTS, true ) || sn_note_es_hash( $en_id ) !== (string) get_post_meta( $es_id, SN_NOTE_ES_SOURCE_HASH, true ) ) {
+	if ( ! $en || sn_note_es_hash( $en_id ) !== (string) get_post_meta( $es_id, SN_NOTE_ES_SOURCE_HASH, true ) ) {
+		return;
+	}
+	$more = (array) ( get_post_meta( $es_id, SN_NOTE_ES_SOURCE_MORE, true ) ?: array() );
+	if ( ! isset( $more['fields'] ) ) {
+		$shown               = clone $en;
+		$shown->post_content = sn_note_es_body( $en );
+		update_post_meta( $es_id, SN_NOTE_ES_SOURCE_MORE, wp_slash( sn_note_es_more( $shown, sn_note_es_all_fields( $shown ) ) + $more ) );
+	}
+	if ( '' !== get_post_meta( $es_id, SN_NOTE_ES_SOURCE_TEXTS, true ) ) {
 		return;
 	}
 	$made_of = sn_note_es_marks( sn_note_es_body( $en ) );

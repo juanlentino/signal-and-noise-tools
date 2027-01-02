@@ -213,15 +213,15 @@ function sn_indexnow_urls_for_post( $post_or_id, $type = 'post' ) {
 }
 
 /**
- * Is a change to this post IndexNow's business? A note in Spanish, or a Page
- * that was translated, is only once the owner has read it.
+ * Is a change to this post IndexNow's business? By its type alone: what is sent
+ * when it is saved asks sn_post_is_indexable() as well, and one that leaves the
+ * site has to be told whatever its English one says by then.
  *
  * @param WP_Post|object $post
  * @return bool
  */
 function sn_indexnow_covers( $post ) {
-	return in_array( $post->post_type, SN_INDEXABLE_TYPES, true )
-		&& ! ( function_exists( 'sn_note_es_is_unread' ) && sn_note_es_is_unread( (int) $post->ID ) );
+	return in_array( $post->post_type, SN_INDEXABLE_TYPES, true );
 }
 
 /**

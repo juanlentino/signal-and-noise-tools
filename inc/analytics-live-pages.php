@@ -117,7 +117,7 @@ function sn_analytics_live_pages_resolve( $path ) {
 		return null;
 	}
 	if ( function_exists( 'sn_note_es_is_unread' ) && sn_note_es_is_unread( $id ) ) {
-		return null; // A Spanish Page that waits to be read is hidden from search as well.
+		return null; // A Spanish Page whose English one is hidden from search is hidden as well.
 	}
 	$title = html_entity_decode( (string) get_the_title( $id ), ENT_QUOTES, 'UTF-8' );
 	if ( '' === $title ) {

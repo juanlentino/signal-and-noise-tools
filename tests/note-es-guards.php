@@ -66,8 +66,8 @@ echo "Group: publish, save, withdraw, delete\n";
 $control = $life( 10 );
 $expected = array( 'provenance record', SN_ARCHIVE_PUSH_HOOK, SN_WEBHOOK_DISPATCH_HOOK, SN_WEBSUB_CRON_HOOK, SN_PUBLISH_WINDOW_META, SN_INBOUND_PASS_PUBLISH_HOOK, SNT_GSC_INSPECT_ONE_HOOK, SNT_ML_REBUILD_ASYNC_HOOK );
 ok( array() === array_diff( $expected, $control ), 'the control: an English note is signed, pushed to the archive, sent to webhooks and the feed hub, stamped, linked, inspected and compared' );
-ok( array() === $life( 20 ), 'a Spanish note, read by the owner: none of them' );
-ok( array() === $life( 21 ), 'nor one not yet read' );
+ok( array() === $life( 20 ), 'a Spanish note: none of them' );
+ok( array() === $life( 21 ), 'nor one with no row of the old mark' );
 
 echo "\nGroup: asked directly\n";
 ok( 'note' === sn_prov_subject_kind( get_post( 10 ) ) && '' === sn_prov_subject_kind( get_post( 20 ) ) && ! in_array( 'sn_note_es', sn_prov_subject_post_types(), true ), 'not a subject to sign, in any category, with any row' );
@@ -81,9 +81,8 @@ put( 30, 'page', 'publish', 'now' );   put( 31, 'page', 'publish', 'ahora', arra
 put( 32, 'page', 'publish', 'stats' ); put( 33, 'page', 'publish', 'estadisticas', array( '_sn_en_counterpart' => 32 ) );
 ok( array( SN_WEBHOOK_DISPATCH_HOOK ) === $life( 30 ) && array( SN_WEBHOOK_DISPATCH_HOOK ) === $life( 2 ), 'the control: an English page is sent to webhooks, and so is one the owner wrote in Spanish' );
 ok( array() === $life( 31 ), 'one that the engine translated: none of them' );
-meta( 31, '_sn_es_read', '1' );
-ok( array() === $life( 31 ), 'nor once it is read' );
 ok( array() === $life( 33 ), 'nor one whose words code prints' );
-ok( ! isset( snt_gsc_coverage_targets()['post:' . put( 34, 'page', 'publish', 'llamada', array( '_sn_en_counterpart' => 3, '_sn_es_text_hash' => 'h' ) )->ID ] ) && isset( snt_gsc_coverage_targets()['post:31'] ), 'the coverage sweep inspects one once it is read' );
+put( 34, 'page', 'publish', 'call', array( '_sn_noindex' => '1' ) ); put( 35, 'page', 'publish', 'llamada', array( '_sn_en_counterpart' => 34, '_sn_es_text_hash' => 'h' ) );
+ok( ! isset( snt_gsc_coverage_targets()['post:35'] ) && isset( snt_gsc_coverage_targets()['post:31'] ), 'the coverage sweep inspects one while its English one is listed' );
 
 done();

@@ -14,26 +14,26 @@ $pass = 0; $fail = 0;
 function ok( $c, $m ) { global $pass, $fail; if ( $c ) { $pass++; echo "  ok  - $m\n"; } else { $fail++; echo "  FAIL - $m\n"; } }
 
 const NAMES_IT = array(
-	'inc/admin-post-actions/indexnow.php'      => 'sent once read',
+	'inc/admin-post-actions/indexnow.php'      => 'sent while its English one is listed',
 	'inc/analytics-rows-fetch.php'             => 'the owner sees visits by address',
 	'inc/bilingual-routes.php'                 => 'the addresses under the list, and its feed',
 	'inc/bilingual.php'                        => 'language and pairing',
 	'inc/citations-endpoint.php'               => 'no reply inbox on a Spanish note',
 	'inc/cloudflare-purge-record.php'          => 'cleared by its own tag',
 	'inc/health-check-search-titles.php'       => 'the length of its search title',
-	'inc/indexable.php'                        => 'indexable once read; the sitemap and IndexNow read its list',
-	'inc/indexnow.php'                         => 'sent once read',
+	'inc/indexable.php'                        => 'indexable while its English one is; the sitemap and IndexNow read its list',
+	'inc/indexnow.php'                         => 'sent while its English one is listed',
 	'inc/og-card-generator-hooks-parts.php'    => 'its card',
 	'inc/og-card-generator-resolve-parts.php'  => 'its card is in Spanish',
 	'inc/post-settings.php'                    => 'its search title and description',
-	'inc/public-stats-paths.php'               => 'named in public once read',
-	'inc/public-stats.php'                     => 'named in public once read',
+	'inc/public-stats-paths.php'               => 'named in public while its English one is listed',
+	'inc/public-stats.php'                     => 'named in public while its English one is listed',
 	'inc/reading-time.php'                     => 'its reading time',
 	'inc/rest-hardening-policy.php'            => 'no body for an anonymous reader of REST',
 	'inc/seo-meta-parts.php'                   => 'its title tag',
 	'inc/seo-og-parts.php'                     => 'an article',
 	'inc/seo-schema-pages-parts.php'           => 'its Article',
-	'inc/sitemap.php'                          => 'listed once read',
+	'inc/sitemap.php'                          => 'listed while its English one is',
 );
 
 $root   = dirname( __DIR__ );

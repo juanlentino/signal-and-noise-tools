@@ -4,7 +4,8 @@
  *
  * Two hashes on a Spanish note say what may happen to it: of the English it
  * was made from, and of what the engine wrote. When the second no longer
- * matches, a person edited it, and it is never written over.
+ * matches, a person edited it: it is never translated over, and only a text
+ * whose English changed can be written (note-es-translate-catch-up.php).
  *
  * @package SignalNoiseTools
  */
@@ -15,9 +16,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 const SN_NOTE_ES_SOURCE_HASH = '_sn_es_source_hash'; // The English it was made from.
 const SN_NOTE_ES_TEXT_HASH   = '_sn_es_text_hash';   // What the engine wrote.
-const SN_NOTE_ES_STALE       = '_sn_es_stale';       // '1': the English changed and this one was edited by hand.
+const SN_NOTE_ES_STALE       = '_sn_es_stale';       // '1': the English changed, this one was edited by hand, and the queue has not brought it in line yet.
+const SN_NOTE_ES_LOOKED      = '_sn_es_looked';      // The hash of the English whose passages could not be placed: a person has put the Spanish in its order since.
 const SN_NOTE_ES_CORRECTIONS = '_sn_es_corrections'; // How many texts the two readings corrected.
-const SN_NOTE_ES_UNAPPLIED   = '_sn_es_unapplied';   // What a person should look at: { n, reason }.
+const SN_NOTE_ES_UNAPPLIED   = '_sn_es_unapplied';   // What a person should look at: { n, reason, es? }: es is the mark of its Spanish text, when the next pass would not find it by itself.
 const SN_NOTE_ES_FOLLOWS     = '_sn_es_follows';     // '1': a draft that waits for its English note.
 const SN_NOTE_ES_TRASHED     = '_sn_es_trashed';     // '1': in the Trash because its English note is.
 
@@ -67,9 +69,11 @@ function sn_note_es_save( array $row ) {
 	if ( $filtered ) {
 		kses_remove_filters();
 	}
+	remove_action( 'post_updated', 'sn_note_es_try_again' ); // It is about what a person saved.
 	try {
 		return isset( $row['ID'] ) ? wp_update_post( wp_slash( $row ), true ) : wp_insert_post( wp_slash( $row ), true );
 	} finally {
+		add_action( 'post_updated', 'sn_note_es_try_again', 10, 3 );
 		if ( $filtered ) {
 			kses_init_filters();
 		}
@@ -95,16 +99,15 @@ function sn_note_es_store( WP_Post $en, $hash, array $hidden, array $names, arra
 		return $content;
 	}
 	$made_of = sn_note_es_marks( $en->post_content ) ?? array();
-	$es = sn_note_es_look_again( $en->ID );
-	$en = get_post( $en->ID );
-	if ( ! sn_note_es_translatable( $en ) ) {
-		return sn_note_es_no_source();
+	$es  = sn_note_es_look_again( $en->ID );
+	$no  = sn_note_es_may_store( $en, $hidden, $made_of, $had, $es );
+	$was = $en;
+	$en  = get_post( $en->ID );
+	if ( $no ) {
+		return $no;
 	}
-	if ( ( $had && ! $es ) || sn_note_es_hand_edited( $es ) ) { // Thrown away or edited while the answer was on its way.
+	if ( sn_note_es_hand_edited( $es ) ) { // Edited while the answer was on its way.
 		return sn_note_es_keeps_the_edit();
-	}
-	if ( sn_note_es_hides( $en, $made_of, $hidden ) ) {
-		return new WP_Error( 'sn_note_es_turned', __( 'Part of the original was hidden meanwhile, so it is translated again.', 'signal-and-noise-tools' ) );
 	}
 	$no_place = $es ? null : sn_note_es_no_place( $en );
 	if ( $no_place ) {
@@ -123,22 +126,44 @@ function sn_note_es_store( WP_Post $en, $hash, array $hidden, array $names, arra
 		foreach ( 'page' === $en->post_type ? array( '_wp_page_template', '_sn_noindex' ) : array() as $key ) {
 			$row['meta_input'] += array_filter( array( $key => (string) get_post_meta( $en->ID, $key, true ) ) );
 		}
-	} elseif ( sn_note_es_is_read( $es ) && sn_note_es_hash( $es ) !== sn_note_es_hash_of( array( $row['post_title'], $row['post_excerpt'], $row['meta_input']['_sn_seo_title'], $row['meta_input']['_sn_meta_description'], $content ) ) ) {
-		$row['meta_input']['_sn_es_read'] = ''; // In the same save: what hears of it tells search engines about a note that was read.
+	}
+	$no = sn_note_es_brings( array( $content, ...array_values( $fields ) ), array( $was->post_content, ...array_values( sn_note_es_all_fields( $was ) ), ...array_values( sn_note_es_given( $was ) ) ) );
+	if ( $no ) {
+		return $no;
 	}
 	$id = sn_note_es_save( $row );
 	if ( is_wp_error( $id ) || ! $id ) {
 		return is_wp_error( $id ) ? $id : new WP_Error( 'sn_note_es_save', __( 'WordPress did not save the Spanish version.', 'signal-and-noise-tools' ) );
 	}
-	update_post_meta( $id, SN_NOTE_ES_SOURCE_TEXTS, $made_of );
-	update_post_meta( $id, SN_NOTE_ES_HIDDEN_TEXTS, $hidden );
-	update_post_meta( $id, SN_NOTE_ES_SOURCE_HASH, $hash );
 	update_post_meta( $id, SN_NOTE_ES_TEXT_HASH, sn_note_es_hash( $id ) ); // Read back: what was stored, not what was sent.
 	update_post_meta( $id, SN_NOTE_ES_CORRECTIONS, (int) $read['applied'] );
 	update_post_meta( $id, SN_NOTE_ES_UNAPPLIED, wp_slash( $read['unapplied'] ) );
-	delete_post_meta( $id, SN_NOTE_ES_STALE );
-	sn_note_es_release( $en->ID );
+	sn_note_es_says( (int) $id, $was, $hash, $hidden, sn_note_es_all_fields( $was ) );
 	return (int) $id;
+}
+
+/** Why an answer may not be stored now that it is here, or null. $was: the English side as it was sent; $had: its Spanish one then; $es: now. */
+function sn_note_es_may_store( WP_Post $was, array $hidden, array $made_of, int $had, int $es ): ?WP_Error {
+	$en = get_post( $was->ID );
+	if ( ! sn_note_es_translatable( $en ) ) {
+		return sn_note_es_no_source();
+	}
+	if ( $had && ! $es ) { // Thrown away meanwhile.
+		return sn_note_es_keeps_the_edit();
+	}
+	return sn_note_es_hides( $en, $made_of, $hidden ) ? new WP_Error( 'sn_note_es_turned', __( 'Part of the original was hidden meanwhile, so it is translated again.', 'signal-and-noise-tools' ) ) : sn_note_es_open( $es );
+}
+
+/** Write down which English a Spanish side says now: the one that was sent. $stay: the frames, by block, and the tags, by mark, that the English had where the Spanish one did not follow; $left: the Spanish of texts that left the English, by their mark and that of their tags. */
+function sn_note_es_says( int $es_id, WP_Post $was, string $hash, array $hidden, array $fields, array $stay = array(), array $left = array() ): void {
+	$more         = array_replace_recursive( sn_note_es_more( $was, $fields ), $stay );
+	$more['left'] = array_slice( $left, 0, 50, true ); // ponytail: the last 50 of them, so the row stays small.
+	update_post_meta( $es_id, SN_NOTE_ES_SOURCE_TEXTS, sn_note_es_marks( $was->post_content ) ?? array() );
+	update_post_meta( $es_id, SN_NOTE_ES_HIDDEN_TEXTS, $hidden );
+	update_post_meta( $es_id, SN_NOTE_ES_SOURCE_MORE, wp_slash( $more ) );
+	update_post_meta( $es_id, SN_NOTE_ES_SOURCE_HASH, $hash );
+	delete_post_meta( $es_id, SN_NOTE_ES_STALE );
+	sn_note_es_release( $was->ID );
 }
 
 /** Publish a Spanish note that waits for its English one, once that one is out and hides nothing of it. */
@@ -149,5 +174,5 @@ function sn_note_es_release( int $en_id ) {
 		return;
 	}
 	// The mark goes in the same save: one that is set while it runs belongs to a note withdrawn meanwhile.
-	sn_note_es_save( array( 'ID' => $es, 'post_status' => 'publish', 'post_date' => $en->post_date, 'post_date_gmt' => $en->post_date_gmt, 'edit_date' => true, 'meta_input' => array( SN_NOTE_ES_FOLLOWS => '' ) ) );
+	sn_note_es_save( array( 'ID' => $es, 'post_status' => 'publish', 'post_date' => $en->post_date, 'post_date_gmt' => $en->post_date_gmt, 'edit_date' => true, 'meta_input' => array( SN_NOTE_ES_FOLLOWS => '', SN_NOTE_ES_OUT_AT => time() ) ) );
 }

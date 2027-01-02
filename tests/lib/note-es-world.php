@@ -119,7 +119,7 @@ function wp_insert_post( $row, $err = false ) {
 	unset( $GLOBALS['copy']['posts'][ $id ], $GLOBALS['copy']['meta'][ $id ] );
 	snt_test_changed();
 	do_action( 'transition_post_status', $new['post_status'], $old['post_status'] ?? 'new', get_post( $id ) );
-	if ( $old ) { do_action( 'post_updated', $id, get_post( $id ), new WP_Post( $old ) ); }
+	if ( $old ) { do_action( 'post_updated', $id, get_post( $id ), new WP_Post( $old ) ); if ( 'sn_note_es' !== $new['post_type'] ) { $GLOBALS['w']['revisions'][ $id ][] = $new; } } // As in core: what an update saved is kept, a first save is not.
 	do_action( "save_post_{$new['post_type']}", $id, get_post( $id ), null !== $old );
 	do_action( 'wp_after_insert_post', $id, get_post( $id ), null !== $old, $old ? new WP_Post( $old ) : null );
 	return $id;
@@ -127,6 +127,7 @@ function wp_insert_post( $row, $err = false ) {
 function wp_update_post( $row, $err = false ) { return wp_insert_post( $row + wp_slash( get_object_vars( get_post( $row['ID'] ) ) ), $err ); } // Over the copy this request has, as core does.
 function wp_trash_post( $id ) { update_post_meta( $id, '_wp_trash_meta_status', get_post_status( $id ) ); return wp_update_post( array( 'ID' => $id, 'post_status' => 'trash' ) ); }
 function wp_untrash_post( $id ) { delete_post_meta( $id, '_wp_trash_meta_status' ); return wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) ); }
+if ( ! function_exists( 'wp_get_post_revisions' ) ) { function wp_get_post_revisions( $id, $q = array() ) { return array_map( static fn( $row ) => new WP_Post( $row ), array_slice( array_reverse( $GLOBALS['w']['revisions'][ $id ] ?? array() ), 0, $q['posts_per_page'] ?? null ) ); } }
 function get_posts( $q ) {
 	$key = ( $GLOBALS['copy']['changed'] ??= $GLOBALS['w']['changed'] ) . serialize( $q );
 	$ids = $GLOBALS['copy']['lists'][ $key ] ??= snt_test_query( $q );
@@ -193,3 +194,5 @@ class WP_Block_Type_Registry {
 		return 0 === strpos( $name, 'signal-noise/' ) ? (object) array( 'attributes' => array(), 'render_callback' => 'x' ) : null;
 	}
 }
+
+if ( ! function_exists( "sn_cf_purge_tag" ) ) { function sn_cf_purge_tag( $t = "save" ) { return true; } }

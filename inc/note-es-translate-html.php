@@ -1,8 +1,8 @@
 <?php
 /**
  * Signal & Noise Tools: the notes in Spanish, the texts inside a block's HTML.
- * Core's own splitter gives the tags and the text between them; core's tag
- * processor reads and writes an attribute. See note-es-translate-segments.php.
+ * note-es-translate-pieces.php gives the tags and the text between them; core's
+ * tag processor reads and writes an attribute. See note-es-translate-segments.php.
  *
  * @package SignalNoiseTools
  */
@@ -10,6 +10,8 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+require_once __DIR__ . '/note-es-translate-pieces.php';
 
 /** In a Custom HTML block the text of these is not translated: it is code, or what a machine printed. */
 const SN_NOTE_ES_VERBATIM = array( 'pre', 'code', 'kbd', 'samp' );
@@ -82,9 +84,8 @@ function sn_note_es_walk_html( $html, $name, callable $each ) {
 	$inside   = '';  // The element whose value is being collected.
 	$value    = '';
 	$depth    = 0;
-	$quiet    = '';  // A style or script element.
 	$code     = array();  // The open SN_NOTE_ES_VERBATIM elements: true for the one that says lang="en".
-	foreach ( wp_html_split( $html ) as $k => $token ) {
+	foreach ( sn_note_es_pieces( $html ) as $k => $token ) {
 		$tag = $k % 2 && preg_match( '~^</?([a-z][a-z0-9:-]*)~i', $token, $m ) ? strtolower( $m[1] ) : '';
 		if ( '' !== $inside ) {
 			$depth += $tag === $inside ? ( '/' === $token[1] ? -1 : 1 ) : 0;
@@ -97,8 +98,7 @@ function sn_note_es_walk_html( $html, $name, callable $each ) {
 			continue;
 		}
 		if ( $k % 2 ) {
-			$quiet = in_array( $tag, array( 'style', 'script' ), true ) && '/' !== $token[1] ? $tag : ( $tag === $quiet ? '' : $quiet );
-			$token = sn_note_es_tag_text( $token, $name, $each );
+			$token = in_array( $tag, array( 'style', 'script' ), true ) ? $token : sn_note_es_tag_text( $token, $name, $each );
 			if ( $free && in_array( $tag, SN_NOTE_ES_VERBATIM, true ) ) {
 				$token = sn_note_es_verbatim_tag( $token, $code );
 			}
@@ -108,13 +108,16 @@ function sn_note_es_walk_html( $html, $name, callable $each ) {
 			}
 			continue;
 		}
-		if ( ! $quiet && ! $free && sn_note_es_has_words( $token ) && ! preg_match( '~^\s*https?://\S+\s*$~', $token ) ) {
+		if ( ! $free && sn_note_es_has_words( $token ) && ! preg_match( '~^\s*https?://\S+\s*$~', $token ) ) {
 			throw new DomainException( '' === $name ? 'text outside a block' : $name ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught in sn_note_es_rewrite().
 		}
-		if ( $code && ! in_array( true, $code, true ) && sn_note_es_has_words( $token ) ) {
-			$token = '<span lang="en">' . $token . '</span>'; // Its element has a label in Spanish, so the language goes on the text.
+		if ( $code && ! in_array( true, $code, true ) && sn_note_es_has_words( $token ) && ! str_ends_with( $out, '<span lang="en">' ) ) {
+			$token = '<span lang="en">' . $token . '</span>'; // Its element has a label in Spanish, so the language goes on the text. One written before has it.
 		}
-		$out .= $free && ! $quiet && ! $code ? sn_note_es_trimmed( $token, 'plain', $each ) : $token;
+		$out .= $free && ! $code ? sn_note_es_trimmed( $token, 'plain', $each ) : $token;
+	}
+	if ( '' !== $inside ) {
+		throw new DomainException( $name ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught in sn_note_es_rewrite().
 	}
 	return $out;
 }
@@ -168,7 +171,8 @@ function sn_note_es_tag_text( $token, $name, callable $each ) {
 	if ( ! preg_match( SN_NOTE_ES_SPOKEN, $token ) ) {
 		return $token;
 	}
-	$tag = new WP_HTML_Tag_Processor( $token );
+	$end = preg_match( '~^<(' . implode( '|', SN_NOTE_ES_NAMED ) . ')\b~i', $token, $m ) ? "</$m[1]>" : ''; // Core wants the end of these two.
+	$tag = new WP_HTML_Tag_Processor( $token . $end );
 	if ( ! $tag->next_tag() ) {
 		throw new DomainException( $name ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught in sn_note_es_rewrite().
 	}
@@ -179,5 +183,5 @@ function sn_note_es_tag_text( $token, $name, callable $each ) {
 			$tag->set_attribute( $attr, sn_note_es_decode( $new ) );
 		}
 	}
-	return $tag->get_updated_html();
+	return substr( $tag->get_updated_html(), 0, -strlen( $end ) ?: null );
 }

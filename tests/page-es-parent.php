@@ -70,9 +70,9 @@ ok( 'nothing' === sn_note_es_start() && 'queued' === $state( $first ) && ! $book
 
 echo "\nGroup: a parent in the Trash\n";
 wp_trash_post( sn_note_es_any( $paper ) ); wp_trash_post( sn_note_es_any( $object ) ); wp_trash_post( $es );
-sn_note_es_act( 'again', $paper );
+sn_note_es_act( $paper );
 ok( 'queued' === $state( $paper ) && ! $booked() && array() === $press(), 'one the owner threw away is not made again by a button' );
-ok( 'queued' === sn_note_es_act( 'again', $hub )['code'] && $booked() && str_contains( $line(), '2 pages are waiting' ), 'asked for by name it is, and the one below it is work again' );
+ok( 'queued' === sn_note_es_act( $hub )['code'] && $booked() && str_contains( $line(), '2 pages are waiting' ), 'asked for by name it is, and the one below it is work again' );
 $tick(); $tick();
 ok( 'done' === $state( $paper ) && sn_note_es_any( $hub ) === $under( $paper ), 'and both are made' );
 done();

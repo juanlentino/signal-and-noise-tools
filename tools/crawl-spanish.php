@@ -12,7 +12,7 @@
  * page: a link to a Spanish page outside the switch. Exit code 1 when it
  * finds any. The page reader is tools/lib/spanish-page.php.
  *
- * A note in Spanish that the owner has not read yet says noindex: then it is
+ * A note in Spanish whose English one is unlisted says noindex: then it is
  * right to have no hreflang and to be out of the sitemap.
  *
  * tests/bilingual-links-on-core.php holds the same rule in CI, on the code

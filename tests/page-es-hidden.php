@@ -140,7 +140,7 @@ ok( $live( $en ), 'closed on both sides and another text reworded: it stays, out
 sn_note_es_start(); $save( $en, array( 'post_content' => str_replace( 'Ring me soon.', 'Ring me.', $body( $en ) ) ) );
 do_action( 'sn_schedule_fire', $en );
 ok( $live( $en ) && 'queued' === $state( $en ) && in_array( get_permalink( $es ), $GLOBALS['purged'], true ), 'a window that turns asks for the Page again and clears its Spanish address' );
-$tick();
+$tick(); $tick(); // The one edited by hand goes first now.
 ok( str_contains( $body( $es ), 'latero walruso' ) && ! str_contains( $body( $es ), 'summero' ), 'what opened comes, what closed goes' );
 
 echo "\nGroup: a window that turns while the answer is on its way\n";

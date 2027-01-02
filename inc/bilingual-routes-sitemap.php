@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** The tags with enough notes read in Spanish (sn_lang_tag_is_ready()). */
+/** The tags with enough notes in Spanish (sn_lang_tag_is_ready()). */
 class SN_Sitemap_Spanish_Tags extends WP_Sitemaps_Provider {
 
 	/** Core reads both. */

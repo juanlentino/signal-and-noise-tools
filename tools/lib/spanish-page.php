@@ -97,7 +97,7 @@ function sn_crawl_page( $r, $base ) {
 		);
 	}
 	// The page in the other language: hreflang names it, and so does the switch,
-	// which a note not yet read by the owner has without hreflang.
+	// which a note kept out of search has without hreflang.
 	$switch       = array_column( array_filter( $page['links'], static fn( $l ) => $l['switch'] ), 'url' );
 	$page['pair'] = sn_crawl_key( $page['alternates'][ 'es' === $page['lang2'] ? 'en' : 'es' ] ?? $switch[0] ?? '' );
 	return $page;

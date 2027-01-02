@@ -293,7 +293,7 @@ $ix_scan = array( 'checks' => array( 'indexing' => array(
 $GLOBALS['__scan'] = $ix_scan;
 $classic = snt_leaf_classic_html( 'sn_admin_render_health_reports_section' );
 $kit     = reports_paint();
-foreach ( array( '4 URLs to request (not indexed after 7 days), 1 stuck past 30 days, 1 publish-check warnings.', '/notes/a', 'Crawled - currently not indexed', 'search-console/inspect?resource_id=x&', 'Stuck past 30 days', '/about', 'not in the link graph', 'Publish check: 1 of 9 notes and core pages need a look', 'fewer than 2 links from indexed pages (0); its canonical points elsewhere', 'Stored tier: the weekly URL Inspection map' ) as $needle ) {
+foreach ( array( '4 URLs to request (not indexed after 7 days), 1 stuck past 30 days, 1 publish-check warnings.', '/notes/a', 'Crawled - currently not indexed', 'open to search engines', 'search-console/inspect?resource_id=x&', 'Stuck past 30 days', '/about', 'not in the link graph', 'Publish check: 1 of 9 notes and core pages need a look', 'fewer than 2 links from indexed pages (0); its canonical points elsewhere', 'Stored tier: the weekly URL Inspection map' ) as $needle ) {
 	ok( false !== strpos( $classic, $needle ) && false !== strpos( $kit, $needle ), 'indexing: both surfaces print "' . $needle . '"' );
 }
 ok( false !== strpos( $kit, 'Showing 1 of 4' ) && false === strpos( $kit, 'This report has no detail view yet' ), 'indexing: the native leaf has its own view and states the cap' );

@@ -16,6 +16,7 @@ if ( PHP_SAPI !== 'cli' ) { http_response_code( 404 ); exit; }
 function sn_cf_is_configured() { return true; }
 function sn_cf_note_tags_supported() { return false; }
 function sn_cf_purge_post_copies( $id, $post ) {}
+function sn_seo_record_render_change() { $GLOBALS['dated'] = true; }
 function sn_cf_purge_urls( $urls ) { array_push( $GLOBALS['cleared'], ...$urls ); return true; }
 function get_terms( $a ) { return array_map( static fn( $text ) => (object) array( 'description' => $text ), $GLOBALS['tags'] ); }
 function is_404() { return false; }
@@ -66,6 +67,11 @@ ok( $es && 'publish' === get_post_status( $es ) && 'como-trabajo-con-ia' === get
 $says = $status( 'workflow' );
 ok( array( 'state' => 'done', 'text' => 'The Spanish page is up to date.', 'url' => 'https://example.test/como-trabajo-con-ia/' ) === $says['spanish'] && $says['page']['matches_form'] && str_contains( $line(), '>/como-trabajo-con-ia/</a>' ), 'both say that it is up to date, with its address' );
 
+foreach ( array( 'unlisted' => '1', 'listed again' => '' ) as $how => $value ) {
+	$GLOBALS['cleared'] = array(); $GLOBALS['dated'] = false; update_post_meta( $en, '_sn_noindex', $value ); new_request();
+	ok( array( 'https://example.test/como-trabajo-con-ia/', 'https://example.test/workflow/' ) === $GLOBALS['cleared'] && $GLOBALS['dated'] && $value === get_post_meta( $es, '_sn_noindex', true ), "the English Page is $how by that row alone: the Spanish one follows, both are cleared once, and every page sends a new date" );
+}
+
 echo "\nGroup: a row that is not on the page\n";
 $none = static function () use ( &$w, $asked, $kept, $status, $line, $es ) {
 	$form = $w['opt']['sn_workflow_page'];
@@ -79,14 +85,13 @@ ok( $none(), 'it is in no request, in no other stored row and in no answer' );
 ok( array( 'map' => 2, 'proof' => 1 ) === $says['hidden_rows'], 'the ability counts it and says nothing else' );
 
 echo "\nGroup: an agent changes the form\n";
-sn_note_es_act( 'read', $en );
 $n   = count( $w['asked'] );
 $try = array( 'map' => array( array( 'title' => 'Planning', 'line' => 'I draw it first.' ) ) );
 ok( array( 'map' ) === $apply( 'workflow', $try, true )['changed'] && 'done' === $state( $en ) && str_contains( $words( $en ), 'I write it' ), 'a dry run changes nothing' );
 $did = $apply( 'workflow', $try );
 ok( ! is_wp_error( $did ) && 'working' === $did['spanish']['state'] && 'queued' === $state( $en ) && 'publish' === get_post_status( $es ), 'a real one queues the Spanish Page, which stays out meanwhile' );
 $tick();
-ok( $es === sn_note_es_any( $en ) && str_contains( $words( $es ), 'I drawo ito firsto.' ) && ! sn_note_es_is_read( $es ) && $n < count( $w['asked'] ), 'the same Page has the new text and waits to be read again' );
+ok( $es === sn_note_es_any( $en ) && str_contains( $words( $es ), 'I drawo ito firsto.' ) && sn_post_is_indexable( get_post( $es ) ) && $n < count( $w['asked'] ), 'the same Page has the new text, and search engines may list it as before' );
 ok( str_contains( serialize( $w['opt']['sn_workflow_page'] ), 'Zebra ledger' ) && $none(), 'the hidden rows are kept, and still in nothing that is sent' );
 
 echo "\nGroup: a row that goes on the page and off it\n";
@@ -100,11 +105,12 @@ ok( 'publish' === get_post_status( $es ) && ! str_contains( $words( $es ), 'Walr
 echo "\nGroup: edited by hand\n";
 $mine = str_replace( 'I drawo ito firsto.', 'Primero lo dibujo.', get_post( $es )->post_content );
 $save( $es, array( 'post_content' => $mine ) );
-$n = count( $w['asked'] );
+$n = count( $w['asked'] ); $c = count( $w['checked'] );
 ok( 'workflow_saved' === $save_form( 'I say it aloud first.' ), 'the form is saved again' );
+ok( 'working' === $status( 'workflow' )['spanish']['state'] && 'queued' === $state( $en ) && str_contains( $line(), 'the texts that changed are being checked.' ), 'the form says that it is in the queue, to be checked' );
 $tick(); $tick();
-ok( $mine === get_post( $es )->post_content && 'publish' === get_post_status( $es ) && $n === count( $w['asked'] ), 'the edit stays as it is and nothing is asked' );
-ok( 'edited' === $status( 'workflow' )['spanish']['state'] && str_contains( $line(), 'The Spanish page was edited by hand and is out of date.' ), 'the form says that it is out of date' );
+ok( $mine === get_post( $es )->post_content && 'publish' === get_post_status( $es ) && $n === count( $w['asked'] ) && 1 === count( $w['checked'] ) - $c, 'checked once and it still says the same: the edit stays as it is and nothing is translated' );
+ok( 'done' === $status( 'workflow' )['spanish']['state'] && str_contains( $line(), 'The Spanish page is up to date.' ) && sn_note_es_hand_edited( $es ), 'the form says that it is up to date, and it still counts as edited by hand' );
 ok( $none(), 'and the hidden rows are nowhere' );
 
 echo "\nGroup: the other two forms\n";

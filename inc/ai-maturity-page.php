@@ -32,7 +32,7 @@ function sn_ai_maturity_layers() {
 		'generate' => array( __( 'Generate', 'signal-and-noise-tools' ), __( 'Who drafts?', 'signal-and-noise-tools' ), __( 'Models draft the surfaces around the work, from instructions that carry the spec itself - so the register is encoded where the words are made, not corrected after the fact', 'signal-and-noise-tools' ) ),
 		'check'    => array( __( 'Check', 'signal-and-noise-tools' ), __( 'What catches drift?', 'signal-and-noise-tools' ), __( 'A mechanical pass over every draft: lengths, sentence caps, banned phrases, repeated openers. A draft that fails form never spends a person\'s attention', 'signal-and-noise-tools' ) ),
 		'review'   => array( __( 'Review', 'signal-and-noise-tools' ), __( 'Who decides?', 'signal-and-noise-tools' ), __( 'A person reads the drafts and decides. Approved text is applied verbatim through a write path that records a revision, and anything over a limit is rejected whole rather than trimmed to fit', 'signal-and-noise-tools' ) ),
-		'mark'     => array( __( 'Mark', 'signal-and-noise-tools' ), __( 'What tracks the unreviewed?', 'signal-and-noise-tools' ), __( 'No model text reaches a published field on its own: a draft waits in the editor until a person applies it. The fields an earlier publish-time fill had left marked unreviewed were each reviewed by a person before that fill was retired', 'signal-and-noise-tools' ) ),
+		'mark'     => array( __( 'Mark', 'signal-and-noise-tools' ), __( 'What tracks the unreviewed?', 'signal-and-noise-tools' ), __( 'No model text reaches a published English field on its own: a draft waits in the editor until a person applies it. A model translates the notes and some of the pages into Spanish, and each of those says so. It also translates short texts, such as the description of a tag, which do not say so. The fields an earlier publish-time fill had left marked unreviewed were each reviewed by a person before that fill was retired', 'signal-and-noise-tools' ) ),
 		'bound'    => array( __( 'Bound', 'signal-and-noise-tools' ), __( 'What can an agent touch?', 'signal-and-noise-tools' ), __( 'AI agents reach the site only through authenticated, allowlisted access that is logged and rate limited. Reads and writes are kept apart.', 'signal-and-noise-tools' ) ),
 	);
 }
@@ -57,7 +57,7 @@ function sn_ai_maturity_scope() {
 		// drafting the work.
 		'body_edits' => array( __( 'Sentence-level edit proposals (staged, human-accepted)', 'signal-and-noise-tools' ), 'live' ),
 		'ranking'    => array( __( 'Relevance ranking & similarity', 'signal-and-noise-tools' ), 'never' ),
-		'bodies'     => array( __( 'Note bodies (drafting them)', 'signal-and-noise-tools' ), 'never' ),
+		'bodies'     => array( __( 'Original note bodies (drafting them)', 'signal-and-noise-tools' ), 'never' ),
 	);
 	return apply_filters( 'sn_ai_maturity_scope', $scope );
 }
@@ -69,8 +69,8 @@ function sn_ai_maturity_scope() {
  */
 function sn_ai_maturity_principles() {
 	return array(
-		__( 'AI drafts the surfaces around the work, never the work itself: it may propose a sentence-level edit, but nothing reaches a published body except through a staged revision a person accepts.', 'signal-and-noise-tools' ),
-		__( 'A person decides. No model text reaches a published field until a person applies it.', 'signal-and-noise-tools' ),
+		__( 'AI drafts the surfaces around the work, never the work itself: it may propose a sentence-level edit, but nothing reaches a published English body except through a staged revision a person accepts.', 'signal-and-noise-tools' ),
+		__( 'A person decides. No model text reaches a published English field until a person applies it. A model translates the notes and some of the pages into Spanish, and each of those says so.', 'signal-and-noise-tools' ),
 		__( 'Voice is enforced by a written spec and a mechanical check, not by taste on the day.', 'signal-and-noise-tools' ),
 		__( 'A blocklist alone just relocates the machine tell, so the spec encodes the wanted behavior first and bans second.', 'signal-and-noise-tools' ),
 		__( 'Reviewed text is never silently altered: anything over a limit is rejected whole, never trimmed to fit.', 'signal-and-noise-tools' ),
@@ -107,7 +107,7 @@ function sn_ai_maturity_shortcode( $atts = array() ) {
 		'sn-ai-maturity',
 		array(
 			'title'       => __( 'How AI participates in making this site', 'signal-and-noise-tools' ),
-			'intro'       => __( 'Six layers, from a written voice spec to bounded agent access. Generators draft the surfaces around the work, a mechanical check and a human decision settle what stands, and agents reach the site only through doors built to be narrow.', 'signal-and-noise-tools' ),
+			'intro'       => __( 'Six layers, from a written voice spec to bounded agent access. Generators draft the surfaces around the work, a mechanical check and a human decision settle what stands in English, and agents reach the site only through doors built to be narrow.', 'signal-and-noise-tools' ),
 			'rows'        => sn_ai_maturity_layers(),
 			'principles'  => sn_ai_maturity_principles(),
 			'compact'     => __( 'Every AI-drafted surface must satisfy a written voice spec and a mechanical check, and a person decides whether it stands. The work itself stays human.', 'signal-and-noise-tools' ),

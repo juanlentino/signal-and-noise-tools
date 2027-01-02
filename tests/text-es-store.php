@@ -98,4 +98,10 @@ sn_note_es_start();
 $w['answer'] = static function ( $c ) use ( &$lines ) { $lines = array( 'Another one.' ); return snt_test_spanish( $c ); };
 snt_cron_take_failures(); $tick();
 ok( '' === sn_text_es_stored( 'Last one.' ) && array( 'Another one.' ) === $left() && '' === snt_cron_take_failures(), 'what is no longer read is not stored, and that is no failure' );
+echo "\nGroup: a sentence brings nothing of its own\n";
+$lines = array( 'The boats, by [author].' ); $w['answer'] = static fn( $content ) => preg_replace( '~(<p data-n="\d+"[^>]*>).*?(</p>)~s', '$1Los botes, de [gal%41lery].$2', $content );
+for ( $i = 0; $i < 20 && in_array( $lines[0], $left(), true ); ++$i ) { sn_note_es_queue_set( array( 'state' => 'on', 'resume_at' => 0 ) ); sn_text_es_work( 1 ); }
+ok( 'failed' === $store( $lines[0] )['state'] && str_contains( $store( $lines[0] )['reason'], '[gallery]' ) && '' === (string) ( $store( $lines[0] )['es'] ?? '' ), 'one that would is not stored, and its reason says what it is' );
+$w['answer'] = 'snt_test_spanish';
+
 done();

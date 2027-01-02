@@ -3,7 +3,8 @@
  * What the head of a Spanish note says, and of the English note it translates:
  * robots, hreflang, title, Open Graph and the Article (inc/note-es-seo.php,
  * inc/seo-*.php), and the robots header, which its Markdown copy carries.
- * Published drives the switch; read drives what search engines are told.
+ * Published drives the switch, and what search engines are told while its
+ * English one is listed.
  *
  * Run: php tests/note-es-head.php
  */
@@ -32,7 +33,7 @@ require __DIR__ . '/../inc/seo-head-parts.php';
 require __DIR__ . '/../inc/seo-og-parts.php';
 require __DIR__ . '/../inc/seo-schema.php';
 note_es_site();
-put( 24, 'sn_note_es', 'publish', 'huerfana', array( '_sn_es_read' => '1' ) );
+put( 24, 'sn_note_es', 'publish', 'huerfana' );
 foreach ( array( 10, 20, 21 ) as $id ) { $GLOBALS['site'][ $id ]->post_excerpt = "Resumen $id"; }
 
 /** The head of one post, its robots map, and its Article node. */
@@ -47,25 +48,25 @@ function head( $id ) {
 	return array( $html, apply_filters( 'wp_robots', array() ), $article, $graph );
 }
 
-echo "Group: a note the owner has not read\n";
+echo "Group: a note whose English one is unlisted\n";
+meta( 11, '_sn_noindex', '1' );
 [ $html, $robots ] = head( 21 );
 ok( true === ( $robots['noindex'] ?? null ) && true === ( $robots['follow'] ?? null ), 'noindex, follow' );
 ok( false === strpos( $html, 'hreflang' ), 'no hreflang' );
 $headers = static function ( $id ) { $GLOBALS['q'] = $id; return apply_filters( 'wp_headers', array( 'ETag' => '"x"' ) ); };
 ok( array( 'ETag' => '"x"', 'X-Robots-Tag' => 'noindex, follow' ) === $headers( 21 ), 'the same in a header, for the copies that have no meta tag, beside core\'s own' );
 [ $html, $robots ] = head( 11 );
-ok( ! isset( $robots['noindex'] ) && false === strpos( $html, 'hreflang' ), 'its original stays indexable, and names no Spanish version' );
-
-echo "\nGroup: a note the owner has read\n";
-[ $es, $robots, $article, $graph ] = head( 20 );
-ok( ! isset( $robots['noindex'] ), 'indexable' );
-ok( array() === array_filter( array( 20, 10, 11, 4 ), static fn( $id ) => array( 'ETag' => '"x"' ) !== $headers( $id ) ), 'no robots header on it, on an English note (its Spanish one read or not) or on /notas/' );
-meta( 21, '_sn_es_read', '1' );
-ok( array( 'ETag' => '"x"' ) === $headers( 21 ) && ! isset( head( 21 )[1]['noindex'] ), 'marked as read, a note loses the header and the meta tag together' );
-meta( 21, '_sn_es_read', '' );
+ok( isset( $robots['noindex'] ) && false === strpos( $html, 'hreflang' ), 'its original names no Spanish version' );
 $GLOBALS['is404'] = true;
 ok( array( 'ETag' => '"x"' ) === $headers( 21 ), 'an address that is not found has no note to speak for' );
 $GLOBALS['is404'] = false;
+meta( 11, '_sn_noindex', '' );
+ok( array( 'ETag' => '"x"' ) === $headers( 21 ) && ! isset( head( 21 )[1]['noindex'] ), 'listed again, the note loses the header and the meta tag together' );
+
+echo "\nGroup: a published note\n";
+[ $es, $robots, $article, $graph ] = head( 20 );
+ok( ! isset( $robots['noindex'] ), 'indexable' );
+ok( array() === array_filter( array( 20, 10, 11, 4 ), static fn( $id ) => array( 'ETag' => '"x"' ) !== $headers( $id ) ), 'no robots header on it, on an English note or on /notas/' );
 $alternates = '<link rel="alternate" hreflang="en" href="https://x.test/notes/read-one/">' . "\n" . '<link rel="alternate" hreflang="es" href="https://x.test/notas/leida/">';
 ok( false !== strpos( $es, $alternates ), 'hreflang names both' );
 [ $en, , $original ] = head( 10 );

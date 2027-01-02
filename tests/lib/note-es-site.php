@@ -109,7 +109,7 @@ function register_post_type( $type, $args ) { $GLOBALS['registered_type'][ $type
 function flush_rewrite_rules( $hard = true ) { $GLOBALS['flushed'][] = $hard; }
 if ( ! function_exists( 'sn_setting' ) ) { function sn_setting( $k, $d = '' ) { return $d; } }
 
-/** Two notes with Spanish versions (one read, one not), one with a draft, one with none; and the pages. */
+/** Two notes with Spanish versions (one with a row of the old read mark, one without), one with a draft, one with none; and the pages. */
 function note_es_site() {
 	put( 1, 'page', 'publish', 'home' );
 	put( 2, 'page', 'publish', 'inicio', array( '_sn_en_counterpart' => 1 ) );

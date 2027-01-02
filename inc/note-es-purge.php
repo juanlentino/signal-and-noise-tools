@@ -3,16 +3,15 @@
  * Signal & Noise Tools: the edge cache and the notes in Spanish.
  *
  * A Spanish note and its English note name each other (the switch, hreflang),
- * so a change to one clears both, and the lists. The read mark changes what
- * both pages tell search engines without a save, so it clears them as well,
- * and tells IndexNow. The sending is inc/cloudflare-purge*.php's.
+ * so a change to one clears both, and the lists. The sending is
+ * inc/cloudflare-purge*.php's.
  *
  * The date a page sends moves first, so whoever holds the page from before the
  * change, a browser or the edge, gets the new one when it asks again. That is
  * WordPress's own answer, so it does not wait for an edge to be set up.
  *
  * A Page in Spanish clears the edge as any Page does when it is saved; what is
- * here for it is the date, when it comes out or leaves, and the read mark.
+ * here for it is the date, when it comes out or leaves.
  *
  * Loaded by inc/note-es.php.
  *
@@ -100,7 +99,6 @@ add_action(
 	function ( $post_id, $post ) {
 		if ( SN_NOTE_ES_TYPE === $post->post_type && 'publish' === $post->post_status ) {
 			sn_note_es_purge( $post, array(), true );
-			delete_post_meta( $post_id, '_sn_head_touched' ); // Core takes the rows one by one, and the read mark's going dates the note.
 		}
 	},
 	31,
@@ -108,33 +106,41 @@ add_action(
 );
 
 /**
- * The read mark was set, changed or removed, by whatever wrote it.
- *
- * @param int|int[] $meta_id Unused.
- * @param int       $post_id Post id.
- * @param string    $key     Meta key.
+ * Once, after the update that opened them: the notes and Pages that waited for
+ * the owner's mark are in search now. Every page is dated and cleared, since the
+ * English ones name them in hreflang, and IndexNow gets one list, of those that
+ * were closed before and are open now.
  */
-function sn_note_es_on_read_mark( $meta_id, $post_id, $key ) {
-	if ( SN_NOTE_ES_READ_META !== $key ) {
+function sn_note_es_open_once(): void {
+	$done = (array) get_option( SN_LANG_SEED_OPT, array() );
+	if ( isset( $done['opened'] ) || ! current_user_can( 'publish_pages' ) ) {
 		return;
 	}
-	$post = get_post( $post_id );
-	$page = $post && 'page' === $post->post_type && sn_lang_page_is_made( (int) $post_id );
-	if ( ! $post || ( ! $page && SN_NOTE_ES_TYPE !== $post->post_type ) || 'publish' !== $post->post_status ) {
-		return;
+	update_option( SN_LANG_SEED_OPT, array( 'opened' => time() ) + $done, false );
+	$public = array( 'publish' );
+	$new    = array_filter( sn_note_es_map( $public ) + sn_note_es_map( $public, 'page' ), static fn( $es, $en ) => sn_note_es_waited( $es, $en ) && sn_post_is_indexable( $es ), ARRAY_FILTER_USE_BOTH );
+	if ( $new ) {
+		sn_seo_record_render_change();
+		sn_cf_purge_tag( 'spanish' );
+		sn_indexnow_enqueue( array_map( 'get_permalink', array_values( $new ) ) );
 	}
-	sn_note_es_purge( $post, array(), $page ); // No list says which pages link to a Page.
-	sn_indexnow_on_insert( $post_id, $post, true, null ); // It asks sn_post_is_indexable(), so only a read one is sent.
 }
-add_action(
-	'added_post_meta',
-	function ( $meta_id, $post_id, $key, $value ) {
-		if ( SN_NOTE_ES_READ_META === $key && '1' === (string) $value ) { // A first row that says not read is what no row said.
-			sn_note_es_on_read_mark( $meta_id, $post_id, $key );
-		}
-	},
-	10,
-	4
-);
-add_action( 'updated_post_meta', 'sn_note_es_on_read_mark', 10, 3 );
-add_action( 'deleted_post_meta', 'sn_note_es_on_read_mark', 10, 3 );
+add_action( 'admin_init', 'sn_note_es_open_once', 22 ); // After the queue took its own.
+
+/** Did it wait for the owner's mark before that update? The old marks (`_sn_es_read`) are only read here, and stay. A pillar and the research pages never waited. */
+function sn_note_es_waited( int $es, int $en ): bool {
+	return sn_note_es_is_ours( $es ) && '1' !== (string) get_post_meta( $es, '_sn_es_read', true )
+		&& ( 'page' !== get_post_type( $en ) || ( '1' !== (string) get_post_meta( $en, '_sn_pillar', true ) && 0 !== strpos( get_page_uri( $en ) . '/', 'provenance/' ) ) );
+}
+
+const SN_NOTE_ES_OUT_AT = '_sn_es_out_at'; // When a Spanish one went out, as unix time: its date is the English one's.
+
+/** When a Spanish one opened to search engines, as unix time: when it went out, or with that update when it waited for it. 0 for one with no such time, whose date says it. */
+function sn_note_es_open_since( int $id ): int {
+	$en = sn_lang_en_counterpart( $id );
+	if ( ! $en ) {
+		return 0;
+	}
+	$done = sn_note_es_waited( $id, $en ) ? (array) get_option( SN_LANG_SEED_OPT, array() ) : array();
+	return max( (int) get_post_meta( $id, SN_NOTE_ES_OUT_AT, true ), (int) ( $done['opened'] ?? 0 ) );
+}

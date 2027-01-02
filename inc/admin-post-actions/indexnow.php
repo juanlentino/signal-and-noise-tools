@@ -38,7 +38,7 @@ function sn_handle_indexnow_regenerate( $post ) {
 /**
  * v5.1.0: one-shot backfill — submit the most-recent published posts so
  * IndexNow learns about content that predates enabling. Bounded to 100, and
- * to 100 more for the notes in Spanish, of which only the read ones go.
+ * to 100 more for the notes in Spanish that search engines may list.
  */
 function sn_handle_indexnow_ping_now( $post ) {
 	if ( ! sn_indexnow_is_enabled() || '' === sn_indexnow_get_key() ) {

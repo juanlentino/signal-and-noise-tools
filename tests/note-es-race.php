@@ -39,7 +39,7 @@ sn_note_es_start();
 
 // ── The Spanish note.
 list( $en, $es ) = $pair( 'a' ); $during( static fn() => $set( $es, array( 'post_title' => 'A mano' ) ) ); $tick();
-ok( 'A mano' === get_post( $es )->post_title && 'done' === $state( $en ) && '1' === get_post_meta( $es, '_sn_es_stale', true ), 'edited by hand meanwhile: the edit stays, marked out of date' );
+ok( 'A mano' === get_post( $es )->post_title && 'queued' === $state( $en ) && '1' === get_post_meta( $es, '_sn_es_stale', true ), 'edited by hand meanwhile: the edit stays, marked out of date' ); $tick(); ok( 'A mano' === get_post( $es )->post_title && 'done' === $state( $en ) && '' === get_post_meta( $es, '_sn_es_stale', true ), 'next pass brings it in line' );
 list( $en, $es ) = $pair( 'b' ); $during( static fn() => $set( $es, array( 'post_status' => 'draft' ) ) ); $tick();
 ok( 'draft' === get_post_status( $es ) && 'done' === $state( $en ), 'taken down by hand meanwhile: it stays down' );
 list( $en, $es ) = $pair( 'c' ); $during( static fn() => wp_trash_post( $es ) ); $tick();
@@ -64,7 +64,7 @@ $es  = sn_note_es_for( $en );
 ok( $es > 0 && '2026-02-02 10:00:00' === get_post( $es )->post_date && '' === get_post_meta( $es, '_sn_es_follows', true ), 'a scheduled note that comes out meanwhile: its Spanish one comes out too, with its date' );
 $en = $note( 'i', 'future', '2099-01-01 10:00:00' ); sn_note_es_queue_note( $en ); $tick(); $es = sn_note_es_any( $en ); $set( $en, $words( 'New words.' ) );
 $during( static function () use ( $set, $en, $es, $out ) { $set( $en, $out ); $set( $es, array( 'post_title' => 'A mano' ) ); } ); $tick();
-ok( 'publish' === get_post_status( $es ) && 'A mano' === get_post( $es )->post_title && 'done' === $state( $en ), 'the same with a Spanish draft edited by hand: it comes out with the edit' );
+ok( 'publish' === get_post_status( $es ) && 'A mano' === get_post( $es )->post_title && 'queued' === $state( $en ), 'the same with a Spanish draft edited by hand: it comes out with the edit' ); $tick();
 
 list( $en, $es ) = $pair( 'j' ); $during( static fn() => $set( $en, $words( 'Another text.' ) ) ); $tick();
 ok( 'queued' === $state( $en ) && isset( $w['cron']['sn_note_es_tick'] ), 'the English one changed meanwhile: it is queued again' );

@@ -46,7 +46,7 @@ list( $kit, $classic ) = $paint();
 $k = $kbox( $kit );
 $c = $cbox( $classic );
 ok( '' !== $k && '' !== $c, 'both twins paint a Weekday rules box' );
-$line = 'From Jan 4, 2027, notes go out on Mon and Thu';
+$line = 'From ' . ( '2027' === ( new DateTimeImmutable( 'now', wp_timezone() ) )->format( 'Y' ) ? 'Jan 4' : 'Jan 4, 2027' ) . ', notes go out on Mon and Thu'; // A day of this year is said without its year.
 ok( false !== strpos( $text( $k ), $line ) && false !== strpos( $text( $c ), $line ), "both twins say the rule in words: $line" );
 ok( false !== strpos( $text( $k ), sn_content_queue_weekday_help() ) && false !== strpos( $text( $c ), sn_content_queue_weekday_help() ), 'both twins say how the rules work' );
 $fields = array( 'from', 'to', 'wd_1', 'wd_2', 'wd_3', 'wd_4', 'wd_5', 'wd_6', 'wd_7' );

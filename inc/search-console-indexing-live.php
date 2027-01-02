@@ -33,13 +33,12 @@ function sn_indexing_subjects() {
 		$id   = (int) $p->ID;
 		$url  = (string) get_permalink( $p );
 		$en   = 'page' === $p->post_type ? (int) get_post_meta( $id, defined( 'SN_LANG_PAIR_META' ) ? SN_LANG_PAIR_META : '_sn_en_counterpart', true ) : 0;
-		$at   = strtotime( (string) $p->post_date_gmt . ' UTC' );
 		$out[] = array(
 			'post_id'   => $id,
 			'path'      => sn_path_join_key( $url ),
 			'url'       => $url,
 			'type'      => (string) $p->post_type,
-			'published' => false === $at ? 0 : (int) $at,
+			'published' => snt_gsc_out_since( $id ),
 			'indexable' => sn_post_is_indexable( $p ),
 			'canonical' => (string) get_post_meta( $id, '_sn_canonical_url', true ),
 			'core'      => 'page' === $p->post_type && sn_indexing_is_core( $url, $en > 0 ? (string) get_permalink( $en ) : '' ),

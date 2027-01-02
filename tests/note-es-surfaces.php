@@ -52,7 +52,10 @@ echo "\nGroup: visits\n";
 $real = snt_arows_real_paths();
 ok( isset( $real['/notas/leida'], $real['/notas/sin-leer'] ) && ! isset( $real['/notas/borrador'] ), 'the owner sees the visits of every published one by its address' );
 $own = sn_public_stats_own_paths();
-ok( isset( $own['/notas/leida'] ) && ! isset( $own['/notas/sin-leer'] ), 'Most read names one after it is read' );
-ok( 'Leida' === sn_public_stats_path_label( '/notas/leida/' ) && '' === sn_public_stats_path_label( '/notas/sin-leer/' ), 'and so does the live list' );
+ok( isset( $own['/notas/leida'], $own['/notas/sin-leer'] ) && 'Sin-leer' === sn_public_stats_path_label( '/notas/sin-leer/' ), 'Most read and the live list name every published one' );
+meta( 11, '_sn_noindex', '1' );
+$own = sn_public_stats_own_paths();
+ok( isset( $own['/notas/leida'] ) && ! isset( $own['/notas/sin-leer'] ), 'Most read does not name one whose English one is unlisted' );
+ok( 'Leida' === sn_public_stats_path_label( '/notas/leida/' ) && '' === sn_public_stats_path_label( '/notas/sin-leer/' ), 'nor does the live list' );
 
 done();

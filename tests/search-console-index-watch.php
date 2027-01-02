@@ -113,6 +113,15 @@ $q = snt_watch_ripe_index_gap( array(), $now, array( 'entries' => array( '/notes
 ok( false === $q['ripe'] && false !== strpos( $q['note'], 'no answer from Google for 1 page on the last check' ), 'a quiet watch says what it could not read: ' . $q['note'] );
 ok( false === strpos( snt_watch_ripe_index_gap( array(), $now, array( 'entries' => array( '/notes/fine' => $map['entries']['/notes/fine'] ) ), $pub, $prop, array() )['note'], 'no answer' ), 'and says nothing of it when every page was answered' );
 
+// A translated page that opened later than its date counts from that day.
+function get_post_time( $f, $gmt, $id ) { return $GLOBALS['dated'][ (int) $id ]; }
+function sn_note_es_open_since( $id ) { return $GLOBALS['opened'][ (int) $id ] ?? 0; }
+$GLOBALS['dated'] = $pub; $GLOBALS['opened'] = array( 1 => $now - 5 * DAY_IN_SECONDS, 3 => $now - 90 * DAY_IN_SECONDS );
+$q = snt_watch_ripe_index_gap( array(), $now, $map, null, $prop, array() );
+ok( '/notes/old' === ( $q['key'] ?? '' ), 'dated 400 days ago and open for 5: not past the line; the later of the two counts: ' . ( $q['key'] ?? '' ) );
+$GLOBALS['opened'] = array( 1 => $now - 20 * DAY_IN_SECONDS ); $q = snt_watch_ripe_index_gap( array(), $now, $map, null, $prop, array() );
+ok( str_contains( $q['note'], ', 20 days open to search engines;' ) && ! str_contains( $q['note'], 'since publish' ), 'and the note says what the days count: ' . $q['note'] );
+
 // Registration.
 $row = null;
 foreach ( snt_watches() as $w ) { if ( 'index_gap' === $w['id'] ) { $row = $w; } }

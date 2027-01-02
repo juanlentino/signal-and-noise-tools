@@ -44,9 +44,9 @@ foreach ( $edits as $label => $e ) {
 	$changed = $edit( $es, $e[0], $e[1] );
 	ok( $changed && sn_note_es_hand_edited( $es ), "Spanish side, $label: an edit by hand" );
 	$kept = get_post( $es )->post_content;
-	$code = sn_note_es_act( 'again', $en )['code'];
+	$code = sn_note_es_act( $en )['code'];
 	$edit( $en, 'Two lines that meet', 'Two lines that cross' ); $tick();
-	ok( 'hand' === $code && $kept === get_post( $es )->post_content && '1' === get_post_meta( $es, '_sn_es_stale', true ), 'and neither "Translate again" nor a new English text writes over it' );
+	ok( 'hand' === $code && $kept === get_post( $es )->post_content && '' === get_post_meta( $es, '_sn_es_stale', true ) && sn_note_es_hand_edited( $es ), $label . ': and neither "Translate again" nor a new English text writes over it' );
 	list( $en, $es ) = $make( 'two-' . $i );
 	$changed = $edit( $en, $e[0], $e[1] );
 	ok( $changed && 'queued' === sn_note_es_state( $en )['state'], "English side, $label: queued" );
