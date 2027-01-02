@@ -12,6 +12,9 @@ adds a bullet below. A release is a separate, deliberate act:
 
 ## [Unreleased]
 
+### Fixed
+- **The queue of the Spanish notes books its event again by itself.** When the site's list of scheduled events is stored without it and a note is waiting, the job that runs every five minutes puts it back, with nobody on an admin page. Start does the same when it finds the queue running. A queue that was stopped stays stopped.
+
 ## [2027.1.1] - 2027-01-02 — A Spanish note edited by hand follows its English one by itself
 
 ### Changed

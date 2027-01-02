@@ -36,8 +36,9 @@ function sn_text_es_stored( string $en ): string {
  * The sentences a visitor reads now that no file has, each with what is kept
  * of it.
  *
- * ponytail: the list is made anew each time, on an admin page with nothing
- * booked and in each pass; keep it in a transient if it ever shows in a profile.
+ * ponytail: the list is made anew each time, on an admin page or in a
+ * five-minute round with nothing booked and in each pass; keep it in a
+ * transient if it ever shows in a profile.
  *
  * @return array<string,array> In the order they are read.
  */

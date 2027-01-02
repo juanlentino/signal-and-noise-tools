@@ -116,6 +116,24 @@ $during( static fn() => wp_schedule_event( 5, 'once', 'publish_future_post' ) );
 ok( $booked && ! sn_note_es_ids( 'queued' ) && ! isset( $w['cron']['sn_note_es_tick'] ) && isset( $w['cron']['publish_future_post'] ), 'an event that another request booked meanwhile is still booked when ours is taken off' );
 ok( $done + 1 === sn_note_es_queue()['done'], 'and the note is counted once' );
 
+// The event. A run of the site's jobs stores the whole list of events as it was when that run began, with its own next round in it.
+$round = static function () { new_request(); wp_set_current_user( 0 ); do_action( 'sn_schedule_reconcile' ); new_request(); wp_set_current_user( 1 ); };
+$round();
+ok( ! isset( $w['cron']['sn_note_es_tick'] ), 'with no note waiting, the round of the five-minute job books nothing' );
+wp_next_scheduled( 'any' ); another_request( static fn() => $set( $en, $words( 'The fourth text.' ) ) ); $booked = isset( $w['cron']['sn_note_es_tick'] );
+wp_schedule_event( 5, 'sn_five_minutes', 'sn_schedule_reconcile' );
+ok( $booked && ! isset( $w['cron']['sn_note_es_tick'] ) && 'queued' === $state( $en ), 'an English note saved while the jobs run: it is queued, and the list is stored without the event' );
+$round();
+ok( isset( $w['cron']['sn_note_es_tick'] ), 'the next round of the five-minute job books it again, with nobody on an admin page' );
+$at = $w['cron']['sn_note_es_tick']; $w['queries'] = 0; $round();
+ok( $at === $w['cron']['sn_note_es_tick'] && 0 === $w['queries'], 'with the event booked that round moves nothing and looks no notes up' );
+$w['cron'] = array(); new_request();
+ok( 'running' === sn_note_es_start() && isset( $w['cron']['sn_note_es_tick'] ), 'Start on a queue that runs without its event: booked again' );
+sn_note_es_stop(); $round();
+ok( ! isset( $w['cron']['sn_note_es_tick'] ), 'a queue that was stopped stays without it' );
+sn_note_es_start(); $tick();
+ok( 'done' === $state( $en ) && ! isset( $w['cron']['sn_note_es_tick'] ), 'then the note is brought up to date and the event goes' );
+
 $en = $note( 'one' ); sn_note_es_queue_note( $en ); new_request(); get_option( 'sn_note_es_lock' );
 another_request( static fn() => update_option( 'sn_note_es_lock', time() - 1 ) ); $n = count( $w['asked'] ); sn_note_es_tick(); new_request();
 ok( $n === count( $w['asked'] ) && 'queued' === $state( $en ) && isset( $w['opt']['sn_note_es_lock'] ), 'two passes at the same moment: one works, the other leaves' );
