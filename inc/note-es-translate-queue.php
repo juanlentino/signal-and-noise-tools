@@ -73,15 +73,18 @@ function sn_note_es_arm(): void {
 	}
 }
 
-// An event that is there needs no look at the notes: its own pass takes it off when there is nothing left.
-add_action(
-	'admin_init',
-	static function () {
-		if ( ! wp_next_scheduled( SN_NOTE_ES_HOOK ) ) {
-			sn_note_es_arm();
-		}
+/**
+ * Book the event again when there is work and it is gone: another request can
+ * store the list of events as it was before. One that is there needs no look
+ * at the notes: its own pass takes it off when there is nothing left.
+ */
+function sn_note_es_rearm(): void {
+	if ( ! wp_next_scheduled( SN_NOTE_ES_HOOK ) ) {
+		sn_note_es_arm();
 	}
-);
+}
+add_action( 'admin_init', 'sn_note_es_rearm' );
+add_action( 'sn_schedule_reconcile', 'sn_note_es_rearm' ); // SN_SCHEDULE_RECONCILE_HOOK (inc/schedule-engine.php): every five minutes, with nobody on an admin page.
 
 /** A place in the queue, with what it waits for when its parent has no Spanish Page. */
 function sn_note_es_give_place( int $en_id ): void {
@@ -109,6 +112,7 @@ function sn_note_es_start(): string {
 		return 'off';
 	}
 	if ( 'on' === $q['state'] && '' === $q['reason'] && sn_note_es_due() ) {
+		sn_note_es_rearm();
 		return 'running';
 	}
 	$pending = array_merge( sn_note_es_pending(), sn_note_es_pending( 'page' ) );
