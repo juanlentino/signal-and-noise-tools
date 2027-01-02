@@ -10,7 +10,7 @@
 if ( PHP_SAPI !== 'cli' ) { http_response_code( 404 ); exit; }
 require __DIR__ . '/lib/note-es-world.php';
 require __DIR__ . '/lib/note-es-ai.php';
-foreach ( array( 'segments', 'checks', 'voice', 'call', 'texts' ) as $f ) { require __DIR__ . "/../inc/note-es-translate-$f.php"; }
+foreach ( array( 'segments', 'checks', 'active', 'voice', 'call', 'texts' ) as $f ) { require __DIR__ . "/../inc/note-es-translate-$f.php"; }
 $w = &$GLOBALS['w'];
 wp_set_current_user( 1 );
 
@@ -28,6 +28,17 @@ ok( ! $ok( '', 'rich', 'Before' ) && ! $ok( ' ', 'rich', 'Before' ), 'an empty a
 ok( ! $ok( 'Antes<!-- wp:html --><!-- /wp:html -->', 'rich', 'Before' ), 'a comment, which could open a block, is refused' );
 ok( ! $ok( 'Antes [gallery]', 'rich', 'Before' ), 'an added shortcode is refused' );
 ok( ! $ok( 'Un [gallery ids="1"] c.', 'rich', 'A [b] c.' ) && ! $ok( 'Un &#91;gallery ids="1"] c.', 'plain', 'A [b] c.' ), 'nor one in the place of other brackets, also written as a sign in a plain value' );
+foreach ( array( '&#91;gallery&#93;', '&amp;#91;gallery&amp;#93;', '&#38;lbrack;gallery]', '&amp;amp;amp;#x5b;gallery]', '&amp;#91;otra&amp;#93;' ) as $sign ) {
+	ok( ! $ok( "Un texto $sign.", 'plain', 'A text.' ) && ! $ok( "Un texto $sign.", 'rich', 'A text.' ) && $ok( "Un texto $sign.", 'rich', "A text $sign." ), "however it is written, a bracket that the original has not is refused: $sign" );
+}
+ok( ! $ok( 'Un texto [gallery].', 'rich', 'A text &#91;gallery&#93;.' ) && ! $ok( 'Un texto &#91;gallery&#93;.', 'plain', 'A text &amp;#91;gallery&amp;#93;.' ) && $ok( 'Un texto &#91;gallery&#93;.', 'rich', 'A text &#91;gallery&#93;.' ), 'nor may one that the original shows as a sign come as a bracket' );
+ok( ! $ok( 'Un texto [gallery].', 'rich', 'A text [[gallery]].' ) && ! $ok( 'Un texto [gallery] &#91;1&#93;.', 'rich', 'A text &#91;gallery&#93; [1].' ) && ! $ok( 'Son &#91;sn_build] en total.', 'rich', 'They are [sn_build] in all.' ), 'a shortcode that the original shows does not run, and one that runs is not shown' );
+foreach ( array( 1, 8, 11, 12, 14, 31 ) as $sign ) {
+	ok( ! $ok( 'Un texto [gal' . chr( $sign ) . 'lery].', 'rich', 'A text [my note].' ) && ! $ok( 'Un texto [gal' . chr( $sign ) . 'lery].', 'plain', 'A text [my note].' ), "nor is a sign that core's filter takes out: $sign" );
+}
+$t = microtime( true ); $ok( 'Un ' . str_repeat( '&amp;', 8000 ) . '&' . str_repeat( 'amp;', 8000 ), 'rich', 'A text.' );
+ok( microtime( true ) - $t < 0.5, 'a long run of signs of signs is read in no time' );
+ok( ! $ok( 'Un </ x>texto.', 'rich', 'A text.' ) && ! $ok( "Un \0texto.", 'rich', 'A text.' ) && ! $ok( "Un \0texto.", 'plain', 'A text.' ), 'an end tag with no name, or a sign that no text has, is refused too' );
 ok( ! $ok( 'Hecho con [sn_build v="2"].', 'rich', 'Made with [sn_build].' ) && ! $ok( 'Hecho con esto.', 'rich', 'Made with [sn_build].' ), 'a shortcode of the original may not change or go' );
 ok( $ok( 'Hecho con [sn_build] [mi nota].', 'rich', 'Made with [sn_build] [my note].' ), 'as it was it passes, and other brackets are words' );
 ok( ! $ok( 'Un <em>barco</em>', 'plain', 'A boat' ), 'a value without tags takes none' );

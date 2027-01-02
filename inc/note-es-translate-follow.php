@@ -3,8 +3,8 @@
  * Signal & Noise Tools: the notes in Spanish, following the English ones.
  *
  * Scheduling or publishing a note queues it; its Spanish note publishes with
- * it, or as soon as it is ready. A change in the English queues it again,
- * unless the Spanish one was edited by hand: then it is marked out of date.
+ * it, or as soon as it is ready. A change in the English queues it again. One
+ * edited by hand is marked out of date until the queue brings it in line.
  * They share the date. When the English note leaves the site its Spanish one,
  * published or scheduled, goes back to draft, or to the Trash, and returns with
  * it. Once it has been out, one that a person withdrew, put off or threw away
@@ -61,10 +61,13 @@ function sn_note_es_follow( int $en_id ): void {
 	if ( sn_note_es_hash( $en_id ) === (string) get_post_meta( $es, SN_NOTE_ES_SOURCE_HASH, true ) ) {
 		delete_post_meta( $es, SN_NOTE_ES_STALE );
 		sn_note_es_release( $en_id );
-	} elseif ( sn_note_es_hand_edited( $es ) ) {
-		sn_note_es_mark_stale( $en_id );
+		return;
+	}
+	if ( sn_note_es_hand_edited( $es ) ) {
+		update_post_meta( $es, SN_NOTE_ES_STALE, '1' ); // Until the queue brings it in line.
 		sn_note_es_release( $en_id );
-	} elseif ( 'working' !== $s['state'] && ( 'failed' !== $s['state'] || sn_note_es_hash( $en_id ) !== $s['hash'] ) ) {
+	}
+	if ( 'working' !== $s['state'] && ( 'failed' !== $s['state'] || sn_note_es_hash( $en_id ) !== $s['hash'] ) ) {
 		sn_note_es_queue_note( $en_id );
 	}
 }
@@ -107,17 +110,78 @@ function sn_note_es_hold_back( int $es_id ): void {
 	sn_note_es_save( array( 'ID' => $es_id, 'post_status' => 'draft' ) );
 }
 
+/**
+ * A person saved a Spanish one. What there was to look at in it is decided. One
+ * that could not follow is compared again, and if its passages could not be
+ * placed, its order is right now. The way to the Trash and back is no such save,
+ * and this engine's own saves do not come here (sn_note_es_save()).
+ *
+ * @param int          $es_id Any post.
+ * @param WP_Post|null $after  As it is now.
+ * @param WP_Post|null $before As it was.
+ */
+function sn_note_es_try_again( $es_id, $after = null, $before = null ): void {
+	if ( in_array( 'trash', array( $after->post_status ?? '', $before->post_status ?? '' ), true ) ) {
+		return;
+	}
+	if ( sn_note_es_to_look_at( (int) $es_id ) ) {
+		$en = sn_lang_en_counterpart( (int) $es_id );
+		delete_post_meta( $es_id, SN_NOTE_ES_UNAPPLIED );
+		if ( $en && sn_note_es_hash( $en ) === (string) get_post_meta( $es_id, SN_NOTE_ES_SOURCE_HASH, true ) ) {
+			update_post_meta( $es_id, SN_NOTE_ES_SOURCE_MORE, wp_slash( array( 'left' => get_post_meta( $es_id, SN_NOTE_ES_SOURCE_MORE, true )['left'] ?? array() ) ) ); // Written again with all of its fields: the person has seen those left out.
+			sn_note_es_remember( $en, (int) $es_id );
+		}
+	}
+	$en = '1' === (string) get_post_meta( $es_id, SN_NOTE_ES_STALE, true ) ? sn_lang_en_counterpart( (int) $es_id ) : 0;
+	if ( ! $en || 'failed' !== sn_note_es_state( $en )['state'] ) {
+		return;
+	}
+	$hash = sn_note_es_hash( $en );
+	if ( 'not placed ' . $hash === get_post_meta( $es_id, SN_NOTE_ES_LOOKED, true ) ) {
+		update_post_meta( $es_id, SN_NOTE_ES_LOOKED, $hash );
+	}
+	sn_note_es_queue_note( $en );
+}
+add_action( 'post_updated', 'sn_note_es_try_again', 10, 3 );
+
+/** A search text of a Spanish one was rewritten by itself: what there was to look at in the one before leaves the list. */
+function sn_note_es_look_less( int $es_id ): void {
+	$list = (array) ( get_post_meta( $es_id, SN_NOTE_ES_UNAPPLIED, true ) ?: array() );
+	$es   = $list ? get_post( $es_id ) : null;
+	$has  = $es ? sn_note_es_marks( $es->post_content ) : null;
+	if ( null === $has ) {
+		return;
+	}
+	foreach ( array( $es->post_title, $es->post_excerpt, sn_post_settings_get_seo_title( $es_id ), sn_post_settings_get_description( $es_id ) ) as $text ) {
+		$has[] = sn_note_es_mark( sn_note_es_plain( esc_html( $text ) ) );
+	}
+	$left = array_values( array_filter( $list, static fn( $one ) => ! isset( $one['es'] ) || in_array( $one['es'], $has, true ) ) );
+	if ( count( $left ) < count( $list ) ) {
+		update_post_meta( $es_id, SN_NOTE_ES_UNAPPLIED, wp_slash( $left ) );
+	}
+}
+
 add_action( 'save_post_post', 'sn_note_es_follow', 20, 1 );
 add_action( 'save_post_page', 'sn_note_es_follow', 20, 1 );
 
-/** A Page made unlisted, or listed again, takes its Spanish one with it. */
+/** A Page made unlisted, or listed again, takes its Spanish one with it. Search engines may list a Spanish note or Page only while they may list its English one, so both are cleared from the cache. */
 function sn_note_es_follow_noindex( int $en_id ): void {
-	$es = function_exists( 'sn_note_es_any' ) && 'page' === get_post_type( $en_id ) && sn_note_es_leads( get_post( $en_id ) ) ? sn_note_es_any( $en_id ) : 0;
+	if ( ! function_exists( 'sn_note_es_any' ) ) {
+		return;
+	}
+	$es = 'page' === get_post_type( $en_id ) && sn_note_es_leads( get_post( $en_id ) ) ? sn_note_es_any( $en_id ) : 0;
 	$is = (string) get_post_meta( $en_id, '_sn_noindex', true );
 	if ( $es && '' === $is ) {
 		delete_post_meta( $es, '_sn_noindex' );
 	} elseif ( $es ) {
 		update_post_meta( $es, '_sn_noindex', $is );
+	}
+	$out = sn_lang_es_counterpart( $en_id );
+	if ( $out ) {
+		sn_note_es_purge( get_post( $out ), array(), 'page' === get_post_type( $out ) );
+		if ( sn_post_is_indexable( $out ) ) {
+			sn_indexnow_enqueue( array( get_permalink( $out ) ) ); // Open again: its own save does not come to tell it.
+		}
 	}
 }
 
@@ -128,6 +192,7 @@ foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) a
 		static function ( $meta_id, $post_id, $key ) {
 			if ( in_array( $key, array( '_sn_seo_title', '_sn_meta_description' ), true ) ) {
 				sn_note_es_follow( (int) $post_id );
+				sn_note_es_look_less( (int) $post_id );
 			} elseif ( '_sn_noindex' === $key ) {
 				sn_note_es_follow_noindex( (int) $post_id );
 			}

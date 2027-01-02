@@ -46,7 +46,7 @@ function sn_handle_gsc_check_now( $post ) {
 	$published = array();
 	foreach ( $entries as $e ) {
 		if ( snt_gsc_index_gap_candidate( $e ) ) {
-			$published[ (int) $e['post_id'] ] = (int) get_post_time( 'U', true, (int) $e['post_id'] );
+			$published[ (int) $e['post_id'] ] = snt_gsc_out_since( (int) $e['post_id'] );
 		}
 	}
 	$now = time();

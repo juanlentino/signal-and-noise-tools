@@ -23,7 +23,7 @@ function sn_note_es_facts(): array {
 		'ready' => sn_note_es_ready(),
 		'month' => snt_ai_spend_this_month(),
 		'limit' => (float) sn_setting( 'theme.ai_monthly_budget', 0 ),
-		'spend' => (float) ( $spend['note_es_translate'] ?? 0 ) + (float) ( $spend['note_es_check'] ?? 0 ),
+		'spend' => (float) ( $spend['note_es_translate'] ?? 0 ) + (float) ( $spend['note_es_check'] ?? 0 ) + (float) ( $spend[ SN_NOTE_ES_STILL ] ?? 0 ),
 	);
 }
 
@@ -34,45 +34,61 @@ function sn_note_es_facts(): array {
  * @param int[]     $pending Those a Start would take.
  */
 function sn_note_es_count( array $posts, array $pending ): array {
-	$out = array( 'total' => count( $posts ), 'translated' => 0, 'waiting' => 0, 'read' => 0, 'stale' => 0, 'failed' => array(), 'queued' => 0, 'held' => 0, 'pending' => count( $pending ), 'estimate' => sn_note_es_estimate( $pending ) );
+	$out = array( 'total' => count( $posts ), 'translated' => 0, 'waiting' => 0, 'stale' => 0, 'look' => 0, 'look_at' => array(), 'failed' => array(), 'queued' => 0, 'held' => 0, 'pending' => count( $pending ), 'estimate' => sn_note_es_estimate( $pending ) );
 	_prime_post_caches( array_filter( array_map( static fn( $p ) => sn_note_es_any( $p->ID ), $posts ) ), false, false ); // Their Spanish ones in one read; the map has their rows.
 	foreach ( $posts as $post ) {
 		$es    = sn_note_es_any( $post->ID );
 		$state = sn_note_es_state( $post->ID );
 		if ( $es ) {
 			++$out[ 'publish' === get_post_status( $es ) ? 'translated' : 'waiting' ];
-			$out['read']  += (int) sn_note_es_is_read( $es );
 			$out['stale'] += (int) ( '1' === (string) get_post_meta( $es, SN_NOTE_ES_STALE, true ) );
+			if ( sn_note_es_to_look_at( $es ) && sn_note_es_hand_edited( $es ) ) {
+				++$out['look'];
+				$out['look_at'][] = array( 'id' => $es, 'title' => (string) get_post( $es )->post_title );
+			}
 		}
 		if ( in_array( $state['state'], array( 'queued', 'working' ), true ) ) {
 			++$out[ sn_note_es_is_held( $post->ID ) ? 'held' : 'queued' ];
 		}
 		if ( 'failed' === $state['state'] ) {
-			$out['failed'][] = array( 'id' => (int) $post->ID, 'title' => (string) $post->post_title, 'reason' => (string) $state['reason'], 'at' => (int) $state['at'] );
+			$out['failed'][] = array( 'id' => sn_note_es_needs_person( $post->ID ) ? $es : (int) $post->ID, 'title' => (string) $post->post_title, 'reason' => (string) $state['reason'], 'at' => (int) $state['at'] ); // The one that its reason is about, so the link leads there.
 		}
 	}
 	return $out;
 }
 
 /**
- * What these would cost, roughly: the three requests, from the length of the
+ * What these would cost, roughly: the three requests of a translation, or the
+ * one of the check when a person edited the Spanish, from the length of the
  * English text and the price of the model in use. 0 when it has no price here.
  *
  * ponytail: 3.5 characters a token, half as much again for the Spanish, 3500
- * tokens of instructions and 4000 of thinking are round figures; the month's
+ * tokens of instructions and 4000 of thinking are round figures, and those of
+ * the check are rounded from what it used on 79 notes and pages; the month's
  * spend beside it is the measured one.
  *
  * @param int[] $ids English notes or Pages.
  * @return float US dollars.
  */
 function sn_note_es_estimate( array $ids ): float {
-	return (float) array_sum( array_map( static fn( $id ) => sn_note_es_cost( wp_strip_all_tags( sn_note_es_body( get_post( $id ) ) ) ), $ids ) );
+	return (float) array_sum( array_map( static fn( $id ) => sn_note_es_cost( sn_note_es_to_ask( $id ), sn_note_es_hand_edited( sn_note_es_any( $id ) ) ), $ids ) );
 }
 
-/** The same for one text. */
-function sn_note_es_cost( string $text ): float {
+/** The English text that has to be sent: all of it, or what changed when its Spanish one was edited by hand. */
+function sn_note_es_to_ask( int $id ): string {
+	$body = sn_note_es_body( get_post( $id ) );
+	$es   = sn_note_es_any( $id );
+	$new  = static fn( $value ) => ! in_array( sn_note_es_mark( sn_note_es_plain( $value['text'] ) ), (array) get_post_meta( $es, SN_NOTE_ES_SOURCE_TEXTS, true ), true );
+	$all  = $es && sn_note_es_hand_edited( $es ) ? sn_note_es_values( $body ) : null;
+	return is_array( $all ) ? wp_strip_all_tags( implode( ' ', array_column( array_filter( $all, $new ), 'text' ) ) ) : wp_strip_all_tags( $body );
+}
+
+/** The same for one text; $check for what changed beside one edited by hand. */
+function sn_note_es_cost( string $text, bool $check = false ): float {
 	$size = strlen( $text ) / 3.5;
-	return (float) snt_ai_estimate_cost( sn_note_es_models()[0], (int) ( 3500 + 5 * $size ), (int) ( 4000 + 2 * $size ) );
+	return (float) ( $check
+		? snt_ai_estimate_cost( SN_NOTE_ES_STILL_MODEL, (int) ( 1400 + 4 * $size ), (int) ( 100 + $size ) )
+		: snt_ai_estimate_cost( sn_note_es_models()[0], (int) ( 3500 + 5 * $size ), (int) ( 4000 + 2 * $size ) ) );
 }
 
 /** One figure of the notes, the Pages and the sentences together: the queue and the money are the same for all. */
@@ -159,6 +175,10 @@ function sn_note_es_status_line( array $f ): string {
 	} elseif ( sn_note_es_sum( $f, 'pending' ) ) {
 		/* translators: %s: "3 notes", or "3 notes and 2 pages". */
 		$stands = sprintf( _n( '%s has no Spanish version.', '%s have no Spanish version.', (int) sn_note_es_sum( $f, 'pending' ), 'signal-and-noise-tools' ), sn_note_es_how_many( $f, 'pending' ) );
+	}
+	if ( sn_note_es_sum( $f, 'look' ) ) {
+		/* translators: %s: "3 notes", or "3 notes and 2 pages". */
+		$stands .= ' ' . sprintf( _n( '%s has a text for you to look at, named in the Translation box of its Spanish editor.', '%s have a text for you to look at, named in the Translation box of each Spanish editor.', (int) sn_note_es_sum( $f, 'look' ), 'signal-and-noise-tools' ), sn_note_es_how_many( $f, 'look' ) );
 	}
 	return $stands . ' ' . __( 'A new note, or a text that changes, is taken by itself.', 'signal-and-noise-tools' );
 }

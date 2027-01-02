@@ -8,10 +8,9 @@
  */
 if ( PHP_SAPI !== 'cli' && ! defined( 'WP_CLI' ) ) { http_response_code( 404 ); exit; }
 require __DIR__ . '/lib/note-es-site.php';
-$old = time() - 3600; // every page was last changed, and read, an hour ago.
+$old = time() - 3600; // every page was last changed, and visited, an hour ago.
 function get_post_modified_time( $f, $gmt, $p ) { return $GLOBALS['edited'][ get_post( $p )->ID ?? 0 ] ?? $GLOBALS['old']; }
 function update_post_meta( $id, $k, $v ) { meta( $id, $k, $v ); }
-function delete_post_meta( $id, $k ) { unset( $GLOBALS['post_rows'][ $id ][ $k ] ); $GLOBALS['changed']++; }
 function update_option( $k, $v, $a = null ) { $GLOBALS['options'][ $k ] = $v; }
 function has_shortcode( $c, $t ) { return false; }
 function sn_cf_is_configured() { return $GLOBALS['configured'] ?? true; }
@@ -46,15 +45,7 @@ $save = static function ( $id, array $now ) {
 	do_action( 'wp_after_insert_post', $id, get_post( $id ), true, $before );
 };
 
-echo "Group: the read mark\n";
-$mark = static function () { meta( 21, '_sn_es_read', '1' ); do_action( 'added_post_meta', 1, 21, '_sn_es_read', '1' ); };
-ok( array( 21, 11 ) === $after( $mark, array( 21, 11, 20, 10, 13, 2 ) ), 'set: the Spanish note and its English one are sent again, no other page' );
-ok( true === ( $GLOBALS['at_purge'] ?? null ), 'the date moves before the edge is cleared' );
-$unmark = static function () { delete_post_meta( 20, '_sn_es_read' ); do_action( 'deleted_post_meta', array( 1 ), 20, '_sn_es_read', '' ); };
-ok( array( 20, 10 ) === $after( $unmark, array( 20, 10, 21, 11, 13, 2 ) ), 'removed: the same two' );
-ok( array() === $after( static function () { meta( 22, '_sn_es_read', '1' ); do_action( 'added_post_meta', 1, 22, '_sn_es_read', '1' ); }, array( 12, 13, 2 ) ), 'on a draft: nothing' );
-
-echo "\nGroup: a Spanish note is published, renamed, taken off\n";
+echo "Group: a Spanish note is published, renamed, taken off\n";
 $pages = array( 12, 2, 20 ); // its English note, the home page in Spanish, another Spanish note.
 ok( $pages === $after( static fn() => $save( 22, array( 'post_status' => 'publish' ) ), $pages ), 'first published: its English note, whose switch leads to it, and the pages that list it' );
 ok( true === ( $GLOBALS['at_purge'] ?? null ), 'the date moves before the edge is cleared' );
@@ -63,9 +54,7 @@ ok( array( 4, 2 ) === $after( static fn() => $save( 20, array( 'post_excerpt' =>
 ok( array( 20, 10 ) === $after( static fn() => $save( 20, array( 'post_content' => 'Otro final.' ) ), array( 20, 10, 4, 2 ) ), 'a change no other page shows: the note and its English one' );
 ok( array( 10, 2, 21 ) === $after( static fn() => $save( 20, array( 'post_status' => 'draft' ) ), array( 10, 2, 21 ) ), 'back to draft: the same pages' );
 ok( array() === $after( static fn() => $save( 22, array( 'post_title' => 'Otra' ) ), array( 12, 2, 20 ) ), 'a draft that stays one: nothing' );
-$delete = static function () { // what core does with a published post deleted without the trash: its rows, then the post.
-	delete_post_meta( 20, '_sn_es_read' );
-	do_action( 'deleted_post_meta', array( 1 ), 20, '_sn_es_read', '' );
+$delete = static function () { // a published post deleted without the trash.
 	$post = get_post( 20 );
 	unset( $GLOBALS['site'][20] );
 	$GLOBALS['changed']++;
@@ -79,6 +68,6 @@ ok( array( 20 ) === $after( static function () { $GLOBALS['edited'][10] = time()
 
 echo "\nGroup: without an edge\n";
 $GLOBALS['configured'] = false;
-ok( array( 21, 11 ) === $after( $mark, array( 21, 11, 13 ) ) && $pages === $after( static fn() => $save( 22, array( 'post_status' => 'publish' ) ), $pages ) && array( 10, 2 ) === $after( static fn() => $save( 20, array( 'post_status' => 'trash' ) ), array( 10, 2 ) ), 'the dates move all the same' );
+ok( array( 20, 10 ) === $after( static fn() => $save( 20, array( 'post_content' => 'Otro final.' ) ), array( 20, 10, 13 ) ) && $pages === $after( static fn() => $save( 22, array( 'post_status' => 'publish' ) ), $pages ) && array( 10, 2 ) === $after( static fn() => $save( 20, array( 'post_status' => 'trash' ) ), array( 10, 2 ) ), 'the dates move all the same' );
 
 done();

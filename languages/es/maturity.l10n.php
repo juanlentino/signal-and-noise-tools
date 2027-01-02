@@ -14,7 +14,7 @@ return array(
 		'What can the site prove about its work?' => '¿Qué puede probar el sitio sobre su trabajo?',
 		'Every note signed at publish, Bitcoin-anchored, and verifiable in the reader\'s own browser.' => 'Cada nota se firma al publicarse, se ancla en Bitcoin y se puede verificar en el navegador de quien la lee.',
 		'How does AI participate, and where does it stop?' => '¿Cómo participa la IA y hasta dónde llega?',
-		'A written voice spec, mechanical checks, human review, and note bodies that stay human, permanently.' => 'Una especificación de voz escrita, controles automáticos, revisión humana y el texto de las notas, que siempre escribe una persona.',
+		'A written voice spec, mechanical checks, human review, and original note bodies that stay human, permanently.' => 'Una especificación de voz escrita, controles automáticos, revisión humana y el texto original de las notas, que siempre escribe una persona.',
 		'Machine readability' => 'Lectura por máquinas',
 		'How do machines read this site?' => '¿Cómo leen este sitio las máquinas?',
 		'A crawler manifest in the site\'s own words, machine-readable terms on every response, structured data, stamped artifacts, and a bounded agent door.' => 'Un manifiesto para rastreadores escrito por el propio sitio, condiciones que una máquina puede leer en cada respuesta, datos estructurados, archivos sellados y una puerta acotada para agentes.',

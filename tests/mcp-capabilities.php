@@ -157,7 +157,7 @@ $rw_plugin = array(
 	'signal-noise/prune-unused-tags',
 	'signal-noise/forms-spam-apply',
 	'signal-noise/resume-es-apply', // 2026-11-12: the Spanish CV without a release
-	'signal-noise/spanish-notes', // 2026-12-29: the queue of the notes in Spanish and the read mark
+	'signal-noise/spanish-notes', // 2026-12-29: the queue of the notes in Spanish
 	'signal-noise/content-form-apply', // 2026-12-30: the Now, Uses and Workflow forms, as their own save
 	'signal-noise/unschedule-cron-event',
 	'signal-noise/ai-link-apply',

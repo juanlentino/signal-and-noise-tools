@@ -48,6 +48,11 @@ function snt_gsc_index_gap_candidate( $e ) {
 	return sn_post_is_indexable( (int) $e['post_id'] );
 }
 
+/** Since when Google may list a note or page, as unix time: its date, or the day it opened when that is later, as for a translated one. */
+function snt_gsc_out_since( int $id ): int {
+	return max( (int) get_post_time( 'U', true, $id ), function_exists( 'sn_note_es_open_since' ) ? sn_note_es_open_since( $id ) : 0 );
+}
+
 /**
  * Candidates published at least $days ago, oldest first. PURE.
  *
@@ -98,7 +103,7 @@ function snt_watch_ripe_index_gap( $watch, $now, $data = false, $published = nul
 		$published = array();
 		foreach ( $entries as $e ) {
 			if ( snt_gsc_index_gap_candidate( $e ) ) {
-				$published[ (int) $e['post_id'] ] = (int) get_post_time( 'U', true, (int) $e['post_id'] );
+				$published[ (int) $e['post_id'] ] = snt_gsc_out_since( (int) $e['post_id'] );
 			}
 		}
 	}
@@ -126,7 +131,7 @@ function snt_watch_ripe_index_gap( $watch, $now, $data = false, $published = nul
 	$parts = array();
 	foreach ( $stuck as $r ) {
 		$b       = sn_bing_url_info_label( $bing[ $r['path'] ] ?? null );
-		$parts[] = sprintf( '%s (%s, %d days since publish; %s): %s', $r['path'], $r['state'], $r['days'], null === $b ? 'Bing not read yet' : $b, snt_gsc_inspect_link( $property, $r['url'] ) );
+		$parts[] = sprintf( '%s (%s, %d days open to search engines; %s): %s', $r['path'], $r['state'], $r['days'], null === $b ? 'Bing not read yet' : $b, snt_gsc_inspect_link( $property, $r['url'] ) );
 	}
 	$paths = array_column( $stuck, 'path' );
 	sort( $paths );

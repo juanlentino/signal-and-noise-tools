@@ -261,7 +261,7 @@ function sn_mcp_rw_allowlist() {
 		'signal-noise/forms-spam-apply',
 		// The Spanish CV's text, stored, so a Spanish update is never a release; dry run by default, refuses a phone.
 		'signal-noise/resume-es-apply',
-		// The notes in Spanish: the admin's own buttons (start, stop, again, read, unread); dry run by default.
+		// The notes in Spanish: the admin's own buttons (start, stop, again); dry run by default.
 		'signal-noise/spanish-notes',
 		// One of those forms, changed by its named parts and saved as the form saves; dry run by default, needs the form's fingerprint.
 		'signal-noise/content-form-apply',

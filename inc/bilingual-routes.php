@@ -121,13 +121,13 @@ function sn_lang_tag_url( WP_Term $tag ): string {
 }
 
 /**
- * Has a tag enough notes in Spanish that the owner has read? The same line as
- * the English tags' (SN_SITEMAP_TAG_MIN_NOTES): below it its page stays out of
- * the sitemap and of search.
+ * Has a tag enough notes in Spanish that search engines may list? The same line
+ * as the English tags' (SN_SITEMAP_TAG_MIN_NOTES): below it its page stays out
+ * of the sitemap and of search.
  */
 function sn_lang_tag_is_ready( WP_Term $tag ): bool {
 	$notes = array_intersect_key( sn_note_es_map( array( 'publish' ) ), array_flip( array_map( 'intval', (array) get_objects_in_term( $tag->term_id, 'post_tag' ) ) ) );
-	return count( array_filter( $notes, 'sn_note_es_is_read' ) ) >= SN_SITEMAP_TAG_MIN_NOTES;
+	return count( array_filter( $notes, 'sn_post_is_indexable' ) ) >= SN_SITEMAP_TAG_MIN_NOTES;
 }
 
 /**

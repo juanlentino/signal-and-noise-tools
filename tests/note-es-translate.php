@@ -2,7 +2,7 @@
 /**
  * Standalone test: one note, from English to a stored Spanish note
  * (inc/note-es-translate.php and its parts): the fields, the second reading,
- * the write past kses for a signed-out request, the hashes and the read mark.
+ * the write past kses for a signed-out request, and the hashes.
  *
  * Run: php tests/note-es-translate.php (SNT_WP_HTML_API points at core's html-api)
  */
@@ -31,7 +31,7 @@ ok( 1 === count( $w['asked'] ) && 2 === count( $w['checked'] ) && array( 'note_e
 ok( str_contains( $w['checked'][0]['prompt'], 'Whereo theo rivero bendso' ) && ! str_contains( $w['checked'][0]['prompt'], 'Where the river bends' ), 'the first reads the Spanish alone, with no English beside it' );
 ok( array( 'medium', 'medium' ) === array_map( static fn( $c ) => $c['options']['custom_options']['effort'], $w['checked'] ) && 'low' === apply_filters( 'snt_insights_anthropic_effort', 'low' ), 'both have room to think, and only they' );
 ok( str_contains( $w['checked'][1]['prompt'], '<en>Where the river bends</en>' ) && str_contains( $w['checked'][1]['prompt'], '<es>Whereo theo rivero bendso</es>' ), 'the second sees both texts, side by side' );
-ok( '0' === (string) get_post_meta( $es, '_sn_es_corrections', true ) && ! sn_note_es_hand_edited( $es ) && ! sn_note_es_is_read( $es ), 'no corrections, not edited by hand, not read yet' );
+ok( '0' === (string) get_post_meta( $es, '_sn_es_corrections', true ) && ! sn_note_es_hand_edited( $es ) && sn_post_is_indexable( get_post( $es ) ), 'no corrections, not edited by hand, and search engines may list it' );
 ok( str_contains( $w['checked'][0]['system'], 'reads as a translation' ) && str_contains( $w['checked'][1]['system'], 'more or less sure than the English' ), 'the first corrects Spanish that reads as a translation, the second what the text says' );
 
 // A request whose saves core filters, as a signed-out one is: the filter would take the drawing out.
@@ -102,32 +102,27 @@ $he = sn_note_es_translate( $half ); $left = (array) get_post_meta( $he, '_sn_es
 ok( 1 === count( $left ) && str_contains( $left[0]['reason'], ': Paragraph 1 is a long one & it says how' ) && str_contains( get_post( $he )->post_content, "<p>{$line( 1 )}</p>" ), 'a long text left in English is named for the box; one that the second reading put in Spanish is not' );
 $w['answer'] = 'snt_test_spanish'; $w['check'] = null;
 
-// The read mark falls only with the text.
+// Translated again: it stays in search all through, and a row of the old mark is left as it is.
 update_post_meta( $es, '_sn_es_read', '1' );
-$same = sn_note_es_translate( $en ); $same = sn_note_es_translate( $en );
-update_post_meta( $es, '_sn_es_read', '1' );
-sn_note_es_translate( $en );
-ok( sn_note_es_is_read( $es ), 'the same text again: it stays read' );
-$told = array(); add_action( 'wp_after_insert_post', static function ( $id ) use ( &$told, $es ) { if ( $id === $es ) { $told[] = sn_note_es_is_read( $es ); } } );
-sn_note_es_translate( $en );
-ok( array( true ) === $told, 'what hears of that save finds it read' );
-$told = array(); $mark = 0;
+$told = array(); add_action( 'wp_after_insert_post', static function ( $id ) use ( &$told, $es ) { if ( $id === $es ) { $told[] = sn_post_is_indexable( get_post( $es ) ); } } );
+$mark = 0;
 foreach ( array( 'updated_post_meta', 'deleted_post_meta' ) as $hook ) { add_action( $hook, static function ( $m, $id, $key ) use ( &$mark, $es ) { $mark += (int) ( $id === $es && '_sn_es_read' === $key ); }, 10, 3 ); }
+sn_note_es_translate( $en );
 wp_update_post( wp_slash( array( 'ID' => $en, 'post_title' => 'High water' ) ) );
 sn_note_es_translate( $en );
-ok( ! sn_note_es_is_read( $es ) && 'Higho watero' === get_post( $es )->post_title && 'tideso-boats' === get_post( $es )->post_name, 'another text: it has to be read again; the address stays' );
-ok( array( false ) === $told, 'and what hears of the save finds it unread already: that is when search engines are told' );
+ok( 'Higho watero' === get_post( $es )->post_title && 'tideso-boats' === get_post( $es )->post_name, 'another text: the new one is there; the address stays' );
+ok( array( true, true ) === $told, 'and what hears of each save finds it listed: that is when search engines are told' );
 wp_update_post( wp_slash( array( 'ID' => $en, 'post_title' => 'Low water' ) ) ); sn_note_es_translate( $en );
-ok( 1 === $mark && 'Lowo watero' === get_post( $es )->post_title, 'the mark changes once, and not at all on a note nobody has read: each change clears the page' );
+ok( 0 === $mark && '1' === get_post_meta( $es, '_sn_es_read', true ) && 'Lowo watero' === get_post( $es )->post_title, 'nothing writes the old row' );
 
-// Edited by hand: never written over.
+// Edited by hand: never translated over.
 $hash = sn_note_es_hash( $es );
 wp_update_post( wp_slash( array( 'ID' => $es, 'post_content' => str_replace( array( '<br/>', '&amp;' ), array( '<br>', '&#038;' ), get_post( $es )->post_content ) ) ) );
 ok( $hash === sn_note_es_hash( $es ) && ! sn_note_es_hand_edited( $es ), 'markup saved another way is not an edit' );
 wp_update_post( wp_slash( array( 'ID' => $es, 'post_content' => str_replace( 'x.test', 'x.test', str_replace( 'first-stone', 'other-stone', get_post( $es )->post_content ) ) ) ) );
 ok( sn_note_es_hand_edited( $es ), 'another address in a link is an edit' );
-$w['asked'] = array();
-ok( 'sn_note_es_hand' === $why( sn_note_es_translate( $en ) ) && ! $w['asked'] && str_contains( get_post( $es )->post_content, 'other-stone' ), 'edited by hand: not written over, and nothing is asked' );
+$w['asked'] = $w['checked'] = array(); $was = get_post( $es )->post_content;
+ok( $es === sn_note_es_translate( $en ) && ! $w['asked'] && ! $w['checked'] && $was === get_post( $es )->post_content && sn_note_es_hand_edited( $es ), 'edited by hand, with the same English: nothing is written, and nothing is asked' );
 $en4 = $add( 'fourth-note' ); $es4 = sn_note_es_translate( $en4 );
 $w['check'] = static function () use ( $es4 ) { wp_update_post( wp_slash( array( 'ID' => $es4, 'post_title' => 'Mi título' ) ) ); return '{"corrections":[]}'; };
 ok( 'sn_note_es_hand' === $why( sn_note_es_translate( $en4 ) ) && 'Mi título' === get_post( $es4 )->post_title, 'edited while the answer was on its way: the edit stays' );

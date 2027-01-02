@@ -6,9 +6,9 @@
  * and the page's own path stands in the list: the home page, the archives,
  * published notes and pages with no password, and tag archives. An address that
  * leads to one of them now, by a rename, a merged tag or a redirect, counts for
- * that page. A page the owner hides from search, or a translation not yet
- * read, is named here no more than in the live list. An address that reads as a
- * code (link-codes.php) is never in this map, so no code, and no number of one,
+ * that page. A page the owner hides from search, or a translation of one, is
+ * named here no more than in the live list. An address that reads as a code
+ * (link-codes.php) is never in this map, so no code, and no number of one,
  * reaches a public page.
  *
  * @package SignalNoiseTools

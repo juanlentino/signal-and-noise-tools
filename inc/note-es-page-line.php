@@ -28,20 +28,24 @@ function sn_note_es_page_line( int $en_page_id ): array {
 		$state = 'off';
 	} elseif ( 'failed' === $is['state'] ) {
 		$state = 'failed';
-	} elseif ( $es && '1' === (string) get_post_meta( $es, SN_NOTE_ES_STALE, true ) ) { // Only ever set on one edited by hand.
-		$state = 'edited';
 	} elseif ( in_array( $is['state'], array( 'queued', 'working' ), true ) ) {
 		$state = 'working';
+	} elseif ( $es && '1' === (string) get_post_meta( $es, SN_NOTE_ES_STALE, true ) ) { // Only ever set on one edited by hand.
+		$state = 'edited';
 	} elseif ( $live ) {
 		$state = 'done';
 	}
+	$look  = sn_note_es_to_look_at( $es );
 	$words = array(
 		'off'     => __( 'The installed theme cannot show this page in Spanish yet.', 'signal-and-noise-tools' ),
 		/* translators: %s: the reason. */
 		'failed'  => sprintf( __( 'The Spanish page was not updated: %s', 'signal-and-noise-tools' ), $is['reason'] ),
 		'edited'  => __( 'The Spanish page was edited by hand and is out of date.', 'signal-and-noise-tools' ),
-		'working' => rtrim( __( 'The Spanish page is being translated.', 'signal-and-noise-tools' ) . ' ' . sn_note_es_waits_for( $is['reason'] ) ),
-		'done'    => __( 'The Spanish page is up to date.', 'signal-and-noise-tools' ),
+		'working' => rtrim( ( sn_note_es_hand_edited( $es ) ? __( 'The Spanish page was edited by hand, and the texts that changed are being checked.', 'signal-and-noise-tools' ) : __( 'The Spanish page is being translated.', 'signal-and-noise-tools' ) ) . ' ' . sn_note_es_waits_for( $is['reason'] ) ),
+		'done'    => $look && sn_note_es_hand_edited( $es )
+			/* translators: %s: what to look at. */
+			? sprintf( __( 'The Spanish page has something for you to look at. %s', 'signal-and-noise-tools' ), implode( ' ', $look ) )
+			: __( 'The Spanish page is up to date.', 'signal-and-noise-tools' ),
 		'none'    => __( 'This page has no Spanish version yet.', 'signal-and-noise-tools' ),
 	);
 	return array( 'state' => $state, 'text' => $words[ $state ], 'url' => $live ? (string) get_permalink( $es ) : '' );

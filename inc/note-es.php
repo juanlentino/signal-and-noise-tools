@@ -7,17 +7,17 @@
  * names the English note it translates, and there is one per note. The English
  * note stays the original and the signed text.
  *
- * Two states, kept apart. PUBLISHED: it opens, links on Spanish pages lead to
- * it and the EN | ES switch works both ways. READ (`_sn_es_read`, the owner's
- * mark): search engines are told about it, too. Until then it says noindex and
- * stays out of hreflang, the sitemap and IndexNow.
+ * PUBLISHED, it opens, links on Spanish pages lead to it, the EN | ES switch
+ * works both ways and search engines are told about it. While its English note
+ * is unlisted, off the site or behind a password it says noindex and stays out
+ * of hreflang, the sitemap and IndexNow.
  *
  * Every other module names the types it works on, so a Spanish note is in one
  * only where that module lists `sn_note_es`. tests/note-es-scope.php holds the
  * list of those files; tests/note-es-guards.php runs the ones that must not.
  *
  * Parts: note-es-tags.php (the tags' Spanish names), note-es-seo.php (is it
- * read, robots, hreflang, feeds), note-es-purge.php (the edge cache).
+ * open to search, robots, hreflang, feeds), note-es-purge.php (the edge cache).
  * Loaded by inc/bilingual.php. Model: docs/BILINGUAL.md.
  *
  * @package SignalNoiseTools
@@ -27,12 +27,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const SN_NOTE_ES_TYPE      = 'sn_note_es';
-const SN_NOTE_ES_SLUG      = 'notas';
-const SN_NOTE_ES_READ_META = '_sn_es_read';
+const SN_NOTE_ES_TYPE = 'sn_note_es';
+const SN_NOTE_ES_SLUG = 'notas';
 
 /**
- * The post type and the owner's read mark. Core's list table sits under Posts.
+ * The post type. Core's list table sits under Posts.
  * custom-fields is what lets the block editor read and write a post's rows.
  */
 function sn_note_es_register() {
@@ -60,22 +59,6 @@ function sn_note_es_register() {
 			'supports'            => array( 'title', 'editor', 'excerpt', 'revisions', 'custom-fields' ),
 		)
 	);
-	foreach ( array( SN_NOTE_ES_TYPE, 'page' ) as $type ) { // A Page that was translated waits for the same mark.
-		register_post_meta(
-			$type,
-			SN_NOTE_ES_READ_META,
-			array(
-				'type'              => 'boolean',
-				'single'            => true,
-				'default'           => false,
-				'show_in_rest'      => array( 'schema' => array( 'context' => array( 'edit' ) ) ),
-				'sanitize_callback' => 'rest_sanitize_boolean',
-				'auth_callback'     => function ( $allowed, $meta_key, $object_id ) {
-					return current_user_can( 'edit_post', $object_id );
-				},
-			)
-		);
-	}
 }
 add_action( 'init', 'sn_note_es_register' );
 

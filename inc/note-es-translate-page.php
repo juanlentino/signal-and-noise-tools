@@ -137,6 +137,38 @@ function sn_note_es_queue_pages(): void {
 }
 add_action( 'admin_init', 'sn_note_es_queue_pages', 20 ); // After the seed.
 
+/**
+ * Those marked out of date before the queue could follow them take their place
+ * in it. Once for all of them, when the ones in line get the marks they lack;
+ * after that, with nothing in the queue, for any that is still marked and that
+ * no pass has settled: an earlier version of the plugin leaves them so, and so
+ * does a first time that stopped half way.
+ */
+function sn_note_es_queue_stale(): void {
+	$done = (array) get_option( SN_LANG_SEED_OPT, array() );
+	$once = ! isset( $done['stale'] );
+	if ( ( ! $once && ( wp_next_scheduled( SN_NOTE_ES_HOOK ) || '' === sn_note_es_queue()['state'] ) ) || ! sn_note_es_ready() || ! current_user_can( 'publish_pages' ) ) {
+		return;
+	}
+	$all = array( 'publish', 'future', 'draft' );
+	if ( $once ) {
+		foreach ( sn_note_es_map( $all ) + sn_note_es_map( $all, 'page' ) as $en_id => $es_id ) {
+			sn_note_es_remember( $en_id, $es_id );
+			sn_note_es_follow( $en_id );
+		}
+		wp_cache_delete( SN_LANG_SEED_OPT, 'options' ); // Read again: another step may have written in it meanwhile.
+		update_option( SN_LANG_SEED_OPT, array( 'stale' => time() ) + (array) get_option( SN_LANG_SEED_OPT, array() ), false );
+		return;
+	}
+	foreach ( get_posts( array( 'post_type' => array( SN_NOTE_ES_TYPE, 'page' ), 'post_status' => $all, 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'meta_key' => SN_NOTE_ES_STALE, 'meta_value' => '1' ) ) as $es_id ) { // phpcs:ignore WordPress.DB.SlowDBQuery -- admin only, with an empty queue; most often none.
+		$en_id = sn_lang_en_counterpart( $es_id );
+		if ( $en_id && ! in_array( sn_note_es_state( $en_id )['state'], array( 'queued', 'working', 'failed' ), true ) ) {
+			sn_note_es_follow( $en_id );
+		}
+	}
+}
+add_action( 'admin_init', 'sn_note_es_queue_stale', 21 );
+
 add_action(
 	'update_option_sn_settings', // SN_SETTINGS_OPTION.
 	static function ( $was, $is ) {

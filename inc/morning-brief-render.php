@@ -85,7 +85,7 @@ function snt_morning_brief_watch_words( array $w ) {
 	$rows  = (array) ( $w['rows'] ?? array() );
 	$total = max( count( $rows ), (int) ( $w['rows_total'] ?? 0 ) );
 	$days  = defined( 'SNT_INDEXING_REQUEST_DAYS' ) ? SNT_INDEXING_REQUEST_DAYS : 7;
-	$lead  = sprintf( '%d %s on the indexing request list in Integrity › Reports, not indexed %d or more days after publish', $total, 1 === $total ? 'page is' : 'pages are', $days );
+	$lead  = sprintf( '%d %s on the indexing request list in Integrity › Reports, not indexed after %d or more days open to search engines', $total, 1 === $total ? 'page is' : 'pages are', $days );
 	$lead .= $total > count( $rows ) ? sprintf( '. The top %d, most urgent first:', count( $rows ) ) : '. Most urgent first:';
 	$split  = snt_morning_brief_read_split( (string) ( $w['read'] ?? '' ) );
 	$screen = snt_morning_brief_watch_screen( $w );
@@ -112,9 +112,9 @@ function snt_morning_brief_finding_lines( array $w ) {
 	return snt_watch_finding_lines( $w['finding'] ?? null );
 }
 
-/** One page as words: path, Google's state, days since publish, Bing. */
+/** One page as words: path, Google's state, days open to search engines, Bing. */
 function snt_morning_brief_row_words( array $r ) {
-	return sprintf( '%s: %s, %d %s since publish, %s', $r['path'], $r['coverage_state'], $r['days'], 1 === (int) $r['days'] ? 'day' : 'days', $r['bing'] );
+	return sprintf( '%s: %s, %d %s open to search engines, %s', $r['path'], $r['coverage_state'], $r['days'], 1 === (int) $r['days'] ? 'day' : 'days', $r['bing'] );
 }
 
 /**

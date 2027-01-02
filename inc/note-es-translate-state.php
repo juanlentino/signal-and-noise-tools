@@ -74,10 +74,37 @@ function sn_note_es_ids( string $state ): array {
 	return array_map( static fn( $p ) => (int) $p->ID, $posts );
 }
 
+/** What a check left in a Spanish one for a person to look at, in words. @return string[] */
+function sn_note_es_to_look_at( int $es_id ): array {
+	return array_column( (array) ( get_post_meta( $es_id, SN_NOTE_ES_UNAPPLIED, true ) ?: array() ), 'reason' );
+}
+
+/** Is the text of a Spanish one not for anybody yet: a draft of a person, a private one, or one with a password? One that waits for its English one is not meant. */
+function sn_note_es_is_closed( WP_Post $es ): bool {
+	return '' !== $es->post_password || ( ! in_array( $es->post_status, array( 'publish', 'future' ), true ) && '1' !== (string) get_post_meta( $es->ID, SN_NOTE_ES_FOLLOWS, true ) );
+}
+
+/** Does it wait for a person to put its Spanish one in order, or to publish it? Until that one is saved, or the English changes, a new try ends the same way: sn_note_es_try_again() takes it then. */
+function sn_note_es_needs_person( int $en_id ): bool {
+	$id = 'failed' === sn_note_es_state( $en_id )['state'] ? sn_note_es_any( $en_id ) : 0;
+	$es = $id ? get_post( $id ) : null;
+	return $es && ( 'not placed ' . sn_note_es_hash( $en_id ) === get_post_meta( $es->ID, SN_NOTE_ES_LOOKED, true ) || ( sn_note_es_hand_edited( $es->ID ) && sn_note_es_is_closed( $es ) ) );
+}
+
 /** Why a Page with no Spanish one waits for its parent, or null when it does not. */
 function sn_note_es_no_parent( int $en_id ): ?WP_Error {
 	$why = sn_note_es_any( $en_id ) ? null : sn_note_es_no_place( get_post( $en_id ) );
 	return $why && 'sn_note_es_parent' === $why->get_error_code() ? $why : null;
+}
+
+/**
+ * Why a Spanish one waits while a person has it open in the editor, or null:
+ * what that person saves next would undo what is written now. Not
+ * wp_check_post_lock(), which leaves out the user who asks.
+ */
+function sn_note_es_open( int $es_id ): ?WP_Error {
+	$lock = $es_id ? (int) get_post_meta( $es_id, '_edit_lock', true ) : 0; // "time:user"; the editor renews it, and core lets it go after 150 seconds.
+	return $lock > time() - 150 ? new WP_Error( 'sn_note_es_open', __( 'The Spanish one is open in the editor.', 'signal-and-noise-tools' ) ) : null;
 }
 
 /**
@@ -96,7 +123,8 @@ function sn_note_es_is_held( int $en_id ): bool {
 /**
  * Notes a Start would take: with no Spanish note, waiting, or failed. A
  * Spanish note that a person moved to the Trash is not made again. A Page that
- * is held goes with its parent, or not at all.
+ * is held goes with its parent, or not at all. One that waits for a person is
+ * not taken either.
  *
  * @param string $type 'post', or 'page' for the Pages.
  * @return int[]
@@ -113,7 +141,7 @@ function sn_note_es_pending( string $type = 'post' ): array {
 	$posts = 'page' === $type ? array_map( 'get_post', sn_note_es_pages() ) : get_posts( array( 'post_type' => 'post', 'post_status' => array( 'publish', 'future' ), 'posts_per_page' => -1, 'no_found_rows' => true ) );
 	foreach ( $posts as $post ) {
 		$waits = in_array( sn_note_es_state( $post->ID )['state'], array( 'queued', 'working', 'failed' ), true );
-		if ( sn_note_es_is_held( $post->ID ) && ! in_array( (int) $post->post_parent, $out, true ) ) {
+		if ( ( sn_note_es_is_held( $post->ID ) && ! in_array( (int) $post->post_parent, $out, true ) ) || sn_note_es_needs_person( $post->ID ) ) {
 			continue;
 		}
 		if ( sn_note_es_translatable( $post ) && ( $waits || ( ! sn_note_es_any( $post->ID ) && ! isset( $trashed[ $post->ID ] ) ) ) ) {

@@ -2,10 +2,9 @@
 /**
  * Signal & Noise Tools: what search engines, feeds and core's REST search are
  * told about a Spanish note, and about a Spanish Page that the engine
- * translated. Until the owner marks it as read it asks to stay out of the
- * index, and neither it nor its English original names the other in hreflang.
- * A pillar (`_sn_pillar` on the English Page), /provenance/ and the pages below
- * it are open from the day they are published.
+ * translated. One is open to search engines from the day it is published. While
+ * its English one is unlisted, off the site or behind a password it asks to
+ * stay out of the index, and neither names the other in hreflang.
  * The Article, the title and Open Graph are built where every note's are
  * (inc/seo-*.php).
  *
@@ -21,13 +20,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 require_once __DIR__ . '/indexable.php'; // The one rule of what search engines may list.
 
 /**
- * Has the owner marked this Spanish note as read?
+ * Always: a translation waits for nobody to read it. The theme asks here before
+ * it links the Markdown copy of one.
  *
- * @param int $es_id Spanish note id.
+ * @param int $es_id Spanish note or Page: the theme names it, the answer is one for all.
  * @return bool
  */
 function sn_note_es_is_read( int $es_id ): bool {
-	return '1' === (string) get_post_meta( $es_id, SN_NOTE_ES_READ_META, true );
+	return true;
 }
 
 /** Is it a Spanish note, or a Page that the engine wrote? */
@@ -36,20 +36,20 @@ function sn_note_es_is_ours( int $es_id ): bool {
 }
 
 /**
- * Does this wait for the owner to read it? A Spanish note, or a Spanish Page
- * that the engine translated, without the mark. A Page the owner wrote, one
- * whose words are in the code, a pillar and a page of the research never wait.
- * Every public list asks here, with any theme.
+ * Is it kept out of search? A Spanish note, or a Spanish Page that the engine
+ * translated, while its English one is unlisted, off the site or behind a
+ * password, or is not there. A Page the owner wrote and one whose words are in
+ * the code answer for themselves. Every public list asks here, with any theme.
  *
  * @param int $id Post id.
  * @return bool
  */
 function sn_note_es_is_unread( int $id ): bool {
-	if ( ! sn_note_es_is_ours( $id ) || sn_note_es_is_read( $id ) ) {
+	if ( ! sn_note_es_is_ours( $id ) ) {
 		return false;
 	}
-	$en = 'page' === get_post_type( $id ) ? sn_lang_en_counterpart( $id ) : 0;
-	return ! $en || ( '1' !== (string) get_post_meta( $en, '_sn_pillar', true ) && 0 !== strpos( get_page_uri( $en ) . '/', 'provenance/' ) );
+	$en = sn_lang_en_counterpart( $id );
+	return ! $en || ! sn_post_text_is_public( get_post( $en ) ) || '1' === (string) get_post_meta( $en, '_sn_noindex', true );
 }
 
 /**
@@ -63,7 +63,7 @@ function sn_note_es_is_unread_page(): bool {
 }
 
 /**
- * sn_seo_robots_directives: noindex, follow on a Spanish note not yet read.
+ * sn_seo_robots_directives: noindex, follow on one that is kept out of search.
  *
  * @param string[] $directives The directives so far.
  * @return string[]
@@ -90,9 +90,9 @@ function sn_note_es_robots_header( $headers ) {
 add_filter( 'wp_headers', 'sn_note_es_robots_header' );
 
 /**
- * sn_lang_hreflang_pair: no pair while its Spanish side is not read or either
- * side stays out of search, nor for a tag with few notes read in Spanish. The
- * switch asks sn_lang_pair_urls() and does not wait.
+ * sn_lang_hreflang_pair: no pair while either side stays out of search, nor for
+ * a tag with few notes in Spanish. The switch asks sn_lang_pair_urls(), and
+ * shows both all the same.
  *
  * @param array $pair Both addresses, or [].
  * @return array

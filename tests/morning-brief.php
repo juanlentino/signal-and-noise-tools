@@ -291,7 +291,7 @@ $text  = snt_morning_brief_compose( $gdata );
 $lines = explode( "\n", $text );
 $page_lines = array_values( array_filter( $lines, static fn( $l ) => 0 === strpos( $l, '- /' ) ) );
 ok( 3 === count( $page_lines ), 'TEXT: one line per page' );
-ok( false !== strpos( $page_lines[0], '/notes/a-note/: Crawled - currently not indexed, 21 days since publish, Bing crawled 2026-10-01' ), 'TEXT: each line reads path, Google state, days, Bing' );
+ok( false !== strpos( $page_lines[0], '/notes/a-note/: Crawled - currently not indexed, 21 days open to search engines, Bing crawled 2026-10-01' ), 'TEXT: each line reads path, Google state, days, Bing' );
 $url_lines = array_values( array_filter( $lines, static fn( $l ) => false !== strpos( $l, 'https://' ) ) );
 ok( 3 === count( array_filter( $url_lines, static fn( $l ) => false !== strpos( $l, 'search.google.com' ) ) ) && array() === array_filter( $url_lines, static fn( $l ) => ! preg_match( '/^(  Inspect|Integrity › Trust checks|Integrity › Reports): https:\/\/\S+$/u', $l ) ), 'TEXT: every URL sits on its own short labeled line ("Inspect:", a screen name), never mid-sentence' );
 ok( in_array( 'Integrity › Reports: https://example.test/wp-admin/admin.php?page=sn-theme-options&tab=tools&sub=reports', $lines, true ), 'TEXT: "where to read it" is the Integrity › Reports screen as "Integrity › Reports: <absolute URL>"' );

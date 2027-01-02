@@ -1,9 +1,8 @@
 <?php
 /**
  * Signal & Noise Tools: the Pages the engine translated, on core's own list of
- * Pages: the row buttons of the notes in Spanish (inc/note-es-admin.php), a
- * word beside the title of one nobody has read yet, and an address that shows
- * only these.
+ * Pages: the row button of the notes in Spanish (inc/note-es-admin.php), and an
+ * address that shows only these.
  *
  * @package SignalNoiseTools
  */
@@ -19,10 +18,6 @@ function sn_note_es_pages_url(): string {
 
 add_filter( 'page_row_actions', 'sn_note_es_row_actions', 10, 2 );
 
-add_filter( 'display_post_states', static function ( $states, $post ) {
-	return 'page' === $post->post_type && sn_note_es_is_unread( (int) $post->ID ) ? $states + array( 'sn_es_unread' => __( 'Translation not read yet', 'signal-and-noise-tools' ) ) : $states;
-}, 10, 2 );
-
 add_filter( 'request', static function ( $vars ) {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which rows core's list shows; nothing is written.
 	if ( 'edit.php' !== ( $GLOBALS['pagenow'] ?? '' ) || empty( $_GET['sn_es_made'] ) || 'page' !== ( $vars['post_type'] ?? '' ) ) {
@@ -35,7 +30,7 @@ add_filter( 'request', static function ( $vars ) {
  * One row of the card for each Page the engine translates.
  *
  * @param WP_Post[] $pages English Pages.
- * @return array<int,array{id:int,title:string,url:string,state:string,read:bool}>
+ * @return array<int,array{id:int,title:string,url:string,state:string}>
  */
 function sn_note_es_page_rows( array $pages ): array {
 	$rows = array();
@@ -46,7 +41,6 @@ function sn_note_es_page_rows( array $pages ): array {
 			'title' => (string) $post->post_title,
 			'url'   => 'publish' === get_post_status( $es ) ? (string) get_permalink( $es ) : '',
 			'state' => sn_note_es_state_words( $es, (int) $post->ID ),
-			'read'  => $es && sn_note_es_is_read( $es ),
 		);
 	}
 	return $rows;

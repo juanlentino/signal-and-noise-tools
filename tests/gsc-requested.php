@@ -143,6 +143,9 @@ $GLOBALS['pubtime']   = $pub;
 $GLOBALS['inspected'] = array();
 ok( 'gsc_checked' === sn_handle_gsc_check_now( array() ) && array() !== $GLOBALS['inspected'] && array( true ) === array_values( array_unique( array_column( $GLOBALS['inspected'], 1 ) ) ), 'check now: every inspection is forced, and the flash says checked' );
 ok( 'gsc_check_wait' === sn_handle_gsc_check_now( array() ), 'check now: a second press inside 10 minutes says so' );
+function sn_note_es_open_since( $id ) { return 11 === (int) $id ? 0 : time(); }
+$GLOBALS['inspected'] = array(); $GLOBALS['opt'] = array( 'snt_gsc_coverage' => array( 'entries' => $entries ) ); $GLOBALS['pubtime'] = array_fill_keys( array( 11, 12, 13, 14, 15 ), 1000 );
+ok( 'gsc_checked' === sn_handle_gsc_check_now( array() ) && array( 11 ) === array_column( $GLOBALS['inspected'], 0 ), 'check now: a page that opened today is not asked about, whatever its date' );
 $GLOBALS['ready'] = false;
 ok( 'gsc_not_ready' === sn_handle_gsc_check_now( array() ), 'check now: not connected says so' );
 

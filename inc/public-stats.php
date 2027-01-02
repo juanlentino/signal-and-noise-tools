@@ -445,7 +445,7 @@ function sn_public_stats_path_label( $path ) {
 		}
 		// Core counts a password-protected post as publicly viewable; this
 		// page does not (2026-10-25), nor one the owner hides from search, nor
-		// a translation not yet read.
+		// a translation of one.
 		if ( '' !== (string) get_post_field( 'post_password', $post_id ) || '1' === (string) get_post_meta( $post_id, '_sn_noindex', true ) || ( function_exists( 'sn_note_es_is_unread' ) ? sn_note_es_is_unread( $post_id ) : 'sn_note_es' === get_post_type( $post_id ) && ! sn_note_es_is_read( $post_id ) ) ) {
 			return '';
 		}

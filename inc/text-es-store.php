@@ -102,10 +102,16 @@ function sn_text_es_work( int $user_id ): void {
 		static function () use ( $rows ) {
 			$values = array_map( static fn( $row ) => array( 'text' => esc_html( $row['en'] ), 'kind' => 'plain' ), $rows );
 			$texts  = sn_note_es_texts( $values );
-			return is_wp_error( $texts ) ? $texts : sn_note_es_review( $values, $texts );
+			$read   = is_wp_error( $texts ) ? $texts : sn_note_es_review( $values, $texts );
+			return is_wp_error( $read ) ? $read : ( sn_note_es_brings( array_map( 'sn_text_es_words', $read['texts'] ), array_column( $rows, 'en' ) ) ?? $read );
 		}
 	);
 	sn_text_es_settle( $rows, $read );
+}
+
+/** A text of an answer as the words that are stored. */
+function sn_text_es_words( string $text ): string {
+	return sanitize_textarea_field( sn_note_es_decode( $text ) );
 }
 
 /**
@@ -127,7 +133,7 @@ function sn_text_es_settle( array $rows, $read ): void {
 		$tries = $row['tries'] + ( $no && ! sn_note_es_is_about_the_site( $no ) ? 1 : 0 );
 		$state = $own || $tries >= SN_NOTE_ES_TRIES ? 'alone' : $row['state'];
 		$state = 1 === count( $rows ) && ( $own || $tries >= 4 * SN_NOTE_ES_TRIES ) ? 'failed' : $state;
-		$new   = $no ? array( 'state' => $state, 'reason' => sn_note_es_reason( $no ), 'tries' => $tries ) : array( 'es' => sanitize_textarea_field( sn_note_es_decode( $read['texts'][ $i ] ) ), 'state' => 'done', 'reason' => '', 'tries' => 0 );
+		$new   = $no ? array( 'state' => $state, 'reason' => sn_note_es_reason( $no ), 'tries' => $tries ) : array( 'es' => sn_text_es_words( $read['texts'][ $i ] ), 'state' => 'done', 'reason' => '', 'tries' => 0 );
 		$store[ md5( $row['en'] ) ] = $new + array( 'at' => time() ) + $row;
 	}
 	update_option( SN_TEXT_ES_OPT, array_intersect_key( $store, $now ), false ); // One that nobody reads any more is dropped.

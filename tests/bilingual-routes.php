@@ -94,12 +94,13 @@ ok( array() === $off && array() === sn_lang_pair_urls(), 'with a theme that cann
 
 echo "\nGroup: a tag that is ready for search\n";
 $hreflang = static fn() => apply_filters( 'sn_lang_hreflang_pair', sn_lang_pair_urls() );
-for ( $i = 0; $i < 3; $i++ ) { $en = $put( 'post', "t$i" ); $es = $put( 'sn_note_es', "e$i", $en ); $GLOBALS['tagged'][7][] = (string) $en; if ( $i < 2 ) { update_post_meta( $es, '_sn_es_read', '1' ); } }
+for ( $i = 0; $i < 3; $i++ ) { $en = $put( 'post', "t$i" ); $es = $put( 'sn_note_es', "e$i", $en ); $GLOBALS['tagged'][7][] = (string) $en; }
 $GLOBALS['tagged'][7][] = (string) $put( 'post', 'only-english' );
 $at( '/tag/ai/', $GLOBALS['terms']['ai'] );
-ok( ! sn_lang_tag_is_ready( $GLOBALS['terms']['ai'] ) && array() === $hreflang(), 'three notes in Spanish, two of them read: not yet, and no hreflang' );
-update_post_meta( $es, '_sn_es_read', '1' );
-ok( sn_lang_tag_is_ready( $GLOBALS['terms']['ai'] ) && $ai === $hreflang(), 'three read: ready' );
+update_post_meta( $en, '_sn_noindex', '1' );
+ok( ! sn_lang_tag_is_ready( $GLOBALS['terms']['ai'] ) && array() === $hreflang(), 'three notes in Spanish, one of them out of search with its English one: not yet, and no hreflang' );
+update_post_meta( $en, '_sn_noindex', '' );
+ok( sn_lang_tag_is_ready( $GLOBALS['terms']['ai'] ) && $ai === $hreflang(), 'three in search: ready' );
 $GLOBALS['paged'] = true; ok( array() === $hreflang(), 'its second page names no other' ); $GLOBALS['paged'] = false;
 $at( '/notas/etiquetas/' ); ok( $index === $hreflang(), 'the list of tags always names its pair' );
 

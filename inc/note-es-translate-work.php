@@ -18,9 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return void
  */
 function sn_note_es_work( int $en_id, int $user_id ): void {
-	$was = array( 'hash' => sn_note_es_hash( $en_id ) ) + sn_note_es_state( $en_id );
+	$was  = array( 'hash' => sn_note_es_hash( $en_id ) ) + sn_note_es_state( $en_id );
+	$paid = did_action( 'wp_ai_client_after_generate_result' ); // Core's, for each answer of a provider.
 	sn_note_es_set_state( $en_id, 'working', array( 'tries' => $was['tries'] + 1, 'seen' => $was['seen'] ) );
-	sn_note_es_settle( $en_id, $was, sn_note_es_as( $user_id, static fn() => sn_note_es_translate( $en_id ) ) );
+	$result = sn_note_es_as( $user_id, static fn() => sn_note_es_translate( $en_id ) );
+	sn_note_es_settle( $en_id, $was + array( 'paid' => did_action( 'wp_ai_client_after_generate_result' ) > $paid ), $result );
 }
 
 /**
@@ -52,7 +54,7 @@ function sn_note_es_as( int $user_id, callable $do ) {
  * The outcome of one note, by what is stored when the answer is here.
  *
  * @param int          $en_id  English note.
- * @param array        $was    Its state before this pass, with the hash of the English that was sent.
+ * @param array        $was    Its state before this pass, with the hash of the English that was sent, and `paid`: a provider answered in it.
  * @param int|WP_Error $result From sn_note_es_translate().
  * @return void
  */
@@ -72,8 +74,8 @@ function sn_note_es_settle( int $en_id, array $was, $result ): void {
 		return;
 	}
 	if ( 'sn_note_es_hand' === $code ) {
-		sn_note_es_mark_stale( $en_id );
-		sn_note_es_release( $en_id );
+		sn_note_es_set_state( $en_id, 'done' );
+		sn_note_es_follow( $en_id ); // It is edited by hand now: only what changed is asked for.
 		return;
 	}
 	if ( 'sn_note_es_source' === $code ) {
@@ -87,16 +89,17 @@ function sn_note_es_settle( int $en_id, array $was, $result ): void {
 	if ( function_exists( 'snt_cron_report_failure' ) ) {
 		snt_cron_report_failure( sn_note_es_reason( $result ) ); // no translation came out of this run: it is stored as failed.
 	}
-	$tries = $was['tries'] + ( sn_note_es_is_about_the_site( $result ) ? 0 : 1 );
+	$tries  = $was['tries'] + ( sn_note_es_is_about_the_site( $result ) && ! $was['paid'] ? 0 : 1 ); // A pass that cost something counts, whatever stopped it, so it ends.
+	$silent = 'sn_note_es_silent' === $code; // The provider did answer: nothing says that the next one would fail too.
 	// Refused time after time while other notes pass: it is this note. With none to compare it with, four times as many decide.
-	if ( in_array( $code, SN_NOTE_ES_ITS_OWN, true ) || ( $tries >= SN_NOTE_ES_TRIES && $q['done'] > $was['seen'] ) || $tries >= 4 * SN_NOTE_ES_TRIES ) {
+	if ( in_array( $code, SN_NOTE_ES_ITS_OWN, true ) || ( $tries >= SN_NOTE_ES_TRIES && ( $silent || $q['done'] > $was['seen'] ) ) || $tries >= 4 * SN_NOTE_ES_TRIES ) {
 		$same = sn_note_es_hash( $en_id ) === $was['hash']; // A new text has not failed yet.
 		sn_note_es_set_state( $en_id, $same ? 'failed' : 'queued', $same ? array( 'reason' => sn_note_es_reason( $result ), 'hash' => $was['hash'] ) : array() );
 		sn_note_es_queue_set( $goes );
 		return;
 	}
 	sn_note_es_set_state( $en_id, 'queued', array( 'tries' => $tries, 'seen' => $q['done'], 'reason' => sn_note_es_reason( $result ) ) );
-	sn_note_es_hold( $result );
+	$silent ? sn_note_es_queue_set( $goes ) : sn_note_es_hold( $result );
 }
 
 /** Wait, with the reason: 15 minutes, twice as long each time, six hours at most. A stopped queue has nothing to wait for. */
@@ -120,13 +123,4 @@ function sn_note_es_is_about_the_site( WP_Error $why ): bool {
 	$data = $why->get_error_data();
 	return in_array( $why->get_error_code(), array( 'sn_note_es_off', 'sn_note_es_user', 'sn_note_es_theme', 'snt_ai_over_budget', 'snt_ai_unavailable', 'insufficient_permissions', 'ability_invalid_permissions', 'unsupported_model' ), true )
 		|| in_array( (int) ( is_array( $data ) ? ( $data['status'] ?? 0 ) : 0 ), array( 401, 402, 403, 429 ), true );
-}
-
-/** The English changed and the Spanish was edited by hand: say so, change nothing. */
-function sn_note_es_mark_stale( int $en_id ): void {
-	$es = sn_note_es_any( $en_id );
-	sn_note_es_set_state( $en_id, 'done' );
-	if ( $es && sn_note_es_hash( $en_id ) !== (string) get_post_meta( $es, SN_NOTE_ES_SOURCE_HASH, true ) ) {
-		update_post_meta( $es, SN_NOTE_ES_STALE, '1' );
-	}
 }

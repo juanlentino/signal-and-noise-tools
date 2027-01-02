@@ -14,7 +14,7 @@ $GLOBALS['abilities'] = array();
 function wp_register_ability( $n, $a ) { $GLOBALS['abilities'][ $n ] = $a; }
 function snt_ability_perm_manage_options() { return current_user_can( 'manage_options' ); }
 function snt_ability_perm_read_corpus() { return true; }
-function snt_ai_spend_this_month_by_feature() { return array( 'note_es_translate' => 1.25, 'note_es_check' => 0.5, 'insights' => 9.0 ); }
+function snt_ai_spend_this_month_by_feature() { return array( 'note_es_translate' => 1.0, 'note_es_check' => 0.5, 'note_es_still' => 0.25, 'insights' => 9.0 ); }
 function snt_ai_estimate_cost( $model, $in, $out ) { return empty( $GLOBALS['unpriced'] ) ? ( $in * 3 + $out * 15 ) / 1e6 : 0.0; }
 function get_permalink( $id ) { return 'https://example.test/' . ( 'sn_note_es' === get_post_type( $id ) ? 'notas' : ( 'page' === get_post_type( $id ) ? 'p' : 'notes' ) ) . '/' . get_post( $id )->post_name . '/'; }
 function wp_get_word_count_type() { return 'words'; }
@@ -66,7 +66,11 @@ $s   = $read();
 $row = array_column( $s['notes'], null, 'id' );
 $did = 'done' === $row[ $a ]['state'] ? $a : $b;
 $not = $did === $a ? $b : $a;
-ok( array( 'id', 'title', 'state', 'reason', 'spanish_id', 'spanish_url', 'published', 'corrections', 'read', 'out_of_date', 'edited_by_hand' ) === array_keys( $row[ $did ] ) && str_contains( $row[ $did ]['spanish_url'], '/notas/' ), 'per note: state, reason, address, corrections, read, out of date' );
+ok( array( 'id', 'title', 'state', 'reason', 'spanish_id', 'spanish_url', 'published', 'corrections', 'out_of_date', 'edited_by_hand', 'to_look_at' ) === array_keys( $row[ $did ] ) && str_contains( $row[ $did ]['spanish_url'], '/notas/' ), 'per note: state, reason, address, corrections, out of date, what to look at' );
+ok( ! isset( $s['totals']['read'], $s['totals']['pages']['read'] ) && ! array_key_exists( 'read', $s['totals'] ), 'and no figure of what was read' );
+ok( array() === $row[ $did ]['to_look_at'] && array() === $row[ $not ]['to_look_at'], 'nothing to look at: an empty list, with a Spanish one or without' );
+update_post_meta( sn_note_es_any( $did ), '_sn_es_unapplied', array( array( 'n' => 3, 'reason' => 'It broke a link' ), array( 'n' => 5, 'reason' => 'Left in English' ) ) );
+ok( array( 'It broke a link', 'Left in English' ) === array_column( $read()['notes'], 'to_look_at', 'id' )[ $did ], 'what a check found and did not change, one line for each' );
 ok( 1 === $s['totals']['published'] && 1 === $s['totals']['queued'] && 'on' === $s['queue']['state'], 'the totals and the queue' );
 sn_note_es_hold( new WP_Error( 'x', 'The key was refused' ) );
 ok( 'The key was refused' === $read()['queue']['reason'] && str_contains( $read()['queue']['in_words'], 'The key was refused' ), 'why it is on hold' );
@@ -75,8 +79,10 @@ ok( 'The key was refused' === $read()['queue']['reason'] && str_contains( $read(
 $es    = sn_note_es_for( $did );
 $posts = static fn( $ids, $fields = null ) => array_column( snt_ability_sn_posts( array( 'scope' => array( 'kind' => 'post_ids', 'post_ids' => $ids ) ) + ( $fields ? array( 'fields' => $fields ) : array() ) )['posts'], null, 'post_id' );
 $r     = $posts( array( $did, $not, $es ) );
-ok( array( 'post_id' => $es, 'url' => get_permalink( $es ), 'state' => 'done', 'read' => false, 'out_of_date' => false ) === $r[ $did ]['spanish'] && null === $r[ $did ]['original'], 'sn-posts: an English note carries its Spanish one' );
-ok( array( 'post_id' => 0, 'url' => '', 'state' => 'queued', 'read' => false, 'out_of_date' => false ) === $r[ $not ]['spanish'], 'one that waits says so' );
+preg_match( '~carries spanish \{([^}]+)\}~', (string) ( $GLOBALS['abilities']['signal-noise/sn-posts']['description'] ?? '' ), $said );
+ok( array_keys( snt_spanish_note_side( $did ) ) === explode( ', ', $said[1] ?? '' ), 'sn-posts: its description names the keys of that part, and no others' );
+ok( array( 'post_id' => $es, 'url' => get_permalink( $es ), 'state' => 'done', 'out_of_date' => false ) === $r[ $did ]['spanish'] && null === $r[ $did ]['original'], 'sn-posts: an English note carries its Spanish one' );
+ok( array( 'post_id' => 0, 'url' => '', 'state' => 'queued', 'out_of_date' => false ) === $r[ $not ]['spanish'], 'one that waits says so' );
 ok( array( 'post_id' => $did, 'url' => get_permalink( $did ) ) === $r[ $es ]['original'] && null === $r[ $es ]['spanish'], 'a Spanish note carries its original' );
 ok( array( 'post_id', 'spanish' ) === array_keys( $posts( array( $did ), array( 'spanish' ) )[ $did ] ), 'and both can be asked for by name' );
 $page = $note( 'about', 'publish', 'page' );

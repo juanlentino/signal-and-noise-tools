@@ -1,9 +1,9 @@
 <?php
 /**
  * Signal & Noise Tools: signal-noise/spanish-notes, the notes and the Pages in
- * Spanish from an agent on this computer: start and stop the queue, translate again, mark
- * as read or unread. The buttons of the admin call the same functions. A dry
- * run unless dry_run is false. Its read half is a separate ability
+ * Spanish from an agent on this computer: start and stop the queue, translate
+ * again. The buttons of the admin call the same functions. A dry run unless
+ * dry_run is false. Its read half is a separate ability
  * (inc/abilities-spanish-notes-status.php).
  *
  * @package SignalNoiseTools
@@ -27,12 +27,12 @@ function snt_spanish_notes( $input = null ) {
 	if ( in_array( $do, array( 'start', 'stop' ), true ) ) {
 		return array( 'dry_run' => $dry ) + snt_spanish_notes_queue( $do, $dry );
 	}
-	if ( ! in_array( $do, array( 'again', 'read', 'unread' ), true ) || ! $ids ) {
-		return new WP_Error( 'snt_spanish_notes_input', 'do is one of start, stop, again, read, unread; the last three need ids, a list of English note or page ids', array( 'status' => 422 ) );
+	if ( 'again' !== $do || ! $ids ) {
+		return new WP_Error( 'snt_spanish_notes_input', 'do is one of start, stop, again; again needs ids, a list of English note or page ids', array( 'status' => 422 ) );
 	}
 	$out = array();
 	foreach ( $ids as $id ) {
-		$r     = sn_note_es_act( $do, $id, $dry );
+		$r     = sn_note_es_act( $id, $dry );
 		$words = sn_note_es_act_words( $r['code'] );
 		$out[] = array( 'id' => $id, 'done' => $r['done'] && ! $dry ) + ( $dry ? array( 'would' => $r['done'] ) : array() ) + array( 'what' => $dry && $r['done'] ? 'Dry run, nothing changed. It would say: ' . $words : $words );
 	}
@@ -73,7 +73,7 @@ add_action(
 			'signal-noise/spanish-notes',
 			array(
 				'label'                 => __( 'Notes and pages in Spanish', 'signal-and-noise-tools' ),
-				'description'           => __( 'Acts on the notes and the pages in Spanish; signal-noise/spanish-notes-status reads them. do: start queues every note and every translated page without a Spanish one and runs the queue (it spends on the AI provider); stop halts it. again, read and unread take ids, a list of ENGLISH note or page ids. again on a page whose words code prints makes its Spanish page when it could not be made before. It is a dry run unless dry_run is false (a dry start says the estimated cost, and whether the monthly limit would stop the run before the end), and each id answers what was done or why not. A Spanish version edited by hand, or a page the owner wrote in Spanish, is never translated over.', 'signal-and-noise-tools' ),
+				'description'           => __( 'Acts on the notes and the pages in Spanish; signal-noise/spanish-notes-status reads them. do: start queues every note and every translated page without a Spanish one and runs the queue (it spends on the AI provider); stop halts it. again takes ids, a list of ENGLISH note or page ids. There is nothing to mark as read: search engines may list a translation from the day it is published, while its English one is listed. again on a page whose words code prints makes its Spanish page when it could not be made before. It is a dry run unless dry_run is false (a dry start says the estimated cost, and whether the monthly limit would stop the run before the end), and each id answers what was done or why not. A Spanish version edited by hand is never translated over: when its English changes, the queue checks only the texts that changed. A page the owner wrote in Spanish is never touched.', 'signal-and-noise-tools' ),
 				'category'              => 'content',
 				'permission_callback'   => 'snt_ability_perm_manage_options',
 				'required_capabilities' => array( 'manage_options' ),
@@ -81,7 +81,7 @@ add_action(
 				'input_schema'          => array(
 					'type'                 => 'object',
 					'properties'           => array(
-						'do'      => array( 'type' => 'string', 'enum' => array( 'start', 'stop', 'again', 'read', 'unread' ) ),
+						'do'      => array( 'type' => 'string', 'enum' => array( 'start', 'stop', 'again' ) ),
 						'ids'     => array( 'type' => 'array', 'items' => array( 'type' => 'integer', 'minimum' => 1 ), 'maxItems' => 200 ),
 						'dry_run' => array( 'type' => 'boolean', 'default' => true ),
 					),

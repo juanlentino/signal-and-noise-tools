@@ -1,7 +1,6 @@
 <?php
 /**
- * The notes in Spanish (inc/note-es.php): the post type, the pair, the read
- * mark, the tag names, and what the language helpers answer for them.
+ * The notes in Spanish (inc/note-es.php): the post type, the pair, the tag names, and what the language helpers answer for them.
  *
  * Run: php tests/note-es.php
  */
@@ -21,9 +20,9 @@ ok( array( 'create_posts' => 'do_not_allow' ) === ( $t['capabilities'] ?? null )
 $s = (array) ( $t['supports'] ?? array() );
 ok( ! array_diff( array( 'title', 'editor', 'excerpt', 'revisions', 'custom-fields' ), $s ) && ! array_intersect( array( 'comments', 'trackbacks' ), $s ), 'title, text, excerpt, revisions and its rows; no comments, no pings' );
 $m = $GLOBALS['registered_meta'];
-ok( isset( $m['page']['_sn_en_counterpart'], $m['sn_note_es']['_sn_en_counterpart'], $m['sn_note_es']['_sn_es_read'] ) && ! isset( $m['page']['_sn_es_read'], $m['post'] ), 'the pair row on both kinds, the read mark on the Spanish note alone' );
+ok( isset( $m['page']['_sn_en_counterpart'], $m['sn_note_es']['_sn_en_counterpart'] ) && ! isset( $m['post'] ) && ! isset( $m['page']['_sn_es_read'] ) && ! isset( $m['sn_note_es']['_sn_es_read'] ), 'the pair row on both kinds, and no mark of who read it' );
 $may = static fn( $type, $key ) => ( $m[ $type ][ $key ]['auth_callback'] )( true, $key, 4 );
-ok( ! $may( 'sn_note_es', '_sn_en_counterpart' ) && $may( 'page', '_sn_en_counterpart' ) && $may( 'sn_note_es', '_sn_es_read' ), 'the pair row of a note is set by the translation only; on a page, and for the read mark, whoever may edit it can' );
+ok( ! $may( 'sn_note_es', '_sn_en_counterpart' ) && $may( 'page', '_sn_en_counterpart' ), 'the pair row of a note is set by the translation only; on a page, whoever may edit it can' );
 
 echo "\nGroup: the pair\n";
 ok( 20 === sn_note_es_for( 10 ) && 20 === sn_note_es_any( 10 ), 'an English note finds its published Spanish one' );
@@ -39,7 +38,7 @@ foreach ( array( 20, 41 ) as $id ) { $GLOBALS['site'][ $id ]->post_password = 'x
 $GLOBALS['changed']++;
 ok( 0 === sn_note_es_for( 10 ) && 0 === sn_lang_es_counterpart( 10 ) && 0 === sn_lang_es_counterpart( 40 ) && 20 === sn_note_es_any( 10 ), 'one with a password is not named to a visitor; the translation still knows it' );
 $GLOBALS['site'][20]->post_password = ''; $GLOBALS['changed']++;
-ok( true === sn_note_es_is_read( 20 ) && false === sn_note_es_is_read( 21 ), 'the read mark' );
+ok( true === sn_note_es_is_read( 20 ) && true === sn_note_es_is_read( 21 ), 'none waits for anybody to read it, with a row of the old mark or without' );
 
 echo "\nGroup: one request\n";
 $GLOBALS['queries'] = 0;
@@ -58,7 +57,7 @@ ok( $pair( 'read-one', 'leida' ) === sn_lang_pair_urls(), 'and knows both addres
 $GLOBALS['q'] = 10;
 ok( 'en' === sn_lang_current() && $pair( 'read-one', 'leida' ) === sn_lang_pair_urls(), 'its original is in English and knows the same two' );
 $GLOBALS['q'] = 11;
-ok( $pair( 'unread-one', 'sin-leer' ) === sn_lang_pair_urls(), 'the switch works before the note is read' );
+ok( $pair( 'unread-one', 'sin-leer' ) === sn_lang_pair_urls(), 'and so does one with no row of the old mark' );
 $GLOBALS['q'] = 13;
 ok( array() === sn_lang_pair_urls(), 'no pair without a Spanish note' );
 $GLOBALS['q'] = $GLOBALS['posts_page'] = 3;

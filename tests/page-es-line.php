@@ -39,6 +39,14 @@ $es = sn_note_es_any( $now );
 $save( $es, array( 'post_content' => $p( 'Mi texto.' ) ) );
 $says( array( 'done', 'The Spanish page is up to date.' ) );
 $save( $now, array( 'post_content' => $p( 'Reading two books.' ) ) );
+$says( array( 'working', 'The Spanish page was edited by hand, and the texts that changed are being checked.' ) );
+sn_note_es_stop();
+$says( array( 'working', 'The Spanish page was edited by hand, and the texts that changed are being checked. The queue is stopped, so it waits until you start it.' ) );
+sn_note_es_start();
+$tick();
+$says( array( 'done', 'The Spanish page is up to date.' ) );
+ok( sn_note_es_hand_edited( $es ) && $p( 'Mi texto.' ) === get_post( $es )->post_content, 'checked: it is in line with the edit as it was, and still counts as edited by hand' );
+update_post_meta( $es, '_sn_es_stale', '1' ); // Marked, and not in the queue: one from before the update, until the first admin page.
 $says( array( 'edited', 'The Spanish page was edited by hand and is out of date.' ) );
 ok( '' !== $line()[2], 'it is still published, so its address is there' );
 $save( $es, array( 'post_status' => 'draft' ) );

@@ -4,13 +4,13 @@ What every model does in this ecosystem, what none of them is allowed to do, and
 
 ## The rule
 
-A model can read, relate or judge, and it can suggest. A human clicks before anything a model said reaches a published note. Notes are never edited after publication, so the whole apparatus sits before the publish button, not after it. No model call is made on a reader's page load: every reading below is computed on a schedule or on a click in wp-admin, stored, and painted from the store.
+A model can read, relate or judge, and it can suggest. A human clicks before anything a model said reaches a published note in English. Notes are never edited after publication, so the whole apparatus sits before the publish button, not after it. No model call is made on a reader's page load: every reading below is computed on a schedule or on a click in wp-admin, stored, and painted from the store.
 
-[Google's guidance on generative AI content](https://developers.google.com/search/docs/fundamentals/using-gen-ai-content), as revised on 2026-10-01, asks for the same step: a manual review of AI-generated content before publishing, including titles, meta descriptions, structured data and image alt text. This rule has been in place here since 2026-07-30. Since 2026-10-05 a model fills a meta description, OG card title or excerpt only as a suggestion a person reviews.
+[Google's guidance on generative AI content](https://developers.google.com/search/docs/fundamentals/using-gen-ai-content), as revised on 2026-10-01, asks for the same step: a manual review of AI-generated content before publishing, including titles, meta descriptions, structured data and image alt text. In English this rule has been in place here since 2026-07-30, and since 2026-10-05 a model fills a meta description, OG card title or excerpt only as a suggestion a person reviews. The Spanish translations, their search texts included, are published without that review.
 
 ## Three kinds of model, one job each
 
-Three kinds of model run in the ecosystem, and each has exactly one job. The rule that holds them together: a model can read, relate or judge, and it can suggest; a human clicks before anything a model said reaches a published note. Notes are never edited after publication, so the whole apparatus sits before the publish button, not after it.
+Three kinds of model run in the ecosystem, and each has exactly one job. The rule that holds them together: a model can read, relate or judge, and it can suggest; a human clicks before anything a model said reaches a published note in English. Notes are never edited after publication, so the whole apparatus sits before the publish button, not after it.
 
 ### A text model suggests
 
@@ -44,7 +44,7 @@ The connector does not register as an `ai_provider` yet: on save, Core checks ea
 
 ## What is deliberately not built
 
-- No model rewrites a note. Suggestions land in a field the author sees; the click is the author's. The notes in Spanish are the one place where a model's text is published as it is, and the page says so: a separate, unsigned translation beside an English note that stays untouched. The author starts it; every tag and address is checked against the original, one reading checks the Spanish alone and another compares the two, and search engines are told about a translation once the author has read it.
+- No model rewrites a note. Suggestions land in a field the author sees; the click is the author's. The translations into Spanish are published as the model wrote them. A translated note is a separate, unsigned text beside an English note that stays untouched, and its page says that AI translated it; so does a translated page. Short stored texts, such as the description of a tag, are translated too and do not say so. The author starts the translation; every tag and address is checked against the original, one reading checks the Spanish alone and another compares the two. One that the author edited is checked only where its English changed. Search engines may list a translated note or page from the day it is published, while its English original is listed.
 - This plugin makes no model call while a page is served to a reader, in a public endpoint, or in a comment form.
 - No second key path. Each provider's key has one holder; the plugin's own TypeSafe row was removed in 16.5.2 the day the connector existed.
 - No third-party agent skills in the repos (ADR-0001). The TypeSafe API as a service is fine; a skill file that tells an agent how to work here is not.

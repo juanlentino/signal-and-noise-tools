@@ -38,8 +38,8 @@ function tools_reports_indexing_list( array $rows, $total, array $status = array
 		$items .= '<li>' . \snt_kit_link( $path, (string) ( $row['url'] ?? '' ) )
 			. ( ! empty( $row['core'] ) ? ' ' . \snt_kit_badge( '', __( 'core', 'signal-and-noise-tools' ) ) : '' )
 			. ' · ' . \snt_kit_esc( (string) ( $row['coverage_state'] ?? '' ) )
-			/* translators: %d: days since the page was published. */
-			. ' · ' . \snt_kit_esc( sprintf( __( '%d days since publish', 'signal-and-noise-tools' ), (int) ( $row['days'] ?? 0 ) ) )
+			/* translators: %d: days since search engines could list the page. */
+			. ' · ' . \snt_kit_esc( sprintf( __( '%d days open to search engines', 'signal-and-noise-tools' ), (int) ( $row['days'] ?? 0 ) ) )
 			/* translators: %s: link count, or "not in the link graph". */
 			. ' · ' . \snt_kit_esc( sprintf( __( 'links from indexed pages: %s', 'signal-and-noise-tools' ), \sn_indexing_row_inbound_words( $row ) ) )
 			. ( '' === $words ? '' : ' · ' . \snt_kit_esc( $words ) )

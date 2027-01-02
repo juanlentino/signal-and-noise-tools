@@ -26,10 +26,10 @@ const SN_NOTE_ES_TTL   = 5400; // Seconds. Longer than one note can take: its re
 const SN_NOTE_ES_TRIES = 3;
 
 /** Nothing failed: the note keeps its place, and the queue goes on. */
-const SN_NOTE_ES_WAITS = array( 'sn_note_es_turned', 'sn_note_es_parent' );
+const SN_NOTE_ES_WAITS = array( 'sn_note_es_turned', 'sn_note_es_parent', 'sn_note_es_open' );
 
 /** Answers about the note, not about the provider or the site. */
-const SN_NOTE_ES_ITS_OWN = array( 'sn_note_es_unreadable', 'sn_note_es_shape', 'sn_note_es_english', 'sn_note_es_review', 'sn_note_es_count', 'sn_note_es_save', 'sn_note_es_address', 'no_results', 'snt_ai_empty_response', 'content_not_provided', 'content_too_short' );
+const SN_NOTE_ES_ITS_OWN = array( 'sn_note_es_unreadable', 'sn_note_es_shape', 'sn_note_es_english', 'sn_note_es_review', 'sn_note_es_count', 'sn_note_es_save', 'sn_note_es_address', 'sn_note_es_place', 'sn_note_es_closed', 'no_results', 'snt_ai_empty_response', 'content_not_provided', 'content_too_short' );
 
 /** @return array{state:string,user:int,reason:string,resume_at:int,fails:int,done:int} state: '' (never started) | on | stopped. */
 function sn_note_es_queue(): array {
@@ -105,7 +105,7 @@ function sn_note_es_start(): string {
 	if ( ! sn_note_es_ready() ) {
 		return 'theme';
 	}
-	if ( ! function_exists( 'wp_has_ability' ) || ! wp_has_ability( SN_NOTE_ES_ABILITY ) ) {
+	if ( sn_note_es_off() ) {
 		return 'off';
 	}
 	if ( 'on' === $q['state'] && '' === $q['reason'] && sn_note_es_due() ) {
@@ -155,11 +155,11 @@ function sn_note_es_tick(): void {
 		}
 		$taken = false;
 		foreach ( sn_note_es_ids( 'queued' ) as $id ) {
-			$no_parent = sn_note_es_no_parent( $id );
-			if ( $no_parent ) { // It waits for its parent, and the next one is taken.
+			$waits = sn_note_es_no_parent( $id ) ?? sn_note_es_open( sn_note_es_any( $id ) );
+			if ( $waits ) { // For its parent, or for the editor to be closed, and the next one is taken.
 				$s = sn_note_es_state( $id );
-				if ( sn_note_es_reason( $no_parent ) !== $s['reason'] ) {
-					sn_note_es_set_state( $id, 'queued', array( 'reason' => sn_note_es_reason( $no_parent ) ) + $s );
+				if ( sn_note_es_reason( $waits ) !== $s['reason'] ) {
+					sn_note_es_set_state( $id, 'queued', array( 'reason' => sn_note_es_reason( $waits ) ) + $s );
 				}
 				continue;
 			}

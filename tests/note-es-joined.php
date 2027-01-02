@@ -60,36 +60,42 @@ $es  = sn_note_es_any( $en );
 ok( $es && 'draft' === get_post_status( $es ) && 0 === sn_note_es_for( $en ) && $en === sn_note_es_original( $es ) && $en === sn_lang_en_counterpart( $es ), 'scheduled: the Spanish note is a draft, paired with its original' );
 ok( 'Theo firsto tideo ofo theo yearo comeso ino.' === $word( $es ) && 1 === count( $w['asked'] ), 'its text is the translation, asked for once' );
 ok( array( 'cleared' => array(), 'sent' => array() ) === $out, 'nothing is cleared and nobody is told' );
+ok( array() === $did( static function () use ( $en ) { update_post_meta( $en, '_sn_noindex', '1' ); delete_post_meta( $en, '_sn_noindex' ); } )['cleared'], 'nor when the English one is unlisted meanwhile' );
 
-// Published: both at once, the switch works, search engines wait.
+// Published: both at once, the switch works, search engines may list both.
 $w['posts'][ $en ]['post_date_gmt'] = $w['posts'][ $en ]['post_date'] = '2026-01-02 10:00:00'; new_request();
 $out = $did( static function () use ( $set, $en ) { wp_set_current_user( 0 ); $set( $en, array( 'post_status' => 'publish' ) ); wp_set_current_user( 1 ); } );
 ok( $es === sn_note_es_for( $en ) && $es === sn_lang_es_counterpart( $en ) && '2026-01-02 10:00:00' === get_post( $es )->post_date, 'published: the Spanish note is out in the same request, with the same date' );
 ok( $pair === $page( $en )['switch'] && $pair === $page( $es )['switch'], 'the switch leads both ways' );
-ok( false === $page( $es )['may'] && 0 === $page( $es )['hreflang'] && 0 === $page( $en )['hreflang'] && true === $page( $en )['may'], 'not read yet: noindex in the tag, the header and the lists, and no hreflang on either' );
-ok( array( array( 'every page' ) ) === array_values( array_filter( $out['cleared'], static fn( $c ) => 'every page' === $c[0] ) ) && ! preg_grep( '~/notas/~', $out['sent'] ), 'every page is cleared once, since the Spanish lists show it now; IndexNow hears of the English one only' );
+ok( true === $page( $es )['may'] && 3 === $page( $es )['hreflang'] && 3 === $page( $en )['hreflang'] && true === $page( $en )['may'], 'it may be indexed from that moment, in the tag, the header and the lists, and both pages name the other' );
+ok( array( array( 'every page' ) ) === array_values( array_filter( $out['cleared'], static fn( $c ) => 'every page' === $c[0] ) ) && array( $pair['es'], 'https://example.test/notas/' ) === array_values( preg_grep( '~/notas/~', $out['sent'] ) ), 'every page is cleared once, since the Spanish lists show it now; IndexNow gets it with its list' );
 
-// Read by the owner.
-$out = $did( static fn() => sn_note_es_act( 'read', $en ) );
-ok( true === $page( $es )['may'] && 3 === $page( $es )['hreflang'] && 3 === $page( $en )['hreflang'], 'read: it may be indexed, and both pages name the other' );
-ok( array( $pair['es'], 'https://example.test/notas/' ) === $out['sent'] && array( 'notes', $es, $en ) === $out['cleared'][0], 'IndexNow gets it with its list, and both pages are cleared' );
+// Unlisted: the Spanish one follows it, and comes back with it.
+$both = static fn( $out ) => in_array( array( 'notes', $es, $en ), $out['cleared'], true ) && in_array( array( 'urls', $pair['es'], $pair['en'] ), $out['cleared'], true ) && 0 < (int) get_post_meta( $es, '_sn_head_touched', true );
+delete_post_meta( $es, '_sn_head_touched' );
+ok( $both( $did( static fn() => update_post_meta( $en, '_sn_noindex', '1' ) ) ), 'unlisted by that row alone: the pages of both are cleared, and both send a new date' ); new_request();
+ok( false === $page( $es )['may'] && false === sn_post_is_indexable( get_post( $en ) ) && 0 === $page( $es )['hreflang'] && 0 === $page( $en )['hreflang'], 'the English one is unlisted: noindex in the tag, the header and the lists of the Spanish one, and no hreflang on either' );
+delete_post_meta( $es, '_sn_head_touched' );
+ok( $both( $did( static fn() => delete_post_meta( $en, '_sn_noindex' ) ) ), 'listed again by it: the same' ); new_request();
+ok( true === $page( $es )['may'] && 3 === $page( $en )['hreflang'], 'listed again: so is the Spanish one' );
 
 // The English changes: the old translation stays up until the new one is there.
 $out = $did( static fn() => $set( $en, array( 'post_content' => $text( 'The second tide of the year comes in.' ) ) ) );
 ok( 'queued' === sn_note_es_state( $en )['state'] && str_contains( $word( $es ), 'firsto' ) && $es === sn_note_es_for( $en ) && true === $page( $es )['may'], 'the English changed: queued, and the Spanish note stays as it was' );
 ok( in_array( array( 'urls', $pair['es'] ), $out['cleared'], true ), 'the Spanish page, which names the English one, is cleared with it' );
 $out = $did( $tick );
-ok( str_contains( $word( $es ), 'secondo' ) && 'publish' === get_post_status( $es ) && false === $page( $es )['may'] && 0 === $page( $en )['hreflang'], 'translated again: the new text is out, and it waits to be read again' );
-ok( array() === $out['sent'] && $out['cleared'], 'its pages are cleared, and IndexNow gets nothing' );
-sn_note_es_act( 'read', $en );
+ok( str_contains( $word( $es ), 'secondo' ) && 'publish' === get_post_status( $es ) && true === $page( $es )['may'] && 3 === $page( $en )['hreflang'], 'translated again: the new text is out, and search engines may list it as before' );
+ok( in_array( $pair['es'], $out['sent'], true ) && $out['cleared'], 'its pages are cleared, and IndexNow hears of the new text' );
 
-// Edited by hand: the edit wins from here on.
+// Edited by hand: from here on only what changed in English is checked, and the edit stays.
 $set( $es, array( 'post_content' => $text( 'La segunda marea del año entra despacio.' ) ) );
-ok( sn_note_es_hand_edited( $es ) && 'hand' === sn_note_es_act( 'again', $en, true )['code'] && true === $page( $es )['may'], 'edited by hand: known as such, still read' );
-$asked = count( $w['asked'] );
-$set( $en, array( 'post_content' => $text( 'The third tide of the year comes in.' ) ) ); $tick();
-ok( 'La segunda marea del año entra despacio.' === $word( $es ) && $asked === count( $w['asked'] ), 'the English changed again: the edit stays, and nothing is asked' );
-ok( '1' === get_post_meta( $es, '_sn_es_stale', true ) && 'done' === sn_note_es_state( $en )['state'] && $es === sn_note_es_for( $en ) && sn_note_es_is_read( $es ), 'it is marked out of date, and stays out and read' );
+ok( sn_note_es_hand_edited( $es ) && 'hand' === sn_note_es_act( $en, true )['code'] && true === $page( $es )['may'], 'edited by hand: known as such, still listed' );
+$asked = count( $w['asked'] ); $checked = count( $w['checked'] );
+$set( $en, array( 'post_content' => $text( 'The third tide of the year comes in.' ) ) );
+ok( '1' === get_post_meta( $es, '_sn_es_stale', true ) && 'queued' === sn_note_es_state( $en )['state'] && $es === sn_note_es_for( $en ) && true === $page( $es )['may'], 'the English changed again: it is marked out of date and queued, and stays out and listed' );
+$tick();
+ok( 'La segunda marea del año entra despacio.' === $word( $es ) && $asked === count( $w['asked'] ) && 1 === count( $w['checked'] ) - $checked, 'checked once and it still says the same: the edit stays, and nothing is translated' );
+ok( '' === get_post_meta( $es, '_sn_es_stale', true ) && 'done' === sn_note_es_state( $en )['state'] && sn_note_es_hand_edited( $es ) && $es === sn_note_es_for( $en ) && true === $page( $es )['may'], 'it is in line, still edited by hand, and stays out and listed' );
 
 // The same through sn-apply, an agent's way in.
 $mine = wp_insert_post( wp_slash( array( 'post_type' => 'post', 'post_status' => 'publish', 'post_title' => 'The boats', 'post_name' => 'boats', 'post_content' => $text( 'The boats leave the harbor before dawn.' ), 'post_date' => '2026-01-03 10:00:00', 'post_date_gmt' => '2026-01-03 10:00:00' ) ) );
@@ -98,7 +104,7 @@ $its  = sn_note_es_for( $mine );
 $said = snt_ability_sn_apply( array( 'target' => array( 'post_id' => $its ), 'change' => array( 'type' => 'sentence_replace', 'fingerprint' => snt_corpus_content_hash( get_post( $its )->post_content ), 'payload' => array( 'phrase' => $word( $its ), 'replacement' => 'Los barcos salen del puerto antes del amanecer.' ) ), 'mode' => 'publish', 'dry_run' => false ) );
 ok( ! is_wp_error( $said ) && true === $said['applied'] && 'Los barcos salen del puerto antes del amanecer.' === $word( $its ), 'sn-apply writes to a published Spanish note' );
 $set( $mine, array( 'post_content' => $text( 'The boats leave the harbor at noon.' ) ) ); $tick();
-ok( sn_note_es_hand_edited( $its ) && 'Los barcos salen del puerto antes del amanecer.' === $word( $its ) && '1' === get_post_meta( $its, '_sn_es_stale', true ), 'what it wrote counts as an edit by hand: it outlives a change in the English' );
+ok( sn_note_es_hand_edited( $its ) && 'Los barcos salen del puerto antes del amanecer.' === $word( $its ) && 'done' === sn_note_es_state( $mine )['state'] && '' === get_post_meta( $its, '_sn_es_stale', true ), 'what it wrote counts as an edit by hand: the check says that it says the same, and it outlives a change in the English' );
 $gone = snt_ability_sn_apply( array( 'target' => array( 'post_id' => $its ), 'change' => array( 'type' => 'delete_draft', 'payload' => array() ), 'mode' => 'publish', 'dry_run' => false ) );
 ok( ( is_wp_error( $gone ) || empty( $gone['applied'] ) ) && $its === sn_note_es_for( $mine ), 'and it deletes no Spanish note' );
 
@@ -111,7 +117,7 @@ ok( $es === sn_note_es_for( $en ) && 'La segunda marea del año entra despacio.'
 
 // Translated from the start: the edited one goes to the Trash, a new one is made, and the old one may come back beside it.
 wp_trash_post( $es );
-ok( 0 === sn_note_es_for( $en ) && 'queued' === sn_note_es_act( 'again', $en )['code'], 'the edited note in the Trash: its original can be translated again' );
+ok( 0 === sn_note_es_for( $en ) && 'queued' === sn_note_es_act( $en )['code'], 'the edited note in the Trash: its original can be translated again' );
 $tick();
 $new = sn_note_es_for( $en );
 ok( $new && $new !== $es && str_contains( $word( $new ), 'thirdo' ) && $pair === $page( $new )['switch'], 'a new Spanish note is out, at the same address' );

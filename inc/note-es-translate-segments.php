@@ -36,6 +36,7 @@ const SN_NOTE_ES_INNER = '<!--sn-inner-->';
 /** Attributes a reader sees or hears. */
 const SN_NOTE_ES_SPOKEN = '~\s(alt|title|aria-label|placeholder)\s*=~i';
 
+require_once __DIR__ . '/note-es-translate-sure.php';
 require_once __DIR__ . '/note-es-translate-html.php';
 
 /**
@@ -82,6 +83,10 @@ function sn_note_es_put( $content, array $texts ) {
  * @return string|WP_Error
  */
 function sn_note_es_rewrite( $content, callable $each ) {
+	$no = sn_note_es_certain( (string) $content );
+	if ( $no ) {
+		return $no;
+	}
 	try {
 		return serialize_blocks( array_map( static fn( $b ) => sn_note_es_walk( $b, $each ), parse_blocks( (string) $content ) ) );
 	} catch ( DomainException $e ) {

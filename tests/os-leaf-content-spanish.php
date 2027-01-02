@@ -29,7 +29,7 @@ require SNT_PATH . 'inc/note-es-admin-card.php';
 function sn_note_es_pages_url() { return admin_url( 'edit.php?post_type=page&sn_es_made=1' ); } // inc/note-es-admin-pages.php.
 require SNT_PATH . 'apps/sn-dashboard/parts/leaves/content-spanish.php';
 
-$base = array( 'total' => 91, 'translated' => 40, 'waiting' => 7, 'read' => 12, 'stale' => 2, 'failed' => array(), 'queued' => 0, 'pending' => 0, 'estimate' => 0.0, 'spend' => 3.456, 'month' => 0.0, 'limit' => 0.0, 'ready' => true, 'queue' => array( 'state' => 'on', 'reason' => '', 'resume_at' => 0 ) );
+$base = array( 'total' => 91, 'translated' => 40, 'waiting' => 7, 'stale' => 2, 'look' => 0, 'failed' => array(), 'queued' => 0, 'pending' => 0, 'estimate' => 0.0, 'spend' => 3.456, 'month' => 0.0, 'limit' => 0.0, 'ready' => true, 'queue' => array( 'state' => 'on', 'reason' => '', 'resume_at' => 0 ) );
 $both = static function ( array $change ) use ( $base ) {
 	$GLOBALS['__facts'] = $change + $base;
 	return array( 'classic' => snt_leaf_classic_html( 'sn_admin_render_note_es_section' ), 'kit' => snt_leaf_paint( 'content', 'spanish' ) );
@@ -39,8 +39,13 @@ $each = static function ( array $html, callable $test ) { return $test( html_ent
 ok( isset( \SignalNoise\OpenStationHost\Dashboard\painters()['content/spanish'] ), 'the painter is registered under content/spanish' );
 
 $h = $both( array() );
-ok( $each( $h, static fn( $t ) => str_contains( $t, '40' ) && str_contains( $t, '91' ) && str_contains( $t, '12' ) && str_contains( $t, '$3.46' ) && str_contains( $t, 'Up to date.' ) && str_contains( $t, 'edit.php?post_type=sn_note_es' ) ), 'both: the way to the list, translated of how many, read, the month\'s spend, and where the queue stands' );
+ok( $each( $h, static fn( $t ) => str_contains( $t, '40' ) && str_contains( $t, '91' ) && ! str_contains( $t, 'Read by you' ) && str_contains( $t, '$3.46' ) && str_contains( $t, 'Up to date.' ) && str_contains( $t, 'edit.php?post_type=sn_note_es' ) ), 'both: the way to the list, translated of how many, the month\'s spend, and where the queue stands' );
 ok( $each( $h, static fn( $t ) => ! str_contains( $t, 'note_es_start' ) && ! str_contains( $t, 'note_es_stop' ) ), 'nothing to do: no button on either' );
+$h = $both( array( 'look' => 3 ) );
+ok( $each( $h, static fn( $t ) => str_contains( $t, '3 notes have a text for you to look at' ) && str_contains( $t, 'With a text to look at' ) ), 'texts to look at: counted and said on both' );
+ok( $each( $h, static fn( $t ) => ! str_contains( $t, 'action=edit' ) ), 'with none named, there is no list' );
+$h = $both( array( 'look' => 1, 'look_at' => array( array( 'id' => 71, 'title' => 'La <i>red</i>' ) ), 'pages' => array( 'look' => 1, 'look_at' => array( array( 'id' => 72, 'title' => 'Accesibilidad' ) ), 'rows' => array(), 'failed' => array() ) ) );
+ok( $each( $h, static fn( $t ) => str_contains( $t, 'post=71&action=edit' ) && str_contains( $t, 'post=72&action=edit' ) && str_contains( $t, 'Accesibilidad' ) && str_contains( $t, '<i>red</i>' ) ) && ! str_contains( $h['classic'] . $h['kit'], '<i>red' ), 'both: each note and page with one is named, as the way to its Spanish editor' );
 ok( ! preg_match( '~class="(button|sn-fieldset|widefat)~', $h['kit'] ), 'the window has none of wp-admin\'s markup' );
 
 $h = $both( array( 'pending' => 44, 'estimate' => 12.345, 'queue' => array( 'state' => '', 'reason' => '', 'resume_at' => 0 ) ) );
@@ -68,8 +73,9 @@ ok( $each( $h, static fn( $t ) => str_contains( $t, 'Uno' ) && str_contains( $t,
 $pages = static fn( array $rows, array $more = array() ) => array( 'pages' => $more + array( 'total' => count( $rows ), 'queued' => 0, 'pending' => 0, 'estimate' => 0.0, 'failed' => array(), 'rows' => $rows ) );
 $h = $both( $pages( array() ) );
 ok( $each( $h, static fn( $t ) => ! str_contains( $t, 'Pages in Spanish' ) ), 'no Page yet: no word about them on either' );
-$h = $both( $pages( array( array( 'id' => 7, 'title' => 'Access <i>x</i>', 'url' => 'https://x.test/accesibilidad/', 'state' => 'Up to date', 'read' => true ), array( 'id' => 8, 'title' => 'Now', 'url' => '', 'state' => 'Failed: slug <i>x</i> taken', 'read' => false ) ), array( 'pending' => 1, 'estimate' => 2.0 ) ) );
+$h = $both( $pages( array( array( 'id' => 7, 'title' => 'Access <i>x</i>', 'url' => 'https://x.test/accesibilidad/', 'state' => 'Up to date' ), array( 'id' => 8, 'title' => 'Now', 'url' => '', 'state' => 'Failed: slug <i>x</i> taken' ) ), array( 'pending' => 1, 'estimate' => 2.0 ) ) );
 ok( $each( $h, static fn( $t ) => str_contains( $t, 'Pages in Spanish' ) && str_contains( $t, 'https://x.test/accesibilidad/' ) && str_contains( $t, '/accesibilidad/<' ) && str_contains( $t, 'Up to date' ) && str_contains( $t, 'slug' ) && str_contains( $t, 'edit.php?post_type=page&sn_es_made=1' ) ), 'both: each Page with its address, where it stands, and the way to their list' );
+ok( $each( $h, static fn( $t ) => str_contains( $t, 'in one you edited, only what changed is checked' ) ), 'and says that one you edited is not translated again' );
 ok( ! str_contains( $h['classic'], '<i>x</i>' ) && ! str_contains( $h['kit'], '<i>x</i>' ), 'escaped on both' );
 $h2 = $both( array( 'texts' => array( 'queued' => 0, 'pending' => 1, 'estimate' => 0.1, 'failed' => array( array( 'id' => 0, 'title' => 'A <i>line</i>', 'reason' => 'Cut', 'at' => 1767225600 ) ) ) ) );
 ok( $each( $h2, static fn( $t ) => str_contains( $t, '1 sentence could not be translated.' ) && str_contains( $t, 'Try 1 sentence again' ) && str_contains( $t, 'Cut' ) && ! str_contains( $t, 'post=0' ) ) && ! str_contains( $h2['classic'] . $h2['kit'], '<i>line</i>' ), 'a sentence that failed: its words and the reason, with no editor to go to' );

@@ -69,7 +69,8 @@ ok( array() !== $GLOBALS['__enq'] && 'sn-maturity-front' === $GLOBALS['__enq'][0
 echo "\nGroup: scope statuses + filter seam\n";
 $scope_html = sn_ai_maturity_shortcode( array( 'format' => 'scope' ) );
 ok( false !== strpos( $scope_html, 'sn-ai-maturity-scope-badge--never' ), "Note bodies render with the 'never' badge" );
-ok( false !== strpos( $scope_html, 'Note bodies' ), 'the bodies commitment is present by name' );
+ok( str_contains( (string) file_get_contents( __DIR__ . '/../AI.md' ), 'The Spanish translations, their search texts included, are published without that review.' ), 'AI.md limits the review before publishing to the English' );
+ok( false !== strpos( $scope_html, 'Original note bodies' ) && false !== strpos( $full, 'settle what stands in English' ), 'the bodies commitment is present by name, of the originals, and the introduction speaks of the English' );
 ok( false !== strpos( $scope_html, 'sn-ai-maturity-scope-badge--never"><strong>Relevance ranking' ), "v10.18.0: 'Relevance ranking &amp; similarity' renders as a never — the deterministic tier below AI is named, so 'where AI stops' has a floor" );
 ok( 2 === substr_count( $scope_html, 'sn-ai-maturity-scope-badge--never' ), 'exactly two never badges on the AI page: bodies + ranking' );
 
@@ -103,6 +104,14 @@ echo "\nGroup: the bound layer says how agents reach the site\n";
 // 2026-12-21.
 ok( false !== strpos( $table, 'AI agents reach the site only through authenticated, allowlisted access that is logged and rate limited. Reads and writes are kept apart.' ), 'the bound row states the access rule, word for word' );
 ok( false === strpos( $table, 'interface index' ), 'and says nothing about where the interfaces are listed' );
+
+echo "\nGroup: a person decides the English, and a model translates the Spanish\n";
+// The theme prints that line under a translated note or page. A stored sentence
+// has none, so the row names that kind.
+ok( false !== strpos( $table, 'No model text reaches a published English field on its own: a draft waits in the editor until a person applies it. A model translates the notes and some of the pages into Spanish, and each of those says so. It also translates short texts, such as the description of a tag, which do not say so. The fields' ), 'the mark row says which text waits for a person, which is translated, and which translation has no line' );
+ok( false !== strpos( $principles_html, 'nothing reaches a published English body except through a staged revision a person accepts.' ), 'the first principle is about the English text' );
+ok( false !== strpos( $principles_html, 'No model text reaches a published English field until a person applies it. A model translates the notes and some of the pages into Spanish, and each of those says so.' ), 'so is the second, and it names the translations' );
+ok( 0 === preg_match( '/a published (?:field|body)/', $full ), 'no sentence of the page says it of every published text' );
 
 echo "\nGroup: SECURITY CONTRACT — no lever leaks in any rendered format\n";
 $all_output = '';

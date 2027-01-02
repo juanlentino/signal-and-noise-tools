@@ -1,10 +1,10 @@
 <?php
 /**
  * What the head of a Page in Spanish says, by its kind (sn_lang_page_kind()):
- * one the engine translated waits to be read, as a note does, but for a pillar
- * and the research; one the owner wrote and one whose words are in the code
- * never wait. Then the lists that
- * name Pages in public, and the head and the sitemap of the tags in Spanish.
+ * one the engine translated is in search while its English one is, as a note
+ * is; one the owner wrote and one whose words are in the code answer for
+ * themselves. Then the lists that name Pages in public, and the head and the
+ * sitemap of the tags in Spanish.
  *
  * Run: php tests/page-es-head.php
  */
@@ -47,7 +47,7 @@ $made = static fn( $en, $more = array() ) => array( '_sn_en_counterpart' => $en,
 put( 30, 'page', 'publish', 'accessibility' ); put( 31, 'page', 'publish', 'accesibilidad', $made( 30 ) );
 put( 32, 'page', 'publish', 'stats', array(), array( 'post_content' => '[sn_stats]' ) ); put( 33, 'page', 'publish', 'estadisticas', array( '_sn_en_counterpart' => 32 ) );
 put( 34, 'page', 'publish', 'music' ); put( 35, 'page', 'publish', 'musica', array( '_sn_en_counterpart' => 34 ) );
-put( 36, 'page', 'publish', 'call', array( '_sn_noindex' => '1' ) ); put( 37, 'page', 'publish', 'llamada', $made( 36, array( '_sn_noindex' => '1', '_sn_es_read' => '1' ) ) );
+put( 36, 'page', 'publish', 'call', array( '_sn_noindex' => '1' ) ); put( 37, 'page', 'publish', 'llamada', $made( 36, array( '_sn_noindex' => '1' ) ) );
 put( 38, 'page', 'publish', 'verify' ); put( 39, 'page', 'publish', 'verificar', array( '_sn_en_counterpart' => 38 ) );
 
 /** The head of the view, its robots map, and its graph. */
@@ -61,18 +61,18 @@ function head( $id, $uri = '' ) {
 $both = static fn( $id ) => false !== strpos( head( $id )[0], 'hreflang="es"' );
 $no   = static fn( $id ) => isset( head( $id )[1]['noindex'] );
 $live = static fn( $id ) => null !== sn_analytics_live_pages_resolve( (string) parse_url( get_permalink( $id ), PHP_URL_PATH ) );
-$all  = static fn( $id ) => array( ! $no( $id ), sn_post_is_indexable( $id ), sn_indexnow_covers( get_post( $id ) ), sn_site_map_visible( get_post( $id ) ), $live( $id ), ! in_array( $id, sn_sitemap_excluded_ids( 'page' ), true ) );
+$all  = static fn( $id ) => array( ! $no( $id ), sn_post_is_indexable( $id ), sn_site_map_visible( get_post( $id ) ), $live( $id ), ! in_array( $id, sn_sitemap_excluded_ids( 'page' ), true ) );
 
-echo "Group: translated, and not read yet\n";
-ok( array_fill( 0, 6, false ) === $all( 31 ), 'noindex, and out of the sitemap, IndexNow, the site map and the live list' );
-ok( ! $both( 31 ) && ! $both( 30 ) && array_fill( 0, 6, true ) === $all( 30 ), 'no hreflang from either side; its English Page is as it was' );
+echo "Group: translated\n";
+ok( array_fill( 0, 5, true ) === $all( 31 ) && $both( 31 ) && $both( 30 ), 'indexed, in the sitemap, the site map and the live list, and hreflang from both sides, from the first day' );
+meta( 30, '_sn_noindex', '1' );
+ok( array_fill( 0, 5, false ) === $all( 31 ) && ! $both( 31 ) && ! $both( 30 ), 'its English one unlisted: noindex, out of every list, and no hreflang from either side' );
 $GLOBALS['q'] = 31;
 ok( 'noindex, follow' === ( apply_filters( 'wp_headers', array() )['X-Robots-Tag'] ?? '' ), 'the same in a header' );
 $GLOBALS['supports'] = array( 'sn-notes-in-spanish' );
-ok( array_fill( 0, 6, false ) === $all( 31 ), 'with any theme' );
+ok( array_fill( 0, 5, false ) === $all( 31 ), 'with any theme' );
 $GLOBALS['supports'][] = 'sn-pages-in-spanish';
-meta( 31, '_sn_es_read', '1' );
-ok( array_fill( 0, 6, true ) === $all( 31 ) && $both( 31 ) && $both( 30 ), 'read: all of them, and hreflang from both sides' );
+meta( 30, '_sn_noindex', '' );
 [ $html, , $graph ] = head( 31 );
 ok( array( '@type' => 'WebPage', '@id' => 'https://x.test/accessibility/', 'url' => 'https://x.test/accessibility/' ) === ( $graph['WebPage']['translationOfWork'] ?? null ) && 'es-AR' === $graph['WebPage']['inLanguage'], 'its WebPage is in Spanish and names the original' );
 ok( false !== strpos( $html, 'property="og:locale" content="es_AR"' ) && false !== strpos( $html, 'property="og:url" content="https://x.test/accesibilidad/"' ), 'its card too, at its own address' );
@@ -80,55 +80,44 @@ $GLOBALS['site'][30]->post_status = 'draft'; $GLOBALS['changed']++;
 ok( ! isset( head( 31 )[2]['WebPage']['translationOfWork'] ), 'an original that is not public is not named' );
 $GLOBALS['site'][30]->post_status = 'publish'; $GLOBALS['changed']++;
 
-echo "\nGroup: a pillar, translated and with no mark\n";
+echo "\nGroup: a pillar and the research, translated\n";
 put( 40, 'page', 'publish', 'over-detection', array( '_sn_pillar' => '1' ) ); put( 41, 'page', 'publish', 'over-detection-es', $made( 40 ) );
-ok( ! sn_note_es_is_read( 41 ) && array_fill( 0, 6, true ) === $all( 41 ) && $both( 41 ) && $both( 40 ), 'indexed, in every list and with hreflang from both sides, from the first day' );
-meta( 11, '_sn_pillar', '1' ); $note = sn_note_es_is_unread( 21 ); meta( 11, '_sn_pillar', '' );
-ok( true === $note, 'only a Page can be one: a note waits, whatever its English one holds' );
-meta( 40, '_sn_pillar', '' );
-ok( array_fill( 0, 6, false ) === $all( 41 ) && ! $both( 40 ), 'the mark of its English Page decides: without it, it waits as the others do' );
-unset( $GLOBALS['site'][40], $GLOBALS['site'][41] ); $GLOBALS['changed']++;
-
-echo "\nGroup: the research, /provenance/ and what is below it, translated and with no mark\n";
 put( 50, 'page', 'publish', 'provenance' ); put( 51, 'page', 'publish', 'firma-de-origen', $made( 50 ) );
 put( 52, 'page', 'publish', 'objections', array(), array( 'post_parent' => 50 ) ); put( 53, 'page', 'publish', 'objeciones', $made( 52 ), array( 'post_parent' => 51 ) );
-foreach ( array( 50 => 51, 52 => 53 ) as $en => $es ) {
-	ok( ! sn_note_es_is_read( $es ) && '' === get_post_meta( $en, '_sn_pillar' ) && array_fill( 0, 6, true ) === $all( $es ) && $both( $es ) && $both( $en ), get_page_uri( $es ) . ': indexed, in every list and with hreflang from both sides, from the first day, and no pillar' );
-	$GLOBALS['q'] = $es;
-	ok( ! isset( apply_filters( 'wp_headers', array() )['X-Robots-Tag'] ), 'and its header says nothing against it' );
+foreach ( array( 40 => 41, 50 => 51, 52 => 53 ) as $en => $es ) {
+	$first = array_fill( 0, 5, true ) === $all( $es ) && $both( $es ) && $both( $en );
+	$GLOBALS['q'] = $es; $header = isset( apply_filters( 'wp_headers', array() )['X-Robots-Tag'] );
+	meta( $en, '_sn_noindex', '1' ); $shut = array_fill( 0, 5, false ) === $all( $es ) && ! $both( $es ); meta( $en, '_sn_noindex', '' );
+	ok( $first && ! $header && $shut, get_page_uri( $es ) . ': the same rule' );
 }
-put( 54, 'page', 'publish', 'provenance-x' ); put( 55, 'page', 'publish', 'otra', $made( 54 ) );
-ok( array_fill( 0, 6, false ) === $all( 55 ) && ! $both( 54 ), 'a Page whose address only begins with that word waits' );
 put( 56, 'page', 'publish', 'suelta', $made( 0 ) ); $GLOBALS['q'] = 50;
-ok( true === sn_note_es_is_unread( 56 ), 'one with no English Page waits, whatever page is being viewed' );
-foreach ( range( 50, 56 ) as $id ) { unset( $GLOBALS['site'][ $id ] ); } $GLOBALS['changed']++;
+ok( true === sn_note_es_is_unread( 56 ), 'one with no English Page stays out, whatever page is being viewed' );
+foreach ( array( 40, 41, 50, 51, 52, 53, 56 ) as $id ) { unset( $GLOBALS['site'][ $id ] ); } $GLOBALS['changed']++;
 
-echo "\nGroup: the other kinds, with no mark\n";
+echo "\nGroup: the other kinds\n";
 foreach ( array( 33 => 'coded', 35 => 'written' ) as $id => $kind ) {
-	ok( $kind === sn_lang_page_kind( $id ) && array_fill( 0, 6, true ) === $all( $id ) && $both( $id ) && ! isset( head( $id )[2]['WebPage']['translationOfWork'] ), "$kind: indexed, with hreflang, from the first day" );
+	ok( $kind === sn_lang_page_kind( $id ) && array_fill( 0, 5, true ) === $all( $id ) && $both( $id ) && ! isset( head( $id )[2]['WebPage']['translationOfWork'] ), "$kind: indexed, with hreflang, from the first day" );
 }
-ok( $no( 37 ) && ! sn_post_is_indexable( 37 ), 'an unlisted Page stays unlisted in Spanish, read or not' );
+ok( $no( 37 ) && ! sn_post_is_indexable( 37 ), 'an unlisted Page is unlisted in Spanish too' );
 ok( ! $both( 37 ) && ! $both( 36 ), 'and neither names the other in hreflang' );
 meta( 35, '_sn_noindex', '1' ); $one = array( $both( 34 ), $both( 35 ) ); meta( 35, '_sn_noindex', '' );
 ok( array( false, false ) === $one && $both( 34 ) && $both( 35 ), 'nor when only one of the two is unlisted; both listed, they do' );
 ok( ! sn_post_is_indexable( 39 ) && ! sn_post_is_indexable( 38 ) && array( '/verify', '/verificar' ) === sn_noindex_route_paths(), 'the page that checks a note stays out, at both addresses' );
-sn_note_es_register();
-ok( isset( $GLOBALS['registered_meta']['page']['_sn_es_read'], $GLOBALS['registered_meta']['sn_note_es']['_sn_es_read'] ), 'the read mark is registered for Pages as well' );
 
 echo "\nGroup: a tag in Spanish\n";
 $tag = static function ( $id, $slug, $name, $notes, $count ) { $t = new WP_Term(); foreach ( array( 'term_id' => $id, 'slug' => $slug, 'name' => $name, 'count' => $count, 'description' => "About $name." ) as $k => $v ) { @$t->$k = $v; } $GLOBALS['in_tag'][ $id ] = $notes; return $t; }; // phpcs:ignore
-foreach ( array( 14 => 24, 15 => 25, 16 => 26 ) as $en => $es ) { put( $en, 'post', 'publish', "n$en" ); put( $es, 'sn_note_es', 'publish', "e$es", array( '_sn_en_counterpart' => $en, '_sn_es_read' => '1' ) ); }
+foreach ( array( 14 => 24, 15 => 25, 16 => 26 ) as $en => $es ) { put( $en, 'post', 'publish', "n$en" ); put( $es, 'sn_note_es', 'publish', "e$es", array( '_sn_en_counterpart' => $en ) ); }
 $ready = $tag( 7, 'music-metadata', 'Music metadata', array( 14, 15, 16 ), 3 ); $few = $tag( 8, 'c2pa', 'C2PA', array( 14, 11 ), 5 );
 $GLOBALS['terms'] = array( $ready, $few );
 $GLOBALS['tag'] = $ready; [ $html, $robots, $graph ] = head( 0, '/notas/etiqueta/music-metadata/' );
 ok( false !== strpos( $html, '<link rel="canonical" href="https://x.test/notas/etiqueta/music-metadata/">' ) && false !== strpos( $html, '<meta name="description" content="Sobre la metadata.">' ), 'its own canonical, and its description in Spanish' );
-ok( ! isset( $robots['noindex'] ) && false !== strpos( $html, 'hreflang="es" href="https://x.test/notas/etiqueta/music-metadata/"' ), 'three notes read: indexed, with hreflang' );
+ok( ! isset( $robots['noindex'] ) && false !== strpos( $html, 'hreflang="es" href="https://x.test/notas/etiqueta/music-metadata/"' ), 'three notes in Spanish: indexed, with hreflang' );
 $trail = array_column( $graph['BreadcrumbList']['itemListElement'], 'item', 'name' );
 ok( 'es-AR' === $graph['CollectionPage']['inLanguage'] && array( 'Site' => 'https://x.test/', 'Notas' => 'https://x.test/notas/', 'Metadata musical' => 'https://x.test/notas/etiqueta/music-metadata/' ) === $trail, 'its schema and its trail are in Spanish' );
 [ $html, $robots, $graph ] = head( 0, '/notes/tag/music-metadata/' );
 ok( false !== strpos( $html, '<link rel="canonical" href="https://x.test/notes/tag/music-metadata/">' ) && 'en-US' === $graph['CollectionPage']['inLanguage'] && isset( array_column( $graph['BreadcrumbList']['itemListElement'], 'item', 'name' )['Music metadata'] ), 'the English one is as it was' );
 $GLOBALS['tag'] = $few; [ $html, $robots ] = head( 0, '/notas/etiqueta/c2pa/' );
-ok( isset( $robots['noindex'] ) && false === strpos( $html, 'hreflang' ) && false === strpos( $html, 'name="description"' ), 'one note read: noindex, no hreflang, and no description in English' );
+ok( isset( $robots['noindex'] ) && false === strpos( $html, 'hreflang' ) && false === strpos( $html, 'name="description"' ), 'two notes: noindex, no hreflang, and no description in English' );
 ok( ! isset( head( 0, '/notes/tag/c2pa/' )[1]['noindex'] ), 'which says nothing of its English page' );
 unset( $GLOBALS['tag'] ); [ $html, $robots, $graph ] = head( 0, '/notas/etiquetas/' );
 ok( false !== strpos( $html, '<link rel="canonical" href="https://x.test/notas/etiquetas/">' ) && ! isset( $robots['noindex'] ) && 'es-AR' === $graph['CollectionPage']['inLanguage'] && isset( array_column( $graph['BreadcrumbList']['itemListElement'], 'item', 'name' )['Etiquetas'] ), 'the list of tags too' );
